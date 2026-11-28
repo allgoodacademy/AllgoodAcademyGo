@@ -77,6 +77,8 @@
                 <a href="#/espanol" data-route="espanol" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="languages" class="w-4 h-4"></i><span lang="es">Español</span></a>
                 <a href="#/help" data-route="help" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="life-buoy" class="w-4 h-4"></i>Help</a>
                 <a href="#/sources" data-route="sources" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="signpost" class="w-4 h-4"></i>Sources</a>
+                <a href="#/teachers" data-route="teachers" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Teachers</a>
+                <a href="#/learning" data-route="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="trending-up" class="w-4 h-4"></i>Learning</a>
                 <a href="#/classrooms" data-route="classrooms" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="school" class="w-4 h-4"></i>Classrooms</a>
                 <a href="#/inbox" data-route="inbox" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="inbox" class="w-4 h-4"></i>Inbox</a>
                 <a href="#/feedback" data-route="feedback" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="star" class="w-4 h-4"></i>Feedback</a>
@@ -126,7 +128,7 @@
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, initializeFirestore, doc, collection, collectionGroup, getDocs, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { createStore } from './store.js';
@@ -259,7 +261,11 @@
         });
 
         // Once per sign-in: read the module registry, open the data store, show the page.
+        let bootedFor = null;
         async function boot(user) {
+            // Firebase can report the same sign-in twice (saved session, then a token refresh).
+            if (bootedFor === user.uid && store) { route(); return; }
+            bootedFor = user.uid;
             try { if (!COURSES.length) await loadCatalog(); }
             catch (e) {
                 console.error('[Insider] module registry failed to load', e);
@@ -268,14 +274,19 @@
             }
             store = createStore({
                 db, appId, owner: user.uid, limitOverride: TEST_LIMIT,
-                fs: { collection, collectionGroup, getDocs, query, where, orderBy, limit, Timestamp },
+                fs: { collection, collectionGroup, getDocs, getDoc, doc, query, where, orderBy, limit, Timestamp },
             });
             derivedFor = '';
             if (USE_EMULATORS) window.__insiderStore = store;   // local testing only
+            // One small read: has the rollup ever run? (insider_summary/meta)
+            await store.hydrate(['summary@meta']);
+            // A saved "yes" is trusted (and re-checked behind the page); a saved "no" is re-read
+            // first, since the rollup may have run since.
+            if (store.rows('summary@meta').length) store.load(['summary@meta'], { force: true }); else await store.load(['summary@meta'], { force: true });
             route();
         }
         // Signing out removes the saved copy from this browser.
-        async function signOutAndClear() { try { if (store) await store.clearCache(); } catch (e) { /* ignore */ } store = null; return signOut(auth); }
+        async function signOutAndClear() { try { if (store) await store.clearCache(); } catch (e) { /* ignore */ } store = null; bootedFor = null; return signOut(auth); }
 
         // ------------------------------------------------------------------
         // HELPERS
@@ -436,23 +447,56 @@
         // What each page reads. Overview loads only what it shows: no per-game or
         // per-simulation queries (its three "students who…" tiles come from the shared
         // sessions window), twelve events, and never scenario_attempts.
-        function pageNeeds(page) {
+        /* ROLLUPS (2026-11-28). The list pages read the hourly rollup (functions/rollups.js:
+           every document, no caps) instead of the collections. They fall back to the live
+           queries, as before, when the rollup has never run or "Show test data" is on (the
+           rollup never includes test data). Drill-downs (one course, one game, one user, the
+           selected simulation or story) always query live. */
+        const sumDoc = (name) => (store ? store.rows(`summary@${name}`)[0] : null) || null;
+        const rollupOn = () => !showTest && !!sumDoc('meta');
+        // The stored figures for the selected range, or null to use the live queries.
+        const rollupFor = (name) => { if (!rollupOn()) return null; const d = sumDoc(name); return d && d.ranges ? d.ranges[String(rangeDays)] || null : null; };
+        // Which simulation / story the page details: the one in the URL, else the busiest.
+        function pickedSim(arg) {
+            const r = rollupFor('simulations');
+            return SIMS.find(x => x.stream === arg) || (r ? SIMS.slice().sort((a, b) => ((r.items[b.stream] || {}).sessions || 0) - ((r.items[a.stream] || {}).sessions || 0))[0] : null);
+        }
+        function pickedStory(arg) {
+            const r = rollupFor('espanol');
+            return ESPANOL.find(x => x.module === arg) || (r ? ESPANOL.slice().sort((a, b) => ((r.items[b.module] || {}).sessions || 0) - ((r.items[a.module] || {}).sessions || 0))[0] : null);
+        }
+        function pageNeeds(page, arg) {
+            const roll = rollupOn();
             switch (page) {
-                case 'overview': return [...CORE, 'classrooms', 'messages', 'events_recent'];
+                case 'overview': return roll ? ['summary@overview', 'messages', 'events_recent'] : [...CORE, 'classrooms', 'messages', 'events_recent'];
                 case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched'];
-                case 'courses': return CORE;
+                case 'courses': return roll && !arg ? ['summary@overview'] : CORE;
                 case 'classrooms': return [...CORE, 'classrooms'];
-                case 'games': return ['game_scores', ...GAMES.map(g => ssOf('module', g.module)), evOf('module', 'take-the-bait')];
+                case 'games': return roll && !arg ? ['summary@games'] : ['game_scores', ...GAMES.map(g => ssOf('module', g.module)), evOf('module', 'take-the-bait')];
                 case 'takethebait': return TTB_KEYS;
-                case 'simulations': return SIMS.flatMap(sim => [ssOf('stream', sim.stream), evOf('stream', sim.stream)]);
-                case 'espanol': return [ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
+                case 'simulations': { if (!roll) return SIMS.flatMap(sim => [ssOf('stream', sim.stream), evOf('stream', sim.stream)]); const sim = pickedSim(arg); return ['summary@simulations', ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
+                case 'espanol': return [...(roll ? ['summary@espanol'] : []), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
                 case 'help': return [evOf('module', 'help')];
-                case 'sources': return ['sessions'];
+                case 'sources': return roll ? ['summary@sources'] : ['sessions'];
+                case 'teachers': return ['summary@teachers'];
+                case 'learning': return ['summary@learning'];
                 case 'inbox': return ['messages'];
                 case 'feedback': return ['course_feedback'];
                 case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched', 'admin_audit'];
                 default: return CORE;
             }
+        }
+        // "as of 14:00 · Refresh now": on every page that is showing rollup figures.
+        function rollupStrip(name) {
+            const d = rollupOn() ? sumDoc(name) : null;
+            if (!d) return rollupOn() ? '' : (showTest ? `<p class="text-[11px] text-slate-500 mb-3">Showing live queries because <strong>Show test data</strong> is on (the hourly rollup never includes test data).</p>` : '');
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+        }
+        async function refreshRollupNow() {
+            const b = $('btn-rollup-now'), st = $('rollup-status');
+            if (b) b.disabled = true; if (st) st.textContent = 'Re-running the rollup (this reads everything, up to a minute)…';
+            try { const out = await callFn('adminRefreshRollup', {}); if (st) st.textContent = `Done: ${out.docsRead.toLocaleString()} documents in ${(out.tookMs / 1000).toFixed(1)} s.`; store.invalidate(); await store.load(['summary@meta'], { force: true }); route(); }
+            catch (e) { if (st) { st.textContent = `Not refreshed: ${fnError(e)}`; st.className = 'text-red-600'; } if (b) b.disabled = false; }
         }
 
         /* CAPPED BADGE. A figure built from a query that came back full is not the whole
@@ -729,7 +773,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', sources: 'Where visits come from', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
+        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', sources: 'Where visits come from', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
         function currentRoute() {
             const hash = location.hash.replace(/^#\/?/, '');
             const [section, arg] = hash.split('/');
@@ -738,9 +782,9 @@
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
             derive();
-            const ownKeys = page === 'games' && arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : pageNeeds(page);
+            const ownKeys = (page === 'games' && arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : pageNeeds(page, arg)).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, sources: () => renderSources(arg), classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, sources: () => renderSources(arg), teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -753,7 +797,7 @@
             showLoadedAt(page);
         }
         function showLoadedAt(page) {
-            const t = store.oldest(pageNeeds(page));
+            const t = store.oldest(pageNeeds(currentRoute().page, currentRoute().arg));
             const st = store.stats;
             $('loaded-at').textContent = (t ? 'Data from ' + new Date(t).toLocaleTimeString() : '') + (st.at ? ` · last read: ${st.docs.toLocaleString()} docs in ${(st.ms / 1000).toFixed(1)} s` : '');
         }
@@ -768,7 +812,7 @@
             const seq = ++routeSeq;
             document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.route === (page === 'takethebait' ? 'games' : page)));
             $('page-title').textContent = TITLES[page];
-            const needs = pageNeeds(page);
+            let needs = pageNeeds(page, arg);
             if (needs.some(k => !store.has(k))) { await store.hydrate(needs); if (seq !== routeSeq) return; }
             const blank = needs.filter(k => !store.has(k));
             const stale = needs.filter(k => !store.fresh(k));
@@ -779,6 +823,11 @@
             setLoading(blank.length ? 'Loading data…' : `Showing the copy saved ${fmtAgo(saved)} (${new Date(saved).toLocaleString()}). Refreshing…`);
             await store.load(stale);
             if (seq !== routeSeq) return;
+            // What a page needs can depend on what just arrived (which simulation is busiest,
+            // whether a rollup exists), so ask once more.
+            needs = pageNeeds(page, arg);
+            const more = needs.filter(k => !store.fresh(k));
+            if (more.length) { await store.load(more); if (seq !== routeSeq) return; }
             setLoading('');
             paint(page, arg);
         }
@@ -804,50 +853,90 @@
         // ------------------------------------------------------------------
         // PAGE: OVERVIEW
         // ------------------------------------------------------------------
-        function renderOverview() {
+        /* The Overview is drawn from a MODEL with one shape and two builders: overviewLive()
+           computes it from the collections (as Insider always has), overviewRollup() reads it
+           from insider_summary/overview. The drawing code cannot tell which it got. */
+        function overviewLive() {
             const now = Date.now(), start = rangeStart();
             const users = people();
-            const active24 = users.filter(u => now - u.lastActiveMs < DAY).length;
-            const active7 = users.filter(u => now - u.lastActiveMs < 7 * DAY).length;
-            const newInRange = users.filter(u => u.lastLoginMs >= start).length;
             const sessionsInRange = D.sessions.filter(s => s.startMs >= start);
             const launchesInRange = D.launches.filter(l => l.ms >= start);
-            const completionsInRange = D.scores.filter(s => s.course && s.course.isComplete(s) && s.ms >= start).length + D.sessions.filter(s => s.completed && s.startMs >= start && !D.scores.some(sc => sc.sessionId === s.sessionId)).length;
             const rated = D.feedback.filter(f => typeof f.rating === 'number' && f.ms >= start);
-            const activeMs = sessionsInRange.reduce((a, s) => a + (s.activeMs || 0), 0);
-
-            const daily = dailySeries([...sessionsInRange.map(s => s.startMs), ...D.launches.filter(l => l.ms >= start && !sessionsInRange.some(s => s.uid === l.uid && Math.abs(s.startMs - l.ms) < 5 * 60e3)).map(l => l.ms)], rangeDays && rangeDays <= 30 ? rangeDays : 30);
-
-            const courseRows = COURSES.map(c => ({ c, s: courseStats(c) }));
-            const latestMessages = D.messages.slice(0, 5);
+            const all = [...D.sessions, ...D.offFunnel.sessions].filter(s => (s.startMs || 0) >= start);
+            const gameModules = new Set(GAMES.map(g => g.module)), gameNames = new Set(GAMES.flatMap(g => g.gameNames)), simStreams = new Set(SIMS.map(sim => sim.stream));
+            const isLesson = c => c && /lab/i.test(c.category);
+            const days = rangeDays && rangeDays <= 30 ? rangeDays : 30;
             const cS = cap('sessions'), cF = cap('course_feedback');
-
+            return {
+                total: users.length, realNames: users.filter(u => !u.isGeneric).length,
+                active24: users.filter(u => now - u.lastActiveMs < DAY).length, active7: users.filter(u => now - u.lastActiveMs < 7 * DAY).length,
+                visits: sessionsInRange.length + launchesInRange.length, activeMs: sessionsInRange.reduce((a, s) => a + (s.activeMs || 0), 0),
+                completions: D.scores.filter(s => s.course && s.course.isComplete(s) && s.ms >= start).length + D.sessions.filter(s => s.completed && s.startMs >= start && !D.scores.some(sc => sc.sessionId === s.sessionId)).length,
+                ratingAvg: rated.length ? mean(rated.map(f => f.rating)).toFixed(1) : null,
+                daily: dailySeries([...sessionsInRange.map(s => s.startMs), ...D.launches.filter(l => l.ms >= start && !sessionsInRange.some(s => s.uid === l.uid && Math.abs(s.startMs - l.ms) < 5 * 60e3)).map(l => l.ms)], days),
+                mix: Object.fromEntries(['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => [t, users.filter(u => u.type === t).length])),
+                newInRange: users.filter(u => u.lastLoginMs >= start).length, classrooms: D.classrooms.length,
+                unique: {
+                    // Games and simulations from the shared sessions window (every stream).
+                    game: new Set([...all.filter(s => gameModules.has(s.module)).map(s => s.uid), ...D.gameScores.filter(s => gameNames.has(s.gameName) && s.ms >= start).map(s => s.uid)].filter(Boolean)).size,
+                    sim: new Set(all.filter(s => simStreams.has(s.stream)).map(s => s.uid).filter(Boolean)).size,
+                    lesson: new Set([...D.sessions.filter(s => isLesson(s.course) && (s.startMs || 0) >= start).map(s => s.uid), ...D.launches.filter(l => isLesson(l.course) && l.ms >= start).map(l => l.uid)].filter(Boolean)).size,
+                },
+                courseRows: COURSES.map(c => { const s = courseStats(c); return { c, learnersAll: s.learnersAll, completed: s.completed, completionRate: s.completionRate, avgScore: s.avgScore, timedCount: s.timedCount, medianTime: s.medianTime, rating: s.rating, ratingCount: s.ratingCount, visits: s.visits + s.launches }; }),
+                cS, cF,
+            };
+        }
+        function overviewRollup() {
+            const d = sumDoc('overview'), r = d.ranges[String(rangeDays)];
+            const days = rangeDays && rangeDays <= 30 ? rangeDays : 30;
+            const tail = (d.daily || []).slice(-days);
+            const labels = tail.map(x => { const [, m, dd] = x.d.split('-'); return `${Number(m)}/${Number(dd)}`; });
+            return {
+                total: d.users.total, realNames: d.users.realNames, active24: d.users.active24, active7: d.users.active7,
+                visits: r.sessions + r.launches, activeMs: r.activeMs, completions: r.completions, ratingAvg: r.ratingAvg == null ? null : Number(r.ratingAvg).toFixed(1),
+                daily: { series: tail.map(x => x.n), labels, tips: tail.map((x, i) => `${labels[i]}: ${x.n}`) },
+                mix: Object.fromEntries(['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => [t, (d.users.byType || {})[t] || 0])),
+                newInRange: r.newUsers, classrooms: d.classrooms,
+                unique: { game: r.uniqueGame, sim: r.uniqueSim, lesson: r.uniqueLesson },
+                courseRows: COURSES.map(c => { const s = d.courses[c.id] || {}, pr = (s.ranges || {})[String(rangeDays)] || {}; return { c, learnersAll: s.learners || 0, completed: s.completed || 0, completionRate: s.completionRate || 0, avgScore: s.avgScore == null ? null : s.avgScore, timedCount: s.timedCount || 0, medianTime: s.medianTime || 0, rating: pr.rating || null, ratingCount: pr.ratingCount || 0, visits: (pr.visits || 0) + (pr.launches || 0) }; }),
+                cS: '', cF: '',
+            };
+        }
+        function renderOverview() {
+            const m = rollupOn() && sumDoc('overview') ? overviewRollup() : overviewLive();
+            const { cS, cF } = m;
+            const latestMessages = D.messages.slice(0, 5);
+            const note = `different students · ${rangeLabel()}`;
             return `
-                ${errorStrip()}
+                ${errorStrip()}${rollupStrip('overview')}
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    ${tile('Total accounts', users.length, `${users.filter(u => !u.isGeneric).length} with a real name`)}
-                    ${tile('Active (7d)', active7, `${active24} in the last 24h`, cS)}
-                    ${tile('Module visits', sessionsInRange.length + launchesInRange.length, `${rangeLabel()} · ${fmtDuration(activeMs)} of active learning`, cS)}
-                    ${tile('Completions', completionsInRange, `${rangeLabel()} · avg rating ${rated.length ? (mean(rated.map(f => f.rating)).toFixed(1) + '★') : '—'}`, cS + cF)}
+                    ${tile('Total accounts', m.total, `${m.realNames} with a real name`)}
+                    ${tile('Active (7d)', m.active7, `${m.active24} in the last 24h`, cS)}
+                    ${tile('Module visits', m.visits, `${rangeLabel()} · ${fmtDuration(m.activeMs)} of active learning`, cS)}
+                    ${tile('Completions', m.completions, `${rangeLabel()} · avg rating ${m.ratingAvg ? m.ratingAvg + '★' : '—'}`, cS + cF)}
                 </div>
-                ${uniqueTiles()}
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <a href="#/games" class="block">${tile('Students who played a game', m.unique.game, note, cS)}</a>
+                    <a href="#/simulations" class="block">${tile('Students who used a simulation', m.unique.sim, note, cS)}</a>
+                    <a href="#/courses" class="block">${tile('Students who started a lesson', m.unique.lesson, note, cS)}</a>
+                </div>
                 <div class="grid lg:grid-cols-3 gap-4 mb-6">
-                    <div class="lg:col-span-2">${card(`Activity by day · ${rangeDays && rangeDays <= 30 ? rangeLabel() : 'last 30 days'}`, barChart({ ...daily, height: 110, yLabel: 'Module visits per day (telemetry sessions + dashboard launches)' }), '', cS)}</div>
-                    ${card('Who is here', `<div class="space-y-2 text-xs">${['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => { const n = users.filter(u => u.type === t).length; return `<div class="flex items-center justify-between"><span>${typeBadge(t)}</span><span class="font-bold text-slate-700">${n} <span class="text-slate-400 font-normal">(${pct(n, users.length)}%)</span></span></div>`; }).join('')}<div class="flex items-center justify-between pt-2 border-t border-slate-100"><span class="text-slate-500">New sign-ins ${rangeLabel()}</span><span class="font-bold text-slate-700">${newInRange}</span></div><div class="flex items-center justify-between"><span class="text-slate-500">Classrooms</span><span class="font-bold text-slate-700">${D.classrooms.length}</span></div></div>`)}
+                    <div class="lg:col-span-2">${card(`Activity by day · ${rangeDays && rangeDays <= 30 ? rangeLabel() : 'last 30 days'}`, barChart({ ...m.daily, height: 110, yLabel: 'Module visits per day (telemetry sessions + dashboard launches)' }), '', cS)}</div>
+                    ${card('Who is here', `<div class="space-y-2 text-xs">${['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => { const n = m.mix[t]; return `<div class="flex items-center justify-between"><span>${typeBadge(t)}</span><span class="font-bold text-slate-700">${n} <span class="text-slate-400 font-normal">(${pct(n, m.total)}%)</span></span></div>`; }).join('')}<div class="flex items-center justify-between pt-2 border-t border-slate-100"><span class="text-slate-500">New sign-ins ${rangeLabel()}</span><span class="font-bold text-slate-700">${m.newInRange}</span></div><div class="flex items-center justify-between"><span class="text-slate-500">Classrooms</span><span class="font-bold text-slate-700">${m.classrooms}</span></div></div>`)}
                 </div>
-                ${card('Courses at a glance', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-2 pr-4">Course</th><th class="text-right font-bold py-2 px-2">Learners</th><th class="text-right font-bold py-2 px-2">Completed</th><th class="text-right font-bold py-2 px-2">Rate</th><th class="text-right font-bold py-2 px-2">Avg score</th><th class="text-right font-bold py-2 px-2">Median time</th><th class="text-right font-bold py-2 px-2">Rating</th><th class="text-right font-bold py-2 pl-2">Visits (${rangeLabel()})</th></tr></thead><tbody>${courseRows.map(({ c, s }) => `
-                    <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/courses/${c.id}'">
-                        <td class="py-2 pr-4 font-bold text-slate-700">${esc(c.name)}<span class="block text-[10px] text-slate-400 font-normal">${esc(c.category)}</span></td>
+                ${card('Courses at a glance', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-2 pr-4">Course</th><th class="text-right font-bold py-2 px-2">Learners</th><th class="text-right font-bold py-2 px-2">Completed</th><th class="text-right font-bold py-2 px-2">Rate</th><th class="text-right font-bold py-2 px-2">Avg score</th><th class="text-right font-bold py-2 px-2">Median time</th><th class="text-right font-bold py-2 px-2">Rating</th><th class="text-right font-bold py-2 pl-2">Visits (${rangeLabel()})</th></tr></thead><tbody>${m.courseRows.map(s => `
+                    <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/courses/${s.c.id}'">
+                        <td class="py-2 pr-4 font-bold text-slate-700">${esc(s.c.name)}<span class="block text-[10px] text-slate-400 font-normal">${esc(s.c.category)}</span></td>
                         <td class="py-2 px-2 text-right">${s.learnersAll}</td>
                         <td class="py-2 px-2 text-right">${s.completed}</td>
                         <td class="py-2 px-2 text-right font-bold">${s.completionRate}%</td>
                         <td class="py-2 px-2 text-right">${s.avgScore !== null ? s.avgScore + '%' : '<span class="text-slate-300">n/a</span>'}</td>
                         <td class="py-2 px-2 text-right">${s.timedCount ? fmtDuration(s.medianTime) : '<span class="text-slate-300">—</span>'}</td>
                         <td class="py-2 px-2 text-right">${s.rating ? s.rating + '★ <span class="text-slate-400">(' + s.ratingCount + ')</span>' : '<span class="text-slate-300">—</span>'}</td>
-                        <td class="py-2 pl-2 text-right">${s.visits + s.launches}</td>
+                        <td class="py-2 pl-2 text-right">${s.visits}</td>
                     </tr>`).join('')}</tbody></table></div>`, `<a href="#/courses" class="text-[10px] font-bold uppercase tracking-wide text-[#357889] hover:underline">Open Courses →</a>`, cS + cF)}
                 <div class="grid lg:grid-cols-2 gap-4 mt-6">
-                    ${card('Latest messages', latestMessages.length ? latestMessages.map(m => messageRow(m)).join('') : emptyMsg('No messages yet.'), `<a href="#/inbox" class="text-[10px] font-bold uppercase tracking-wide text-[#357889] hover:underline">Inbox →</a>`)}
+                    ${card('Latest messages', latestMessages.length ? latestMessages.map(m2 => messageRow(m2)).join('') : emptyMsg('No messages yet.'), `<a href="#/inbox" class="text-[10px] font-bold uppercase tracking-wide text-[#357889] hover:underline">Inbox →</a>`)}
                     ${card('Recent activity', recentActivity(), '<span class="text-[10px] text-slate-400">telemetry event stream</span>')}
                 </div>`;
         }
@@ -862,35 +951,6 @@
                 const stepTxt = e.event === 'step' && e.meta && e.meta.step ? ` ${e.meta.step}` : '';
                 return `<div class="text-xs flex items-center justify-between gap-2"><span class="truncate"><a href="#/users/${esc(e.uid)}" class="font-bold text-slate-700 hover:underline">${esc(u ? u.name : 'Unknown')}</a> <span class="text-slate-500">${label[e.event] || esc(e.event)}${stepTxt}</span> <span class="text-slate-700">${esc(c ? c.name : (e.gameName || e.module || ''))}</span></span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(e.ms)}</span></div>`;
             }).join('')}</div>`;
-        }
-
-        // ------------------------------------------------------------------
-        // UNIQUE STUDENTS (Overview). Distinct uids in the selected range, per kind of thing.
-        // ------------------------------------------------------------------
-        function uniqueTiles() {
-            const start = rangeStart();
-            // Games and simulations from the shared sessions window (every stream), so the
-            // Overview needs no per-game or per-simulation query. Same people the Games and
-            // Simulations pages count, unless the window is capped (then the badge says so).
-            const all = [...D.sessions, ...D.offFunnel.sessions].filter(s => (s.startMs || 0) >= start);
-            const gameModules = new Set(GAMES.map(g => g.module)), gameNames = new Set(GAMES.flatMap(g => g.gameNames));
-            const simStreams = new Set(SIMS.map(sim => sim.stream));
-            const gameUids = new Set([
-                ...all.filter(s => gameModules.has(s.module)).map(s => s.uid),
-                ...D.gameScores.filter(s => gameNames.has(s.gameName) && s.ms >= start).map(s => s.uid),
-            ].filter(Boolean));
-            const simUids = new Set(all.filter(s => simStreams.has(s.stream)).map(s => s.uid).filter(Boolean));
-            const isLesson = c => c && /lab/i.test(c.category);
-            const lessonUids = new Set([
-                ...D.sessions.filter(s => isLesson(s.course) && (s.startMs || 0) >= start).map(s => s.uid),
-                ...D.launches.filter(l => isLesson(l.course) && l.ms >= start).map(l => l.uid),
-            ].filter(Boolean));
-            const note = `different students · ${rangeLabel()}`, cS = cap('sessions');
-            return `<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                <a href="#/games" class="block">${tile('Students who played a game', gameUids.size, note, cS)}</a>
-                <a href="#/simulations" class="block">${tile('Students who used a simulation', simUids.size, note, cS)}</a>
-                <a href="#/courses" class="block">${tile('Students who started a lesson', lessonUids.size, note, cS)}</a>
-            </div>`;
         }
 
         // ------------------------------------------------------------------
@@ -924,13 +984,15 @@
         }
         function renderGames(arg) {
             if (arg) return renderGameDetail(arg);
-            const all = GAMES.map(gameStats);
+            const roll = rollupFor('games');
+            const all = roll ? GAMES.map(g => ({ g, nPlayers: 0, plays: 0, finished: 0, medTime: null, avgScore: null, last: 0, ...(roll.games[g.module] ? { ...roll.games[g.module], nPlayers: roll.games[g.module].players } : {}) }))
+                : GAMES.map(gameStats).map(x => ({ ...x, nPlayers: x.players.size }));
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
-            const everyone = new Set(all.flatMap(x => [...x.players]));
-            const plays = all.reduce((a, x) => a + x.plays, 0);
-            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Game</th><th class="${th}">Players</th><th class="${th}">Plays</th><th class="${th}">Finished</th><th class="${th}">Median time</th><th class="${th}">Avg score</th><th class="${th}">Last played</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='${x.g.detail || '#/games/' + x.g.module}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(x.g.name)}</span></td><td class="text-right px-2 font-bold">${x.players.size}</td><td class="text-right px-2">${x.plays}</td><td class="text-right px-2">${x.plays ? `${x.finished} <span class="text-slate-400">(${pct(x.finished, x.plays)}%)</span>` : dash}</td><td class="text-right px-2">${x.medTime ? fmtDuration(x.medTime) : dash}</td><td class="text-right px-2">${x.avgScore !== null ? x.avgScore + '%' : dash}</td><td class="text-right px-2 text-slate-500">${x.last ? fmtAgo(x.last) : dash}</td></tr>`).join('')}</tbody></table></div>
+            const everyone = { size: roll ? roll.everyone : new Set(all.flatMap(x => [...x.players])).size };
+            const plays = roll ? roll.plays : all.reduce((a, x) => a + x.plays, 0);
+            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Game</th><th class="${th}">Players</th><th class="${th}">Plays</th><th class="${th}">Finished</th><th class="${th}">Median time</th><th class="${th}">Avg score</th><th class="${th}">Last played</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='${x.g.detail || '#/games/' + x.g.module}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(x.g.name)}</span></td><td class="text-right px-2 font-bold">${x.nPlayers}</td><td class="text-right px-2">${x.plays}</td><td class="text-right px-2">${x.plays ? `${x.finished} <span class="text-slate-400">(${pct(x.finished, x.plays)}%)</span>` : dash}</td><td class="text-right px-2">${x.medTime ? fmtDuration(x.medTime) : dash}</td><td class="text-right px-2">${x.avgScore !== null ? x.avgScore + '%' : dash}</td><td class="text-right px-2 text-slate-500">${x.last ? fmtAgo(x.last) : dash}</td></tr>`).join('')}</tbody></table></div>
                 <p class="text-[10px] text-slate-400 mt-2">Players = different students. A student who plays on two devices without a save code counts twice. Plays = sessions (a session opens at a player's first interaction), plus older plays recorded only as a score. Take the Bait and Pattern Lab stay out of the lesson figures on the other pages; the four funnel games and the three Challenges also appear under Courses.</p>`;
-            return `${errorStrip()}
+            return `${errorStrip()}${rollupStrip('games')}
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
                     ${tile('Students who played a game', everyone.size, `different students · ${rangeLabel()}`)}
                     ${tile('Plays', plays, rangeLabel())}
@@ -1145,23 +1207,26 @@
                 learners: new Set(sessions.map(x => x.uid)).size, medActive: act.length ? median(act) : null };
         }
         function renderEspanol(arg) {
-            const all = ESPANOL.map(storyStats);
+            const roll = rollupFor('espanol');
+            const all = roll ? ESPANOL.map(st => { const it = roll.items[st.module] || {}; return { st, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0 }; })
+                : ESPANOL.map(storyStats).map(x => ({ ...x, nS: x.sessions.length, nC: x.completed.length }));
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
-            const tot = all.reduce((a, x) => ({ s: a.s + x.sessions.length, c: a.c + x.completed.length, t: a.t + x.tests }), { s: 0, c: 0, t: 0 });
-            const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Story</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Played as a class</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/espanol/${x.st.module}" class="font-bold text-slate-700 hover:underline" lang="es">${esc(x.st.name)}</a></td><td class="text-right px-2">${x.sessions.length}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.completed.length} <span class="text-slate-400 font-normal">${x.sessions.length ? '(' + pct(x.completed.length, x.sessions.length) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.sessions.length ? pct(x.classN, x.sessions.length) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached la carta. Played as a class = the class vote was opened at least once (the hand counts themselves are never recorded).</p>`;
-            const x = all.find(a => a.st.module === arg) || all.slice().sort((a, b) => b.sessions.length - a.sessions.length)[0];
+            const tot = all.reduce((a, x) => ({ s: a.s + x.nS, c: a.c + x.nC }), { s: 0, c: 0 });
+            const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Story</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Played as a class</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/espanol/${x.st.module}" class="font-bold text-slate-700 hover:underline" lang="es">${esc(x.st.name)}</a></td><td class="text-right px-2">${x.nS}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.nC} <span class="text-slate-400 font-normal">${x.nS ? '(' + pct(x.nC, x.nS) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.nS ? pct(x.classN, x.nS) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached la carta. Played as a class = the class vote was opened at least once (the hand counts themselves are never recorded).</p>`;
+            const picked = all.find(a => a.st.module === arg) || all.slice().sort((a, b) => b.nS - a.nS)[0];
+            const x = roll ? storyStats(picked.st) : picked;
             const st = x.st, n = x.sessions.length;
             const chips = ESPANOL.map(s => `<a href="#/espanol/${s.module}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${s === st ? 'active' : ''}" lang="es">${esc(s.name)}</a>`).join('');
             const reach = Array.from({ length: st.stepsTotal }, (_, i) => i + 1).map(k => { const c = x.sessions.filter(s => (s.maxStep || 0) >= k).length; return { label: `Step ${k}`, pct: pct(c, n), n: c, tip: `${c} of ${n} sessions reached step ${k}` }; });
             const gateRows = x.gates.map(g => ({ label: `Puerta ${g.g}`, pct: pct(g.ok, g.n), n: g.ok, of: g.n, tip: `${g.ok} of ${g.n} right on the first try` }));
             const forkHtml = x.forks.map(({ f, n: fn, dist }) => `<div class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1" lang="es">${esc(f.label)}</div>${fn ? hbarRows(Object.entries(dist).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, fn), n: v, tip: `${v} of ${fn}` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`) : emptyMsg('No one has reached this fork in this range.')}</div>`).join('');
-            return `${errorStrip()}
+            return `${errorStrip()}${rollupStrip('espanol')}
                 <p class="text-[11px] text-slate-500 mb-4">The Español stories report on their own telemetry stream (<span class="font-mono">espanol</span>) and are in none of the core figures on the other pages. ${rangeLabel()} · ${showTest ? 'test data is shown.' : 'test accounts and visits tagged <span class="font-mono">?src=test</span> are left out (Show test data, top right).'}</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     ${tile('Story sessions', tot.s, `${ESPANOL.length} stories`)}
                     ${tile('Completed', tot.c, tot.s ? pct(tot.c, tot.s) + '% of sessions' : '')}
                     ${tile('Played as a class', all.reduce((a, y) => a + y.classN, 0), 'sessions that opened the class vote')}
-                    ${tile('Unique learners', new Set(all.flatMap(y => y.sessions.map(s => s.uid))).size, 'across both stories')}
+                    ${tile('Unique learners', roll ? roll.learners : new Set(all.flatMap(y => y.sessions.map(s => s.uid))).size, 'across every story')}
                 </div>
                 <div class="mb-6">${card('All stories', table)}</div>
                 <div class="flex flex-wrap gap-1 mb-4">${chips}</div>
@@ -1199,11 +1264,16 @@
                 reveals: reveals.length, matched };
         }
         function renderSimulations(arg) {
-            const all = SIMS.map(simStats);
+            // The "All simulations" table and the tiles come from the rollup when there is one;
+            // the detail below is always the live queries for the one simulation picked.
+            const roll = rollupFor('simulations');
+            const all = roll ? SIMS.map(sim => { const it = roll.items[sim.stream] || {}; return { sim, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0, reveals: it.reveals || 0, matched: it.matched || 0 }; })
+                : SIMS.map(simStats).map(x => ({ ...x, nS: x.sessions.length, nC: x.completed.length }));
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
-            const tot = all.reduce((a, x) => ({ s: a.s + x.sessions.length, c: a.c + x.completed.length }), { s: 0, c: 0 });
-            const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Simulation</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Presented</th><th class="${th}">Guess matched</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/simulations/${x.sim.stream}" class="font-bold text-slate-700 hover:underline">${esc(x.sim.name)}</a> <span class="text-[10px] text-slate-400 font-mono">${x.sim.stream}</span></td><td class="text-right px-2">${x.sessions.length}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.completed.length} <span class="text-slate-400 font-normal">${x.sessions.length ? '(' + pct(x.completed.length, x.sessions.length) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.sessions.length ? pct(x.classN, x.sessions.length) + '%' : dash}</td><td class="text-right px-2">${x.reveals ? pct(x.matched, x.reveals) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached the last step. Presented = the session used Present mode (a class on a projector) at least once. Guess matched = predictions that matched what the model then showed.</p>`;
-            const x = all.find(a => a.sim.stream === arg) || all.slice().sort((a, b) => b.sessions.length - a.sessions.length)[0];
+            const tot = all.reduce((a, x) => ({ s: a.s + x.nS, c: a.c + x.nC }), { s: 0, c: 0 });
+            const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Simulation</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Presented</th><th class="${th}">Guess matched</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/simulations/${x.sim.stream}" class="font-bold text-slate-700 hover:underline">${esc(x.sim.name)}</a> <span class="text-[10px] text-slate-400 font-mono">${x.sim.stream}</span></td><td class="text-right px-2">${x.nS}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.nC} <span class="text-slate-400 font-normal">${x.nS ? '(' + pct(x.nC, x.nS) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.nS ? pct(x.classN, x.nS) + '%' : dash}</td><td class="text-right px-2">${x.reveals ? pct(x.matched, x.reveals) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached the last step. Presented = the session used Present mode (a class on a projector) at least once. Guess matched = predictions that matched what the model then showed.</p>`;
+            const picked = all.find(a => a.sim.stream === arg) || all.slice().sort((a, b) => b.nS - a.nS)[0];
+            const x = roll ? simStats(picked.sim) : picked;
             const sim = x.sim, n = x.sessions.length;
             const chips = SIMS.map(s => `<a href="#/simulations/${s.stream}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${s === sim ? 'active' : ''}">${esc(s.name)}</a>`).join('');
             // How far they got
@@ -1229,8 +1299,8 @@
             const hints = new Set(x.ev('hint').map(e => e.sessionId)).size;
             const dev = {}; x.sessions.forEach(s => { const d = s.device || 'unknown'; dev[d] = (dev[d] || 0) + 1; });
             const row = (l, v) => `<div class="flex justify-between"><span class="text-slate-500">${l}</span><span class="font-bold">${v}</span></div>`;
-            return `${errorStrip()}
-                <p class="text-[11px] text-slate-500 mb-4">Each simulation reports on its own telemetry stream and is in none of the core figures on the other pages. ${rangeLabel()} · tests from the team count too, so a handful of sessions right after a release may be us.</p>
+            return `${errorStrip()}${rollupStrip('simulations')}
+                <p class="text-[11px] text-slate-500 mb-4">Each simulation reports on its own telemetry stream and is in none of the core figures on the other pages. ${rangeLabel()} · test accounts and visits tagged <span class="font-mono">?src=test</span> are left out.</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     ${tile('Simulation sessions', tot.s, `${SIMS.length} simulations`)}
                     ${tile('Completed', tot.c, tot.s ? pct(tot.c, tot.s) + '% of sessions' : '')}
@@ -1256,6 +1326,67 @@
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Device', n ? hbarRows(Object.entries(dev).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, n), n: v, tip: `${v} sessions` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`) : emptyMsg('No sessions in this range yet.'))}
                     ${card('Where it lives', `<div class="space-y-2 text-xs">${row('Page', `<a class="hover:underline" href="${sim.url}" target="_blank" rel="noopener">${sim.url}</a>`)}${row('Telemetry stream', `<span class="font-mono">${sim.stream}</span>`)}${row('Event prefix', `<span class="font-mono">${sim.prefix}_</span>`)}${row('Steps', sim.stepsTotal)}${row('Events loaded (all time)', (D.sims[sim.stream] || { events: [] }).events.length)}</div>`)}
+                </div>`;
+        }
+
+        // ------------------------------------------------------------------
+        // PAGE: TEACHERS (rollup only: insider_summary/teachers)
+        // signed up -> consent -> class created -> first student joined -> first assignment -> Pro
+        // ------------------------------------------------------------------
+        const TEACHER_STAGES = { signed_up: 'Signed up', consent: 'Accepted the teacher terms', class_created: 'Created a class', first_student: 'First student joined', first_assignment: 'First assignment', pro: 'Pro' };
+        const STOPPED_AT = { consent: 'Has not accepted the teacher terms', class_created: 'Has not created a class', first_student: 'No student has joined', first_assignment: 'Has not assigned anything', pro: 'On the free plan', done: 'Pro, all steps done' };
+        let teacherFilter = 'all';
+        function noRollup(what) {
+            return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the hourly rollup, which has not run yet${showTest ? ' (and it never includes test data: turn <strong>Show test data</strong> off)' : ''}.</p><button class="${BTN_PRIMARY} mt-3" id="btn-rollup-now">Run the rollup now</button> <span id="rollup-status" class="text-[11px] text-slate-500 ml-2"></span>`)}`;
+        }
+        function renderTeachers() {
+            const d = sumDoc('teachers');
+            if (!d) return noRollup('Teachers');
+            const top = d.stages[0] ? d.stages[0].count : 0;
+            const funnel = d.stages.map((s, i) => ({ label: TEACHER_STAGES[s.stage] || s.stage, count: s.count, pct: pct(s.count, top), tip: `${s.count} of ${top} teachers${i ? ` · ${pct(s.count, d.stages[i - 1].count)}% of the step before` : ''}` }));
+            const rows = d.rows.filter(t => teacherFilter === 'all' || t.stopped === teacherFilter);
+            const chips = [['all', `All ${d.total}`], ...Object.keys(STOPPED_AT).map(k => [k, `${STOPPED_AT[k]} · ${d.stopped[k] || 0}`])];
+            const tick = (v) => (v ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-slate-300">·</span>');
+            return `${errorStrip()}${sumStrip(d)}
+                <div class="grid lg:grid-cols-2 gap-4 mb-4">
+                    ${card('Teacher funnel · all time', `<div class="[&_.w-28]:w-48">${funnelChart(funnel)}</div><p class="text-[10px] text-slate-400 mt-2">Each bar is every teacher who has done that step, whatever order they did them in. A teacher is anyone with a teacher sign-in (email or Google, never a student save code). Test accounts are left out.</p>`)}
+                    ${card('Where teachers stopped', `<div class="space-y-1.5 text-xs">${Object.keys(STOPPED_AT).map(k => `<div class="flex items-center justify-between border-b border-slate-50 py-1"><a href="#/teachers" data-stop="${k}" class="text-slate-600 hover:underline">${STOPPED_AT[k]}</a><span class="font-bold text-slate-700">${d.stopped[k] || 0} <span class="text-slate-400 font-normal">(${pct(d.stopped[k] || 0, d.total)}%)</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-2">The first step each teacher has not done yet. Click one to list those teachers.</p>`)}
+                </div>
+                ${card(`Teachers · ${rows.length}`, `<div class="flex flex-wrap gap-1 mb-3" id="teacher-filters">${chips.map(([k, l]) => `<button data-stop="${k}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${teacherFilter === k ? 'active' : ''}">${esc(l)}</button>`).join('')}</div>
+                    ${rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-center font-bold py-1 px-1">Terms</th><th class="text-center font-bold py-1 px-1">Class</th><th class="text-center font-bold py-1 px-1">Student</th><th class="text-center font-bold py-1 px-1">Assigned</th><th class="text-center font-bold py-1 px-1">Pro</th><th class="text-right font-bold py-1 px-2">Classes</th><th class="text-right font-bold py-1 px-2">Students</th><th class="text-left font-bold py-1 px-2">Stopped at</th><th class="text-right font-bold py-1 pl-2">Last sign-in</th></tr></thead><tbody>${rows.slice(0, 300).map(t => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(t.uid)}'"><td class="py-1.5"><span class="font-bold text-slate-700">${esc(t.name || '—')}</span><span class="block text-[10px] text-slate-400">${esc(t.email)}</span></td><td class="text-center">${tick(t.has.consent)}</td><td class="text-center">${tick(t.has.class_created)}</td><td class="text-center">${tick(t.has.first_student)}</td><td class="text-center">${tick(t.has.first_assignment)}</td><td class="text-center">${tick(t.has.pro)}</td><td class="text-right px-2">${t.classes}</td><td class="text-right px-2">${t.students}</td><td class="px-2 text-slate-500">${esc(STOPPED_AT[t.stopped] || t.stopped)}</td><td class="pl-2 text-right text-slate-400 whitespace-nowrap">${fmtAgo(t.lastLoginMs)}</td></tr>`).join('')}</tbody></table></div>${rows.length > 300 ? `<p class="text-[10px] text-slate-400 mt-2">Showing 300 of ${rows.length}.</p>` : ''}` : emptyMsg('No teachers here.')}`)}`;
+        }
+        // The as-of strip for a page that only ever shows the rollup.
+        function sumStrip(d) {
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+        }
+
+        // ------------------------------------------------------------------
+        // PAGE: LEARNING (rollup only: insider_summary/learning). Aggregates only: no student
+        // is listed, and a class with fewer than `minClass` students is never shown by itself.
+        // ------------------------------------------------------------------
+        function renderLearning() {
+            const d = sumDoc('learning');
+            if (!d) return noRollup('Learning');
+            const growthBar = (label, emb, adu, of, n) => `<div class="mb-2"><div class="flex justify-between text-[11px]"><span class="text-slate-600">${label}</span><span class="text-slate-500">${n} student${n === 1 ? '' : 's'}</span></div>
+                <div class="flex items-center gap-2 text-[10px]"><span class="w-16 text-slate-400">Embarque</span><div class="flex-1 bg-slate-100 rounded h-2.5 overflow-hidden"><div class="h-2.5 rounded bg-slate-400" style="width:${pct(emb, of)}%"></div></div><span class="w-12 text-right text-slate-600">${pct(emb, of)}%</span></div>
+                <div class="flex items-center gap-2 text-[10px]"><span class="w-16 text-slate-400">Aduana</span><div class="flex-1 bg-slate-100 rounded h-2.5 overflow-hidden"><div class="h-2.5 rounded" style="width:${pct(adu, of)}%;background:${BRAND}"></div></div><span class="w-12 text-right font-bold text-slate-700">${pct(adu, of)}%</span></div></div>`;
+            const stories = ESPANOL.map(st => ({ st, v: d.stories[st.module] })).filter(x => x.v);
+            const anyGrowth = stories.some(x => x.v.students);
+            const RUB = ['Todavía no', 'Casi', '¡Listo!'];
+            return `${errorStrip()}${sumStrip(d)}
+                <p class="text-[11px] text-slate-500 mb-4">Aggregates only: no student is named, and a class with fewer than ${d.minClass} students is never shown by itself. Embarque is the check before a story, Aduana the same skills after it.</p>
+                ${anyGrowth ? '' : `<div class="mb-4">${card('Embarque → Aduana', emptyMsg('No student has finished both checks yet.'))}</div>`}
+                ${stories.filter(x => x.v.students).map(({ st, v }) => `<div class="mb-4">${card(`<span lang="es">${esc(st.name)}</span> · Embarque → Aduana`, `
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">All classes</p>
+                            <div class="flex items-end gap-3 mb-2"><div><p class="text-2xl font-bold text-slate-400">${v.embAvg}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Embarque avg</p></div><div class="text-slate-300 text-xl">→</div><div><p class="text-2xl font-bold text-slate-800">${v.aduAvg}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Aduana avg (of ${v.items})</p></div></div>
+                            <p class="text-[11px] text-slate-500">${v.students} student${v.students === 1 ? '' : 's'} finished both. Average growth <strong class="${v.aduAvg >= v.embAvg ? 'text-emerald-600' : 'text-red-500'}">${v.aduAvg >= v.embAvg ? '+' : ''}${(v.aduAvg - v.embAvg).toFixed(2)}</strong>.</p></div>
+                        <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">By skill (item)</p>${v.skills.map(k => growthBar(`Skill ${k.item}`, k.emb, k.adu, k.n, k.n)).join('')}</div>
+                        <div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">By class (${d.minClass}+ students)</p>${v.classes.length ? v.classes.map(c => growthBar(`<span class="font-mono">${esc(c.code)}</span>`, c.embAvg, c.aduAvg, v.items, c.students)).join('') : emptyMsg('No class has enough students yet.')}${v.hiddenClasses ? `<p class="text-[10px] text-slate-400 mt-1">${v.hiddenClasses} smaller class${v.hiddenClasses === 1 ? ' is' : 'es are'} in the totals but not listed.</p>` : ''}</div>
+                    </div>`)}</div>`).join('')}
+                <div class="grid lg:grid-cols-2 gap-4">
+                    ${card('Presentar and Present mode', `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">What</th><th class="text-right font-bold py-1 px-2">Presented sessions</th><th class="text-right font-bold py-1 pl-2">Classes</th></tr></thead><tbody>${stories.map(({ st, v }) => `<tr class="border-t border-slate-50"><td class="py-1.5 font-bold text-slate-700" lang="es">${esc(st.name)} <span class="font-normal text-slate-400" lang="en">· Presentar en clase</span></td><td class="text-right px-2">${v.presentedSessions}${v.classModeSessions ? ` <span class="text-slate-400">(+${v.classModeSessions} with the class vote open)</span>` : ''}</td><td class="text-right pl-2">${v.presentedClasses}</td></tr>`).join('')}${SIMS.map(sim => `<tr class="border-t border-slate-50"><td class="py-1.5 font-bold text-slate-700">${esc(sim.name)} <span class="font-normal text-slate-400">· Present mode</span></td><td class="text-right px-2">${(d.simPresent || {})[sim.stream] || 0}</td><td class="text-right pl-2 text-slate-300">—</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">Presentar sessions are the ones a teacher ran for the class on a projector and saved. A simulation's Present mode is anonymous, so it has a session count but no class.</p>`)}
+                    ${card('Postcard rubric · teacher taps', stories.some(x => x.v.rubric.students) ? stories.filter(x => x.v.rubric.students).map(({ st, v }) => { const tot = v.rubric.dist[0] + v.rubric.dist[1] + v.rubric.dist[2]; return `<div class="mb-3"><p class="text-[11px] font-bold text-slate-600 mb-1"><span lang="es">${esc(st.name)}</span> <span class="font-normal text-slate-400">· ${v.rubric.students} postcard${v.rubric.students === 1 ? '' : 's'} scored</span></p>${hbarRows([2, 1, 0].map(l => ({ label: RUB[l], pct: pct(v.rubric.dist[l], tot), n: v.rubric.dist[l], tip: `${v.rubric.dist[l]} of ${tot} rubric rows` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`)}</div>`; }).join('') + '<p class="text-[10px] text-slate-400">Each postcard is scored on four rows. Only the taps are stored, never the postcard.</p>' : emptyMsg('No postcard has been scored yet.'))}
                 </div>`;
         }
 
@@ -1303,23 +1434,28 @@
             return o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
         }
         function renderSources(arg) {
-            const all = [...D.sessions, ...D.offFunnel.sessions].filter(s => inRange(s.startMs));
-            const groups = new Map();
-            all.forEach(s => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
+            const roll = rollupFor('sources');
             const label = (s) => s.gameName || s.module || '—';
-            const top3 = (list) => { const c = new Map(); list.forEach(s => c.set(label(s), (c.get(label(s)) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, k]) => `${esc(n)} <span class="text-slate-400">${k}</span>`).join(' · '); };
-            const rows = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
-            const th = 'text-right font-bold py-1 px-2';
-            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(([k, list]) => { const fin = list.filter(s => s.completed).length; return `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(k)}" class="font-bold text-slate-700 hover:underline">${esc(k)}</a></td><td class="text-right px-2">${list.length}</td><td class="text-right px-2">${fin}</td><td class="text-right px-2 font-bold">${pct(fin, list.length)}%</td><td class="px-2">${top3(list)}</td></tr>`; }).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
-            let detail = '';
-            const pick = arg ? decodeURIComponent(arg) : '';
-            if (pick && groups.has(pick)) {
-                const byCamp = new Map();
-                groups.get(pick).forEach(s => { const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!byCamp.has(c)) byCamp.set(c, []); byCamp.get(c).push(s); });
-                detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${[...byCamp.entries()].sort((a, b) => b[1].length - a[1].length).map(([c, list]) => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c)}</td><td class="text-right px-2">${list.length}</td><td class="text-right px-2">${list.filter(s => s.completed).length}</td><td class="px-2">${top3(list)}</td></tr>`).join('')}</tbody></table>`);
+            // One shape for both: [{ key, sessions, finished, top: [{name, n}], campaigns: [{name, sessions, finished}] }]
+            let rows;
+            if (roll) rows = roll.rows;
+            else {
+                const groups = new Map();
+                [...D.sessions, ...D.offFunnel.sessions].filter(s => inRange(s.startMs)).forEach(s => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
+                const top3 = (list) => { const c = new Map(); list.forEach(s => c.set(label(s), (c.get(label(s)) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => ({ name, n })); };
+                rows = [...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([key, list]) => {
+                    const camp = new Map(); list.forEach(s => { const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!camp.has(c)) camp.set(c, []); camp.get(c).push(s); });
+                    return { key, sessions: list.length, finished: list.filter(s => s.completed).length, top: top3(list), campaigns: [...camp.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, l]) => ({ name, sessions: l.length, finished: l.filter(s => s.completed).length })) };
+                });
             }
+            const top = (r) => (r.top || []).map(t => `${esc(t.name)} <span class="text-slate-400">${t.n}</span>`).join(' · ');
+            const th = 'text-right font-bold py-1 px-2';
+            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(r.key)}" class="font-bold text-slate-700 hover:underline">${esc(r.key)}</a></td><td class="text-right px-2">${r.sessions}</td><td class="text-right px-2">${r.finished}</td><td class="text-right px-2 font-bold">${pct(r.finished, r.sessions)}%</td><td class="px-2">${top(r)}</td></tr>`).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
+            let detail = '';
+            const pick = arg ? decodeURIComponent(arg) : '', hit = rows.find(r => r.key === pick);
+            if (hit) detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th></tr></thead><tbody>${(hit.campaigns || []).map(c => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c.name)}</td><td class="text-right px-2">${c.sessions}</td><td class="text-right px-2">${c.finished}</td></tr>`).join('')}</tbody></table>`);
             const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A session opens at a learner's first interaction. Finished = reached the last step. Cookie-free: only the tag and the referring site's name are kept.</p>`;
-            return `${errorStrip()}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${detail}</div>`;
+            return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${detail}</div>`;
         }
 
         function renderUsers() {
@@ -1528,12 +1664,20 @@
         // ------------------------------------------------------------------
         // PAGE: COURSES
         // ------------------------------------------------------------------
+        // Twelve weekly counts (oldest first) as a bar-chart series.
+        function weeklyFromCounts(counts) {
+            const now = Date.now(), labels = counts.map((_, i) => new Date(now - (counts.length - 1 - i) * 7 * DAY - 6 * DAY).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+            return { series: counts, labels, tips: counts.map((v, i) => `Week of ${labels[i]}: ${v}`) };
+        }
         function renderCourses() {
-            return `${errorStrip()}<div class="grid md:grid-cols-2 gap-4">${COURSES.map(c => {
-                const s = courseStats(c);
-                const trend = weeklySeries([...D.sessions.filter(x => x.course === c).map(x => x.startMs), ...D.launches.filter(l => l.course === c).map(l => l.ms)], 12);
+            const d = rollupOn() ? sumDoc('overview') : null;
+            const rows = COURSES.map(c => {
+                if (d) { const x = d.courses[c.id] || {}, pr = (x.ranges || {})[String(rangeDays)] || {}; return { c, s: { learnersAll: x.learners || 0, completionRate: x.completionRate || 0, timedCount: x.timedCount || 0, medianTime: x.medianTime || 0, rating: pr.rating || null }, trend: weeklyFromCounts(x.weekly || new Array(12).fill(0)) }; }
+                return { c, s: courseStats(c), trend: weeklySeries([...D.sessions.filter(x => x.course === c).map(x => x.startMs), ...D.launches.filter(l => l.course === c).map(l => l.ms)], 12) };
+            });
+            return `${errorStrip()}${rollupStrip('overview')}<div class="grid md:grid-cols-2 gap-4">${rows.map(({ c, s, trend }) => {
                 return `<a href="#/courses/${c.id}" class="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow block">
-                    <div class="flex items-start justify-between gap-2"><div><h2 class="font-bold text-slate-800 text-sm">${esc(c.name)}</h2><p class="text-[10px] text-slate-400 uppercase tracking-wide">${esc(c.category)}${cap('sessions', 'course_feedback')}</p></div><span class="text-[10px] font-bold uppercase tracking-wide text-[#357889]">Details →</span></div>
+                    <div class="flex items-start justify-between gap-2"><div><h2 class="font-bold text-slate-800 text-sm">${esc(c.name)}</h2><p class="text-[10px] text-slate-400 uppercase tracking-wide">${esc(c.category)}${d ? '' : cap('sessions', 'course_feedback')}</p></div><span class="text-[10px] font-bold uppercase tracking-wide text-[#357889]">Details →</span></div>
                     <div class="grid grid-cols-4 gap-2 mt-3 text-center">
                         <div><p class="text-lg font-bold text-slate-800">${s.learnersAll}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Learners</p></div>
                         <div><p class="text-lg font-bold text-slate-800">${s.completionRate}%</p><p class="text-[9px] uppercase text-slate-400 font-bold">Complete</p></div>
@@ -1789,6 +1933,8 @@
         // ------------------------------------------------------------------
         function bindPage(page, arg) {
             const p = $('page');
+            const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
+            if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });
             if (page === 'users') {
                 p.querySelector('#user-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; usersView.filter = b.dataset.filter; route(); });
                 p.querySelector('#user-sort').addEventListener('change', (e) => { usersView.sort = e.target.value; usersView.dir = e.target.value === 'name' ? 'asc' : 'desc'; route(); });

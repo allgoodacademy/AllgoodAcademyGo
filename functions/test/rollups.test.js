@@ -1,0 +1,145 @@
+// Tests for Insider's rollups (functions/rollups.js), against the Firestore emulator.
+// Run: npm run test:functions
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { initializeApp, getApps } = require('firebase-admin/app');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { createRollups, compute, termStart } = require('../rollups');
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) { console.error('Run through scripts/run-functions-tests.sh (needs the Firestore emulator).'); process.exit(1); }
+const APP = 'allgood-rollup-test';
+if (!getApps().length) initializeApp({ projectId: 'allgood-functions-test' });
+const db = getFirestore();
+const root = db.collection('artifacts').doc(APP);
+const NOW = Date.parse('2026-12-02T15:00:00Z'), DAY = 86400000;
+const ts = (ms) => Timestamp.fromMillis(ms);
+const loadCatalog = async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json'));
+const rollups = createRollups({ db, appId: APP, FieldValue, loadCatalog, now: () => NOW, log: { info() {}, error() {} } });
+const SESSIONS = 2300;   // more than any page of a paged read, so "no caps" is actually exercised
+
+async function seed() {
+    const w = db.bulkWriter();
+    const user = (uid, d) => w.set(root.collection('users').doc(uid), { lastLogin: ts(NOW - DAY), ...d });
+    user('t1', { role: 'teacher', displayName: 'Ms Uno', email: 't1@school.org', isGuest: false, classroomCode: 'CLASS1', teacherConsent: { acceptedAt: ts(NOW), version: 'v1' } });
+    user('t2', { role: 'student', displayName: 'Signed Up Only', email: 't2@school.org', isGuest: false });
+    user('t3', { role: 'teacher', displayName: 'Ms Tres', email: 't3@school.org', isGuest: false, classroomCode: 'CLASS2', teacherConsent: { acceptedAt: ts(NOW), version: 'v1' } });
+    user('tester', { role: 'student', isGuest: true, isTest: true, displayName: 'QA' });
+    for (let i = 0; i < 6; i++) user(`s${i}`, { role: 'student', isGuest: true, displayName: `Kid ${i}`, classroomCode: 'CLASS1' });
+    w.set(root.collection('classrooms').doc('CLASS1'), { teacherUid: 't1', assignedModules: ['social-intelligence', 'ddc'], assignedSims: ['water-cycle', 'el-viaje'] });
+    w.set(root.collection('classrooms').doc('CLASS2'), { teacherUid: 't3' });
+    for (let i = 0; i < 6; i++) w.set(root.collection('classroom_members').doc(`CLASS1_s${i}`), { classroomCode: 'CLASS1', uid: `s${i}` });
+    w.set(root.collection('teacher_plans').doc('t1'), { plan: 'pro', proUntil: ts(NOW + 30 * DAY) });
+    // Lots of core sessions spread over 100 days, on one lab, by anonymous visitors.
+    for (let i = 0; i < SESSIONS; i++) {
+        const at = NOW - (i % 100) * DAY - 3600e3;
+        w.set(root.collection('sessions').doc(`bulk${i}`), { uid: `v${i % 400}`, module: 'privacy-security', gameName: 'Privacy & Security', stream: 'core', sessionId: `bulk${i}`, startedAt: ts(at), lastSeenAt: ts(at + 60e3), activeMs: 120000, maxStep: 1 + (i % 6), stepsTotal: 6, completed: i % 6 === 5, device: 'desktop', entry: 'direct', source: i % 2 ? { src: 'email' } : {} });
+    }
+    // Class work: three of six finish Social Intelligence; two finish the DDC at the badge threshold.
+    for (let i = 0; i < 6; i++) {
+        w.set(root.collection('users').doc(`s${i}`).collection('game_scores').doc(`si${i}`), { gameName: 'Social Intelligence', completed: i < 3, lastUpdated: ts(NOW - 2 * DAY) });
+        w.set(root.collection('users').doc(`s${i}`).collection('module_progress').doc('el-viaje'), { checks: { v: 1, emb: [1, 0, 0, 1, 0], adu: [1, 1, 0, 1, 1], embDone: true, aduDone: true }, lastUpdated: ts(NOW - DAY) });
+    }
+    w.set(root.collection('users').doc('s0').collection('game_scores').doc('d0'), { gameName: 'Digital Decisions Challenge', finalScore: 68, percentage: 81, lastUpdated: ts(NOW - DAY) });
+    w.set(root.collection('users').doc('s1').collection('game_scores').doc('d1'), { gameName: 'Digital Decisions Challenge', finalScore: 67, percentage: 80, lastUpdated: ts(NOW - DAY) });
+    w.set(root.collection('sessions').doc('wc0'), { uid: 's0', module: 'water-cycle', stream: 'water-cycle', sessionId: 'wc0', startedAt: ts(NOW - DAY), lastSeenAt: ts(NOW - DAY), activeMs: 300000, completed: true, source: { src: 'tpt' } });
+    w.set(root.collection('events').doc('wc0e'), { uid: 's0', stream: 'water-cycle', sessionId: 'wc0', event: 'wc_reveal', meta: { matched: true }, ts: ts(NOW - DAY) });
+    w.set(root.collection('sessions').doc('ev0'), { uid: 's1', module: 'el-viaje', stream: 'espanol', sessionId: 'ev0', startedAt: ts(NOW - DAY), lastSeenAt: ts(NOW - DAY), activeMs: 900000, completed: true, summary: { mode: 'class' } });
+    // Test data that must never count: a test account, an isTest row and a ?src=test visit.
+    w.set(root.collection('sessions').doc('qa1'), { uid: 'tester', module: 'privacy-security', stream: 'core', sessionId: 'qa1', startedAt: ts(NOW - DAY), activeMs: 5, completed: true });
+    w.set(root.collection('sessions').doc('qa2'), { uid: 'v1', isTest: true, module: 'privacy-security', stream: 'core', sessionId: 'qa2', startedAt: ts(NOW - DAY), completed: true });
+    w.set(root.collection('sessions').doc('qa3'), { uid: 'v2', module: 'el-viaje', stream: 'espanol', sessionId: 'qa3', startedAt: ts(NOW - DAY), completed: true, source: { src: 'test' } });
+    w.set(root.collection('users').doc('v2').collection('game_scores').doc('qa3'), { gameName: 'El Viaje', completed: true, lastUpdated: ts(NOW - DAY) });
+    w.set(root.collection('classrooms').doc('CLASS1').collection('presented_sessions').doc('p1'), { story: 'el-viaje', classroomCode: 'CLASS1', teacherUid: 't1' });
+    w.set(root.collection('classrooms').doc('CLASS1').collection('rubric_scores').doc('s0_el-viaje'), { uid: 's0', story: 'el-viaje', levels: { 0: 2, 1: 1, 2: 2, 3: 0 } });
+    // Another app's data under the same collection names must not leak in through a collection group.
+    w.set(db.collection('artifacts').doc('some-other-app').collection('users').doc('x').collection('game_scores').doc('g'), { gameName: 'Social Intelligence', completed: true, lastUpdated: ts(NOW) });
+    await w.close();
+}
+
+test('the rollup reads every document (no caps) and writes the summaries, the days and the classes', async () => {
+    await seed();
+    const out = await rollups.run({ by: 'test' });
+    assert.ok(out.docsRead > SESSIONS, `read ${out.docsRead}`);
+    const get = async (id) => (await root.collection('insider_summary').doc(id).get()).data();
+    const o = await get('overview');
+    assert.equal(o.asOf, NOW);
+    assert.equal(o.ranges['0'].sessions, SESSIONS, 'every core session is counted, well past any query limit; test sessions are not');
+    assert.equal(o.ranges['7'].sessions, SESSIONS / 100 * 7);
+    assert.equal(o.ranges['30'].sessions, SESSIONS / 100 * 30);
+    assert.equal(o.users.total, 9, 'the test account is not an account in the figures');
+    assert.equal(o.users.byType.Teacher, 2);
+    const ps = o.courses['privacy-security'];
+    assert.equal(ps.learners, 400);
+    assert.equal(ps.medianTime, 120000);
+    assert.equal(ps.funnel.length, 6);
+    assert.equal(ps.funnel[0].count, 400);
+    assert.ok(ps.completionRate > 0 && ps.completed <= 400);
+    assert.equal(ps.device.desktop, SESSIONS);
+    assert.equal(o.courses['social-intelligence'].completed, 3);
+    assert.equal(o.courses['digital-decisions'].completed, 1, 'the DDC is complete at the registry badge threshold (68), not at 67');
+    assert.equal(o.daily.length, 30);
+
+    const days = await root.collection('insider_daily').get();
+    assert.ok(days.size >= 100, `${days.size} daily documents on the first run`);
+    const total = days.docs.reduce((a, d) => a + d.data().coreSessions, 0);
+    assert.equal(total, SESSIONS);
+
+    const src = (await get('sources')).ranges['0'].rows;
+    assert.equal(src.find((r) => r.key === 'email').sessions, SESSIONS / 2);
+    assert.ok(!src.some((r) => r.key === 'test'), '?src=test visits are in no figure');
+    const sims = (await get('simulations')).ranges['0'].items['water-cycle'];
+    assert.deepEqual([sims.sessions, sims.completed, sims.reveals, sims.matched], [1, 1, 1, 1]);
+    const es = (await get('espanol')).ranges['0'].items['el-viaje'];
+    assert.deepEqual([es.sessions, es.completed, es.classN], [1, 1, 1]);
+    assert.equal((await get('games')).ranges['0'].games['digital-decisions'].players, 2);
+});
+
+test('class_summary holds counts only, for Mission Control', async () => {
+    const c = (await root.collection('class_summary').doc('CLASS1').get()).data();
+    assert.equal(c.students, 6);
+    assert.equal(c.teacherUid, 't1');
+    assert.deepEqual(c.items['social-intelligence'], { started: 6, completed: 3 });
+    assert.deepEqual(c.items.ddc, { started: 2, completed: 1 });
+    assert.deepEqual(c.items['water-cycle'], { started: 1, completed: 1 });
+    assert.deepEqual(c.items['el-viaje'], { started: 1, completed: 1 });
+    const text = JSON.stringify(c);
+    assert.ok(!/Kid \d|s[0-5]"/.test(text), 'no student name or uid in a class summary');
+});
+
+test('the teacher funnel says where each teacher stopped', async () => {
+    const t = (await root.collection('insider_summary').doc('teachers').get()).data();
+    const count = (s) => t.stages.find((x) => x.stage === s).count;
+    assert.deepEqual([count('signed_up'), count('consent'), count('class_created'), count('first_student'), count('first_assignment'), count('pro')], [3, 2, 2, 1, 1, 1]);
+    const row = (uid) => t.rows.find((r) => r.uid === uid);
+    assert.equal(row('t2').stopped, 'consent');
+    assert.equal(row('t3').stopped, 'first_student');
+    assert.equal(row('t1').stopped, 'done');
+});
+
+test('learning: Embarque -> Aduana growth is aggregate, and a class under 5 students is hidden', async () => {
+    const l = (await root.collection('insider_summary').doc('learning').get()).data();
+    const v = l.stories['el-viaje'];
+    assert.equal(v.students, 6);
+    assert.equal(v.embAvg, 2); assert.equal(v.aduAvg, 4);
+    assert.deepEqual(v.skills[1], { item: 2, n: 6, emb: 0, adu: 6 });
+    assert.deepEqual(v.classes, [{ code: 'CLASS1', students: 6, embAvg: 2, aduAvg: 4 }]);
+    assert.equal(v.presentedSessions, 1);
+    assert.deepEqual(v.rubric.dist, { 0: 1, 1: 1, 2: 2 });
+    assert.ok(!JSON.stringify(l).includes('Kid'), 'aggregates only');
+    // The same data with only four students in the class: the class row disappears.
+    const cat = await (async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json')))();
+    const blank = { users: [], sessions: [], scores: [], launches: [], feedback: [], classrooms: [], assignments: [], plans: [], presented: [], rubrics: [], events: [] };
+    const small = compute({ ...blank, members: [0, 1, 2, 3].map((i) => ({ classroomCode: 'TINY', uid: `k${i}` })), progress: [0, 1, 2, 3].map((i) => ({ uid: `k${i}`, slug: 'el-viaje', checks: { emb: [1, 0], adu: [1, 1], aduDone: true } })) }, cat, NOW);
+    assert.equal(small.learning.stories['el-viaje'].students, 4);
+    assert.deepEqual(small.learning.stories['el-viaje'].classes, []);
+    assert.equal(small.learning.stories['el-viaje'].hiddenClasses, 1);
+});
+
+test('a later run rewrites only recent days; the term starts in August or January', async () => {
+    const out = await rollups.run({ by: 'test' });
+    assert.ok(out.days <= 36, `${out.days} days rewritten on a later run`);
+    assert.equal(new Date(termStart(Date.parse('2026-11-28T12:00:00Z'))).toISOString().slice(0, 10), '2026-08-01');
+    assert.equal(new Date(termStart(Date.parse('2027-03-02T12:00:00Z'))).toISOString().slice(0, 10), '2027-01-01');
+});
