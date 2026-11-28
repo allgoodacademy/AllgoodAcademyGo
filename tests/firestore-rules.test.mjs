@@ -1369,6 +1369,16 @@ console.log('\nPostcard rubric taps:');
     await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'channels_daily')));
     await assertFails(setDoc(doc(admin, 'artifacts', APP, 'channels_daily', '2026-11-28_ga4'), { users: 1 }));
   });
+  await it('channel_config: the admin CAN save the GA4 property IDs (digits only) and read the status; nobody else, and never the status', async () => {
+    const CFG = (db, id) => doc(db, 'artifacts', APP, 'channel_config', id);
+    await assertSucceeds(setDoc(CFG(admin, 'main'), { ga4Product: '123456789', ga4Marketing: '', updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' }));
+    await assertSucceeds(getDoc(CFG(admin, 'main')));
+    await assertSucceeds(getDoc(CFG(admin, 'status')));
+    await assertFails(setDoc(CFG(admin, 'main'), { ga4Product: 'G-EN4M7T3BLQ' }));
+    await assertFails(setDoc(CFG(admin, 'main'), { ga4Product: '1', apiKey: 'secret' }));
+    await assertFails(setDoc(CFG(admin, 'status'), { sources: {} }));
+    for (const db of [teacher, student, guest]) { await assertFails(getDoc(CFG(db, 'main'))); await assertFails(setDoc(CFG(db, 'main'), { ga4Product: '1' })); }
+  });
 }
 
 await env.cleanup();

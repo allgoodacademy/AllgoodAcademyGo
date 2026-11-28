@@ -50,6 +50,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         stripe_events: { limit: 2000, run: (n) => getDocs(query(col('stripe_events'), orderBy('receivedAt', 'desc'), limit(n))), map: plain },
         // The rollup's per-day documents: the last 120 days (noCap: it is a window, not a truncation).
         insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
+        // Which GA4 properties to pull ('main') and how the last pull went ('status').
+        channel_config: { run: () => getDocs(col('channel_config')), map: plain },
         channels_daily: { limit: 1500, noCap: true, run: (n) => getDocs(query(col('channels_daily'), orderBy('day', 'desc'), limit(n))), map: (d) => d.data() },
         // Manage users: who did what (functions/admin-users.js writes it; admin read-only).
         admin_audit: { limit: 200, run: (n) => getDocs(query(col('admin_audit'), orderBy('at', 'desc'), limit(n))), map: plain },
