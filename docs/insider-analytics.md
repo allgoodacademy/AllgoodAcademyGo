@@ -430,7 +430,8 @@ Three options, in order of effort:
   (`stream` or `module`) + newest first, so a per-stream page's limit keeps the most recent
   rows, and a collection-group index on `scenario_attempts.timestamp`, so the Hardest
   scenarios panel reads one date range instead of every attempt. The deploy never deletes an
-  index that is missing from the file. While an index is still building (a few minutes after
+  index that is missing from the file: the workflow first reads the live indexes and merges
+  them in (`scripts/merge-firestore-indexes.js`), and prints any that should be added to it. While an index is still building (a few minutes after
   the first deploy) Insider falls back to the unordered query, and a capped badge then reads
   "not the newest: index still building". If the deploy step fails on permissions, the
   service account needs the "Cloud Datastore Index Admin" role.
