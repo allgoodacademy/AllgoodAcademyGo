@@ -562,7 +562,11 @@ Model.prototype.step=function(dt){
     p.alt += (target-p.alt)*Math.min(1, dt*3);
     if(p.st==="v"){ if(p.alt>=L){ p.st="c"; p.ct=0; } }
     else if(p.alt < L-0.05){ p.st="v"; }
-    else { p.ct += dt; var ex=Math.max(0, p.alt-L-0.25); if(p.ct>0.6 && Math.random()<(0.12+1.6*ex)*dt){ p.dead=true; self.rainOut(p); } }
+    else { p.ct += dt; var ex=Math.max(0, p.alt-L-0.25);
+      // A cloud the wind is pushing up the windward slope rains right away, so the rain lands
+      // on the side facing the wind (AA-30). Everywhere else a cloud waits 0.6 s first.
+      var lifted = p.x<0.6 && t+0.2>p.free+0.3;
+      if(lifted ? Math.random()<3*dt : (p.ct>0.6 && Math.random()<(0.12+1.6*ex)*dt)){ p.dead=true; self.rainOut(p); } }
     if(p.x>1.03 || p.x<-0.03 || p.age>40) p.dead=true;
     if(ws===0 && p.st==="v" && p.age>12) p.dead=true;
   }
