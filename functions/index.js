@@ -16,8 +16,22 @@
 // adminDeleteUsers — Insider's "Manage users" (callable; admin allowlist + verified email,
 //   checked inside admin-users.js). adminSendPasswordReset mails through the same Gmail SMTP
 //   secret as espanolIdeaEmail. Each writes admin_audit. Behaviour lives in admin-users.js.
-//   Callable functions are reached from the browser, so each needs "allow unauthenticated
-//   invocations" on its Cloud Run service; the sign-in check is in the function itself.
+//
+// HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
+//   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
+//   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
+//   check disabled) on every HTTPS and callable function's service, found by trigger type.
+//   The webhook is declared `invoker: 'private'` so the deploy does not try allUsers for it.
+//   A CALLABLE cannot be declared that way (the SDK has no such option for onCall), so the
+//   deploy still tries allUsers the first time one is created and reports "Failed to set
+//   invoker"; the workflow accepts that one error and nothing else. Each function then does
+//   its own check: the admin allowlist for the callables, Stripe's signature for the webhook.
+//
+// WHO THE ADMIN FUNCTIONS RUN AS. Creating, re-passwording and deleting sign-in accounts
+//   needs Firebase Auth admin, which the default compute service account does not have. When
+//   the dedicated account insider-admin@ exists, the deploy workflow sets INSIDER_ADMIN_SA and
+//   the admin* functions run as it (ADMIN_RUN_AS below); until then they run as the default
+//   account. Setup: docs/insider-analytics.md, "Deploying the functions".
 'use strict';
 
 const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
@@ -38,6 +52,15 @@ const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 const GMAIL_APP_PASSWORD = defineSecret('GMAIL_APP_PASSWORD');
 const MAILBOX = 'learning@allgoodacademy.com';
 
+// For an onRequest function someone outside calls (Stripe): 'private' means the deploy never
+// tries to grant allUsers (the org policy refuses it). Public access is switched on afterwards
+// by scripts/ci/cloud-run-access.js. onCall has no such option; see the note at the top.
+const BROWSER_CALLED = { invoker: 'private' };
+// The dedicated service account for the functions that manage sign-in accounts, when it
+// exists (the deploy workflow checks, and sets this). Empty: the default account.
+const ADMIN_SA = /^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(process.env.INSIDER_ADMIN_SA || '') ? process.env.INSIDER_ADMIN_SA : '';
+const ADMIN_RUN_AS = ADMIN_SA ? { serviceAccount: ADMIN_SA } : {};
+
 let handler = null;
 exports.stripeWebhook = onRequest(
     {
@@ -46,7 +69,7 @@ exports.stripeWebhook = onRequest(
         // A handful of payments a day: keep it small and cheap, and cap runaway scaling.
         memory: '256MiB',
         maxInstances: 2,
-        invoker: 'public',   // Stripe can't sign in; the signature check is the gate.
+        ...BROWSER_CALLED,   // Stripe can't sign in; the signature check is the gate.
     },
     (req, res) => {
         if (!handler) {
@@ -121,7 +144,7 @@ function admin() {
 // Turns admin-users.js's AdminError into the HttpsError the browser SDK understands; anything
 // else is logged and reported as a plain internal error (no stack or detail leaves the server).
 function adminCallable(name, opts = {}) {
-    return onCall({ region: 'us-central1', memory: '256MiB', maxInstances: 2, ...opts }, async (request) => {
+    return onCall({ region: 'us-central1', memory: '256MiB', maxInstances: 2, ...ADMIN_RUN_AS, ...opts }, async (request) => {
         try { return await admin()[name](request); } catch (e) {
             if (e instanceof AdminError) throw new HttpsError(e.code, e.message, e.details);
             logger.error(`admin ${name} failed`, e);

@@ -337,11 +337,54 @@ admin allowlist **and** verified, the same test `firestore.rules` uses.
 - **Clean up guests** (Manage users) selects anonymous guests with no email, not in a class,
   idle for 90+ days. It only selects; deleting still goes through the preview. Guests in a
   class are left alone because they are on a teacher's roster.
-- **First deploy.** A callable function is called from the browser, so each of the five needs
-  "Allow unauthenticated invocations" on its Cloud Run service (the function itself checks
-  the admin sign-in). If Deploy functions reports it could not set the IAM policy, open
-  Google Cloud console → Cloud Run → the service → Security → Allow unauthenticated
-  invocations, once per function.
+- **Deploying them:** see "Deploying the functions" below (browser access and the service
+  account they run as).
+
+### Deploying the functions (2026-11-28)
+
+**Browser access, with no console clicks.** A function called from a browser (every `admin…`
+callable) or by Stripe (`stripeWebhook`) has to be reachable without a Google sign-in. The
+usual way, granting `allUsers` the Cloud Run Invoker role, is **blocked by the Workspace
+organisation policy**, so nothing relies on it. Instead, after every deploy the workflow runs
+`scripts/ci/cloud-run-access.js open`, which turns on Cloud Run's **Allow public access**
+(the invoker IAM check disabled) on each of those services:
+
+- The list is not written down: it is every HTTPS or callable function `functions/index.js`
+  exports, so a new one is covered the day it ships, and a scheduled or Firestore-triggered
+  function is never opened.
+- It is a service-level setting changed through the Cloud Run API, so it creates **no new
+  revision** (the failed 0%-traffic revisions came from changing it in the console) and a
+  redeploy cannot undo it: it is re-applied every time.
+- "Public" only means the request arrives. Each callable then checks the admin allowlist and
+  a verified email; the webhook checks Stripe's signature.
+- The deploy CLI still tries `allUsers` the first time it creates a callable (the SDK has no
+  way to turn that off) and prints "Failed to set invoker". The workflow accepts that one
+  error and fails on anything else.
+
+**Who the admin functions run as.** Creating, re-passwording and deleting sign-in accounts
+needs Firebase Auth admin, which the default compute service account does not have
+(`auth/insufficient-permission`). The admin functions run as a dedicated account,
+`insider-admin@allgood-academy.iam.gserviceaccount.com`, **when it exists**: the workflow
+checks, and until it does they deploy on the default account and say so in a warning.
+
+One-time setup, browser only (Google Cloud console, project `allgood-academy`):
+
+1. IAM & Admin → Service accounts → **Create service account** → name `insider-admin` (the ID
+   must be exactly that) → Create and continue.
+2. Grant it these roles, then Done:
+   - **Firebase Authentication Admin** (create, change, disable and delete sign-in accounts)
+   - **Cloud Datastore User** (read and write Firestore: profiles, the audit log)
+   - **Logs Writer** (so its errors reach the function log)
+3. GitHub → Actions → **Deploy functions** → Run workflow. The log should say "The admin
+   functions will run as insider-admin@…". The deploy gives the account access to the Gmail
+   secret by itself.
+
+It needs nothing else, and no other function uses it, so the webhook, the rollup and the
+email function keep the default account's narrower reach. (The alternative is to grant
+Firebase Authentication Admin to the default compute account; that works too, but gives
+every function Auth admin.) If the deploy then says the deploy account may not act as
+`insider-admin`, give `github-action-…@allgood-academy.iam.gserviceaccount.com` the **Service
+Account User** role on that one service account.
 
 ### How Insider loads (2026-11-28)
 
