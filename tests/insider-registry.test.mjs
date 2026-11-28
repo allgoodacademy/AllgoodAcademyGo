@@ -1,0 +1,59 @@
+// Insider builds its module lists from the shared registry (public/insider/registry.js).
+// Run: node --test tests/insider-registry.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildCatalog } from '../public/insider/registry.js';
+
+const registry = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8'));
+const cat = buildCatalog(registry);
+const course = (id) => cat.COURSES.find((c) => c.id === id);
+
+test('every lab, Challenge and visible game is a course; streamed games stay off-funnel', () => {
+  const want = registry.modules.filter((m) => ['lab', 'challenge', 'game'].includes(m.type) && !m.hidden);
+  assert.equal(cat.COURSES.length + cat.OFF_FUNNEL_COURSES.length, want.length);
+  assert.deepEqual(cat.OFF_FUNNEL_COURSES.map((c) => c.id), ['take-the-bait']);
+  assert.ok(!cat.COURSES.some((c) => c.offFunnel));
+  assert.ok(!course('pattern-lab'), 'a hidden module has no course');
+});
+
+test('a Challenge is complete at its registry badge threshold', () => {
+  const ddc = course('digital-decisions');
+  assert.equal(ddc.name, 'Digital Decisions Challenge');
+  assert.deepEqual(ddc.launchNames, ['Digital Decisions']);
+  const t = registry.modules.find((m) => m.id === 'ddc').badgeThreshold;
+  assert.equal(ddc.isComplete({ finalScore: t }), true);
+  assert.equal(ddc.isComplete({ finalScore: t - 1 }), false);
+  assert.equal(ddc.isComplete({ completed: true }), false, 'a live Challenge needs the score');
+  assert.equal(ddc.progressStep({ answeredScenarioScores: { a: 1, b: 2 } }), 2);
+});
+
+test('the retired Challenge keeps its old completion rules', () => {
+  const j = course('jolenes-lemonade');
+  assert.equal(j.isComplete({ complete: true }), true);
+  assert.equal(j.isComplete({ finalScore: 800 }), true);
+  assert.equal(j.isComplete({ finalScore: 799 }), false);
+  assert.ok(j.launchNames.includes('Jolenes Lemonade'));
+});
+
+test('labs and games', () => {
+  const lab = course('privacy-security');
+  assert.equal(lab.stepsTotal, 6);
+  assert.equal(lab.scoreOf({ percentage: 90 }), null);
+  assert.equal(lab.progressStep({ highestUnlocked: 2 }), 3);
+  assert.equal(lab.isComplete({ completed: true }), true);
+  const game = course('read-the-signal');
+  assert.equal(game.progressStep({ completed: true }), 10);
+  assert.equal(game.scoreOf({ percentage: 70 }), 70);
+});
+
+test('simulations, stories and the Games list', () => {
+  assert.equal(cat.SIMS.length, registry.modules.filter((m) => m.type === 'sim').length);
+  assert.ok(cat.SIMS.every((s) => s.stream && s.prefix && s.stepsTotal > 0));
+  assert.ok(cat.ESPANOL.every((s) => s.gates > 0 && s.forks.length > 0), 'every story has its Puertas and fork labels');
+  const pl = cat.GAMES.find((g) => g.module === 'pattern-lab');
+  assert.equal(pl.url, null, 'Pattern Lab is reported but never linked');
+  assert.equal(cat.GAMES.find((g) => g.module === 'take-the-bait').detail, '#/takethebait');
+  assert.ok(cat.GAMES.some((g) => g.module === 'digital-decisions' && g.kind === 'Challenge'));
+  assert.ok(!cat.GAMES.some((g) => g.module === 'jolenes-lemonade'));
+});

@@ -1,0 +1,196 @@
+// Insider's data store (2026-11-28): each page loads only the sources it shows, a source
+// loaded once is reused on later visits, and the last copy of every source is kept in the
+// browser (IndexedDB) so the page can paint at once and refresh behind it.
+//
+// Before this, opening Insider read every source in full, about 65,000 documents, 56,000 of
+// them scenario_attempts that one panel on one page uses.
+//
+// A SOURCE is one Firestore query. Its key is the name Insider has always shown for it
+// ('users', 'game_scores', 'sessions', ...). A filtered source is written
+// '<collection>@<field>=<value>', e.g. 'sessions@stream=espanol' or 'events@module=help',
+// and 'scenario_attempts@days=30' is the attempts of the last 30 days.
+//
+// CAPS. A query with a limit() that comes back full did not return everything. Each source
+// records { limit, capped, ordered }; the page shows a red badge on every figure built from
+// a capped source. `ordered` says whether the rows are the most recent ones (the query was
+// ordered newest first) or just some of them (the ordered query needs an index that is not
+// built yet, see firestore.indexes.json).
+
+const DB_NAME = 'insider-cache';
+const STORE = 'sources';
+
+export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
+    const { collection, collectionGroup, getDocs, query, where, orderBy, limit, Timestamp } = fs;
+    const col = (name) => collection(db, 'artifacts', appId, name);
+    const lim = (n) => (limitOverride > 0 ? Math.min(n, limitOverride) : n);
+
+    // key -> { rows, loadedAt, fresh, capped, limit, ordered, ms, error, fromCache }
+    const S = {};
+    const inflight = {};
+    const stats = { docs: 0, ms: 0, at: 0 };
+    let version = 0;   // bumped whenever any source's rows change
+
+    const plain = (d) => ({ id: d.id, ...d.data() });
+    const STATIC = {
+        users: { run: () => getDocs(col('users')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        classrooms: { run: () => getDocs(col('classrooms')), map: (d) => ({ code: d.id, ...d.data() }) },
+        messages: { limit: 300, run: (n) => getDocs(query(col('messages'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
+        course_feedback: { limit: 1000, run: (n) => getDocs(query(col('course_feedback'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
+        launches: { run: () => getDocs(collectionGroup(db, 'launches')), map: (d) => ({ uid: d.ref.parent.parent.id, ...d.data() }) },
+        game_scores: { run: () => getDocs(collectionGroup(db, 'game_scores')), map: (d) => ({ uid: d.ref.parent.parent.id, sessionId: d.id, ...d.data() }) },
+        module_progress: { run: () => getDocs(collectionGroup(db, 'module_progress')), map: (d) => ({ uid: d.ref.parent.parent.id, slug: d.id, ...d.data() }) },
+        sessions: { limit: 5000, run: (n) => getDocs(query(col('sessions'), orderBy('startedAt', 'desc'), limit(n))), map: plain },
+        // The Overview's "Recent activity" shows twelve events; only the export needs more.
+        events_recent: { limit: 12, noCap: true, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
+        events: { limit: 3000, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
+        teacher_plans: { run: () => getDocs(col('teacher_plans')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        stripe_unmatched: { limit: 200, run: (n) => getDocs(query(col('stripe_unmatched'), orderBy('date', 'desc'), limit(n))), map: plain },
+        // Every attempt ever made. Large (tens of thousands): only the attempts export asks for it.
+        scenario_attempts: { noCache: true, run: () => getDocs(collectionGroup(db, 'scenario_attempts')), map: attemptRow },
+    };
+    function attemptRow(d) { return { uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() }; }
+
+    const TS_FIELD = { sessions: 'startedAt', events: 'ts' };
+    const FILTER_LIMIT = { sessions: 5000, events: 10000 };
+    function defFor(key) {
+        if (STATIC[key]) return STATIC[key];
+        const m = /^(sessions|events)@(stream|module)=([A-Za-z0-9._-]+)$/.exec(key);
+        if (m) {
+            const [, name, field, value] = m;
+            return {
+                limit: FILTER_LIMIT[name], map: plain,
+                // Newest first needs a composite index (firestore.indexes.json). Until it is
+                // built Firestore answers failed-precondition, and the plain equality query
+                // (served by the automatic single-field index) is used instead.
+                run: (n) => getDocs(query(col(name), where(field, '==', value), orderBy(TS_FIELD[name], 'desc'), limit(n))),
+                fallback: (n) => getDocs(query(col(name), where(field, '==', value), limit(n))),
+            };
+        }
+        const a = /^scenario_attempts@days=(\d+)$/.exec(key);
+        if (a) {
+            const since = Timestamp.fromMillis(Date.now() - Number(a[1]) * 86400000);
+            return { noCache: true, map: attemptRow, run: () => getDocs(query(collectionGroup(db, 'scenario_attempts'), where('timestamp', '>=', since))) };
+        }
+        return null;
+    }
+
+    function explain(e) {
+        return e.code === 'permission-denied'
+            ? 'Permission denied — the latest firestore.rules (collection-group + telemetry rules) may not be deployed yet.'
+            : e.code === 'failed-precondition'
+                ? 'Needs a Firestore index that is not built yet (firestore.indexes.json deploys with the rules workflow). Try Refresh in a few minutes.'
+                : (e.message || String(e));
+    }
+
+    // ---- IndexedDB: the last copy of each source, per signed-in admin -----------------
+    let idb = null;
+    function openDb() {
+        if (idb) return idb;
+        idb = new Promise((resolve) => {
+            try {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => resolve(null);
+                req.onblocked = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+        return idb;
+    }
+    const cacheKey = (key) => `${owner}|${key}`;
+    async function cachePut(key, entry) {
+        const d = await openDb(); if (!d) return;
+        try {
+            // Structured clone happens here, synchronously, before the page adds its own
+            // fields to the rows. Firestore Timestamps become { seconds, nanoseconds }.
+            d.transaction(STORE, 'readwrite').objectStore(STORE).put({ rows: entry.rows, loadedAt: entry.loadedAt, capped: entry.capped, limit: entry.limit, ordered: entry.ordered }, cacheKey(key));
+        } catch (e) { /* a row that cannot be cloned: this source is simply not cached */ }
+    }
+    async function cacheGet(key) {
+        const d = await openDb(); if (!d) return null;
+        return new Promise((resolve) => {
+            try {
+                const req = d.transaction(STORE, 'readonly').objectStore(STORE).get(cacheKey(key));
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            } catch (e) { resolve(null); }
+        });
+    }
+    async function clearCache() {
+        const d = await openDb(); if (!d) return;
+        try { d.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) { /* ignore */ }
+    }
+
+    // ---- loading -----------------------------------------------------------------------
+    async function fetchOne(key) {
+        const def = defFor(key);
+        if (!def) throw new Error(`unknown source "${key}"`);
+        const n = def.limit ? lim(def.limit) : 0;
+        const t0 = performance.now();
+        let snap, ordered = true;
+        try { snap = await def.run(n); }
+        catch (e) {
+            if (e.code !== 'failed-precondition' || !def.fallback) throw e;
+            snap = await def.fallback(n); ordered = false;
+        }
+        const rows = snap.docs.map(def.map);
+        const entry = {
+            rows, loadedAt: Date.now(), fresh: true, fromCache: false, ordered,
+            limit: n || null, capped: !!n && !def.noCap && rows.length >= n,
+            ms: Math.round(performance.now() - t0), error: null,
+        };
+        if (!def.noCache) cachePut(key, entry);
+        return entry;
+    }
+
+    // Load every key that is not fresh (or all of them with force). Never throws: a failed
+    // source keeps whatever it had and records `error`.
+    async function load(keys, { force = false } = {}) {
+        const todo = [...new Set(keys)].filter((k) => force || !S[k] || !S[k].fresh);
+        if (!todo.length) return;
+        const t0 = performance.now();
+        let docs = 0;
+        await Promise.all(todo.map((key) => {
+            if (!inflight[key]) {
+                inflight[key] = fetchOne(key).then((entry) => { S[key] = entry; version++; docs += entry.rows.length; })
+                    .catch((e) => {
+                        console.error(`[Insider] ${key} failed`, e);
+                        S[key] = { ...(S[key] || { rows: [], loadedAt: 0, limit: null, capped: false, ordered: true, fromCache: false }), fresh: true, error: explain(e) };
+                    })
+                    .finally(() => { delete inflight[key]; });
+            }
+            return inflight[key];
+        }));
+        stats.docs = docs; stats.ms = Math.round(performance.now() - t0); stats.at = Date.now();
+    }
+
+    // Fill any key that has nothing in memory from the saved copy. Marked not fresh, so the
+    // next load() still fetches it.
+    async function hydrate(keys) {
+        const todo = [...new Set(keys)].filter((k) => !S[k] && !(defFor(k) || {}).noCache);
+        if (!todo.length) return;
+        const got = await Promise.all(todo.map(cacheGet));
+        got.forEach((c, i) => {
+            if (!c || !Array.isArray(c.rows) || S[todo[i]]) return;
+            version++;
+            S[todo[i]] = { rows: c.rows, loadedAt: c.loadedAt || 0, fresh: false, fromCache: true, capped: !!c.capped, limit: c.limit || null, ordered: c.ordered !== false, ms: 0, error: null };
+        });
+    }
+
+    return {
+        load, hydrate, clearCache, stats,
+        version: () => version,
+        has: (k) => !!S[k],
+        fresh: (k) => !!S[k] && S[k].fresh,
+        rows: (k) => (S[k] ? S[k].rows : []),
+        info: (k) => S[k] || null,
+        keys: () => Object.keys(S),
+        error: (k) => (S[k] && S[k].error) || null,
+        errors: () => Object.fromEntries(Object.entries(S).filter(([, v]) => v.error).map(([k, v]) => [k, v.error])),
+        // Replace a source's rows in place (after Insider itself wrote to Firestore).
+        set(key, rows) { version++; S[key] = { ...(S[key] || { loadedAt: Date.now(), limit: null, capped: false, ordered: true, ms: 0, error: null }), rows, fresh: true, fromCache: false }; },
+        // Everything is reloaded the next time a page asks for it. What is on screen stays.
+        invalidate() { Object.values(S).forEach((v) => { v.fresh = false; }); },
+        oldest(keys) { const t = keys.map((k) => (S[k] ? S[k].loadedAt : 0)).filter(Boolean); return t.length ? Math.min(...t) : 0; },
+    };
+}

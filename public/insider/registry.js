@@ -1,0 +1,106 @@
+// Insider's module lists, built from the shared registry (public/data/modules-registry.json).
+//
+// Until 2026-11-28 Insider kept four hand-written lists (COURSES, SIMS, ESPANOL, GAMES) that
+// had to be edited every time a module shipped, and one of them had drifted: the Digital
+// Decisions Challenge counted as complete at 80 points while the page awards its badge at 68.
+// Now the registry is the only list. What stays here is presentation only: labels, the
+// funnel's bucket size, and the names of each Español fork's options.
+//
+// Plain ES module with no imports, so the browser page and Node (scripts/check-modules.js,
+// tests/insider-registry.test.mjs) run the same code.
+
+const CATEGORY = { challenge: 'Challenge', lab: "Jodi's Schoolhouse lab", game: 'Game' };
+
+// PRESENTATION ONLY -------------------------------------------------------------------
+// Funnel bucket: a 28-step Challenge shows "≥ 5, ≥ 10, …" instead of 28 rows.
+const STEP_BUCKET = { 'digital-decisions': 5, 'rwr-challenge': 4, 'rtt-challenge': 4 };
+// A game with its own detail page.
+const GAME_DETAIL = { 'take-the-bait': '#/takethebait' };
+// The Español forks: what each option is called on the Español page. A story with no entry
+// here still reports everything else; its fork chart is simply empty.
+const STORY_FORKS = {
+    'el-viaje': [{ id: 'f1', label: 'Fork 1 · la ropa', opts: ['tienda', 'recepción', 'Valeria'] }, { id: 'f2', label: 'Fork 2 · tu pregunta', opts: ['un día normal', 'el proyecto', 'la ciudad'] }, { id: 'f3', label: 'Fork 3 · el pedido', count: 'dishes' }],
+    'el-mundial': [{ id: 'f1', label: 'Fork · un día en Moscú', opts: ['la Plaza Roja', 'el metro', 'el súper'] }],
+    'la-selva': [{ id: 'f1', label: 'Fork · tu camino', opts: ['la carreta', 'los colibríes'] }],
+    'la-habana': [{ id: 'f1', label: 'Fork · mañana libre', opts: ['el carro viejo', 'la playa'] }],
+};
+// -------------------------------------------------------------------------------------
+
+const num = (v) => (typeof v === 'number' ? v : null);
+
+// One registry entry (lab, Challenge or game) as an Insider course.
+//   id          the module's Telemetry.init({ module }) = sessions.module = module_progress id
+//   gameNames   game_scores.gameName / course_feedback.gameName
+//   launchNames users/{uid}/launches.courseName (the dashboard launch button writes `name`)
+function courseFrom(m) {
+    const id = m.telemetryModule || m.id;
+    const steps = num(m.stepsTotal) || 0;
+    const threshold = num(m.badgeThreshold);
+    const passed = (d) => threshold !== null && typeof d.finalScore === 'number' && d.finalScore >= threshold;
+    const flagged = (d) => d.completed === true || d.complete === true;
+    let isComplete, scoreOf, progressStep;
+    if (m.type === 'challenge') {
+        // A live Challenge is done at its badge threshold, the same bar its page and the
+        // dashboard use. A retired one also counts its old completion flags.
+        isComplete = m.retired ? (d) => flagged(d) || passed(d) : passed;
+        scoreOf = (d) => (typeof d.percentage === 'number' ? d.percentage : null);
+        progressStep = (p) => Object.keys(p.answeredScenarioScores || {}).length;
+    } else if (m.type === 'lab') {
+        isComplete = (d) => d.completed === true;
+        scoreOf = () => null;
+        progressStep = (p) => (typeof p.highestUnlocked === 'number' ? p.highestUnlocked + 1 : 0);
+    } else {
+        isComplete = (d) => d.completed === true;
+        scoreOf = (d) => (typeof d.percentage === 'number' ? d.percentage : null);
+        progressStep = m.stream ? () => 0 : (p) => (p.completed === true ? steps : 0);
+    }
+    return {
+        id, registryId: m.id, name: m.reportName || m.name, type: m.type, category: CATEGORY[m.type] || m.type,
+        pack: m.pack || null, retired: !!m.retired,
+        gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
+        launchNames: [...new Set([m.name, ...(Array.isArray(m.launchNames) ? m.launchNames : [])])],
+        stepsTotal: steps, stepLabel: m.stepLabel || 'steps reached', stepBucket: STEP_BUCKET[id] || 1,
+        scored: m.type === 'challenge' || !!m.stream,
+        // A game on its own telemetry stream stays out of every core figure.
+        offFunnel: !!m.stream,
+        isComplete, scoreOf, progressStep,
+    };
+}
+
+export function buildCatalog(registryJson) {
+    const modules = (registryJson && Array.isArray(registryJson.modules)) ? registryJson.modules : [];
+    const lessons = modules.filter((m) => m.type === 'lab' || m.type === 'challenge');
+    const games = modules.filter((m) => m.type === 'game');
+    // Hidden modules (Pattern Lab) have no course: they are outside the funnel by design.
+    const all = [...lessons, ...games.filter((g) => !g.hidden)].map(courseFrom);
+    const COURSES = all.filter((c) => !c.offFunnel);
+    const OFF_FUNNEL_COURSES = all.filter((c) => c.offFunnel);
+    const SIMS = modules.filter((m) => m.type === 'sim' && !m.retired).map((m) => ({
+        id: m.id, stream: m.stream, name: m.name, url: m.url, prefix: m.eventPrefix, stepsTotal: num(m.stepsTotal) || 0,
+    }));
+    const ESPANOL = modules.filter((m) => m.type === 'story' && !m.retired).map((m) => ({
+        module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,
+        gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
+        gates: num(m.gates) || 0, forks: STORY_FORKS[m.id] || [],
+    }));
+    // Every game (hidden ones too: Pattern Lab is reported, never linked) plus the live Challenges.
+    const GAMES = [
+        ...games.map((m) => ({ m, kind: 'Game' })),
+        ...modules.filter((m) => m.type === 'challenge' && !m.retired).map((m) => ({ m, kind: 'Challenge' })),
+    ].map(({ m, kind }) => {
+        const module = m.telemetryModule || m.id;
+        return {
+            module, name: m.reportName || m.name, kind, url: m.hidden ? null : m.url,
+            gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
+            stepsTotal: num(m.stepsTotal), ...(GAME_DETAIL[module] ? { detail: GAME_DETAIL[module] } : {}),
+        };
+    });
+    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES };
+}
+
+// The data-only view of the catalog (no functions), for scripts/check-modules.js.
+export function catalogData(registryJson) {
+    const c = buildCatalog(registryJson);
+    const plain = (list) => list.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v !== 'function')));
+    return { COURSES: plain(c.COURSES), OFF_FUNNEL_COURSES: plain(c.OFF_FUNNEL_COURSES), SIMS: c.SIMS, ESPANOL: c.ESPANOL, GAMES: c.GAMES };
+}

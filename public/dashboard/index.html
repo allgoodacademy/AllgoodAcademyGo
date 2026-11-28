@@ -49,7 +49,13 @@
       ag_account is set only by AuthCore.markAccount(), i.e. for a signed-in teacher. A
       student who saves their progress is still a student: student-save.js clears
       ag_account, so GA4 never loads or fires for a student. Fails closed.
-    - G-P6DZJ685W6 (public marketing) is on /, /for-teachers/ and /about/ only.
+    - G-P6DZJ685W6 (public marketing) is on /, /for-teachers/ and /about/, and (2026-11-28)
+      receives a signed-in TEACHER's six Mission Control events from this page, so homepage to
+      Pro is one funnel: class_created, content_assigned, get_pro_click, guide_download,
+      pro_panel_open, product_updates_toggle. Two gates, both required: the ag_account gate
+      below (no gtag exists without it) AND users/{uid}.role === 'teacher' (startTeacher()).
+      No page view is sent to it from here, and never a uid, email, class code or student
+      data. A student never loads GA4 at all.
 -->
 <script>
   (function(){
@@ -1426,7 +1432,7 @@ document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-name]');
     const user = auth.currentUser;
     if (!a || !user) return;
-    if (typeof window.gtag === 'function') window.gtag('event', 'launch_module', { module_name: a.dataset.name });
+    if (typeof window.gtag === 'function') window.gtag('event', 'launch_module', { module_name: a.dataset.name, send_to: 'G-EN4M7T3BLQ' });
     addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
         courseName: a.dataset.name, targetUrl: a.getAttribute('href'), timestamp: serverTimestamp(),
     }).catch(() => {});
@@ -1437,9 +1443,21 @@ document.addEventListener('click', (e) => {
 // Imported only after users/{uid} says role === 'teacher' and names a class. A teacher
 // without a class yet finishes setting up (consent, first class) on /mission-control/.
 let TEACHER = null;
+// The marketing property, for a teacher's Mission Control events only (see the GA4 note at
+// the top of this file). Runs only from startTeacher(), i.e. after the profile says
+// role === 'teacher', and does nothing unless the ag_account gate already loaded gtag.
+const MARKETING_GA = 'G-P6DZJ685W6';
+function enableTeacherFunnelGA() {
+    try { if (localStorage.getItem('ag_account') !== '1') return; } catch (e) { return; }
+    if (typeof window.gtag !== 'function' || window.agTeacherFunnelGA) return;
+    // In its own group, so an event sent without send_to (the product property's) never reaches it.
+    window.gtag('config', MARKETING_GA, { send_page_view: false, groups: 'teacher_funnel' });
+    window.agTeacherFunnelGA = MARKETING_GA;
+}
 async function startTeacher() {
     if (TEACHER) return;
     TEACHER = 'loading';
+    enableTeacherFunnelGA();
     try {
         const mod = await import('/mission-control/teacher.js');
         TEACHER = mod;
