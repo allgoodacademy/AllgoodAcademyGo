@@ -17,6 +17,10 @@
 //   checked inside admin-users.js). adminSendPasswordReset mails through the same Gmail SMTP
 //   secret as espanolIdeaEmail. Each writes admin_audit. Behaviour lives in admin-users.js.
 //
+// insiderRollup (every hour) / adminRefreshRollup (callable, Insider's "Refresh now") — reads
+//   every document and writes insider_summary/*, insider_daily/{date} and class_summary/{code}
+//   (rollups.js). The schedule needs the Cloud Scheduler API enabled on the project.
+//
 // HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
 //   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
 //   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
@@ -43,7 +47,9 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { getAuth } = require('firebase-admin/auth');
 const { createStripeWebhookHandler } = require('./stripe-webhook');
 const { createEspanolIdeaHandler } = require('./espanol-idea-email');
-const { createAdminUsers, AdminError } = require('./admin-users');
+const { createAdminUsers, AdminError, isAdmin } = require('./admin-users');
+const { createRollups } = require('./rollups');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 
 initializeApp();
 
@@ -157,3 +163,28 @@ exports.adminUpdateUser = adminCallable('updateUser');
 exports.adminSetPassword = adminCallable('setPassword');
 exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [GMAIL_APP_PASSWORD] });
 exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });
+
+// ---- Insider rollups (rollups.js) ---------------------------------------------------------
+let rollups = null;
+function rollup() {
+    if (!rollups) {
+        rollups = createRollups({
+            db: getFirestore(), appId: APP_ID, FieldValue, log: logger,
+            // The same registry and the same list-building code Insider's page uses
+            // (functions/shared/, kept in step by scripts/sync-functions-shared.js).
+            loadCatalog: async () => (await import('./shared/insider-registry.mjs')).buildCatalog(require('./shared/modules-registry.json')),
+        });
+    }
+    return rollups;
+}
+const ROLLUP_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1 };
+exports.insiderRollup = onSchedule({ ...ROLLUP_OPTS, schedule: 'every 60 minutes', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
+    await rollup().run({ by: 'schedule' });
+});
+exports.adminRefreshRollup = onCall(ROLLUP_OPTS, async (request) => {
+    if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
+    try { return await rollup().run({ by: request.auth.token.email.toLowerCase(), full: !!(request.data && request.data.full) }); } catch (e) {
+        logger.error('adminRefreshRollup failed', e);
+        throw new HttpsError('internal', 'The rollup did not finish. Check the function log.');
+    }
+});

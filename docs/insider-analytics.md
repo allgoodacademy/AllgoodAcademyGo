@@ -301,6 +301,9 @@ passed (the old footgun is fixed).
   (share of learners reaching each step, so the biggest drop shows where people quit),
   entry point and device mix, hardest scenarios by average score, learner roster, written
   feedback.
+- **Teachers**: the teacher funnel and where each teacher stopped (hourly rollup).
+- **Learning**: Embarque → Aduana growth, Presentar and Present mode, rubric taps; aggregates
+  only (hourly rollup).
 - **Classrooms**: every classroom with what it was assigned (lessons, games, simulations,
   Español stories) and a per-student status grid across all modules, plus a column for each
   simulation, Español story or off-funnel game assigned to that class.
@@ -310,6 +313,50 @@ passed (the old footgun is fixed).
 The date-range picker (7d / 30d / 90d / All) applies to time-stamped activity (visits,
 sessions, ratings, trend charts). Completion rate and funnels are all-time, so a learner's
 status is never wrong just because they finished before the window.
+
+### Rollups: what the list pages read (2026-11-28)
+
+`insiderRollup` (`functions/rollups.js`) runs **every hour**. It pages through every document
+(users, sessions on every stream, game_scores, launches, module_progress, ratings, classrooms,
+memberships, plans, presented sessions, rubric taps), with no `limit()` anywhere, and writes:
+
+| Document | What it holds |
+|---|---|
+| `insider_summary/overview` | accounts by type, active 24h / 7d, and per range: visits, completions, time, new sign-ins, students who played a game / used a simulation / started a lesson; per course: learners, completion, average score, median time, funnel, entry and device mix, visits per week |
+| `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range |
+| `insider_summary/sources` | sessions and finishes per source and campaign, per range |
+| `insider_summary/teachers` | the teacher funnel and where each teacher stopped |
+| `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
+| `insider_daily/{yyyy-mm-dd}` | one document per UTC day: sessions, completions, active time, learners, new sign-ins, by module, source, device and entry |
+| `class_summary/{code}` | counts for one class, for Mission Control |
+
+- **Ranges.** A stored total cannot be re-filtered by date, so every range-dependent figure is
+  stored four times: 7, 30, 90 days and all time.
+- **Insider.** Overview, Courses, Games, Simulations, Español and Sources read these documents
+  and say "Figures as of 14:00 · **Refresh now**" (the button runs the same job through the
+  `adminRefreshRollup` callable). Overview now reads about 50 documents. Drill-downs (one
+  course, one game, one user, the selected simulation or story) still query live, as do
+  Users, Classrooms, Inbox, Feedback and Tools.
+- **Fallback.** If the rollup has never run, or **Show test data** is on (the rollup never
+  includes test data), those pages use the live queries exactly as before, capped badges
+  included. The drawing code is shared, so both paths show the same figures.
+- **Teachers** (`#/teachers`): signed up → accepted the teacher terms → created a class →
+  first student joined → first assignment → Pro, and the first step each teacher has not done.
+- **Learning** (`#/learning`): aggregates only. No student is named, and a class with fewer
+  than 5 students is counted in the totals but never listed by itself.
+- **Mission Control** reads `class_summary/{code}` first and shows it while each student's
+  detail loads ("As of 2:00 PM: 24 students, 18 active this week…"). A teacher can read the
+  summary of a class they own and no other; it holds counts only. A student's events (each
+  answer) are read from the start of the current term (August or January) by default, with
+  **Show all history**; what a student finished is always all time.
+- **Rules** (#17): `insider_summary` and `insider_daily` are admin-read-only; nobody writes any
+  rollup from a browser. All tested.
+- **Shared code.** The function builds its module lists with the same file Insider's page
+  uses: `scripts/sync-functions-shared.js` copies `public/insider/registry.js` and the registry
+  into `functions/shared/`, and CI fails if the copies are out of date.
+- **First deploy.** The schedule needs the **Cloud Scheduler API** enabled on the project.
+  `adminRefreshRollup` is opened to the browser by the deploy itself, like every callable
+  (see "Deploying the functions").
 
 ### Manage users, test data and the audit log (2026-11-28)
 

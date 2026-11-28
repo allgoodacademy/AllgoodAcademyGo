@@ -40,6 +40,7 @@ jobs:
       - run: node scripts/check-modules.js
       - run: node scripts/check-challenge-copy.js
       - run: node scripts/check-tokens.js
+      - run: node scripts/sync-functions-shared.js --check
       - run: node scripts/build-nav.js --check
       - run: node scripts/build-founder.js --check
       - run: node scripts/check-help.js

@@ -759,6 +759,31 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 17. NEW (2026-11-28) — ROLLUPS. Written ONLY by the insiderRollup / adminRefreshRollup
+    //     Cloud Functions (functions/rollups.js), with the Admin SDK. Nobody writes any of
+    //     them from a browser.
+    //       insider_summary/{doc}   the figures Insider's list pages show (incl. the teacher
+    //                               funnel, which names teachers): admin allowlist only
+    //       insider_daily/{date}    one document per day: admin allowlist only
+    //       class_summary/{code}    COUNTS ONLY for one class (students, started, finished,
+    //                               minutes): no name, no uid, nothing typed. Readable by
+    //                               the class's own teacher (proved by the classroom document,
+    //                               as everywhere else) and the admin. Never by a student.
+    match /artifacts/{appId}/insider_summary/{docId} {
+      allow read: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+    match /artifacts/{appId}/insider_daily/{day} {
+      allow read: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+    match /artifacts/{appId}/class_summary/{code} {
+      allow get: if isAllowlistedAdmin()
+        || (request.auth != null && classroomOwnedBy(appId, code, request.auth.uid));
+      allow list: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+
     // The root-level `game_sessions` collection is GONE (2026-09-13). All four standalone
     // games — Read the Signal, Before You Send, The Rumor Mill, Money Moves — now write
     // through the shared telemetry pipe (/js/telemetry.js) to artifacts/{appId}/sessions
