@@ -736,6 +736,9 @@ console.log('\nEVENTS (11b) — a teacher reads their own students\' events, one
 await it('teacher CAN read a modern member\'s events (where uid == member)', async () => {
   await assertSucceeds(getDocs(query(EVENTS(teacher), where('uid', '==', 'member_1'))));
 });
+await it('teacher CAN read a member\'s events for THIS TERM only (uid == member, ts >= term start)', async () => {
+  await assertSucceeds(getDocs(query(EVENTS(teacher), where('uid', '==', 'member_1'), where('ts', '>=', 0))));
+});
 await it('teacher CAN read a multi-class member\'s events (join-table only)', async () => {
   await assertSucceeds(getDocs(query(EVENTS(teacher), where('uid', '==', 'multi_1'))));
 });
@@ -1243,6 +1246,54 @@ console.log('\nPostcard rubric taps:');
   });
   await it('an event still CANNOT carry a field outside the list (e.g. a name)', async () => {
     await assertFails(setDoc(doc(student, 'artifacts', APP, 'events', 'test_e3'), { uid: 'student_1', event: 'step', isTest: true, displayName: 'Sam', ts: 1 }));
+  });
+}
+
+// ROLLUPS (2026-11-28, rule #17).
+{
+  console.log('\nROLLUPS (17) — insider_summary / insider_daily admin-only; class_summary for the class\'s own teacher');
+  const SUM = (db, id) => doc(db, 'artifacts', APP, 'insider_summary', id);
+  const DAYDOC = (db, id) => doc(db, 'artifacts', APP, 'insider_daily', id);
+  const CLS = (db, code) => doc(db, 'artifacts', APP, 'class_summary', code);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(SUM(db, 'overview'), { asOf: 1 });
+    await setDoc(DAYDOC(db, '2026-11-28'), { date: '2026-11-28', sessions: 3 });
+    await setDoc(CLS(db, 'KM7QPD'), { code: 'KM7QPD', students: 2, completed: 1 });
+    await setDoc(doc(db, 'artifacts', APP, 'classrooms', 'OTHER9'), { teacherUid: 'teacher_other' });
+    await setDoc(CLS(db, 'OTHER9'), { code: 'OTHER9', students: 9 });
+  });
+  await it('the admin CAN read the summaries, the daily documents and every class summary', async () => {
+    await assertSucceeds(getDoc(SUM(admin, 'overview')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'insider_summary')));
+    await assertSucceeds(getDocs(query(collection(admin, 'artifacts', APP, 'insider_daily'), orderBy('date', 'desc'), limit(90))));
+    await assertSucceeds(getDoc(CLS(admin, 'OTHER9')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'class_summary')));
+  });
+  await it('a teacher, a student and a guest CANNOT read insider_summary or insider_daily', async () => {
+    for (const db of [teacher, student, guest]) {
+      await assertFails(getDoc(SUM(db, 'overview')));
+      await assertFails(getDoc(SUM(db, 'teachers')));
+      await assertFails(getDoc(DAYDOC(db, '2026-11-28')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'insider_daily')));
+    }
+  });
+  await it('a teacher CAN read the summary of a class they own, and no other class\'s', async () => {
+    await assertSucceeds(getDoc(CLS(teacher, 'KM7QPD')));
+    await assertFails(getDoc(CLS(teacher, 'OTHER9')));
+    await assertFails(getDocs(collection(teacher, 'artifacts', APP, 'class_summary')));
+  });
+  await it('a student in the class and a guest CANNOT read a class summary', async () => {
+    await assertFails(getDoc(CLS(student, 'KM7QPD')));
+    await assertFails(getDoc(CLS(guest, 'KM7QPD')));
+  });
+  await it('NOBODY can write a rollup from a browser, the admin included', async () => {
+    for (const db of [admin, teacher, student]) {
+      await assertFails(setDoc(SUM(db, 'overview'), { asOf: 2 }));
+      await assertFails(setDoc(DAYDOC(db, '2026-11-29'), { sessions: 1 }));
+      await assertFails(setDoc(CLS(db, 'KM7QPD'), { students: 99 }));
+      await assertFails(deleteDoc(CLS(db, 'KM7QPD')));
+    }
   });
 }
 

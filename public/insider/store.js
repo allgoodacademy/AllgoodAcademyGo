@@ -20,7 +20,7 @@ const DB_NAME = 'insider-cache';
 const STORE = 'sources';
 
 export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
-    const { collection, collectionGroup, getDocs, query, where, orderBy, limit, Timestamp } = fs;
+    const { collection, collectionGroup, getDocs, getDoc, doc, query, where, orderBy, limit, Timestamp } = fs;
     const col = (name) => collection(db, 'artifacts', appId, name);
     const lim = (n) => (limitOverride > 0 ? Math.min(n, limitOverride) : n);
 
@@ -67,6 +67,12 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
                 run: (n) => getDocs(query(col(name), where(field, '==', value), orderBy(TS_FIELD[name], 'desc'), limit(n))),
                 fallback: (n) => getDocs(query(col(name), where(field, '==', value), limit(n))),
             };
+        }
+        // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview.
+        // Read as a one-row source, or no rows when the rollup has never run.
+        const sm = /^summary@([a-z]+)$/.exec(key);
+        if (sm) {
+            return { map: (d) => d.data(), run: async () => { const snap = await getDoc(doc(db, 'artifacts', appId, 'insider_summary', sm[1])); return { docs: snap.exists() ? [snap] : [] }; } };
         }
         const a = /^scenario_attempts@days=(\d+)$/.exec(key);
         if (a) {
@@ -130,10 +136,12 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         const n = def.limit ? lim(def.limit) : 0;
         const t0 = performance.now();
         let snap, ordered = true;
-        try { snap = await def.run(n); }
+        // A read that never answers must not leave the page on "Loading…" for good.
+        const timed = (p) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('This source did not answer in 90 seconds. Press Refresh to try again.')), 90000))]);
+        try { snap = await timed(def.run(n)); }
         catch (e) {
             if (e.code !== 'failed-precondition' || !def.fallback) throw e;
-            snap = await def.fallback(n); ordered = false;
+            snap = await timed(def.fallback(n)); ordered = false;
         }
         const rows = snap.docs.map(def.map);
         const entry = {

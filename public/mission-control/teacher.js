@@ -26,7 +26,7 @@
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
    gate set up, and does nothing when there is none. */
 import {
-    doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp,
+    doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { MODULE_DATA } from './module-data.js';
 import {
@@ -526,7 +526,11 @@ async function load() {
         } catch (e) { return null; }
     }))).filter(Boolean);
 
-    $('loading-note').textContent = `Reading progress for ${plural(rows.length, 'student')}…`;
+    // The hourly class summary (class_summary/{code}, counts only, written by the rollup
+    // function) is read FIRST and shown while each student's detail loads, so a teacher sees
+    // where the class stands straight away. Missing or unreadable: the plain note is shown.
+    const summary = await readClassSummary(state.code);
+    $('loading-note').textContent = summary ? summaryLine(summary, rows.length) : `Reading progress for ${plural(rows.length, 'student')}…`;
     state.sessionsReadable = true;
     state.eventsReadable = true;
     const loaded = [];
@@ -568,10 +572,60 @@ function assignmentFor(uid) {
     return { ...merged, trackable: merged.modules.filter((id) => MODULE_DATA[id]) };
 }
 
+async function readClassSummary(code) {
+    try {
+        const snap = await getDoc(doc(db, 'artifacts', appId, 'class_summary', code));
+        return snap.exists() ? snap.data() : null;
+    } catch (e) { return null; }
+}
+function summaryLine(c, rosterCount) {
+    const at = new Date(c.asOf).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const work = c.assignedSlots ? `, ${c.completed} of ${c.assignedSlots} assignments finished` : '';
+    return `As of ${at}: ${plural(c.students, 'student')}, ${c.active7} active this week${work}. Reading the detail for ${plural(rosterCount, 'student')}…`;
+}
+
+/* THIS TERM BY DEFAULT (2026-11-28). A student's events (each answer, each prediction) are
+   read from the start of the current term (August to December, or January to July), not
+   from the beginning of time: a class in its second year would otherwise read every answer
+   it ever gave on every load. "Show all history" reads everything. Sessions, scores and
+   progress are not limited, so nothing a student finished ever disappears. */
+function termStart(now = Date.now()) {
+    const d = new Date(now);
+    return new Date(d.getFullYear(), d.getMonth() >= 7 ? 7 : 0, 1).getTime();
+}
+function allHistory() { try { return sessionStorage.getItem('mc_all_history') === '1'; } catch (e) { return false; } }
+function historyNote() {
+    if (!state.eventsReadable) return '';
+    const since = new Date(termStart()).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+    return allHistory()
+        ? `<p class="note">Showing answers from all time. <button class="linkbtn" type="button" data-history="term">Show this term only</button></p>`
+        : `<p class="note">Answer detail is from this term (since ${esc(since)}). What students finished is always all time. <button class="linkbtn" type="button" data-history="all">Show all history</button></p>`;
+}
+document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-history]');
+    if (!b) return;
+    try { sessionStorage.setItem('mc_all_history', b.dataset.history === 'all' ? '1' : '0'); } catch (err) { /* storage blocked */ }
+    showOnly('screen-loading');
+    load();
+});
+
 async function readPerStudent(coll, uid, flag) {
     if (!state[flag]) return null;
     try {
-        const snap = await getDocs(query(collection(db, 'artifacts', appId, coll), where('uid', '==', uid)));
+        const base = collection(db, 'artifacts', appId, coll);
+        if (coll === 'events' && !allHistory()) {
+            const since = Timestamp.fromMillis(termStart());
+            try {
+                const snap = await getDocs(query(base, where('uid', '==', uid), where('ts', '>=', since)));
+                return snap.docs.map((d) => d.data());
+            } catch (e) {
+                // The (uid, ts) index is not built yet: read them all and keep this term's.
+                if (!e || e.code !== 'failed-precondition') throw e;
+                const snap = await getDocs(query(base, where('uid', '==', uid)));
+                return snap.docs.map((d) => d.data()).filter((x) => toMillis(x.ts) >= termStart());
+            }
+        }
+        const snap = await getDocs(query(base, where('uid', '==', uid)));
         return snap.docs.map((d) => d.data());
     } catch (e) {
         // A real denial will repeat for every student: latch it off. A transient failure
@@ -1057,7 +1111,7 @@ const ESPANOL_CARD = `<a class="es-card" href="/espanol/">
 /* The class at a glance: the four numbers, Assigned work and Could use a check-in. Shown
    on Class overview and, first, on the teacher's Home. */
 function renderOverview() {
-    $('pane-overview').innerHTML = capBanner() + classSummaryHtml() + ESPANOL_CARD;
+    $('pane-overview').innerHTML = capBanner() + classSummaryHtml() + historyNote() + ESPANOL_CARD;
 }
 function renderHomeClass() {
     const el = $('t-home');

@@ -408,3 +408,5 @@ body.is-teacher #badges-title{font-size:18px}
 .mcx .rubb[aria-pressed="true"]::before{content:"✓ "}
 .mcx .rubb:disabled{opacity:.5;cursor:default}
 @media (max-width:640px){ .mcx .gr{grid-template-columns:110px minmax(0,1fr) 70px} }
+/* "Show all history" / "Show this term only" under the class overview. */
+.mcx .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--teal-ink,#2b616f);text-decoration:underline;cursor:pointer}
