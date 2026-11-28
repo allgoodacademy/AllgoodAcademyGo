@@ -133,6 +133,7 @@ jobs:
           if [ -n "$SA" ]; then echo "The admin functions will run as $SA."; else echo "::notice::No insider-admin service account, so the admin functions run as the default compute service account (which needs Firebase Authentication Admin; granted 2026-11-28). See docs/insider-analytics.md, Deploying the functions."; fi
           echo "sa=$SA" >> "$GITHUB_OUTPUT"
       - name: Deploy functions
+        id: deploy
         # --force accepts the default Artifact Registry cleanup policy, which the CLI would
         # otherwise stop to ask about in a non-interactive run.
         #
@@ -168,7 +169,10 @@ jobs:
       # re-run skipped the function as unchanged, so the job was never made. Each one found
       # missing here is deleted and deployed again (a fresh create always makes the job), then
       # checked once more; the job fails if a schedule is still missing.
+      # Runs even when the access step above failed: one closed service must not hide a
+      # missing schedule.
       - name: Make sure every scheduled function has its scheduler job
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
           INSIDER_ADMIN_SA: ${{ steps.adminsa.outputs.sa }}

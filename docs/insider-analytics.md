@@ -516,9 +516,15 @@ organisation policy**, so nothing relies on it. Instead, after every deploy the 
 - The list is not written down: it is every HTTPS or callable function `functions/index.js`
   exports, so a new one is covered the day it ships, and a scheduled or Firestore-triggered
   function is never opened.
-- It is a service-level setting changed through the Cloud Run API, so it creates **no new
-  revision** (the failed 0%-traffic revisions came from changing it in the console) and a
-  redeploy cannot undo it: it is re-applied every time.
+- It is a service-level setting, re-applied after every deploy, so a redeploy cannot undo
+  it. A service that already has it is left alone. One that does not is sent back to Cloud
+  Run exactly as it was read, with only that flag changed, which needs no new revision.
+  (Sending the flag on its own was refused: run 17, `409 Revision named … with different
+  configuration already exists`, on the two functions that were new that day.) If Cloud Run
+  still answers 409, the script sends it once more without the pinned revision name, as the
+  console does; the log says so, and that can leave a failed 0%-traffic revision while the
+  old one keeps serving.
+- A failure here no longer skips the schedule check below.
 - "Public" only means the request arrives. Each callable then checks the admin allowlist and
   a verified email; the webhook checks Stripe's signature.
 - The deploy CLI still tries `allUsers` the first time it creates a callable (the SDK has no

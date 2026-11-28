@@ -51,11 +51,47 @@ function scheduled(exportsObj) {
   }
   return out;
 }
-module.exports = { browserCalled, scheduled };
+module.exports = { browserCalled, scheduled, openService };
 
 async function client() {
   const { GoogleAuth } = require(require.resolve('google-auth-library', { paths: [fnDir] }));
   return new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] }).getClient();
+}
+
+// Turn on "Allow public access" for one service. Returns { before, how }.
+//
+// Cloud Run's v2 PATCH replaces the whole service whatever the update mask says, so the body
+// has to be the service as it stands with the one flag changed. Sending the flag alone (as
+// this did until run 17) reads as "a different template under the same pinned revision name"
+// and is refused: 409 "Revision named … with different configuration already exists".
+//   1. The service as read, flag on. Same template, same revision name: no new revision.
+//   2. Only if that is still a 409: the same body without the pinned revision name, so Cloud
+//      Run names a new revision itself. That is what the console does; it can leave a failed
+//      0%-traffic revision behind while the old one keeps serving.
+const errStatus = (e) => e && e.response && e.response.status;
+async function openService(c, f, { project = PROJECT, tries = 6, waitMs = 5000 } = {}) {
+  const url = `https://run.googleapis.com/v2/projects/${project}/locations/${f.region}/services/${f.service}`;
+  const isOn = () => c.request({ url }).then((r) => r.data.invokerIamDisabled === true);
+  let svc = null;
+  try { svc = (await c.request({ url })).data; } catch (e) { if (errStatus(e) === 404 || errStatus(e) === 403) throw e; }
+  const before = svc ? svc.invokerIamDisabled === true : null;
+  if (before === true) return { before, how: 'kept' };
+  if (!svc) throw new Error('the service could not be read, so it was left unchanged');
+  let how = 'same-revision';
+  try {
+    await c.request({ url, method: 'PATCH', data: { ...svc, invokerIamDisabled: true } });
+  } catch (e) {
+    if (errStatus(e) !== 409) throw e;
+    const template = { ...(svc.template || {}) };
+    delete template.revision;
+    await c.request({ url, method: 'PATCH', data: { ...svc, template, invokerIamDisabled: true } });
+    how = 'new-revision';
+  }
+  // Read it back, a few times while the change settles: "on" is only said when the service says so.
+  let on = false;
+  for (let i = 0; i < tries && !on; i++) { if (waitMs) await new Promise((r) => setTimeout(r, waitMs)); on = await isOn().catch(() => false); }
+  if (!on) throw new Error('the service still reports the invoker IAM check as enabled');
+  return { before, how };
 }
 
 async function open() {
@@ -65,18 +101,13 @@ async function open() {
   const c = await client();
   let failed = 0;
   for (const f of list) {
-    const url = `https://run.googleapis.com/v2/projects/${PROJECT}/locations/${f.region}/services/${f.service}?updateMask=invokerIamDisabled`;
     try {
-      const before = await c.request({ url: url.split('?')[0] }).then((r) => r.data.invokerIamDisabled === true, () => null);
-      if (before !== true) await c.request({ url, method: 'PATCH', data: { invokerIamDisabled: true } });
-      // Read it back, a few times while the change settles: "on" is only said when the service says so.
-      let on = before === true;
-      for (let i = 0; i < 6 && !on; i++) { await new Promise((r) => setTimeout(r, 5000)); on = await c.request({ url: url.split('?')[0] }).then((r) => r.data.invokerIamDisabled === true, () => false); }
-      if (!on) throw new Error('the service still reports the invoker IAM check as enabled');
-      console.log(`✓ ${f.name}: public access is on (invoker IAM check disabled)${before === true ? ', kept from before this deploy' : before === false ? ', it was OFF after this deploy and has been turned back on' : ''}`);
+      const { before, how } = await openService(c, f);
+      console.log(`✓ ${f.name}: public access is on (invoker IAM check disabled)${how === 'kept' ? ', kept from before this deploy' : before === false ? ', it was OFF after this deploy and has been turned on' : ''}`);
+      if (how === 'new-revision') console.log(`  (Cloud Run refused the change under the current revision name, so it was sent without one. If the console shows a new failed 0%-traffic revision for ${f.service}, that is this; the old revision keeps serving.)`);
     } catch (e) {
       failed++;
-      const status = e.response && e.response.status;
+      const status = errStatus(e);
       const msg = (e.response && e.response.data && e.response.data.error && e.response.data.error.message) || e.message;
       console.error(`✗ ${f.name}: ${status || ''} ${msg}`);
       if (status === 404) console.error('  (the service does not exist yet: was this function deployed?)');

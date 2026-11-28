@@ -11,7 +11,7 @@ const load = (env) => {
     if (env === undefined) delete process.env.INSIDER_ADMIN_SA; else process.env.INSIDER_ADMIN_SA = env;
     return require('../index.js');
 };
-const { browserCalled, scheduled } = require('../../scripts/ci/cloud-run-access.js');
+const { browserCalled, scheduled, openService } = require('../../scripts/ci/cloud-run-access.js');
 const SA = 'insider-admin@allgood-academy.iam.gserviceaccount.com';
 
 test('an HTTPS function never asks the deploy to grant allUsers (the org policy refuses it)', () => {
@@ -52,4 +52,59 @@ test('every scheduled function is checked for its Cloud Scheduler job, under the
     assert.ok(want.includes('insiderRollup'));
     assert.equal(list.find((s) => s.name === 'insiderRollup').job, 'firebase-schedule-insiderRollup-us-central1');
     assert.ok(!browserCalled(fns).some((f) => want.includes(f.name)), 'a scheduled function is never opened to the browser');
+});
+
+// A stand-in for Cloud Run: one service, a script of answers to PATCH, and a record of what was sent.
+const fakeRun = (service, patchAnswers = []) => {
+    const sent = [];
+    const fail = (status, message) => Object.assign(new Error(message), { response: { status, data: { error: { message } } } });
+    return {
+        sent,
+        request: async ({ url, method, data }) => {
+            if (!service) throw fail(404, 'not found');
+            if (method !== 'PATCH') return { data: JSON.parse(JSON.stringify(service)) };
+            sent.push({ url, data });
+            const status = patchAnswers.shift();
+            if (status) throw fail(status, status === 409 ? `Revision named ${service.template.revision} with different configuration already exists` : 'refused');
+            Object.assign(service, data);
+            return { data: {} };
+        },
+    };
+};
+const SVC = { name: 'adminRunUpkeep', service: 'adminrunupkeep', region: 'us-central1' };
+const closed = () => ({ invokerIamDisabled: false, ingress: 'INGRESS_TRAFFIC_ALL', template: { revision: 'adminrunupkeep-00005-wuy', serviceAccount: 'x@y', containers: [{ image: 'img' }] }, traffic: [{ percent: 100 }] });
+const quick = { waitMs: 0 };
+
+test('public access: a service that already has it is not written to', async () => {
+    const c = fakeRun({ ...closed(), invokerIamDisabled: true });
+    assert.deepEqual(await openService(c, SVC, quick), { before: true, how: 'kept' });
+    assert.equal(c.sent.length, 0);
+});
+
+test('public access: the whole service goes back with only the flag changed (run 17: the flag alone was a 409)', async () => {
+    const c = fakeRun(closed());
+    assert.deepEqual(await openService(c, SVC, quick), { before: false, how: 'same-revision' });
+    assert.equal(c.sent.length, 1);
+    assert.deepEqual(c.sent[0].data, { ...closed(), invokerIamDisabled: true }, 'same template and revision name, so Cloud Run has nothing to recreate');
+    assert.ok(!c.sent[0].url.includes('updateMask'));
+});
+
+test('public access: a 409 is retried once without the pinned revision name', async () => {
+    const c = fakeRun(closed(), [409]);
+    assert.deepEqual(await openService(c, SVC, quick), { before: false, how: 'new-revision' });
+    assert.equal(c.sent.length, 2);
+    assert.ok(!('revision' in c.sent[1].data.template));
+    assert.deepEqual(c.sent[1].data.template.containers, closed().template.containers, 'the rest of the template is untouched');
+    assert.equal(c.sent[1].data.invokerIamDisabled, true);
+});
+
+test('public access: other failures are reported, never retried or called "on"', async () => {
+    await assert.rejects(openService(fakeRun(closed(), [403]), SVC, quick), (e) => e.response.status === 403);
+    await assert.rejects(openService(fakeRun(closed(), [409, 409]), SVC, quick), (e) => e.response.status === 409);
+    await assert.rejects(openService(fakeRun(null), SVC, quick), (e) => e.response.status === 404);
+    // Accepted by the API but the service still says "closed": that is a failure too.
+    const stuck = fakeRun(closed());
+    const req = stuck.request;
+    stuck.request = async (o) => (o.method === 'PATCH' ? { data: {} } : req(o));
+    await assert.rejects(openService(stuck, SVC, { waitMs: 0, tries: 2 }), /still reports/);
 });
