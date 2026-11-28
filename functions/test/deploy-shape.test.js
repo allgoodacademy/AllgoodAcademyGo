@@ -11,7 +11,7 @@ const load = (env) => {
     if (env === undefined) delete process.env.INSIDER_ADMIN_SA; else process.env.INSIDER_ADMIN_SA = env;
     return require('../index.js');
 };
-const { browserCalled } = require('../../scripts/ci/cloud-run-access.js');
+const { browserCalled, scheduled } = require('../../scripts/ci/cloud-run-access.js');
 const SA = 'insider-admin@allgood-academy.iam.gserviceaccount.com';
 
 test('an HTTPS function never asks the deploy to grant allUsers (the org policy refuses it)', () => {
@@ -40,4 +40,14 @@ test('the functions that manage sign-in accounts run as the dedicated service ac
     assert.notEqual(without.adminCreateUser.__endpoint.serviceAccountEmail, SA, 'not configured: the default account');
     const bad = load('not-an-email');
     assert.notEqual(bad.adminCreateUser.__endpoint.serviceAccountEmail, 'not-an-email', 'a malformed value is ignored');
+});
+
+test('every scheduled function is checked for its Cloud Scheduler job, under the name the Firebase CLI gives it', () => {
+    const fns = load(undefined);
+    const list = scheduled(fns);
+    const want = Object.entries(fns).filter(([, fn]) => fn.__endpoint && fn.__endpoint.scheduleTrigger).map(([n]) => n);
+    assert.deepEqual(list.map((s) => s.name), want);
+    assert.ok(want.includes('insiderRollup'));
+    assert.equal(list.find((s) => s.name === 'insiderRollup').job, 'firebase-schedule-insiderRollup-us-central1');
+    assert.ok(!browserCalled(fns).some((f) => want.includes(f.name)), 'a scheduled function is never opened to the browser');
 });

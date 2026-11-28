@@ -408,6 +408,19 @@ organisation policy**, so nothing relies on it. Instead, after every deploy the 
   way to turn that off) and prints "Failed to set invoker". The workflow accepts that one
   error and fails on anything else.
 
+**Schedules.** A scheduled function (`insiderRollup` hourly, and later the upkeep report and
+the channel pull) only runs if its Cloud Scheduler job exists. `insiderRollup`'s did not after
+its first deploy on 2026-11-28: the Cloud Scheduler API was off, the deploy failed half way,
+and the re-run skipped the function as unchanged. The workflow now checks every scheduled
+function after each deploy (`cloud-run-access.js schedules`), deletes and redeploys any whose
+job is missing, and fails if one is still missing. You can see them in Google Cloud console →
+Cloud Scheduler: `firebase-schedule-insiderRollup-us-central1`. Until the rollup has run
+once, Insider shows live numbers and no "Figures as of"; **Refresh now** on the Teachers page
+runs it by hand.
+
+The access step also reads each service back after the deploy and says whether public access
+was kept or had to be turned back on, so the deploy log answers "did a redeploy undo it?".
+
 **Who the admin functions run as.** Creating, re-passwording and deleting sign-in accounts
 needs Firebase Auth admin, which the default compute service account does not have
 (`auth/insufficient-permission`). The admin functions run as a dedicated account,

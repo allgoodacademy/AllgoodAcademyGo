@@ -133,3 +133,30 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
           INSIDER_ADMIN_SA: ${{ steps.adminsa.outputs.sa }}
         run: node scripts/ci/cloud-run-access.js open
+      # A scheduled function with no Cloud Scheduler job never runs. That happened to
+      # insiderRollup: its first deploy failed while the Cloud Scheduler API was off, and the
+      # re-run skipped the function as unchanged, so the job was never made. Each one found
+      # missing here is deleted and deployed again (a fresh create always makes the job), then
+      # checked once more; the job fails if a schedule is still missing.
+      - name: Make sure every scheduled function has its scheduler job
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          INSIDER_ADMIN_SA: ${{ steps.adminsa.outputs.sa }}
+        run: |
+          MISSING="$(node scripts/ci/cloud-run-access.js schedules)"
+          if [ -z "$MISSING" ]; then echo "Every scheduled function has its scheduler job."; exit 0; fi
+          for NAME in $MISSING; do
+            case ",${{ steps.gmail.outputs.targets }}," in
+              *",functions,"*|*",functions:$NAME,"*) ;;
+              *) echo "$NAME is not deployed in this run (it needs a secret that is not set), so its schedule is not expected yet."; continue ;;
+            esac
+            echo "Recreating $NAME so its scheduler job is made…"
+            node_modules/.bin/firebase functions:delete "$NAME" --region us-central1 --project allgood-academy --force --non-interactive
+            node_modules/.bin/firebase deploy --only "functions:$NAME" --project allgood-academy --non-interactive --force
+          done
+          STILL=""
+          for NAME in $(node scripts/ci/cloud-run-access.js schedules); do
+            case ",${{ steps.gmail.outputs.targets }}," in *",functions,"*|*",functions:$NAME,"*) STILL="$STILL $NAME" ;; esac
+          done
+          if [ -n "$STILL" ]; then echo "::error::Still no scheduler job for:$STILL. Check that the Cloud Scheduler API is on and the deploy account has Cloud Scheduler Admin."; exit 1; fi
+          echo "Every scheduled function now has its scheduler job."
