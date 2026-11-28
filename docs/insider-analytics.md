@@ -354,8 +354,9 @@ memberships, plans, presented sessions, rubric taps), with no `limit()` anywhere
 - **Shared code.** The function builds its module lists with the same file Insider's page
   uses: `scripts/sync-functions-shared.js` copies `public/insider/registry.js` and the registry
   into `functions/shared/`, and CI fails if the copies are out of date.
-- **First deploy.** The schedule needs the **Cloud Scheduler API** enabled on the project, and
-  `adminRefreshRollup`, like the other callables, needs "Allow unauthenticated invocations".
+- **First deploy.** The schedule needs the **Cloud Scheduler API** enabled on the project.
+  `adminRefreshRollup` is opened to the browser by the deploy itself, like every callable
+  (see "Deploying the functions").
 
 ### Manage users, test data and the audit log (2026-11-28)
 
@@ -411,9 +412,18 @@ organisation policy**, so nothing relies on it. Instead, after every deploy the 
 needs Firebase Auth admin, which the default compute service account does not have
 (`auth/insufficient-permission`). The admin functions run as a dedicated account,
 `insider-admin@allgood-academy.iam.gserviceaccount.com`, **when it exists**: the workflow
-checks, and until it does they deploy on the default account and say so in a warning.
+checks, and until it does they deploy on the default account and say so in a notice.
 
-One-time setup, browser only (Google Cloud console, project `allgood-academy`):
+**What is live (2026-11-28).** William granted **Firebase Authentication Admin** to the
+default compute service account (`978829044870-compute@developer.gserviceaccount.com`), and
+creating and deleting a test teacher from Insider was confirmed working on
+allgoodacademy.com. That one grant is all the admin functions need today. It does mean every
+function on the default account (the webhook, the rollup, the email function) could manage
+sign-in accounts. The dedicated account below is the tighter option and is optional: if it is
+ever created, the next deploy switches the admin functions to it, and the grant on the default
+account can then be removed.
+
+Optional, to move to the dedicated account (Google Cloud console, project `allgood-academy`):
 
 1. IAM & Admin → Service accounts → **Create service account** → name `insider-admin` (the ID
    must be exactly that) → Create and continue.

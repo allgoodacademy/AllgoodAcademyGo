@@ -98,7 +98,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
         run: |
           SA="$(node scripts/ci/cloud-run-access.js sa-exists insider-admin@allgood-academy.iam.gserviceaccount.com)"
-          if [ -n "$SA" ]; then echo "The admin functions will run as $SA."; else echo "::warning::insider-admin@allgood-academy.iam.gserviceaccount.com does not exist, so the admin functions run as the default service account and cannot create, re-password or delete sign-in accounts. See docs/insider-analytics.md, Deploying the functions."; fi
+          if [ -n "$SA" ]; then echo "The admin functions will run as $SA."; else echo "::notice::No insider-admin service account, so the admin functions run as the default compute service account (which needs Firebase Authentication Admin; granted 2026-11-28). See docs/insider-analytics.md, Deploying the functions."; fi
           echo "sa=$SA" >> "$GITHUB_OUTPUT"
       - name: Deploy functions
         # --force accepts the default Artifact Registry cleanup policy, which the CLI would
