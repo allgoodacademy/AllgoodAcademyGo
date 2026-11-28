@@ -967,11 +967,12 @@ await it('an anonymous student CANNOT read any Stripe collection', async () => {
   await assertFails(getDocs(collection(anon, 'artifacts', APP, 'stripe_unmatched')));
   await assertFails(getDoc(STRIPE(anon, 'stripe_customers', 'cus_1')));
 });
-await it('the admin CAN read stripe_unmatched (Insider) but CANNOT write it, nor read the other two', async () => {
+await it('the admin CAN read stripe_unmatched and stripe_events (Insider) but CANNOT write them, nor read stripe_customers', async () => {
   await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'stripe_unmatched')));
   await assertFails(setDoc(STRIPE(admin, 'stripe_unmatched', 'evt_3'), { email: 'a@b.org' }));
   await assertFails(deleteDoc(STRIPE(admin, 'stripe_unmatched', 'evt_2')));
-  await assertFails(getDocs(collection(admin, 'artifacts', APP, 'stripe_events')));
+  await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'stripe_events')));
+  await assertFails(setDoc(STRIPE(admin, 'stripe_events', 'evt_admin'), { uid: 'x' }));
   await assertFails(getDocs(collection(admin, 'artifacts', APP, 'stripe_customers')));
 });
 
@@ -1294,6 +1295,79 @@ console.log('\nPostcard rubric taps:');
       await assertFails(setDoc(CLS(db, 'KM7QPD'), { students: 99 }));
       await assertFails(deleteDoc(CLS(db, 'KM7QPD')));
     }
+  });
+}
+
+// PAGE-VIEW COUNTERS (#18) and REACH / REVENUE (#19), 2026-11-28.
+{
+  console.log('\nPAGE VIEWS (18) — anyone may add exactly 1 to a well-formed counter; only the admin reads');
+  const today = new Date().toISOString().slice(0, 10);
+  const PV = (db, id) => doc(db, 'artifacts', APP, 'pageviews_daily', id);
+  const anonymous = env.unauthenticatedContext().firestore();
+  const row = (over = {}) => ({ day: today, path: '/espanol/el-viaje/', src: 'facebook', utmSource: '', utmMedium: '', utmCampaign: 'fall', refHost: '', device: 'mobile', count: 1, ...over });
+  const idOf = (r) => [r.day, r.path === '/' ? 'home' : r.path.replace(/^\/|\/$/g, '').replace(/\//g, '~'), r.src || '-', r.utmSource || '-', r.utmMedium || '-', r.utmCampaign || '-', r.refHost || '-', r.device].join('_');
+  await it('a signed-out visitor CAN create a counter at 1 and then add exactly 1', async () => {
+    const r = row();
+    await assertSucceeds(setDoc(PV(anonymous, idOf(r)), r));
+    await assertSucceeds(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2 }));
+    await assertSucceeds(setDoc(PV(guest, idOf(r)), { ...r, count: 3 }));
+    const home = row({ path: '/', src: '', utmCampaign: '', refHost: 'google.com', device: 'desktop' });
+    await assertSucceeds(setDoc(PV(anonymous, idOf(home)), home));
+  });
+  await it('a counter CANNOT start above 1, jump, go down or have its fields changed', async () => {
+    const r = row({ device: 'tablet' });
+    await assertFails(setDoc(PV(anonymous, idOf(r)), { ...r, count: 50 }));
+    await assertSucceeds(setDoc(PV(anonymous, idOf(r)), r));
+    await assertFails(setDoc(PV(anonymous, idOf(r)), { ...r, count: 3 }));
+    await assertFails(setDoc(PV(anonymous, idOf(r)), { ...r, count: 0 }));
+    await assertFails(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2, path: '/simulations/' }));
+    await assertFails(deleteDoc(PV(anonymous, idOf(r))));
+  });
+  await it('a counter CANNOT carry anything else: a uid, free text, a query string, an odd path, device or day', async () => {
+    const bad = [
+      { uid: 'student_1' }, { note: 'hello' }, { src: 'Has Spaces' }, { src: 'x'.repeat(41) }, { path: '/espanol/?name=sam' },
+      { path: 'https://evil.example/' }, { device: 'watch' }, { day: '2020-01-01' }, { refHost: 'google.com/search?q=secret' },
+    ];
+    for (const over of bad) { const r = row(over); await assertFails(setDoc(PV(anonymous, idOf(r).replace(/[/?:]/g, '~')), r)); }
+    const r = row({ device: 'desktop' });
+    await assertFails(setDoc(PV(anonymous, 'some-other-id'), r));   // the id must be the one its fields give
+    const { refHost, ...missing } = r;
+    await assertFails(setDoc(PV(anonymous, idOf(r)), missing));
+  });
+  await it('only the admin CAN read the counters', async () => {
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'pageviews_daily')));
+    for (const db of [anonymous, guest, student, teacher]) {
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'pageviews_daily')));
+      await assertFails(getDoc(PV(db, idOf(row()))));
+    }
+  });
+
+  console.log('\nREACH AND REVENUE (19) — typed in by the admin; numbers only');
+  const SW = (db, id) => doc(db, 'artifacts', APP, 'social_weekly', id);
+  const TPT = (db, id) => doc(db, 'artifacts', APP, 'tpt_monthly', id);
+  await it('the admin CAN save and read a week of social numbers and a month of TPT', async () => {
+    await assertSucceeds(setDoc(SW(admin, '2026-W48'), { week: '2026-W48', platforms: { facebook: { posts: 3, reach: 1200, followers: 410, clicks: 37 } }, updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' }));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'social_weekly')));
+    await assertSucceeds(setDoc(TPT(admin, '2026-11'), { month: '2026-11', units: 14, gross: 56, net: 44.8, note: '', updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' }));
+    await assertSucceeds(getDoc(TPT(admin, '2026-11')));
+  });
+  await it('a malformed id, a wrong shape or a negative number is refused', async () => {
+    await assertFails(setDoc(SW(admin, 'week-48'), { week: 'week-48', platforms: {} }));
+    await assertFails(setDoc(SW(admin, '2026-W49'), { week: '2026-W48', platforms: {} }));
+    await assertFails(setDoc(SW(admin, '2026-W49'), { week: '2026-W49', platforms: {}, secret: 'x' }));
+    await assertFails(setDoc(TPT(admin, '2026-12'), { month: '2026-12', units: -1, gross: 0, net: 0 }));
+    await assertFails(setDoc(TPT(admin, '2026-12'), { month: '2026-12', units: 1, gross: 'lots', net: 0 }));
+  });
+  await it('nobody else can read or write them, and channels_daily is never writable from a browser', async () => {
+    for (const db of [teacher, student, guest]) {
+      await assertFails(getDoc(SW(db, '2026-W48')));
+      await assertFails(getDoc(TPT(db, '2026-11')));
+      await assertFails(setDoc(SW(db, '2026-W50'), { week: '2026-W50', platforms: {} }));
+      await assertFails(setDoc(TPT(db, '2026-10'), { month: '2026-10', units: 1, gross: 1, net: 1 }));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'channels_daily')));
+    }
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'channels_daily')));
+    await assertFails(setDoc(doc(admin, 'artifacts', APP, 'channels_daily', '2026-11-28_ga4'), { users: 1 }));
   });
 }
 

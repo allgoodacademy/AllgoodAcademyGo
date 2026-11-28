@@ -36,6 +36,8 @@ test('the functions that manage sign-in accounts run as the dedicated service ac
     const withSa = load(SA);
     for (const n of ['adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, n);
     assert.notEqual(withSa.stripeWebhook.__endpoint.serviceAccountEmail, SA, 'the webhook does not need Auth admin');
+    for (const n of ['adminRunUpkeep', 'upkeepReport']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, `${n} deletes sign-in accounts`);
+    assert.notEqual(withSa.insiderRollup.__endpoint.serviceAccountEmail, SA, 'the rollup only reads Firestore');
     const without = load(undefined);
     assert.notEqual(without.adminCreateUser.__endpoint.serviceAccountEmail, SA, 'not configured: the default account');
     const bad = load('not-an-email');

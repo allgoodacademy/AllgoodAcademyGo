@@ -44,6 +44,13 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         events_recent: { limit: 12, noCap: true, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         events: { limit: 3000, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         teacher_plans: { run: () => getDocs(col('teacher_plans')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        // Channels and revenue (numbers only; firestore.rules #15 and #19).
+        social_weekly: { limit: 120, run: (n) => getDocs(query(col('social_weekly'), orderBy('week', 'desc'), limit(n))), map: (d) => d.data() },
+        tpt_monthly: { limit: 60, run: (n) => getDocs(query(col('tpt_monthly'), orderBy('month', 'desc'), limit(n))), map: (d) => d.data() },
+        stripe_events: { limit: 2000, run: (n) => getDocs(query(col('stripe_events'), orderBy('receivedAt', 'desc'), limit(n))), map: plain },
+        // The rollup's per-day documents: the last 120 days (noCap: it is a window, not a truncation).
+        insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
+        channels_daily: { limit: 1500, noCap: true, run: (n) => getDocs(query(col('channels_daily'), orderBy('day', 'desc'), limit(n))), map: (d) => d.data() },
         // Manage users: who did what (functions/admin-users.js writes it; admin read-only).
         admin_audit: { limit: 200, run: (n) => getDocs(query(col('admin_audit'), orderBy('at', 'desc'), limit(n))), map: plain },
         stripe_unmatched: { limit: 200, run: (n) => getDocs(query(col('stripe_unmatched'), orderBy('date', 'desc'), limit(n))), map: plain },

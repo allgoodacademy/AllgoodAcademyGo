@@ -357,6 +357,8 @@ function init({ module: moduleSlug, gameName, stepsTotal, stream } = {}) {
     state.source = detectSource();
     state.device = detectDevice();
     enqueue('module_open', { entry: state.entry, device: state.device });
+    // One anonymous, cookie-free page-view count for this module page (no uid: /js/pageview.js).
+    import('/js/pageview.js').then((p) => p.recordPageView()).catch(() => {});
     ['pointerdown', 'keydown'].forEach((type) => {
         document.addEventListener(type, engage, { once: true, capture: true, passive: true });
     });
@@ -479,6 +481,9 @@ function complete(meta) {
         // only telemetry, which a student can't read back). See game-finish.js.
         import('/js/game-finish.js').then((g) => g.recordGameFinish({ module: state.module, gameName: state.gameName })).catch(() => {});
         import('/js/save-offer.js').then((o) => o.maybeOffer({ module: state.module, gameName: state.gameName })).catch(() => {});
+        // A stars-only rating for a module with no rating screen of its own (games, simulations,
+        // stories). Lessons and Challenges ask on their own last screen. See rating-prompt.js.
+        import('/js/rating-prompt.js').then((r) => r.maybeAsk({ module: state.module, gameName: state.gameName, stream: state.stream })).catch(() => {});
     }
 }
 

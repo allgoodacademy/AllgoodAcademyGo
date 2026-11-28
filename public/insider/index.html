@@ -77,6 +77,7 @@
                 <a href="#/espanol" data-route="espanol" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="languages" class="w-4 h-4"></i><span lang="es">Español</span></a>
                 <a href="#/help" data-route="help" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="life-buoy" class="w-4 h-4"></i>Help</a>
                 <a href="#/sources" data-route="sources" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="signpost" class="w-4 h-4"></i>Sources</a>
+                <a href="#/channels" data-route="channels" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="megaphone" class="w-4 h-4"></i>Channels</a>
                 <a href="#/teachers" data-route="teachers" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Teachers</a>
                 <a href="#/learning" data-route="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="trending-up" class="w-4 h-4"></i>Learning</a>
                 <a href="#/classrooms" data-route="classrooms" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="school" class="w-4 h-4"></i>Classrooms</a>
@@ -478,6 +479,7 @@
                 case 'espanol': return [...(roll ? ['summary@espanol'] : []), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
                 case 'help': return [evOf('module', 'help')];
                 case 'sources': return roll ? ['summary@sources'] : ['sessions'];
+                case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily'];
                 case 'teachers': return ['summary@teachers'];
                 case 'learning': return ['summary@learning'];
                 case 'inbox': return ['messages'];
@@ -773,7 +775,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', sources: 'Where visits come from', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
+        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', sources: 'Where visits come from', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
         function currentRoute() {
             const hash = location.hash.replace(/^#\/?/, '');
             const [section, arg] = hash.split('/');
@@ -784,7 +786,7 @@
             derive();
             const ownKeys = (page === 'games' && arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : pageNeeds(page, arg)).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, sources: () => renderSources(arg), teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, sources: () => renderSources(arg), channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1391,6 +1393,168 @@
         }
 
         // ------------------------------------------------------------------
+        // PAGE: CHANNELS (2026-11-28) — reach per platform, week by week, and revenue.
+        // social_weekly/{yyyy-Www} and tpt_monthly/{yyyy-mm} are typed in here (numbers only);
+        // channels_daily holds the same kind of numbers pulled automatically, and wins over a
+        // typed number for the same week. Tagged sessions come from Sources (?src=<platform>).
+        // ------------------------------------------------------------------
+        const PLATFORMS = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['email', 'Email'], ['tpt', 'TPT']];
+        const METRICS = [['posts', 'Posts'], ['reach', 'Reach / views'], ['followers', 'Followers'], ['clicks', 'Link clicks']];
+        // ISO week of a UTC day, as '2026-W48' (the value an <input type="week"> gives).
+        function isoWeek(ms) {
+            const d = new Date(ms); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+            const dow = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dow);
+            const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / DAY + 1) / 7);
+            return `${y}-W${String(w).padStart(2, '0')}`;
+        }
+        let channelWeek = null;
+        // Sessions and finishes tagged ?src=<platform>, per ISO week, from the daily rollup.
+        function taggedByWeek() {
+            const out = {};
+            store.rows('insider_daily').forEach(d => {
+                const wk = isoWeek(Date.parse(`${d.date}T12:00:00Z`));
+                Object.entries(d.bySource || {}).forEach(([k, n]) => { ((out[wk] || (out[wk] = {}))[k] = (out[wk][k] || 0) + n); });
+            });
+            return out;
+        }
+        // Automated rows (channels_daily, phase E) folded into weeks: the latest value in the
+        // week for followers, the sum for everything else.
+        function autoByWeek() {
+            const out = {};
+            store.rows('channels_daily').slice().sort((a, b) => String(a.day).localeCompare(String(b.day))).forEach(r => {
+                if (!r.platform || !r.day) return;
+                const wk = isoWeek(Date.parse(`${r.day}T12:00:00Z`));
+                const p = ((out[wk] || (out[wk] = {}))[r.platform] || (out[wk][r.platform] = {}));
+                METRICS.forEach(([m]) => { if (typeof r[m] === 'number') p[m] = m === 'followers' ? r[m] : (p[m] || 0) + r[m]; });
+            });
+            return out;
+        }
+        function renderChannels() {
+            const manual = Object.fromEntries(store.rows('social_weekly').map(w => [w.week, w.platforms || {}]));
+            const auto = autoByWeek(), tagged = taggedByWeek();
+            const thisWeek = isoWeek(Date.now());
+            const weeks = Array.from({ length: 12 }, (_, i) => isoWeek(Date.now() - i * 7 * DAY));
+            const wk = channelWeek && /^\d{4}-W\d\d$/.test(channelWeek) ? channelWeek : thisWeek;
+            // A value and where it came from: automated beats typed.
+            const val = (week, p, m) => { const a = ((auto[week] || {})[p] || {})[m]; if (typeof a === 'number') return { v: a, auto: true }; const t = ((manual[week] || {})[p] || {})[m]; return typeof t === 'number' ? { v: t, auto: false } : null; };
+            const cell = (x) => (x ? `${x.v.toLocaleString()}${x.auto ? ' <span class="text-[9px] text-emerald-600 font-bold" title="Pulled automatically">AUTO</span>' : ''}` : '<span class="text-slate-300">—</span>');
+            const th = 'text-right font-bold py-1 px-2';
+            const hasDaily = store.rows('insider_daily').length > 0;
+            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}<th class="${th}">Tagged sessions</th></tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr class="border-t border-slate-50"><td class="py-1.5 font-bold text-slate-700">${label} <span class="font-mono font-normal text-[10px] text-slate-400">?src=${p}</span></td>${METRICS.map(([m]) => `<td class="text-right px-2">${cell(val(wk, p, m))}</td>`).join('')}<td class="text-right px-2 font-bold">${hasDaily ? ((tagged[wk] || {})[p] || 0) : '<span class="text-slate-300">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+            const trend = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Week</th>${PLATFORMS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}</tr></thead><tbody>${weeks.map(w => `<tr class="border-t border-slate-50 ${w === wk ? 'bg-slate-50' : ''}"><td class="py-1.5"><a href="#/channels" data-week="${w}" class="font-mono font-bold text-slate-700 hover:underline">${w}</a></td>${PLATFORMS.map(([p]) => { const r = val(w, p, 'reach'), s = (tagged[w] || {})[p] || 0; return `<td class="text-right px-2">${r ? r.v.toLocaleString() : '<span class="text-slate-300">—</span>'}${s ? ` <span class="text-slate-400">→ ${s}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="text-[10px] text-slate-400 mt-2">Reach (or views) → sessions tagged with that platform's <span class="font-mono">?src=</span>. Click a week to see or edit it.</p>`;
+            const form = `<form id="social-form" class="text-xs"><div class="overflow-x-auto"><table class="w-full"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="text-left font-bold py-1 px-1">${l}</th>`).join('')}</tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr><td class="py-1 pr-2 font-bold text-slate-700">${label}</td>${METRICS.map(([m]) => { const t = ((manual[wk] || {})[p] || {})[m]; return `<td class="px-1 py-1"><input type="number" min="0" step="1" inputmode="numeric" data-p="${p}" data-m="${m}" value="${typeof t === 'number' ? t : ''}" class="${INPUT} w-24" aria-label="${label} ${m}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><div class="flex items-center gap-2 mt-3"><button class="${BTN_PRIMARY}" type="submit">Save week ${wk}</button><span id="social-status" class="text-[11px]"></span></div><p class="text-[10px] text-slate-400 mt-2">Leave a box empty for "not recorded". Followers is the total at the end of the week; the others are that week's totals. Numbers only: nothing here is about a person.</p></form>`;
+            return `${errorStrip()}
+                ${revenueCard()}
+                <div class="flex flex-wrap items-center gap-2 my-4"><label class="text-[10px] uppercase text-slate-400 font-bold">Week</label><input id="channel-week" type="week" value="${wk}" max="${thisWeek}" class="${INPUT}"><span class="text-[11px] text-slate-500">${wk === thisWeek ? 'this week (so far)' : ''}</span></div>
+                <div class="grid lg:grid-cols-2 gap-4 mb-4">
+                    ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the hourly rollup has run.</p>'))}
+                    ${card(`Type in ${wk}`, form)}
+                </div>
+                ${card('Reach → tagged sessions · last 12 weeks', trend, '', cap('social_weekly'))}`;
+        }
+        async function saveSocialWeek(wk) {
+            const st = $('social-status');
+            const platforms = {};
+            document.querySelectorAll('#social-form input[data-p]').forEach(i => { if (i.value === '') return; const n = Number(i.value); if (!Number.isFinite(n) || n < 0) return; (platforms[i.dataset.p] || (platforms[i.dataset.p] = {}))[i.dataset.m] = n; });
+            st.textContent = 'Saving…'; st.className = 'text-[11px] text-slate-500';
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'social_weekly', wk), { week: wk, platforms, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email });
+                store.set('social_weekly', [...store.rows('social_weekly').filter(x => x.week !== wk), { week: wk, platforms }]);
+                st.textContent = 'Saved.'; st.className = 'text-[11px] text-emerald-700'; route();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; }
+        }
+
+        /* REVENUE. Stripe: what the webhook recorded (stripe_events: payments and renewals add,
+           refunds subtract; amounts are kept since 2026-11-28, so an older payment shows as
+           "amount not recorded") plus payments it could not match to an account. TPT: typed in
+           once a month from the TPT sales report. */
+        function revenueByMonth() {
+            const months = {};
+            const m = (key) => (months[key] || (months[key] = { stripe: 0, payments: 0, refunds: 0, noAmount: 0, tptNet: null, tptUnits: null, tptGross: null }));
+            const monthOf = (ms) => new Date(ms).toISOString().slice(0, 7);
+            store.rows('stripe_events').forEach(e => {
+                const ms = toMs(e.receivedAt); if (!ms) return;
+                const kind = e.kind || (e.type === 'checkout.session.completed' ? 'payment' : e.type === 'invoice.paid' && e.uid ? 'renewal' : e.type === 'charge.refunded' ? 'refund' : null);
+                if (!kind || e.result === 'ignored' || e.uid === null) return;
+                const row = m(monthOf(ms));
+                if (typeof e.amount !== 'number') { if (kind !== 'refund') row.noAmount++; return; }
+                if (kind === 'refund') { row.stripe -= e.amount; row.refunds++; } else { row.stripe += e.amount; row.payments++; }
+            });
+            store.rows('stripe_unmatched').forEach(u => { const ms = toMs(u.date); if (!ms || typeof u.amount !== 'number' || u.reason === 'not_paid_yet') return; const row = m(monthOf(ms)); if (/refund/.test(u.reason || '')) { row.stripe -= u.amount; row.refunds++; } else { row.stripe += u.amount; row.payments++; } });
+            store.rows('tpt_monthly').forEach(t => { const row = m(t.month); row.tptNet = t.net; row.tptUnits = t.units; row.tptGross = t.gross; });
+            return months;
+        }
+        function revenueCard() {
+            const months = revenueByMonth();
+            const keys = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7); });
+            const usd = (cents) => `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            const tot = keys.reduce((a, k) => { const r = months[k]; if (!r) return a; return { stripe: a.stripe + r.stripe, tpt: a.tpt + (r.tptNet || 0) * 100 }; }, { stripe: 0, tpt: 0 });
+            const cur = months[keys[0]] || { stripe: 0, tptNet: null };
+            const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
+            const missing = keys.reduce((a, k) => a + ((months[k] || {}).noAmount || 0), 0);
+            const body = `
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    <div><p class="text-[10px] uppercase text-slate-400 font-bold">Stripe · this month</p><p class="text-xl font-bold text-slate-800">${usd(cur.stripe || 0)}</p></div>
+                    <div><p class="text-[10px] uppercase text-slate-400 font-bold">TPT · this month</p><p class="text-xl font-bold text-slate-800">${cur.tptNet == null ? '—' : usd(cur.tptNet * 100)}</p></div>
+                    <div><p class="text-[10px] uppercase text-slate-400 font-bold">Stripe · last 12 months</p><p class="text-xl font-bold text-slate-800">${usd(tot.stripe)}</p></div>
+                    <div><p class="text-[10px] uppercase text-slate-400 font-bold">TPT · last 12 months</p><p class="text-xl font-bold text-slate-800">${usd(tot.tpt)}</p></div>
+                </div>
+                <div class="grid lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Month</th><th class="${th}">Stripe payments</th><th class="${th}">Refunds</th><th class="${th}">Stripe net</th><th class="${th}">TPT units</th><th class="${th}">TPT earnings</th><th class="${th}">Total</th></tr></thead><tbody>${keys.map(k => { const r = months[k]; return `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono font-bold text-slate-700">${k}</td><td class="text-right px-2">${r ? r.payments : 0}${r && r.noAmount ? ` <span class="text-amber-600" title="Recorded before amounts were kept">+${r.noAmount}?</span>` : ''}</td><td class="text-right px-2">${r && r.refunds ? r.refunds : dash}</td><td class="text-right px-2">${r ? usd(r.stripe) : dash}</td><td class="text-right px-2">${r && r.tptUnits != null ? r.tptUnits : dash}</td><td class="text-right px-2">${r && r.tptNet != null ? usd(r.tptNet * 100) : dash}</td><td class="text-right px-2 font-bold">${r ? usd(r.stripe + (r.tptNet || 0) * 100) : dash}</td></tr>`; }).join('')}</tbody></table></div>
+                    <form id="tpt-form" class="text-xs grid gap-2 content-start">
+                        <p class="text-[10px] uppercase text-slate-400 font-bold">TPT, typed in monthly</p>
+                        ${field('Month', `<input id="tpt-month" type="month" value="${keys[1]}" max="${keys[0]}" class="${INPUT}">`)}
+                        <div class="grid grid-cols-3 gap-2">${field('Units sold', `<input id="tpt-units" type="number" min="0" step="1" class="${INPUT}">`)}${field('Gross $', `<input id="tpt-gross" type="number" min="0" step="0.01" class="${INPUT}">`)}${field('Your earnings $', `<input id="tpt-net" type="number" min="0" step="0.01" class="${INPUT}">`)}</div>
+                        ${field('Note (optional)', `<input id="tpt-note" type="text" maxlength="300" class="${INPUT}">`)}
+                        <div><button class="${BTN_PRIMARY}" type="submit">Save TPT month</button> <span id="tpt-status" class="text-[11px]"></span></div>
+                        <p class="text-[10px] text-slate-400">From TPT → My Sales → monthly report. Saving a month again replaces it.</p>
+                    </form>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-3">Stripe figures are what the payment webhook recorded: payments and renewals, less refunds, in US dollars, before Stripe's fees.${missing ? ` <span class="text-amber-700">${missing} payment${missing === 1 ? '' : 's'} from before 2026-11-28 ${missing === 1 ? 'has' : 'have'} no amount on record and ${missing === 1 ? 'is' : 'are'} not in the totals.</span>` : ''} Stripe's own dashboard is the record for tax and payouts.</p>`;
+            return card('Revenue', body, '', cap('stripe_events'));
+        }
+        async function saveTptMonth() {
+            const st = $('tpt-status'), month = $('tpt-month').value;
+            const n = (id) => ($(id).value === '' ? 0 : Number($(id).value));
+            if (!/^\d{4}-\d\d$/.test(month)) { st.textContent = 'Pick a month.'; st.className = 'text-[11px] text-red-600'; return; }
+            const data = { month, units: n('tpt-units'), gross: n('tpt-gross'), net: n('tpt-net'), note: $('tpt-note').value.trim().slice(0, 300), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email };
+            st.textContent = 'Saving…'; st.className = 'text-[11px] text-slate-500';
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'tpt_monthly', month), data);
+                store.set('tpt_monthly', [...store.rows('tpt_monthly').filter(x => x.month !== month), { ...data, updatedAt: Date.now() }]);
+                route();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; }
+        }
+
+        // ---- Tools: upkeep (functions/upkeep.js) -------------------------------------------
+        function upkeepCard() {
+            const row = (job, title, what) => `<div class="border border-slate-100 rounded p-3"><p class="font-bold text-slate-700 text-xs">${title}</p><p class="text-[11px] text-slate-500 mt-1">${what}</p><div class="flex gap-2 mt-2"><button class="${BTN}" data-upkeep="${job}">Preview (deletes nothing)</button><button class="${BTN} !border-red-200 !text-red-600" data-upkeep="${job}" data-live="1">Run for real</button></div></div>`;
+            return card('Upkeep · the 2-year retention jobs', `<div class="grid md:grid-cols-2 gap-3">
+                ${row('prune', 'Activity logs', 'Events, sessions, ratings, topic picks and page-view counters with no activity for 2 years (730 days).')}
+                ${row('guests', 'Inactive student accounts', 'Student sign-in accounts and all their records, with no activity for 2 years. Never a teacher, an admin or a test account.')}
+                </div><pre id="upkeep-out" class="hidden mt-3 bg-slate-50 border border-slate-100 rounded p-3 text-[11px] text-slate-700 whitespace-pre-wrap"></pre>
+                <p class="text-[10px] text-slate-400 mt-3">On the 1st of each month both jobs run as a preview by themselves and email the report to learning@. Nothing is ever deleted on a schedule: only "Run for real" here deletes, after you type DELETE, and that run is emailed and written to the audit log.</p>`);
+        }
+        async function runUpkeep(job, live) {
+            const out = $('upkeep-out');
+            let confirmText;
+            if (live) {
+                confirmText = await askText({ title: 'Run this for real?', danger: true, mono: true, mustEqual: 'DELETE', confirmLabel: 'Delete for good', label: 'Type DELETE to confirm',
+                    body: `This permanently deletes ${job === 'prune' ? 'activity logs' : 'inactive student accounts and their records'} past the 2-year window. Run Preview first to see how many.` });
+                if (confirmText !== 'DELETE') return;
+            }
+            out.classList.remove('hidden'); out.textContent = live ? 'Deleting… this can take a few minutes.' : 'Counting… this can take a minute.';
+            try {
+                const res = await callFn('adminRunUpkeep', { jobs: [job], live: !!live, confirm: confirmText });
+                out.textContent = res.results.map(r => r.job === 'prune'
+                    ? `${r.dryRun ? 'PREVIEW, nothing deleted' : 'DELETED'} · activity logs older than ${r.cutoff}\n` + r.rows.map(x => `  ${x.what}: ${x.past.toLocaleString()} past the window${r.dryRun ? '' : `, ${x.deleted.toLocaleString()} deleted`}`).join('\n')
+                    : `${r.dryRun ? 'PREVIEW, nothing deleted' : 'DELETED'} · student accounts with no activity since ${r.cutoff}\n  ${r.accounts.toLocaleString()} account(s), ${r.documents.toLocaleString()} document(s)${r.dryRun ? ' would be deleted' : ' deleted'}\n  left alone: ${r.keptTeachers} teacher(s), ${r.keptTest} test account(s) · scanned ${r.scanned.toLocaleString()} sign-in accounts`).join('\n\n')
+                    + `\n\n${res.emailed ? 'The report was emailed to learning@.' : 'The report email did not send (see the function log).'}`;
+                if (live) store.invalidate();
+            } catch (e) { out.textContent = `Did not run: ${fnError(e)}`; }
+        }
+
+        // ------------------------------------------------------------------
         // PAGE: USERS
         // ------------------------------------------------------------------
         const USER_FILTERS = [
@@ -1450,11 +1614,11 @@
             }
             const top = (r) => (r.top || []).map(t => `${esc(t.name)} <span class="text-slate-400">${t.n}</span>`).join(' · ');
             const th = 'text-right font-bold py-1 px-2';
-            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(r.key)}" class="font-bold text-slate-700 hover:underline">${esc(r.key)}</a></td><td class="text-right px-2">${r.sessions}</td><td class="text-right px-2">${r.finished}</td><td class="text-right px-2 font-bold">${pct(r.finished, r.sessions)}%</td><td class="px-2">${top(r)}</td></tr>`).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
+            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Page views</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(r.key)}" class="font-bold text-slate-700 hover:underline">${esc(r.key)}</a></td><td class="text-right px-2">${roll ? (r.views || 0).toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="text-right px-2">${r.sessions}${roll && r.views >= r.sessions && r.views ? ` <span class="text-slate-400">(${pct(r.sessions, r.views)}%)</span>` : ''}</td><td class="text-right px-2">${r.finished}</td><td class="text-right px-2 font-bold">${r.sessions ? pct(r.finished, r.sessions) + '%' : '—'}</td><td class="px-2">${top(r)}</td></tr>`).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
             let detail = '';
             const pick = arg ? decodeURIComponent(arg) : '', hit = rows.find(r => r.key === pick);
             if (hit) detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th></tr></thead><tbody>${(hit.campaigns || []).map(c => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c.name)}</td><td class="text-right px-2">${c.sessions}</td><td class="text-right px-2">${c.finished}</td></tr>`).join('')}</tbody></table>`);
-            const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A session opens at a learner's first interaction. Finished = reached the last step. Cookie-free: only the tag and the referring site's name are kept.</p>`;
+            const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A page view is one load of a hub or module page (a cookie-free counter with no user id, counted since 2026-11-28, on allgoodacademy.com only${roll ? '' : '; shown once the hourly rollup has run'}). A session opens at a learner's first interaction, so sessions ÷ views is how many loads turned into someone actually starting. Finished = reached the last step. Only the tag and the referring site's name are kept.</p>`;
             return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${detail}</div>`;
         }
 
@@ -1733,7 +1897,7 @@
                 </div>
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">
                     ${card('How learners arrive', `<p class="text-xs mb-2"><span class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Entry point</span>${mix(s.entry)}</p><p class="text-xs"><span class="text-[10px] uppercase text-slate-400 font-bold block mb-1">Device</span>${mix(s.device)}</p>`, '', cS)}
-                    ${card('Ratings', s.ratingCount ? `<div class="flex items-center gap-4"><div class="text-center"><p class="text-3xl font-bold text-slate-800">${s.rating}</p><p class="text-[10px] text-slate-400 uppercase font-bold">avg of ${s.ratingCount}</p></div><div class="flex-1">${ratingBars(s.dist, s.ratingCount)}</div></div>` : emptyMsg(c.id === 'digital-decisions' ? 'No ratings in this range.' : 'This module does not ask for an end-of-module rating yet — add the shared feedback prompt to start collecting one.'))}
+                    ${card('Ratings', s.ratingCount ? `<div class="flex items-center gap-4"><div class="text-center"><p class="text-3xl font-bold text-slate-800">${s.rating}</p><p class="text-[10px] text-slate-400 uppercase font-bold">avg of ${s.ratingCount}</p></div><div class="flex-1">${ratingBars(s.dist, s.ratingCount)}</div></div>` : emptyMsg('No ratings in this range.'))}
                 </div>
                 ${c.scored ? `<details id="hardest-panel" class="bg-white rounded-lg shadow mb-4"${hardestOpen ? ' open' : ''}>
                     <summary class="p-4 cursor-pointer font-bold text-slate-800 text-xs uppercase tracking-wide">Hardest scenarios · lowest average score <span class="font-normal normal-case text-slate-400">· open to load the scenario attempts</span></summary>
@@ -1815,7 +1979,7 @@
             return errorStrip() + `
                 <div class="grid lg:grid-cols-3 gap-4 mb-4">
                     ${card(`Overall rating${cap('course_feedback')}`, rated.length ? `<div class="flex items-center gap-4"><div class="text-center"><p class="text-3xl font-bold text-slate-800">${mean(rated.map(f => f.rating)).toFixed(1)}</p><p class="text-[10px] text-slate-400 uppercase font-bold">${rated.length} ratings · ${rangeLabel()}</p></div><div class="flex-1">${ratingBars(dist, rated.length)}</div></div>` : emptyMsg('No ratings in this range.'))}
-                    <div class="lg:col-span-2">${card(`By course${cap('course_feedback')}`, byCourse.length ? `<div class="grid sm:grid-cols-2 gap-2">${byCourse.map(b => `<div class="border border-slate-100 rounded p-3 flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${esc(b.n)}</span><span class="text-xs text-slate-500">${b.avg ? b.avg + '★' : '—'} <span class="text-slate-400">(${b.count})</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-3">Only modules that show the end-of-module rating prompt appear here (Digital Decisions today). Wiring the same prompt into Jolene's and the labs would fill the rest in.</p>` : emptyMsg('No course feedback yet.'))}</div>
+                    <div class="lg:col-span-2">${card(`By course${cap('course_feedback')}`, byCourse.length ? `<div class="grid sm:grid-cols-2 gap-2">${byCourse.map(b => `<div class="border border-slate-100 rounded p-3 flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${esc(b.n)}</span><span class="text-xs text-slate-500">${b.avg ? b.avg + '★' : '—'} <span class="text-slate-400">(${b.count})</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-3">Every module asks for a star rating at the end: the lessons and Challenges on their last screen (with an optional comment), the games, simulations and Español stories with a small stars-only prompt.</p>` : emptyMsg('No course feedback yet.'))}</div>
                 </div>
                 ${card(`Comments · ${list.length}${cap('course_feedback')}`, list.length ? list.map(feedbackRow).join('') : emptyMsg('No feedback matches.'), `<select id="feedback-course" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All courses</option>${names.map(n => `<option value="${esc(n)}" ${feedbackView.course === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}`;
         }
@@ -1835,6 +1999,7 @@
             return errorStrip() + `
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">${proTeachersCard()}${paymentsToMatchCard()}</div>
                 <div class="mb-4">${auditCard()}</div>
+                <div class="mb-4">${upkeepCard()}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Export to your BI tool', `
                         <p class="text-xs text-slate-500 mb-3">Each button downloads a CSV you can drop into Google Sheets, Looker Studio, Excel or any BI tool. Column names match the Firestore fields.</p>
@@ -1934,6 +2099,14 @@
         function bindPage(page, arg) {
             const p = $('page');
             const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
+            if (page === 'channels') {
+                const wkInput = p.querySelector('#channel-week');
+                wkInput.onchange = () => { channelWeek = wkInput.value; route(); };
+                p.querySelectorAll('[data-week]').forEach(a => a.onclick = (e) => { e.preventDefault(); channelWeek = a.dataset.week; route(); });
+                p.querySelector('#social-form').onsubmit = (e) => { e.preventDefault(); saveSocialWeek(wkInput.value); };
+                p.querySelector('#tpt-form').onsubmit = (e) => { e.preventDefault(); saveTptMonth(); };
+            }
+            if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
             if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });
             if (page === 'users') {
                 p.querySelector('#user-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; usersView.filter = b.dataset.filter; route(); });

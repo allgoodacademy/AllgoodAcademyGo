@@ -298,7 +298,22 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         return { dryRun, users: uids.length, documents, accounts, results };
     }
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers };
+    // For the upkeep job (functions/upkeep.js): the same removal, for one uid, without a
+    // caller. Not exported as a callable.
+    async function purgeUser(uid, { dryRun = true } = {}) {
+        const { refs } = await recordsFor(uid);
+        if (!dryRun) {
+            const writer = db.bulkWriter();
+            refs.forEach((r) => writer.delete(r));
+            await writer.close();
+            await auth.deleteUser(uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
+        }
+        return { uid, documents: refs.length };
+    }
+    // Writes one audit row for an admin action that lives outside this file.
+    const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
+
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, purgeUser, auditFor };
 }
 
 module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE };

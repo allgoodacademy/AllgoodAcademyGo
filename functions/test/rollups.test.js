@@ -53,6 +53,10 @@ async function seed() {
     w.set(root.collection('users').doc('v2').collection('game_scores').doc('qa3'), { gameName: 'El Viaje', completed: true, lastUpdated: ts(NOW - DAY) });
     w.set(root.collection('classrooms').doc('CLASS1').collection('presented_sessions').doc('p1'), { story: 'el-viaje', classroomCode: 'CLASS1', teacherUid: 't1' });
     w.set(root.collection('classrooms').doc('CLASS1').collection('rubric_scores').doc('s0_el-viaje'), { uid: 's0', story: 'el-viaje', levels: { 0: 2, 1: 1, 2: 2, 3: 0 } });
+    // Page views: cookie-free counters. 40 from the email link, 7 from a ?src=test link (never counted).
+    w.set(root.collection('pageviews_daily').doc('pv1'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'email', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 40 });
+    w.set(root.collection('pageviews_daily').doc('pv2'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'test', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 7 });
+    w.set(root.collection('pageviews_daily').doc('pv3'), { day: new Date(NOW - 200 * DAY).toISOString().slice(0, 10), path: '/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: 'pinterest.com', device: 'mobile', count: 5 });
     // Another app's data under the same collection names must not leak in through a collection group.
     w.set(db.collection('artifacts').doc('some-other-app').collection('users').doc('x').collection('game_scores').doc('g'), { gameName: 'Social Intelligence', completed: true, lastUpdated: ts(NOW) });
     await w.close();
@@ -89,6 +93,9 @@ test('the rollup reads every document (no caps) and writes the summaries, the da
     const src = (await get('sources')).ranges['0'].rows;
     assert.equal(src.find((r) => r.key === 'email').sessions, SESSIONS / 2);
     assert.ok(!src.some((r) => r.key === 'test'), '?src=test visits are in no figure');
+    assert.equal(src.find((r) => r.key === 'email').views, 40, 'views sit beside sessions for the same source');
+    assert.equal(src.find((r) => r.key === 'site: pinterest.com').views, 5, 'a source with views and no sessions still has a row');
+    assert.equal((await get('sources')).ranges['30'].views, 40);
     const sims = (await get('simulations')).ranges['0'].items['water-cycle'];
     assert.deepEqual([sims.sessions, sims.completed, sims.reveals, sims.matched], [1, 1, 1, 1]);
     const es = (await get('espanol')).ranges['0'].items['el-viaje'];

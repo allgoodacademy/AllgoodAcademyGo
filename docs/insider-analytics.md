@@ -48,7 +48,7 @@ All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of 
 | `users/{uid}/game_scores/{sessionId}` | both Challenges, Jolene's, every lab | gameName, finalScore / percentage / rank (games), completed flag (labs), lastUpdated. Real World Ready labs also write `narrativeStyle` (`'second-person'` for Money as a Skill, `'character'` for Conflict Has a Winner and Reading the Room) — the tag for the Lab Pack's narrative-style A/B test. Compare per-category Real World Ready Challenge scores (Judgment ← money, Composure ← conflict, Perspective ← reading_room) against it. |
 | `users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}` | DDC, Jolene's | scenarioIndex, choiceIndex, score (0 to 3), effectiveness, question |
 | `users/{uid}/module_progress/{slug}` | every module | resume state: answered scenarios (games) or highestUnlocked case (labs) |
-| `course_feedback/{id}` | DDC only today | rating 1 to 5 plus free text |
+| `course_feedback/{id}` | every lesson and Challenge (stars + optional comment); games, simulations and stories (stars only, since 2026-11-28) | rating 1 to 5, free text where a comment box exists, `source` |
 | `messages/{id}` | Message HQ on every portal | free-text messages with source portal |
 | `classrooms/{code}` | Mission Control | a teacher's class and what it is assigned |
 | `recruit_codes/{code}` | legacy (pre-2026-11), read-only | old Learner Recruit passphrases and their progress copy; nothing reads it since the legacy restore was removed (2026-11-25) |
@@ -314,6 +314,52 @@ The date-range picker (7d / 30d / 90d / All) applies to time-stamped activity (v
 sessions, ratings, trend charts). Completion rate and funnels are all-time, so a learner's
 status is never wrong just because they finished before the window.
 
+### Reach, revenue and upkeep (2026-11-28)
+
+**Page views (first-party, cookie-free).** `/js/pageview.js` adds 1 to a daily counter each
+time a hub (`/simulations/`, `/espanol/`, `/educational-games/`, the three Lab Pack hubs) or a
+module page loads (module pages get it through `telemetry.js`):
+
+`pageviews_daily/{day}_{path}_{src}_{utmSource}_{utmMedium}_{utmCampaign}_{refHost}_{device}`
+`{ day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count }`
+
+No uid, no session, no cookie, no IP, no query string. It cannot count visitors, only views.
+It is one REST call with no SDK and no sign-in, so it works on signed-out pages. The rule
+(#18) lets anyone add exactly 1 to a well-formed counter for today and nothing else, and only
+the admin read them. Because anyone can add 1, the count can be inflated by someone who wants
+to; it holds nothing private and decides nothing. Only allgoodacademy.com is counted (not
+previews or staging), and automated browsers are skipped. **Sources** now reads
+page views → sessions → finishes per source (views come from the hourly rollup). Counting
+started on 2026-11-28, so older sessions have no views beside them.
+
+**Channels** (`#/channels`). Per platform and ISO week: posts, reach (or views), followers and
+link clicks, typed into `social_weekly/{yyyy-Www}` from the form on the page, beside the
+sessions tagged `?src=<platform>` that week (from `insider_daily`). Numbers only, admin-only.
+Platforms: facebook, instagram, youtube, linkedin, tiktok, pinterest, email, tpt: use those
+words as the `?src=` tag on links you post.
+
+**Revenue** (card on Channels). Stripe: what the payment webhook recorded in `stripe_events`
+(payments and renewals, less refunds; the admin can now read that collection) plus payments
+it could not match to an account. The webhook keeps `amount`, `currency` and `kind` on each
+event since 2026-11-28; an earlier payment shows as "+1?" and is not in the totals. TPT:
+units, gross and earnings typed in once a month into `tpt_monthly/{yyyy-mm}`. Before Stripe's
+fees; Stripe's own dashboard is the record for tax and payouts.
+
+**Upkeep** (`functions/upkeep.js`, card on Tools). The two retention scripts as functions:
+activity logs past the window (`prune`), and student accounts with no activity inside it
+(`guests`; never a teacher, an admin or a test account). The window is the policy's 2 years and
+cannot be shortened. `upkeepReport` runs both as a **preview** on the 1st of each month and
+emails the report to learning@. Nothing is deleted on a schedule. Tools → Upkeep → "Run for
+real" deletes, after DELETE is typed; that run is emailed and audited. The two GitHub
+workflows (weekly retention report, yearly cleanup) still work and do the same thing.
+
+**Ratings everywhere.** The lessons and Challenges ask for stars (and an optional comment) on
+their last screen. Every other module (the four games, Take the Bait, the simulations, the
+Español stories) now gets a small stars-only prompt after it is finished
+(`/js/rating-prompt.js`, loaded by `telemetry.js` after `complete()`): one tap, no text box,
+once per module per browser, never in Present mode or Presentar, never for Pattern Lab. It
+writes the same `course_feedback` row (`source: 'end-prompt'`, empty comment).
+
 ### Rollups: what the list pages read (2026-11-28)
 
 `insiderRollup` (`functions/rollups.js`) runs **every hour**. It pages through every document
@@ -418,6 +464,13 @@ Cloud Scheduler: `firebase-schedule-insiderRollup-us-central1`. Until the rollup
 once, Insider shows live numbers and no "Figures as of"; **Refresh now** on the Teachers page
 runs it by hand.
 
+Creating or changing a scheduler job needs the deploy service account
+(`github-action-1357576573@allgood-academy.iam.gserviceaccount.com`) to hold **Cloud Scheduler
+Admin**. Without it the deploy fails with a 403 on `cloudscheduler.jobs.update` and every
+other function still updates (Deploy functions run 14, 2026-11-28). Grant it once in Google
+Cloud console → IAM, then re-run the workflow; the upkeep report and the channel pull need
+the same role when they ship.
+
 The access step also reads each service back after the deploy and says whether public access
 was kept or had to be turned back on, so the deploy log answers "did a redeploy undo it?".
 
@@ -448,8 +501,9 @@ Optional, to move to the dedicated account (Google Cloud console, project `allgo
    functions will run as insider-admin@…". The deploy gives the account access to the Gmail
    secret by itself.
 
-It needs nothing else, and no other function uses it, so the webhook, the rollup and the
-email function keep the default account's narrower reach. (The alternative is to grant
+The upkeep functions (which delete inactive sign-in accounts) run as it too. Nothing else
+does, so the webhook, the rollup and the email function keep the default account's narrower
+reach. (The alternative is to grant
 Firebase Authentication Admin to the default compute account; that works too, but gives
 every function Auth admin.) If the deploy then says the deploy account may not act as
 `insider-admin`, give `github-action-…@allgood-academy.iam.gserviceaccount.com` the **Service
@@ -539,9 +593,6 @@ Three options, in order of effort:
 
 ## 5. Things worth adding next
 
-- The end-of-module rating prompt exists only in Digital Decisions. Jolene's and both labs
-  have the shared `AuthCore.submitCourseFeedback()` available; adding the prompt makes the
-  Feedback page and the per-course rating tiles fill in for every module.
 - `Telemetry.choice()` is wired for the two scenario games. The labs have interactions
   (reaction picks, sorting tasks) that could be tracked the same way to see which case
   activities learners struggle with.

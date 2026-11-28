@@ -236,14 +236,20 @@ function compute(raw, catalog, now) {
 
     // ---- SOURCES ----
     const sources = { ranges: {} };
+    // Page views (pageviews_daily: cookie-free counters, no uid) by the same source key, so the
+    // table reads views -> sessions -> finishes. A ?src=test view is left out like a test visit.
+    const pageviews = (raw.pageviews || []).filter((p) => typeof p.count === 'number' && !String(p.src || '').startsWith('test'));
+    const pvKey = (p) => p.src || p.utmSource || (p.refHost ? `site: ${p.refHost}` : 'direct');
     for (const r of RANGES) {
-        const a = since(r), groups = new Map();
+        const a = since(r), groups = new Map(), views = new Map(), fromDay = r ? dayKey(a) : '';
         sessionsAll.filter((s) => s.startMs >= a).forEach((s) => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
+        pageviews.filter((p) => p.day >= fromDay).forEach((p) => { const k = pvKey(p); views.set(k, (views.get(k) || 0) + p.count); if (!groups.has(k)) groups.set(k, []); });
         sources.ranges[r] = {
-            rows: [...groups.entries()].sort((x, y) => y[1].length - x[1].length).slice(0, 200).map(([key, list]) => {
+            views: [...views.values()].reduce((x, y) => x + y, 0),
+            rows: [...groups.entries()].sort((x, y) => (y[1].length - x[1].length) || ((views.get(y[0]) || 0) - (views.get(x[0]) || 0))).slice(0, 200).map(([key, list]) => {
                 const top = new Map(), camp = new Map();
                 list.forEach((s) => { bump2(top, s.gameName || s.module || '—'); const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!camp.has(c)) camp.set(c, { sessions: 0, finished: 0 }); camp.get(c).sessions++; if (s.completed) camp.get(c).finished++; });
-                return { key, sessions: list.length, finished: list.filter((s) => s.completed).length, top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, n]) => ({ name, n })), campaigns: [...camp.entries()].sort((x, y) => y[1].sessions - x[1].sessions).slice(0, 20).map(([name, v]) => ({ name, ...v })) };
+                return { key, views: views.get(key) || 0, sessions: list.length, finished: list.filter((s) => s.completed).length, top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, n]) => ({ name, n })), campaigns: [...camp.entries()].sort((x, y) => y[1].sessions - x[1].sessions).slice(0, 20).map(([name, v]) => ({ name, ...v })) };
             }),
         };
     }
@@ -341,6 +347,7 @@ function compute(raw, catalog, now) {
         bump(d.bySource, safeKey(sourceKey(s))); bump(d.device, safeKey(s.device || 'unknown')); bump(d.entry, safeKey(s.entry || 'unknown'));
     });
     launches.forEach((l) => { if (l.ms) day(l.ms).launches++; });
+    pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day)) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
     people.forEach((u) => { if (u.lastLoginMs) day(u.lastLoginMs).newUsers++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
 
@@ -364,7 +371,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, now = Date.now, log
     const group = async (name, map) => (await all(db.collectionGroup(name), (d) => (d.ref.path.startsWith(prefix) ? map(d) : null))).filter(Boolean);
     async function read() {
         const col = (n) => root.collection(n);
-        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds] = await Promise.all([
+        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews] = await Promise.all([
             all(col('users'), (d) => ({ uid: d.id, ...d.data() })),
             all(col('sessions'), (d) => ({ id: d.id, ...d.data() })),
             group('game_scores', (d) => ({ ...sub(d), sessionId: d.id })),
@@ -379,8 +386,9 @@ function createRollups({ db, appId, FieldValue, loadCatalog, now = Date.now, log
             group('rubric_scores', (d) => d.data()),
             // Take the Bait's finished levels: the one thing the Games table needs from events.
             all(col('events').where('event', '==', 'level_end'), (d) => d.data()),
+            all(col('pageviews_daily'), (d) => d.data()),
         ]);
-        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds };
+        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews };
     }
     // The simulations' own events (Present mode, guess matched): one equality query per stream.
     async function readSimEvents(catalog) {
