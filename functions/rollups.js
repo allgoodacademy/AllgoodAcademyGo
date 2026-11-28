@@ -405,18 +405,25 @@ function createRollups({ db, appId, FieldValue, loadCatalog, now = Date.now, log
         const out = compute(raw, catalog, t0);
         const meta = { asOf: t0, docsRead, by, updatedAt: FieldValue.serverTimestamp() };
         const w = db.bulkWriter();
+        // A bulk writer does not stop for a write that fails (too large a document, say): it
+        // only rejects that one write's promise. Each is kept and checked below, so a run
+        // that lost a document fails loudly instead of reporting success with a page missing.
+        const lost = [];
+        const put = (ref, data) => { w.set(ref, data).catch((e) => lost.push(`${ref.path}: ${e.message}`)); };
         const S = root.collection('insider_summary');
-        for (const k of ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning']) w.set(S.doc(k), { ...out[k], ...meta });
+        for (const k of ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning']) put(S.doc(k), { ...out[k], ...meta });
         // Every day on the first run (or when asked); afterwards the last 35, which are the only
         // days whose sessions can still change.
         const first = full || !(await S.doc('meta').get()).exists;
         const cut = new Date(t0 - 35 * DAY).toISOString().slice(0, 10);
         const days = first ? out.daily : out.daily.filter((d) => d.date >= cut);
-        days.forEach((d) => w.set(root.collection('insider_daily').doc(d.date), { ...d, asOf: t0 }));
-        Object.values(out.classSummaries).forEach((c) => w.set(root.collection('class_summary').doc(c.code), { ...c, asOf: t0 }));
+        days.forEach((d) => put(root.collection('insider_daily').doc(d.date), { ...d, asOf: t0 }));
+        Object.values(out.classSummaries).forEach((c) => put(root.collection('class_summary').doc(c.code), { ...c, asOf: t0 }));
         const tookMs = now() - t0;
-        w.set(S.doc('meta'), { ...meta, tookMs, days: days.length, classes: Object.keys(out.classSummaries).length });
         await w.close();
+        if (lost.length) throw new Error(`insiderRollup: ${lost.length} document(s) were not written. ${lost.slice(0, 5).join(' | ')}`);
+        // Last, and only when everything else is in: meta is what tells Insider a rollup exists.
+        await S.doc('meta').set({ ...meta, tookMs, days: days.length, classes: Object.keys(out.classSummaries).length });
         log.info(`insiderRollup: ${docsRead} docs read, ${days.length} day(s), ${Object.keys(out.classSummaries).length} class(es), ${tookMs} ms (${by})`);
         return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, tookMs };
     }

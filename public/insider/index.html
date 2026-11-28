@@ -491,6 +491,8 @@
         // "as of 14:00 · Refresh now": on every page that is showing rollup figures.
         function rollupStrip(name) {
             const d = rollupOn() ? sumDoc(name) : null;
+            // The rollup has run but this page's document is not there: say so instead of nothing.
+            if (!d && rollupOn() && store.fresh(`summary@${name}`)) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${name}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
             if (!d) return rollupOn() ? '' : (showTest ? `<p class="text-[11px] text-slate-500 mb-3">Showing live queries because <strong>Show test data</strong> is on (the hourly rollup never includes test data).</p>` : '');
             return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
         }
@@ -835,7 +837,10 @@
         }
         window.addEventListener('hashchange', route);
         // Refresh: every source is read again the next time its page is shown, this page now.
-        $('btn-refresh').onclick = () => { if (store) { store.invalidate(); route(); } };
+        // Refresh also asks again whether a rollup exists. Until 2026-11-28 that was only read when
+        // the page opened, so an Insider tab opened before the first rollup kept showing live
+        // queries however often Refresh was pressed.
+        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); setLoading('Refreshing…'); await store.load(['summary@meta'], { force: true }); route(); };
         $('show-test').checked = showTest;
         $('show-test').onchange = (e) => { showTest = e.target.checked; try { localStorage.setItem('insider_show_test', showTest ? '1' : '0'); } catch (err) { /* storage blocked */ } route(); };
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal') && !$('cred-done')) closeModal(); });
