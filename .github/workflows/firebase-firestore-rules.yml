@@ -1,4 +1,4 @@
-# Tests the Firestore security rules, and deploys them when they change on main. Hosting
+# Tests the Firestore security rules, and deploys them (and firestore.indexes.json) on main. Hosting
 # deploys automatically on every push (see firebase-hosting-merge.yml), but Firestore
 # security rules do NOT — they need this separate step, using the same service
 # account already set up for Hosting deploys.
@@ -72,6 +72,18 @@ jobs:
         run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}' > "${{ runner.temp }}/firebase-service-account.json"
       - name: Deploy Firestore rules
         run: node_modules/.bin/firebase deploy --only firestore:rules --project allgood-academy --non-interactive
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+      # firestore.indexes.json (2026-11-28): the composite indexes Insider's "newest first"
+      # per-stream queries use, and the collection-group index on scenario_attempts.timestamp.
+      # A separate step AFTER the rules, so an index problem can never hold back a rules
+      # deploy. No --force: an index that exists in the project but not in the file is left
+      # alone, never deleted. Indexes build in the background for a few minutes; until then
+      # Insider falls back to the unordered query and says so on the capped badge.
+      # If this step fails with a permission error, the service account needs the
+      # "Cloud Datastore Index Admin" role (Google Cloud console > IAM).
+      - name: Deploy Firestore indexes
+        run: node_modules/.bin/firebase deploy --only firestore:indexes --project allgood-academy --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
 

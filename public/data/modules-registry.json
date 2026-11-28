@@ -35,6 +35,19 @@
     "  pack        pack id for labs/challenges. ALWAYS null for a game: a game routes across",
     "              packs depending on which skill a student is weak in, so it belongs to none.",
     "  url         site-relative, trailing-slash. null for a retired module with no live page.",
+    "  stepsTotal  the module's Telemetry.init({ stepsTotal }) (labs, Challenges, games, sims,",
+    "              stories). Absent only where the total is not fixed (Pattern Lab).",
+    "  stepLabel   what one step is ('cases reached', 'scenarios answered', 'rounds played',",
+    "              'sections reached'): the unit in docs/insider-analytics.md's Steps table.",
+    "  telemetryModule  OPTIONAL. The module's Telemetry.init({ module }) when it differs from",
+    "              `id` (the DDC: id 'ddc', module 'digital-decisions'). Insider keys on it.",
+    "  reportName  OPTIONAL. The name Insider and the Steps table use when it differs from the",
+    "              card `name` (the DDC again).",
+    "  launchNames OPTIONAL. Older users/{uid}/launches.courseName values for this module, beside",
+    "              its `name` (what the dashboard's launch button writes today).",
+    "  gates       stories only: how many scored Puertas it has (= its report.json puertas).",
+    "              INSIDER (2026-11-28) builds its COURSES, SIMS, ESPANOL and GAMES lists from this",
+    "              file at load (public/insider/registry.js); only labels and layout stay there.",
     "  stream      OPTIONAL, games only. The telemetry stream the game reports on (its",
     "              Telemetry.init({ stream })). Absent means 'core': the game is part of the",
     "              funnel, routes a weak student into a GoodBlock via /js/skill-routing.js, and",
@@ -111,6 +124,8 @@
     {
       "id": "read-the-signal",
       "name": "Read the Signal",
+      "stepsTotal": 10,
+      "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round. No reading required.",
       "type": "game",
       "pack": null,
@@ -154,6 +169,8 @@
     {
       "id": "before-you-send",
       "name": "Before You Send",
+      "stepsTotal": 10,
+      "stepLabel": "rounds played",
       "blurb": "Send it, edit it, or delete it — then watch what happens.",
       "type": "game",
       "pack": null,
@@ -196,6 +213,8 @@
     {
       "id": "the-rumor-mill",
       "name": "The Rumor Mill",
+      "stepsTotal": 10,
+      "stepLabel": "rounds played",
       "blurb": "Forward it, verify it, or stop it — everything you forward spreads.",
       "type": "game",
       "pack": null,
@@ -223,6 +242,8 @@
     {
       "id": "money-moves",
       "name": "Money Moves",
+      "stepsTotal": 10,
+      "stepLabel": "rounds played",
       "blurb": "Smart move or costly mistake? The consequences play out either way.",
       "type": "game",
       "pack": null,
@@ -292,6 +313,8 @@
     {
       "id": "take-the-bait",
       "name": "Take the Bait",
+      "stepsTotal": 3,
+      "stepLabel": "Real or Bait answers",
       "blurb": "Blast your crew through the gates and smash Scam HQ. Then spot its bait.",
       "type": "game",
       "pack": null,
@@ -304,6 +327,10 @@
     {
       "id": "ddc",
       "name": "Digital Decisions",
+      "telemetryModule": "digital-decisions",
+      "reportName": "Digital Decisions Challenge",
+      "stepsTotal": 28,
+      "stepLabel": "scenarios answered",
       "blurb": "Scenarios across all four Digital Decisions labs — social intelligence, privacy, digital citizenship and professional brand. The capstone.",
       "type": "challenge",
       "pack": "digital-decisions",
@@ -320,6 +347,8 @@
     {
       "id": "social-intelligence",
       "name": "Social Intelligence",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/social-intelligence/",
@@ -384,6 +413,8 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
+      "stepsTotal": 6,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/privacy-security/",
@@ -434,6 +465,8 @@
     {
       "id": "digital-citizenship",
       "name": "Digital Citizenship",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/digital-citizenship/",
@@ -499,6 +532,8 @@
     {
       "id": "professional-brand",
       "name": "Professional Brand",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/professional-brand/",
@@ -548,6 +583,8 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/money-as-a-skill/",
@@ -624,6 +661,8 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/conflict-has-a-winner/",
@@ -661,6 +700,8 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
+      "stepsTotal": 7,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/reading-the-room/",
@@ -694,6 +735,8 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
+      "stepsTotal": 24,
+      "stepLabel": "scenarios answered",
       "blurb": "Real-world situations covering conflict, money and reading the room. No right answers — just better ones.",
       "type": "challenge",
       "pack": "real-world-ready",
@@ -710,6 +753,8 @@
     {
       "id": "ten-voices-one-source",
       "name": "Ten Voices, One Source",
+      "stepsTotal": 6,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/ten-voices-one-source/",
@@ -739,6 +784,8 @@
     {
       "id": "the-question-decides-the-answer",
       "name": "The Question Decides the Answer",
+      "stepsTotal": 6,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/the-question-decides-the-answer/",
@@ -768,6 +815,8 @@
     {
       "id": "where-you-say-it",
       "name": "Where You Say It",
+      "stepsTotal": 6,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/where-you-say-it/",
@@ -797,6 +846,8 @@
     {
       "id": "the-cost-of-later",
       "name": "The Cost of Later",
+      "stepsTotal": 6,
+      "stepLabel": "cases reached",
       "type": "lab",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/the-cost-of-later/",
@@ -826,6 +877,8 @@
     {
       "id": "rtt-challenge",
       "name": "Room to Think Challenge",
+      "stepsTotal": 24,
+      "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
       "type": "challenge",
       "pack": "room-to-think",
@@ -842,6 +895,10 @@
     {
       "id": "jolenes-lemonade",
       "name": "Jolene's Lemonade Challenge",
+      "stepsTotal": 19,
+      "stepLabel": "pages reached",
+      "badgeThreshold": 800,
+      "launchNames": ["Jolenes Lemonade"],
       "type": "challenge",
       "pack": null,
       "url": null,
@@ -912,6 +969,8 @@
     {
       "id": "el-viaje",
       "name": "El Viaje",
+      "gates": 5,
+      "stepLabel": "sections reached",
       "type": "story",
       "pack": "espanol",
       "url": "/espanol/el-viaje/",
@@ -925,6 +984,8 @@
     {
       "id": "el-mundial",
       "name": "El Mundial",
+      "gates": 5,
+      "stepLabel": "sections reached",
       "type": "story",
       "pack": "espanol",
       "url": "/espanol/el-mundial/",
@@ -938,6 +999,8 @@
     {
       "id": "la-selva",
       "name": "La selva",
+      "gates": 4,
+      "stepLabel": "sections reached",
       "type": "story",
       "pack": "espanol",
       "url": "/espanol/la-selva/",
@@ -951,6 +1014,8 @@
     {
       "id": "la-habana",
       "name": "La Habana",
+      "gates": 4,
+      "stepLabel": "sections reached",
       "type": "story",
       "pack": "espanol",
       "url": "/espanol/la-habana/",

@@ -343,8 +343,16 @@ function track(name, params) {
     // credit the article or tour that helped. The name only, never the params.
     try { window.dispatchEvent(new CustomEvent('ag:track', { detail: { name } })); } catch (e) { /* never break the page */ }
     if (typeof window.gtag !== 'function') return;
-    try { window.gtag('event', name, { ...(params || {}), transport_type: 'beacon' }); } catch (e) { /* never break the page */ }
+    // Once the marketing property is configured too, every event names where it goes.
+    try { window.gtag('event', name, { ...(params || {}), ...(window.agTeacherFunnelGA ? { send_to: 'G-EN4M7T3BLQ' } : {}), transport_type: 'beacon' }); } catch (e) { /* never break the page */ }
+    // The six funnel events also go to the marketing property, when the dashboard switched
+    // it on for this signed-in teacher (window.agTeacherFunnelGA, set in startTeacher()).
+    const funnel = window.agTeacherFunnelGA;
+    if (funnel && FUNNEL_EVENTS.has(name)) {
+        try { window.gtag('event', name, { ...(params || {}), send_to: funnel, transport_type: 'beacon' }); } catch (e) { /* never break the page */ }
+    }
 }
+const FUNNEL_EVENTS = new Set(['class_created', 'content_assigned', 'get_pro_click', 'guide_download', 'pro_panel_open', 'product_updates_toggle']);
 const createClass = (user, name, opts) => createClassShared(user, name, { ...opts, track });
 
 

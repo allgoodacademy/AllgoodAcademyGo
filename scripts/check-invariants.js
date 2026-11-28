@@ -161,6 +161,29 @@ if (exists('public/dashboard/index.html')) {
   }
 }
 
+// The marketing property on /dashboard/ (2026-11-28): a signed-in teacher's Mission Control
+// events only. It may be configured in exactly one place, behind the ag_account flag, and that
+// place may be called only from startTeacher() (i.e. after role === 'teacher').
+if (exists('public/dashboard/index.html')) {
+  const dash = read('public/dashboard/index.html');
+  // A plain `function NAME() { ... }` (fnBody above reads `window.NAME = ...`).
+  const plainFn = (name) => {
+    const m = new RegExp(`function ${name}\\(\\) \\{[\\s\\S]*?\\n\\}`).exec(dash);
+    return m ? m[0] : '';
+  };
+  const fn = plainFn('enableTeacherFunnelGA');
+  const outside = dash.replace(fn, '');
+  if (/gtag\(\s*'config'\s*,\s*(MARKETING_GA|'G-P6DZJ685W6')/.test(outside)) {
+    fail('ga4', `public/dashboard/index.html: the marketing property is configured outside enableTeacherFunnelGA().`);
+  }
+  if (!fn && /G-P6DZJ685W6/.test(dash.replace(/<!--[\s\S]*?-->/g, ''))) fail('ga4', `public/dashboard/index.html: names the marketing property but has no enableTeacherFunnelGA().`);
+  if (fn && !/ag_account/.test(fn)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() has no ag_account gate.`);
+  if (fn && /googletagmanager/.test(fn)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() must not load a GA library; it only configures the gated gtag.`);
+  const calls = [...outside.matchAll(/enableTeacherFunnelGA\(\)/g)].length;
+  const inStart = plainFn('startTeacher').includes('enableTeacherFunnelGA()');
+  if (fn && (calls !== 1 || !inStart)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() must be called once, from startTeacher() only.`);
+}
+
 // Mission Control inside the dashboard (2026-11-27). /dashboard/ is every student's page, so
 // the teacher module it imports must never bring analytics of its own (its events go to the
 // dashboard's gated property), and the page may import it only behind the teacher check.

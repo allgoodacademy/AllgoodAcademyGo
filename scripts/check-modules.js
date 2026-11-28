@@ -9,7 +9,9 @@
 //     (and every simulation from public/data/simulations.json) at runtime, so what is checked
 //     here is that it still does, links no module by hand, and that every simulation folder
 //     is listed; PACKS[...].planned below names the labs each pack will hold
-//   - COURSES in public/insider/index.html (still hand-maintained, so checked entry by entry)
+//   - Insider (public/insider/) builds COURSES, SIMS, ESPANOL and GAMES from the registry at
+//     load (public/insider/registry.js). What is checked is that it still does, hardcodes no
+//     list of its own, and that the registry carries what those lists need
 //   - each Lab Pack hub renders its cards from the registry, so what is checked is that it
 //     still fetches it and still carries the anchors the cards are inserted at
 //   - the "Steps per module" table in docs/insider-analytics.md
@@ -312,12 +314,31 @@ for (const ch of registry.filter(r => r.category === 'challenge')) {
 }
 
 // --- insider
+// Insider's module lists are BUILT from the registry (public/insider/registry.js, 2026-11-28).
+// The lists checked below come from running that same file (scripts/print-insider-catalog.mjs),
+// so this is the page's own logic, not a second copy of it. What is asserted first is that
+// the page still uses it and has not grown a hand-written list again.
 const insider = read('public/insider/index.html');
-const coursesSrc = (insider.match(/const COURSES = \[([\s\S]*?)\n\s*\];/) || [])[1];
-if (!coursesSrc) fail('insider: COURSES not found');
-const courses = [];
-for (const m of (coursesSrc || '').matchAll(/id:\s*'([^']+)',\s*name:\s*(?:'([^']*)'|"([^"]*)"),\s*category:\s*(?:'([^']*)'|"([^"]*)"),\s*gameNames:\s*\[([^\]]*)\][\s\S]*?stepsTotal:\s*(\d+),\s*stepLabel:\s*'([^']*)'/g)) {
-  courses.push({ id: m[1], name: m[2] ?? m[3], category: m[4] ?? m[5], gameNames: [...m[6].matchAll(/'([^']*)'/g)].map(x => x[1]), stepsTotal: Number(m[7]), stepLabel: m[8] });
+if (!/import \{ buildCatalog \} from '\.\/registry\.js';/.test(insider) || !/buildCatalog\(/.test(insider.replace(/import \{ buildCatalog \}[^\n]*/, ''))) {
+  fail('insider: public/insider/index.html no longer builds its module lists with buildCatalog() from ./registry.js');
+}
+if (!/fetch\('\/data\/modules-registry\.json'/.test(insider)) fail('insider: public/insider/index.html does not fetch /data/modules-registry.json');
+for (const name of ['COURSES', 'SIMS', 'ESPANOL', 'GAMES']) {
+  if (new RegExp(`const ${name} = \\[\\s*\\{`).test(insider)) fail(`insider: ${name} is a hardcoded array again — it must be built from the shared registry (public/insider/registry.js)`);
+}
+let insiderCatalog = { COURSES: [], OFF_FUNNEL_COURSES: [], SIMS: [], ESPANOL: [], GAMES: [] };
+try {
+  insiderCatalog = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'print-insider-catalog.mjs')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+} catch (e) {
+  fail(`insider: could not build Insider's lists from the registry (scripts/print-insider-catalog.mjs): ${e.message}`);
+}
+// Core courses and off-funnel ones together, as the old hand-written COURSES held them.
+const courses = [...insiderCatalog.COURSES, ...insiderCatalog.OFF_FUNNEL_COURSES];
+if (!courses.length) fail('insider: the registry yields no Insider courses');
+// What Insider's lists need from the registry.
+for (const m of REGISTRY.filter(x => ['lab', 'challenge', 'game'].includes(x.type) && !x.hidden)) {
+  if (!(Number(m.stepsTotal) > 0)) fail(`registry: "${m.id}" needs a numeric \`stepsTotal\` (Insider's funnel and the Steps table read it)`);
+  if (typeof m.stepLabel !== 'string' || !m.stepLabel.trim()) fail(`registry: "${m.id}" needs a \`stepLabel\` (what one step is, e.g. "cases reached")`);
 }
 const insiderLabs = courses.filter(c => /lab/i.test(c.category));
 for (const lab of dashLabs) {
@@ -349,7 +370,8 @@ for (const cfg of Object.values(PACKS)) {
 // flagged offFunnel: true, which keeps it out of every core figure. The flag is checked in
 // both directions: a streamed game without it would be counted, and a flagged row that is
 // not a streamed game would silently drop a funnel module from the numbers.
-const offFunnelIds = new Set([...(coursesSrc || '').matchAll(/id:\s*'([^']+)'[^{}]*?offFunnel:\s*true/g)].map(m => m[1]));
+const offFunnelIds = new Set(insiderCatalog.OFF_FUNNEL_COURSES.map(c => c.id));
+for (const c of insiderCatalog.COURSES) if (c.offFunnel) fail(`insider: "${c.id}" is off-funnel but still in COURSES — it would be counted in the core figures`);
 // Every visible game is reported in Insider like a course (2026-11-25): it must have a
 // COURSES row under its registry id and name, so its Telemetry.init is checked below.
 for (const g of visibleGames) {
@@ -719,11 +741,8 @@ try {
 {
   const simEntries = REGISTRY.filter((m) => m.type === 'sim' && !m.retired);
   const simsList = (() => { try { return JSON.parse(read('public/data/simulations.json')).simulations || []; } catch (e) { return []; } })();
-  const insiderSrc = read('public/insider/index.html');
-  const insiderSims = [...(insiderSrc.match(/const SIMS = \[([\s\S]*?)\n\s*\];/) || ['', ''])[1]
-    .matchAll(/stream:\s*'([^']+)'[^}]*?prefix:\s*'([^']+)'[^}]*?stepsTotal:\s*(\d+)/g)]
-    .map((x) => ({ stream: x[1], prefix: x[2], stepsTotal: Number(x[3]) }));
-  if (!insiderSims.length) fail('insider: SIMS not found — Mission Control\'s simulation entries cannot be cross-checked');
+  const insiderSims = insiderCatalog.SIMS;
+  if (!insiderSims.length) fail('insider: the registry yields no SIMS — Mission Control\'s simulation entries cannot be cross-checked');
   for (const m of simEntries) {
     for (const k of ['stream', 'eventPrefix', 'simulationId']) {
       if (typeof m[k] !== 'string' || !m[k].trim()) fail(`registry: sim "${m.id}" needs a \`${k}\``);
@@ -766,11 +785,8 @@ try {
 {
   const storyEntries = REGISTRY.filter((m) => m.type === 'story' && !m.retired);
   const esList = (() => { try { return JSON.parse(read('public/data/espanol.json')).stories || []; } catch (e) { return []; } })();
-  const insiderSrc = read('public/insider/index.html');
-  const insiderStories = [...(insiderSrc.match(/const ESPANOL = \[([\s\S]*?)\n\s*\];/) || ['', ''])[1]
-    .matchAll(/module:\s*'([^']+)'[^}]*?stepsTotal:\s*(\d+)/g)]
-    .map((x) => ({ module: x[1], stepsTotal: Number(x[2]) }));
-  if (!insiderStories.length) fail('insider: ESPANOL not found — the Español stories cannot be cross-checked');
+  const insiderStories = insiderCatalog.ESPANOL;
+  if (!insiderStories.length) fail('insider: the registry yields no ESPANOL stories — they cannot be cross-checked');
   for (const m of storyEntries) {
     if (m.stream !== 'espanol') fail(`registry: story "${m.id}" must have stream: "espanol" (got ${JSON.stringify(m.stream)})`);
     if (!(Number(m.stepsTotal) > 0)) fail(`registry: story "${m.id}" needs a numeric \`stepsTotal\``);
@@ -785,6 +801,11 @@ try {
     const ins = insiderStories.find((x) => x.module === m.id);
     if (!ins) fail(`insider: ESPANOL has no entry for story "${m.id}"`);
     else if (ins.stepsTotal !== Number(m.stepsTotal)) fail(`registry: story "${m.id}" stepsTotal ${m.stepsTotal} != Insider ESPANOL stepsTotal ${ins.stepsTotal}`);
+    // `gates` (how many scored Puertas) is what Insider's per-Puerta chart is drawn from.
+    try {
+      const rep = JSON.parse(read(path.join('public', m.url, 'report.json')));
+      if (Number(m.gates) !== (rep.puertas || []).length) fail(`registry: story "${m.id}" gates ${m.gates} != ${(rep.puertas || []).length} puertas in public${m.url}report.json`);
+    } catch (e) { fail(`registry: story "${m.id}" has no readable report.json to check \`gates\` against`); }
     if (m.url && fs.existsSync(path.join(root, 'public', m.url, 'index.html'))) {
       const page = read(path.join('public', m.url, 'index.html'));
       const init = (page.match(/TM\.init\(\{[^}]*\}\)/) || [''])[0];

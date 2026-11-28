@@ -109,14 +109,14 @@ they are ready). What each records:
 
 **Simulations** (`/simulations/*`) each report on their own stream and are in none of the core
 figures. Insider's Simulations page (`#/simulations`) loads every simulation's sessions and events
-with `where('stream', '==', …)` queries of its own (the `SIMS` list in `public/insider/index.html`:
+with `where('stream', '==', …)` queries of its own (the `SIMS` list, built from the registry's `sim` entries:
 stream, name, page, event prefix, step count) and shows, across all four and per simulation:
 sessions, learners, completions, median active time, Present-mode use, how far learners got,
 each prediction's answer split and how often the guess matched the model, the try-it step
 (first-try and eventual success, attempts, failure reasons, hints), and the explain-it /
 new-situation questions answered best on the first try. All four simulations share one event
 vocabulary (`<prefix>_prediction`, `_reveal`, `_attempt`, `_hint`, `_mode`, `_explanation`,
-`_transfer`), so a new simulation that keeps it needs one `SIMS` row and nothing else.
+`_transfer`), so a new simulation that keeps it needs its registry entry and nothing else.
 
 **Take the Bait** is a Mob Control-style battle (fire your crew through multiplier gates, smash Scam HQ) followed by three Real or Bait? messages and Jodi's recap after every level. It is visible on the games hub and assignable
 in Mission Control, but on its own stream so holiday-scale play cannot skew the core funnel.
@@ -201,7 +201,7 @@ the moments that matter. Steps per module:
 | La Habana | sections reached | 14 |
 
 The table above is hand-written but no longer hand-*checked*: `node scripts/check-modules.js`
-verifies every row against Insider's `COURSES` and against the shared registry, and fails on a
+verifies every row against the shared registry (`stepsTotal`, `stepLabel`), which is also what Insider's `COURSES` is built from, and fails on a
 row with no module or a module with no row. It is not generated, deliberately — generating it
 would mean this file could only be read correctly by running a script, and the numbers in it
 are the ones a reviewer most often wants to read straight off the page. Regenerate-on-drift is
@@ -212,9 +212,8 @@ every module — game, GoodBlock and Challenge — and carries `pack` on every e
 (`'digital-decisions'`, `'real-world-ready'`, `'room-to-think'`, and `null` for a game, which
 routes across packs rather than belonging to one). The dashboard, all three Lab Pack hubs and
 `/js/skill-routing.js` read it; each pack's dashboard card has its counter, duration and
-status pill derived from the entries with that pack. Insider's `COURSES` does not carry `pack`
-today; group by the `category` label or by the module ids listed above if you need a per-pack
-view.
+status pill derived from the entries with that pack. Insider's `COURSES` is built from
+this file (see "How Insider loads" below) and carries `pack` on every entry.
 
 **The four standalone games are in the pipe now too.** Read the Signal, Before You Send, The
 Rumor Mill and Money Moves each used to write a bespoke document to a root-level
@@ -302,13 +301,41 @@ passed (the old footgun is fixed).
   (share of learners reaching each step, so the biggest drop shows where people quit),
   entry point and device mix, hardest scenarios by average score, learner roster, written
   feedback.
-- **Classrooms**: every classroom with a per-student status grid across all modules.
+- **Classrooms**: every classroom with what it was assigned (lessons, games, simulations,
+  Español stories) and a per-student status grid across all modules, plus a column for each
+  simulation, Español story or off-funnel game assigned to that class.
 - **Inbox** and **Feedback**: filterable, searchable, linked to the sender's profile.
 - **Tools**: CSV export of every table, data-source health, and the deletion-request tool.
 
 The date-range picker (7d / 30d / 90d / All) applies to time-stamped activity (visits,
 sessions, ratings, trend charts). Completion rate and funnels are all-time, so a learner's
 status is never wrong just because they finished before the window.
+
+### How Insider loads (2026-11-28)
+
+- **Per page.** Each page reads only the sources it shows (`pageNeeds` in
+  `public/insider/index.html`; the queries are in `public/insider/store.js`). Overview reads
+  users, launches, game_scores, module_progress, sessions, ratings, classrooms, messages and
+  twelve events. `scenario_attempts`, by far the largest collection, is read only when a
+  course's **Hardest scenarios** panel is opened (and then only the selected date range) or
+  the attempts export is clicked. A source read once is reused on every later page until
+  **Refresh**.
+- **Saved copy.** The last copy of each source is kept in the browser (IndexedDB), so the
+  next open paints at once with "Showing the copy saved … Refreshing…" and is replaced when
+  the live read lands. Signing out of Insider deletes it. The header shows how many documents
+  the last read took and how long.
+- **Capped figures.** A query with a `limit()` that comes back full did not return
+  everything. Every figure built from one carries a red **capped: most recent N** badge, and
+  Tools → *Data sources read this session* lists each source with its size and limit. Limits:
+  sessions 5,000, events 3,000 (export only), ratings 1,000, messages 300, and 5,000 sessions /
+  10,000 events for each per-stream page.
+- **Module lists come from the registry.** Insider's `COURSES`, `SIMS`, `ESPANOL` and `GAMES`
+  are built at load from `public/data/modules-registry.json` by `public/insider/registry.js`
+  (only labels, the funnel bucket size and the Español fork names live there). A module added
+  to the registry appears in Insider with no Insider edit. This also fixed a drifted number:
+  the Digital Decisions Challenge counted as complete at 80 points in Insider while its page
+  awards the badge at 68 (the registry's `badgeThreshold`), so its completions were
+  undercounted. Dashboard launches of a lab are now counted for that lab too.
 
 ## 4. Getting this into a BI tool
 
@@ -332,6 +359,18 @@ Three options, in order of effort:
    | `G-EN4M7T3BLQ` (product) | `/dashboard/` only | `ag_account === '1'` (a signed-in teacher; students never are) |
    | `G-P6DZJ685W6` (public marketing) | `/`, `/for-teachers/`, `/about/` | none needed — signed-out pages |
    | `G-P6DZJ685W6` (public marketing) | `/mission-control/` (since 2026-11-25) | `ag_account === '1'` AND load() confirmed `role: 'teacher'`; fails closed |
+   | `G-P6DZJ685W6` (public marketing) | `/dashboard/`, a signed-in teacher's six Mission Control events only (since 2026-11-28) | `ag_account === '1'` (no gtag exists without it) AND `users/{uid}.role === 'teacher'` (`startTeacher()` → `enableTeacherFunnelGA()`); fails closed |
+
+   **One funnel, homepage to Pro (2026-11-28).** Mission Control now lives inside
+   `/dashboard/`, so a teacher's `class_created`, `content_assigned`, `get_pro_click`,
+   `guide_download`, `pro_panel_open` and `product_updates_toggle` are sent to the marketing
+   property from there as well (they still go to the product property too). Nothing else from
+   `/dashboard/` reaches the marketing property: it is configured with `send_page_view: false`
+   in its own gtag group, and every other event on the page names the product property in
+   `send_to`. A student never has `ag_account`, so no GA library loads for a student at all.
+   `scripts/check-invariants.js` (`ga4`) fails the build if the marketing property is
+   configured anywhere but `enableTeacherFunnelGA()`, or if that is called from anywhere but
+   `startTeacher()`.
 
    The product property fires `launch_module` from the dashboard. `telemetry.js` forwards
    every event to `gtag` when it is present on the page, so adding the GA snippet to a
@@ -341,8 +380,8 @@ Three options, in order of effort:
    The marketing property is scoped to the three signed-out pages so that top-of-funnel
    traffic can be measured without any authenticated-student surface being instrumented.
    Those pages load no auth, no identity gate and no `telemetry.js`, so a hit there can
-   carry no learner identity. Do not add `G-P6DZJ685W6` to `/dashboard/`, `/jsh/` or
-   `/educational-games/`. Mission Control (teachers only) loads it behind the gate above and
+   carry no learner identity. Do not add `G-P6DZJ685W6` to `/jsh/` or
+   `/educational-games/`, and on `/dashboard/` only as the table above says. Mission Control (teachers only) loads it behind the gate above and
    sends only `class_created`, `pro_panel_open`, `get_pro_click`, `guide_download`,
    `content_assigned` and `product_updates_toggle` — never a uid, email, class code or any
    student data. Mark `class_created` and `get_pro_click` as key events in GA once they appear.
@@ -386,13 +425,18 @@ Three options, in order of effort:
 - Firebase Hosting serves HTML with a one-hour `Cache-Control: max-age=3600` by default, so
   a freshly deployed Insider (or dashboard) can stay stale in a browser for up to an hour.
   A hard refresh (or a private window) shows the deployed version.
-- Insider's sessions and events queries order by `startedAt` / `ts`, which use Firestore's
-  automatic single-field indexes. No composite index is needed. If Firestore ever asks for
-  one, the browser console prints a one-click link.
-- `COURSES` in `public/insider/index.html` and the "Steps per module" table above are two of
-  the hand-maintained module lists; `node scripts/check-modules.js` verifies they agree
-  with each other and with the dashboard, the Lab Pack hub and each module's
-  `Telemetry.init` call. See "Publishing a module" in `docs/goodblock-integration-checklist.md`.
+- **Indexes are in the repo** (`firestore.indexes.json`, since 2026-11-28) and deploy with
+  the rules workflow, as a separate step after the rules. They are: `sessions` and `events` by
+  (`stream` or `module`) + newest first, so a per-stream page's limit keeps the most recent
+  rows, and a collection-group index on `scenario_attempts.timestamp`, so the Hardest
+  scenarios panel reads one date range instead of every attempt. The deploy never deletes an
+  index that is missing from the file. While an index is still building (a few minutes after
+  the first deploy) Insider falls back to the unordered query, and a capped badge then reads
+  "not the newest: index still building". If the deploy step fails on permissions, the
+  service account needs the "Cloud Datastore Index Admin" role.
+- The "Steps per module" table above is hand-written; `node scripts/check-modules.js`
+  verifies it against the registry (which Insider's lists are built from), the dashboard, the
+  Lab Pack hub and each module's `Telemetry.init` call. See "Publishing a module" in `docs/goodblock-integration-checklist.md`.
 
 
 ## Where a visit came from (2026-11-25)
