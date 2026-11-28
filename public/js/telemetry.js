@@ -54,7 +54,8 @@
 //
 // Privacy: nothing here writes a name or email — only the uid already used by every
 // other per-user collection, plus role/isGuest flags copied from the account so Insider
-// can segment without a join. Events are forwarded to Google Analytics only for a real
+// can segment without a join (and isTest: true for an account an admin marked as a test
+// account, so Insider can leave it out of every figure). Events are forwarded to Google Analytics only for a real
 // (non-anonymous) account on a page that already loaded gtag — never for a student, who
 // is always anonymous. See the COPPA note in docs/insider-analytics.md.
 //
@@ -172,6 +173,8 @@ function accountFlags() {
     return {
         role: a.role || 'student',
         isGuest: !!a.isGuest,
+        // Only ever present as true: a test account (marked in Insider > Users).
+        ...(a.isTest === true ? { isTest: true } : {}),
     };
 }
 
@@ -316,7 +319,7 @@ async function handleUser(user) {
         const acct = c && c.getAccount ? await c.getAccount(user.uid) : null;
         // A student who saved their progress signs in with a save code or Google but is
         // still a guest (profile isGuest: true) — recorded, and kept away from GA, as before.
-        state.account = acct ? { role: acct.role, isGuest: !!user.isAnonymous || acct.isGuest } : { isGuest: !!user.isAnonymous };
+        state.account = acct ? { role: acct.role, isGuest: !!user.isAnonymous || acct.isGuest, isTest: acct.isTest === true } : { isGuest: !!user.isAnonymous };
     } catch (e) {
         state.account = { isGuest: !!user.isAnonymous };
     }

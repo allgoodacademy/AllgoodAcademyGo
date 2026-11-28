@@ -284,6 +284,9 @@ async function getAccount(uid) {
         // Firebase user but is still a guest: their profile keeps isGuest: true, so
         // telemetry and analytics treat them exactly as before they saved.
         isGuest: data.isGuest === true,
+        // An account an admin marked as a test account in Insider (Users). Telemetry copies
+        // it onto sessions and events so Insider can leave test visits out of its figures.
+        isTest: data.isTest === true,
     };
 }
 

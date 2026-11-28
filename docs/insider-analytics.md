@@ -311,6 +311,38 @@ The date-range picker (7d / 30d / 90d / All) applies to time-stamped activity (v
 sessions, ratings, trend charts). Completion rate and funnels are all-time, so a learner's
 status is never wrong just because they finished before the window.
 
+### Manage users, test data and the audit log (2026-11-28)
+
+**Users → + New user / Manage users** run on the server, through five callable Cloud Functions
+(`functions/admin-users.js`). Each one first checks that the caller's sign-in email is on the
+admin allowlist **and** verified, the same test `firestore.rules` uses.
+
+| Function | What it does |
+|---|---|
+| `adminCreateUser` | A teacher or 13+ student (email + generated password) or a code student (the same save-code account `student-save.js` makes). Optional class code, Pro, display name. A **test account unless unticked**. The password or save code is returned once and stored nowhere. |
+| `adminUpdateUser` | Display name, email, role, class, Pro, test flag, disable / enable. |
+| `adminSetPassword` | **Test accounts only.** A real account is refused and offered the reset email. |
+| `adminSendPasswordReset` | Emails Firebase's reset link from learning@ (the existing Gmail SMTP secret). |
+| `adminDeleteUsers` | Up to 100 users per call: the sign-in account and every record tied to the uid (profile and everything under it, sessions, events, messages, ratings, topic selections, class memberships and extras, plan, recruit code). `dryRun` returns the counts without deleting; Insider shows that preview and asks for `DELETE <n>` to be typed. Classes a deleted teacher owns are left in place. |
+
+- **Audit log.** Every call writes `admin_audit/{id}`: `{ action, targetUids, fieldsChanged, by,
+  at }` (never a password). Admin read-only; nobody can create, edit or delete a row from a
+  browser (`firestore.rules` #16, tested). Insider → Tools → **Audit log** shows the last 200.
+- **Test users stay out of the numbers.** `users/{uid}.isTest` marks a test account.
+  `telemetry.js` copies it onto that account's sessions and events as `isTest: true` (the rules
+  allow the field, as a boolean, fixed once written). Insider drops test accounts, their rows
+  and every `?src=test` visit in one place (`derive()`), so every figure on every page leaves
+  them out; **Show test data** in the header puts them back. The Users list always shows test
+  accounts, with a Test badge, because that is where they are managed.
+- **Clean up guests** (Manage users) selects anonymous guests with no email, not in a class,
+  idle for 90+ days. It only selects; deleting still goes through the preview. Guests in a
+  class are left alone because they are on a teacher's roster.
+- **First deploy.** A callable function is called from the browser, so each of the five needs
+  "Allow unauthenticated invocations" on its Cloud Run service (the function itself checks
+  the admin sign-in). If Deploy functions reports it could not set the IAM policy, open
+  Google Cloud console → Cloud Run → the service → Security → Allow unauthenticated
+  invocations, once per function.
+
 ### How Insider loads (2026-11-28)
 
 - **Per page.** Each page reads only the sources it shows (`pageNeeds` in

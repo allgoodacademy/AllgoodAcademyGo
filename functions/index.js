@@ -11,17 +11,25 @@
 //   Secret: GMAIL_APP_PASSWORD (set by the Deploy functions workflow from the GitHub secret of
 //   the same name; until that exists the workflow deploys stripeWebhook only).
 //   Behaviour lives in espanol-idea-email.js.
+//
+// adminCreateUser / adminUpdateUser / adminSetPassword / adminSendPasswordReset /
+// adminDeleteUsers — Insider's "Manage users" (callable; admin allowlist + verified email,
+//   checked inside admin-users.js). adminSendPasswordReset mails through the same Gmail SMTP
+//   secret as espanolIdeaEmail. Each writes admin_audit. Behaviour lives in admin-users.js.
+//   Callable functions are reached from the browser, so each needs "allow unauthenticated
+//   invocations" on its Cloud Run service; the sign-in check is in the function itself.
 'use strict';
 
-const { onRequest } = require('firebase-functions/v2/https');
+const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { createStripeWebhookHandler } = require('./stripe-webhook');
 const { createEspanolIdeaHandler } = require('./espanol-idea-email');
+const { createAdminUsers, AdminError } = require('./admin-users');
 
 initializeApp();
 
@@ -84,3 +92,45 @@ exports.espanolIdeaEmail = onDocumentCreated(
         await espanolHandler(event.params.msgId, data);
     },
 );
+
+// One Gmail SMTP transport for everything that mails from learning@ (lazy: only a function
+// that declares the GMAIL_APP_PASSWORD secret can build it).
+let mailer = null;
+function sendFromMailbox(opts) {
+    if (!mailer) {
+        const nodemailer = require('nodemailer');
+        mailer = nodemailer.createTransport({
+            host: 'smtp.gmail.com', port: 465, secure: true,
+            auth: { user: MAILBOX, pass: GMAIL_APP_PASSWORD.value().replace(/\s+/g, '') },
+        });
+    }
+    return mailer.sendMail(opts);
+}
+
+// ---- Insider > Users: manage users (admin-users.js) -------------------------------------
+let adminUsers = null;
+function admin() {
+    if (!adminUsers) {
+        adminUsers = createAdminUsers({
+            db: getFirestore(), auth: getAuth(), appId: APP_ID, FieldValue, Timestamp,
+            sendMail: sendFromMailbox, from: `Allgood Academy <${MAILBOX}>`, log: logger,
+        });
+    }
+    return adminUsers;
+}
+// Turns admin-users.js's AdminError into the HttpsError the browser SDK understands; anything
+// else is logged and reported as a plain internal error (no stack or detail leaves the server).
+function adminCallable(name, opts = {}) {
+    return onCall({ region: 'us-central1', memory: '256MiB', maxInstances: 2, ...opts }, async (request) => {
+        try { return await admin()[name](request); } catch (e) {
+            if (e instanceof AdminError) throw new HttpsError(e.code, e.message, e.details);
+            logger.error(`admin ${name} failed`, e);
+            throw new HttpsError('internal', 'Something went wrong on the server. Check the function log.');
+        }
+    });
+}
+exports.adminCreateUser = adminCallable('createUser');
+exports.adminUpdateUser = adminCallable('updateUser');
+exports.adminSetPassword = adminCallable('setPassword');
+exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [GMAIL_APP_PASSWORD] });
+exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });

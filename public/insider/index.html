@@ -99,6 +99,7 @@
                     <button data-range="90" class="chip border border-slate-200 rounded px-2 py-1">90d</button>
                     <button data-range="0" class="chip border border-slate-200 rounded px-2 py-1">All</button>
                 </div>
+                <label class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-ink-soft cursor-pointer" title="Test accounts and ?src=test visits are left out of every figure unless this is on."><input id="show-test" type="checkbox"> Show test data</label>
                 <button id="btn-refresh" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 flex items-center gap-1 hover:border-[#357889] hover:text-[#357889]"><i data-lucide="refresh-cw" class="w-3 h-3"></i>Refresh</button>
                 <span id="loaded-at" class="text-[10px] text-slate-400 hidden sm:inline"></span>
                 <button id="btn-signout-mobile" class="md:hidden text-[10px] font-bold uppercase tracking-wide text-slate-400">Sign out</button>
@@ -114,13 +115,19 @@
     <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden"></div>
     <div id="drawer" class="drawer closed fixed top-0 right-0 h-full w-full sm:w-[520px] bg-white shadow-2xl z-40 overflow-y-auto"></div>
 
+    <!-- MODAL (new user, credentials shown once, delete confirmation) -->
+    <div id="modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-start justify-center p-4 overflow-y-auto">
+        <div id="modal-body" class="bg-white rounded-lg shadow-2xl p-5 w-full max-w-md mt-16"></div>
+    </div>
+
     <div id="tooltip" class="fixed z-50 hidden bg-slate-800 text-white text-[11px] rounded px-2 py-1 shadow-lg"></div>
 
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, initializeFirestore, doc, collection, collectionGroup, getDocs, deleteDoc, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, initializeFirestore, doc, collection, collectionGroup, getDocs, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { createStore } from './store.js';
 
@@ -145,7 +152,8 @@
         const IS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
         const USE_EMULATORS = IS_LOCAL && new URLSearchParams(location.search).has('emu');
         const db = USE_EMULATORS ? initializeFirestore(app, { experimentalForceLongPolling: true }) : getFirestore(app);
-        if (USE_EMULATORS) (await import('./dev-emulator.js')).connect({ auth, db });
+        const fns = getFunctions(app, 'us-central1');
+        if (USE_EMULATORS) (await import('./dev-emulator.js')).connect({ auth, db, functions: fns });
 
         // ------------------------------------------------------------------
         // COURSE LISTS — built at start-up from /data/modules-registry.json by ./registry.js,
@@ -213,7 +221,11 @@
         const inFunnel = (d) => FUNNEL_STREAMS.includes(d.stream || 'core');
         let userIndex = {};         // uid -> computed user record
         let rangeDays = 30;
-        let usersView = { filter: 'all', sort: 'lastActive', dir: 'desc', search: '' };
+        let usersView = { filter: 'all', sort: 'lastActive', dir: 'desc', search: '', manage: false, selected: new Set() };
+        // TEST DATA. Test accounts (users/{uid}.isTest, set in Users) and ?src=test visits are
+        // dropped in derive(), the one place data enters the page, unless this is on.
+        let showTest = false;
+        try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
         let inboxView = { source: 'all', search: '' };
         let feedbackView = { course: 'all' };
 
@@ -259,6 +271,7 @@
                 fs: { collection, collectionGroup, getDocs, query, where, orderBy, limit, Timestamp },
             });
             derivedFor = '';
+            if (USE_EMULATORS) window.__insiderStore = store;   // local testing only
             route();
         }
         // Signing out removes the saved copy from this browser.
@@ -437,7 +450,7 @@
                 case 'sources': return ['sessions'];
                 case 'inbox': return ['messages'];
                 case 'feedback': return ['course_feedback'];
-                case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched'];
+                case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched', 'admin_audit'];
                 default: return CORE;
             }
         }
@@ -459,10 +472,22 @@
         // Build D (and the per-user index) from whatever the store holds. Runs after every
         // load; cheap next to the network.
         function derive() {
-            const stampKey = String(store.version());
+            const stampKey = `${store.version()}|${showTest}`;
             if (stampKey === derivedFor) return;
             derivedFor = stampKey;
-            const R = (k) => store.rows(k);
+            /* TEST DATA, DROPPED ONCE. A row is test data when its account is a test account
+               (users/{uid}.isTest, or isTest: true copied onto the row by telemetry), when it is
+               a ?src=test visit, or when it belongs to such a visit (same session id: a
+               game_scores doc's id is its session id). Removed here unless "Show test data" is
+               on, so no page has to remember. The Users list still shows test accounts (they
+               are managed there); people() below is what every count uses. */
+            const testUids = new Set(store.rows('users').filter(u => u.isTest === true).map(u => u.uid));
+            const sessionKeys = store.keys().filter(k => k === 'sessions' || k.startsWith('sessions@'));
+            const testSessions = new Set();
+            sessionKeys.forEach(k => store.rows(k).forEach(x => { if (x.isTest === true || testUids.has(x.uid) || isTestVisit(x)) testSessions.add(x.sessionId || x.id); }));
+            const isTestRow = (x) => x.isTest === true || testUids.has(x.uid || x.senderUid) || isTestVisit(x) || (!!x.sessionId && testSessions.has(x.sessionId));
+            D.testHidden = { users: testUids.size, sessions: testSessions.size };
+            const R = (k) => (showTest ? store.rows(k) : store.rows(k).filter(x => !isTestRow(x)));
             const sessions = R('sessions'), scores = R('game_scores');
             const events = store.has('events') ? R('events') : R('events_recent');
             const stampSessions = (list) => list.forEach(x => { x.startMs = toMs(x.startedAt); x.lastMs = toMs(x.lastSeenAt); });
@@ -482,14 +507,14 @@
             const gameNameSet = new Set(GAMES.flatMap(g => g.gameNames));
             Object.assign(D, {
                 errors: store.errors(),
-                users: R('users'), classrooms: R('classrooms'), messages: R('messages'), feedback: R('course_feedback'),
+                users: store.rows('users'), classrooms: store.rows('classrooms'), messages: R('messages'), feedback: R('course_feedback'),
                 launches: R('launches'), progress: R('module_progress'),
                 // game_scores carry no stream, so an off-funnel game's rows are split by gameName.
                 scores: scores.filter(s => !OFF_FUNNEL_GAMENAMES.has(s.gameName)),
                 sessions: sessions.filter(inFunnel), events: events.filter(inFunnel),
                 offFunnel: { sessions: sessions.filter(s => !inFunnel(s)), events: events.filter(e => !inFunnel(e)), scores: scores.filter(s => OFF_FUNNEL_GAMENAMES.has(s.gameName)) },
-                plans: Object.fromEntries(R('teacher_plans').map(p => [p.uid, p])),
-                unmatched: R('stripe_unmatched'),
+                plans: Object.fromEntries(store.rows('teacher_plans').map(p => [p.uid, p])),
+                unmatched: store.rows('stripe_unmatched'),
                 ttb: { sessions: R(TTB_KEYS[0]), events: R(TTB_KEYS[1]) },
                 sims: Object.fromEntries(SIMS.map(sim => [sim.stream, { sessions: R(ssOf('stream', sim.stream)), events: R(evOf('stream', sim.stream)) }])),
                 espanol: { sessions: R(ssOf('stream', 'espanol')), events: R(evOf('stream', 'espanol')), scores: scores.filter(x => ESPANOL.some(st => st.gameNames.includes(x.gameName))) },
@@ -541,6 +566,9 @@
         function attemptsError() {
             return store.error('scenario_attempts') || '';
         }
+
+        // Everyone a figure may count: real profiles, and test accounts only with Show test data on.
+        const people = () => Object.values(userIndex).filter(u => !u.orphan && (showTest || !u.isTest));
 
         // Per-user rollup across every source. Done once per load, not per render.
         function buildUserIndex() {
@@ -757,6 +785,9 @@
         window.addEventListener('hashchange', route);
         // Refresh: every source is read again the next time its page is shown, this page now.
         $('btn-refresh').onclick = () => { if (store) { store.invalidate(); route(); } };
+        $('show-test').checked = showTest;
+        $('show-test').onchange = (e) => { showTest = e.target.checked; try { localStorage.setItem('insider_show_test', showTest ? '1' : '0'); } catch (err) { /* storage blocked */ } route(); };
+        $('modal').addEventListener('click', (e) => { if (e.target === $('modal') && !$('cred-done')) closeModal(); });
         $('range-picker').addEventListener('click', (e) => {
             const b = e.target.closest('[data-range]'); if (!b) return;
             rangeDays = parseInt(b.dataset.range, 10);
@@ -775,7 +806,7 @@
         // ------------------------------------------------------------------
         function renderOverview() {
             const now = Date.now(), start = rangeStart();
-            const users = Object.values(userIndex).filter(u => !u.orphan);
+            const users = people();
             const active24 = users.filter(u => now - u.lastActiveMs < DAY).length;
             const active7 = users.filter(u => now - u.lastActiveMs < 7 * DAY).length;
             const newInRange = users.filter(u => u.lastLoginMs >= start).length;
@@ -1093,12 +1124,12 @@
         const isTestVisit = (x) => !!(x && x.source && String(x.source.src || '').startsWith('test'));
         // A game_scores doc's id IS its telemetry session id (story-tracking.js logCompletion), so a
         // finished playthrough from a ?src=test visit is found through its session, in any range.
-        const testSessionIds = () => new Set(D.espanol.sessions.filter(isTestVisit).map(x => x.sessionId || x.id));
+        const testSessionIds = () => new Set(showTest ? [] : D.espanol.sessions.filter(isTestVisit).map(x => x.sessionId || x.id));
         function storyStats(st) {
             const start = rangeStart();
             const inRange = D.espanol.sessions.filter(x => x.module === st.module && (x.startMs || 0) >= start);
-            const tests = inRange.filter(isTestVisit);
-            const sessions = inRange.filter(x => !isTestVisit(x));
+            const tests = showTest ? [] : inRange.filter(isTestVisit);
+            const sessions = showTest ? inRange : inRange.filter(x => !isTestVisit(x));
             const ids = new Set(sessions.map(x => x.sessionId || x.id));
             const events = D.espanol.events.filter(e => e.module === st.module && e.ms >= start && ids.has(e.sessionId));
             const completed = sessions.filter(x => x.completed);
@@ -1125,7 +1156,7 @@
             const gateRows = x.gates.map(g => ({ label: `Puerta ${g.g}`, pct: pct(g.ok, g.n), n: g.ok, of: g.n, tip: `${g.ok} of ${g.n} right on the first try` }));
             const forkHtml = x.forks.map(({ f, n: fn, dist }) => `<div class="mb-3"><div class="text-[11px] font-bold text-slate-600 mb-1" lang="es">${esc(f.label)}</div>${fn ? hbarRows(Object.entries(dist).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, fn), n: v, tip: `${v} of ${fn}` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`) : emptyMsg('No one has reached this fork in this range.')}</div>`).join('');
             return `${errorStrip()}
-                <p class="text-[11px] text-slate-500 mb-4">The Español stories report on their own telemetry stream (<span class="font-mono">espanol</span>) and are in none of the core figures on the other pages. ${rangeLabel()} · ${tot.t ? `${tot.t} test visit${tot.t === 1 ? '' : 's'} (tagged <span class="font-mono">?src=test</span>) left out.` : 'no test visits in this range.'}</p>
+                <p class="text-[11px] text-slate-500 mb-4">The Español stories report on their own telemetry stream (<span class="font-mono">espanol</span>) and are in none of the core figures on the other pages. ${rangeLabel()} · ${showTest ? 'test data is shown.' : 'test accounts and visits tagged <span class="font-mono">?src=test</span> are left out (Show test data, top right).'}</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     ${tile('Story sessions', tot.s, `${ESPANOL.length} stories`)}
                     ${tile('Completed', tot.c, tot.s ? pct(tot.c, tot.s) + '% of sessions' : '')}
@@ -1234,6 +1265,7 @@
         const USER_FILTERS = [
             ['all', 'All'], ['Learner Recruit', 'Learner Recruits'], ['13+ Account', '13+ Accounts'], ['Teacher', 'Teachers'], ['Guest', 'Guests'],
             ['classroom', 'In a classroom'], ['active7', 'Active 7d'], ['completed', 'Completed something'],
+            ['test', 'Test accounts'], ['disabled', 'Disabled'],
         ];
         const USER_SORTS = {
             lastActive: ['Last active', u => u.lastActiveMs],
@@ -1247,7 +1279,9 @@
             const now = Date.now();
             let list = Object.values(userIndex).filter(u => !u.orphan);
             const f = usersView.filter;
-            if (f === 'classroom') list = list.filter(u => !!u.classroomCode);
+            if (f === 'test') list = list.filter(u => u.isTest);
+            else if (f === 'disabled') list = list.filter(u => u.disabled);
+            else if (f === 'classroom') list = list.filter(u => !!u.classroomCode);
             else if (f === 'active7') list = list.filter(u => now - u.lastActiveMs < 7 * DAY);
             else if (f === 'completed') list = list.filter(u => u.completedCount > 0);
             else if (f !== 'all') list = list.filter(u => u.type === f);
@@ -1290,6 +1324,7 @@
 
         function renderUsers() {
             const list = filteredUsers();
+            const m = usersView.manage, sel = [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
             const cols = [['name', 'Name'], ['type', 'Type'], ['classroomCode', 'Classroom'], ['launches', 'Visits'], ['started', 'Started'], ['completed', 'Completed'], ['time', 'Time on task'], ['lastActive', 'Last active']];
             return `
                 ${errorStrip()}
@@ -1300,14 +1335,32 @@
                             <select id="user-sort" class="border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]">${Object.entries(USER_SORTS).map(([k, [l]]) => `<option value="${k}" ${usersView.sort === k ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>
                             <input id="user-search" type="text" value="${esc(usersView.search)}" placeholder="Search name, email, uid, code…" class="border border-slate-200 rounded px-3 py-1.5 text-xs w-full lg:w-56 focus:outline-none focus:border-[#357889]">
                             <button id="btn-export-users" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 hover:border-[#357889] hover:text-[#357889] whitespace-nowrap">CSV</button>
+                            <button id="btn-manage" class="${BTN} ${m ? '!bg-[#357889] !text-white !border-[#357889]' : ''}">Manage users</button>
+                            <button id="btn-new-user" class="${BTN_PRIMARY} whitespace-nowrap">+ New user</button>
                         </div>
                     </div>
+                    ${m ? `<div class="px-4 py-2 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center gap-2" id="bulk-bar">
+                        <span class="text-[11px] font-bold text-slate-700">${sel.length} selected</span>
+                        <button class="${BTN}" id="bulk-all">Select all ${list.length} in this filter</button>
+                        <button class="${BTN}" id="bulk-none" ${sel.length ? '' : 'disabled'}>Clear</button>
+                        <button class="${BTN}" id="bulk-guests" title="Anonymous guests with no email, not in a class, and no activity for ${GUEST_IDLE_DAYS}+ days">Clean up guests (${staleGuests().length})</button>
+                        <span class="w-px h-4 bg-slate-300 mx-1"></span>
+                        <button class="${BTN}" data-bulk="test-on" ${sel.length ? '' : 'disabled'}>Mark test</button>
+                        <button class="${BTN}" data-bulk="test-off" ${sel.length ? '' : 'disabled'}>Unmark test</button>
+                        <button class="${BTN}" data-bulk="disable" ${sel.length ? '' : 'disabled'}>Disable</button>
+                        <button class="${BTN}" data-bulk="enable" ${sel.length ? '' : 'disabled'}>Enable</button>
+                        <button class="${BTN}" data-bulk="move" ${sel.length ? '' : 'disabled'}>Move to class</button>
+                        <button class="${BTN}" data-bulk="csv" ${sel.length ? '' : 'disabled'}>Export selected CSV</button>
+                        <button class="${BTN} !border-red-200 !text-red-600" data-bulk="delete" ${sel.length ? '' : 'disabled'}>Delete</button>
+                        <span id="bulk-status" class="text-[11px] text-slate-500"></span>
+                    </div>` : ''}
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs">
-                            <thead class="bg-slate-50 text-slate-400 uppercase tracking-wide text-[10px]"><tr>${cols.map(([k, l]) => `<th class="text-left font-bold px-4 py-2 whitespace-nowrap">${l}</th>`).join('')}</tr></thead>
+                            <thead class="bg-slate-50 text-slate-400 uppercase tracking-wide text-[10px]"><tr>${m ? '<th class="pl-4 py-2 w-6"></th>' : ''}${cols.map(([k, l]) => `<th class="text-left font-bold px-4 py-2 whitespace-nowrap">${l}</th>`).join('')}</tr></thead>
                             <tbody>${list.slice(0, 200).map(u => `
                                 <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" data-uid="${esc(u.uid)}">
-                                    <td class="px-4 py-2"><span class="font-bold text-slate-700">${esc(u.name)}</span><span class="block text-[10px] text-slate-400">${esc(u.email || (u.recruitCode ? 'code: ' + u.recruitCode : 'anonymous'))}</span></td>
+                                    ${m ? `<td class="pl-4 py-2"><input type="checkbox" class="row-check" data-uid="${esc(u.uid)}" ${usersView.selected.has(u.uid) ? 'checked' : ''} aria-label="Select ${esc(u.name)}"></td>` : ''}
+                                    <td class="px-4 py-2"><span class="font-bold text-slate-700">${esc(u.name)}</span>${u.isTest ? ' ' + testBadge() : ''}${u.disabled ? ' <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-100 text-red-700">Disabled</span>' : ''}<span class="block text-[10px] text-slate-400">${esc(u.email || (u.recruitCode ? 'code: ' + u.recruitCode : 'anonymous'))}</span></td>
                                     <td class="px-4 py-2">${typeBadge(u.type)}</td>
                                     <td class="px-4 py-2 font-mono text-slate-500">${esc(u.classroomCode) || '—'}</td>
                                     <td class="px-4 py-2 text-slate-600">${u.launches.length + u.sessions.length}</td>
@@ -1315,10 +1368,10 @@
                                     <td class="px-4 py-2 font-bold ${u.completedCount ? 'text-emerald-600' : 'text-slate-400'}">${u.completedCount}</td>
                                     <td class="px-4 py-2 text-slate-600">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '<span class="text-slate-300">—</span>'}</td>
                                     <td class="px-4 py-2 text-slate-400 whitespace-nowrap" title="${fmtDateTime(u.lastActiveMs)}">${fmtAgo(u.lastActiveMs)}</td>
-                                </tr>`).join('') || `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400 italic">No users match.</td></tr>`}</tbody>
+                                </tr>`).join('') || `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400 italic">No users match.</td></tr>`}</tbody>
                         </table>
                     </div>
-                    <div class="p-3 text-[10px] text-slate-400">Showing ${Math.min(200, list.length)} of ${list.length} · click a row for the full profile${isCapped('sessions') ? ` · Visits, time on task and last active:${cap('sessions')}` : ''}</div>
+                    <div class="p-3 text-[10px] text-slate-400">Showing ${Math.min(200, list.length)} of ${list.length} · click a row for the full profile${!showTest && D.testHidden && D.testHidden.users ? ` · ${D.testHidden.users} test account${D.testHidden.users === 1 ? ' is' : 's are'} listed here but left out of every figure` : ''}${isCapped('sessions') ? ` · Visits, time on task and last active:${cap('sessions')}` : ''}</div>
                 </div>`;
         }
 
@@ -1338,7 +1391,7 @@
                     <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
                         <div class="min-w-0">
                             <h2 class="font-bold text-slate-800 text-lg leading-tight truncate">${esc(u.name)}</h2>
-                            <div class="flex items-center gap-2 mt-1 flex-wrap">${typeBadge(u.type)}<span class="text-[10px] text-slate-400">${esc(u.role)}</span>${u.classroomCode ? `<span class="text-[10px] font-mono text-slate-500">classroom ${esc(u.classroomCode)}</span>` : ''}</div>
+                            <div class="flex items-center gap-2 mt-1 flex-wrap">${typeBadge(u.type)}${u.isTest ? testBadge() : ''}<span class="text-[10px] text-slate-400">${esc(u.role)}</span>${u.classroomCode ? `<span class="text-[10px] font-mono text-slate-500">classroom ${esc(u.classroomCode)}</span>` : ''}</div>
                         </div>
                         <button id="drawer-close" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
                     </div>
@@ -1358,19 +1411,14 @@
                         ${u.messages.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : ''}
                         ${u.feedback.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Feedback given (${u.feedback.length})</h3>${u.feedback.slice(0, 5).map(f => feedbackRow(f)).join('')}</div>` : ''}
                         ${u.role === 'teacher' ? planControl(u) : ''}
-                        <div class="border-t-4 border-red-200 rounded-lg p-3 bg-red-50/40">
-                            <p class="text-[10px] font-bold uppercase tracking-wide text-red-600">Danger zone</p>
-                            <p class="text-[11px] text-slate-500 mt-1">Permanently deletes this user's profile, scores, launches, progress, sessions, events, messages and feedback. For deletion requests only.</p>
-                            <button class="mt-2 bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded text-[10px] uppercase tracking-wide" id="drawer-delete" data-uid="${esc(u.uid)}">Delete this user's data</button>
-                            <p id="drawer-delete-status" class="text-[11px] mt-2"></p>
-                        </div>
+                        ${accountCard(u)}
                     </div>`;
             }
             drawer.classList.remove('closed');
             $('drawer-backdrop').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
             const closeBtn = $('drawer-close'); if (closeBtn) closeBtn.onclick = closeDrawer;
-            const del = $('drawer-delete'); if (del) del.onclick = () => deleteUserData(del.dataset.uid, $('drawer-delete-status'));
+            if (u) bindAccountCard(u);
             const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
         }
 
@@ -1570,7 +1618,7 @@
             const nameOf = (id) => moduleNameById[id] || id;
             const list = (label, ids) => ids.length ? `<span class="text-slate-400">${label}:</span> ${ids.map(m => `<span class="font-bold text-slate-600">${esc(nameOf(m))}</span>`).join(', ')}` : '';
             return errorStrip() + `<div class="space-y-4">${D.classrooms.map(cl => {
-                const students = Object.values(userIndex).filter(u => u.classroomCode === cl.code && u.role !== 'teacher');
+                const students = people().filter(u => u.classroomCode === cl.code && u.role !== 'teacher');
                 const modules = cl.assignedModules || [], games = cl.assignedGames || [], simsAndStories = cl.assignedSims || [];
                 const storyIds = new Set(ESPANOL.map(x => x.module));
                 const assigned = [list('Lessons', modules), list('Games', games), list('Simulations', simsAndStories.filter(x => !storyIds.has(x))), list('Español', simsAndStories.filter(x => storyIds.has(x)))].filter(Boolean);
@@ -1642,6 +1690,7 @@
             const loaded = store.keys().sort();
             return errorStrip() + `
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">${proTeachersCard()}${paymentsToMatchCard()}</div>
+                <div class="mb-4">${auditCard()}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Export to your BI tool', `
                         <p class="text-xs text-slate-500 mb-3">Each button downloads a CSV you can drop into Google Sheets, Looker Studio, Excel or any BI tool. Column names match the Firestore fields.</p>
@@ -1652,7 +1701,7 @@
                     ${card(`Data sources read this session · ${loaded.length}`, `${loaded.map(srcRow).join('')}<p class="text-[10px] text-slate-400 mt-3">Each page reads only the sources it shows, and a source read once is reused until Refresh. A copy is saved in this browser so the next visit paints at once; signing out removes it. A query with a limit that comes back full is marked <span class="font-bold text-red-600">capped</span> here and on every figure built from it. Pattern Lab, Take the Bait, the simulations and the Español stories report on their own streams and are in none of the core figures.</p>`)}
                 </div>
                 <div class="mt-4">${card('Delete a user\'s data', `
-                    <p class="text-[11px] text-slate-500 mb-3">Permanently deletes a user's profile, scores, launches, progress, continuity bank, telemetry sessions/events, messages, feedback and recruit code. Use only to fulfil a deletion request — this cannot be undone. You can also do this from any user's profile drawer.</p>
+                    <p class="text-[11px] text-slate-500 mb-3">Permanently deletes a user's sign-in account, profile, scores, launches, progress, continuity bank, telemetry sessions/events, messages, feedback, class memberships and recruit code. Use only to fulfil a deletion request — this cannot be undone. You get a preview of what would go, then type DELETE 1. You can also do this from any user's profile drawer, or for many users at once with Users → Manage users.</p>
                     <div class="flex flex-col sm:flex-row gap-3">
                         <input id="delete-uid-input" type="text" placeholder="User UID" class="flex-1 border border-slate-200 rounded px-3 py-2 text-xs font-mono focus:outline-none focus:border-red-400">
                         <button id="btn-delete-user" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded text-xs uppercase tracking-wide">Delete user's data</button>
@@ -1701,7 +1750,7 @@
             const capped = (EXPORT_NEEDS[kind] || []).filter(k => isCapped(k));
             if (capped.length) alert(`Heads up: this export is capped. ${capped.map(k => `${k}: ${store.info(k).ordered ? 'the most recent' : 'only'} ${store.info(k).limit.toLocaleString()} rows`).join('; ')}.`);
             switch (kind) {
-                case 'users': rows = usersCSVRows(Object.values(userIndex).filter(u => !u.orphan)); cols = Object.keys(rows[0] || { uid: 1 }); break;
+                case 'users': rows = usersCSVRows(people()); cols = Object.keys(rows[0] || { uid: 1 }); break;
                 case 'sessions': rows = D.sessions.map(s => ({ sessionId: s.sessionId || s.id, uid: s.uid, module: s.module, gameName: s.gameName, role: s.role, ageTier: s.ageTier, isGuest: s.isGuest, startedAt: iso(s.startMs), lastSeenAt: iso(s.lastMs), activeMinutes: Math.round((s.activeMs || 0) / 60000 * 10) / 10, maxStep: s.maxStep, stepsTotal: s.stepsTotal, completed: s.completed, device: s.device, entry: s.entry })); cols = ['sessionId', 'uid', 'module', 'gameName', 'role', 'ageTier', 'isGuest', 'startedAt', 'lastSeenAt', 'activeMinutes', 'maxStep', 'stepsTotal', 'completed', 'device', 'entry']; break;
                 /* PATTERN LAB ITEM-LEVEL EXPORT (off-funnel, so it is in none of the rows above).
                    One row per answered item: which subtest, which level the item was
@@ -1745,7 +1794,28 @@
                 p.querySelector('#user-sort').addEventListener('change', (e) => { usersView.sort = e.target.value; usersView.dir = e.target.value === 'name' ? 'asc' : 'desc'; route(); });
                 let t; p.querySelector('#user-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { usersView.search = e.target.value; const pos = e.target.selectionStart; route(); const inp = $('user-search'); inp.focus(); inp.setSelectionRange(pos, pos); }, 250); });
                 p.querySelector('#btn-export-users').onclick = () => { const rows = usersCSVRows(filteredUsers()); download(`insider-users-${usersView.filter}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); };
-                p.querySelectorAll('tr[data-uid]').forEach(tr => tr.onclick = () => { location.hash = '#/users/' + tr.dataset.uid; });
+                p.querySelectorAll('tr[data-uid]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.row-check')) return; location.hash = '#/users/' + tr.dataset.uid; });
+                p.querySelector('#btn-new-user').onclick = openNewUser;
+                p.querySelector('#btn-manage').onclick = () => { usersView.manage = !usersView.manage; if (!usersView.manage) usersView.selected.clear(); route(); };
+                p.querySelectorAll('.row-check').forEach(c => c.onchange = () => { if (c.checked) usersView.selected.add(c.dataset.uid); else usersView.selected.delete(c.dataset.uid); route(); });
+                if (usersView.manage) {
+                    p.querySelector('#bulk-all').onclick = () => { filteredUsers().forEach(u => usersView.selected.add(u.uid)); route(); };
+                    p.querySelector('#bulk-none').onclick = () => { usersView.selected.clear(); route(); };
+                    p.querySelector('#bulk-guests').onclick = () => {
+                        const g = staleGuests();
+                        if (!g.length) { alert(`No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
+                        usersView.selected = new Set(g.map(u => u.uid)); usersView.filter = 'Guest'; usersView.search = ''; route();
+                        if (isCapped('sessions')) alert('Heads up: the sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
+                    };
+                    const picked = () => [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
+                    const acts = {
+                        'test-on': () => bulkUpdate('Mark as test', { isTest: true }), 'test-off': () => bulkUpdate('Unmark as test', { isTest: false }),
+                        disable: () => bulkUpdate('Disable sign-in', { disabled: true }), enable: () => bulkUpdate('Enable sign-in', { disabled: false }),
+                        move: bulkMove, delete: () => confirmDelete(picked()),
+                        csv: () => { const rows = usersCSVRows(picked().map(uid => userIndex[uid])); download(`insider-users-selected-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); },
+                    };
+                    p.querySelectorAll('[data-bulk]').forEach(b => b.onclick = acts[b.dataset.bulk]);
+                }
             }
             if (page === 'courses' && arg) {
                 const panel = p.querySelector('#hardest-panel'), course = courseBySlug[arg];
@@ -1765,44 +1835,217 @@
             }
             if (page === 'tools') {
                 p.querySelectorAll('[data-export]').forEach(b => b.onclick = () => exportData(b.dataset.export, b));
-                p.querySelector('#btn-delete-user').onclick = () => deleteUserData($('delete-uid-input').value.trim(), $('delete-status'));
+                p.querySelector('#btn-delete-user').onclick = () => { const uid = $('delete-uid-input').value.trim(); if (!uid) { $('delete-status').textContent = 'Enter a UID first.'; $('delete-status').className = 'text-xs mt-3 text-red-500'; return; } confirmDelete([uid]); };
             }
         }
 
         // ------------------------------------------------------------------
-        // DELETION-REQUEST TOOL: removes every record tied to a uid.
+        // MANAGE USERS (2026-11-28). Everything here goes through the admin Cloud Functions
+        // (functions/admin-users.js): the browser never creates, deletes or re-passwords an
+        // account itself. Each function re-checks the admin allowlist and writes the audit log.
         // ------------------------------------------------------------------
-        async function deleteUserData(uid, statusEl) {
-            statusEl.className = 'text-xs mt-2 text-slate-400';
-            if (!uid) { statusEl.textContent = 'Enter a UID first.'; statusEl.className = 'text-xs mt-2 text-red-500'; return; }
-            const u = userIndex[uid];
-            if (!confirm(`Permanently delete ALL data for ${u ? u.name + ' (' + uid + ')' : uid}? This cannot be undone.`)) return;
-            statusEl.textContent = 'Deleting…';
+        const callFn = async (name, data) => (await httpsCallable(fns, name)(data)).data;
+        const fnError = (e) => (e && e.message ? e.message : String(e)).replace(/^FirebaseError:\s*/, '');
+        const chunk = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
+
+        function openModal(html) {
+            $('modal-body').innerHTML = html;
+            $('modal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            $('modal-body').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+            $('modal-body').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+                try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy by hand'; }
+            });
+        }
+        function closeModal() { $('modal').classList.add('hidden'); $('modal-body').innerHTML = ''; }
+        const afterChange = () => { store.invalidate(); route(); };
+        const field = (label, inner, hint = '') => `<label class="flex flex-col gap-1 text-xs"><span class="text-[10px] uppercase text-slate-400 font-bold">${label}</span>${inner}${hint ? `<span class="text-[10px] text-slate-400">${hint}</span>` : ''}</label>`;
+        const INPUT = 'border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]';
+        const BTN = 'text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 hover:border-[#357889] hover:text-[#357889] whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed';
+        const BTN_PRIMARY = 'bg-[#357889] hover:bg-[#2D6473] text-white font-bold py-1.5 px-3 rounded text-[10px] uppercase tracking-wide disabled:opacity-40';
+        const BTN_DANGER = 'bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded text-[10px] uppercase tracking-wide disabled:opacity-40';
+        const secretRow = (label, value) => `<div class="flex items-center justify-between gap-2 border border-slate-200 rounded px-3 py-2"><div class="min-w-0"><p class="text-[10px] uppercase text-slate-400 font-bold">${label}</p><p class="font-mono text-sm text-slate-800 break-all select-all">${esc(value)}</p></div><button class="${BTN}" data-copy="${esc(value)}">Copy</button></div>`;
+
+        // ---- + New user ------------------------------------------------------------------
+        function openNewUser() {
+            openModal(`
+                <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-3">New user</h2>
+                <div class="grid gap-3">
+                    ${field('Type', `<select id="nu-type" class="${INPUT}"><option value="teacher">Teacher (email + password)</option><option value="student">13+ student (email + password)</option><option value="code">Code student (save code, no email)</option></select>`)}
+                    <div id="nu-email-wrap">${field('Email', `<input id="nu-email" type="email" class="${INPUT}" placeholder="name@school.org">`)}</div>
+                    ${field('Display name (optional)', `<input id="nu-name" type="text" maxlength="60" class="${INPUT}">`)}
+                    ${field('Class code (optional)', `<input id="nu-class" type="text" maxlength="64" class="${INPUT} font-mono uppercase">`, '<span id="nu-class-hint">For a teacher: a new code to create as their first class (leave blank and they make their own). For a student: an existing class to join.</span>')}
+                    <label id="nu-pro-wrap" class="flex items-center gap-2 text-xs"><input id="nu-pro" type="checkbox"> Mission Control Pro for one year</label>
+                    <label class="flex items-center gap-2 text-xs"><input id="nu-test" type="checkbox" checked> Test account <span class="text-slate-400">(kept out of every Insider figure; untick for a real person)</span></label>
+                </div>
+                <p id="nu-status" class="text-[11px] mt-3"></p>
+                <div class="flex justify-end gap-2 mt-3"><button class="${BTN}" data-close>Cancel</button><button id="nu-create" class="${BTN_PRIMARY}">Create user</button></div>`);
+            const sync = () => { const t = $('nu-type').value; $('nu-email-wrap').classList.toggle('hidden', t === 'code'); $('nu-pro-wrap').classList.toggle('hidden', t !== 'teacher'); };
+            $('nu-type').onchange = sync; sync();
+            $('nu-create').onclick = async () => {
+                const type = $('nu-type').value, status = $('nu-status');
+                const data = { type, displayName: $('nu-name').value.trim(), classCode: $('nu-class').value.trim(), isTest: $('nu-test').checked, ...(type !== 'code' ? { email: $('nu-email').value.trim() } : {}), ...(type === 'teacher' && $('nu-pro').checked ? { pro: true } : {}) };
+                $('nu-create').disabled = true; status.textContent = 'Creating…'; status.className = 'text-[11px] mt-3 text-slate-500';
+                try {
+                    const out = await callFn('adminCreateUser', data);
+                    showCredentials(out.saveCode ? 'Code student created' : `${type === 'teacher' ? 'Teacher' : 'Student'} created`, out);
+                    store.invalidate();
+                } catch (e) { status.textContent = fnError(e); status.className = 'text-[11px] mt-3 text-red-600'; $('nu-create').disabled = false; }
+            };
+        }
+        // The one and only time a generated password or save code is shown. Nothing stores it.
+        function showCredentials(title, out) {
+            openModal(`
+                <h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-1">${esc(title)}</h2>
+                <p class="text-[11px] text-red-600 font-bold mb-3">Copy this now. It is shown once and is not saved anywhere.</p>
+                <div class="grid gap-2">
+                    ${out.email ? secretRow('Email', out.email) : ''}
+                    ${out.password ? secretRow('Password', out.password) : ''}
+                    ${out.saveCode ? secretRow('Save code', out.saveCode) : ''}
+                </div>
+                <p class="text-[10px] text-slate-400 mt-3">${out.saveCode ? 'The student opens it on the dashboard: Save my progress → I have a save code.' : 'They sign in with this email and password, then change the password with "Forgot password?" if they like.'}${out.isTest === false ? '' : ' This is a test account: it stays out of every figure.'}</p>
+                <div class="flex justify-end mt-3"><button id="cred-done" class="${BTN_PRIMARY}">I've copied it</button></div>`);
+            $('cred-done').onclick = () => { closeModal(); route(); };
+        }
+
+        // ---- the profile drawer's Account card ---------------------------------------------
+        function accountCard(u) {
+            const isCode = u.type === 'Guest' && !u.email;
+            return `<div class="border border-slate-200 rounded-lg p-3" id="account-card">
+                <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide">Account</h3><span>${u.isTest ? testBadge() : ''}${u.disabled ? ' <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-100 text-red-700">Disabled</span>' : ''}</span></div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                    <button class="${BTN}" id="acct-edit">Edit</button>
+                    ${u.isTest ? `<button class="${BTN}" id="acct-setpw" ${isCode ? 'disabled title="A save-code or anonymous account has no password"' : ''}>Set password</button>` : `<button class="${BTN}" id="acct-reset" ${u.email ? '' : 'disabled title="No email on this account"'}>Reset password</button>`}
+                    <button class="${BTN}" id="acct-disable">${u.disabled ? 'Enable' : 'Disable'}</button>
+                    <button class="${BTN} !border-red-200 !text-red-600" id="acct-delete">Delete</button>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-2">${u.isTest ? 'A test account: you can set its password here.' : 'A real account: its password can only be reset by email (a link from learning@), never set here.'}</p>
+                <div id="acct-form" class="hidden mt-3 grid gap-2">
+                    ${field('Display name', `<input id="ed-name" type="text" maxlength="60" class="${INPUT}" value="${esc(u.displayName || '')}">`)}
+                    ${field('Email', `<input id="ed-email" type="email" class="${INPUT}" value="${esc(u.email || '')}" ${isCode ? 'disabled' : ''}>`, isCode ? 'A guest or code student has no email.' : 'Changing it marks the address unverified.')}
+                    <div class="grid grid-cols-2 gap-2">
+                        ${field('Role', `<select id="ed-role" class="${INPUT}"><option value="student"${u.role === 'teacher' ? '' : ' selected'}>Student</option><option value="teacher"${u.role === 'teacher' ? ' selected' : ''}>Teacher</option></select>`)}
+                        ${field('Class code', `<input id="ed-class" type="text" maxlength="64" class="${INPUT} font-mono uppercase" value="${esc(u.classroomCode || '')}">`)}
+                    </div>
+                    ${u.role === 'teacher' ? `<label class="flex items-center gap-2 text-xs"><input id="ed-pro" type="checkbox" ${planIsPro(planOf(u.uid)) ? 'checked' : ''}> Mission Control Pro <span class="text-slate-400">(ticking it sets one year from today; the Plan card above sets any date)</span></label>` : ''}
+                    <label class="flex items-center gap-2 text-xs"><input id="ed-test" type="checkbox" ${u.isTest ? 'checked' : ''}> Test account</label>
+                    <div class="flex gap-2"><button class="${BTN_PRIMARY}" id="ed-save">Save changes</button><button class="${BTN}" id="ed-cancel">Cancel</button></div>
+                </div>
+                <p id="acct-status" class="text-[11px] mt-2"></p>
+            </div>`;
+        }
+        function bindAccountCard(u) {
+            if (!$('account-card')) return;
+            const status = $('acct-status');
+            const say = (t, cls = 'text-slate-500') => { status.textContent = t; status.className = `text-[11px] mt-2 ${cls}`; };
+            const run = async (label, fn) => { say(label); try { await fn(); } catch (e) { say(fnError(e), 'text-red-600'); } };
+            $('acct-edit').onclick = () => $('acct-form').classList.toggle('hidden');
+            $('ed-cancel').onclick = () => $('acct-form').classList.add('hidden');
+            $('ed-save').onclick = () => run('Saving…', async () => {
+                const d = { uid: u.uid };
+                const name = $('ed-name').value.trim(), email = $('ed-email').value.trim().toLowerCase(), role = $('ed-role').value, cls = $('ed-class').value.trim().toUpperCase();
+                if (name !== (u.displayName || '')) d.displayName = name;
+                if (email && email !== String(u.email || '').toLowerCase()) d.email = email;
+                if (role !== (u.role === 'teacher' ? 'teacher' : 'student')) d.role = role;
+                if (cls !== (u.classroomCode || '')) d.classCode = cls;
+                if ($('ed-test').checked !== !!u.isTest) d.isTest = $('ed-test').checked;
+                if ($('ed-pro') && $('ed-pro').checked !== planIsPro(planOf(u.uid))) d.pro = $('ed-pro').checked;
+                if (Object.keys(d).length === 1) { say('Nothing changed.'); return; }
+                await callFn('adminUpdateUser', d);
+                say('Saved.', 'text-emerald-700'); afterChange();
+            });
+            const setpw = $('acct-setpw'); if (setpw) setpw.onclick = () => run('Setting a new password…', async () => {
+                if (!confirm(`Set a new password on the test account ${u.name}? The old one stops working.`)) { say(''); return; }
+                showCredentials('New password set', await callFn('adminSetPassword', { uid: u.uid }));
+            });
+            const reset = $('acct-reset'); if (reset) reset.onclick = () => run('Sending the reset email…', async () => {
+                if (!confirm(`Email a password reset link to ${u.email}?`)) { say(''); return; }
+                const out = await callFn('adminSendPasswordReset', { uid: u.uid });
+                say(`Reset link emailed to ${out.sentTo} from learning@.`, 'text-emerald-700');
+            });
+            $('acct-disable').onclick = () => run(u.disabled ? 'Enabling…' : 'Disabling…', async () => {
+                if (!u.disabled && !confirm(`Disable ${u.name}? They will not be able to sign in until you enable the account again. Nothing is deleted.`)) { say(''); return; }
+                await callFn('adminUpdateUser', { uid: u.uid, disabled: !u.disabled });
+                afterChange();
+            });
+            $('acct-delete').onclick = () => confirmDelete([u.uid]);
+        }
+        const testBadge = () => '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-fuchsia-100 text-fuchsia-700">Test</span>';
+
+        // ---- delete: a preview (accounts and documents), then type DELETE <n> ---------------
+        async function confirmDelete(uids) {
+            if (!uids.length) return;
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Delete ${uids.length} user${uids.length === 1 ? '' : 's'}</h2><p id="del-preview" class="text-xs text-slate-500">Counting what would be deleted…</p>`);
+            let accounts = 0, documents = 0, kept = 0; const names = [];
             try {
-                let n = 0;
-                const wipe = async (snap) => { for (const d of snap.docs) { await deleteDoc(d.ref); n++; } };
-                for (const sub of ['game_scores', 'launches', 'feedback_inbox', 'module_progress', 'continuity_bank']) {
-                    const subSnap = await getDocs(collection(db, 'artifacts', appId, 'users', uid, sub));
-                    for (const d of subSnap.docs) {
-                        if (sub === 'game_scores') await wipe(await getDocs(collection(d.ref, 'scenario_attempts')));
-                        await deleteDoc(d.ref); n++;
-                    }
+                for (const part of chunk(uids, 100)) {
+                    const out = await callFn('adminDeleteUsers', { uids: part, dryRun: true });
+                    accounts += out.accounts; documents += out.documents;
+                    out.results.forEach(r => { kept += r.classesKept || 0; if (names.length < 8) names.push(r.name || r.uid); });
+                    if ($('del-preview')) $('del-preview').textContent = `Counting what would be deleted… ${Math.min(uids.length, names.length)}+`;
                 }
-                await wipe(await getDocs(query(collection(db, 'artifacts', appId, 'messages'), where('senderUid', '==', uid))));
-                await wipe(await getDocs(query(collection(db, 'artifacts', appId, 'course_feedback'), where('uid', '==', uid))));
-                await wipe(await getDocs(query(collection(db, 'artifacts', appId, 'sessions'), where('uid', '==', uid))));
-                await wipe(await getDocs(query(collection(db, 'artifacts', appId, 'events'), where('uid', '==', uid))));
-                if (u && u.recruitCode) { try { await deleteDoc(doc(db, 'artifacts', appId, 'recruit_codes', u.recruitCode)); n++; } catch (e) { console.warn('recruit code delete failed', e); } }
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', uid)); n++;
-                statusEl.textContent = `Done — deleted ${n} record(s) for ${uid}. Reloading…`;
-                statusEl.className = 'text-xs mt-2 text-emerald-600';
-                closeDrawer();
-                store.invalidate(); route();
-            } catch (e) {
-                console.error('Deletion failed', e);
-                statusEl.textContent = 'Deletion failed — check the browser console.';
-                statusEl.className = 'text-xs mt-2 text-red-500';
+            } catch (e) { if ($('del-preview')) { $('del-preview').textContent = fnError(e); $('del-preview').className = 'text-xs text-red-600'; $('modal-body').insertAdjacentHTML('beforeend', `<div class="flex justify-end mt-3"><button class="${BTN}" data-close>Close</button></div>`); $('modal-body').querySelector('[data-close]').onclick = closeModal; } return; }
+            const phrase = `DELETE ${uids.length}`;
+            openModal(`
+                <h2 class="font-bold text-red-600 text-sm uppercase tracking-wide mb-2">Delete ${uids.length} user${uids.length === 1 ? '' : 's'}</h2>
+                <div class="grid grid-cols-3 gap-2 text-center mb-3">
+                    <div class="border border-slate-200 rounded p-2"><p class="text-xl font-bold text-slate-800">${uids.length}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Users</p></div>
+                    <div class="border border-slate-200 rounded p-2"><p class="text-xl font-bold text-slate-800" id="del-accounts">${accounts}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Sign-in accounts</p></div>
+                    <div class="border border-slate-200 rounded p-2"><p class="text-xl font-bold text-slate-800" id="del-docs">${documents.toLocaleString()}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Documents</p></div>
+                </div>
+                <p class="text-[11px] text-slate-500">${names.map(esc).join(', ')}${uids.length > names.length ? ` and ${uids.length - names.length} more` : ''}.</p>
+                <p class="text-[11px] text-slate-500 mt-2">Deletes each sign-in account and that user's profile, scores, attempts, launches, progress, sessions, events, messages, feedback, class memberships and plan. This cannot be undone.${kept ? ` ${kept} class${kept === 1 ? '' : 'es'} owned by these users stay in place.` : ''}</p>
+                ${field(`Type ${phrase} to confirm`, `<input id="del-phrase" type="text" class="${INPUT} font-mono mt-1" autocomplete="off">`)}
+                <p id="del-status" class="text-[11px] mt-2"></p>
+                <div class="flex justify-end gap-2 mt-3"><button class="${BTN}" data-close>Cancel</button><button id="del-go" class="${BTN_DANGER}" disabled>Delete for good</button></div>`);
+            $('del-phrase').oninput = () => { $('del-go').disabled = $('del-phrase').value.trim() !== phrase; };
+            $('del-go').onclick = async () => {
+                $('del-go').disabled = true; $('del-phrase').disabled = true;
+                let done = 0;
+                try {
+                    for (const part of chunk(uids, 100)) {
+                        await callFn('adminDeleteUsers', { uids: part });
+                        done += part.length; $('del-status').textContent = `Deleted ${done} of ${uids.length}…`;
+                    }
+                    usersView.selected.clear(); closeModal(); closeDrawer(); afterChange();
+                } catch (e) { $('del-status').textContent = `Stopped after ${done}: ${fnError(e)}`; $('del-status').className = 'text-[11px] mt-2 text-red-600'; store.invalidate(); }
+            };
+        }
+
+        // ---- bulk actions on the selected rows ------------------------------------------------
+        async function bulkUpdate(label, patch) {
+            const uids = [...usersView.selected];
+            if (!uids.length) return;
+            if (!confirm(`${label} for ${uids.length} user${uids.length === 1 ? '' : 's'}?`)) return;
+            const bar = $('bulk-status'); let done = 0; const failed = [];
+            for (const uid of uids) {
+                try { await callFn('adminUpdateUser', { uid, ...patch }); } catch (e) { failed.push(`${(userIndex[uid] || {}).name || uid}: ${fnError(e)}`); }
+                done++; if (bar) bar.textContent = `${done} of ${uids.length}…`;
             }
+            if (failed.length) alert(`${uids.length - failed.length} changed, ${failed.length} not:\n\n${failed.slice(0, 12).join('\n')}${failed.length > 12 ? '\n…' : ''}`);
+            afterChange();
+        }
+        function bulkMove() {
+            const code = prompt('Move the selected users to which class code? (Leave empty to take them out of their class.)', '');
+            if (code === null) return;
+            bulkUpdate(code.trim() ? `Move to class ${code.trim().toUpperCase()}` : 'Remove from their class', { classCode: code.trim().toUpperCase() });
+        }
+        // Anonymous guests nobody has heard from in 90 days: no email, not in a class (a class
+        // member is on a teacher's roster, so they are left alone), not a teacher.
+        const GUEST_IDLE_DAYS = 90;
+        function staleGuests() {
+            const cut = Date.now() - GUEST_IDLE_DAYS * DAY;
+            return Object.values(userIndex).filter(u => !u.orphan && u.type === 'Guest' && !u.email && !u.classroomCode && u.role !== 'teacher' && (u.lastActiveMs || 0) < cut);
+        }
+
+        // ---- Tools: the audit log ---------------------------------------------------------------
+        function auditCard() {
+            const rows = store.rows('admin_audit');
+            const who = (uid) => (userIndex[uid] && !userIndex[uid].orphan ? userIndex[uid].name : uid);
+            const body = store.error('admin_audit') ? `<p class="text-xs text-amber-700">${esc(store.error('admin_audit'))}</p>`
+                : rows.length ? `<div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">When</th><th class="text-left font-bold py-1 px-2">Action</th><th class="text-left font-bold py-1 px-2">Who it was done to</th><th class="text-left font-bold py-1 px-2">Fields</th><th class="text-left font-bold py-1 pl-2">By</th></tr></thead><tbody>${rows.map(r => { const t = r.targetUids || []; return `<tr class="border-t border-slate-50 align-top"><td class="py-1.5 whitespace-nowrap text-slate-500">${fmtDateTime(toMs(r.at))}</td><td class="px-2 font-bold text-slate-700">${esc(String(r.action || '').replace(/^admin/, ''))}${r.dryRun ? ' <span class="text-slate-400 font-normal">(preview)</span>' : ''}${r.failed ? ' <span class="text-red-500 font-normal">(refused)</span>' : ''}</td><td class="px-2 text-slate-600">${t.slice(0, 3).map(x => esc(who(x))).join(', ')}${t.length > 3 ? ` +${t.length - 3} more` : ''}${typeof r.documents === 'number' ? ` <span class="text-slate-400">· ${r.documents} docs</span>` : ''}</td><td class="px-2 text-slate-500">${(r.fieldsChanged || []).map(esc).join(', ') || '—'}</td><td class="pl-2 text-slate-500">${esc(r.by || '')}</td></tr>`; }).join('')}</tbody></table></div>`
+                    : emptyMsg('No admin actions yet. Creating, changing or deleting a user from Users is recorded here.');
+            return card(`Audit log · last ${rows.length}`, body + '<p class="text-[10px] text-slate-400 mt-2">Written by the server on every Manage users action. Nobody can edit or delete a row, and a password is never recorded.</p>', '', cap('admin_audit'));
         }
 
         if (window.lucide) lucide.createIcons();

@@ -623,12 +623,19 @@ service cloud.firestore {
             && sourceTokenOk(request.resource.data.source, 'utmCampaign')
             && sourceTokenOk(request.resource.data.source, 'refHost'));
     }
+    // isTest (2026-11-28): copied from the account's profile by /js/telemetry.js when an admin
+    // marked the account a test account in Insider, so Insider can leave test visits out of
+    // every figure. Optional, a boolean when present, and fixed once the session exists.
+    function isTestOk() {
+      return !('isTest' in request.resource.data) || request.resource.data.isTest is bool;
+    }
     match /artifacts/{appId}/sessions/{sessionId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && sourceOk();
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk();
       allow update: if request.auth != null
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == resource.data.uid
-        && request.resource.data.get('source', null) == resource.data.get('source', null);
+        && request.resource.data.get('source', null) == resource.data.get('source', null)
+        && request.resource.data.get('isTest', null) == resource.data.get('isTest', null);
       allow read, delete: if isAllowlistedAdmin();
     }
 
@@ -665,9 +672,10 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly([
-             'uid', 'role', 'ageTier', 'isGuest', 'module', 'gameName', 'stream',
+             'uid', 'role', 'ageTier', 'isGuest', 'isTest', 'module', 'gameName', 'stream',
              'sessionId', 'event', 'step', 'meta', 'device', 'entry', 'ts', 'clientTs'
-           ]);
+           ])
+        && isTestOk();
       allow read, delete: if isAllowlistedAdmin();
     }
 
@@ -736,6 +744,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /artifacts/{appId}/stripe_unmatched/{eventId} {
+      allow read: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+
+    // 16. NEW (2026-11-28) — ADMIN AUDIT LOG. admin_audit/{id}: { action, targetUids,
+    //     fieldsChanged, by, at }, one row per call to Insider's "Manage users" functions
+    //     (functions/admin-users.js), written with the Admin SDK, which bypasses these rules.
+    //     The admin allowlist may READ it (Insider > Tools > Audit log). NOBODY may create,
+    //     edit or delete a row from a browser, the admin included: a log an admin could
+    //     rewrite is not a log.
+    match /artifacts/{appId}/admin_audit/{auditId} {
       allow read: if isAllowlistedAdmin();
       allow write: if false;
     }

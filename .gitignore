@@ -5,3 +5,6 @@ firebase-debug.*.log
 node_modules/
 firestore-debug.log
 reports/
+
+# Dummy values for the local functions emulator only (never real secrets).
+functions/.secret.local

@@ -1205,6 +1205,47 @@ console.log('\nPostcard rubric taps:');
   });
 }
 
+// ADMIN AUDIT LOG + TEST FLAG (2026-11-28, rule #16 and isTestOk).
+{
+  console.log('\nADMIN AUDIT (16) — admin read-only; nobody writes it from a browser');
+  const AUDIT = (db, id) => doc(db, 'artifacts', APP, 'admin_audit', id);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(AUDIT(ctx.firestore(), 'a1'), { action: 'adminCreateUser', targetUids: ['x'], fieldsChanged: ['email'], by: 'learning@allgoodacademy.com', at: 1 });
+  });
+  const unverified = env.authenticatedContext('fake_admin', { email: 'balgood93@gmail.com', email_verified: false }).firestore();
+  await it('the admin CAN read and list the audit log', async () => {
+    await assertSucceeds(getDoc(AUDIT(admin, 'a1')));
+    await assertSucceeds(getDocs(query(collection(admin, 'artifacts', APP, 'admin_audit'), orderBy('at', 'desc'), limit(200))));
+  });
+  await it('the admin CANNOT create, edit or delete an audit row', async () => {
+    await assertFails(setDoc(AUDIT(admin, 'a2'), { action: 'x', targetUids: [], fieldsChanged: [], by: 'me', at: 1 }));
+    await assertFails(setDoc(AUDIT(admin, 'a1'), { action: 'edited' }, { merge: true }));
+    await assertFails(deleteDoc(AUDIT(admin, 'a1')));
+  });
+  await it('a teacher, a student, a guest and an unverified "admin" CANNOT read or write it', async () => {
+    for (const db of [teacher, student, guest, unverified]) {
+      await assertFails(getDoc(AUDIT(db, 'a1')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'admin_audit')));
+      await assertFails(setDoc(AUDIT(db, 'a3'), { action: 'x' }));
+    }
+  });
+
+  console.log('\nTEST FLAG — isTest on sessions and events');
+  await it('a session and an event MAY carry isTest: true', async () => {
+    await assertSucceeds(setDoc(doc(student, 'artifacts', APP, 'sessions', 'test_s1'), { uid: 'student_1', module: 'social-intelligence', startedAt: 1, isTest: true }));
+    await assertSucceeds(setDoc(doc(student, 'artifacts', APP, 'events', 'test_e1'), { uid: 'student_1', module: 'social-intelligence', event: 'step', isTest: true, ts: 1 }));
+  });
+  await it('isTest must be a boolean, and cannot change once the session exists', async () => {
+    await assertFails(setDoc(doc(student, 'artifacts', APP, 'sessions', 'test_s2'), { uid: 'student_1', startedAt: 1, isTest: 'yes' }));
+    await assertFails(setDoc(doc(student, 'artifacts', APP, 'events', 'test_e2'), { uid: 'student_1', event: 'step', isTest: 1, ts: 1 }));
+    await assertFails(setDoc(doc(student, 'artifacts', APP, 'sessions', 'test_s1'), { isTest: false }, { merge: true }));
+    await assertSucceeds(setDoc(doc(student, 'artifacts', APP, 'sessions', 'test_s1'), { activeMs: 5 }, { merge: true }));
+  });
+  await it('an event still CANNOT carry a field outside the list (e.g. a name)', async () => {
+    await assertFails(setDoc(doc(student, 'artifacts', APP, 'events', 'test_e3'), { uid: 'student_1', event: 'step', isTest: true, displayName: 'Sam', ts: 1 }));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
