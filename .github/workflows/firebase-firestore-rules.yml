@@ -76,14 +76,26 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
       # firestore.indexes.json (2026-11-28): the composite indexes Insider's "newest first"
       # per-stream queries use, and the collection-group index on scenario_attempts.timestamp.
-      # A separate step AFTER the rules, so an index problem can never hold back a rules
-      # deploy. No --force: an index that exists in the project but not in the file is left
-      # alone, never deleted. Indexes build in the background for a few minutes; until then
-      # Insider falls back to the unordered query and says so on the capped badge.
-      # If this step fails with a permission error, the service account needs the
-      # "Cloud Datastore Index Admin" role (Google Cloud console > IAM).
+      # Separate steps AFTER the rules, so an index problem can never hold back a rules deploy.
+      #
+      # NOTHING LIVE IS EVER DELETED. The CLI refuses a non-interactive index deploy when the
+      # project has an index or field override the file lacks, unless --force is passed, and
+      # --force deletes them. So the live definitions are read first and merged into the file
+      # (scripts/merge-firestore-indexes.js); the file deployed is then a superset of what is
+      # live and --force has nothing to remove. The merge step prints any live-only entries
+      # so they can be committed to firestore.indexes.json.
+      # Indexes build in the background for a few minutes; until then Insider falls back to
+      # the unordered query and says so on the capped badge. If these steps fail with a
+      # permission error, the service account needs the "Cloud Datastore Index Admin" role
+      # (Google Cloud console > IAM).
+      - name: Read the live Firestore indexes and merge them into the file
+        run: |
+          node_modules/.bin/firebase firestore:indexes --project allgood-academy --non-interactive > "${{ runner.temp }}/live-indexes.json"
+          node scripts/merge-firestore-indexes.js "${{ runner.temp }}/live-indexes.json" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
       - name: Deploy Firestore indexes
-        run: node_modules/.bin/firebase deploy --only firestore:indexes --project allgood-academy --non-interactive
+        run: node_modules/.bin/firebase deploy --only firestore:indexes --project allgood-academy --non-interactive --force
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
 
