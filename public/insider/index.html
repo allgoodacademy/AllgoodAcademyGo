@@ -1890,9 +1890,9 @@
                 if (kind === 'attempts') { await store.load(['scenario_attempts']); attempts = store.rows('scenario_attempts'); attempts.forEach(a => { a.ms = toMs(a.timestamp); const sc = D.scoreBySession[a.uid + '|' + a.sessionId]; a.course = sc ? sc.course : null; }); }
             } finally { if (btn) { btn.disabled = false; btn.textContent = label; } }
             const failed = [...(EXPORT_NEEDS[kind] || []), ...(kind === 'attempts' ? ['scenario_attempts'] : [])].filter(k => store.error(k));
-            if (failed.length) { alert(`This export could not be built: ${failed.map(k => `${k} (${store.error(k)})`).join('; ')}`); return; }
+            if (failed.length) { await tell('This export could not be built', failed.map(k => `${k}: ${store.error(k)}`).join('\n')); return; }
             const capped = (EXPORT_NEEDS[kind] || []).filter(k => isCapped(k));
-            if (capped.length) alert(`Heads up: this export is capped. ${capped.map(k => `${k}: ${store.info(k).ordered ? 'the most recent' : 'only'} ${store.info(k).limit.toLocaleString()} rows`).join('; ')}.`);
+            if (capped.length) await tell('This export is capped', `${capped.map(k => `${k}: ${store.info(k).ordered ? 'the most recent' : 'only'} ${store.info(k).limit.toLocaleString()} rows`).join('\n')}\n\nThe file downloads when you close this.`);
             switch (kind) {
                 case 'users': rows = usersCSVRows(people()); cols = Object.keys(rows[0] || { uid: 1 }); break;
                 case 'sessions': rows = D.sessions.map(s => ({ sessionId: s.sessionId || s.id, uid: s.uid, module: s.module, gameName: s.gameName, role: s.role, ageTier: s.ageTier, isGuest: s.isGuest, startedAt: iso(s.startMs), lastSeenAt: iso(s.lastMs), activeMinutes: Math.round((s.activeMs || 0) / 60000 * 10) / 10, maxStep: s.maxStep, stepsTotal: s.stepsTotal, completed: s.completed, device: s.device, entry: s.entry })); cols = ['sessionId', 'uid', 'module', 'gameName', 'role', 'ageTier', 'isGuest', 'startedAt', 'lastSeenAt', 'activeMinutes', 'maxStep', 'stepsTotal', 'completed', 'device', 'entry']; break;
@@ -1949,9 +1949,9 @@
                     p.querySelector('#bulk-none').onclick = () => { usersView.selected.clear(); route(); };
                     p.querySelector('#bulk-guests').onclick = () => {
                         const g = staleGuests();
-                        if (!g.length) { alert(`No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
+                        if (!g.length) { tell('Nothing to clean up', `No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
                         usersView.selected = new Set(g.map(u => u.uid)); usersView.filter = 'Guest'; usersView.search = ''; route();
-                        if (isCapped('sessions')) alert('Heads up: the sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
+                        if (isCapped('sessions')) tell('Check before deleting', 'The sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
                     };
                     const picked = () => [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
                     const acts = {
@@ -2003,7 +2003,50 @@
                 try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy by hand'; }
             });
         }
-        function closeModal() { $('modal').classList.add('hidden'); $('modal-body').innerHTML = ''; }
+        function closeModal() { $('modal').classList.add('hidden'); $('modal-body').innerHTML = ''; if (modalSettle) { const done = modalSettle; modalSettle = null; done(null); } }
+
+        /* IN-PAGE DIALOGS. Insider never uses the browser's own alert / confirm / prompt: they
+           block the page (and any automation driving it) and look like something else's
+           window. These three use the same modal as everything else and return a promise.
+             await askConfirm({ title, body, confirmLabel, danger })   -> true | false
+             await askText({ title, body, label, value, mustEqual })   -> the text | null
+             await tell(title, body)                                   -> when closed
+           Closing the modal any other way (backdrop, Escape) counts as Cancel. */
+        let modalSettle = null;
+        function dialog(html, wire) {
+            return new Promise((resolve) => {
+                if (modalSettle) { const prev = modalSettle; modalSettle = null; prev(null); }
+                openModal(html);
+                modalSettle = resolve;
+                const finish = (value) => { modalSettle = null; closeModal(); resolve(value); };
+                $('modal-body').querySelectorAll('[data-close]').forEach(b => b.onclick = () => finish(null));
+                wire(finish);
+            });
+        }
+        const dialogText = (t) => esc(t).replace(/\n/g, '<br>');
+        function askConfirm({ title, body = '', confirmLabel = 'OK', danger = false }) {
+            return dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 ${danger ? 'text-red-600' : 'text-slate-800'}">${esc(title)}</h2>${body ? `<p class="text-xs text-slate-600 leading-relaxed">${dialogText(body)}</p>` : ''}
+                <div class="flex justify-end gap-2 mt-4"><button class="${BTN}" data-close>Cancel</button><button id="dlg-ok" class="${danger ? BTN_DANGER : BTN_PRIMARY}">${esc(confirmLabel)}</button></div>`,
+                (finish) => { $('dlg-ok').onclick = () => finish(true); $('dlg-ok').focus(); }).then(v => v === true);
+        }
+        function askText({ title, body = '', label = '', value = '', placeholder = '', confirmLabel = 'OK', danger = false, mustEqual = null, mono = false }) {
+            return dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 ${danger ? 'text-red-600' : 'text-slate-800'}">${esc(title)}</h2>${body ? `<p class="text-xs text-slate-600 leading-relaxed mb-3">${dialogText(body)}</p>` : ''}
+                ${field(esc(label), `<input id="dlg-input" type="text" autocomplete="off" value="${esc(value)}" placeholder="${esc(placeholder)}" class="${INPUT} ${mono ? 'font-mono' : ''}">`)}
+                <div class="flex justify-end gap-2 mt-4"><button class="${BTN}" data-close>Cancel</button><button id="dlg-ok" class="${danger ? BTN_DANGER : BTN_PRIMARY}" ${mustEqual !== null ? 'disabled' : ''}>${esc(confirmLabel)}</button></div>`,
+                (finish) => {
+                    const input = $('dlg-input'), ok = $('dlg-ok');
+                    if (mustEqual !== null) input.oninput = () => { ok.disabled = input.value.trim() !== mustEqual; };
+                    ok.onclick = () => finish(input.value.trim());
+                    input.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) finish(input.value.trim()); };
+                    input.focus();
+                });
+        }
+        function tell(title, body = '') {
+            return dialog(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">${esc(title)}</h2>${body ? `<p class="text-xs text-slate-600 leading-relaxed">${dialogText(body)}</p>` : ''}
+                <div class="flex justify-end mt-4"><button id="dlg-ok" class="${BTN_PRIMARY}">OK</button></div>`,
+                (finish) => { $('dlg-ok').onclick = () => finish(true); $('dlg-ok').focus(); });
+        }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').classList.contains('hidden') && !$('cred-done')) closeModal(); });
         const afterChange = () => { store.invalidate(); route(); };
         const field = (label, inner, hint = '') => `<label class="flex flex-col gap-1 text-xs"><span class="text-[10px] uppercase text-slate-400 font-bold">${label}</span>${inner}${hint ? `<span class="text-[10px] text-slate-400">${hint}</span>` : ''}</label>`;
         const INPUT = 'border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]';
@@ -2101,16 +2144,16 @@
                 say('Saved.', 'text-emerald-700'); afterChange();
             });
             const setpw = $('acct-setpw'); if (setpw) setpw.onclick = () => run('Setting a new password…', async () => {
-                if (!confirm(`Set a new password on the test account ${u.name}? The old one stops working.`)) { say(''); return; }
+                if (!await askConfirm({ title: 'Set a new password?', body: `A new password will be made for the test account ${u.name} and shown once. The old one stops working.`, confirmLabel: 'Set new password' })) { say(''); return; }
                 showCredentials('New password set', await callFn('adminSetPassword', { uid: u.uid }));
             });
             const reset = $('acct-reset'); if (reset) reset.onclick = () => run('Sending the reset email…', async () => {
-                if (!confirm(`Email a password reset link to ${u.email}?`)) { say(''); return; }
+                if (!await askConfirm({ title: 'Send a reset email?', body: `A password reset link will be emailed to ${u.email} from learning@.`, confirmLabel: 'Send email' })) { say(''); return; }
                 const out = await callFn('adminSendPasswordReset', { uid: u.uid });
                 say(`Reset link emailed to ${out.sentTo} from learning@.`, 'text-emerald-700');
             });
             $('acct-disable').onclick = () => run(u.disabled ? 'Enabling…' : 'Disabling…', async () => {
-                if (!u.disabled && !confirm(`Disable ${u.name}? They will not be able to sign in until you enable the account again. Nothing is deleted.`)) { say(''); return; }
+                if (!u.disabled && !await askConfirm({ title: `Disable ${u.name}?`, body: 'They will not be able to sign in until you enable the account again. Nothing is deleted.', confirmLabel: 'Disable', danger: true })) { say(''); return; }
                 await callFn('adminUpdateUser', { uid: u.uid, disabled: !u.disabled });
                 afterChange();
             });
@@ -2162,17 +2205,17 @@
         async function bulkUpdate(label, patch) {
             const uids = [...usersView.selected];
             if (!uids.length) return;
-            if (!confirm(`${label} for ${uids.length} user${uids.length === 1 ? '' : 's'}?`)) return;
+            if (!await askConfirm({ title: `${label}?`, body: `This applies to ${uids.length} selected user${uids.length === 1 ? '' : 's'}.`, confirmLabel: label })) return;
             const bar = $('bulk-status'); let done = 0; const failed = [];
             for (const uid of uids) {
                 try { await callFn('adminUpdateUser', { uid, ...patch }); } catch (e) { failed.push(`${(userIndex[uid] || {}).name || uid}: ${fnError(e)}`); }
                 done++; if (bar) bar.textContent = `${done} of ${uids.length}…`;
             }
-            if (failed.length) alert(`${uids.length - failed.length} changed, ${failed.length} not:\n\n${failed.slice(0, 12).join('\n')}${failed.length > 12 ? '\n…' : ''}`);
+            if (failed.length) await tell(`${uids.length - failed.length} changed, ${failed.length} not`, `${failed.slice(0, 12).join('\n')}${failed.length > 12 ? '\n…' : ''}`);
             afterChange();
         }
-        function bulkMove() {
-            const code = prompt('Move the selected users to which class code? (Leave empty to take them out of their class.)', '');
+        async function bulkMove() {
+            const code = await askText({ title: 'Move to class', body: 'Type the class code to move the selected users into. Leave it empty to take them out of their class.', label: 'Class code', confirmLabel: 'Continue', mono: true });
             if (code === null) return;
             bulkUpdate(code.trim() ? `Move to class ${code.trim().toUpperCase()}` : 'Remove from their class', { classCode: code.trim().toUpperCase() });
         }

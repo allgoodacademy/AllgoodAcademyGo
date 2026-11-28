@@ -57,3 +57,16 @@ test('simulations, stories and the Games list', () => {
   assert.ok(cat.GAMES.some((g) => g.module === 'digital-decisions' && g.kind === 'Challenge'));
   assert.ok(!cat.GAMES.some((g) => g.module === 'jolenes-lemonade'));
 });
+
+test('Insider never opens a native browser dialog (alert / confirm / prompt)', () => {
+  const src = readFileSync(new URL('../public/insider/index.html', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const hits = [...src.matchAll(/(^|[^.\w])(alert|confirm|prompt)\s*\(/g)].map((m) => m[2]);
+  assert.deepEqual(hits, [], 'use askConfirm / askText / tell (the in-page modal) instead');
+});
+
+test('everything under /insider/ is served no-cache, so the page and its scripts cannot go out of step', () => {
+  const fb = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
+  const rule = fb.hosting.headers.find((h) => h.source === '/insider/**');
+  assert.ok(rule && rule.headers.some((x) => x.key === 'Cache-Control' && /no-cache/.test(x.value)));
+});

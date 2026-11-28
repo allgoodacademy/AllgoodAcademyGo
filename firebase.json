@@ -72,6 +72,12 @@
         ]
       },
       {
+        "source": "/insider/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+        ]
+      },
+      {
         "source": "/mission-control/**",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, must-revalidate" }

@@ -566,9 +566,15 @@ Three options, in order of effort:
   is the loudest failure: `userIndex` still fills from the other sources, but every entry is
   flagged `orphan` and the Overview and Users pages filter orphans out, so both render empty
   while the session and event counters keep showing numbers.
-- Firebase Hosting serves HTML with a one-hour `Cache-Control: max-age=3600` by default, so
-  a freshly deployed Insider (or dashboard) can stay stale in a browser for up to an hour.
-  A hard refresh (or a private window) shows the deployed version.
+- Firebase Hosting serves a file with a one-hour `Cache-Control: max-age=3600` unless
+  `firebase.json` says otherwise. Insider's own scripts (`/insider/*.js`) were on that default
+  until 2026-11-28, which is how a fresh `index.html` ran with an hour-old `store.js` and the
+  Audit log card said `unknown source "admin_audit"` right after phase B deployed. Everything
+  under `/insider/` is now `no-cache`, like `/js/` and `/mission-control/`.
+- Insider never uses the browser's own `alert`, `confirm` or `prompt`: every question is an
+  in-page modal (`askConfirm`, `askText`, `tell` in `public/insider/index.html`), so nothing
+  blocks the page or an automated test. `tests/insider-registry.test.mjs` fails if a native
+  dialog comes back.
 - **Indexes are in the repo** (`firestore.indexes.json`, since 2026-11-28) and deploy with
   the rules workflow, as a separate step after the rules. They are: `sessions` and `events` by
   (`stream` or `module`) + newest first, so a per-stream page's limit keeps the most recent
