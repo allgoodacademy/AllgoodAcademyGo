@@ -422,7 +422,7 @@ body.present .nav-shell.activity{display:none}
           <canvas class="sim-cv" id="cv" role="img" aria-label="Weather simulation: an ocean on the left, a coast, a mountain, and a valley on the right" aria-describedby="desc"></canvas>
         </div>
         <div class="stage-bar">
-          <p>Faint dots are water vapor (invisible in real life). White shapes are clouds. Blue lines are rain.</p>
+          <p>Faint dots are water vapor (invisible in real life). White or grey shapes are clouds. Blue lines are rain.</p>
           <button class="btn small" type="button" id="pause" aria-pressed="false">Pause</button>
         </div>
         <div class="gauges" id="gauges" role="group" aria-labelledby="gaugeTitle">
@@ -562,7 +562,11 @@ Model.prototype.step=function(dt){
     p.alt += (target-p.alt)*Math.min(1, dt*3);
     if(p.st==="v"){ if(p.alt>=L){ p.st="c"; p.ct=0; } }
     else if(p.alt < L-0.05){ p.st="v"; }
-    else { p.ct += dt; var ex=Math.max(0, p.alt-L-0.25); if(p.ct>0.6 && Math.random()<(0.12+1.6*ex)*dt){ p.dead=true; self.rainOut(p); } }
+    else { p.ct += dt; var ex=Math.max(0, p.alt-L-0.25);
+      // A cloud the wind is pushing up the windward slope rains right away, so the rain lands
+      // on the side facing the wind (AA-30). Everywhere else a cloud waits 0.6 s first.
+      var lifted = p.x<0.6 && t+0.2>p.free+0.3;
+      if(lifted ? Math.random()<3*dt : (p.ct>0.6 && Math.random()<(0.12+1.6*ex)*dt)){ p.dead=true; self.rainOut(p); } }
     if(p.x>1.03 || p.x<-0.03 || p.age>40) p.dead=true;
     if(ws===0 && p.st==="v" && p.age>12) p.dead=true;
   }
@@ -598,9 +602,60 @@ function rgbOf(s){ var m=String(s).match(/[\d.]+/g)||[0,0,0]; return [+m[0],+m[1
 function mix(a,b,t){ var x=rgbOf(a), y=rgbOf(b); return "rgb("+x.map(function(v,i){return Math.round(v+(y[i]-v)*t);}).join(",")+")"; }
 loadColors();
 
-/* ================= Drawing ================= */
+/* ================= Drawing =================
+   The illustrated world from the Jodi lesson "Where Does Rain Come From?" (AA-30).
+   Flat shapes, one shade tone per color, no gradients. Only the picture lives here:
+   every placement comes from G.x(), G.y(), SEA and terrain(x, m.H), so the art sits
+   exactly where the model counts rain.
+   Two layers. Everything that does not move is painted once to an offscreen canvas
+   (View.paintStatic) and rebuilt only on resize, a mountain-height change, or a
+   visible step in the ocean color. Each frame blits that layer and then draws what
+   moves. Scatter (trees, pebbles, scrub) comes from a seeded generator, so nothing
+   jumps between redraws. */
 var FONT = getComputedStyle(document.documentElement).getPropertyValue("--font-ui").trim() || "Verdana, Geneva, sans-serif";
+// The illustration keeps one palette in light and dark themes. Labels sit on cream pills.
+var ART={
+  sky:["#CFE3E6","#D9EAEC","#E3EFEF","#ECF2EE","#F4F2E8","#F9F0E1"], skyAt:[0,0.1875,0.3625,0.525,0.675,0.8125],
+  far:["#D6E3E2","#C6D8D7"], grid:"#8A9AA0", scale:"#46585F",
+  seaCold:["#2B6680","#245672","#1D4A66","#173F58"], seaWarm:["#46908A","#3A7C78","#306B68","#275B59"],
+  surfCold:"#4788A2", surfWarm:"#63A8A0", wave:"#7DB9C6", spark:"#FBF6EE",
+  earth:["#A5825A","#8B6A46","#7A5C3C","#6A4F34"], pebble:"#5E452D", sand:"#EBD3A2", sandShade:"#DCC08A",
+  green:"#72A267", greenShade:"#5F8E56", tan:"#D2AB70", tanShade:"#C39B60", tanLine:"#BC9459", scrub:"#A2874F",
+  rock:"#93A08C", rockShade:"#7F8D79", snow:"#FBF6EE", snowShade:"#DCDCD2",
+  pine:"#3F6E4C", pineShade:"#325A3E", leaf:"#4F8352", trunk:"#7A5C3C",
+  river:["#3F8397","#6CB0C2","#BFE2EA"],
+  field:["#E0C38C","#CDAE73","#E6CD9A","#D4B57C"], furrow:"#A88452",
+  barn:"#9B4A36", barnShade:"#843D2C", roof:"#5C3A2A", roofShade:"#4A2F22", trim:"#F4E6CF",
+  silo:"#C7BBA6", siloShade:"#B3A68F", siloCap:"#8E8270", wood:"#8B6A46", tower:"#6A5A48", hub:"#5C4A3A", bush:"#9C7F4B",
+  sunHalo:"#F6C68B", sunLight:"#E5683A",
+  cloud:["#FFFFFF","#C9D7DA"], storm:["#B9C6CA","#7F9096"], vapor:"#357889", rain:"#2D6473", splash:"#2D6473",
+  stone:"#B7A58A", stoneShade:"#A39176"
+};
+// Brand tokens the labels use, read straight from the token sheet so they do not follow the theme.
+var PILL={};
+function loadPill(){
+  PILL.bg=resolve("--color-cream"); PILL.edge=resolve("--color-cream-border"); PILL.ink=resolve("--color-ink");
+  PILL.soft=resolve("--color-ink-soft"); PILL.teal=resolve("--color-teal-deep"); PILL.orange=resolve("--color-orange");
+  PILL.orangeDeep=resolve("--color-orange-deep");
+}
+loadPill();
+function rng(s){ return function(){ s|=0; s=s+0x6D2B79F5|0; var t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function mixHex(a,b,t){ var x=parseInt(a.slice(1),16), y=parseInt(b.slice(1),16), f=function(sh){ var p=x>>sh&255, q=y>>sh&255; return Math.round(p+(q-p)*t); }; return "rgb("+f(16)+","+f(8)+","+f(0)+")"; }
 function circle(c,x,y,r){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+function poly(c,pts,fill){ c.beginPath(); for(var i=0;i<pts.length;i++){ if(i) c.lineTo(pts[i][0],pts[i][1]); else c.moveTo(pts[i][0],pts[i][1]); } c.closePath(); if(fill){ c.fillStyle=fill; c.fill(); } }
+function rrect(c,x,y,w,h,r){ r=Math.min(r,w/2,h/2); c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+// A cream label pill. (ax, cy) is the anchor: left edge, center or right edge, by align.
+// Stays inside [2, maxW-2]. Returns its left edge and width.
+function pill(c,text,ax,cy,align,fs,color,maxW){
+  c.font="700 "+fs+"px "+FONT;
+  var pad=Math.round(fs*0.6), w=c.measureText(text).width+pad*2, h=fs+Math.round(fs*0.75);
+  var x = align==="right" ? ax-w : align==="center" ? ax-w/2 : ax;
+  if(maxW){ x=Math.max(2, Math.min(maxW-2-w, x)); }
+  rrect(c,x,cy-h/2,w,h,h/2); c.fillStyle=PILL.bg; c.fill(); c.strokeStyle=PILL.edge; c.lineWidth=1; c.stroke();
+  c.fillStyle=color||PILL.ink; c.textAlign="left"; c.textBaseline="middle"; c.fillText(text,x+pad,cy+0.5); c.textBaseline="alphabetic";
+  return {x:x,w:w,h:h};
+}
 function arrow(c,x1,y1,x2,y2,color,width){
   c.strokeStyle=color; c.fillStyle=color; c.lineWidth=width||2.5; c.lineCap="round";
   c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
@@ -610,114 +665,336 @@ function arrow(c,x1,y1,x2,y2,color,width){
   c.lineTo(x2-s*Math.cos(ang+0.45), y2-s*Math.sin(ang+0.45));
   c.closePath(); c.fill();
 }
-function sun(c,x,y,r){
-  c.fillStyle=C.sun; circle(c,x,y,r);
-  c.strokeStyle=C.sun; c.lineWidth=2; c.lineCap="round";
-  for(var i=0;i<8;i++){ var a=i*Math.PI/4; c.beginPath(); c.moveTo(x+Math.cos(a)*(r+4),y+Math.sin(a)*(r+4)); c.lineTo(x+Math.cos(a)*(r+9),y+Math.sin(a)*(r+9)); c.stroke(); }
+function sunHalo(c,x,y,r){
+  c.fillStyle=ART.sunHalo;
+  [[2.5,0.10],[1.95,0.16],[1.5,0.28]].forEach(function(h){ c.globalAlpha=h[1]; circle(c,x,y,r*h[0]); });
+  c.globalAlpha=1;
 }
+function sun(c,x,y,r){
+  c.fillStyle=PILL.orange; circle(c,x,y,r);
+  c.globalAlpha=0.18; c.fillStyle=PILL.orangeDeep; c.beginPath(); c.arc(x,y,r,0,Math.PI); c.closePath(); c.fill();
+  c.globalAlpha=1; c.fillStyle=ART.sunLight; circle(c,x-r*0.35,y-r*0.35,r*0.22);
+}
+function skyBands(c,w,seaY){
+  for(var i=0;i<ART.sky.length;i++){
+    var y0=Math.floor(ART.skyAt[i]*seaY), y1=i+1<ART.sky.length ? Math.floor(ART.skyAt[i+1]*seaY) : seaY+2;
+    c.fillStyle=ART.sky[i]; c.fillRect(0,y0,w,y1-y0+1);
+  }
+}
+function seaBands(c,x0,x1,seaY,h,t){
+  var strip=h-seaY;
+  for(var i=0;i<4;i++){ c.fillStyle=mixHex(ART.seaCold[i],ART.seaWarm[i],t); c.fillRect(x0,seaY+Math.floor(strip*i/4),x1-x0,Math.ceil(strip/4)+1); }
+  c.fillStyle=mixHex(ART.surfCold,ART.surfWarm,t); c.fillRect(x0,seaY-1,x1-x0,Math.max(2,Math.round(strip*0.06)));
+}
+// Forest candidates, made once: x across the windward side, f = how far up the slope
+// (0 at the foot, 1 at the surface). They slide with the surface when the mountain
+// changes height, so no tree jumps.
+var TREES=(function(){
+  var R=rng(11), out=[], i, j, ok;
+  for(i=0;i<1400 && out.length<230;i++){
+    var t={x:0.438+R()*0.19, f:R(), g:R(), s:R()};
+    for(ok=true,j=0;j<out.length;j++){ if(Math.abs(out[j].x-t.x)<0.0095 && Math.abs(out[j].f-t.f)<0.05){ ok=false; break; } }
+    if(ok) out.push(t);
+  }
+  return out;
+})();
+function oceanT(m){ return Math.min(1,Math.max(0,(cToF(m.T)-40)/50)); }
 
-function View(canvas, model){ this.k=1; this.cv=canvas; this.c=canvas.getContext("2d"); this.m=model; this.showTemps=false; this.showCloud=true; this.showSunLabel=false; this.resize(); }
+function View(canvas, model){ this.k=1; this.cv=canvas; this.c=canvas.getContext("2d"); this.m=model; this.showTemps=false; this.showCloud=true; this.showSunLabel=false;
+  this.bg=document.createElement("canvas"); this.bgKey=""; this.L=null; this.storm=[]; this.spin=0; this.lastT=null; this.resize(); }
 View.prototype.resize=function(){
   var r=this.cv.getBoundingClientRect(), d=Math.min(2, window.devicePixelRatio||1);
   if(r.width<10) return false;
-  this.w=r.width; this.h=r.height;
+  this.w=r.width; this.h=r.height; this.d=d;
   this.cv.width=Math.round(r.width*d); this.cv.height=Math.round(r.height*d);
   this.c.setTransform(d,0,0,d,0,0); return true;
 };
 View.prototype.geo=function(){
-  var w=this.w, h=this.h, top=12, base=h-30, left=w<520?44:56, right=w-8;
+  // The strip under sea level is a little deeper than before, to show ocean depth and the earth cutaway.
+  var w=this.w, h=this.h, top=12, base=h-Math.round(Math.max(34,h*0.13)), left=w<520?44:56, right=w-8;
   return {w:w,h:h,top:top,base:base,left:left,right:right,
     x:function(v){return left+v*(right-left);},
     y:function(a){return base-a/ALT_MAX*(base-top);}};
 };
+/* Geometry of the land for the current size and mountain height. */
+View.prototype.layout=function(G){
+  var H=this.m.H, PW=G.right-G.left, u=PW/1700, gy=G.y(0.08), sy=G.y(0), strip=G.h-sy, face=sy+Math.round(strip*0.16), i, x;
+  var L={u:u, PW:PW, gy:gy, sy:sy, strip:strip, face:face, peakX:G.x(0.6), peakY:G.y(0.08+H)};
+  var T=function(xn){ return G.y(terrain(xn,H)); };
+  L.T=T;
+  // surface, coast to the right edge
+  var xEnd=(G.w-G.left)/PW, n=Math.max(60,Math.round((xEnd-SEA)*PW/3));
+  L.surf=[]; for(i=0;i<=n;i++){ x=SEA+(xEnd-SEA)*i/n; L.surf.push([G.x(x),T(x),x]); }
+  // ridge: from the peak toward the viewer, ending on the plain. Left of it is the wet
+  // windward face, right of it the dry leeward face (the rain shadow).
+  var rw=G.x(0.635)-G.x(0.6); L.ridge=[];
+  for(i=0;i<=24;i++){ var k=i/24; L.ridge.push([L.peakX+k*rw+Math.sin(k*Math.PI)*rw*0.31+Math.sin(k*13)*rw*0.057, lerp(L.peakY,gy,k)]); }
+  L.ridgeX=function(y){ var r=L.ridge; if(y<=r[0][1]) return r[0][0]; for(var j=1;j<r.length;j++){ if(r[j][1]>=y){ var a=r[j-1], b=r[j]; return lerp(a[0],b[0],(y-a[1])/((b[1]-a[1])||1)); } } return r[r.length-1][0]; };
+  var foot=L.ridge[24][0];
+  L.wind=L.surf.filter(function(p){return p[2]<=0.6;}).concat(L.ridge,[[foot,face],[G.x(SEA),face]]);
+  L.lee=L.surf.filter(function(p){return p[2]>=0.6;}).concat([[G.w,face],[foot,face]],L.ridge.slice().reverse());
+  // snow and rock lines follow the peak: no snow under 6,000 ft, no rock under 4,000 ft
+  var peakFt=(H+0.08)*FT_PER_KM;
+  L.snowAlt = peakFt>6000 ? (6000+(peakFt-6000)*0.45)/FT_PER_KM : null;
+  L.rockAlt = peakFt>4000 ? (4000+(peakFt-4000)*0.3)/FT_PER_KM : null;
+  L.halfAt=function(alt){ return alt-0.08>=H ? 0 : 0.075*Math.sqrt(Math.log(H/(alt-0.08))); }; // half width of the mountain at an altitude
+  L.treeAlt = L.rockAlt!=null ? L.rockAlt-0.03 : 0.08+H*0.9;
+  // river: down the windward face, across the coast plain, into the sea
+  var colAt=function(xn){ return gy-T(xn); }, r0=0.548, r1=0.458;
+  var fTop=Math.min(0.72, 0.94*(L.treeAlt-0.08)/Math.max(0.001,terrain(r0,H)-0.08));
+  L.river=[];
+  for(i=0;i<=12;i++){ var s=i/12; x=lerp(r0,r1,s)+0.007*Math.sin(s*7.5)*(1-s); L.river.push([G.x(x), gy+2.5*u*s-fTop*Math.pow(1-s,1.25)*colAt(x)]); }
+  for(i=1;i<=6;i++){ var s2=i/6; x=lerp(r1,SEA+0.014,s2); L.river.push([G.x(x), gy+2.5*u+Math.sin(s2*9)*1.6*u+s2*3*u]); }
+  L.mouth=L.river[L.river.length-1];
+  // forest
+  L.trees=[];
+  for(i=0;i<TREES.length;i++){
+    var t=TREES[i], col=colAt(t.x), ty=gy+1+t.g*(face-gy)*0.45-t.f*0.94*col, alt=0.08+(gy-ty)/(G.base-G.top)*ALT_MAX;
+    if(alt>L.treeAlt) continue;
+    var tx=G.x(t.x), sc=(0.5+0.5*(1-t.f)+t.s*0.14)*u*1.08, tw=17*sc, th=46*sc;
+    if(tx>L.ridgeX(ty)-tw*0.7) continue;
+    var hit=false; for(var q=0;q<L.river.length;q++){ var rp=L.river[q]; if(Math.abs(rp[0]-tx)<tw*1.25 && ty-rp[1]<4 && rp[1]-ty<th*0.8){ hit=true; break; } }
+    if(hit) continue;
+    L.trees.push([tx,ty,tw,th]);
+  }
+  L.trees.sort(function(a,b){return a[1]-b[1];});
+  L.hubX=G.x(0.935); L.hubY=T(0.935)-150*u;
+  return L;
+};
+/* Everything that does not move. */
+View.prototype.paintStatic=function(G,L,t){
+  var c=this.bg.getContext("2d"), d=this.d, m=this.m, H=m.H, u=L.u, gy=L.gy, sy=L.sy, face=L.face, strip=L.strip, i, x, y, R=rng(7), T=L.T;
+  this.bg.width=this.cv.width; this.bg.height=this.cv.height; c.setTransform(d,0,0,d,0,0);
+  c.lineCap="round"; c.lineJoin="round";
+  // sky
+  skyBands(c,G.w,sy);
+  // far ranges
+  var far=function(hb,amp,f,ph,col,x0n){
+    var S=sy-G.top, x0=G.x(x0n), pts=[[x0,sy]];
+    for(var px=x0;px<=G.w+6;px+=6){ var xr=600+((px-G.left)/L.PW-SEA)/0.68*1320, tp=Math.min(1,(px-x0)/(L.PW*0.135));
+      pts.push([px, sy-S*(hb+amp*(0.55+0.45*Math.sin(xr*f+ph))*(0.6+0.4*Math.sin(xr*f*2.3+ph*2)))*tp]); }
+    pts.push([G.w+6,sy]); poly(c,pts,col);
+  };
+  far(0.2,0.1625,0.006,1.2,ART.far[0],0.207);
+  far(0.125,0.125,0.009,3.1,ART.far[1],0.268);
+  sunHalo(c,G.x(0.085),G.y(3.5),(G.w<520?10:15)*this.k);
+  // height lines, quiet
+  c.strokeStyle=ART.grid; c.globalAlpha=0.3; c.setLineDash([1,6]); c.lineWidth=1;
+  for(var ft=3000; ft<=12000; ft+=3000){ y=Math.round(G.y(ft/FT_PER_KM))+0.5; c.beginPath(); c.moveTo(G.left,y); c.lineTo(G.right,y); c.stroke(); }
+  c.setLineDash([]); c.globalAlpha=1;
+  // ocean: depth bands, the seabed sloping up to the beach
+  var cx=G.x(SEA);
+  seaBands(c,0,cx+1,sy,G.h,t);
+  poly(c,[[cx-strip*1.5,G.h],[cx,sy+strip*0.2],[cx,G.h]],ART.earth[0]);
+  poly(c,[[cx-strip*0.9,G.h],[cx,sy+strip*0.5],[cx,G.h]],ART.earth[1]);
+  poly(c,[[cx-strip*0.55,sy+strip*0.32],[cx,sy],[cx,sy+strip*0.32]],ART.sandShade);
+  // earth cutaway
+  [0,0.3,0.55,0.78].forEach(function(f,j){ c.fillStyle=ART.earth[j]; c.fillRect(cx,sy+Math.floor(strip*f),G.w-cx,Math.ceil(strip*(1-f))+1); });
+  c.fillStyle=ART.pebble; c.globalAlpha=0.45;
+  for(i=0;i<46;i++){ x=cx+8+R()*(G.w-cx-12); y=face+4+R()*(G.h-face-6); c.beginPath(); c.ellipse(x,y,(4+R()*9)*u,(3+R()*5)*u,0,0,6.2832); c.fill(); }
+  c.globalAlpha=1;
+  // the two faces
+  poly(c,L.wind,ART.green); poly(c,L.lee,ART.tan);
+  // leeward detail: erosion lines, the shadow the ridge casts, scrub
+  c.save(); poly(c,L.lee); c.clip();
+  c.strokeStyle=ART.tanLine;
+  for(i=0;i<9;i++){
+    var ex=0.6+0.027+i*0.0165+R()*0.006, ex0=G.x(ex), ey0=T(ex)+8*u, len=(gy-T(ex))*(0.3+R()*0.5);
+    if(len<10*u){ R(); R(); R(); continue; }
+    c.lineWidth=(5+R()*5)*u; c.beginPath(); c.moveTo(ex0,ey0); c.quadraticCurveTo(ex0+(10+R()*20)*u, ey0+len*0.5, ex0+(-6+R()*30)*u, ey0+len); c.stroke();
+  }
+  var sh=L.ridge.slice(); for(i=L.ridge.length-1;i>=0;i--){ var rp=L.ridge[i]; sh.push([rp[0]+(14+Math.sin((24-i)*0.9)*6)*u+(rp[1]-L.peakY)*0.05, rp[1]+6*u]); }
+  poly(c,sh,ART.tanShade);
+  c.fillStyle=ART.scrub;
+  for(i=0;i<70;i++){
+    var sx=0.628+R()*0.15, sf=R(), rx=(4+R()*5)*u, ry=(2.5+R()*2.5)*u; x=G.x(sx); y=gy+3*u-sf*0.9*(gy-T(sx));
+    if(x<L.ridgeX(y)+34*u) continue;
+    if(L.snowAlt!=null && y<G.y(L.snowAlt)+10*u) continue;
+    c.beginPath(); c.ellipse(x,y,rx,ry,0,0,6.2832); c.fill();
+  }
+  c.restore();
+  // windward detail: gullies in the shade tone, then the alpine rock band
+  c.save(); poly(c,L.wind); c.clip();
+  for(i=0;i<7;i++){
+    var gxn=0.452+i*0.02+R()*0.008, gx0=G.x(gxn), gy0=T(gxn)+6*u, gl=(gy-T(gxn))*(0.22+R()*0.42), gw=(10+R()*12)*u;
+    if(gl<8*u) continue;
+    poly(c,[[gx0,gy0],[gx0+gw,gy0+6*u],[gx0+gw*0.4+gl*0.25,gy0+gl],[gx0-gw*0.2+gl*0.2,gy0+gl*0.8]],ART.greenShade);
+  }
+  if(L.rockAlt!=null){
+    var ry0=G.y(L.rockAlt), hw=L.halfAt(L.rockAlt), band=Math.min(1,(gy-L.peakY>0?(ry0-L.peakY)/(26*u):0)), rk=[], rs=[];
+    for(i=0;i<=20;i++){ x=0.6-hw+hw*i/20; rk.push([G.x(x),T(x)]); if(i%3===0) rs.push([G.x(x)+8*u,T(x)+16*u*band]); }
+    rk.push([L.peakX+L.PW*0.1,L.peakY],[L.peakX+L.PW*0.1,ry0]);
+    var rxr=L.ridgeX(ry0), rxl=G.x(0.6-hw);
+    for(i=0;i<=12;i++){ rk.push([lerp(rxr,rxl,i/12), ry0+((i%2?14:-4)+R()*8)*u*band]); }
+    poly(c,rk,ART.rock);
+    rs.push([L.ridgeX(lerp(L.peakY,ry0,0.75)), lerp(L.peakY,ry0,0.75)]);
+    c.globalAlpha=0.6; poly(c,rs,ART.rockShade); c.globalAlpha=1;
+  }
+  c.restore();
+  // snowcap, lit on the windward side and in shade on the leeward side
+  if(L.snowAlt!=null){
+    var sy0=G.y(L.snowAlt), shw=L.halfAt(L.snowAlt), sb=Math.min(1,(sy0-L.peakY)/(22*u)), sn=[], zz=[];
+    for(i=0;i<=24;i++){ x=0.6-shw+2*shw*i/24; sn.push([G.x(x),T(x)-0.5]); }
+    for(i=0;i<=10;i++){ zz.push([lerp(G.x(0.6+shw),G.x(0.6-shw),i/10), sy0+((i%2?16:2)+R()*6)*u*sb]); }
+    sn=sn.concat(zz);
+    poly(c,sn,ART.snow);
+    c.save(); poly(c,L.lee); c.clip(); poly(c,sn,ART.snowShade); c.restore();
+  }
+  // beach
+  poly(c,[[cx,gy],[G.x(SEA+0.04),gy],[G.x(SEA+0.03),face],[cx,face]],ART.sand);
+  poly(c,[[cx,gy+(face-gy)*0.5],[G.x(SEA+0.035),gy+(face-gy)*0.5],[G.x(SEA+0.03),face],[cx,face]],ART.sandShade);
+  // river mouth: sand bars where the river fans out into the sea
+  c.fillStyle=ART.sand;
+  [[-0.05,0.5,12,2.6],[-0.062,1.3,9,2.2]].forEach(function(b){ c.beginPath(); c.ellipse(cx+b[0]*L.PW, sy+b[1]*strip*0.12, b[2]*u, b[3]*u, 0, 0, 6.2832); c.fill(); });
+  // forest, back to front
+  for(i=0;i<L.trees.length;i++){
+    var tr=L.trees[i];
+    c.fillStyle=ART.pine; c.beginPath(); c.moveTo(tr[0],tr[1]-tr[3]); c.lineTo(tr[0]-tr[2],tr[1]); c.lineTo(tr[0]+tr[2],tr[1]); c.closePath(); c.fill();
+    c.fillStyle=ART.pineShade; c.beginPath(); c.moveTo(tr[0],tr[1]-tr[3]); c.lineTo(tr[0],tr[1]); c.lineTo(tr[0]+tr[2],tr[1]); c.closePath(); c.fill();
+  }
+  // round trees on the coast plain
+  [[0.372,0.8],[0.392,1],[0.414,0.9],[0.434,1.15]].forEach(function(rt){
+    var px=G.x(rt[0]), py=T(rt[0])+1, s=rt[1]*u*1.2;
+    c.fillStyle=ART.trunk; c.fillRect(px-3*s,py-22*s,6*s,22*s);
+    c.fillStyle=ART.leaf; circle(c,px,py-34*s,20*s);
+    c.fillStyle=ART.pine; c.beginPath(); c.arc(px,py-34*s,20*s,-Math.PI/2,Math.PI/2); c.closePath(); c.fill();
+  });
+  // valley: dry fields, fence, barn, silo, windmill tower, dry brush, a bare tree
+  [[0.757,0.80],[0.80,0.835],[0.835,0.925],[0.925,1.2]].forEach(function(f,j){
+    var a=G.x(f[0]), b=Math.min(G.w,G.x(f[1])); poly(c,[[a,T(f[0])-1],[b,T(f[1])-1],[b,T(f[1])+9*u],[a,T(f[0])+9*u]],ART.field[j]);
+  });
+  c.strokeStyle=ART.furrow; c.lineWidth=Math.max(1,2*u);
+  for(i=0;i<18;i++){ var fx=0.765+R()*0.23; x=G.x(fx); y=T(fx)+3*u; c.beginPath(); c.moveTo(x,y); c.lineTo(x+8*u,y+5*u); c.lineTo(x+14*u,y+2*u); c.lineTo(x+23*u,y+6*u); c.stroke(); }
+  var at=function(xn,fn){ c.save(); c.translate(G.x(xn),T(xn)); c.scale(u*1.15,u*1.15); fn(); c.restore(); };
+  at(0.762,function(){ c.fillStyle=ART.wood; for(var fxx=0;fxx<90;fxx+=16) c.fillRect(fxx,-22,4,22); c.fillRect(-2,-18,92,3); c.fillRect(-2,-9,92,3); });
+  at(0.826,function(){
+    c.fillStyle=ART.barn; c.fillRect(0,-70,96,70); c.fillStyle=ART.barnShade; c.fillRect(66,-70,30,70);
+    poly(c,[[-8,-68],[48,-112],[104,-68]],ART.roof); poly(c,[[48,-112],[104,-68],[60,-68]],ART.roofShade);
+    c.fillStyle=ART.trim; c.fillRect(30,-44,36,44); c.fillRect(40,-92,16,14);
+    c.strokeStyle=ART.barn; c.lineWidth=4; c.lineCap="butt"; c.beginPath(); c.moveTo(30,-44); c.lineTo(66,0); c.moveTo(66,-44); c.lineTo(30,0); c.stroke();
+    c.fillStyle=ART.silo; c.fillRect(108,-104,34,104); c.fillStyle=ART.siloShade; c.fillRect(125,-104,17,104);
+    c.fillStyle=ART.siloCap; c.beginPath(); c.arc(125,-104,17,Math.PI,0); c.closePath(); c.fill();
+  });
+  c.lineCap="round";
+  c.save(); c.translate(L.hubX,T(0.935)); c.scale(u,u);
+  c.strokeStyle=ART.tower; c.lineWidth=5; c.beginPath(); c.moveTo(-22,0); c.lineTo(-5,-150); c.lineTo(5,-150); c.lineTo(22,0); c.stroke();
+  c.lineWidth=3; c.beginPath(); c.moveTo(-16,-40); c.lineTo(14,-80); c.moveTo(16,-40); c.lineTo(-14,-80); c.moveTo(-10,-100); c.lineTo(8,-130); c.stroke();
+  c.restore();
+  c.strokeStyle=ART.bush; c.lineWidth=Math.max(1,2.5*u);
+  for(i=0;i<10;i++){ var bxn=0.895+R()*0.1, br=(5+R()*5)*u; if(Math.abs(bxn-0.935)<0.018) continue; c.beginPath(); c.arc(G.x(bxn),T(bxn)-6*u,br,0,6.2832); c.stroke(); }
+  at(0.982,function(){ c.strokeStyle=ART.trunk; c.lineWidth=6; c.lineCap="round"; c.beginPath(); c.moveTo(0,0); c.lineTo(0,-60); c.moveTo(0,-42); c.lineTo(-18,-62); c.moveTo(0,-36); c.lineTo(16,-54); c.moveTo(0,-60); c.lineTo(-8,-76); c.stroke(); });
+};
 View.prototype.draw=function(){
   if(!this.w) return;
-  var c=this.c, G=this.geo(), m=this.m, small=G.w<520, k=this.k, i, x, y, a;
-  // sky
-  var g=c.createLinearGradient(0,0,0,G.base); g.addColorStop(0,C["sky-top"]); g.addColorStop(1,C["sky-bot"]);
-  c.fillStyle=g; c.fillRect(0,0,G.w,G.h);
-  // height lines
-  c.font="700 "+Math.round((small?10:11)*k)+"px "+FONT;
-  for(var ft=3000; ft<=12000; ft+=3000){
-    a=ft/FT_PER_KM; y=G.y(a);
-    c.strokeStyle=C.grid; c.globalAlpha=.45; c.setLineDash([2,5]); c.lineWidth=1;
-    c.beginPath(); c.moveTo(G.left,y); c.lineTo(G.right,y); c.stroke(); c.setLineDash([]); c.globalAlpha=1;
-    c.fillStyle=C.label; c.textAlign="left"; c.fillText((ft/1000)+"k ft", 6, y+4);
-    if(this.showTemps){ c.textAlign="right"; c.fillText("Outside air "+fmtF(m.T-6.5*a), G.right-4, y+Math.round(15*k)); }
+  var c=this.c, G=this.geo(), m=this.m, small=G.w<520, k=this.k, i, x, y, p;
+  // static layer: rebuilt on resize, a new mountain height, or a visible ocean color step
+  var tStep=Math.round(oceanT(m)*12), key=this.cv.width+"x"+this.cv.height+"|"+m.H+"|"+tStep+"|"+k;
+  if(key!==this.bgKey){ this.L=this.layout(G); this.paintStatic(G,this.L,tStep/12); this.bgKey=key; }
+  var L=this.L, u=L.u, d=this.d;
+  c.setTransform(1,0,0,1,0,0); c.drawImage(this.bg,0,0); c.setTransform(d,0,0,d,0,0);
+  // Ambient motion follows the model clock, so Pause freezes it. Reduced motion: none at all.
+  var t=REDUCED ? 0 : m.time, dtv=this.lastT==null ? 0 : Math.max(0,Math.min(0.1,m.time-this.lastT)), jump=this.lastT==null || Math.abs(m.time-this.lastT)>0.5;
+  this.lastT=m.time;
+  c.lineCap="round"; c.lineJoin="round";
+  // sun over the ocean: the halo is on the static layer, the disc breathes a little
+  var sx=G.x(0.085), sy=G.y(3.5), sr=(small?10:15)*k;
+  sun(c,sx,sy,sr*(REDUCED?1:1+0.04*Math.sin(t*1.5)));
+  // waves and sparkles
+  var x1=G.x(SEA)-2, row, wy, amp, off, lam=Math.max(14,26*u);
+  c.strokeStyle=ART.wave;
+  for(row=0;row<3;row++){
+    wy=L.sy+L.strip*(0.2+row*0.2); amp=Math.max(1,(2.6-row*0.5)*u); off=t*(14-row*3)+row*11;
+    c.globalAlpha=0.75-row*0.15; c.lineWidth=Math.max(1,(2.4-row*0.3)*u*1.2); c.beginPath();
+    for(x=0;x<=x1;x+=5){ y=wy+amp*Math.sin((x+off)*6.2832/lam); if(x===0) c.moveTo(x,y); else c.lineTo(x,y); }
+    c.stroke();
   }
-  // sun over the ocean
-  var sx=G.x(0.05), sy=G.y(3.55), sr=(small?9:12)*k;
-  sun(c,sx,sy,sr);
-  if(this.showSunLabel){ c.fillStyle=C["label-strong"]; c.textAlign="left"; c.font="700 "+Math.round((small?11:12)*k)+"px "+FONT; c.fillText("Sun warms the ocean", sx+sr+12, sy+4); }
-  // ocean
-  c.fillStyle=mix(C["ocean-cold"], C["ocean-warm"], Math.min(1,Math.max(0,(cToF(m.T)-40)/50)));
-  c.fillRect(0,G.y(0),G.x(SEA)+1,G.h-G.y(0));
-  // land
-  c.beginPath(); c.moveTo(G.x(SEA),G.h); c.lineTo(G.x(SEA),G.y(0.08));
-  for(i=0;i<=160;i++){ x=SEA+(1-SEA)*i/160; c.lineTo(G.x(x),G.y(terrain(x,m.H))); }
-  c.lineTo(G.w,G.y(terrain(1,m.H))); c.lineTo(G.w,G.h); c.closePath();
-  c.fillStyle=C.terrain; c.fill();
-  c.beginPath(); c.moveTo(G.x(SEA),G.y(0.08));
-  for(i=0;i<=160;i++){ x=SEA+(1-SEA)*i/160; c.lineTo(G.x(x),G.y(terrain(x,m.H))); }
-  c.strokeStyle=C["terrain-edge"]; c.lineWidth=1.5; c.stroke();
-  // runoff: rain on the wind side runs downhill back to the ocean (gravity closes the cycle)
-  var rc=m.counts(6), wet=rc.mountain+rc.coast;
-  if(wet>0){
-    var ra=Math.min(1, wet/14);
-    c.globalAlpha=ra; c.strokeStyle=C.rain; c.lineWidth=3; c.lineCap="round"; c.beginPath();
-    for(i=0;i<=40;i++){ x=0.585-(0.585-SEA-0.004)*i/40; y=G.y(terrain(x,m.H))+2; var xx=G.x(x)+Math.sin(i*0.9)*1.5; if(i===0) c.moveTo(xx,y); else c.lineTo(xx,y); }
-    c.stroke(); c.globalAlpha=1;
-    if(ra>0.5){ c.fillStyle=C["label-strong"]; c.font="700 "+Math.round((small?10:11)*k)+"px "+FONT; c.textAlign="left";
-      var lx=G.x(0.39), ly=G.y(terrain(0.5,m.H))-10; if(!small) c.fillText("Runoff flows back to the ocean", lx-10, Math.min(ly, G.y(0.5))); }
+  c.fillStyle=ART.spark;
+  for(i=0;i<7;i++){
+    var spx=x1*(0.06+0.86*((i*0.381966+0.13)%1)), spy=L.sy+L.strip*(0.12+0.42*((i*0.618034+0.4)%1)), sa=REDUCED ? (i%2?0.75:0) : Math.max(0,Math.sin(t*2.2+i*1.9)), q=Math.max(2.5,6*u);
+    if(sa<=0.02) continue;
+    c.globalAlpha=sa*0.9; c.beginPath(); c.moveTo(spx,spy-q); c.lineTo(spx+q*0.28,spy-q*0.28); c.lineTo(spx+q,spy); c.lineTo(spx+q*0.28,spy+q*0.28); c.lineTo(spx,spy+q); c.lineTo(spx-q*0.28,spy+q*0.28); c.lineTo(spx-q,spy); c.lineTo(spx-q*0.28,spy-q*0.28); c.closePath(); c.fill();
   }
+  c.globalAlpha=1;
+  // river: rain on the wind side runs downhill back to the ocean (gravity closes the cycle).
+  // A thin stream always shows; it swells with rain on the mountain and coast.
+  var rc=m.counts(6), wet=rc.mountain+rc.coast, ra=Math.min(1, wet/14), rw=(0.42+0.58*ra)*Math.max(0.55,u), R=L.river, mo=L.mouth, cx=G.x(SEA);
+  var trace=function(){ c.beginPath(); c.moveTo(R[0][0],R[0][1]); // smooth curve through the midpoints
+    for(var j=1;j<R.length-1;j++) c.quadraticCurveTo(R[j][0],R[j][1],(R[j][0]+R[j+1][0])/2,(R[j][1]+R[j+1][1])/2);
+    c.lineTo(mo[0],mo[1]); c.lineTo(cx+1, mo[1]+1*u); };
+  // the delta: the river spills over the beach edge and fans out on the sea
+  var fan=function(g){ poly(c,[[cx+2,mo[1]-g],[cx-0.006*L.PW,L.sy-1],[cx-(0.02+0.02*ra)*L.PW-g*2,L.sy+1],[cx-(0.014+0.012*ra)*L.PW,L.sy+L.strip*0.1+g],[cx+2,L.sy+L.strip*0.1+g]]); c.fill(); };
+  c.strokeStyle=ART.river[0]; c.lineWidth=15*rw; trace(); c.stroke(); c.fillStyle=ART.river[0]; fan(2.5*rw);
+  c.strokeStyle=ART.river[1]; c.lineWidth=9*rw; trace(); c.stroke(); c.fillStyle=ART.river[1]; fan(0);
+  if(wet>0){ c.strokeStyle=ART.river[2]; c.globalAlpha=0.35+0.65*ra; c.lineWidth=Math.max(1,3*rw); c.setLineDash([14*u,30*u]); c.lineDashOffset=-t*26*u; trace(); c.stroke(); c.setLineDash([]); c.lineDashOffset=0; c.globalAlpha=1; }
+  // windmill blades (they turn with the wind; still under reduced motion)
+  if(!REDUCED) this.spin+=dtv*[0.15,0.9,1.9][m.wind];
+  c.save(); c.translate(L.hubX,L.hubY); c.rotate(this.spin); c.fillStyle=ART.siloCap;
+  for(i=0;i<6;i++){ rrect(c,-4*u,-46*u,8*u,40*u,3*u); c.fill(); c.rotate(Math.PI/3); }
+  c.restore(); c.fillStyle=ART.hub; circle(c,L.hubX,L.hubY,7*u);
   // cloud level
   if(this.showCloud){
     y=G.y(lcl(m.T));
-    c.strokeStyle=C["cl-line"]; c.lineWidth=1.6; c.setLineDash([7,5]);
+    c.strokeStyle=PILL.orangeDeep; c.lineWidth=1.6; c.setLineDash([7,5]);
     c.beginPath(); c.moveTo(G.left,y); c.lineTo(G.right,y); c.stroke(); c.setLineDash([]);
   }
-  // vapor
-  c.fillStyle=C.vapor; c.globalAlpha=.5;
-  var vr = (small?1.4:1.8)*k;
-  for(i=0;i<m.ps.length;i++){ var p=m.ps[i]; if(p.st==="v"){ c.beginPath(); c.arc(G.x(p.x),G.y(p.alt),vr,0,6.283); c.fill(); } }
-  c.globalAlpha=1;
-  // clouds
-  var cr = Math.max(6, Math.min(12*k, G.w/80));
-  c.fillStyle=C["cloud-edge"];
-  for(i=0;i<m.ps.length;i++){ p=m.ps[i]; if(p.st==="c") circle(c,G.x(p.x),G.y(p.alt),cr+1.5); }
-  c.fillStyle=C.cloud;
-  for(i=0;i<m.ps.length;i++){ p=m.ps[i]; if(p.st==="c") circle(c,G.x(p.x),G.y(p.alt),cr); }
-  // rain
-  c.strokeStyle=C.rain; c.lineWidth=1.8*k; c.lineCap="round";
+  // vapor: a faint dot with a wisp trailing under it as it rises
+  var vr=(small?1.4:1.8)*k, tl=(small?7:9)*k;
+  c.fillStyle=ART.vapor; c.strokeStyle=ART.vapor; c.globalAlpha=0.5; c.beginPath();
+  for(i=0;i<m.ps.length;i++){ p=m.ps[i]; if(p.st==="v"){ x=G.x(p.x); y=G.y(p.alt); c.moveTo(x+vr,y); c.arc(x,y,vr,0,6.283); } }
+  c.fill();
+  c.globalAlpha=0.3; c.lineWidth=Math.max(1,1.2*k); c.beginPath();
+  for(i=0;i<m.ps.length;i++){ p=m.ps[i]; if(p.st==="v"){ x=G.x(p.x); y=G.y(p.alt)+vr; var sw=Math.sin(p.ph+p.age*2.2)*tl*0.42; c.moveTo(x,y); c.quadraticCurveTo(x+sw,y+tl*0.5,x-sw*0.5,y+tl); } }
+  c.stroke(); c.globalAlpha=1;
+  // clouds: two-tone puffs. White in fair weather, grey where rain is falling under them.
+  var NB=20, cnt=[], b;
+  for(b=0;b<NB;b++) cnt[b]=0;
+  for(i=0;i<m.drops.length;i++){ b=Math.floor(m.drops[i].x*NB); if(b>=0 && b<NB) cnt[b]++; }
+  for(b=0;b<NB;b++){ var tg=cnt[b]>=3?1:0, sv=this.storm[b]||0; this.storm[b] = (jump||REDUCED) ? tg : sv+(tg-sv)*Math.min(1,dtv*4); }
+  var cr=Math.max(6, Math.min(12*k, G.w/80)), st=this.storm, pass, tone, grey, rr;
+  for(pass=0;pass<4;pass++){
+    grey=pass<2; tone=pass%2; // base tone first, then the top tone
+    c.fillStyle=(grey?ART.storm:ART.cloud)[tone?0:1]; c.beginPath();
+    for(i=0;i<m.ps.length;i++){ p=m.ps[i]; if(p.st!=="c") continue;
+      b=Math.max(0,Math.min(NB-1,Math.floor(p.x*NB))); if((st[b]>0.5)!==grey) continue;
+      rr=cr*(0.9+0.45*((p.ph*1.618)%1)); x=G.x(p.x); y=G.y(p.alt);
+      if(tone){ c.moveTo(x-rr*0.12+rr*0.92,y-rr*0.2); c.arc(x-rr*0.12,y-rr*0.2,rr*0.92,0,6.283); }
+      else { c.moveTo(x+rr*0.1+rr*1.08,y+rr*0.22); c.arc(x+rr*0.1,y+rr*0.22,rr*1.08,0,6.283); }
+    }
+    c.fill();
+  }
+  // rain: angled streaks
+  c.strokeStyle=ART.rain; c.lineWidth=1.8*k; c.lineCap="round";
   var ws=WIND[m.wind];
   c.beginPath();
-  for(i=0;i<m.drops.length;i++){ var d=m.drops[i], dx=G.x(d.x), dy=G.y(d.alt); c.moveTo(dx,dy); c.lineTo(dx-2+ws*20,dy+9*k); }
+  for(i=0;i<m.drops.length;i++){ var dr=m.drops[i], dx=G.x(dr.x), dy=G.y(dr.alt); c.moveTo(dx,dy); c.lineTo(dx+(ws>0?2+ws*30:-3)*k,dy+11*k); }
   c.stroke();
   // splashes
-  c.lineWidth=1.2;
+  c.strokeStyle=ART.splash; c.lineWidth=1.2;
   for(i=0;i<m.splashes.length;i++){ var s=m.splashes[i]; c.globalAlpha=s.life/.3; c.beginPath(); c.arc(G.x(s.x),G.y(s.alt)-1,3+(.3-s.life)*12,Math.PI,2*Math.PI); c.stroke(); }
   c.globalAlpha=1;
-  // cloud level label, drawn on top of the clouds so it stays readable
-  if(this.showCloud){
-    var ly=G.y(lcl(m.T)), fs=Math.round((small?11:12)*k);
-    c.font="700 "+fs+"px "+FONT; var tw=c.measureText("Cloud level").width, lx=G.right-tw-14*k;
-    c.globalAlpha=.9; c.fillStyle=C.card; c.fillRect(lx-6, ly-fs-8, tw+12, fs+8); c.globalAlpha=1;
-    c.fillStyle=C["cl-text"]; c.textAlign="left"; c.fillText("Cloud level", lx, ly-7);
+  // height scale (quiet) and, in step 1, the outside air temperature at each height
+  var fsS=Math.round((small?10:11)*k), fs=Math.round((small?11:12)*k), airW=0, pl;
+  for(var ft=3000; ft<=12000; ft+=3000){
+    var a=ft/FT_PER_KM; y=G.y(a);
+    c.font="600 "+fsS+"px "+FONT; c.fillStyle=ART.scale; c.textAlign="left"; c.fillText((ft/1000)+"k ft", 6, y+4);
+    if(this.showTemps){ pl=pill(c,"Outside air "+fmtF(m.T-6.5*a), G.right-4, y+Math.round(14*k), "right", fsS, PILL.ink, G.w); airW=Math.max(airW,pl.w); }
   }
+  if(this.showSunLabel) pill(c,"Sun warms the ocean", sx+sr*2.1, sy, "left", fs, PILL.ink, G.w);
+  // runoff label
+  if(wet>0 && ra>0.5 && !small) pill(c,"Runoff flows back to the ocean", G.x(0.39)-10, Math.min(G.y(terrain(0.5,m.H))-14, G.y(0.5))-4, "left", fs, PILL.ink, G.w);
+  // cloud level label, drawn on top of the clouds so it stays readable
+  if(this.showCloud) pill(c,"Cloud level", G.right-6*k-(airW?airW+6:0), G.y(lcl(m.T))-fs*0.95-3, "right", fs, PILL.orangeDeep, G.w);
   // region labels
-  c.font="700 "+Math.round((small?11:12)*k)+"px "+FONT; c.textAlign="center";
+  var ry=G.h-(fs+Math.round(fs*0.75))/2-4;
   REG.forEach(function(r){
-    var cx=G.x((r.a+Math.min(r.b,1))/2), txt=r.label;
-    if(r.k==="ocean"){ txt = small ? fmtF(m.T) : "Ocean · "+fmtF(m.T); c.fillStyle=C.white; }
-    else c.fillStyle=C["label-strong"];
-    c.fillText(txt,cx,G.h-10);
+    var txt=r.label; if(r.k==="ocean") txt = small ? fmtF(m.T) : "Ocean · "+fmtF(m.T);
+    pill(c,txt,G.x((r.a+Math.min(r.b,1))/2),ry,"center",fs,PILL.ink,G.w);
   });
   // wind
   if(m.wind>0){
     y=G.y(3.0); var n=m.wind+1;
-    for(i=0;i<n;i++){ x=G.x(0.11+i*0.055); arrow(c,x,y,x+(small?18:26),y,C["label-strong"],2); }
-    c.fillStyle=C["label-strong"]; c.textAlign="left"; c.font="700 "+Math.round((small?11:12)*k)+"px "+FONT;
-    c.fillText(m.wind===1?"Light wind":"Strong wind", G.x(0.11+n*0.055)+(small?2:6), y+4);
+    for(i=0;i<n;i++){ x=G.x(0.11+i*0.055); arrow(c,x,y,x+(small?18:26),y,PILL.ink,2); }
+    pill(c,m.wind===1?"Light wind":"Strong wind", G.x(0.11+n*0.055)+(small?2:6), y, "left", fs, PILL.ink, G.w);
   }
 };
 
@@ -1073,35 +1350,52 @@ function renderSummary(){
   return h;
 }
 
-/* ---------- island (transfer) ---------- */
+/* ---------- island (transfer) ----------
+   Same flat style as the main picture. The island is drawn the same on both sides on
+   purpose: a green wet side and a dry side would give away the answer. */
 function drawIsland(){
   var cv=$("#island"); if(!cv) return;
   var r=cv.getBoundingClientRect(); if(r.width<10) return;
-  var d=Math.min(2,window.devicePixelRatio||1), w=r.width, h=r.height, c=cv.getContext("2d");
+  var d=Math.min(2,window.devicePixelRatio||1), w=r.width, h=r.height, c=cv.getContext("2d"), i, x, u=w/520;
   cv.width=Math.round(w*d); cv.height=Math.round(h*d); c.setTransform(d,0,0,d,0,0);
-  var g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,C["sky-top"]); g.addColorStop(1,C["sky-bot"]); c.fillStyle=g; c.fillRect(0,0,w,h);
-  var sea=h*0.78;
-  c.fillStyle=C["ocean-warm"]; c.fillRect(0,sea,w,h-sea);
+  c.lineCap="round"; c.lineJoin="round";
+  var sea=Math.round(h*0.78);
+  skyBands(c,w,sea);
+  seaBands(c,0,w,sea,h,1);
+  c.strokeStyle=ART.wave; c.globalAlpha=0.6; c.lineWidth=1.4;
+  for(var row=0;row<2;row++){ var wy=sea+(h-sea)*(0.3+row*0.3); c.beginPath(); for(x=0;x<=w;x+=5){ var yy=wy+1.6*Math.sin((x+row*9)*6.2832/22); if(x===0) c.moveTo(x,yy); else c.lineTo(x,yy); } c.stroke(); }
+  c.globalAlpha=1;
   // island with a volcano
   function iy(x){ return sea - (h*0.07*Math.sin(Math.PI*(x-0.1)/0.8) + h*0.52*Math.exp(-Math.pow((x-0.5)/0.13,2))); }
-  c.beginPath(); c.moveTo(w*0.1,sea);
-  for(var i=0;i<=120;i++){ var x=0.1+0.8*i/120; c.lineTo(w*x,iy(x)); }
-  c.lineTo(w*0.9,sea); c.closePath(); c.fillStyle=C.terrain; c.fill(); c.strokeStyle=C["terrain-edge"]; c.lineWidth=1.5; c.stroke();
-  // towns
+  var pts=[[w*0.1,sea]]; for(i=0;i<=120;i++){ x=0.1+0.8*i/120; pts.push([w*x,iy(x)]); } pts.push([w*0.9,sea]);
+  poly(c,pts.concat([[w*0.86,sea+6*u],[w*0.14,sea+6*u]]),ART.stone);
+  c.save(); poly(c,pts); c.clip();
+  // the same shade marks on both sides, mirrored
+  [0.035,0.075,0.12,0.17].forEach(function(o,j){ [-1,1].forEach(function(sd){
+    var x0=0.5+sd*o, top=iy(x0)+6*u, len=(sea-top)*(0.35+0.12*j);
+    poly(c,[[w*x0-3*u,top],[w*x0+3*u,top],[w*(x0+sd*0.02)+2*u,top+len],[w*(x0+sd*0.02)-2*u,top+len]],ART.stoneShade);
+  }); });
+  // beaches on both shores
+  c.fillStyle=ART.sand; c.fillRect(w*0.1,sea-3*u,w*0.06,3*u+1); c.fillRect(w*0.84,sea-3*u,w*0.06,3*u+1);
+  c.restore();
+  // crater
+  poly(c,[[w*0.488,iy(0.488)-0.5],[w*0.512,iy(0.512)-0.5],[w*0.506,iy(0.5)+5*u],[w*0.494,iy(0.5)+5*u]],ART.stoneShade);
+  // towns: the same little house on each shore
   function town(fx,label,sub){
-    var x=w*fx, y=iy(fx)+1; c.fillStyle=C["label-strong"];
-    c.fillRect(x-7,y-10,14,10); c.beginPath(); c.moveTo(x-9,y-10); c.lineTo(x,y-18); c.lineTo(x+9,y-10); c.closePath(); c.fill();
-    c.textAlign="center"; c.font="700 13px "+FONT; c.fillText(label, x, y-38);
-    c.font="400 11px "+FONT; c.fillStyle=C.label; c.fillText(sub, x, y-24);
+    var x=w*fx, y=iy(fx)+1;
+    c.fillStyle=ART.trim; c.fillRect(x-7,y-10,14,10);
+    c.fillStyle=ART.barn; c.beginPath(); c.moveTo(x-9,y-10); c.lineTo(x,y-18); c.lineTo(x+9,y-10); c.closePath(); c.fill();
+    c.fillStyle=ART.roof; c.fillRect(x-2,y-6,4,6);
+    pill(c,label+" · "+sub, x, y-34, "center", 12, PILL.ink, w);
   }
   town(0.81,"Town A","east shore");
   town(0.19,"Town B","west shore");
   // wind from the east
-  var wy=h*0.2;
-  for(var k=0;k<3;k++){ var x0=w*(0.97-k*0.07); arrow(c,x0,wy,x0-26,wy,C["label-strong"],2); }
-  c.fillStyle=C["label-strong"]; c.font="700 12px "+FONT; c.textAlign="right"; c.fillText("Wind from the east", w*0.97, wy-12);
+  var wy2=h*0.2;
+  for(var k=0;k<3;k++){ var x0=w*(0.97-k*0.07); arrow(c,x0,wy2,x0-26,wy2,PILL.ink,2); }
+  pill(c,"Wind from the east", w*0.97, wy2-22, "right", 12, PILL.ink, w);
   // compass
-  c.fillStyle=C.white; c.font="700 12px "+FONT; c.textAlign="left"; c.fillText("\u2190 West", 8, h-8); c.textAlign="right"; c.fillText("East \u2192", w-8, h-8);
+  c.fillStyle=C.white; c.font="700 12px "+FONT; c.textAlign="left"; c.fillText("← West", 8, h-8); c.textAlign="right"; c.fillText("East →", w-8, h-8);
 }
 
 /* ---------- step flow ---------- */
