@@ -13,10 +13,10 @@
 # Build, Artifact Registry, Cloud Run, Eventarc, Pub/Sub and Secret Manager APIs must be
 # enabled. Both were set up by hand in the console on 2026-11-25.
 #
-# The admin* callables (Insider > Users) are called from the browser, so each needs
-# "Allow unauthenticated invocations" on its Cloud Run service; the admin check is inside the
-# function. If this workflow cannot set that IAM policy, set it once per function in the
-# Cloud Run console (see docs/insider-analytics.md).
+# BROWSER ACCESS. Granting allUsers the Cloud Run Invoker role is blocked by the Workspace
+# organisation policy, so after the deploy scripts/ci/cloud-run-access.js turns on "Allow
+# public access" (invoker IAM check disabled) on every HTTPS and callable function. Nothing
+# needs clicking in the console. See docs/insider-analytics.md, "Deploying the functions".
 #
 # insiderRollup runs on a schedule (every hour), which needs the Cloud Scheduler API enabled on
 # the project. If the deploy says it cannot enable it: Google Cloud console > APIs & Services >
@@ -89,9 +89,47 @@ jobs:
           node_modules/.bin/firebase functions:secrets:set GMAIL_APP_PASSWORD --data-file "${{ runner.temp }}/gmail-app-password" --project allgood-academy --non-interactive --force
           rm -f "${{ runner.temp }}/gmail-app-password"
           echo "targets=functions" >> "$GITHUB_OUTPUT"
+      # WHO THE ADMIN FUNCTIONS RUN AS. If the dedicated service account exists, the admin*
+      # functions are deployed to run as it (functions/index.js reads INSIDER_ADMIN_SA); if
+      # not, they run as the default account, which cannot manage sign-in accounts.
+      - name: Look for the admin functions' service account
+        id: adminsa
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          SA="$(node scripts/ci/cloud-run-access.js sa-exists insider-admin@allgood-academy.iam.gserviceaccount.com)"
+          if [ -n "$SA" ]; then echo "The admin functions will run as $SA."; else echo "::warning::insider-admin@allgood-academy.iam.gserviceaccount.com does not exist, so the admin functions run as the default service account and cannot create, re-password or delete sign-in accounts. See docs/insider-analytics.md, Deploying the functions."; fi
+          echo "sa=$SA" >> "$GITHUB_OUTPUT"
       - name: Deploy functions
         # --force accepts the default Artifact Registry cleanup policy, which the CLI would
         # otherwise stop to ask about in a non-interactive run.
-        run: node_modules/.bin/firebase deploy --only ${{ steps.gmail.outputs.targets }} --project allgood-academy --non-interactive --force ${{ inputs.debug && '--debug' || '' }}
+        #
+        # ONE ERROR IS EXPECTED AND ACCEPTED: "Failed to set invoker". The CLI tries to grant
+        # allUsers the Cloud Run Invoker role when it first creates a callable function, and
+        # the Workspace organisation policy refuses. The function itself is deployed; the next
+        # step gives the browser access the supported way. Any other error still fails the job.
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          INSIDER_ADMIN_SA: ${{ steps.adminsa.outputs.sa }}
+        run: |
+          set +e
+          node_modules/.bin/firebase deploy --only ${{ steps.gmail.outputs.targets }} --project allgood-academy --non-interactive --force ${{ inputs.debug && '--debug' || '' }} 2>&1 | tee "${{ runner.temp }}/deploy.log"
+          CODE=${PIPESTATUS[0]}
+          set -e
+          if [ "$CODE" -eq 0 ]; then exit 0; fi
+          # Strip colour codes, then look at every line the CLI marked as an error.
+          sed 's/\x1b\[[0-9;]*m//g' "${{ runner.temp }}/deploy.log" | grep -E '^- Error ' > "${{ runner.temp }}/deploy-errors.txt" || true
+          if [ -s "${{ runner.temp }}/deploy-errors.txt" ] && ! grep -vq 'Failed to set invoker' "${{ runner.temp }}/deploy-errors.txt"; then
+            echo "::notice::The only deploy errors were the expected 'Failed to set invoker' ones (allUsers is blocked by the org policy). Public access is set in the next step."
+            exit 0
+          fi
+          echo "The deploy failed for a reason other than the expected invoker error:"
+          cat "${{ runner.temp }}/deploy-errors.txt" || true
+          exit "$CODE"
+      # "Allow public access" (invoker IAM check disabled) on every function a browser or
+      # Stripe calls. Re-applied after every deploy, so a redeploy cannot undo it.
+      - name: Let the browser reach the browser-called functions
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          INSIDER_ADMIN_SA: ${{ steps.adminsa.outputs.sa }}
+        run: node scripts/ci/cloud-run-access.js open
