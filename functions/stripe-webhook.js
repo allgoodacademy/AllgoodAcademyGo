@@ -141,7 +141,9 @@ function createStripeWebhookHandler({ db, auth, appId, getSecret, now = () => Da
 
         const customer = typeof s.customer === 'string' ? s.customer : (s.customer && s.customer.id) || null;
         const paymentIntent = typeof s.payment_intent === 'string' ? s.payment_intent : (s.payment_intent && s.payment_intent.id) || null;
-        return applyOnce(event, { uid, matchedBy, customer, paymentIntent, mode: s.mode || null }, async (tx) => {
+        // amount / currency (minor units, e.g. cents) are kept on the event record since 2026-11-28
+        // so Insider's Revenue card can add payments up; `kind` says which way the money went.
+        return applyOnce(event, { uid, matchedBy, customer, paymentIntent, mode: s.mode || null, kind: 'payment', amount: typeof s.amount_total === 'number' ? s.amount_total : null, currency: s.currency || null }, async (tx) => {
             const result = await extendYear(tx, uid, `Stripe ${s.id}`);
             if (customer) {
                 tx.set(col('stripe_customers').doc(customer), { uid, updatedAt: FieldValue.serverTimestamp() });
@@ -163,7 +165,7 @@ function createStripeWebhookHandler({ db, auth, appId, getSecret, now = () => Da
         if (!uid) {
             return unmatched(event, { email: inv.customer_email, amount: inv.amount_paid, currency: inv.currency, stripeId: inv.id, reason: 'renewal_no_account' });
         }
-        return applyOnce(event, { uid, matchedBy, customer }, (tx) => extendYear(tx, uid, `Stripe renewal ${inv.id}`));
+        return applyOnce(event, { uid, matchedBy, customer, kind: 'renewal', amount: typeof inv.amount_paid === 'number' ? inv.amount_paid : null, currency: inv.currency || null }, (tx) => extendYear(tx, uid, `Stripe renewal ${inv.id}`));
     }
 
     async function onChargeRefunded(event) {
@@ -179,7 +181,7 @@ function createStripeWebhookHandler({ db, auth, appId, getSecret, now = () => Da
             });
         }
         const full = ch.refunded === true || (typeof ch.amount === 'number' && ch.amount_refunded >= ch.amount);
-        return applyOnce(event, { uid, customer, paymentIntent, full }, async (tx) => {
+        return applyOnce(event, { uid, customer, paymentIntent, full, kind: 'refund', amount: typeof ch.amount_refunded === 'number' ? ch.amount_refunded : null, currency: ch.currency || null }, async (tx) => {
             const snap = await tx.get(planRef(uid));
             const cur = snap.exists ? snap.data() : null;
             if (!cur) return 'refund_no_plan';

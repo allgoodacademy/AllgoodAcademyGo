@@ -21,6 +21,11 @@
 //   every document and writes insider_summary/*, insider_daily/{date} and class_summary/{code}
 //   (rollups.js). The schedule needs the Cloud Scheduler API enabled on the project.
 //
+// upkeepReport (monthly) / adminRunUpkeep (callable, Insider > Tools > Upkeep) — the retention
+//   jobs (upkeep.js): activity logs and inactive student accounts past the policy's 2 years.
+//   The schedule only ever counts and emails the report to learning@; deleting needs an admin
+//   to type the confirmation in Insider.
+//
 // HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
 //   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
 //   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
@@ -47,7 +52,8 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { getAuth } = require('firebase-admin/auth');
 const { createStripeWebhookHandler } = require('./stripe-webhook');
 const { createEspanolIdeaHandler } = require('./espanol-idea-email');
-const { createAdminUsers, AdminError, isAdmin } = require('./admin-users');
+const { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS } = require('./admin-users');
+const { createUpkeep } = require('./upkeep');
 const { createRollups } = require('./rollups');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 
@@ -186,5 +192,41 @@ exports.adminRefreshRollup = onCall(ROLLUP_OPTS, async (request) => {
     try { return await rollup().run({ by: request.auth.token.email.toLowerCase(), full: !!(request.data && request.data.full) }); } catch (e) {
         logger.error('adminRefreshRollup failed', e);
         throw new HttpsError('internal', 'The rollup did not finish. Check the function log.');
+    }
+});
+
+// ---- Scheduled upkeep (upkeep.js) -----------------------------------------------------------
+let upkeepJobs = null;
+function upkeep() {
+    if (!upkeepJobs) {
+        upkeepJobs = createUpkeep({
+            db: getFirestore(), auth: getAuth(), appId: APP_ID, Timestamp, log: logger,
+            purgeUser: (uid, opts) => admin().purgeUser(uid, opts), adminEmails: ADMIN_EMAILS,
+            sendMail: sendFromMailbox, to: MAILBOX, from: `Allgood Academy <${MAILBOX}>`,
+        });
+    }
+    return upkeepJobs;
+}
+// The guests job lists and deletes sign-in accounts, so upkeep runs as the admin functions'
+// service account too (ADMIN_RUN_AS).
+const UPKEEP_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1, secrets: [GMAIL_APP_PASSWORD], ...ADMIN_RUN_AS };
+// 07:10 UTC on the 1st of each month. A dry run: it counts, emails the report, deletes nothing.
+exports.upkeepReport = onSchedule({ ...UPKEEP_OPTS, schedule: '10 7 1 * *', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
+    await upkeep().run({ dryRun: true, by: 'monthly schedule' });
+});
+exports.adminRunUpkeep = onCall(UPKEEP_OPTS, async (request) => {
+    if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
+    const d = request.data || {};
+    const jobs = (Array.isArray(d.jobs) ? d.jobs : []).filter((j) => j === 'prune' || j === 'guests');
+    if (!jobs.length) throw new HttpsError('invalid-argument', 'Choose prune, guests or both.');
+    const live = d.live === true;
+    if (live && d.confirm !== 'DELETE') throw new HttpsError('failed-precondition', 'Type DELETE to run this for real.');
+    try {
+        const out = await upkeep().run({ jobs, dryRun: !live, by: request.auth.token.email.toLowerCase() });
+        await admin().auditFor(request, 'adminRunUpkeep', jobs, { dryRun: !live, documents: out.results.reduce((a, r) => a + (r.dryRun ? 0 : (r.deleted || r.documents || 0)), 0), accounts: out.results.reduce((a, r) => a + (r.dryRun ? 0 : (r.accounts || 0)), 0) });
+        return { results: out.results, emailed: out.emailed };
+    } catch (e) {
+        logger.error('adminRunUpkeep failed', e);
+        throw new HttpsError('internal', 'Upkeep did not finish. Check the function log.');
     }
 });
