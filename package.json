@@ -2,7 +2,7 @@
   "name": "allgoodacademygo",
   "private": true,
   "scripts": {
-    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs && node scripts/check-modules.js && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
+    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs && node scripts/check-modules.js && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
     "test:story-tracking": "node --test tests/story-tracking.test.mjs",
     "build:css": "node scripts/build-css.js",
     "check:css": "node scripts/build-css.js --check",

@@ -34,6 +34,9 @@ on:
       - main
     paths:
       - 'functions/**'
+      # The deploy's own steps: a fix to them should run, not wait for the next function change.
+      - '.github/workflows/deploy-functions.yml'
+      - 'scripts/ci/**'
   workflow_dispatch:
     inputs:
       debug:
@@ -133,7 +136,7 @@ jobs:
         # --force accepts the default Artifact Registry cleanup policy, which the CLI would
         # otherwise stop to ask about in a non-interactive run.
         #
-        # ONE ERROR IS EXPECTED AND ACCEPTED: "Failed to set invoker". The CLI tries to grant
+        # ONE ERROR IS EXPECTED AND ACCEPTED: the invoker one. The CLI tries to grant
         # allUsers the Cloud Run Invoker role when it first creates a callable function, and
         # the Workspace organisation policy refuses. The function itself is deployed; the next
         # step gives the browser access the supported way. Any other error still fails the job.
@@ -146,14 +149,12 @@ jobs:
           CODE=${PIPESTATUS[0]}
           set -e
           if [ "$CODE" -eq 0 ]; then exit 0; fi
-          # Strip colour codes, then look at every line the CLI marked as an error.
-          sed 's/\x1b\[[0-9;]*m//g' "${{ runner.temp }}/deploy.log" | grep -E '^- Error ' > "${{ runner.temp }}/deploy-errors.txt" || true
-          if [ -s "${{ runner.temp }}/deploy-errors.txt" ] && ! grep -vq 'Failed to set invoker' "${{ runner.temp }}/deploy-errors.txt"; then
-            echo "::notice::The only deploy errors were the expected 'Failed to set invoker' ones (allUsers is blocked by the org policy). Public access is set in the next step."
+          # Was that the expected invoker failure and nothing else? Decided from the CLI's own
+          # summary lists by scripts/ci/deploy-verdict.js (it explains what counts).
+          if node scripts/ci/deploy-verdict.js "${{ runner.temp }}/deploy.log"; then
+            echo "::notice::The only deploy error was the expected invoker one (allUsers is blocked by the org policy). Public access is set in the next step."
             exit 0
           fi
-          echo "The deploy failed for a reason other than the expected invoker error:"
-          cat "${{ runner.temp }}/deploy-errors.txt" || true
           exit "$CODE"
       # "Allow public access" (invoker IAM check disabled) on every function a browser or
       # Stripe calls. Re-applied after every deploy, so a redeploy cannot undo it.

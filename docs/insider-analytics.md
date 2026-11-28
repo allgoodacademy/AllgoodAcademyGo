@@ -522,8 +522,11 @@ organisation policy**, so nothing relies on it. Instead, after every deploy the 
 - "Public" only means the request arrives. Each callable then checks the admin allowlist and
   a verified email; the webhook checks Stripe's signature.
 - The deploy CLI still tries `allUsers` the first time it creates a callable (the SDK has no
-  way to turn that off) and prints "Failed to set invoker". The workflow accepts that one
-  error and fails on anything else.
+  way to turn that off) and reports it could not set the invoker. The workflow accepts that
+  one failure and stops on anything else. `scripts/ci/deploy-verdict.js` decides, from the
+  CLI's summary ("Functions deploy had errors with…" against "Unable to set the invoker…"),
+  because the per-function error lines only appear when more than one function fails; an
+  earlier check that looked for those lines wrongly failed runs 15 and 16.
 
 **Schedules.** A scheduled function (`insiderRollup` hourly, and later the upkeep report and
 the channel pull) only runs if its Cloud Scheduler job exists. `insiderRollup`'s did not after
