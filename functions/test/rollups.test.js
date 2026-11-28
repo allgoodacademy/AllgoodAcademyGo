@@ -150,3 +150,21 @@ test('a later run rewrites only recent days; the term starts in August or Januar
     assert.equal(new Date(termStart(Date.parse('2026-11-28T12:00:00Z'))).toISOString().slice(0, 10), '2026-08-01');
     assert.equal(new Date(termStart(Date.parse('2027-03-02T12:00:00Z'))).toISOString().slice(0, 10), '2027-01-01');
 });
+
+test('a run that loses a document fails loudly and does not stamp meta', async () => {
+    // A bulk writer carries on past a failed write; the run must not report success for it.
+    const LATER = NOW + 3600000;
+    const flaky = {
+        collection: (...a) => db.collection(...a),
+        collectionGroup: (...a) => db.collectionGroup(...a),
+        bulkWriter: () => { const w = db.bulkWriter(); return { set: (ref, data) => (ref.path.endsWith('insider_summary/games') ? Promise.reject(new Error('document too large')) : w.set(ref, data)), close: () => w.close() }; },
+    };
+    const broken = createRollups({ db: flaky, appId: APP, FieldValue, loadCatalog, now: () => LATER, log: { info() {}, error() {} } });
+    await assert.rejects(broken.run({ by: 'test' }), /1 document\(s\) were not written.*insider_summary\/games: document too large/);
+    const meta = (await root.collection('insider_summary').doc('meta').get()).data();
+    assert.equal(meta.asOf, NOW, 'meta still says the last complete run');
+    // The next good run stamps it again.
+    const good = createRollups({ db, appId: APP, FieldValue, loadCatalog, now: () => LATER, log: { info() {}, error() {} } });
+    await good.run({ by: 'test' });
+    assert.equal((await root.collection('insider_summary').doc('meta').get()).data().asOf, LATER);
+});

@@ -544,6 +544,14 @@ Cloud Scheduler: `firebase-schedule-insiderRollup-us-central1`. Until the rollup
 once, Insider shows live numbers and no "Figures as of"; **Refresh now** on the Teachers page
 runs it by hand.
 
+Insider asks whether a rollup exists when the page opens **and on every Refresh**. Before
+2026-11-28 it only asked on opening, so a tab opened before the first rollup kept showing
+live queries ("last read: 7,054 docs") however often Refresh was pressed, until the page was
+reloaded. The rollup also now fails, rather than reporting success, if any one of its
+documents could not be written, and it stamps `insider_summary/meta` last: Cloud Scheduler
+showing **Success** means every summary document is in. If a page's own summary is ever
+missing while the rollup has run, the page says so in amber instead of showing nothing.
+
 Creating or changing a scheduler job needs the deploy service account
 (`github-action-1357576573@allgood-academy.iam.gserviceaccount.com`) to hold **Cloud Scheduler
 Admin**. Without it the deploy fails with a 403 on `cloudscheduler.jobs.update` and every
