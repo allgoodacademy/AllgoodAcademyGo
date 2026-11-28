@@ -44,6 +44,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         events_recent: { limit: 12, noCap: true, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         events: { limit: 3000, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         teacher_plans: { run: () => getDocs(col('teacher_plans')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        // Manage users: who did what (functions/admin-users.js writes it; admin read-only).
+        admin_audit: { limit: 200, run: (n) => getDocs(query(col('admin_audit'), orderBy('at', 'desc'), limit(n))), map: plain },
         stripe_unmatched: { limit: 200, run: (n) => getDocs(query(col('stripe_unmatched'), orderBy('date', 'desc'), limit(n))), map: plain },
         // Every attempt ever made. Large (tens of thousands): only the attempts export asks for it.
         scenario_attempts: { noCache: true, run: () => getDocs(collectionGroup(db, 'scenario_attempts')), map: attemptRow },
