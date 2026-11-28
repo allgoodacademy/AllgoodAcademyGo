@@ -479,7 +479,7 @@
                 case 'espanol': return [...(roll ? ['summary@espanol'] : []), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
                 case 'help': return [evOf('module', 'help')];
                 case 'sources': return roll ? ['summary@sources'] : ['sessions'];
-                case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily'];
+                case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'teachers': return ['summary@teachers'];
                 case 'learning': return ['summary@learning'];
                 case 'inbox': return ['messages'];
@@ -1450,7 +1450,9 @@
                     ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the hourly rollup has run.</p>'))}
                     ${card(`Type in ${wk}`, form)}
                 </div>
-                ${card('Reach → tagged sessions · last 12 weeks', trend, '', cap('social_weekly'))}`;
+                ${websiteCard(wk)}
+                <div class="mb-4">${card('Reach → tagged sessions · last 12 weeks', trend, '', cap('social_weekly'))}</div>
+                ${pullsCard()}`;
         }
         async function saveSocialWeek(wk) {
             const st = $('social-status');
@@ -1462,6 +1464,57 @@
                 store.set('social_weekly', [...store.rows('social_weekly').filter(x => x.week !== wk), { week: wk, platforms }]);
                 st.textContent = 'Saved.'; st.className = 'text-[11px] text-emerald-700'; route();
             } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; }
+        }
+
+        /* AUTOMATED PULLS (functions/channel-pulls.js). Once a day a function fetches GA4,
+           YouTube and Meta numbers into channels_daily; a number pulled that way replaces a
+           typed one for the same week (marked AUTO). Each source stays off until its secret
+           exists; channel_config/status says how the last run went. */
+        const PULL_SOURCES = [['ga4', 'Google Analytics (GA4)', 'GA_SA_KEY'], ['youtube', 'YouTube Analytics', 'YT_OAUTH_REFRESH'], ['meta', 'Facebook and Instagram (Meta)', 'META_PAGE_TOKEN']];
+        const cfgDoc = (id) => store.rows('channel_config').find(x => x.id === id) || null;
+        function pullsCard() {
+            const status = cfgDoc('status'), main = cfgDoc('main') || {};
+            const chip = (s) => !s ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-slate-100 text-slate-500">Never run</span>'
+                : s.state === 'ok' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700">On</span>'
+                    : s.state === 'skipped' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-slate-100 text-slate-500">Not set up</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-100 text-red-700">Error</span>';
+            const rows = PULL_SOURCES.map(([k, label, secret]) => { const s = status && status.sources ? status.sources[k] : null; return `<div class="flex items-start justify-between gap-3 border-b border-slate-50 py-2"><div class="min-w-0"><p class="font-bold text-slate-700 text-xs">${label} <span class="font-mono font-normal text-[10px] text-slate-400">${secret}</span></p><p class="text-[11px] text-slate-500">${!s ? 'The daily pull has not run yet.' : s.state === 'ok' ? `${s.rows} row${s.rows === 1 ? '' : 's'} for ${esc(s.days)} · ${fmtAgo(s.at)}` : esc(s.reason || '')}</p></div>${chip(s)}</div>`; }).join('');
+            return card('Automated pulls', `${rows}
+                <form id="ga-form" class="grid sm:grid-cols-2 gap-2 mt-3 text-xs">
+                    ${field('GA4 property ID · product (dashboard)', `<input id="ga-product" inputmode="numeric" pattern="[0-9]*" maxlength="15" value="${esc(main.ga4Product || '')}" class="${INPUT} font-mono" placeholder="e.g. 123456789">`)}
+                    ${field('GA4 property ID · marketing (public pages)', `<input id="ga-marketing" inputmode="numeric" pattern="[0-9]*" maxlength="15" value="${esc(main.ga4Marketing || '')}" class="${INPUT} font-mono" placeholder="e.g. 987654321">`)}
+                    <div class="sm:col-span-2 flex flex-wrap items-center gap-2"><button class="${BTN_PRIMARY}" type="submit">Save property IDs</button><button class="${BTN}" type="button" id="btn-pull-now">Pull now</button><span id="pull-status" class="text-[11px] text-slate-500"></span></div>
+                </form>
+                <p class="text-[10px] text-slate-400 mt-3">Runs by itself every day at 06:20 UTC and fetches the last three whole days. A source is skipped until its secret exists: the setup clicks for each are in <span class="font-mono">docs/insider-analytics.md</span>, "Automated pulls". The property ID is the number in GA → Admin → Property settings, not the <span class="font-mono">G-…</span> tag. Totals about our own pages only; nothing about a visitor.</p>`);
+        }
+        function websiteCard(wk) {
+            const rows = store.rows('channels_daily').filter(r => /^ga4-/.test(r.platform || '') && r.day && isoWeek(Date.parse(`${r.day}T12:00:00Z`)) === wk);
+            if (!rows.length) return '';
+            const merge = (list, key) => { const m = new Map(); list.forEach(r => (r[key] || []).forEach(x => m.set(x.name, (m.get(x.name) || 0) + x.sessions))); return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8); };
+            const block = (platform, label) => {
+                const mine = rows.filter(r => r.platform === platform);
+                if (!mine.length) return '';
+                const sum = (k) => mine.reduce((a, r) => a + (r[k] || 0), 0);
+                const keys = {}; mine.forEach(r => Object.entries(r.keyEvents || {}).forEach(([k, n]) => { keys[k] = (keys[k] || 0) + n; }));
+                const list = (pairs) => pairs.length ? pairs.map(([n, v]) => `<div class="flex justify-between gap-2 border-b border-slate-50 py-1"><span class="truncate text-slate-600" title="${esc(n)}">${esc(n)}</span><span class="font-bold text-slate-700">${v.toLocaleString()}</span></div>`).join('') : emptyMsg('None.');
+                return `<div><p class="text-[10px] uppercase text-slate-400 font-bold mb-2">${label} · ${mine.length} day${mine.length === 1 ? '' : 's'} pulled</p>
+                    <div class="grid grid-cols-3 gap-2 mb-3 text-center"><div><p class="text-lg font-bold text-slate-800">${sum('users').toLocaleString()}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Users (daily, added up)</p></div><div><p class="text-lg font-bold text-slate-800">${sum('newUsers').toLocaleString()}</p><p class="text-[9px] uppercase text-slate-400 font-bold">New users</p></div><div><p class="text-lg font-bold text-slate-800">${sum('sessions').toLocaleString()}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Sessions</p></div></div>
+                    <div class="grid sm:grid-cols-3 gap-3 text-[11px]"><div><p class="font-bold text-slate-600 mb-1">Top landing pages</p>${list(merge(mine, 'topPages'))}</div><div><p class="font-bold text-slate-600 mb-1">Top sources</p>${list(merge(mine, 'topSources'))}</div><div><p class="font-bold text-slate-600 mb-1">Key events</p>${list(Object.entries(keys).sort((a, b) => b[1] - a[1]))}</div></div></div>`;
+            };
+            return `<div class="mb-4">${card(`Website · Google Analytics · ${wk} <span class="text-[9px] text-emerald-600 font-bold">AUTO</span>`, `<div class="grid lg:grid-cols-2 gap-6">${block('ga4-marketing', 'Public pages')}${block('ga4-product', 'Teacher dashboard')}</div><p class="text-[10px] text-slate-400 mt-3">Google Analytics runs on the public pages and for signed-in teachers only, never on a page a student uses. "Users" is each day's users added up, so someone who came on two days counts twice.</p>`)}</div>`;
+        }
+        async function saveGaIds() {
+            const st = $('pull-status');
+            const data = { ga4Product: $('ga-product').value.trim(), ga4Marketing: $('ga-marketing').value.trim(), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email };
+            if (![data.ga4Product, data.ga4Marketing].every(v => /^\d{0,15}$/.test(v))) { st.textContent = 'A property ID is digits only (not the G-… tag).'; st.className = 'text-[11px] text-red-600'; return; }
+            try { await setDoc(doc(db, 'artifacts', appId, 'channel_config', 'main'), data); store.set('channel_config', [...store.rows('channel_config').filter(x => x.id !== 'main'), { id: 'main', ...data }]); st.textContent = 'Saved.'; st.className = 'text-[11px] text-emerald-700'; }
+            catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; }
+        }
+        async function pullChannelsNow() {
+            const st = $('pull-status'), b = $('btn-pull-now');
+            b.disabled = true; st.textContent = 'Pulling the last 7 days…'; st.className = 'text-[11px] text-slate-500';
+            try { const out = await callFn('adminPullChannels', { back: 7 }); store.invalidate(); await route(); const s2 = $('pull-status'); if (s2) s2.textContent = `Done: ${out.written} row${out.written === 1 ? '' : 's'} written.`; }
+            catch (e) { st.textContent = `Did not run: ${fnError(e)}`; st.className = 'text-[11px] text-red-600'; b.disabled = false; }
         }
 
         /* REVENUE. Stripe: what the webhook recorded (stripe_events: payments and renewals add,
@@ -2105,6 +2158,8 @@
                 p.querySelectorAll('[data-week]').forEach(a => a.onclick = (e) => { e.preventDefault(); channelWeek = a.dataset.week; route(); });
                 p.querySelector('#social-form').onsubmit = (e) => { e.preventDefault(); saveSocialWeek(wkInput.value); };
                 p.querySelector('#tpt-form').onsubmit = (e) => { e.preventDefault(); saveTptMonth(); };
+                p.querySelector('#ga-form').onsubmit = (e) => { e.preventDefault(); saveGaIds(); };
+                p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
             }
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
             if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });

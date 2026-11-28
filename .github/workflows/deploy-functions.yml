@@ -83,13 +83,41 @@ jobs:
         run: |
           if [ -z "$GMAIL_APP_PASSWORD" ]; then
             echo "GMAIL_APP_PASSWORD GitHub secret not set: deploying stripeWebhook only (no Español idea email)."
-            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:insiderRollup,functions:adminRefreshRollup" >> "$GITHUB_OUTPUT"
+            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s' "$GMAIL_APP_PASSWORD" | tr -d '[:space:]' > "${{ runner.temp }}/gmail-app-password"
           node_modules/.bin/firebase functions:secrets:set GMAIL_APP_PASSWORD --data-file "${{ runner.temp }}/gmail-app-password" --project allgood-academy --non-interactive --force
           rm -f "${{ runner.temp }}/gmail-app-password"
           echo "targets=functions" >> "$GITHUB_OUTPUT"
+      # The automated channel pulls (channelPull / adminPullChannels) declare three secrets, and
+      # a function cannot deploy while a secret it declares does not exist. So each is created
+      # here: from the GitHub secret of the same name when the founder has added it, otherwise
+      # as the placeholder "unset" (only if it does not exist yet, so a real value is never
+      # overwritten). A source whose secret is "unset" is skipped and logged at run time.
+      - name: Make sure the channel-pull secrets exist
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          GA_SA_KEY: ${{ secrets.GA_SA_KEY }}
+          YT_OAUTH_REFRESH: ${{ secrets.YT_OAUTH_REFRESH }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: |
+          for NAME in GA_SA_KEY YT_OAUTH_REFRESH META_PAGE_TOKEN; do
+            VALUE="${!NAME}"
+            FILE="${{ runner.temp }}/secret-$NAME"
+            if [ -n "$VALUE" ]; then
+              printf '%s' "$VALUE" > "$FILE"
+              echo "$NAME: set from the GitHub secret."
+            elif node_modules/.bin/firebase functions:secrets:get "$NAME" --project allgood-academy --non-interactive > /dev/null 2>&1; then
+              echo "$NAME: no GitHub secret; keeping what is already in Secret Manager."
+              continue
+            else
+              printf 'unset' > "$FILE"
+              echo "$NAME: not set up yet; created as a placeholder (that source is skipped)."
+            fi
+            node_modules/.bin/firebase functions:secrets:set "$NAME" --data-file "$FILE" --project allgood-academy --non-interactive --force
+            rm -f "$FILE"
+          done
       # WHO THE ADMIN FUNCTIONS RUN AS. If the dedicated service account exists, the admin*
       # functions are deployed to run as it (functions/index.js reads INSIDER_ADMIN_SA); if
       # not, they run as the default account, which cannot manage sign-in accounts.

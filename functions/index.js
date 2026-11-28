@@ -26,6 +26,12 @@
 //   The schedule only ever counts and emails the report to learning@; deleting needs an admin
 //   to type the confirmation in Insider.
 //
+// channelPull (daily) / adminPullChannels (callable, Insider > Channels > Pull now) — GA4,
+//   YouTube and Meta numbers into channels_daily (channel-pulls.js). Secrets GA_SA_KEY,
+//   YT_OAUTH_REFRESH and META_PAGE_TOKEN; the Deploy functions workflow creates each as the
+//   placeholder "unset" until its GitHub secret exists, and a source whose secret is unset is
+//   skipped and logged. Setup: docs/insider-analytics.md, "Automated pulls".
+//
 // HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
 //   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
 //   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
@@ -54,6 +60,7 @@ const { createStripeWebhookHandler } = require('./stripe-webhook');
 const { createEspanolIdeaHandler } = require('./espanol-idea-email');
 const { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS } = require('./admin-users');
 const { createUpkeep } = require('./upkeep');
+const { createChannelPulls } = require('./channel-pulls');
 const { createRollups } = require('./rollups');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 
@@ -228,5 +235,44 @@ exports.adminRunUpkeep = onCall(UPKEEP_OPTS, async (request) => {
     } catch (e) {
         logger.error('adminRunUpkeep failed', e);
         throw new HttpsError('internal', 'Upkeep did not finish. Check the function log.');
+    }
+});
+
+// ---- Automated channel pulls (channel-pulls.js) ----------------------------------------------
+const GA_SA_KEY = defineSecret('GA_SA_KEY');
+const YT_OAUTH_REFRESH = defineSecret('YT_OAUTH_REFRESH');
+const META_PAGE_TOKEN = defineSecret('META_PAGE_TOKEN');
+const PULL_SECRETS = { GA_SA_KEY, YT_OAUTH_REFRESH, META_PAGE_TOKEN };
+let pulls = null;
+function channelPulls() {
+    if (!pulls) {
+        pulls = createChannelPulls({
+            db: getFirestore(), appId: APP_ID, FieldValue, log: logger,
+            getSecret: (name) => { try { return PULL_SECRETS[name].value(); } catch (e) { return ''; } },
+            // An access token for a service-account key, for the GA4 Data API.
+            googleToken: async (credentials, scopes) => {
+                const { GoogleAuth } = require('google-auth-library');
+                const client = await new GoogleAuth({ credentials, scopes }).getClient();
+                const t = await client.getAccessToken();
+                return t.token || t;
+            },
+        });
+    }
+    return pulls;
+}
+const PULL_OPTS = { region: 'us-central1', memory: '512MiB', timeoutSeconds: 300, maxInstances: 1, secrets: [GA_SA_KEY, YT_OAUTH_REFRESH, META_PAGE_TOKEN] };
+// 06:20 UTC every day: yesterday is complete everywhere by then.
+exports.channelPull = onSchedule({ ...PULL_OPTS, schedule: '20 6 * * *', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
+    await channelPulls().run({ by: 'daily schedule' });
+});
+exports.adminPullChannels = onCall(PULL_OPTS, async (request) => {
+    if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
+    try {
+        const back = Math.min(30, Math.max(1, Number((request.data || {}).back) || 3));
+        const out = await channelPulls().run({ by: request.auth.token.email.toLowerCase(), back });
+        return { status: out.status, written: out.written, days: out.days };
+    } catch (e) {
+        logger.error('adminPullChannels failed', e);
+        throw new HttpsError('internal', 'The pull did not finish. Check the function log.');
     }
 });

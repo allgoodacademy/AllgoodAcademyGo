@@ -856,6 +856,16 @@ service cloud.firestore {
       allow read: if isAllowlistedAdmin();
       allow write: if false;
     }
+    //     channel_config/main    which GA4 properties to pull (numeric property IDs, typed by
+    //                            the admin in Insider > Channels): digits only, nothing secret
+    //     channel_config/status  how the last automated pull went, written by the function
+    function gaIdOk(d, k) { return !(k in d) || (d[k] is string && d[k].matches('^[0-9]{0,15}$')); }
+    match /artifacts/{appId}/channel_config/{docId} {
+      allow read: if isAllowlistedAdmin();
+      allow create, update: if isAllowlistedAdmin() && docId == 'main'
+        && request.resource.data.keys().hasOnly(['ga4Product', 'ga4Marketing', 'updatedAt', 'updatedBy'])
+        && gaIdOk(request.resource.data, 'ga4Product') && gaIdOk(request.resource.data, 'ga4Marketing');
+    }
 
     // The root-level `game_sessions` collection is GONE (2026-09-13). All four standalone
     // games — Read the Signal, Before You Send, The Rumor Mill, Money Moves — now write

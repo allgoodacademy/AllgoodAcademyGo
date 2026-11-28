@@ -360,6 +360,77 @@ Español stories) now gets a small stars-only prompt after it is finished
 once per module per browser, never in Present mode or Presentar, never for Pattern Lab. It
 writes the same `course_feedback` row (`source: 'end-prompt'`, empty comment).
 
+### Automated pulls (2026-11-28): built in, off until each secret exists
+
+`channelPull` (`functions/channel-pulls.js`) runs every day at 06:20 UTC and stores the last
+three whole days into `channels_daily/{day}_{platform}`:
+
+| Source | What is pulled | Secret |
+|---|---|---|
+| GA4 Data API, both properties | users, new users, sessions, top landing pages, top sources, key events | `GA_SA_KEY` |
+| YouTube Analytics | views, watch time, subscribers gained and lost, subscriber total, per-video views | `YT_OAUTH_REFRESH` |
+| Meta Graph | Facebook Page and Instagram: reach, follows, follower totals, per-post reach and clicks | `META_PAGE_TOKEN` |
+
+- **A missing secret means that source is skipped and logged**, and the others still run. The
+  Deploy functions workflow creates each secret as the placeholder `unset` until you add the
+  real one, so the functions deploy from day one. Insider → Channels → **Automated pulls**
+  shows each source as On, Not set up or Error, with the reason, and has **Pull now**.
+- **Automated beats typed.** On the Channels page a number pulled for a week replaces a typed
+  one (marked AUTO). Facebook, Instagram and YouTube fill the platform table; GA4 gets its own
+  Website card.
+- Totals about our own pages and channel only. Nothing about a visitor, a teacher or a student
+  is requested or stored. No token is ever written to Firestore or a log.
+- These pulls have been tested against recorded-shape fake responses, **not against the live
+  APIs**: expect to fix a field name the first time each source is switched on. The status
+  card will show the service's own error message.
+
+**Setup, browser only.** Each ends the same way: paste the value into GitHub → the repo →
+Settings → Secrets and variables → Actions → **New repository secret**, then Actions → **Deploy
+functions** → Run workflow. Insider shows the source as On after the next pull (or press Pull now).
+
+*Google Analytics (`GA_SA_KEY`)*
+1. Google Cloud console (project `allgood-academy`) → APIs & Services → Library → enable
+   **Google Analytics Data API**.
+2. IAM & Admin → Service accounts → Create service account, name it `insider-ga-reader`, no
+   roles needed → Done. Open it → Keys → Add key → Create new key → JSON. A file downloads.
+3. Google Analytics → Admin → for **each** of the two properties: Property access management →
+   + → Add users → paste the service account's email (it ends `iam.gserviceaccount.com`) →
+   role **Viewer** → Add.
+4. Still in GA Admin → Property settings: copy each property's numeric **Property ID** and
+   paste both into Insider → Channels → Automated pulls → Save property IDs. (The ID is a
+   number, not the `G-…` tag.)
+5. Open the downloaded JSON file in a text editor, copy all of it, and save it as the GitHub
+   secret `GA_SA_KEY`. Then delete the file.
+
+*YouTube (`YT_OAUTH_REFRESH`)*
+1. Google Cloud console → APIs & Services → Library → enable **YouTube Analytics API** and
+   **YouTube Data API v3**.
+2. APIs & Services → OAuth consent screen → External → fill in the app name and your email →
+   add yourself as a user → then **Publish app** (in "Testing" the sign-in expires after 7 days).
+3. Credentials → Create credentials → OAuth client ID → Web application → under Authorized
+   redirect URIs add `https://developers.google.com/oauthplayground` → Create. Copy the client
+   ID and client secret.
+4. Open https://developers.google.com/oauthplayground → the gear → tick "Use your own OAuth
+   credentials" and paste both. In "Input your own scopes" enter
+   `https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube.readonly`
+   → Authorize APIs → sign in as the account that owns the channel → Exchange authorization
+   code for tokens → copy the **refresh token**.
+5. Save this as the GitHub secret `YT_OAUTH_REFRESH`, on one line, with your three values:
+   `{"client_id":"…","client_secret":"…","refresh_token":"…"}`
+
+*Facebook and Instagram (`META_PAGE_TOKEN`)*
+1. https://developers.facebook.com → My Apps → Create app → type Business.
+2. Tools → Graph API Explorer → choose the app → User or Page: **Get Page Access Token**, pick
+   the Allgood Academy Page, and add the permissions `pages_read_engagement`,
+   `pages_show_list`, `read_insights`, `instagram_basic`, `instagram_manage_insights` →
+   Generate Access Token.
+3. Tools → Access Token Debugger → paste the token → **Extend Access Token** → copy the
+   long-lived token. Back in Graph API Explorer paste it, request `me/accounts`, and copy the
+   `access_token` shown for the Page: that Page token does not expire. (Check it in the
+   debugger: Expires should read Never.)
+4. Save it as the GitHub secret `META_PAGE_TOKEN`. The Page and the Instagram account linked to
+   it are found from the token; there is no ID to type.
+
 ### Rollups: what the list pages read (2026-11-28)
 
 `insiderRollup` (`functions/rollups.js`) runs **every hour**. It pages through every document
