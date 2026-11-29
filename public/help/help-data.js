@@ -120,12 +120,15 @@ export const ARTICLES = [
         title: 'Pro: what you get and how to pay',
         steps: [
             'Free: 1 class, and Mission Control shows the first 30 students. Every student can still join and play, and everyone\'s progress is saved.',
-            'Pro is $49 a year: unlimited classes and students, every facilitator guide, and a CSV export of every choice.',
-            'Press the **FREE** label on your class card, then **Get Pro**. Pro turns on by itself once you\'ve paid.',
+            'Pro is $49 a year or $7.17 a month: unlimited classes and students, every facilitator guide, and a CSV export of every choice. Yearly is the better value if you teach all year.',
+            'Press the **FREE** label on your class card, choose **Yearly** or **Monthly**, then press **Get Pro**. Pro turns on by itself once you\'ve paid.',
+            'Our promise: try Pro for 30 days. If it isn\'t right for your classroom, email learning@allgoodacademy.com and we\'ll refund your first payment in full, no questions asked (once per teacher).',
+            'Cancel any time: press **Manage billing** on your class card. That\'s also where you switch between monthly and yearly. You keep Pro until the end of the month or year you\'ve paid for.',
+            'If your yearly plan renews and you haven\'t used Pro since, email us within 30 days of the renewal and we\'ll refund it. After 30 days, payments aren\'t otherwise refunded, but write to us anyway if something\'s gone wrong. We\'ll always look.',
             'Paying by school invoice or purchase order? Email learning@allgoodacademy.com.',
         ],
         success: 'pro',
-        words: 'price cost pay buy upgrade subscription invoice purchase order receipt plan free limit',
+        words: 'price cost pay buy upgrade subscription invoice purchase order receipt plan free limit monthly yearly refund money back cancel renewal billing',
     },
     {
         id: 'guides', who: 'teacher', group: 'Pro and guides', read: '20-second read',

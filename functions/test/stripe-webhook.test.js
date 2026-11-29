@@ -11,7 +11,7 @@ const Stripe = require('stripe');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
-const { createStripeWebhookHandler, YEAR_MS } = require('../stripe-webhook');
+const { createStripeWebhookHandler, YEAR_MS, addMonth } = require('../stripe-webhook');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
     console.error('Run through scripts/run-functions-tests.sh (needs the Firestore and Auth emulators).');
@@ -65,7 +65,8 @@ test('a valid payment turns Pro on for one year (client_reference_id)', async ()
     assert.equal(ms(p.proUntil), NOW + YEAR_MS);
     assert.equal(p.grantedBy, 'stripe');
     assert.match(p.note, /^Stripe cs_test_/);
-    assert.deepEqual(Object.keys(p).sort(), ['grantedBy', 'note', 'plan', 'proUntil', 'updatedAt']);
+    assert.deepEqual(Object.keys(p).sort(), ['grantedBy', 'interval', 'note', 'plan', 'proUntil', 'updatedAt']);   // firestore.rules #13's shape (interval since AA-34)
+    assert.equal(p.interval, 'year');
 });
 
 test('a duplicate event (Stripe retry) is skipped: Pro is not extended twice', async () => {
@@ -187,6 +188,68 @@ test('a checkout that has not been paid yet grants nothing and is listed for the
     assert.equal(res.body, 'unmatched');
     assert.equal(await plan('teacher_unpaid'), null);
     assert.equal((await col('stripe_unmatched').doc('evt_unpaid').get()).data().reason, 'not_paid_yet');
+});
+
+// MONTHLY (AA-34): $7.17/month on the same Pro product. A payment buys a calendar month.
+const MONTHLY_PRICE = 'price_1Ugzm0R6nKocGJkCQNzz1p5y';
+test('addMonth is a calendar month, clamped to the month\'s last day', () => {
+    assert.equal(new Date(addMonth(Date.parse('2026-01-31T12:00:00Z'))).toISOString(), '2026-02-28T12:00:00.000Z');
+    assert.equal(new Date(addMonth(Date.parse('2026-12-01T12:00:00Z'))).toISOString(), '2027-01-01T12:00:00.000Z');
+});
+
+test('a monthly checkout turns Pro on for one month and records interval month', async () => {
+    await auth.createUser({ uid: 'teacher_month', email: 'month@school.org' });
+    const res = await send(evt('checkout.session.completed', checkout({ mode: 'subscription', client_reference_id: 'teacher_month', customer: 'cus_month', payment_intent: null, amount_subtotal: 717, amount_total: 717 })));
+    assert.equal(res.body, 'pro_extended');
+    const p = await plan('teacher_month');
+    assert.equal(ms(p.proUntil), addMonth(NOW));
+    assert.equal(p.interval, 'month');
+    const q = await col('stripe_events').where('uid', '==', 'teacher_month').limit(1).get();
+    assert.equal(q.docs[0].data().interval, 'month');
+});
+
+test('a promo code does not turn a yearly payment into a monthly one (amount before discount decides)', async () => {
+    await auth.createUser({ uid: 'teacher_promo', email: 'promo@school.org' });
+    await send(evt('checkout.session.completed', checkout({ client_reference_id: 'teacher_promo', amount_subtotal: 4900, amount_total: 717 })));
+    const p = await plan('teacher_promo');
+    assert.equal(ms(p.proUntil), NOW + YEAR_MS);
+    assert.equal(p.interval, 'year');
+});
+
+test('a monthly renewal extends one month (price id on the invoice line), from the current end date', async () => {
+    const before = ms((await plan('teacher_month')).proUntil);
+    const res = await send(evt('invoice.paid', { id: 'in_month_2', object: 'invoice', billing_reason: 'subscription_cycle', customer: 'cus_month', amount_paid: 717, currency: 'usd',
+        lines: { data: [{ price: { id: MONTHLY_PRICE, recurring: { interval: 'month' } }, period: { start: 0, end: 0 } }] } }));
+    assert.equal(res.body, 'pro_extended');
+    assert.equal(ms((await plan('teacher_month')).proUntil), addMonth(before));
+});
+
+test('a monthly renewal with no line items still extends one month (the plan says monthly)', async () => {
+    const before = ms((await plan('teacher_month')).proUntil);
+    await send(evt('invoice.paid', { id: 'in_month_3', object: 'invoice', billing_reason: 'subscription_cycle', customer: 'cus_month', amount_paid: 717, currency: 'usd' }));
+    assert.equal(ms((await plan('teacher_month')).proUntil), addMonth(before));
+});
+
+test('switching monthly -> yearly in the portal runs Pro to the end of the new yearly period', async () => {
+    const end = Math.floor((NOW + YEAR_MS + 5 * DAY) / 1000);
+    const res = await send(evt('invoice.paid', { id: 'in_switch', object: 'invoice', billing_reason: 'subscription_update', customer: 'cus_month', amount_paid: 4200, currency: 'usd',
+        lines: { data: [{ price: { id: MONTHLY_PRICE }, period: { start: 0, end: Math.floor(NOW / 1000) } }, { price: { id: 'price_1UfYA4R6nKocGJkCEgrFeCuH', recurring: { interval: 'year' } }, period: { start: Math.floor(NOW / 1000), end } }] } }));
+    assert.equal(res.body, 'plan_changed');
+    const p = await plan('teacher_month');
+    assert.equal(ms(p.proUntil), end * 1000);
+    assert.equal(p.interval, 'year');
+});
+
+test('a full refund of a monthly first payment takes back one month, and keeps refundedBefore', async () => {
+    await auth.createUser({ uid: 'teacher_mrefund', email: 'mrefund@school.org' });
+    await send(evt('checkout.session.completed', checkout({ client_reference_id: 'teacher_mrefund', payment_intent: 'pi_mrefund', amount_subtotal: 717, amount_total: 717 })));
+    await col('teacher_plans').doc('teacher_mrefund').set({ refundedBefore: true }, { merge: true });
+    const res = await send(evt('charge.refunded', { id: 'ch_mfull', object: 'charge', amount: 717, amount_refunded: 717, refunded: true, currency: 'usd', payment_intent: 'pi_mrefund' }));
+    assert.equal(res.body, 'pro_ended_refund');
+    const p = await plan('teacher_mrefund');
+    assert.equal(ms(p.proUntil), NOW);
+    assert.equal(p.refundedBefore, true);
+    assert.equal(p.interval, 'month');
 });
 
 test('other event types get 200 and are ignored; GET is refused', async () => {

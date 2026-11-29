@@ -229,7 +229,11 @@ async function main() {
 
   // ── UAT-Pro: Pro until next year, two classes ──
   await teacher('uat_t_pro', 'uat-pro@example.com', 'UAT Mr Pro', { classroomCode: 'UATPR1' });
-  await A('teacher_plans', 'uat_t_pro').set({ plan: 'pro', proUntil: ts(NOW + 300 * DAY), grantedBy: 'uat-seed', note: 'UAT', updatedAt: ts(NOW) });
+  await A('teacher_plans', 'uat_t_pro').set({ plan: 'pro', proUntil: ts(NOW + 300 * DAY), grantedBy: 'uat-seed', note: 'UAT', interval: 'year', refundedBefore: false, updatedAt: ts(NOW) });
+  // What the Stripe webhook would have recorded (Insider's refund check, AA-34): paid 14 months
+  // ago, renewed 65 days ago. Pro use (teacher_pro_use) is left for Mission Control to stamp.
+  await A('stripe_events', 'evt_uat_pro_pay').set({ type: 'checkout.session.completed', uid: 'uat_t_pro', kind: 'payment', interval: 'year', amount: 4900, currency: 'usd', result: 'pro_extended', receivedAt: ts(NOW - 430 * DAY) });
+  await A('stripe_events', 'evt_uat_pro_renew').set({ type: 'invoice.paid', uid: 'uat_t_pro', kind: 'renewal', amount: 4900, currency: 'usd', result: 'pro_extended', receivedAt: ts(NOW - 65 * DAY) });
   await classroom('UATPR1', 'uat_t_pro', 'UAT Mr Pro', 'UAT Period 1', { assignedModules: ['ddc'], assignedGames: [], assignedSims: ['snowball'] });
   await classroom('UATPR2', 'uat_t_pro', 'UAT Mr Pro', 'UAT Period 2', { assignedModules: ['privacy-security'], assignedGames: [], assignedSims: [] });
   await A('teacher_free_class', 'uat_t_pro').set({ firstClassCode: 'UATPR1', createdAt: ts(NOW - 30 * DAY) });

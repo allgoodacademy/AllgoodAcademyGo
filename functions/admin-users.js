@@ -99,8 +99,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     }
     async function setPro(uid, on, by) {
         await root.collection('teacher_plans').doc(uid).set({
-            plan: on ? 'pro' : 'free', proUntil: on ? ts(now() + YEAR_MS) : null, grantedBy: by, note: on ? 'Set from Insider > Users.' : '', updatedAt: FieldValue.serverTimestamp(),
-        });
+            plan: on ? 'pro' : 'free', proUntil: on ? ts(now() + YEAR_MS) : null, grantedBy: by, note: on ? 'Set from Insider > Users.' : '', interval: 'year', updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });   // merge: keeps refundedBefore (AA-34), set by hand on the Plan card
     }
 
     // ---- adminCreateUser ---------------------------------------------------------------
@@ -264,7 +264,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const profile = await users.doc(uid).get();
         const recruit = profile.exists ? profile.data().recruitCode : null;
         if (typeof recruit === 'string' && recruit && !recruit.includes('/')) refs.push(root.collection('recruit_codes').doc(recruit));
-        for (const col of ['teacher_plans', 'teacher_free_class']) { const s = await root.collection(col).doc(uid).get(); if (s.exists) refs.push(s.ref); }
+        for (const col of ['teacher_plans', 'teacher_free_class', 'teacher_pro_use']) { const s = await root.collection(col).doc(uid).get(); if (s.exists) refs.push(s.ref); }
         if (profile.exists) refs.push(profile.ref);
         return { refs, profile: profile.exists ? profile.data() : null };
     }

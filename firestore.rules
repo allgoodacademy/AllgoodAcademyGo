@@ -707,7 +707,9 @@ service cloud.firestore {
     }
 
     // 13. NEW (2026-11-25) — TEACHER PLANS. teacher_plans/{uid}: { plan: 'free' | 'pro',
-    //     proUntil: timestamp, grantedBy, note, updatedAt }. ONLY the admin allowlist writes it
+    //     proUntil: timestamp, grantedBy, note, updatedAt, and since AA-34 (2026-11-29) the
+    //     optional interval: 'month' | 'year' (how long one payment buys) and refundedBefore:
+    //     bool (the once-per-teacher money-back promise, set by hand) }. ONLY the admin allowlist writes it
     //     (Insider's Plan control, the manual override; and the stripeWebhook Cloud Function,
     //     which writes with the Admin SDK and bypasses rules altogether, keeping this shape). A teacher may read their own — that is how
     //     Mission Control knows which plan to show — and nobody else's.
@@ -715,10 +717,35 @@ service cloud.firestore {
       allow get: if isOwner(uid) || isAllowlistedAdmin();
       allow list: if isAllowlistedAdmin();
       allow create, update: if isAllowlistedAdmin()
-        && request.resource.data.keys().hasOnly(['plan', 'proUntil', 'grantedBy', 'note', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['plan', 'proUntil', 'grantedBy', 'note', 'updatedAt', 'interval', 'refundedBefore'])
         && request.resource.data.plan in ['free', 'pro']
+        && request.resource.data.get('interval', 'year') in ['month', 'year']
+        && request.resource.data.get('refundedBefore', false) is bool
         && (request.resource.data.get('proUntil', null) == null || request.resource.data.proUntil is timestamp)
         && (request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 500);
+      allow delete: if isAllowlistedAdmin();
+    }
+
+    // 13b. NEW (2026-11-29, AA-34) — PRO USE. teacher_pro_use/{uid}: { lastMissionControlAt,
+    //     lastProClassAt, lastGuideAt }, timestamps of the TEACHER'S OWN Pro use, for Insider's
+    //     refund check ("Pro used since last renewal"). Never anything about students. The
+    //     teacher writes their own, but can only stamp a field with the server's time now, so
+    //     a stamp can be added but never back-dated or wiped (a wiped stamp would read as
+    //     "not used" and win a refund). Admin reads; nobody else.
+    function stampedNowOrUnchanged(k) {
+      return !(k in request.resource.data)
+        || request.resource.data[k] == request.time
+        || (resource != null && k in resource.data && request.resource.data[k] == resource.data[k]);
+    }
+    match /artifacts/{appId}/teacher_pro_use/{uid} {
+      allow get: if isOwner(uid) || isAllowlistedAdmin();
+      allow list: if isAllowlistedAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastMissionControlAt', 'lastProClassAt', 'lastGuideAt'])
+        && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()))
+        && stampedNowOrUnchanged('lastMissionControlAt')
+        && stampedNowOrUnchanged('lastProClassAt')
+        && stampedNowOrUnchanged('lastGuideAt');
       allow delete: if isAllowlistedAdmin();
     }
 

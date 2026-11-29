@@ -94,11 +94,22 @@ records hold (rule #6); only simulation predictions need events.
 - **When Pro lapses:** nothing is deleted. Extra classes stay visible and become read-only
   (rules `classWritable`: only the marker's class takes assignment writes); the free class keeps
   working.
-- Limits, price, checkout link and the guide list are in `public/mission-control/plan-config.js`.
-  `PRO_CHECKOUT_URL` is the live Stripe Payment Link; **Get Pro** opens it in a new tab with
-  `prefilled_email` (the teacher's sign-in email, if any) and `client_reference_id` (their
-  uid), which the Stripe webhook uses to find the teacher. Set it to '' and Get Pro becomes
-  "Email us to get Pro" (a mailto).
+- Limits, prices, checkout links and the guide list are in `public/mission-control/plan-config.js`.
+  Since AA-34 (2026-11-29) Pro is **$49/year** (default, "best value") or **$7.17/month**, two
+  prices on the one Stripe product (`PRO_PLANS`). The Pro panel has a **Yearly** / **Monthly**
+  choice; **Get Pro** opens that option's Payment Link (`STRIPE_PRO_YEARLY_LINK`,
+  `STRIPE_PRO_MONTHLY_LINK`) in a new tab with `prefilled_email` (the teacher's sign-in email,
+  if any) and `client_reference_id` (their uid), which the Stripe webhook uses to find the
+  teacher. An option with no link hides the button and says "coming soon"; with no link at all,
+  Get Pro becomes "Email us to get Pro" (a mailto). Under the button: the 30-day money-back
+  promise (`PRO_PROMISE`) and a **Refund policy** link to the Help article.
+- **Manage billing** (Pro teachers, on the class card) opens Stripe's customer portal login link
+  (`STRIPE_PORTAL_LOGIN_URL`), where a teacher cancels or switches monthly ↔ yearly; until that
+  is set, it is an email to learning@.
+- **Pro use** (`teacher_pro_use/{uid}`, rules #13b): Mission Control stamps the teacher's own
+  Pro use (opened Mission Control, in a class beyond the free one, downloaded a Pro guide), at
+  most once a day per field. The teacher can only stamp "now", never back-date or wipe. Insider's
+  **Refund check** line reads it, never any student data.
 - Paid guides live in Firebase Storage at `facilitator-guides/` (`storagePath` in
   `plan-config.js`), uploaded in the Firebase console. `storage.rules` lets only an active Pro
   teacher read them; Mission Control asks for a download link on click. The PDFs are not in
@@ -114,12 +125,16 @@ verifies the signature with the `STRIPE_WEBHOOK_SECRET` secret and never calls t
 
 | Stripe event | What happens |
 | --- | --- |
-| `checkout.session.completed` (paid) | teacher by `client_reference_id`, else the Auth user with that email; `proUntil` = one year from max(now, current `proUntil`), `grantedBy: 'stripe'`, `note: 'Stripe <session id>'`; customer id saved in `stripe_customers` |
-| `invoice.paid`, `billing_reason: subscription_cycle` | renewal: uid via `stripe_customers` (else email), extended a year the same way. The first invoice of a subscription is ignored (checkout already granted that year) |
+| `checkout.session.completed` (paid) | teacher by `client_reference_id`, else the Auth user with that email; `proUntil` = one year (or one calendar month for the monthly price) from max(now, current `proUntil`), `interval: 'year' \| 'month'`, `grantedBy: 'stripe'`, `note: 'Stripe <session id>'`; customer id saved in `stripe_customers` |
+| `invoice.paid`, `billing_reason: subscription_cycle` | renewal: uid via `stripe_customers` (else email), extended a year or a month the same way. The first invoice of a subscription is ignored (checkout already granted that period) |
+| `invoice.paid`, `billing_reason: subscription_update` (paid) | a plan switch in the customer portal: Pro runs to the latest period end on the invoice, never earlier than it was |
 | `customer.subscription.deleted` | nothing: Pro runs to `proUntil` and lapses on its own |
-| `charge.refunded` | full refund: `proUntil` = now, note `Refunded <charge id>`. Partial: a note only |
+| `charge.refunded` | full refund: takes back the paid period (a year, or a month on a monthly plan), never earlier than now; note `Refunded <charge id>`. Partial: a note only |
 | anything else | 200, ignored |
 
+- Monthly or yearly is read from the signed event alone: a price id or interval on the line
+  items, else the amount before discounts ($7.17 = monthly), else yearly. The price ids are in
+  `PRO_PRICES` (functions/stripe-webhook.js), mirroring `PRO_PLANS` in plan-config.js.
 - Every event id is recorded in `stripe_events/{eventId}` in the same transaction as the plan
   change, so a Stripe retry changes nothing.
 - A payment with no matching account (or a checkout not paid yet) goes to

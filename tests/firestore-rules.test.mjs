@@ -841,6 +841,44 @@ await it('a teacher CANNOT edit or delete their plan once granted', async () => 
   await assertFails(setDoc(PLAN(proT, 'pro_1'), { proUntil: Timestamp.fromMillis(Date.now() + 9e12) }, { merge: true }));
   await assertFails(deleteDoc(PLAN(proT, 'pro_1')));
 });
+// MONTHLY OR YEARLY (AA-34): the plan may say how long one payment buys, and whether the
+// teacher has had the once-only money-back refund. Still admin-only.
+const MONTH = () => Timestamp.fromMillis(Date.now() + 31 * 24 * 3600 * 1000);
+await it('the admin CAN set a monthly plan (interval month, one month out) and refundedBefore', async () => {
+  await assertSucceeds(setDoc(PLAN(admin, 'month_1'), { plan: 'pro', proUntil: MONTH(), grantedBy: 'balgood93@gmail.com', note: 'Monthly', interval: 'month', refundedBefore: false, updatedAt: 1 }));
+  await assertSucceeds(setDoc(PLAN(admin, 'month_1'), { plan: 'pro', proUntil: FUTURE(), grantedBy: 'balgood93@gmail.com', note: 'Yearly', interval: 'year', refundedBefore: true, updatedAt: 1 }));
+});
+await it('the admin CANNOT write an interval other than month/year, or a non-bool refundedBefore', async () => {
+  await assertFails(setDoc(PLAN(admin, 'month_2'), { plan: 'pro', proUntil: MONTH(), grantedBy: 'x', note: '', interval: 'week' }));
+  await assertFails(setDoc(PLAN(admin, 'month_2'), { plan: 'pro', proUntil: MONTH(), grantedBy: 'x', note: '', refundedBefore: 'no' }));
+});
+await it('a teacher CANNOT give themselves a monthly plan, or change their plan length or refund flag', async () => {
+  await assertFails(setDoc(PLAN(freeT, 'free_1'), { plan: 'pro', proUntil: MONTH(), grantedBy: 'stripe', note: 'Stripe cs_fake', interval: 'month', updatedAt: 1 }));
+  await assertFails(setDoc(PLAN(proT, 'pro_1'), { interval: 'month' }, { merge: true }));
+  await assertFails(setDoc(PLAN(proT, 'pro_1'), { refundedBefore: false }, { merge: true }));
+});
+
+// PRO USE (13b, AA-34): the teacher's own "last used Pro" stamps, for the refund check.
+const USE = (db, uid) => doc(db, 'artifacts', APP, 'teacher_pro_use', uid);
+await it('a teacher CAN stamp their own Pro use with the server time, and add a stamp later', async () => {
+  await assertSucceeds(setDoc(USE(proT, 'pro_1'), { lastMissionControlAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(USE(proT, 'pro_1'), { lastGuideAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(USE(proT, 'pro_1'), { lastMissionControlAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(getDoc(USE(proT, 'pro_1')));
+});
+await it('a teacher CANNOT back-date, wipe or delete a Pro-use stamp, or add another field', async () => {
+  await assertFails(setDoc(USE(proT, 'pro_1'), { lastMissionControlAt: Timestamp.fromMillis(Date.now() - 90 * 24 * 3600 * 1000) }, { merge: true }));
+  await assertFails(setDoc(USE(proT, 'pro_1'), { lastProClassAt: serverTimestamp() }));   // a full set drops the other stamps
+  await assertFails(deleteDoc(USE(proT, 'pro_1')));
+  await assertFails(setDoc(USE(proT, 'pro_1'), { note: 'x' }, { merge: true }));
+});
+await it('nobody else reads or writes a teacher\'s Pro use; the admin reads and lists it', async () => {
+  await assertFails(getDoc(USE(freeT, 'pro_1')));
+  await assertFails(setDoc(USE(freeT, 'pro_1'), { lastGuideAt: serverTimestamp() }, { merge: true }));
+  await assertFails(getDocs(collection(proT, 'artifacts', APP, 'teacher_pro_use')));
+  await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'teacher_pro_use')));
+  await assertSucceeds(getDoc(USE(admin, 'pro_1')));
+});
 await it('only the admin can list plans (Insider\'s Pro teachers list)', async () => {
   await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'teacher_plans')));
   await assertFails(getDocs(collection(proT, 'artifacts', APP, 'teacher_plans')));
