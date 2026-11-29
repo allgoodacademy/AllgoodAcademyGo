@@ -16,7 +16,9 @@
 # unticked. A run that finds no account for keep_owner_email, or finds that account owns
 # no classroom, stops before deleting anything.
 #
-# Same service-account secret as the functions deploy (deploy-functions.yml).
+# Same credential as retention-cleanup.yml and teacher-accounts-report.yml: FIREBASE_SERVICE_ACCOUNT
+# (Firestore admin), falling back to FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY (the hosting key,
+# which gets PERMISSION_DENIED on these reads: Actions run 46306261302).
 name: Reset Social Intelligence test data (one-time)
 
 on:
@@ -57,10 +59,10 @@ jobs:
 
       - name: Write the credential to a file
         env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
         run: |
           if [ -z "$SA" ]; then
-            echo "::error title=No Firebase credential::FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY is not set. Nothing was deleted."
+            echo "::error title=No Firebase credential::No service account secret is set. Nothing was deleted."
             exit 1
           fi
           printf '%s' "$SA" > "${RUNNER_TEMP}/sa.json"
