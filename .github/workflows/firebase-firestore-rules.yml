@@ -120,10 +120,20 @@ jobs:
       - run: npm install --no-save @google-cloud/firestore
       - name: Check the entries
         run: node scripts/check-playbook.js
+      # The credential that can write Firestore: the same pair the retention jobs read it with
+      # (secret FIREBASE_SERVICE_ACCOUNT, falling back to FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY;
+      # an unset secret is empty). The Hosting deploy account alone was refused with
+      # 7 PERMISSION_DENIED on the first run, 2026-11-29. No new IAM grants.
       - name: Write service account credentials
-        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}' > "${{ runner.temp }}/firebase-service-account.json"
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error title=No Firebase credential::Neither FIREBASE_SERVICE_ACCOUNT nor FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY is set."; exit 1; fi
+          printf '%s' "$SA" > "${{ runner.temp }}/firebase-service-account.json"
+      # set -o pipefail lives in the script: a refused publish fails this step (red). Tested on
+      # every PR by tests/publish-playbook.test.mjs (Module registry check).
       - name: Publish the Playbook to Insider
-        run: node scripts/build-playbook.js --publish | tee -a "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/publish-playbook.sh
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
 

@@ -47,4 +47,6 @@ jobs:
       - run: node scripts/build-founder.js --check
       - run: node scripts/check-help.js
       - run: node scripts/check-playbook.js
+      # A refused Playbook publish must fail its job (tests/publish-playbook.test.mjs).
+      - run: node --test tests/publish-playbook.test.mjs
       - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/deploy-verdict.test.mjs
