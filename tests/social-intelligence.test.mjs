@@ -1,0 +1,63 @@
+// Social Intelligence v2 (AA-37): keeps the page's choices, commits and Jodi line ids in step.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const PAGE = new URL('../public/jsh/digital-decisions-lab/social-intelligence/index.html', import.meta.url);
+const src = fs.readFileSync(PAGE, 'utf8');
+const { lines } = require('../scripts/list-si-audio-lines.js');
+const { MODULE_DATA } = await import('../public/mission-control/module-data.js');
+
+const literal = (name) => {
+  const m = src.match(new RegExp(`const ${name} = (\\[[\\s\\S]*?\\n    \\]|\\{\\n[\\s\\S]*?\\n    \\});`));
+  assert.ok(m, `const ${name} found`);
+  return JSON.parse(JSON.stringify(vm.runInNewContext(`(${m[1]})`)));
+};
+const CASE_CHOICES = literal('CASE_CHOICES');
+const COMMIT = literal('COMMIT');
+const ALL = JSON.parse(JSON.stringify(lines()));
+
+// data-v values offered on screen, per question
+const offered = {};
+for (const m of src.matchAll(/data-q="(c\d+b?)"[\s\S]*?(?=data-q="|<div id="c\d+b?-out")/g)) {
+  offered[m[1]] = [...m[0].matchAll(/data-v="([a-z]+)"/g)].map((x) => x[1]);
+}
+
+test('every on-screen choice has a commit, and every commit points at real choice text', () => {
+  const caseOf = { c1: 0, c2: 1, c3: 2, c4b: 3, c5: 4, c6: 5 };
+  for (const [q, map] of Object.entries(COMMIT)) {
+    assert.deepEqual(Object.keys(map).sort(), [...offered[q]].sort(), `${q}: commits cover exactly the buttons`);
+    const choices = CASE_CHOICES[caseOf[q]];
+    assert.equal(choices.length, Object.keys(map).length, `${q}: one choice text per option`);
+    const idx = Object.values(map).map(([i]) => i).sort();
+    assert.deepEqual(idx, choices.map((_, i) => i), `${q}: choice indexes are 0..n-1`);
+    for (const [, score] of Object.values(map)) assert.ok(score === null || [0, 1, 3].includes(score), `${q}: score on the 0-3 scale`);
+    const best = Object.values(map).filter(([, s]) => s === 3).length;
+    assert.ok(q === 'c1' ? best === 0 : best === 1, `${q}: ${q === 'c1' ? 'ungraded' : 'exactly one best option'}`);
+  }
+  assert.equal(CASE_CHOICES[6], null, 'Case 7 commits nothing');
+  assert.equal(CASE_CHOICES[1][COMMIT.c2.dm[0]], 'Message privately');
+});
+
+test('Mission Control data is generated from these arrays', () => {
+  const si = MODULE_DATA['social-intelligence'];
+  assert.deepEqual(si.steps.map((s) => s.choices && s.choices.map((c) => c.text)), CASE_CHOICES);
+});
+
+test('every Jodi line the page can show has a stable id and text', () => {
+  const used = new Set([...src.matchAll(/data-jodi="([a-z0-9.]+)"/g)].map((m) => m[1]));
+  for (const m of src.matchAll(/say\([^,]+, '([a-z0-9.]+)'/g)) used.add(m[1]);
+  for (const q of ['c1', 'c2', 'c3', 'c5']) for (const v of offered[q]) used.add(`${q}.${v}`);
+  for (const id of used) assert.ok(typeof ALL[id] === 'string' && ALL[id].length > 10, `${id} has text`);
+  assert.equal(Object.keys(ALL).filter((id) => id.startsWith('c7.debrief.')).length, 16, 'each Case 7 callback combination has its own id');
+  assert.match(ALL['c7.debrief.yep.dm'], /taken credit for your work before.*private message/);
+});
+
+test('no runtime call to ElevenLabs; audio comes from the self-hosted manifest', () => {
+  assert.doesNotMatch(src, /elevenlabs\.io/i);
+  assert.match(src, /'\/assets\/audio\/social-intelligence\/manifest\.json'/);
+  assert.equal((src.match(/<audio id=/g) || []).length, 1, 'one <audio> element');
+});

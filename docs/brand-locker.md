@@ -128,7 +128,7 @@ Flat shapes with one shade tone, rounded line caps, a warm drop shadow, no outli
 ## Not in the locker yet
 
 - Jodi's poses (see **Jodi**). Her four new expressions, talking mouths and avatar are done.
-- Scenario characters (the students and people inside Cases and sims). Jodi works solo, with no sidekick, per her character bible; these are the people in the stories she tells, not co-hosts.
+- Scenario characters beyond the recurring cast (see **Recurring cast**). Jodi works solo, with no sidekick, per her character bible; the cast are the people in the stories she tells, not co-hosts.
 - Components (button, Jodi bubble, Case card, A–D vote chip) as live previews.
 - The Spanish (El Viaje) style family, once approved.
 
@@ -288,6 +288,44 @@ All twelve files are live in the repo at `public/assets/jodi/` (the eight new on
 - Change her hair, outfit colors or pendant without a founder decision.
 - Put her over the thing a student needs to read or tap.
 - Make her the one who says "wrong."
+
+
+---
+
+# Recurring cast
+
+Three classmates who appear across GoodBlocks from Social Intelligence v2 on (approved 2026-11-29, storyboard v1.5), plus "You," the student, who is never drawn as a face. Characters talk to each other in the scenes; Jodi debriefs the student's choices. They are the people in the stories Jodi tells, not co-hosts. Add a new character only when a lab needs a new role, and never redraw one per lab.
+
+| Character | One line | Palette | Expressions |
+|---|---|---|---|
+| Marcus | Big ideas. Bigger group-chat energy. Means well, moves fast. | maroon hoodie #8A3B2E | neutral, happy, upset, worried |
+| Sarah | Runs for everything. Means every word. Braver than she looks. | mustard cardigan #D9A441 | neutral, happy, upset, worried |
+| Jordan | Loyal to a fault. Funny. Fastest thumbs in the class. | slate jacket #3F5E7A | neutral, happy, upset, worried |
+| You | Never a face: the first-day name tent, "You" in italic Gelasio in Jodi's teal, an orange underline, a pencil beside it. | paper tent, wood desk | crew card, chat avatar |
+
+## Where they live
+
+In the repo at `public/assets/cast/` (served as `/assets/cast/…`). Those files are cached for a year (`firebase.json`), so **a changed drawing gets a new file name** (`-v2`); never overwrite a name.
+
+| File | Use it when |
+|---|---|
+| `marcus-v1.svg`, `sarah-v1.svg`, `jordan-v1.svg` | Default: chat avatars, a neutral moment |
+| `<name>-happy-v1.svg` | Crew cards, a win, a friendly reply |
+| `<name>-upset-v1.svg` | Angry or hurt messages (Jordan in Case 5 and 6) |
+| `<name>-worried-v1.svg` | Nervous, unsure moments |
+| `you-name-tent-v1.svg` | The "You" crew card |
+| `you-name-tent-chat-v1.svg` | The student's avatar in a chat (tight crop so "You" reads at 40px) |
+
+All are 200 × 200 viewBox, drawn to Jodi's construction: flat shapes, one shade tone, round caps, a warm shadow (#4A3520 at 15%) on a `jodi-frame` disc.
+
+## Accessibility
+
+- In a chat, the speaker's name is written beside the avatar, so the avatar is decorative (`alt=""`).
+- On a crew card, the image carries the name ("Marcus"); the name tent's alt text says what it is ("A folded paper name card on a desk that says You").
+
+## Voices
+
+Each character gets one designed ElevenLabs voice, used everywhere, once designed (not yet). Jodi's lines use Jodi v1.0.
 
 
 ---

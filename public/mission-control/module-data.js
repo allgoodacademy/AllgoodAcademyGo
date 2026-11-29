@@ -620,117 +620,128 @@ export const MODULE_DATA = {
     "stepsTotal": 7,
     "steps": [
       {
-        "title": "What We're Covering",
-        "category": null,
-        "choices": null
-      },
-      {
-        "title": "The Inciting Incident",
+        "title": "Hey there",
         "category": null,
         "choices": [
           {
-            "text": "Fired back publicly",
+            "text": "Yep",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Went quiet and vented to friends",
+            "text": "Kinda",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Sent Marcus a private DM",
+            "text": "Not yet",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Theater Trap",
+        "title": "The group chat",
         "category": null,
         "choices": [
           {
-            "text": "Moved the conversation out of the arena",
+            "text": "Call him out",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Screenshot it",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Message privately",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Script Lab",
+        "title": "Same words, two rooms",
         "category": null,
         "choices": [
           {
-            "text": "Attack · Pile-on · Ultimatum",
+            "text": "Group chat",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Attack · Pile-on · Clear ask",
+            "text": "Private message",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Attack · Named stake · Ultimatum",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Attack · Named stake · Clear ask",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Observation · Pile-on · Ultimatum",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Observation · Pile-on · Clear ask",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Observation · Named stake · Ultimatum",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Observation · Named stake · Clear ask",
+            "text": "No difference",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Ally Protocol",
+        "title": "What do you actually say?",
         "category": null,
         "choices": [
           {
-            "text": "Defended Sarah in the comments",
+            "text": "Clear ask",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Reported quietly and backed her up in private",
+            "text": "Threat",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Give up",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Temperature Check",
+        "title": "Sarah's big day",
         "category": null,
         "choices": [
           {
-            "text": "Took the three-second reset before replying",
+            "text": "Jump in with Jordan",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Report + message Sarah",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Stay out of it",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "Handoff",
+        "title": "Three seconds",
+        "category": null,
+        "choices": [
+          {
+            "text": "Send it",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Give it three seconds",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Debrief",
         "category": null,
         "choices": null
       }

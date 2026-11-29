@@ -368,25 +368,25 @@
           "framework": "internal",
           "code": "audience-choice",
           "status": "draft",
-          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence Case 3 (The Theater Trap: a dial between \"public bleachers, 40 watching\" and \"private hallway\", Marcus's defensiveness tracking audience size to 95% in public) is the strongest evidence for this skill anywhere in the platform. Case 2 (The Inciting Incident: public callout vs. passive vent vs. private backchannel) and Case 5 (The Ally Protocol: public counter-attack vs. private support) carry the same mechanic. NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence v2 Case 3 (Same words, two rooms: the same message in the group chat, 28 classmates watching, against a private message; predict where Marcus just fixes it, then see both rooms) is the strongest evidence for this skill anywhere in the platform. Case 2 (The group chat: call him out vs. screenshot it vs. message privately) and Case 5 (Sarah's big day: jump in publicly vs. report it and message Sarah) carry the same mechanic."
         },
         {
           "framework": "internal",
           "code": "escalation-language",
           "status": "draft",
-          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence Case 4 (The Script Lab): the paired option \"You always take credit for group work\", set against \"Hey Marcus, I noticed my name was left off the title slide\", is the escalating half of the Observation + Impact + Clean Ask construction. NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence v2 Case 4 (What do you actually say?): Draft 1 (\"You always take credit for group work... Fix it or everybody's gonna know what you did\") set against Draft 2 (what happened, why it matters, what you want), then fixing Jordan's \"fix it or else\" ask."
         },
         {
           "framework": "internal",
           "code": "self-advocacy",
           "status": "draft",
-          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence Case 4 (The Script Lab): the Observation + Impact + Clean Ask construction is self-advocacy practised, not merely recognised — CASEL Relationship Skills, \"communicating effectively and resolving conflict constructively\". NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence v2 Case 4 (What do you actually say?): the three-part ask (what happened, why it matters, what you want) is taken apart, then applied to Jordan's message — self-advocacy practised, not merely recognised — CASEL Relationship Skills, \"communicating effectively and resolving conflict constructively\"."
         },
         {
           "framework": "internal",
           "code": "tone-under-emotion",
           "status": "draft",
-          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence Case 6 (The Temperature Check: an abrasive message lands, a high-heat reply is staged, one tap runs a three-second reset). NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/digital-decisions-coverage-map.md — Social Intelligence v2 Case 6 (Three seconds: Jordan's angry message lands with a hot reply already typed; send it or give it three seconds, breathe, reread, then choose again)."
         },
         {
           "framework": "CASEL",
