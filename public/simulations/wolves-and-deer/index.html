@@ -13,7 +13,8 @@
 <style>
 /* VOICE: a field biologist's winter. Quiet, cold air, a warm notebook.
    IDEA: the aerial winter survey (Isle Royale has flown one every winter since 1958) + the biologist's field notebook.
-   PICTURE: a top-down topo map of a snowy valley; deer and wolf packs leave tracks; saplings go from green to browsed brown.
+   PICTURE: an illustrated park map of a snowy valley. The ground is flat and seen from above; mountains, spruces, the cabin,
+   deer and wolves stand up on it. Wolf packs leave tracks; young trees go from green tufts to bare brown twigs.
    COLOUR: snow and slate for the land, pine green for the forest, rust deer, slate-grey wolves, brand orange only for actions.
    LAYOUT: the map fills the window; a field notebook floats right; a survey log is clipped to the map's lower left. */
 :root{
@@ -22,6 +23,14 @@
   --snow1:#F3F7F8; --snow2:#E2EBEE; --topo:#C9D7DD; --lake:#BCD5DF; --lake-edge:#94B6C4;
   --pine:#2E5A4C; --pine2:#41725F; --sapling:#5E8F4E; --browsed:#A6876A;
   --deer:#8A4B2A; --wolf:#3E4A55; --track:#9DB0B9;
+  /* park-map art (Cedar Hollow v2.1): flat tones, a lit and a shade value for each surface */
+  --g-snow:#F4F1EA; --g-lit:#FAF8F3; --g-shade:#E7ECEC; --g-shadow:#CFD8DB; --m-shadow:#C3CDD1; --storm:var(--color-surface);
+  --mt-sky:#EEF2F2; --mt-far:#D3DFE3; --mt-lit:#E9EEEF; --mt-shade:#BFCDD3; --mt-cap:var(--color-surface); --mt-cap2:#DCE6EA;
+  --lk-shore:#DDE4E5; --lk-rim:#EEF1EF; --lk-1:#9EC3CE; --lk-2:#7FAEBD; --lk-3:#6A9DAE; --lk-ice:#CFE3E9; --lk-crack:var(--color-surface); --lk-drift:#F7F6F1;
+  --ck-1:#B5CFD7; --ck-2:#DCEBEF; --rock1:#C4CDD0; --rock2:#E0E5E6; --reed:#A6876A; --reed-head:#7A5C3C; --wood:#A5825A; --wood2:#8B6A46;
+  --log:#8B6A46; --log-d:#7A5C3C; --door:#5C3A2A; --window:#F4E6CF; --pine-d:#24493D; --tree-snow:#F7F7F2; --sap1:#6FA05A; --sap3:#78AA62; --stem:#8B6A46;
+  --deer-d:#5E2F18; --antler:#C9B08A; --rump:#F3EDE2; --wolf-d:#28313A; --moose:#5A3826; --moose-d:#38210F;
+  --plane-glass:#9FC3CF; --plane-strut:var(--color-ink-soft); --compass-s:#C9D3D8;
   --paper:var(--color-cream); --paper-b:var(--color-cream-border); --rule:#DCE7EB; --margin:color-mix(in srgb, var(--color-orange) 38%, var(--color-cream));
   --hud:color-mix(in srgb, var(--color-surface) 90%, transparent); --card:var(--color-surface); --sel:var(--color-teal-wash);
   --nbw:clamp(300px, 31vw, 400px);
@@ -32,6 +41,13 @@
   --accent-text:var(--color-teal-wash); --focus:var(--color-teal-wash);
   --snow1:#1C2B36; --snow2:#15222B; --topo:#2B3F4C; --lake:#203849; --lake-edge:#355468;
   --pine:#3D7362; --pine2:#4E8774; --sapling:#86B872; --browsed:#8E7762; --deer:#D9925F; --wolf:#C9D3DA; --track:#4C6271;
+  --g-snow:#1C2B36; --g-lit:#233644; --g-shade:#17242E; --g-shadow:#101A22; --m-shadow:#0E171E; --storm:#8FA7B5;
+  --mt-sky:#101A22; --mt-far:#1D2D38; --mt-lit:#40586A; --mt-shade:#293C4A; --mt-cap:#C9D7DD; --mt-cap2:#8FA5B1;
+  --lk-shore:#121E27; --lk-rim:#2B414F; --lk-1:#27495C; --lk-2:#203E50; --lk-3:#193344; --lk-ice:#34586B; --lk-crack:#A5C2CF; --lk-drift:#4A6B7C;
+  --ck-1:#27495C; --ck-2:#34586B; --rock1:#22313C; --rock2:#3A4D5A; --reed:#8E7762; --reed-head:#5F4A36; --wood:#7A6248; --wood2:#5F4A36;
+  --log:#6E5540; --log-d:#574331; --door:#33231A; --window:#F2C56B; --pine-d:#2C5749; --tree-snow:#C9D7DD; --sap1:#7FB36A; --sap3:#97C883; --stem:#8E7762;
+  --deer-d:#A3653C; --antler:#E6D2B0; --rump:#F3EDE2; --wolf-d:#8E9BA5; --moose:#C08A62; --moose-d:#8B5E3E;
+  --plane-glass:#9FC3CF; --plane-strut:#8A9AA0; --compass-s:#5C7180;
   --paper:var(--color-dark-card); --paper-b:color-mix(in srgb, var(--color-muted) 40%, var(--color-dark-card)); --rule:color-mix(in srgb, var(--color-muted) 22%, var(--color-dark-card));
   --margin:color-mix(in srgb, var(--color-orange) 45%, var(--color-dark-card));
   --hud:color-mix(in srgb, var(--color-dark-card) 90%, transparent); --card:var(--color-dark); --sel:color-mix(in srgb, var(--color-teal) 30%, var(--color-dark-card));
@@ -41,6 +57,13 @@
   --accent-text:var(--color-teal-wash); --focus:var(--color-teal-wash);
   --snow1:#1C2B36; --snow2:#15222B; --topo:#2B3F4C; --lake:#203849; --lake-edge:#355468;
   --pine:#3D7362; --pine2:#4E8774; --sapling:#86B872; --browsed:#8E7762; --deer:#D9925F; --wolf:#C9D3DA; --track:#4C6271;
+  --g-snow:#1C2B36; --g-lit:#233644; --g-shade:#17242E; --g-shadow:#101A22; --m-shadow:#0E171E; --storm:#8FA7B5;
+  --mt-sky:#101A22; --mt-far:#1D2D38; --mt-lit:#40586A; --mt-shade:#293C4A; --mt-cap:#C9D7DD; --mt-cap2:#8FA5B1;
+  --lk-shore:#121E27; --lk-rim:#2B414F; --lk-1:#27495C; --lk-2:#203E50; --lk-3:#193344; --lk-ice:#34586B; --lk-crack:#A5C2CF; --lk-drift:#4A6B7C;
+  --ck-1:#27495C; --ck-2:#34586B; --rock1:#22313C; --rock2:#3A4D5A; --reed:#8E7762; --reed-head:#5F4A36; --wood:#7A6248; --wood2:#5F4A36;
+  --log:#6E5540; --log-d:#574331; --door:#33231A; --window:#F2C56B; --pine-d:#2C5749; --tree-snow:#C9D7DD; --sap1:#7FB36A; --sap3:#97C883; --stem:#8E7762;
+  --deer-d:#A3653C; --antler:#E6D2B0; --rump:#F3EDE2; --wolf-d:#8E9BA5; --moose:#C08A62; --moose-d:#8B5E3E;
+  --plane-glass:#9FC3CF; --plane-strut:#8A9AA0; --compass-s:#5C7180;
   --paper:var(--color-dark-card); --paper-b:color-mix(in srgb, var(--color-muted) 40%, var(--color-dark-card)); --rule:color-mix(in srgb, var(--color-muted) 22%, var(--color-dark-card));
   --margin:color-mix(in srgb, var(--color-orange) 45%, var(--color-dark-card));
   --hud:color-mix(in srgb, var(--color-dark-card) 90%, transparent); --card:var(--color-dark); --sel:color-mix(in srgb, var(--color-teal) 30%, var(--color-dark-card));
@@ -70,8 +93,8 @@ button,input{font:inherit;color:inherit}
 .cnt{display:flex;flex-direction:column;font-size:11px;color:var(--ink2)}
 .cnt b{font-size:17px;color:var(--ink);font-variant-numeric:tabular-nums}
 .cnt .k{display:flex;align-items:center;gap:5px}
-.dot{display:inline-block;width:12px;height:7px;border-radius:50%}
-.dot.deer{background:var(--deer)} .dot.wolf{background:var(--wolf);width:14px;height:5px} .dot.sap{background:var(--sapling);width:8px;height:8px}
+.ico{display:inline-block;flex:none;vertical-align:middle;overflow:visible}
+.ico.prey{width:21px;height:16px} .ico.wolf{width:25px;height:14px} .ico.sap{width:10px;height:15px}
 .meter{width:64px;height:6px;border-radius:4px;background:var(--snow2);border:1px solid var(--line);margin-top:3px;position:relative;overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;background:var(--sapling);width:50%}
 .meter .dz{position:absolute;top:-2px;bottom:-2px;left:20%;width:2px;background:var(--ink)}
@@ -79,7 +102,8 @@ button,input{font:inherit;color:inherit}
 .hbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:36px;padding:4px 12px;font-weight:700;font-size:13px;cursor:pointer}
 .hbtn[aria-pressed="true"]{background:var(--accent);color:var(--color-surface);border-color:var(--accent)}
 .hbtn:disabled{opacity:.45;cursor:not-allowed}
-.keyline{font-size:11px;color:var(--ink2);margin-top:2px}
+.keyline{font-size:11px;color:var(--ink2);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 11px;align-items:center}
+.keyline>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 
 .log{position:absolute;left:14px;bottom:14px;width:min(600px, calc(100% - var(--nbw) - 44px));height:clamp(140px, 30%, 240px);z-index:3;
   background:var(--paper);border:1px solid var(--paper-b);border-radius:6px 14px 14px 6px;box-shadow:0 6px 20px rgba(0,0,0,.16)}
@@ -393,16 +417,23 @@ body.present .nav-shell.activity{display:none}
 <main class="app">
   <h1 class="sr-only">Wolves and Deer: a winter survey simulation</h1>
   <section class="world" aria-label="The valley from above">
-    <canvas id="map" role="img" aria-label="Top-down winter map of a valley: forest stands, a frozen lake, young trees the deer eat, deer, and wolf packs with their tracks." aria-describedby="desc"></canvas>
+    <canvas id="map" role="img" aria-label="Illustrated winter park map of a valley: snow-capped mountains to the north, frozen Cedar Lake with base camp beside it, spruce forest, young trees the deer eat, deer, and wolf packs with their tracks." aria-describedby="desc"></canvas>
     <div class="hud">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+      <symbol id="i-deer" viewBox="-30 -38 80 62"><path style="fill:var(--deer)" d="M-24-2Q-26-16-10-18L14-18Q22-18 24-12L30-26Q32-32 38-30L44-26Q46-22 40-21L34-20 28-8Q24-2 16-2Z"/><path style="stroke:var(--deer);stroke-width:4;stroke-linecap:round;fill:none" d="M-18-4-20 22M-12-4-10 22M12-4 10 22M18-4 20 22"/><path style="fill:var(--deer-d)" d="M31-29 28-36 34-31Z"/><path style="fill:var(--rump)" d="M-24-12Q-30-12-28-6Q-24-6-24-10Z"/></symbol>
+      <symbol id="i-moose" viewBox="-30 -52 84 76"><path style="fill:var(--antler)" d="M33-31Q26-40 17-42L19-47 23-44 24-49 28-45 30-50 34-44Q36-37 35-31ZM37-30 42-38 49-40 48-44 45-41 43-46 40-41 38-36 36-31Z"/><path style="fill:var(--moose)" d="M-24-2Q-26-16-10-18L0-23 14-22Q22-18 24-12L30-26Q32-32 38-30L47-27Q49-21 42-19L34-20 33-8Q24-2 16-2Z"/><path style="stroke:var(--moose);stroke-width:4.6;stroke-linecap:round;fill:none" d="M-18-4-20 22M-12-4-10 22M12-4 10 22M18-4 20 22"/></symbol>
+      <symbol id="i-wolf" viewBox="-48 -32 100 56"><path style="fill:var(--wolf)" d="M-26-4Q-28-18-12-20L16-20Q24-20 26-16L32-22 34-28 37-22 46-18Q50-14 44-12L34-12 26-6Q22-2 14-2ZM-26-14Q-40-8-44 4Q-36-2-26-6Z"/><path style="stroke:var(--wolf);stroke-width:4.2;stroke-linecap:round;fill:none" d="M-18-4-20 20M-12-4-10 20M12-4 10 20M18-4 20 20"/></symbol>
+      <symbol id="i-sap" viewBox="-8 -22 16 24"><path style="stroke:var(--stem);stroke-width:2;stroke-linecap:round" d="M0 0V-10"/><circle style="fill:var(--sap1)" cx="-3" cy="-11" r="4.2"/><circle style="fill:var(--sapling)" cx="3" cy="-12" r="4.2"/><circle style="fill:var(--sap3)" cx="0" cy="-16" r="4.2"/></symbol>
+      <symbol id="i-twig" viewBox="-8 -18 16 20"><path style="stroke:var(--browsed);stroke-width:2;stroke-linecap:round;fill:none" d="M0 0V-12M0-7-5-13M0-9 5-15"/></symbol>
+    </defs></svg>
       <div class="chip yr"><span id="yrLabel">Winter</span><b id="hYear">0</b></div>
       <div class="chip">
         <div class="counts">
-          <div class="cnt"><span class="k"><i class="dot deer" aria-hidden="true"></i><span id="preyName">Deer</span></span><b id="hD">0</b></div>
-          <div class="cnt"><span class="k"><i class="dot wolf" aria-hidden="true"></i>Wolves</span><b id="hW">0</b></div>
-          <div class="cnt" id="sapCnt"><span class="k"><i class="dot sap" aria-hidden="true"></i>Young trees</span><b id="hP">0%</b><span class="meter" aria-hidden="true"><i id="hPbar"></i><span class="dz" id="hPdz" hidden></span></span></div>
+          <div class="cnt"><span class="k"><svg class="ico prey" aria-hidden="true"><use id="preyIco" href="#i-deer"/></svg><span id="preyName">Deer</span></span><b id="hD">0</b></div>
+          <div class="cnt"><span class="k"><svg class="ico wolf" aria-hidden="true"><use href="#i-wolf"/></svg>Wolves</span><b id="hW">0</b></div>
+          <div class="cnt" id="sapCnt"><span class="k"><svg class="ico sap" aria-hidden="true"><use href="#i-sap"/></svg>Young trees</span><b id="hP">0%</b><span class="meter" aria-hidden="true"><i id="hPbar"></i><span class="dz" id="hPdz" hidden></span></span></div>
         </div>
-        <div class="keyline" id="keyline">1 shape = 10 deer · 1 shape = 1 wolf</div>
+        <div class="keyline"><span class="sr-only" id="keyline">1 shape = 10 deer · 1 shape = 1 wolf</span><span aria-hidden="true"><svg class="ico prey"><use id="keyIco" href="#i-deer"/></svg> = <span id="keyPrey">10 deer</span></span><span aria-hidden="true"><svg class="ico wolf"><use href="#i-wolf"/></svg> = 1 wolf</span><span id="keySap"><svg class="ico sap" aria-hidden="true"><use href="#i-sap"/></svg> young tree</span><span id="keyTwig"><svg class="ico sap" aria-hidden="true"><use href="#i-twig"/></svg> eaten</span></div>
       </div>
       <div class="chip ctlchip">
         <button class="hbtn" type="button" id="play" aria-pressed="false">Fly</button>
@@ -504,7 +535,10 @@ var ISRO = { moose:[{y:1995,v:2400},{y:1997,v:500},{y:2007,v:385},{y:2019,v:2000
 var C={};
 var probe=document.createElement("span"); probe.style.display="none"; document.body.appendChild(probe);
 function resolve(v){ probe.style.color="var("+v+")"; return getComputedStyle(probe).color; }
-function loadColors(){ ["snow1","snow2","topo","lake","lake-edge","pine","pine2","sapling","browsed","deer","wolf","track","paper","paper-b","rule","margin","ink","ink2","accent","card","cta"].forEach(function(k){ C[k]=resolve("--"+k); }); C.white=resolve("--color-surface"); }
+function loadColors(){ ["snow1","snow2","topo","lake","lake-edge","pine","pine2","sapling","browsed","deer","wolf","track","paper","paper-b","rule","margin","ink","ink2","accent","accent-text","card","cta",
+  "g-snow","g-lit","g-shade","g-shadow","m-shadow","storm","mt-sky","mt-far","mt-lit","mt-shade","mt-cap","mt-cap2","lk-shore","lk-rim","lk-1","lk-2","lk-3","lk-ice","lk-crack","lk-drift",
+  "ck-1","ck-2","rock1","rock2","reed","reed-head","wood","wood2","log","log-d","door","window","pine-d","tree-snow","sap1","sap3","stem","deer-d","antler","rump","wolf-d","moose","moose-d","plane-glass","plane-strut","compass-s"
+  ].forEach(function(k){ C[k]=resolve("--"+k); }); C.white=resolve("--color-surface"); C.cream=resolve("--color-cream"); C.tealDeep=resolve("--color-teal-deep"); C.v=(C.v||0)+1; }
 function rgbOf(s){ var m=String(s).match(/[\d.]+/g)||[0,0,0]; return [+m[0],+m[1],+m[2]]; }
 function alpha(s,a){ var x=rgbOf(s); return "rgba("+x[0]+","+x[1]+","+x[2]+","+a+")"; }
 loadColors();
@@ -514,15 +548,93 @@ function fmt(n){ return Math.round(n).toLocaleString("en-US"); }
 function approx(n){ var v = n>=1000 ? Math.round(n/50)*50 : n>=100 ? Math.round(n/10)*10 : Math.round(n); return v.toLocaleString("en-US"); }
 function hash(i,s){ var x=Math.sin(i*127.1+s*311.7)*43758.5453; return x-Math.floor(x); }
 
-/* ================= Map (top-down winter survey) ================= */
-var LAKE={x:0.74,y:0.3,rx:0.11,ry:0.085};
-function inLake(x,y){ var dx=(x-LAKE.x)/(LAKE.rx+0.03), dy=(y-LAKE.y)/(LAKE.ry+0.03); return dx*dx+dy*dy<1; }
+/* ================= Map (illustrated park map: flat ground, everything on it stands up) ================= */
+var LAKE={x:0.7,y:0.34,rx:0.15,ry:0.2};
+// Cedar Lake's shoreline, as offsets from LAKE.x/y in units of rx/ry
+var LAKE_U=[[-0.879,-0.644],[-0.515,-0.956],[0.03,-1],[0.515,-0.8],[0.879,-0.422],[0.988,0.089],[0.818,0.6],[0.455,0.889],[-0.03,0.978],[-0.394,0.8],[-0.661,0.511],[-0.879,0.133],[-1,-0.289]];
+function inLake(x,y){ var dx=(x-LAKE.x)/(LAKE.rx+0.035), dy=(y-LAKE.y)/(LAKE.ry+0.05); return dx*dx+dy*dy<1; }
 var SAPS=[]; (function(){ var i=0,n=0; while(SAPS.length<150 && n<2000){ n++; var x=0.03+0.94*hash(n,31), y=0.04+0.92*hash(n,32); if(inLake(x,y)) continue; SAPS.push({x:x,y:y,o:hash(n,33),s:0.8+0.4*hash(n,34)}); } SAPS.sort(function(a,b){return a.y-b.y;}); })();
 var STANDS=[]; (function(){ for(var k=0;k<10;k++){ var cx=0.05+0.9*hash(k,41), cy=0.06+0.88*hash(k,42); if(inLake(cx,cy)) continue; var n=6+Math.floor(hash(k,43)*7); for(var j=0;j<n;j++){ STANDS.push({x:cx+(hash(k*20+j,44)-0.5)*0.12, y:cy+(hash(k*20+j,45)-0.5)*0.1, r:0.7+0.6*hash(k*20+j,46)}); } } })();
 var PACKS=[{ph:0,a:0.36,b:0.30,cx:0.47,cy:0.52,sp:0.022,f:2},{ph:0.37,a:0.28,b:0.36,cx:0.42,cy:0.5,sp:0.018,f:3},{ph:0.71,a:0.40,b:0.22,cx:0.5,cy:0.55,sp:0.02,f:2},{ph:0.2,a:0.22,b:0.25,cx:0.3,cy:0.4,sp:0.026,f:2},{ph:0.55,a:0.25,b:0.2,cx:0.62,cy:0.66,sp:0.024,f:3}];
 function packPos(p,s){ var a=2*Math.PI*(s+p.ph); return {x:p.cx+p.a*Math.sin(a), y:p.cy+p.b*Math.sin(p.f*a+0.6)}; }
+// each deer shape's home spot, drift speed and phase; about 1 in 5 is a buck
+var DEER=[]; (function(){ for(var i=0;i<191;i++){ var hx=0.03+0.94*hash(i,7), hy=0.04+0.92*hash(i,8), n=0; while(inLake(hx,hy) && n++<4) hx-=0.2; DEER.push({x:Math.max(0.03,hx), y:hy, sp:0.25+0.2*hash(i,9), ph:hash(i,10)*6.283, buck:hash(i,11)<0.2}); } })();
 
-function MapView(cv){ this.cv=cv; this.c=cv.getContext("2d"); this.k=1; this.dispD=0; this.dispW=0; this.packS=[0,0,0,0,0]; this.mode="valley"; this.iso={moose:2000, wolves:15}; this.isoT={moose:2000,wolves:15}; this.resize(); }
+/* ---- drawing helpers: every shape is painted once into a sprite or the static layer ---- */
+function poly(c,col,p){ c.fillStyle=col; c.beginPath(); c.moveTo(p[0],p[1]); for(var i=2;i<p.length;i+=2) c.lineTo(p[i],p[i+1]); c.closePath(); c.fill(); }
+function oval(c,col,x,y,rx,ry){ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,6.283); c.fill(); }
+function segs(c,col,lw,p){ c.strokeStyle=col; c.lineWidth=lw; c.lineCap="round"; c.lineJoin="round"; c.beginPath(); for(var i=0;i<p.length;i+=4){ c.moveTo(p[i],p[i+1]); c.lineTo(p[i+2],p[i+3]); } c.stroke(); }
+function smoothClosed(c,pts){ var n=pts.length; c.beginPath(); c.moveTo(pts[0][0],pts[0][1]);
+  for(var i=0;i<n;i++){ var p0=pts[(i-1+n)%n], p1=pts[i], p2=pts[(i+1)%n], p3=pts[(i+2)%n]; c.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]); }
+  c.closePath(); }
+function scaled(pts,cx,cy,k,dx,dy){ return pts.map(function(p){ return [cx+(p[0]-cx)*k+(dx||0), cy+(p[1]-cy)*k+(dy||0)]; }); }
+function sprite(d,x0,y0,x1,y1,paint){ // box in CSS px around the ground point the sprite stands on
+  var pw=Math.max(1,Math.ceil((x1-x0)*d)), ph=Math.max(1,Math.ceil((y1-y0)*d)), bmp=typeof OffscreenCanvas==="function" && OffscreenCanvas.prototype.transferToImageBitmap, cv;
+  if(bmp) cv=new OffscreenCanvas(pw,ph); else { cv=document.createElement("canvas"); cv.width=pw; cv.height=ph; }
+  var c=cv.getContext("2d"); c.setTransform(d,0,0,d,-x0*d,-y0*d); paint(c);
+  return {cv:bmp?cv.transferToImageBitmap():cv, ox:x0, oy:y0, w:pw/d, h:ph/d}; } // a bitmap blits faster than a canvas
+function put(c,s,x,y,d){ c.drawImage(s.cv, Math.round((x+s.ox)*d)/d, Math.round((y+s.oy)*d)/d, s.w, s.h); }
+
+function paintSpruce(c,x,y,sc){ var h=56*sc, w=20*sc;
+  oval(c,C["g-shadow"],x+w*0.7,y+2*sc,w*1.1,w*0.28);
+  poly(c,C.pine,[x,y-h,x-w,y,x+w,y]); poly(c,C["pine-d"],[x,y-h,x,y,x+w,y]);
+  poly(c,C["tree-snow"],[x,y-h,x-w*0.42,y-h*0.56,x+w*0.18,y-h*0.6]);
+  segs(c,C["tree-snow"],2.4*sc,[x-w*0.72,y-h*0.28,x-w*0.22,y-h*0.28-3*sc, x+w*0.05,y-h*0.4,x+w*0.45,y-h*0.4+2*sc]); }
+function paintSapling(c,s,ok){ c.save(); c.scale(s,s);
+  if(ok){ oval(c,C["g-shadow"],3,1,7,2); segs(c,C.stem,2,[0,0,0,-10]); oval(c,C.sap1,-3,-11,4.2,4.2); oval(c,C.sapling,3,-12,4.2,4.2); oval(c,C.sap3,0,-16,4.2,4.2); }
+  else { oval(c,C["g-shadow"],3,1,6,2); segs(c,C.browsed,2,[0,0,0,-12, 0,-7,-5,-13, 0,-9,5,-15]); }
+  c.restore(); }
+function legs(c,col,lw,y){ segs(c,col,lw,[-18,-4,-20,y, -12,-4,-10,y, 12,-4,10,y, 18,-4,20,y]); }
+function deerBody(c,col){ c.fillStyle=col; c.beginPath(); c.moveTo(-24,-2); c.quadraticCurveTo(-26,-16,-10,-18); c.lineTo(14,-18); c.quadraticCurveTo(22,-18,24,-12); c.lineTo(30,-26); c.quadraticCurveTo(32,-32,38,-30); c.lineTo(44,-26); c.quadraticCurveTo(46,-22,40,-21); c.lineTo(34,-20); c.lineTo(28,-8); c.quadraticCurveTo(24,-2,16,-2); c.closePath(); c.fill(); }
+function backShade(c,col,a,p,q){ c.globalAlpha=a; c.fillStyle=col; c.beginPath(); c.moveTo(p[0],p[1]); c.lineTo(p[2],p[3]); c.quadraticCurveTo(q[0],q[1],q[2],q[3]); c.lineTo(p[4],p[5]); c.closePath(); c.fill(); c.globalAlpha=1; }
+// a side-profile marker standing on (0,0); f is 1 facing right, -1 facing left. The ground shadow never flips.
+function paintDeer(c,ms,f,buck){ oval(c,C["m-shadow"],2*ms/0.6,1*ms/0.6,30*ms,6.7*ms);
+  c.save(); c.scale(f*ms,ms); c.translate(0,-22);
+  deerBody(c,C.deer); legs(c,C.deer,4,22);
+  poly(c,C["deer-d"],[31,-29,28,-36,34,-31]);
+  c.fillStyle=C.rump; c.beginPath(); c.moveTo(-24,-12); c.quadraticCurveTo(-30,-12,-28,-6); c.quadraticCurveTo(-24,-6,-24,-10); c.closePath(); c.fill();
+  backShade(c,C["deer-d"],0.35,[-10,-18,14,-18,-8,-14],[20,-18,22,-14]);
+  if(buck){ c.strokeStyle=C.antler; c.lineWidth=2.2; c.lineCap="round"; c.lineJoin="round"; c.beginPath();
+    c.moveTo(34,-30); c.lineTo(30,-42); c.lineTo(26,-46); c.moveTo(30,-42); c.lineTo(36,-46);
+    c.moveTo(36,-30); c.lineTo(38,-42); c.lineTo(44,-44); c.moveTo(38,-42); c.lineTo(36,-48); c.stroke(); }
+  c.restore(); }
+function paintWolf(c,ms,f,wag){ oval(c,C["m-shadow"],2*ms/0.6,1*ms/0.6,30*ms,6.7*ms);
+  c.save(); c.scale(f*ms,ms); c.translate(0,-20);
+  c.save(); c.translate(-26,-10); c.rotate(wag*0.2); c.fillStyle=C.wolf; c.beginPath(); c.moveTo(0,-4); c.quadraticCurveTo(-14,2,-18,14); c.quadraticCurveTo(-10,8,0,4); c.closePath(); c.fill(); c.restore();
+  c.fillStyle=C.wolf; c.beginPath(); c.moveTo(-26,-4); c.quadraticCurveTo(-28,-18,-12,-20); c.lineTo(16,-20); c.quadraticCurveTo(24,-20,26,-16); c.lineTo(32,-22); c.lineTo(34,-28); c.lineTo(37,-22); c.lineTo(46,-18); c.quadraticCurveTo(50,-14,44,-12); c.lineTo(34,-12); c.lineTo(26,-6); c.quadraticCurveTo(22,-2,14,-2); c.closePath(); c.fill();
+  legs(c,C.wolf,4.2,20);
+  backShade(c,C["wolf-d"],0.5,[-12,-20,16,-20,-10,-15],[22,-20,24,-16]);
+  c.restore(); }
+// a moose: the deer profile, bigger and darker, with a shoulder hump, a dewlap, a long nose and palmate antlers
+function paintMoose(c,ms,f){ oval(c,C["m-shadow"],2*ms/0.6,1*ms/0.6,32*ms,7*ms);
+  c.save(); c.scale(f*ms,ms); c.translate(0,-22);
+  poly(c,C.antler,[37,-30,42,-38,49,-40,48,-44,45,-41,43,-46,40,-41,38,-36,36,-31]);
+  deerBody(c,C.moose); legs(c,C.moose,4.6,22);
+  oval(c,C.moose,10,-18,11,5.5); oval(c,C.moose,43,-23.5,5,4.6);
+  c.fillStyle=C["moose-d"]; c.beginPath(); c.moveTo(29,-17); c.quadraticCurveTo(30,-5,34,-8); c.quadraticCurveTo(35,-14,33,-19); c.closePath(); c.fill();
+  backShade(c,C["moose-d"],0.45,[-10,-19,14,-22,-8,-14],[20,-20,22,-14]);
+  c.fillStyle=C.antler; c.beginPath(); c.moveTo(33,-31); c.quadraticCurveTo(26,-40,17,-42); c.lineTo(19,-47); c.lineTo(23,-44); c.lineTo(24,-49); c.lineTo(28,-45); c.lineTo(30,-50); c.lineTo(34,-44); c.quadraticCurveTo(36,-37,35,-31); c.closePath(); c.fill();
+  c.restore(); }
+function paintCabin(c,s){ c.save(); c.scale(s,s);
+  oval(c,C["g-shadow"],10,3,40,7);
+  c.fillStyle=C.log; c.fillRect(-26,-30,52,30); c.fillStyle=C["log-d"]; c.fillRect(-26,-30,52,5);
+  c.fillStyle=C.door; c.fillRect(-6,-18,12,18); c.fillStyle=C.window; c.fillRect(12,-22,9,8);
+  c.fillStyle=C["log-d"]; c.fillRect(14,-58,8,20);
+  poly(c,C["mt-cap"],[-34,-28,0,-52,34,-28]); poly(c,C["mt-cap2"],[0,-52,34,-28,12,-28]);
+  c.globalAlpha=0.85; oval(c,C["tree-snow"],20,-68,6,6); c.globalAlpha=0.6; oval(c,C["tree-snow"],28,-80,8,8); c.globalAlpha=1;
+  c.fillStyle=C["log-d"]; c.fillRect(-46,-62,3,62); poly(c,C.cta,[-43,-62,-25,-56,-43,-50]);
+  c.restore(); }
+function paintPlane(c,s){ c.save(); c.scale(s,s);
+  c.globalAlpha=0.7; c.strokeStyle=C["accent-text"]; c.lineWidth=2; c.setLineDash([4,8]); c.beginPath(); c.moveTo(-160,40); c.bezierCurveTo(-90,20,-50,10,-24,4); c.stroke(); c.setLineDash([]); c.globalAlpha=1;
+  c.rotate(-0.105);
+  c.fillStyle=C.cream; c.beginPath(); c.moveTo(-26,0); c.quadraticCurveTo(-24,-9,-4,-10); c.lineTo(20,-9); c.quadraticCurveTo(28,-8,30,-2); c.quadraticCurveTo(28,4,18,4); c.lineTo(-20,4); c.closePath(); c.fill();
+  poly(c,C.tealDeep,[-26,0,-34,-12,-28,-12,-20,-4]); poly(c,C["plane-glass"],[-6,-10,14,-10,18,-4,-4,-4]);
+  c.fillStyle=C.tealDeep; c.fillRect(-14,-14,34,4); segs(c,C.tealDeep,2,[-20,1,18,1]);
+  segs(c,C["plane-strut"],2,[31,-8,33,4]); segs(c,C["plane-strut"],1.8,[0,4,-2,10, 12,4,14,10]);
+  c.restore(); }
+
+function MapView(cv){ this.cv=cv; this.c=cv.getContext("2d"); this.k=1; this.dispD=0; this.dispW=0; this.packS=[0,0,0,0,0]; this.mode="valley"; this.iso={moose:2000, wolves:15}; this.isoT={moose:2000,wolves:15};
+  this.layer=document.createElement("canvas"); this.key=""; this.skey=""; this.g=null; this.S=null; this.pool=[]; this.view=[]; this.n=0; this.resize(); }
 MapView.prototype.resize=function(){ var r=this.cv.getBoundingClientRect(), d=Math.min(2,window.devicePixelRatio||1); if(r.width<10) return; this.w=r.width; this.h=r.height; this.cv.width=Math.round(r.width*d); this.cv.height=Math.round(r.height*d); this.c.setTransform(d,0,0,d,0,0); };
 MapView.prototype.field=function(){
   // the part of the map not covered by the notebook, HUD or survey log
@@ -532,100 +644,208 @@ MapView.prototype.field=function(){
   if(bot-top<80){ top=Math.max(6,bot-120); }
   return {x:12, y:top, w:Math.max(80,right-12), h:Math.max(60,bot-top)};
 };
-MapView.prototype.ground=function(){
-  var c=this.c, w=this.w, h=this.h, i, j;
-  var g=c.createLinearGradient(0,0,w,h); g.addColorStop(0,C.snow1); g.addColorStop(1,C.snow2); c.fillStyle=g; c.fillRect(0,0,w,h);
-  // topo contours
-  c.strokeStyle=C.topo; c.lineWidth=1;
-  [[0.22,0.3,5],[0.55,0.78,4],[0.9,0.85,4],[0.4,0.05,3]].forEach(function(hill,hi){
-    for(j=1;j<=hill[2];j++){ c.beginPath(); for(i=0;i<=60;i++){ var a=i/60*6.283, rr=j*Math.min(w,h)*0.075*(1+0.18*Math.sin(a*3+hi)+0.1*Math.sin(a*5+j)); var x=hill[0]*w+Math.cos(a)*rr*1.4, y=hill[1]*h+Math.sin(a)*rr; if(i===0) c.moveTo(x,y); else c.lineTo(x,y); } c.closePath(); c.stroke(); }
-  });
+/* Everything that doesn't move is painted once: the ground art into an offscreen layer, each upright
+   thing into a sprite. Both are rebuilt only when the canvas, the field, the Present scale, the theme
+   or the view changes. A frame is then one blit plus one small drawImage per shape. */
+MapView.prototype.sync=function(F){
+  var d=this.cv.width/this.w, k=this.k, w=this.w, h=this.h, i, isle=this.mode==="island";
+  var key=[this.mode,this.cv.width,this.cv.height,Math.round(F.x),Math.round(F.y),Math.round(F.w),Math.round(F.h),k,C.v].join("|");
+  if(key===this.key) return this.g;
+  this.key=key;
+  var world=$(".world").getBoundingClientRect(), hd=$(".hud").getBoundingClientRect(), lg=$(".log").getBoundingClientRect();
+  // shapes grow with the field, but more slowly than it does, so a big window gets more valley rather than giant deer
+  var base=Math.max(2.5, Math.min(F.w,F.h)/(isle?105:88)), unit=Math.min(base, 4.2+0.45*(base-4.2))*k, g={F:F,d:d,w:w,h:h,unit:unit,u1:unit/4.9,ms:unit*(isle?0.07:0.122)}; // the island holds 100 moose shapes, so its markers are smaller
+  this.g=g;
+  // sprites depend on size and theme only
+  var skey=[unit.toFixed(2),d,C.v,isle].join("|");
+  if(skey!==this.skey){ this.skey=skey; var u1=g.u1, ms=g.ms, mm=ms*1.3, S={spruce:[],sapG:[],sapE:[],doe:[],buck:[],wolf:[[],[]],moose:[]}; this.S=S;
+    for(i=0;i<4;i++) (function(sc){ var hh=56*sc, ww=20*sc; S.spruce.push(sprite(d,-ww-2,-hh-2,ww*1.85+2,ww*0.3+2*sc+2,function(c){ paintSpruce(c,0,0,sc); })); })(u1*(isle?0.5:1)*(0.65+0.4*(i+0.5)/4));
+    for(i=0;i<3;i++) (function(sp){ S.sapG.push(sprite(d,-9*sp,-22*sp,11*sp,4*sp,function(c){ paintSapling(c,sp,true); })); S.sapE.push(sprite(d,-9*sp,-18*sp,11*sp,4*sp,function(c){ paintSapling(c,sp,false); })); })(u1*1.05*(0.8+0.4*(i+0.5)/3));
+    [1,-1].forEach(function(f,fi){
+      S.doe.push(sprite(d,-52*ms,-58*ms,52*ms,10*ms,function(c){ paintDeer(c,ms,f,false); }));
+      S.buck.push(sprite(d,-52*ms,-74*ms,52*ms,10*ms,function(c){ paintDeer(c,ms,f,true); }));
+      [-1,0,1].forEach(function(wag){ S.wolf[fi].push(sprite(d,-56*ms,-52*ms,56*ms,10*ms,function(c){ paintWolf(c,ms,f,wag); })); });
+      S.moose.push(sprite(d,-56*mm,-76*mm,56*mm,10*mm,function(c){ paintMoose(c,mm,f); }));
+    });
+    S.cabin=sprite(d,-52*u1,-92*u1,54*u1,12*u1,function(c){ paintCabin(c,u1); });
+    S.plane=sprite(d,-164*u1,-24*u1,38*u1,46*u1,function(c){ paintPlane(c,u1); });
+  }
+  // where the map's corner furniture goes: beside the survey log when there's room, else inside the field
+  var logRight=lg.right-world.left, gap=F.x+F.w-logRight;
+  g.beside = gap>190*k; g.cornerY = g.beside ? h-14 : F.y+F.h-2; g.cornerX=F.x+F.w-10;
+  g.hudRight = hd.right-world.left;
+  var L=this.layer; L.width=this.cv.width; L.height=this.cv.height; var lc=L.getContext("2d"); lc.setTransform(d,0,0,d,0,0);
+  if(isle) this.islandGround(lc,g); else { this.ground(lc,g); this.furniture(g); }
+  return g;
 };
+MapView.prototype.ground=function(c,g){
+  var F=g.F, w=g.w, h=g.h, u1=g.u1, i, j, self=this;
+  // the mountains take the top of the field; the valley floor is everything below them
+  var T=F.y, mh=Math.max(34, Math.min(F.h*0.22, w*0.09)); g.gy=T+mh*1.12; g.gh=Math.max(40,F.y+F.h-g.gy);
+  var X=g.X=function(v){ return F.x+v*F.w; }, Y=g.Y=function(v){ return g.gy+v*g.gh; };
+  c.fillStyle=C["g-snow"]; c.fillRect(0,0,w,h);
+  // soft meadow patches: a shade ellipse under a lit one, flat tones only
+  [[0.18,0.31,0.157,0.13],[0.51,0.7,0.216,0.16],[0.84,0.66,0.147,0.13],[0.29,0.1,0.118,0.09],[0.86,1.3,0.16,0.14],[0.55,1.42,0.14,0.1]].forEach(function(p){
+    oval(c,C["g-shade"],X(p[0])+14*u1,Y(p[1])+10*u1,p[2]*F.w,p[3]*g.gh); oval(c,C["g-lit"],X(p[0]),Y(p[1]),p[2]*F.w,p[3]*g.gh); });
+  // north edge: a far pale range, then peaks with a lit face, one shade face and a snowcap, above a foothill band.
+  // Peaks clear of the HUD may stand taller; nothing is hidden under it.
+  var lift=function(x){ return x>g.hudRight+mh*0.9 ? Math.min(mh*0.55, Math.max(0,T-10)*0.8) : 0; };
+  c.fillStyle=C["mt-sky"]; c.fillRect(0,0,w,T+mh*1.2);
+  var step=mh*0.85, nf=Math.ceil((w+40)/step), x, y;
+  c.fillStyle=C["mt-far"]; c.beginPath(); c.moveTo(-20,T+mh*1.1);
+  for(i=0;i<=nf;i++){ x=-20+i*step; y=T+mh*((i%2)?(0.06+0.22*hash(i,91)):(0.45+0.22*hash(i,92)))-((i%2)?lift(x):lift(x)*0.5); c.lineTo(x,y); }
+  c.lineTo(w+20,T+mh*1.1); c.closePath(); c.fill();
+  var np=Math.ceil(w/mh)+2, sc=mh/160;
+  for(i=0;i<np;i++){ var px=(i-0.6+0.5*hash(i,93))*mh, up=lift(px-mh*0.6), ph=mh*(0.6+0.2*hash(i,94))+up, pb=T+mh*(0.82+0.08*hash(i,95)), pw=ph*1.15, ty=pb-ph, kk=0.42, sy=pb-ph*(1-kk);
+    poly(c,C["mt-lit"],[px-pw,pb,px,ty,px+pw,pb]); poly(c,C["mt-shade"],[px,ty,px+pw,pb,px+pw*0.15,pb]);
+    poly(c,C["mt-cap"],[px-pw*kk,sy,px,ty,px+pw*kk,sy,px+pw*kk*0.5,sy+10*sc,px+pw*0.1,sy-2*sc,px-pw*kk*0.4,sy+12*sc]);
+    poly(c,C["mt-cap2"],[px,ty,px+pw*kk,sy,px+pw*kk*0.5,sy+10*sc,px+pw*0.1,sy-2*sc]); }
+  c.fillStyle=C["g-snow"]; c.beginPath(); c.moveTo(-20,T+mh*0.92); var fw=mh*2.2, nh=Math.ceil((w+40)/fw);
+  for(i=0;i<nh;i++){ c.quadraticCurveTo(-20+(i+0.5)*fw, T+mh*((i%2)?1.06:0.74), -20+(i+1)*fw, T+mh*0.92); }
+  c.lineTo(w+40,T+mh*1.3); c.lineTo(-20,T+mh*1.3); c.closePath(); c.fill();
+  // Cedar Lake and the creek that feeds and drains it
+  var cx=X(LAKE.x), cy=Y(LAKE.y), RX=LAKE.rx*F.w, RY=LAKE.ry*g.gh; g.lake={x:cx,y:cy,rx:RX,ry:RY};
+  var pts=LAKE_U.map(function(p){ return [cx+p[0]*RX, cy+p[1]*RY]; }), lp=function(u,v){ return [cx+u*RX, cy+v*RY]; };
+  var creek=function(a,b,c1,c2){ [[C["ck-1"],3.7,null],[C["ck-2"],2.05,null],[C["lk-crack"],0.55,[8*u1,20*u1]]].forEach(function(s){
+    c.strokeStyle=s[0]; c.lineWidth=g.unit*s[1]; c.lineCap="round"; c.setLineDash(s[2]||[]); c.beginPath(); c.moveTo(a[0],a[1]); c.bezierCurveTo(c1[0],c1[1],c2[0],c2[1],b[0],b[1]); c.stroke(); }); c.setLineDash([]); };
+  var in0=[cx-RX*2.1, T+mh*0.98], in1=lp(-0.86,-0.42), out0=lp(0.9,0.3), out1=[Math.max(F.x+F.w+30, cx+RX*1.9), Math.max(h+20, cy+RY*4)];
+  creek(in0,in1,[in0[0]+RX*0.25,in0[1]+(in1[1]-in0[1])*0.75],[in1[0]-RX*0.55,in1[1]-RY*0.5]);
+  creek(out0,out1,[out0[0]+RX*0.5,out0[1]+RY*0.9],[out1[0]-RX*0.5,out0[1]+(out1[1]-out0[1])*0.45]);
+  var fill=function(col,k,dx,dy,a){ c.globalAlpha=a||1; c.fillStyle=col; smoothClosed(c,scaled(pts,cx,cy,k,(dx||0)*u1,(dy||0)*u1)); c.fill(); c.globalAlpha=1; };
+  fill(C["lk-shore"],1.06,6,10); fill(C["lk-rim"],1.04); fill(C["lk-1"],1); fill(C["lk-2"],0.78,6,4); fill(C["lk-3"],0.5,10,6);
+  fill(C["lk-ice"],0.9,-4,-4,0.78);
+  // ice cracks and wind-swept snow
+  c.strokeStyle=C["lk-crack"]; c.lineWidth=Math.max(1.2,2.4*u1); c.lineCap="round"; c.lineJoin="round";
+  [[-0.576,-0.311,-0.345,-0.156,-0.188,-0.333,0.067,-0.2,0.285,-0.289,0.527,-0.111],[-0.09,-0.089,-0.006,0.289,0.26,0.378,0.394,0.667],[0.455,-0.533,0.345,-0.2,0.418,0.089]].forEach(function(k){
+    c.beginPath(); for(j=0;j<k.length;j+=2){ var q=lp(k[j],k[j+1]); if(j) c.lineTo(q[0],q[1]); else c.moveTo(q[0],q[1]); } c.stroke(); });
+  c.globalAlpha=0.9; c.fillStyle=C["lk-drift"]; [[-0.18,0.36,0.33,0.1],[0.455,-0.52,0.24,0.06]].forEach(function(s){ var a=lp(s[0]-s[2],s[1]), b=lp(s[0]+s[2],s[1]), m=lp(s[0],s[1]);
+    c.beginPath(); c.moveTo(a[0],a[1]); c.quadraticCurveTo(m[0],m[1]-RY*s[3]*1.6,b[0],b[1]); c.quadraticCurveTo(m[0],m[1]+RY*s[3]*1.2,a[0],a[1]); c.fill(); }); c.globalAlpha=1;
+  // a small island with two spruces
+  var is=lp(0.527,0.267); oval(c,C["lk-rim"],is[0],is[1],26*u1,12*u1); c.globalAlpha=0.6; oval(c,C["lk-shore"],is[0]+6*u1,is[1]+4*u1,26*u1,10*u1); c.globalAlpha=1;
+  paintSpruce(c,is[0]-8*u1,is[1],u1*0.55); paintSpruce(c,is[0]+8*u1,is[1]-2*u1,u1*0.7);
+  // shore rocks, cattails and a dock
+  [[-0.94,-0.2],[-0.867,-0.02],[0.94,-0.2],[1.01,-0.02],[-0.394,0.911]].forEach(function(r){ var q=lp(r[0],r[1]); oval(c,C.rock1,q[0]+2*u1,q[1]+3*u1,9*u1,5*u1); oval(c,C.rock2,q[0],q[1],8*u1,5*u1); });
+  var ct=lp(-0.8,0.5); for(i=0;i<7;i++){ var tx=ct[0]+i*6*u1, tyy=ct[1]+(i%2)*4*u1, lean=(-2+i%3)*u1; segs(c,C.reed,Math.max(1,2*u1),[tx,tyy,tx+lean,tyy-16*u1]); oval(c,C["reed-head"],tx+lean,tyy-17*u1,2*u1,4*u1); }
+  var dk=lp(-0.56,0.66); c.fillStyle=C.wood; c.fillRect(dk[0]-5*u1,dk[1],10*u1,34*u1); c.fillStyle=C.wood2; c.fillRect(dk[0]-9*u1,dk[1]+28*u1,18*u1,6*u1);
+  // base camp stands near the lake; the forest keeps its STANDS positions
+  g.cabin={x:cx-RX-36*u1, y:cy+RY*0.98};
+  g.trees=STANDS.map(function(s){ return {x:X(s.x), y:Y(s.y), s:self.S.spruce[Math.max(0,Math.min(3,Math.floor((s.r-0.7)/0.6*4)))]}; });
+  g.saps=SAPS.map(function(s){ return {x:X(s.x), y:Y(s.y), o:s.o, q:Math.max(0,Math.min(2,Math.floor((s.s-0.8)/0.4*3)))}; });
+};
+MapView.prototype.add=function(y,x,s,a){ var it=this.pool[this.n]||(this.pool[this.n]={}); it.y=y; it.x=x; it.s=s; it.a=a; this.n++; };
+MapView.prototype.flush=function(){ // nearer things overlap farther ones
+  var c=this.c, d=this.g.d, v=this.view, n=this.n, i, it; v.length=n; for(i=0;i<n;i++) v[i]=this.pool[i];
+  v.sort(function(a,b){ return a.y-b.y; });
+  for(i=0;i<n;i++){ it=v[i]; if(it.a<1){ c.globalAlpha=it.a; put(c,it.s,it.x,it.y,d); c.globalAlpha=1; } else put(c,it.s,it.x,it.y,d); }
+  this.n=0; };
 MapView.prototype.draw=function(m, clock, dt){
   if(!this.w) return;
-  this.ground();
+  var c=this.c, F=this.field(), g=this.sync(F), S=this.S, t=REDUCED?0:clock, i, tr;
+  c.drawImage(this.layer,0,0,this.w,this.h);
   if(this.mode==="island"){ this.drawIsland(clock, dt); return; }
-  var c=this.c, F=this.field(), k=this.k, t=REDUCED?0:clock, i, self=this;
-  var X=function(v){ return F.x+v*F.w; }, Y=function(v){ return F.y+v*F.h; };
-  var unit=Math.max(3.4, Math.min(F.w,F.h)/88)*k;
-  // frozen lake
-  c.fillStyle=C.lake; c.strokeStyle=C["lake-edge"]; c.lineWidth=1.5;
-  c.beginPath(); c.ellipse(X(LAKE.x),Y(LAKE.y),LAKE.rx*F.w,LAKE.ry*F.h,0.3,0,6.283); c.fill(); c.stroke();
-  // forest stands (cover, not food)
-  STANDS.forEach(function(s){ var x=X(s.x), y=Y(s.y), r=unit*1.5*s.r; c.fillStyle=C.pine; c.beginPath(); for(var q=0;q<10;q++){ var a=q/10*6.283, rr=q%2?r*0.55:r; c.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr); } c.closePath(); c.fill(); c.fillStyle=C.pine2; c.beginPath(); c.arc(x,y,r*0.32,0,6.283); c.fill(); });
-  // young trees: the food. Green while there's browse, brown stubs when eaten down.
+  var X=g.X, Y=g.Y, u1=g.u1;
+  this.n=0;
+  for(i=0;i<g.trees.length;i++) this.add(g.trees[i].y,g.trees[i].x,g.trees[i].s,1);
+  this.add(g.cabin.y,g.cabin.x,S.cabin,1);
+  // young trees: the food. Green while there's browse, bare brown twigs when eaten down.
   var green=Math.max(0,Math.min(1,m.P/100));
-  SAPS.forEach(function(s){ var x=X(s.x), y=Y(s.y), r=unit*0.62*s.s;
-    if(s.o<green){ c.fillStyle=C.sapling; c.beginPath(); c.arc(x,y,r,0,6.283); c.fill(); }
-    else { c.strokeStyle=C.browsed; c.lineWidth=Math.max(1,unit*0.28); c.lineCap="round"; c.beginPath(); c.moveTo(x-r*0.7,y); c.lineTo(x+r*0.7,y); c.moveTo(x,y-r*0.7); c.lineTo(x,y+r*0.7); c.stroke(); } });
+  for(i=0;i<g.saps.length;i++){ var sp=g.saps[i]; this.add(sp.y,sp.x,(sp.o<green?S.sapG:S.sapE)[sp.q],1); }
   // counts on screen ease toward the model so animals fade in and out (no animal is ever shown being caught)
   var lerp=REDUCED?1:Math.min(1,dt*4);
   this.dispD += (m.D/10-this.dispD)*lerp; this.dispW += (m.W-this.dispW)*lerp;
   var nD=Math.min(190,this.dispD), nW=Math.min(60,this.dispW);
-  // deer: drift slowly around a home spot
-  for(i=0;i<Math.ceil(nD);i++){
-    var hx=0.03+0.94*hash(i,7), hy=0.04+0.92*hash(i,8); if(inLake(hx,hy)) hx=Math.max(0.03,hx-0.2);
-    var sp=0.25+0.2*hash(i,9), a=t*sp+hash(i,10)*6.283;
-    var x=X(hx+0.014*Math.cos(a)), y=Y(hy+0.014*Math.sin(a*1.3)), dir=Math.atan2(1.3*Math.cos(a*1.3)*F.h, -Math.sin(a)*F.w);
-    c.globalAlpha=Math.max(0,Math.min(1,nD-i));
-    c.save(); c.translate(x,y); c.rotate(dir); c.fillStyle=C.deer;
-    c.beginPath(); c.ellipse(0,0,unit*1.05,unit*0.55,0,0,6.283); c.fill(); c.beginPath(); c.arc(unit*1.15,0,unit*0.36,0,6.283); c.fill(); c.restore();
-  }
-  c.globalAlpha=1;
-  // wolves travel in packs along loops and leave tracks in the snow
-  var nPacks = nW>0.5 ? Math.max(1,Math.min(5,Math.ceil(nW/8))) : 0, per = nPacks ? nW/nPacks : 0, made=0;
+  // deer: drift slowly around a home spot, facing the way they move
+  for(i=0;i<Math.ceil(nD);i++){ var D=DEER[i], a=t*D.sp+D.ph;
+    this.add(Y(D.y+0.014*Math.sin(a*1.3)), X(D.x+0.014*Math.cos(a)), (D.buck?S.buck:S.doe)[Math.sin(a)>0?1:0], Math.max(0,Math.min(1,nD-i))); }
+  // wolves travel single file in packs along loops and leave paw prints in the snow
+  var nPacks = nW>0.5 ? Math.max(1,Math.min(5,Math.ceil(nW/8))) : 0, per = nPacks ? nW/nPacks : 0, made=0, wA=Math.max(0,Math.min(1,nW)), gap=0.011;
   for(var pk=0; pk<nPacks; pk++){
     var P=PACKS[pk]; this.packS[pk]=(this.packS[pk]+(REDUCED?0:dt*P.sp))%1; var s0=this.packS[pk];
-    c.fillStyle=alpha(C.track,0.9);
-    for(var tr=1; tr<60; tr++){ var tp=packPos(P,s0-tr*0.004); c.globalAlpha=Math.max(0,0.75-tr/70); c.beginPath(); c.arc(X(tp.x)+((tr%2)?2:-2),Y(tp.y),Math.max(0.9,unit*0.18),0,6.283); c.fill(); }
-    c.globalAlpha=1;
     var count=Math.round(per*(pk+1))-made; made+=count;
+    var nTr=60+Math.ceil(count*gap/0.004), pr=Math.max(0.9,g.unit*0.18), off=2*u1;
+    c.fillStyle=C.track;
+    for(var b=0;b<5;b++){ c.globalAlpha=Math.max(0,0.72-b*0.15); c.beginPath();
+      for(tr=1+Math.floor(nTr*b/5); tr<1+Math.floor(nTr*(b+1)/5); tr++){ var tp=packPos(P,s0-tr*0.004), qx=X(tp.x)+((tr%2)?off:-off), qy=Y(tp.y); c.moveTo(qx+pr,qy); c.arc(qx,qy,pr,0,6.283); }
+      c.fill(); }
+    c.globalAlpha=1;
     for(var wv=0; wv<count; wv++){
-      var pa=packPos(P,s0-wv*0.006), pb=packPos(P,s0-wv*0.006+0.001), d2=Math.atan2((pb.y-pa.y)*F.h,(pb.x-pa.x)*F.w);
-      var idx=pk*20+wv; c.globalAlpha=Math.max(0,Math.min(1,nW-idx*0));
-      c.save(); c.translate(X(pa.x),Y(pa.y)); c.rotate(d2); c.fillStyle=C.wolf;
-      c.beginPath(); c.ellipse(0,0,unit*1.35,unit*0.48,0,0,6.283); c.fill();
-      c.beginPath(); c.moveTo(unit*1.2,-unit*0.42); c.lineTo(unit*2.0,0); c.lineTo(unit*1.2,unit*0.42); c.closePath(); c.fill();
-      c.strokeStyle=C.wolf; c.lineWidth=Math.max(1,unit*0.3); c.lineCap="round"; c.beginPath(); c.moveTo(-unit*1.2,0); c.lineTo(-unit*2.1,unit*0.25*Math.sin(t*3+wv)); c.stroke();
-      c.restore();
+      var pa=packPos(P,s0-wv*gap), pb=packPos(P,s0-wv*gap+0.001);
+      this.add(Y(pa.y), X(pa.x), S.wolf[pb.x<pa.x?1:0][1+Math.round(Math.sin(t*3+wv))], wA);
     }
   }
-  c.globalAlpha=1;
+  this.flush();
+  // the survey plane on its dashed flight path (drifts slowly; still under reduced motion)
+  var span=F.w+200*u1, px=F.x-20*u1+((0.3*F.w+20*u1+t*9*u1)%span), py=g.gy+0.02*g.gh+Math.sin(t*0.6)*3*u1;
+  put(c,S.plane,px,py,g.d);
   this.overlays(m, clock, dt, F);
 };
-MapView.prototype.overlays=function(m, clock, dt, F){
-  var c=this.c, w=this.w, h=this.h, k=this.k, i;
-  // harsh winter: blowing snow
-  if(m.snow>0){ var a=Math.min(1,m.snow/0.4); c.fillStyle=alpha(C.white,0.35*a); c.fillRect(0,0,w,h);
-    if(!REDUCED){ c.strokeStyle=alpha(C.white,0.85*a); c.lineWidth=1.4; c.beginPath(); for(i=0;i<90;i++){ var sx=(hash(i,51)*w+clock*220*(0.6+hash(i,52)))%(w+40)-20, sy=hash(i,53)*h; c.moveTo(sx,sy); c.lineTo(sx-14,sy+5); } c.stroke(); }
-    var fs=Math.round(15*k); c.font="700 "+fs+"px "+SERIF; var txt="Harsh winter: deep snow", tw=c.measureText(txt).width;
-    c.fillStyle=alpha(C.paper,0.92); c.fillRect(F.x+F.w/2-tw/2-12, F.y+8, tw+24, fs+14); c.fillStyle=C.ink; c.textAlign="center"; c.fillText(txt, F.x+F.w/2, F.y+8+fs+3); }
-  // compass
-  var cx=F.x+F.w-22*k, cy=F.y+24*k; c.strokeStyle=C.ink2; c.fillStyle=C.ink2; c.lineWidth=1.2;
-  c.beginPath(); c.moveTo(cx,cy-12*k); c.lineTo(cx+5*k,cy+6*k); c.lineTo(cx,cy+2*k); c.lineTo(cx-5*k,cy+6*k); c.closePath(); c.fill();
-  c.font="700 "+Math.round(11*k)+"px "+FONT; c.textAlign="center"; c.fillText("N", cx, cy-15*k);
+function pill(c,x,y,w,h){ var r=h/2; c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function label(c,txt,x,y,col,halo){ c.lineJoin="round"; c.strokeStyle=halo; c.lineWidth=4; c.strokeText(txt,x,y); c.fillStyle=col; c.fillText(txt,x,y); }
+// The lake label, the compass and the 1-mile scale bar never change, so each is painted once.
+MapView.prototype.furniture=function(g){
+  var c=this.c, F=g.F, d=g.d, halo=C["g-snow"], lk=g.lake, list=g.furn=[];
+  var z=Math.max(0.8,Math.min(1,g.u1))*this.k; // a little smaller on a phone
+  var f1="700 "+Math.round(15*z)+"px "+SERIF, f2="800 "+Math.round(12*z)+"px "+FONT, f3="700 "+Math.round(11*z)+"px "+FONT;
+  c.font=f1; var tw=c.measureText("Cedar Lake").width/2+5;
+  list.push({x:lk.x, y:lk.y+lk.ry*1.13+18*z, s:sprite(d,-tw,-18*z,tw,8*z,function(c){ c.textAlign="center"; c.font=f1; label(c,"Cedar Lake",0,0,C["accent-text"],halo); })});
+  var r=20*z, cx=g.cornerX-r-2, cy=g.cornerY-r-2;
+  list.push({x:cx, y:cy, s:sprite(d,-r-3,-r-22*z,r+3,r+3,function(c){
+    c.fillStyle=C.paper; c.strokeStyle=C["paper-b"]; c.lineWidth=1.5; c.beginPath(); c.arc(0,0,r,0,6.283); c.fill(); c.stroke();
+    poly(c,C["accent-text"],[0,-r*0.77,r*0.23,0,0,-r*0.15,-r*0.23,0]); poly(c,C["compass-s"],[0,r*0.77,r*0.23,0,0,r*0.15,-r*0.23,0]);
+    c.textAlign="center"; c.font=f2; label(c,"N",0,-r-5,C["accent-text"],halo); })});
+  // on a phone the bar takes the other corner, clear of the lake label
+  var bl=Math.max(56,F.w*0.118), bx=g.beside ? cx-r-18*z-bl : F.x+4, by=g.cornerY-10, bh=Math.max(4,5*z);
+  list.push({x:bx, y:by, s:sprite(d,-5,-22*z,bl+5,bh+3,function(c){
+    c.fillStyle=halo; c.fillRect(-1,-1,bl+2,bh+2); c.fillStyle=C["accent-text"]; c.fillRect(0,0,bl,bh); c.fillStyle=halo; c.fillRect(1,1,bl/2-1,bh-2);
+    c.font=f3; c.textAlign="left"; label(c,"0",0,-5,C.ink,halo); c.textAlign="right"; label(c,"1 mi",bl,-5,C.ink,halo); })});
 };
-MapView.prototype.drawIsland=function(clock, dt){
-  var c=this.c, w=this.w, h=this.h, F=this.field(), k=this.k, t=REDUCED?0:clock, i;
-  c.fillStyle=C.lake; c.fillRect(0,0,w,h);
-  c.strokeStyle=alpha(C["lake-edge"],0.5); c.lineWidth=1; for(i=0;i<14;i++){ c.beginPath(); var yy=h*i/14+((clock*4)%(h/14)); c.moveTo(0,yy); c.bezierCurveTo(w*0.3,yy-6,w*0.6,yy+6,w,yy); c.stroke(); }
+MapView.prototype.overlays=function(m, clock, dt, F){
+  var c=this.c, w=this.w, h=this.h, k=this.k, g=this.g, i, snowy=m.snow>0;
+  // harsh winter: blowing snow (the streaks hold still under reduced motion)
+  if(snowy){ var a=Math.min(1,m.snow/0.4), tt=REDUCED?0:clock; c.fillStyle=alpha(C.storm,0.32*a); c.fillRect(0,0,w,h);
+    c.strokeStyle=alpha(C["tree-snow"],0.9*a); c.lineWidth=2; c.lineCap="round"; c.beginPath();
+    for(i=0;i<110;i++){ var sx=(hash(i,51)*w+tt*220*(0.6+hash(i,52)))%(w+40)-20, sy=hash(i,53)*h; c.moveTo(sx,sy); c.lineTo(sx-16,sy+5.5); } c.stroke(); }
+  // map labels and furniture go on after the snow so they stay readable
+  for(i=0;i<g.furn.length;i++) put(c,g.furn[i].s,g.furn[i].x,g.furn[i].y,g.d);
+  if(snowy){ var fs=Math.round(15*k); c.font="700 "+fs+"px "+SERIF; var txt="Harsh winter: deep snow", tw=c.measureText(txt).width, ph=fs+16, py=g.gy+6;
+    c.fillStyle=C.paper; c.strokeStyle=C["paper-b"]; c.lineWidth=1.5; pill(c,F.x+F.w/2-tw/2-16,py,tw+32,ph); c.fill(); c.stroke();
+    c.fillStyle=C.ink; c.textAlign="center"; c.fillText(txt, F.x+F.w/2, py+fs+6); }
+};
+/* Isle Royale, in the same park-map language: flat lake, an island with a snowy rim, upright spruces */
+MapView.prototype.islandGround=function(c,g){
+  var F=g.F, w=g.w, h=g.h, u1=g.u1, i, self=this;
+  c.fillStyle=C["lk-1"]; c.fillRect(0,0,w,h);
+  // flat wave lines
+  c.strokeStyle=C["lk-ice"]; c.lineWidth=Math.max(1.5,2*u1); c.lineCap="round"; c.beginPath();
+  for(i=0;i<70;i++){ var wx=hash(i,65)*w, wy=hash(i,66)*h, wl=(14+16*hash(i,67))*u1; c.moveTo(wx-wl,wy); c.quadraticCurveTo(wx-wl/2,wy-4*u1,wx,wy); c.quadraticCurveTo(wx+wl/2,wy+4*u1,wx+wl,wy); } c.stroke();
   // a long island lying southwest to northeast (simplified outline)
   var cx=F.x+F.w*0.5, cy=F.y+F.h*0.55, L=F.w*0.46, B=Math.min(F.h*0.24, L*0.22), ang=-0.32;
-  var pt=function(u,v){ return {x:cx+Math.cos(ang)*u*L-Math.sin(ang)*v*B, y:cy+Math.sin(ang)*u*L+Math.cos(ang)*v*B}; };
-  c.fillStyle=C.snow1; c.strokeStyle=C["lake-edge"]; c.lineWidth=2; c.beginPath();
-  for(i=0;i<=80;i++){ var u=-1+2*i/80, half=Math.sqrt(Math.max(0,1-u*u))*(1+0.18*Math.sin(u*9)+0.1*Math.sin(u*23)); var q=pt(u,-half); if(i===0) c.moveTo(q.x,q.y); else c.lineTo(q.x,q.y); }
-  for(i=80;i>=0;i--){ var u2=-1+2*i/80, half2=Math.sqrt(Math.max(0,1-u2*u2))*(1+0.15*Math.cos(u2*11)+0.08*Math.sin(u2*31)); var q2=pt(u2,half2); c.lineTo(q2.x,q2.y); }
-  c.closePath(); c.fill(); c.stroke();
+  var pt=g.pt=function(u,v){ return {x:cx+Math.cos(ang)*u*L-Math.sin(ang)*v*B, y:cy+Math.sin(ang)*u*L+Math.cos(ang)*v*B}; };
+  // a spot on the island: u along it, r from -1 (north shore) to 1 (south shore), kept clear of the water
+  var at=g.at=function(u,r){ u=Math.max(-0.97,Math.min(0.97,u)); return pt(u, Math.max(-1,Math.min(1,r))*Math.sqrt(1-u*u)*0.7); };
+  var out=[];
+  for(i=0;i<=80;i++){ var u=-1+2*i/80, half=Math.sqrt(Math.max(0,1-u*u))*(1+0.18*Math.sin(u*9)+0.1*Math.sin(u*23)), q=pt(u,-half); out.push([q.x,q.y]); }
+  for(i=80;i>=0;i--){ var u2=-1+2*i/80, half2=Math.sqrt(Math.max(0,1-u2*u2))*(1+0.15*Math.cos(u2*11)+0.08*Math.sin(u2*31)), q2=pt(u2,half2); out.push([q2.x,q2.y]); }
+  var shape=function(col,k,dx,dy){ var p=scaled(out,cx,cy,k,dx,dy); c.fillStyle=col; c.beginPath(); c.moveTo(p[0][0],p[0][1]); for(var j=1;j<p.length;j++) c.lineTo(p[j][0],p[j][1]); c.closePath(); c.fill(); };
+  shape(C["lk-2"],1.03,7*u1,10*u1); shape(C["lk-rim"],1.03,0,0); shape(C["g-snow"],0.97,0,0);
   c.save(); c.clip();
-  for(i=0;i<70;i++){ var su=-0.95+1.9*hash(i,61), sv=(hash(i,62)-0.5)*1.4, s=pt(su,sv), r=Math.max(3,Math.min(F.w,F.h)/90)*k*(0.8+0.5*hash(i,63)); c.fillStyle=C.pine; c.beginPath(); c.arc(s.x,s.y,r,0,6.283); c.fill(); }
+  [[-0.45,0.1,0.3],[0.3,-0.15,0.34],[0.75,0.2,0.16]].forEach(function(p){ var a=pt(p[0],p[1]); oval(c,C["g-shade"],a.x+10*u1,a.y+8*u1,L*p[2],B*0.55); oval(c,C["g-lit"],a.x,a.y,L*p[2],B*0.55); });
+  c.restore();
+  g.trees=[]; for(i=0;i<70;i++){ var s=at(-0.95+1.9*hash(i,61),(hash(i,62)-0.5)*2); g.trees.push({x:s.x,y:s.y,s:self.S.spruce[Math.floor(hash(i,63)*3)]}); }
+  g.lab=pt(0,1.6); g.lab2=pt(0,-1.8);
+};
+MapView.prototype.drawIsland=function(clock, dt){
+  var c=this.c, g=this.g, F=g.F, k=this.k, S=this.S, t=REDUCED?0:clock, i;
   var lerp=REDUCED?1:Math.min(1,dt*1.5); this.iso.moose+=(this.isoT.moose-this.iso.moose)*lerp; this.iso.wolves+=(this.isoT.wolves-this.iso.wolves)*lerp;
-  var unit=Math.max(3.4, Math.min(F.w,F.h)/105)*k, nM=this.iso.moose/20, nWv=this.iso.wolves;
-  for(i=0;i<Math.ceil(nM);i++){ var mu=-0.9+1.8*hash(i,71), mv=(hash(i,72)-0.5)*1.3, a=t*0.3+i; var mp=pt(mu+0.01*Math.cos(a), mv+0.03*Math.sin(a)); c.globalAlpha=Math.max(0,Math.min(1,nM-i)); c.fillStyle=C.deer; c.beginPath(); c.ellipse(mp.x,mp.y,unit*1.3,unit*0.65,ang,0,6.283); c.fill(); }
-  for(i=0;i<Math.ceil(nWv);i++){ var wu=-0.85+1.7*((hash(i%3,81)+t*0.01*(1+i%3)+i*0.012)%1), wv=(hash(i%3,82)-0.5)*0.9, wp=pt(wu,wv); c.globalAlpha=Math.max(0,Math.min(1,nWv-i)); c.fillStyle=C.wolf; c.beginPath(); c.ellipse(wp.x,wp.y,unit*1.3,unit*0.45,ang,0,6.283); c.fill(); }
-  c.globalAlpha=1; c.restore();
-  var fs=Math.round(13*k); c.font="700 "+fs+"px "+SERIF; c.fillStyle=C.ink; c.textAlign="center";
-  var lab=pt(0,1.6); c.fillText("Isle Royale (outline simplified)", lab.x, Math.min(F.y+F.h-6, lab.y+fs));
-  c.font="400 "+Math.round(11*k)+"px "+FONT; c.fillStyle=C.ink2; var lab2=pt(0,-1.8); c.fillText("Lake Superior · 1 shape = 20 moose · 1 shape = 1 wolf", lab2.x, Math.max(F.y+fs, lab2.y));
+  var nM=this.iso.moose/20, nWv=this.iso.wolves;
+  this.n=0;
+  for(i=0;i<g.trees.length;i++) this.add(g.trees[i].y,g.trees[i].x,g.trees[i].s,1);
+  for(i=0;i<Math.ceil(nM);i++){ var a=t*0.3+i, mp=g.at(-0.9+1.8*hash(i,71)+0.01*Math.cos(a), (hash(i,72)-0.5)*1.9+0.05*Math.sin(a)); this.add(mp.y,mp.x,S.moose[Math.sin(a)>0?1:0],Math.max(0,Math.min(1,nM-i))); }
+  for(i=0;i<Math.ceil(nWv);i++){ var wp=g.at(-0.85+1.7*((hash(i%3,81)+t*0.01*(1+i%3)+i*0.012)%1), (hash(i%3,82)-0.5)*1.5); this.add(wp.y,wp.x,S.wolf[0][1+Math.round(Math.sin(t*3+i))],Math.max(0,Math.min(1,nWv-i))); }
+  this.flush();
+  var fs=Math.round(13*k), halo=C["lk-1"]; c.font="700 "+fs+"px "+SERIF; c.textAlign="center";
+  label(c,"Isle Royale (outline simplified)", g.lab.x, Math.min(F.y+F.h-6, g.lab.y+fs), C.ink, halo);
+  c.font="400 "+Math.round(11*k)+"px "+FONT; label(c,"Lake Superior · 1 shape = 20 moose · 1 shape = 1 wolf", g.lab2.x, Math.max(F.y+fs, g.lab2.y), C.ink, halo);
 };
 
 /* ================= Survey log ================= */
@@ -635,7 +855,7 @@ LogView.prototype.draw=function(m){
   if(!this.w) return;
   var c=this.c, w=this.w, h=this.h, k=this.k, self=this, small=w<420;
   c.clearRect(0,0,w,h);
-  c.strokeStyle=C.rule; c.lineWidth=1; for(var ry=26; ry<h; ry+=14*k){ c.beginPath(); c.moveTo(8,ry+.5); c.lineTo(w,ry+.5); c.stroke(); }
+  c.strokeStyle=C.rule; c.lineWidth=1; for(var ry=26; ry<h; ry+=20*k){ c.beginPath(); c.moveTo(8,ry+.5); c.lineTo(w,ry+.5); c.stroke(); }
   var fs=Math.round((small?10.5:11.5)*k);
   c.font="700 "+Math.round(13*k)+"px "+SERIF; c.fillStyle=C.ink; c.textAlign="left"; c.fillText(this.mode==="island"?"Isle Royale counts":"Survey log", 16, 17*k);
   c.font="400 "+fs+"px "+FONT; c.fillStyle=C.ink2; c.textAlign="right";
@@ -655,9 +875,9 @@ LogView.prototype.draw=function(m){
     if(self.ghost && ix===0){ var G=self.ghost; c.strokeStyle=C.ink; c.globalAlpha=.55; c.setLineDash([6,5]); c.lineWidth=2; c.beginPath();
       for(var gi=0; gi<=40; gi++){ var gt=G.t0+G.len*gi/40, gv=G.v0+(G.top-G.v0)*G.f(gi/40); var gx=X(gt); if(gi===0) c.moveTo(gx,Y(gv)); else c.lineTo(gx,Y(gv)); } c.stroke(); c.setLineDash([]); c.globalAlpha=1; }
     c.save(); c.beginPath(); c.rect(L-6,top-4,w-L-R+12,ph+8); c.clip();
-    c.strokeStyle=s.col; c.lineWidth=1.8*k; c.lineJoin="round"; c.beginPath(); var st=false;
+    c.strokeStyle=s.col; c.lineWidth=2.4*k; c.lineJoin="round"; c.lineCap="round"; c.beginPath(); var st=false;
     m.hist.forEach(function(p){ if(p.t<tStart-0.3) return; var px=X(p.t), py=Y(p[s.k]); if(!st){ c.moveTo(px,py); st=true; } else c.lineTo(px,py); }); c.stroke();
-    c.fillStyle=s.col; pts.forEach(function(p){ c.beginPath(); c.arc(X(p.t),Y(p[s.k]),2.6*k,0,6.283); c.fill(); });
+    c.fillStyle=s.col; pts.forEach(function(p){ c.beginPath(); c.arc(X(p.t),Y(p[s.k]),3*k,0,6.283); c.fill(); });
     c.restore();
     c.fillStyle=C.paper; c.beginPath(); c.arc(X(m.t),Y(m[s.k]),5.5*k,0,6.283); c.fill(); c.fillStyle=s.col; c.beginPath(); c.arc(X(m.t),Y(m[s.k]),3.6*k,0,6.283); c.fill();
   });
@@ -707,7 +927,7 @@ if("IntersectionObserver" in window){ new IntersectionObserver(function(es){ onS
 function redrawAll(){ map.resize(); logv.resize(); map.draw(model,clock,0); logv.draw(model); }
 var roT=null;
 if("ResizeObserver" in window){ new ResizeObserver(function(){ clearTimeout(roT); roT=setTimeout(redrawAll,60); }).observe($(".world")); } else window.addEventListener("resize", function(){ clearTimeout(roT); roT=setTimeout(redrawAll,60); });
-if(window.AGFonts) AGFonts.ready(redrawAll); // redraw canvas text in the web fonts (AA-6)
+if(window.AGFonts) AGFonts.ready(function(){ C.v++; redrawAll(); }); // redraw canvas text in the web fonts (AA-6)
 new MutationObserver(function(){ loadColors(); redrawAll(); }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 if(window.matchMedia){ var mq=matchMedia("(prefers-color-scheme: dark)"); var onScheme=function(){ loadColors(); redrawAll(); }; if(mq.addEventListener) mq.addEventListener("change",onScheme); else if(mq.addListener) mq.addListener(onScheme); }
 function setPlaying(on){ playing=!!on; var b=$("#play"); b.setAttribute("aria-pressed",String(playing)); b.textContent=playing?"Pause":"Fly"; lastTs=null; simAcc=0; }
@@ -717,11 +937,13 @@ function logPoint(e){ var r=$("#logcv").getBoundingClientRect(); logv.hoverX=e.c
 $("#logcv").addEventListener("pointermove", logPoint); $("#logcv").addEventListener("pointerdown", logPoint);
 $("#logcv").addEventListener("pointerleave", function(){ logv.hoverX=null; logv.draw(model); });
 
+var keyNow="deer";
+function keyFor(id, txt){ if(id===keyNow) return; keyNow=id; $("#preyIco").setAttribute("href","#i-"+id); $("#keyIco").setAttribute("href","#i-"+id); $("#keyPrey").textContent=txt; $("#keySap").hidden=$("#keyTwig").hidden=(id==="moose"); }
 function renderHud(){
   if(S.step===5){ $("#hYear").textContent = S.picked ? "2026" : "2019"; $("#yrLabel").textContent="Winter";
     $("#preyName").textContent="Moose"; $("#hD").textContent = S.picked ? "524" : "2,000"; $("#hW").textContent = S.picked ? "37" : "19 brought in";
-    $("#sapCnt").hidden=true; $("#keyline").textContent="1 shape = 20 moose · 1 shape = 1 wolf"; return; }
-  $("#yrLabel").textContent="Winter"; $("#preyName").textContent="Deer"; $("#sapCnt").hidden=false; $("#keyline").textContent="1 shape = 10 deer · 1 shape = 1 wolf";
+    $("#sapCnt").hidden=true; $("#keyline").textContent="1 shape = 20 moose · 1 shape = 1 wolf"; keyFor("moose","20 moose"); return; }
+  $("#yrLabel").textContent="Winter"; $("#preyName").textContent="Deer"; $("#sapCnt").hidden=false; $("#keyline").textContent="1 shape = 10 deer · 1 shape = 1 wolf"; keyFor("deer","10 deer");
   $("#hYear").textContent=Math.floor(model.t+1e-6); $("#hD").textContent=fmt(model.D); $("#hW").textContent=fmt(model.W);
   $("#hP").textContent=Math.round(model.P)+"%"; $("#hPbar").style.width=Math.round(model.P)+"%"; $("#hPdz").hidden=!(S.step===3);
   $("#desc").textContent="Winter "+Math.floor(model.t+1e-6)+". "+fmt(model.D)+" deer, "+fmt(model.W)+" wolves, young trees at "+Math.round(model.P)+"% of a healthy forest.";
