@@ -22,6 +22,8 @@
 # is one change in one file.
 # And the help check (scripts/check-help.js): every button a Help Center article or tour names
 # must still exist on the dashboard, so help can't quietly describe a screen that changed.
+# And the Playbook check (scripts/check-playbook.js, AA-33): every Insider Playbook entry in
+# docs/playbook/ has its sections, a real Help article id, and only bold labels that are on screen.
 # And the story-tracking test (AA-23): step progress writes must never overwrite a story's resume state.
 name: Module registry check
 
@@ -44,4 +46,5 @@ jobs:
       - run: node scripts/build-nav.js --check
       - run: node scripts/build-founder.js --check
       - run: node scripts/check-help.js
+      - run: node scripts/check-playbook.js
       - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/deploy-verdict.test.mjs

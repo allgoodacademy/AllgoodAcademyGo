@@ -877,6 +877,27 @@ service cloud.firestore {
         && gaIdOk(request.resource.data, 'ga4Product') && gaIdOk(request.resource.data, 'ga4Marketing');
     }
 
+    // 19. NEW (2026-11-29, AA-33) — THE INSIDER PLAYBOOK. Admin allowlist only, both documents.
+    //       insider/playbook          the compiled Playbook (docs/playbook/*.md, built by
+    //                                 scripts/build-playbook.js). Written ONLY by CI with the
+    //                                 Admin SDK on main; nobody writes it from a browser. It
+    //                                 lives here rather than as a file under public/ because
+    //                                 Hosting serves every file to anyone: Insider's owner
+    //                                 check is in the page, this rule is the real one.
+    //       insider/playbook_signals  the admin's verdicts on Help signals ("UI fix" /
+    //                                 "Write help" / "Playbook"), keyed by a teacher's search
+    //                                 words or a Help article id. One map of short strings:
+    //                                 no uid, no name, nothing a student typed.
+    match /artifacts/{appId}/insider/{docId} {
+      allow read: if isAllowlistedAdmin();
+      allow create, update: if isAllowlistedAdmin() && docId == 'playbook_signals'
+        && request.resource.data.keys().hasOnly(['verdicts', 'updatedAt', 'updatedBy'])
+        && request.resource.data.verdicts is map
+        && request.resource.data.verdicts.size() <= 300
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.token.email;
+    }
+
     // The root-level `game_sessions` collection is GONE (2026-09-13). All four standalone
     // games — Read the Signal, Before You Send, The Rumor Mill, Money Moves — now write
     // through the shared telemetry pipe (/js/telemetry.js) to artifacts/{appId}/sessions

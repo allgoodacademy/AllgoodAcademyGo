@@ -99,6 +99,34 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
 
+  # The Insider Playbook (AA-33). docs/playbook/*.md compiled into ONE admin-only Firestore
+  # document, artifacts/allgood-academy/insider/playbook (rule 19), with the Admin SDK. After the
+  # rules job, so the rule that lets Insider read it is live first. Not a Hosting file: Hosting
+  # serves every file to anyone. Like the rules deploy, it runs on every main push (writing the
+  # same document twice costs nothing; a Playbook change that silently doesn't publish does).
+  publish_playbook:
+    needs: deploy_rules
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore, which npm ci doesn't
+      # install (same as retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore
+      - name: Check the entries
+        run: node scripts/check-playbook.js
+      - name: Write service account credentials
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}' > "${{ runner.temp }}/firebase-service-account.json"
+      - name: Publish the Playbook to Insider
+        run: node scripts/build-playbook.js --publish | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+
   # storage.rules is NOT deployed from here: the CLI's default-bucket lookup reports
   # "Storage not set up" for this project's allgood-academy.firebasestorage.app bucket, so the
   # rules were published in the Firebase console (Storage -> Rules) on 2026-11-25. If you

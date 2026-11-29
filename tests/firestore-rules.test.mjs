@@ -1379,6 +1379,37 @@ console.log('\nPostcard rubric taps:');
     await assertFails(setDoc(CFG(admin, 'status'), { sources: {} }));
     for (const db of [teacher, student, guest]) { await assertFails(getDoc(CFG(db, 'main'))); await assertFails(setDoc(CFG(db, 'main'), { ga4Product: '1' })); }
   });
+  // 19. The Insider Playbook (AA-33): the compiled entries and the Help-signal verdicts.
+  await it('playbook: the admin CAN read the compiled Playbook; nobody can write it from a browser, the admin included', async () => {
+    const PB = (db) => doc(db, 'artifacts', APP, 'insider', 'playbook');
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(PB(ctx.firestore()), { version: 1, entries: [{ id: 'x' }] }); });
+    await assertSucceeds(getDoc(PB(admin)));
+    await assertFails(setDoc(PB(admin), { version: 1, entries: [] }));
+    await assertFails(deleteDoc(PB(admin)));
+  });
+  await it('playbook: a signed-out visitor, a teacher, a student and a guest CANNOT read the Playbook or the signals doc', async () => {
+    const nobody = env.unauthenticatedContext().firestore();
+    // An unverified account claiming an admin email is not the admin.
+    const fake = env.authenticatedContext('fake_admin', { email: 'balgood93@gmail.com', email_verified: false }).firestore();
+    for (const db of [nobody, teacher, student, guest, fake]) {
+      await assertFails(getDoc(doc(db, 'artifacts', APP, 'insider', 'playbook')));
+      await assertFails(getDoc(doc(db, 'artifacts', APP, 'insider', 'playbook_signals')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'insider')));
+    }
+  });
+  await it('playbook_signals: the admin CAN save verdicts (and read them back); malformed or foreign writes are refused', async () => {
+    const SIG = (db, id = 'playbook_signals') => doc(db, 'artifacts', APP, 'insider', id);
+    const ok = { verdicts: { 'search:print roster': 'UI fix', 'article:lost-progress': 'Write help' }, updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' };
+    await assertSucceeds(setDoc(SIG(admin), ok));
+    await assertSucceeds(getDoc(SIG(admin)));
+    await assertFails(setDoc(SIG(admin), { ...ok, uid: 'student_1' }));
+    await assertFails(setDoc(SIG(admin), { ...ok, verdicts: 'UI fix' }));
+    await assertFails(setDoc(SIG(admin), { ...ok, updatedBy: 'someone@else.org' }));
+    await assertFails(setDoc(SIG(admin), { ...ok, updatedAt: 5 }));
+    await assertFails(setDoc(SIG(admin, 'other_doc'), ok));
+    await assertFails(deleteDoc(SIG(admin)));
+    for (const db of [teacher, student, guest]) await assertFails(setDoc(SIG(db), { ...ok, updatedBy: 't@school.org' }));
+  });
   await it('messages: an anonymous visitor CAN send a contact-form message with replyTo, teaches and pilot; malformed extras are refused', async () => {
     const M = (db) => collection(db, 'artifacts', APP, 'messages');
     const base = { senderUid: 'guest_1', senderName: 'Guest', senderEmail: null, message: 'Hi William', source: 'About', timestamp: serverTimestamp(), isGuest: true };
