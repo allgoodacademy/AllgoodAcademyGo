@@ -61,3 +61,18 @@ test('no runtime call to ElevenLabs; audio comes from the self-hosted manifest',
   assert.match(src, /'\/assets\/audio\/social-intelligence\/manifest\.json'/);
   assert.equal((src.match(/<audio id=/g) || []).length, 1, 'one <audio> element');
 });
+
+// AA-37 hotfix: restartModule() rebuilds everything inside <main id="lab">, so a listener
+// attached straight to an element in it is lost after Restart ("Send my rating" went dead).
+// Those clicks and keys must be handled on the document instead.
+test('no element inside #lab gets a listener of its own (Restart would drop it)', () => {
+  const lab = src.slice(src.indexOf('<main id="lab">'), src.indexOf('</main>'));
+  const ids = [...lab.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ids.includes('case7-submit-btn') && ids.length > 20, 'found the ids inside #lab');
+  for (const id of ids) {
+    const esc = id.replace(/[-]/g, '\\-');
+    const direct = new RegExp(`(\\$\\('#${esc}'\\)|getElementById\\('${esc}'\\))\\s*\\.(addEventListener|on[a-z]+\\s*=)`);
+    assert.doesNotMatch(src, direct, `#${id} is inside #lab: handle its events on the document`);
+  }
+  assert.match(lab, /id="case7-submit-btn" hidden>Send my rating</, 'Send my rating starts hidden until a star is picked');
+});

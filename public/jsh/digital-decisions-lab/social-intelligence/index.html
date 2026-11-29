@@ -298,7 +298,6 @@
         .rate-box label { display: block; font-size: 14px; color: var(--ink-soft); text-align: left; margin-bottom: 4px; }
         .rate-box textarea { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; color: var(--ink); background: #fff; }
         .rate-send { margin-top: 10px; background: var(--teal-deep); color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-size: 15px; font-weight: 700; }
-        .rate-send[disabled] { opacity: .55; cursor: default; }
         .rate-thanks { color: var(--teal-deep); font-weight: 700; margin-top: 12px; }
         .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
         .cont.ghost { background: #fff; color: var(--teal-deep); border: 2px solid var(--teal-deep); box-shadow: none; }
@@ -667,7 +666,7 @@ body.present .nav-shell.activity{display:none}
     <div class="rate-box">
      <label for="case7-feedback-text">Anything you want to tell us? (optional)</label>
      <textarea id="case7-feedback-text" rows="2" maxlength="1000"></textarea>
-     <button type="button" class="rate-send" id="case7-submit-btn" disabled>Send my rating</button>
+     <button type="button" class="rate-send" id="case7-submit-btn" hidden>Send my rating</button>
     </div>
    </div>
    <p class="rate-thanks" id="case7-thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>
@@ -1241,7 +1240,14 @@ body.present .nav-shell.activity{display:none}
         const sb = e.target.closest('.start-btn');
         if (sb) { StartCard.choose(sb.dataset.mode); return; }
         const star = e.target.closest('#stars [data-star]');
-        if (star) { window.selectCaseRating(Number(star.dataset.star)); }
+        if (star) { window.selectCaseRating(Number(star.dataset.star)); return; }
+        if (e.target.closest('#case7-submit-btn')) window.finalizeCaseRating();
+    });
+
+    // Everything inside #lab is rebuilt by restartModule(), so nothing in it may carry a
+    // listener of its own: clicks and keys are handled here, on the document.
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'case7-feedback-text') { e.preventDefault(); window.finalizeCaseRating(); }
     });
 
     // ── RESTORE / RESTART ──────────────────────────────────────────────────────────
@@ -1293,7 +1299,7 @@ body.present .nav-shell.activity{display:none}
     window.selectCaseRating = (stars) => {
         selectedStars = stars;
         $$('#stars [data-star]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.star) <= stars)));
-        $('#case7-submit-btn').disabled = false;
+        $('#case7-submit-btn').hidden = false;
     };
     // The thank-you, from Submit. `rated` is written to the student's own module_progress,
     // the one place they can read back about their run. Completion is NOT logged here: it
@@ -1394,10 +1400,6 @@ body.present .nav-shell.activity{display:none}
         $('#voice').addEventListener('click', () => {
             Voice.set(!Voice.on, 'toggle');
             if (Voice.on) { const r = Voice.current(); if (r) Voice.playNow(r); }
-        });
-        $('#case7-submit-btn').addEventListener('click', () => window.finalizeCaseRating());
-        $('#case7-feedback-text').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); window.finalizeCaseRating(); }
         });
 
         window.renderLocks();
