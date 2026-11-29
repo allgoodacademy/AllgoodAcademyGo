@@ -12,15 +12,48 @@
 export const FREE_CLASS_LIMIT = 1;
 export const FREE_STUDENT_LIMIT = 30;   // The board floated 17; see the storyboard. One line to change.
 
-export const PRO_PRICE_LABEL = '$49/year';
-// The LIVE Stripe Payment Link (founder, 2026-11-25). "Get Pro" opens it in a new tab with
-// two query parameters added by the page, so a payment can be matched to the teacher in
-// Insider: prefilled_email (their sign-in email, when they have one) and
-// client_reference_id (their uid). The Stripe webhook (functions/) then turns Pro on
-// automatically; Insider's Plan control is the manual override. Set this to ''
-// and "Get Pro" becomes "Email us to get Pro" with the mailto below. Never build card fields
-// into this page.
-export const PRO_CHECKOUT_URL = 'https://buy.stripe.com/6oUaEZafNdV1alkfZN2go00';
+// TWO PRICES, ONE STRIPE PRODUCT (AA-34, approved by William 2026-11-29): Mission Control Pro,
+// prod_VgvpVARJeFnacO. Yearly is the default and the "best value"; monthly is for a teacher
+// who only needs Pro for a unit. The price ids and amounts are mirrored in
+// functions/stripe-webhook.js (PRO_PRICES there), which uses them to tell a monthly payment
+// from a yearly one. Change both together.
+//
+// Each Payment Link opens in a new tab with two query parameters added by the page, so a
+// payment can be matched to the teacher: prefilled_email (their sign-in email, when they have
+// one) and client_reference_id (their uid). The Stripe webhook (functions/) then turns Pro on
+// automatically; Insider's Plan control is the manual override. Never build card fields into
+// this page.
+//
+// STRIPE_PRO_MONTHLY_LINK: William creates it in the Stripe Dashboard (Payment Links → New,
+// the $7.17/month price, same settings as the yearly link: collect full name, allow promotion
+// codes, after payment redirect to https://allgoodacademy.com/mission-control/?pro=welcome)
+// and pastes the https://buy.stripe.com/… address here. Until then Monthly shows "coming soon"
+// instead of a button.
+export const STRIPE_PRO_MONTHLY_LINK = '';
+export const STRIPE_PRO_YEARLY_LINK = 'https://buy.stripe.com/6oUaEZafNdV1alkfZN2go00';
+// STRIPE_PORTAL_LOGIN_URL: Stripe's customer portal login link (Settings → Billing → Customer
+// portal → Activate, then copy the "Login link", https://billing.stripe.com/p/login/…). It is
+// where a teacher cancels or switches monthly ↔ yearly. Until it is set, "Manage billing"
+// emails us instead.
+export const STRIPE_PORTAL_LOGIN_URL = '';
+
+export const PRO_PLANS = {
+    year: {
+        key: 'year', name: 'Yearly', label: '$49/year', short: '$49/yr', amountCents: 4900,
+        priceId: 'price_1UfYA4R6nKocGJkCEgrFeCuH', checkoutUrl: STRIPE_PRO_YEARLY_LINK, badge: 'best value',
+    },
+    month: {
+        key: 'month', name: 'Monthly', label: '$7.17/month', short: '$7.17/mo', amountCents: 717,
+        priceId: 'price_1Ugzm0R6nKocGJkCQNzz1p5y', lookupKey: 'pro_monthly', checkoutUrl: STRIPE_PRO_MONTHLY_LINK, badge: '',
+    },
+};
+export const PRO_DEFAULT_PLAN = 'year';
+// Kept for older callers: the default (yearly) price and link.
+export const PRO_PRICE_LABEL = PRO_PLANS.year.label;
+export const PRO_CHECKOUT_URL = PRO_PLANS.year.checkoutUrl;
+// Under the buy button, word for word (board decision, pro-pricing-and-refunds v1.1).
+export const PRO_PROMISE = "Try Pro for 30 days. If it isn't right for your classroom, we'll refund your first payment, no questions asked. Cancel any time.";
+export const PRO_REFUND_POLICY_URL = '/help/#a/pro';
 export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 // true once the Stripe webhook (functions/stripeWebhook) is deployed and its Stripe endpoint
 // is set up. Until then the Pro panel keeps the honest "by hand" line; flip it the same day.

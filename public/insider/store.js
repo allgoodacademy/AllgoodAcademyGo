@@ -44,6 +44,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         events_recent: { limit: 12, noCap: true, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         events: { limit: 3000, run: (n) => getDocs(query(col('events'), orderBy('ts', 'desc'), limit(n))), map: plain },
         teacher_plans: { run: () => getDocs(col('teacher_plans')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        // The teacher's OWN Pro use, for the refund check (AA-34; firestore.rules #13b). No student data.
+        teacher_pro_use: { run: () => getDocs(col('teacher_pro_use')), map: (d) => ({ uid: d.id, ...d.data() }) },
         // Channels and revenue (numbers only; firestore.rules #15 and #19).
         social_weekly: { limit: 120, run: (n) => getDocs(query(col('social_weekly'), orderBy('week', 'desc'), limit(n))), map: (d) => d.data() },
         tpt_monthly: { limit: 60, run: (n) => getDocs(query(col('tpt_monthly'), orderBy('month', 'desc'), limit(n))), map: (d) => d.data() },

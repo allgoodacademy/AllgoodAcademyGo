@@ -40,7 +40,8 @@ import {
     ACTIVE_WINDOW_DAYS, DAY,
 } from './derive.js';
 import {
-    FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CHECKOUT_URL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
+    FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
+    PRO_PLANS, PRO_DEFAULT_PLAN, PRO_PROMISE, PRO_REFUND_POLICY_URL, STRIPE_PORTAL_LOGIN_URL,
     GUIDES, GUIDE_BUNDLE,
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
@@ -84,6 +85,7 @@ function mountMarkup() {
         <div class="tcode"><span class="lbl">Class code</span><b id="code-value">—</b></div>
         <div class="tacts"><button class="mini" id="btn-copy-code" type="button">Copy</button><button class="mini" id="btn-show-screen" type="button">Show on screen</button></div>
         <button class="plan" id="plan-chip" type="button" data-pro="upgrade">FREE</button>
+        <a class="mini billing-link" id="btn-manage-billing" href="#" target="_blank" rel="noopener" hidden>Manage billing</a>
       </div>`);
     // Learn (the same catalog students see), then Mission Control, then Profile.
     tabs.insertAdjacentHTML('afterbegin', '<p class="rail-h" data-teacher>Learn</p>');
@@ -167,11 +169,19 @@ function mountMarkup() {
       <div role="cell">Facilitator guides (PDF)</div><div role="cell">Free guides</div><div class="pro" role="cell"><b>Every guide included</b></div>
       <div role="cell">Export choice-level CSV</div><div role="cell">—</div><div class="pro" role="cell">✓</div>
     </div>
+    <!-- Monthly or yearly (AA-34): two prices on the one Stripe product. Yearly is selected
+         first. Each option's price and link come from plan-config.js (PRO_PLANS). -->
+    <div class="billing" role="radiogroup" aria-label="Billing">
+      <button class="bopt" type="button" role="radio" data-billing="year" aria-checked="true"><b>Yearly</b> <span class="bprice" data-billing-price="year">$49/year</span> <span class="bbest">best value</span></button>
+      <button class="bopt" type="button" role="radio" data-billing="month" aria-checked="false"><b>Monthly</b> <span class="bprice" data-billing-price="month">$7.17/month</span></button>
+    </div>
     <div style="display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap">
       <div class="price" id="pro-price">$49/year</div>
       <a class="btn" id="btn-get-pro" href="#" target="_blank" rel="noopener">Get Pro</a>
+      <span class="meta" id="pro-soon" hidden>Monthly billing is coming soon. Choose <b>Yearly</b> for now, or email learning@allgoodacademy.com.</span>
       <span class="meta" id="pro-after">Schools can ask for an invoice.</span>
     </div>
+    <p class="promise" id="pro-promise"><span id="pro-promise-text"></span> <a id="pro-refund-link" href="/help/#a/pro" target="_blank" rel="noopener">Refund policy</a></p>
   </div>
 </div>
 
@@ -374,6 +384,41 @@ async function readPlan(uid) {
     }
 }
 
+/* Stripe's customer portal login link (prefilled with the teacher's email), or an email to us
+   while the portal isn't set up yet. */
+function billingUrl() {
+    if (STRIPE_PORTAL_LOGIN_URL) {
+        const url = new URL(STRIPE_PORTAL_LOGIN_URL);
+        if (state.user && state.user.email) url.searchParams.set('prefilled_email', state.user.email);
+        return url.toString();
+    }
+    const subject = encodeURIComponent('Manage my Mission Control Pro billing');
+    const body = encodeURIComponent(`Hi! I'd like to change or cancel my Pro plan.\n\nThe email I sign in with: ${(state.user && state.user.email) || ''}\n`);
+    return `mailto:${PRO_CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+}
+
+/* PRO USE (AA-34). teacher_pro_use/{uid}: when this teacher last used Pro themselves, for
+   Insider's refund check ("Pro used since last renewal"). Three timestamps and nothing else:
+   lastMissionControlAt (opened Mission Control while Pro), lastProClassAt (created or
+   switched to a class beyond the free one), lastGuideAt (downloaded a Pro guide). Never
+   anything about students. firestore.rules #13b lets the teacher only stamp a field with
+   the server's "now", so a stamp can be added but never moved back or wiped. Best-effort:
+   at most once a day per field from this browser, and a failure is ignored. */
+async function recordProUse(fields) {
+    if (!state.user || !state.plan || !state.plan.pro) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const due = fields.filter((f) => {
+        try { const k = `ag-pro-use:${state.user.uid}:${f}`; if (localStorage.getItem(k) === day) return false; localStorage.setItem(k, day); } catch (e) { /* storage blocked: write anyway */ }
+        return true;
+    });
+    if (!due.length) return;
+    try {
+        await setDoc(doc(db, 'artifacts', appId, 'teacher_pro_use', state.user.uid), Object.fromEntries(due.map((f) => [f, serverTimestamp()])), { merge: true });
+    } catch (e) {
+        console.warn('[Mission Control] pro-use stamp not saved', e && e.code);
+    }
+}
+
 /* Every class this teacher owns, for the switcher. Falls back to the active class alone
    (the legacy single-class teacher, or rules that predate the list grant). */
 async function readClasses(uid, activeCode, activeData) {
@@ -459,6 +504,7 @@ async function load() {
     state.classes = classes;
     state.marker = await readMarker(user.uid);
     state.readOnly = !state.plan.pro && state.marker != null && state.marker.firstClassCode !== state.code;
+    if (state.plan.pro) recordProUse(['lastMissionControlAt', ...(state.marker && state.marker.firstClassCode !== state.code ? ['lastProClassAt'] : [])]);
 
     const registry = await loadRegistry().catch((e) => {
         console.warn('[Mission Control] module registry unavailable — the Assign tab will say so', e);
@@ -748,6 +794,12 @@ function paintHeader() {
     chip.classList.toggle('up', !state.plan.pro);
     chip.disabled = !!state.plan.pro;
     if (state.plan.pro) chip.removeAttribute('data-pro'); else chip.dataset.pro = 'upgrade';
+    // Manage billing (AA-34): Pro teachers only. Stripe's customer portal is where they cancel
+    // or switch monthly <-> yearly; until its login link is in plan-config.js, an email to us.
+    const mb = $('btn-manage-billing');
+    mb.hidden = !state.plan.pro;
+    mb.href = billingUrl();
+    if (STRIPE_PORTAL_LOGIN_URL) { mb.target = '_blank'; mb.rel = 'noopener'; } else mb.removeAttribute('target');
     document.title = `${name} — My dashboard`;
     // A signed-in teacher: the nav drops "Teacher sign in" from now on, since "My dashboard"
     // is where their class is (the same flag the nav's session script reads on every page).
@@ -951,44 +1003,67 @@ const PRO_WHY = {
     upgrade: 'Mission Control Pro',
     guides: 'Every facilitator guide is included with Pro',
 };
-/* The Stripe Payment Link, with what lets the founder match the payment to this teacher in
-   Insider: their sign-in email prefilled (skipped when there is none) and their uid as
-   client_reference_id. Card details are only ever typed on Stripe's own page. */
-function checkoutUrl() {
-    const url = new URL(PRO_CHECKOUT_URL);
+/* The Stripe Payment Link for the chosen billing (monthly or yearly), with what lets the
+   founder match the payment to this teacher in Insider: their sign-in email prefilled
+   (skipped when there is none) and their uid as client_reference_id. Card details are only
+   ever typed on Stripe's own page. */
+let billing = PRO_DEFAULT_PLAN;
+function checkoutUrl(link) {
+    const url = new URL(link);
     const email = state.user && state.user.email;
     if (email) url.searchParams.set('prefilled_email', email);
     if (state.user && state.user.uid) url.searchParams.set('client_reference_id', state.user.uid);
     return url.toString();
 }
-function openPro(reason) {
-    $('pro-why').textContent = PRO_WHY[reason] || 'Mission Control Pro';
-    $('cmp-classes').textContent = String(FREE_CLASS_LIMIT);
-    $('cmp-students').textContent = String(FREE_STUDENT_LIMIT);
-    $('pro-price').textContent = PRO_PRICE_LABEL;
+const anyCheckout = () => Object.values(PRO_PLANS).some((p) => p.checkoutUrl);
+function paintBilling() {
+    const p = PRO_PLANS[billing] || PRO_PLANS[PRO_DEFAULT_PLAN];
+    document.querySelectorAll('#pro-panel [data-billing]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.billing === p.key)));
+    document.querySelectorAll('#pro-panel [data-billing-price]').forEach((el) => { el.textContent = PRO_PLANS[el.dataset.billingPrice].label; });
+    $('pro-price').textContent = p.label;
     const get = $('btn-get-pro');
-    if (PRO_CHECKOUT_URL) {
-        get.href = checkoutUrl();
+    $('pro-soon').hidden = true;
+    get.hidden = false;
+    if (p.checkoutUrl) {
+        get.href = checkoutUrl(p.checkoutUrl);
         get.textContent = state.plan.expired ? 'Renew Pro' : 'Get Pro';
         get.target = '_blank';
         get.rel = 'noopener';
+        get.dataset.billing = p.key;
         $('pro-after').textContent = PRO_AUTO_ON
             ? 'Pay by card on Stripe. Pro turns on automatically, usually within a minute.'
             : 'Pay by card on Stripe. We turn Pro on for your account by hand within one business day.';
+    } else if (anyCheckout()) {
+        // This billing has no Payment Link yet (STRIPE_PRO_MONTHLY_LINK unset): no broken link,
+        // just a note. The other option still works.
+        get.hidden = true;
+        get.removeAttribute('href');
+        $('pro-soon').hidden = false;
+        $('pro-after').textContent = '';
     } else {
-        // No Payment Link yet: never card fields on this page, just an email.
+        // No Payment Link at all: never card fields on this page, just an email.
         const subject = encodeURIComponent('Mission Control Pro');
-        const body = encodeURIComponent(`Hi! I'd like Mission Control Pro.\n\nThe email I sign in with: ${(state.user && state.user.email) || ''}\n`);
+        const body = encodeURIComponent(`Hi! I'd like Mission Control Pro (${p.name.toLowerCase()}).\n\nThe email I sign in with: ${(state.user && state.user.email) || ''}\n`);
         get.href = `mailto:${PRO_CONTACT_EMAIL}?subject=${subject}&body=${body}`;
         get.removeAttribute('target');
         get.textContent = 'Email us to get Pro';
         $('pro-after').textContent = 'We turn Pro on for your account. Schools can ask for an invoice.';
     }
+}
+document.querySelectorAll('#pro-panel [data-billing]').forEach((b) => b.addEventListener('click', () => { billing = b.dataset.billing; paintBilling(); }));
+function openPro(reason) {
+    $('pro-why').textContent = PRO_WHY[reason] || 'Mission Control Pro';
+    $('cmp-classes').textContent = String(FREE_CLASS_LIMIT);
+    $('cmp-students').textContent = String(FREE_STUDENT_LIMIT);
+    $('pro-promise-text').textContent = PRO_PROMISE;
+    $('pro-refund-link').href = PRO_REFUND_POLICY_URL;
+    billing = PRO_DEFAULT_PLAN;
+    paintBilling();
     openModal('pro-panel', $('btn-pro-close'));
     track('pro_panel_open', { reason: String(reason || '') });
 }
 $('btn-pro-close').addEventListener('click', () => closeModal('pro-panel'));
-$('btn-get-pro').addEventListener('click', () => track('get_pro_click'));
+$('btn-get-pro').addEventListener('click', () => track('get_pro_click', { billing: $('btn-get-pro').dataset.billing || '' }));
 document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-pro]');
     if (t) { e.preventDefault(); openPro(t.dataset.pro); }
@@ -1965,6 +2040,7 @@ document.addEventListener('click', async (e) => {
     if (!b) return;
     e.preventDefault();
     track('guide_download', { guide: b.dataset.guideId, via: 'pro' });
+    recordProUse(['lastGuideAt']);
     const label = b.textContent;
     b.disabled = true; b.textContent = 'Preparing…';
     try {

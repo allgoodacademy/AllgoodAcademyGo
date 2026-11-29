@@ -82,6 +82,7 @@ body.is-teacher #badges-title{font-size:18px}
   .tclass{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;padding:10px 12px}
   .tclass .clsel{flex:1 1 100%}
   .tclass .plan{order:4}
+  .tclass .billing-link{order:5}
   body.is-teacher #continue{grid-template-columns:1fr}
 }
 
@@ -281,6 +282,15 @@ body.is-teacher #badges-title{font-size:18px}
 .mcx .modal .mcard{background:var(--surface);border-radius:18px;max-width:640px;width:100%;padding:26px;position:relative;max-height:92vh;overflow:auto}
 .mcx .modal h2{font-size:26px;padding-right:40px}
 .mcx .modal .eyebrow{padding-right:44px}
+/* Pro panel: Monthly / Yearly (AA-34), and the money-back promise under the button. */
+.mcx .modal .billing{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.mcx .modal .bopt{font:inherit;font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+.mcx .modal .bopt[aria-checked="true"]{border-color:var(--orange-deep);background:var(--orange-wash)}
+.mcx .modal .bopt .bprice{color:var(--soft)}
+.mcx .modal .bopt .bbest{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--orange-deep);color:#fff;border-radius:6px;padding:2px 6px}
+.mcx .modal .promise{font-size:13px;color:var(--soft);margin-top:12px;line-height:1.45}
+.mcx .modal .promise a{color:var(--orange-deep);font-weight:700}
+.tclass .billing-link{align-self:flex-start;text-decoration:none;display:inline-flex;align-items:center}
 .mcx .cmp{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 1fr;margin:16px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
 .mcx .cmp div{padding:9px 12px;border-top:1px solid var(--line)}
 .mcx .cmp .h{font-weight:700;background:var(--canvas);border-top:0}
