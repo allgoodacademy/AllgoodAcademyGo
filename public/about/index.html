@@ -117,6 +117,10 @@ h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;line-height:1.
 }
 .mail:hover{background:var(--teal);color:#fff}
 .mail svg{width:16px;height:16px;fill:currentColor}
+.ccard .pilot{margin:18px 0 0}
+/* Send William a message (AA-32): the form itself is /js/contact-form.js; this only places it. */
+.cform{margin:0 0 26px;max-width:760px}
+.ccard .pilot a{color:var(--teal-deep);font-weight:700}
 .plist{list-style:none;margin:0;padding:0}
 .plist li{border-top:1px solid var(--hairline);padding:15px 0}
 .plist li:first-child{border-top:none;padding-top:0}
@@ -356,6 +360,7 @@ body.present .nav-shell.activity{display:none}
       <h2>Get in touch.</h2>
       <p>A real person reads everything. If you're a teacher using this in a classroom, we especially want to hear from you — that feedback shapes what gets built next.</p>
     </div>
+    <div class="ccard cform" data-contact-form data-heading="Send William a message"></div>
     <div class="cgrid">
       <div class="ccard">
         <h3>Email us</h3>
@@ -364,6 +369,7 @@ body.present .nav-shell.activity{display:none}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V6a2 2 0 00-2-2zm0 4.2l-8 5-8-5V6l8 5 8-5v2.2z"/></svg>
           learning@allgoodacademy.com
         </a>
+        <p class="pilot"><a href="mailto:learning@allgoodacademy.com?subject=Pilot%20with%20my%20class&amp;body=What%20I%20teach%20(subject%20and%20grade)%3A%0A%0AWhat%20my%20students%20get%20stuck%20on%3A%0A%0AWould%20I%20pilot%20a%20lesson%20with%20my%20class%3F%20(yes%20%2F%20maybe%2C%20and%20roughly%20when)%3A%0A">Want to pilot a lesson with your class? Email us what you teach and what your students get stuck on.</a></p>
       </div>
       <div class="ccard">
         <h3>Find us elsewhere</h3>
@@ -449,5 +455,7 @@ body.present .nav-shell.activity{display:none}
   </div>
 </footer>
 
+<!-- Shared adult-page message form (AA-32). Loads Firebase only when someone presses Send. -->
+<script src="/js/contact-form.js" data-message-source="About" defer></script>
 </body>
 </html>

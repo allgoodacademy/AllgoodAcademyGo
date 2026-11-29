@@ -10,7 +10,9 @@
      only. Learner surfaces (/dashboard/, /jsh/, /educational-games/, /mission-control/)
      must never carry this tag — the dashboard has its own separately gated property, see
      the note in dashboard/index.html. This page loads no auth and no telemetry.js, so a hit
-     here cannot carry a learner identity. -->
+     here cannot carry a learner identity. The one exception is the message form
+     (/js/contact-form.js, AA-32): it loads auth-core.js only when someone presses Send,
+     and sends GA nothing about it. -->
 <!-- Google tag (gtag.js) -->
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -266,6 +268,10 @@ h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;line-height:1.
 .closing-card p{font-family:var(--font-ui);font-size:14px;color:var(--color-teal-wash);margin:16px 0 0;max-width:36ch;line-height:1.6}
 
 /* footer */
+/* Send William a message (AA-32): the form itself is /js/contact-form.js; this only places it. */
+.msg{background:var(--surface);padding:0 0 74px}
+.msg-card{background:var(--canvas);border-radius:24px;padding:38px 36px 34px;max-width:720px;margin:0 auto}
+@media(max-width:560px){.msg-card{padding:28px 20px 24px}}
 footer{background:var(--surface);padding:0 0 44px}
 .foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
 .foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
@@ -579,6 +585,12 @@ body.present .nav-shell.activity{display:none}
   </div>
 </section>
 
+<section class="msg" id="message" aria-label="Send William a message">
+  <div class="wrap">
+    <div class="msg-card" data-contact-form data-heading="Questions? Send William a message" data-heading-level="2"></div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="foot">
@@ -666,5 +678,7 @@ document.getElementById('sig-choices').querySelectorAll('.sig-btn').forEach(func
 sigRender();
 </script>
 <script src="/js/welcome-video.js" defer></script>
+<!-- Shared adult-page message form (AA-32). Loads Firebase only when someone presses Send. -->
+<script src="/js/contact-form.js" data-message-source="Home" defer></script>
 </body>
 </html>

@@ -2002,11 +2002,12 @@
         function messageRow(m) {
             return `<div class="border border-slate-100 rounded p-3 mb-2">
                 <div class="flex items-center justify-between mb-1 gap-2">
-                    <div class="flex items-center gap-2 min-w-0"><a href="#/users/${esc(m.senderUid || '')}" class="font-bold text-slate-700 text-xs truncate hover:underline">${esc(m.senderName || 'Anonymous')}</a><span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span></div>
+                    <div class="flex items-center gap-2 min-w-0"><a href="#/users/${esc(m.senderUid || '')}" class="font-bold text-slate-700 text-xs truncate hover:underline">${esc(m.senderName || 'Anonymous')}</a><span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
                     <span class="text-[10px] text-slate-400 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                 </div>
                 ${m.senderEmail ? `<p class="text-[10px] text-slate-400 mb-1">${esc(m.senderEmail)}</p>` : ''}
                 ${m.replyTo ? `<p class="text-[10px] text-slate-400 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> <span class="text-slate-400">(typed by the sender, not verified)</span></p>` : ''}
+                ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
                 <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
             </div>`;
         }
@@ -2145,7 +2146,7 @@
                 case 'attempts': rows = attempts.map(a => ({ uid: a.uid, sessionId: a.sessionId, gameName: a.course ? a.course.name : '', scenarioIndex: a.scenarioIndex, question: a.question, choiceIndex: a.choiceIndex, score: a.score, effectiveness: a.effectiveness, cashImpact: a.cashImpact, timestamp: iso(a.ms) })); cols = ['uid', 'sessionId', 'gameName', 'scenarioIndex', 'question', 'choiceIndex', 'score', 'effectiveness', 'cashImpact', 'timestamp']; break;
                 case 'launches': rows = D.launches.map(l => ({ uid: l.uid, courseName: l.courseName, targetUrl: l.targetUrl, timestamp: iso(l.ms) })); cols = ['uid', 'courseName', 'targetUrl', 'timestamp']; break;
                 case 'feedback': rows = D.feedback.map(f => ({ uid: f.uid, name: f.name, gameName: f.gameName, rating: f.rating, feedback: f.feedback, timestamp: iso(f.ms) })); cols = ['uid', 'name', 'gameName', 'rating', 'feedback', 'timestamp']; break;
-                case 'messages': rows = D.messages.map(m => ({ senderUid: m.senderUid, senderName: m.senderName, senderEmail: m.senderEmail, replyTo: m.replyTo || '', source: m.source, message: m.message, isGuest: m.isGuest, timestamp: iso(m.ms) })); cols = ['senderUid', 'senderName', 'senderEmail', 'source', 'message', 'isGuest', 'timestamp']; break;
+                case 'messages': rows = D.messages.map(m => ({ senderUid: m.senderUid, senderName: m.senderName, senderEmail: m.senderEmail, replyTo: m.replyTo || '', teaches: m.teaches || '', pilot: m.pilot === true, source: m.source, message: m.message, isGuest: m.isGuest, timestamp: iso(m.ms) })); cols = ['senderUid', 'senderName', 'senderEmail', 'replyTo', 'teaches', 'pilot', 'source', 'message', 'isGuest', 'timestamp']; break;
                 default: return;
             }
             download(`insider-${kind}-${stamp}.csv`, toCSV(rows, cols));
