@@ -100,12 +100,14 @@ records hold (rule #6); only simulation predictions need events.
   choice; **Get Pro** opens that option's Payment Link (`STRIPE_PRO_YEARLY_LINK`,
   `STRIPE_PRO_MONTHLY_LINK`) in a new tab with `prefilled_email` (the teacher's sign-in email,
   if any) and `client_reference_id` (their uid), which the Stripe webhook uses to find the
-  teacher. An option with no link hides the button and says "coming soon"; with no link at all,
+  teacher. Both links are live since 2026-11-29. An option with no link hides the button and
+  says "coming soon"; with no link at all,
   Get Pro becomes "Email us to get Pro" (a mailto). Under the button: the 30-day money-back
   promise (`PRO_PROMISE`) and a **Refund policy** link to the Help article.
 - **Manage billing** (Pro teachers, on the class card) opens Stripe's customer portal login link
-  (`STRIPE_PORTAL_LOGIN_URL`), where a teacher cancels or switches monthly ↔ yearly; until that
-  is set, it is an email to learning@.
+  (`STRIPE_PORTAL_LOGIN_URL`, live since 2026-11-29), where a teacher cancels at the end of the
+  paid period or switches monthly ↔ yearly (monthly → yearly is prorated and charged at once;
+  yearly → monthly starts when the year ends). With it blank, it is an email to learning@.
 - **Pro use** (`teacher_pro_use/{uid}`, rules #13b): Mission Control stamps the teacher's own
   Pro use (opened Mission Control, in a class beyond the free one, downloaded a Pro guide), at
   most once a day per field. The teacher can only stamp "now", never back-date or wipe. Insider's

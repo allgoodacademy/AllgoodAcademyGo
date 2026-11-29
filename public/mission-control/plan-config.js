@@ -24,18 +24,18 @@ export const FREE_STUDENT_LIMIT = 30;   // The board floated 17; see the storybo
 // automatically; Insider's Plan control is the manual override. Never build card fields into
 // this page.
 //
-// STRIPE_PRO_MONTHLY_LINK: William creates it in the Stripe Dashboard (Payment Links → New,
-// the $7.17/month price, same settings as the yearly link: collect full name, allow promotion
-// codes, after payment redirect to https://allgoodacademy.com/mission-control/?pro=welcome)
-// and pastes the https://buy.stripe.com/… address here. Until then Monthly shows "coming soon"
-// instead of a button.
-export const STRIPE_PRO_MONTHLY_LINK = '';
+// STRIPE_PRO_MONTHLY_LINK: the LIVE monthly Payment Link (William, 2026-11-29): the $7.17/month
+// price, same settings as the yearly link (collect full name, allow promotion codes, after
+// payment redirect to https://allgoodacademy.com/mission-control/?pro=welcome). Set it to ''
+// and Monthly shows "coming soon" instead of a button.
+export const STRIPE_PRO_MONTHLY_LINK = 'https://buy.stripe.com/cNi14pafN8AH0KK5l92go01';
 export const STRIPE_PRO_YEARLY_LINK = 'https://buy.stripe.com/6oUaEZafNdV1alkfZN2go00';
-// STRIPE_PORTAL_LOGIN_URL: Stripe's customer portal login link (Settings → Billing → Customer
-// portal → Activate, then copy the "Login link", https://billing.stripe.com/p/login/…). It is
-// where a teacher cancels or switches monthly ↔ yearly. Until it is set, "Manage billing"
+// STRIPE_PORTAL_LOGIN_URL: Stripe's customer portal login link (William, 2026-11-29; Settings →
+// Billing → Customer portal → "Login link"). It is where a teacher cancels (at the end of the
+// paid period) or switches monthly ↔ yearly (monthly → yearly is prorated and charged at once;
+// yearly → monthly takes effect at the end of the year). Set it to '' and "Manage billing"
 // emails us instead.
-export const STRIPE_PORTAL_LOGIN_URL = '';
+export const STRIPE_PORTAL_LOGIN_URL = 'https://billing.stripe.com/p/login/6oUaEZafNdV1alkfZN2go00';
 
 export const PRO_PLANS = {
     year: {
