@@ -76,3 +76,28 @@ test('no element inside #lab gets a listener of its own (Restart would drop it)'
   }
   assert.match(lab, /id="case7-submit-btn" hidden>Send my rating</, 'Send my rating starts hidden until a star is picked');
 });
+
+// AA-37 audio: Jodi v1.0 clips, cut from William's three recorded FLACs. Every line id has a
+// clip, except a line listed here as pending a re-record (the page shows no Hear button for
+// it, and Listen skips it). Names are <id-with-dashes>-<first 8 of sha256>.mp3, so a changed
+// clip always gets a new name (mp3s are cached for a year).
+const PENDING_AUDIO = {
+  'c6.wait': 'the recorded take is silent (part 2, 119.85-121.77 s); needs one re-render',
+};
+test('the audio manifest covers every Jodi line with a real, correctly named clip', async () => {
+  const { createHash } = await import('node:crypto');
+  const dir = new URL('../public/assets/audio/social-intelligence/', import.meta.url);
+  const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', dir), 'utf8'));
+  const want = Object.keys(ALL).filter((id) => !PENDING_AUDIO[id]).sort();
+  assert.deepEqual(Object.keys(manifest).sort(), want, 'one clip per line id, pending ones excepted');
+  const files = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.mp3')));
+  for (const [id, p] of Object.entries(manifest)) {
+    const m = p.match(/^\/assets\/audio\/social-intelligence\/([a-z0-9-]+)-([0-9a-f]{8})\.mp3$/);
+    assert.ok(m, `${id}: ${p} is a self-hosted, hashed mp3 path`);
+    assert.equal(m[1], id.replace(/\./g, '-'), `${id}: file name matches its id`);
+    const bytes = fs.readFileSync(new URL(`${m[1]}-${m[2]}.mp3`, dir));
+    assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0, 8), m[2], `${id}: hash in the name matches the file`);
+    files.delete(`${m[1]}-${m[2]}.mp3`);
+  }
+  assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
+});

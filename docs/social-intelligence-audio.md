@@ -1,8 +1,24 @@
 # Social Intelligence: Listen / Read audio
 
-Social Intelligence v2 (AA-37, 2026-11-29) can read Jodi's lines out loud. **No audio is
-deployed yet**, so today the lab runs in Read mode: no start card, no speaker toggle, no
-Hear buttons. Generating the clips is a separate job (Jodi v1.0 voice; not done in AA-37).
+Social Intelligence v2 (AA-37, 2026-11-29) can read Jodi's lines out loud.
+
+## What's deployed (2026-11-29)
+
+47 of the 48 lines have a clip in `public/assets/audio/social-intelligence/`. The voice is
+Jodi v1.0 (`eleven_v4`, one take per line), recorded on William's ElevenLabs canvas as three
+trimmed, loudness-matched FLACs (`si-jodi-part1/2/3-of-3.flac`). Each line was cut from them
+with ffmpeg by its start/end seconds, using the `si-jodi-audio-timestamps.json` that came with
+the recordings, and encoded as mono 64 kbps mp3 at 44.1 kHz. The FLACs and the timestamps
+file are not in the repo.
+
+- **Pending: `c6.wait`** ("Good. Count it with me."). The recorded take is silent: part 2 is
+  silent from 118.2 s to 123.3 s, which covers that line's slot (119.85–121.77 s), while the
+  lines on either side are where the timestamps say. It needs one re-render. Until then it
+  has no manifest entry, so that line shows no Hear button and Listen skips it.
+  `PENDING_AUDIO` in `tests/social-intelligence.test.mjs` lists it, and that test fails if any
+  other line lacks a clip.
+- Checks: `tests/social-intelligence.test.mjs` (every id covered, hashed names match bytes)
+  and `scripts/uat/si-audio.cjs` (browser UAT against the emulators).
 
 ## How it works
 
