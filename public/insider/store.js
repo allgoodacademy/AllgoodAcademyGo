@@ -58,7 +58,12 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         stripe_unmatched: { limit: 200, run: (n) => getDocs(query(col('stripe_unmatched'), orderBy('date', 'desc'), limit(n))), map: plain },
         // Every attempt ever made. Large (tens of thousands): only the attempts export asks for it.
         scenario_attempts: { noCache: true, run: () => getDocs(collectionGroup(db, 'scenario_attempts')), map: attemptRow },
+        // The Playbook (AA-33): the compiled entries (written by CI) and the admin's Help-signal
+        // verdicts. One document each under insider/, admin-only (firestore.rules, rule 19).
+        playbook: { run: () => oneDoc('insider', 'playbook'), map: plain },
+        playbook_signals: { run: () => oneDoc('insider', 'playbook_signals'), map: plain },
     };
+    async function oneDoc(...p) { const snap = await getDoc(doc(db, 'artifacts', appId, ...p)); return { docs: snap.exists() ? [snap] : [] }; }
     function attemptRow(d) { return { uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() }; }
 
     const TS_FIELD = { sessions: 'startedAt', events: 'ts' };

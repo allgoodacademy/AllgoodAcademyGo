@@ -1,0 +1,22 @@
+---
+id: what-we-collect
+title: What we collect about students, and why
+type: how
+summary: Anonymous by default. A first name or nickname at most under 13.
+verified: 2026-11-29
+help: privacy
+draft: false
+public: false
+---
+
+## In plain English
+
+Each browser gets a random ID with no name attached. A lesson records nothing about the student until they tap, type or make a choice. Then we keep how long they spent, how far they got, the choices they made, and their device type, so we can see what's working and teachers can see their class. Google Analytics never loads for students. Under 13, the most we ever keep is a first name or nickname they choose.
+
+## Reply to a customer
+
+Happy to explain! Students don't create accounts. Each browser gets a random ID with no name attached. We record learning activity (time on a lesson, how far they got, the choices they made) so we can improve the lessons and so you can see your class's progress. If a student joins your class or saves their progress, we keep only the first name or nickname they choose (Google sign-in is only offered to students 13 and up). We don't show ads, and student data is never sold or shared. Google Analytics doesn't run for students.
+
+## What's actually happening
+
+`public/js/telemetry.js` writes `sessions/{id}` (module, time, furthest step, completion, device) and `events/{id}` (opens, steps, choices) once the student first interacts. A cookie-free page-view counter (`pageviews_daily`, no uid) still counts each page load. The dashboard loads GA (`G-EN4M7T3BLQ`) only for signed-in teachers; the marketing pages and Mission Control use a separate property. Students 13+ who save with Google give Google their name and email. Retention: see the retention policy. Insider's user counts are browsers, not people.

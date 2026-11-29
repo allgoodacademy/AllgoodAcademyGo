@@ -1,0 +1,24 @@
+/* ui-source.js: everything a teacher or student can see (the dashboard, Mission Control,
+ * the shared scripts and the nav), as one searchable string. check-help.js and
+ * check-playbook.js both ask "is this **bold** label still on the screen?" against it, so a
+ * button renamed in the source fails both checks at once. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const SOURCES = [
+    'public/dashboard/index.html',
+    'public/mission-control/index.html',
+    ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
+    ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
+    'nav/nav.js',
+];
+const haystack = SOURCES.map(read).join('\n');
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"');
+const decoded = decode(haystack);
+const inText = (text, needle) => text.includes(needle) || decode(text).includes(needle);
+const inSource = (needle) => haystack.includes(needle) || decoded.includes(needle);
+
+module.exports = { root, read, SOURCES, haystack, inSource, inText, decode };

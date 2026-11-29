@@ -13,12 +13,11 @@
  * Run: node scripts/check-help.js   (CI: .github/workflows/module-registry-check.yml)
  */
 'use strict';
-const fs = require('fs');
-const path = require('path');
 const vm = require('vm');
 
-const root = path.join(__dirname, '..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+// Everything a teacher or student can see on the dashboard (and the sign-in/setup page):
+// scripts/ui-source.js, shared with check-playbook.js.
+const { read, haystack, inSource } = require('./ui-source');
 let failures = 0;
 const fail = (msg) => { failures += 1; console.error('✗ ' + msg); };
 
@@ -26,18 +25,6 @@ const fail = (msg) => { failures += 1; console.error('✗ ' + msg); };
 const dataSrc = read('public/help/help-data.js').replace(/^export const /gm, 'const ') +
     '\n;({ SUCCESS, GROUPS, ARTICLES, ON_VIEW, SHORTCUTS, TOURS });';
 const { SUCCESS, GROUPS, ARTICLES, ON_VIEW, SHORTCUTS, TOURS } = vm.runInNewContext(dataSrc, {});
-
-// Everything a teacher or student can see on the dashboard (and the sign-in/setup page).
-const SOURCES = [
-    'public/dashboard/index.html',
-    'public/mission-control/index.html',
-    ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
-    ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
-    'nav/nav.js',
-];
-const haystack = SOURCES.map(read).join('\n');
-const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"');
-const inSource = (needle) => haystack.includes(needle) || decode(haystack).includes(needle);
 
 // --- the data hangs together ---
 const ids = new Set();
