@@ -61,7 +61,7 @@ what device they used, or anything about a lab visit that did not end in complet
 | Path | What it holds |
 |---|---|
 | `sessions/{sessionId}` | One doc per module visit: uid, module, gameName, **stream**, startedAt, lastSeenAt, **activeMs** (only while the tab is visible), **maxStep / stepsTotal**, completed, **device**, **entry** (dashboard, lab-hub, direct, external), role / isGuest copied from the account (pre-2026-11 rows also ageTier). Opened at the first interaction — see section 0 |
-| `events/{id}` | Append-only stream: `module_open`, `step`, `choice`, `module_complete`, plus any custom `Telemetry.track()` call. Each has uid, module, **stream**, sessionId, step, meta, ts |
+| `events/{id}` | Append-only stream: `module_open`, `step`, `choice`, `module_complete`, plus any custom `Telemetry.track()` call. Each has uid, module, **stream**, sessionId, step, meta, ts (e.g. Social Intelligence's `audio_mode`, meta `{ mode: 'listen' | 'read' }`, when a student picks Listen or Read or flips the speaker toggle) |
 
 #### Streams: which numbers a product belongs in
 

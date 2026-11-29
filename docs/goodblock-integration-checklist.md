@@ -205,6 +205,12 @@ from an older reference, and check:
   - Talking mouths (swap with neutral while her bubble types): `jodi-talk-ah`,
     `jodi-talk-ee`, `jodi-talk-oo`
   - Round avatar (nav, dashboards, bubble icons; down to 32px): `jodi-avatar`
+- [ ] Reuse the recurring cast from `public/assets/cast/*.svg` by URL (added 2026-11-29 for
+  Social Intelligence v2; see [brand-locker.md](brand-locker.md) → Recurring cast): Marcus,
+  Sarah and Jordan, each as `<name>-v1`, `<name>-happy-v1`, `<name>-upset-v1`,
+  `<name>-worried-v1`; and "You" (never a face) as `you-name-tent-v1` (crew card) and
+  `you-name-tent-chat-v1` (chat avatar). These are cached for a year: a redrawn file gets a
+  new name (`-v2`), never an overwrite.
 - [ ] Verify every new Lucide icon name via web search ("lucide icons `[name]`") before
   using it — a wrong or renamed icon fails silently (no error, just missing icon), and this
   has happened more than once.

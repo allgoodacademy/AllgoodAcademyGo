@@ -1,0 +1,78 @@
+# ONE-TIME reset for Social Intelligence v2 (AA-37). DELETES DATA when dry_run is off.
+# Never runs on its own. William approved it; it cannot be undone.
+#
+# It deletes (scripts/reset-test-data.js has the exact list):
+#   (a) all Social Intelligence data for every user: sessions and events for the module,
+#       its game_scores + scenario_attempts (Case answers and scores), module_progress and
+#       continuity_bank docs, and its course_feedback ratings/comments;
+#   (b) every classroom, with its roster (classroom_members), assignments and subcollections,
+#       EXCEPT the classroom(s) owned by keep_owner_email.
+# It never touches accounts, other modules' data, Stripe/Pro records or the hourly rollup
+# docs (the next rollup recomputes them).
+#
+# How it runs: the Chief of Staff runs it with dry_run ticked (the default). The run's
+# summary lists the documents per collection and the classroom names it would delete, and
+# nothing is written. William confirms the counts. Then it is run once more with dry_run
+# unticked. A run that finds no account for keep_owner_email, or finds that account owns
+# no classroom, stops before deleting anything.
+#
+# Same service-account secret as the functions deploy (deploy-functions.yml).
+name: Reset Social Intelligence test data (one-time)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: report what would be deleted and write nothing. Untick only after William confirms the counts.'
+        type: boolean
+        default: true
+      keep_owner_email:
+        description: 'Keep the classroom(s) owned by this account'
+        type: string
+        default: 'balgood93@gmail.com'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-test-data
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore, which npm ci doesn't
+      # always install (see retention-cleanup.yml).
+      - run: npm install --no-save @google-cloud/firestore
+
+      - name: Write the credential to a file
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error title=No Firebase credential::FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY is not set. Nothing was deleted."
+            exit 1
+          fi
+          printf '%s' "$SA" > "${RUNNER_TEMP}/sa.json"
+          node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "${RUNNER_TEMP}/sa.json" \
+            || { echo "::error title=Malformed credential::The service account secret is not valid JSON. Nothing was deleted."; exit 1; }
+
+      - name: Reset (dry run unless dry_run is unticked)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          DRY_RUN: ${{ inputs.dry_run }}
+          KEEP: ${{ inputs.keep_owner_email }}
+        run: |
+          if [ "$DRY_RUN" = "false" ]; then MODE=--live; else MODE=--dry-run; fi
+          node scripts/reset-test-data.js $MODE --project=allgood-academy --app-id=allgood-academy \
+            --keep-owner-email="$KEEP" --summary="$GITHUB_STEP_SUMMARY"

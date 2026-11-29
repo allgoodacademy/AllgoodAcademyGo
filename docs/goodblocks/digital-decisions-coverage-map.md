@@ -26,26 +26,30 @@ Where that method produced something other than a clean confirmation, it is stat
 
 ## Social Intelligence
 
+**v2 (AA-37, 2026-11-29).** The Case rows below were rewritten for Social Intelligence v2 (Jodi-led, one required choice per Case, recurring cast: Marcus, Sarah, Jordan and "You"). The claims did not change: same CASEL competencies, same ISTE 2b. They were re-derived from the v2 Cases upward, the same way as v1. The sign-off above was given on v1's rows; these v2 rows are new text under it.
+
 | | |
 |---|---|
 | **Builds (live table)** | Empathy |
 | **CASEL claimed (live table)** | Social Awareness · Relationship Skills |
 | **Challenge category** | `social_intelligence` — 7 of 28 DDC scenarios (v2) |
-| **Structure** | 7 Cases (1 overview, 2–6 interactive, 7 handoff) |
+| **Structure** | 7 Cases (1 intro with an ungraded check-in, 2–6 one committed choice each, 7 debrief) |
 
 ### Case-level evidence
 
 | Case | What the student is asked to do | Competency exercised |
 |---|---|---|
-| **2 — The Inciting Incident** | Marcus has published the team deck with the student's name removed from slide 1. Tap each of three real reactions — public callout, passive vent, private backchannel — and see how each one lands before choosing. | **Social Awareness.** The mechanic is anticipating another person's response to each move, not picking a "right" one. |
-| **3 — The Theater Trap** | Slide a dial between "public bleachers, 40 watching" and "private hallway" and watch Marcus's defensiveness track the audience size — 95% in public, with his line *"I can't back down in front of everyone."* | **Social Awareness.** Direct perspective-taking: the student models another person's internal state and sees it change with a situational variable they control. The strongest single instance of the competency in this GoodBlock. |
-| **4 — The Script Lab** | Build a de-escalating message from a three-part formula — Observation + Impact + Clean Ask — choosing one tile per part from paired options (*"You always take credit for group work"* vs *"Hey Marcus, I noticed my name was left off the title slide"*). | **Relationship Skills.** Communicating effectively and resolving conflict constructively — a named CASEL sub-skill, practised as construction rather than recognition. |
-| **5 — The Ally Protocol** | Sarah is being mocked in an open comment thread. Compare a public counter-attack against silently reporting and sending a warm private check-in, and see the outcome of each. | **Relationship Skills** (offering support, standing up for others) and **Social Awareness** (what the person being mocked actually experiences, as against what looks like defending them). |
-| **6 — The Temperature Check** | An abrasive message from Jordan lands; a high-heat reply is already staged in the box. Tap once to run a three-second reset before it can send. | **Self-Management** — impulse control. *Not a claimed competency.* See the note below. |
+| **1 — Hey there** | Meet the cast, then answer one honest, ungraded question: has anybody ever taken credit for your work? (Yep / Kinda / Not yet). Jodi saves the answer and calls it back in Case 7. | Sets up the rest; not counted toward either claim. |
+| **2 — The group chat** | Marcus posts the team deck in the class chat with the student's name cut from slide 1, and Sarah and Jordan react. Pick a first move before seeing anything: call him out in the chat, screenshot it to friends, or message him privately. Then all three outcomes are shown side by side, and only one gets the name back. | **Social Awareness.** Predicting how another person will respond to each move, then checking the prediction against all three outcomes. |
+| **3 — Same words, two rooms** | The same message, word for word, sent in the group chat (28 classmates watching) and in a private message. Predict where Marcus is more likely to just fix it, then see both rooms play out: defensive in public, "my bad, fixed" in private. | **Social Awareness.** Direct perspective-taking: the student models Marcus's internal state ("protecting his rep") and how an audience changes it. The strongest single instance of the competency in this GoodBlock. |
+| **4 — What do you actually say?** | Pick which of two drafts Marcus would answer (an accusation with a threat, or "what happened, why it matters, what you want"), see the good draft taken apart in three colour-coded parts, then fix Jordan's draft by choosing a better ask (clear ask, threat, or give up). Jodi adds that if he still won't fix it, going to the teacher is the next step. | **Relationship Skills.** Communicating clearly and resolving conflict constructively: a worked example, then applying it to someone else's message. |
+| **5 — Sarah's big day** | Sarah's student-council post gets a cruel comment, and Jordan wants to pile on. Choose what helps Sarah most: jump in, report it and message Sarah, or stay out of it; then compare all three outcomes. Jodi adds: if it keeps happening or gets scary, tell a teacher or counselor. | **Relationship Skills** (offering support, standing up for others, seeking help) and **Social Awareness** (what the person being targeted actually experiences, as against what looks like defending her). |
+| **6 — Three seconds** | Jordan blames the student for the presentation, and a hot reply is already typed. Send it or give it three seconds; either path leads to a three-second breath and a reread, then a second choice (a calmer message or the original). | **Self-Management** (impulse control), and **Relationship Skills** in the repair. Self-Management is *not a claimed competency*; see the note below. |
+| **7 — Debrief** | Jodi names the student's Case 1 answer and Case 2 first move, then the four takeaways. Optional rating. | Reflection; not counted toward either claim. |
 
 ### ISTE Standard 2
 
-**2b — engage in positive, safe, legal and ethical behavior when using technology, including social interactions online.** This is the substance of the entire GoodBlock, and unusually literally: every Case is an online social interaction. Case 2 is a class channel, Case 5 a public comment thread, Case 6 a direct message. Case 4 is the practised form of 2b — the student builds the positive interaction rather than selecting it.
+**2b — engage in positive, safe, legal and ethical behavior when using technology, including social interactions online.** This is the substance of the entire GoodBlock, and literally: every Case is an online social interaction. Case 2 is a class group chat, Case 3 a group chat against a private message, Case 5 a public post and its comments, Case 6 a direct message. Case 4 is the practised form of 2b: the student fixes Jordan's message rather than only judging two finished ones.
 
 ### Trait confirmation
 
@@ -53,7 +57,7 @@ The DDC HUD renders **Empathy** from its own independent bar (`updateHUDDisplay(
 
 ### Note — coverage beyond the claim
 
-Case 6 exercises **Self-Management**, which the live table does not claim for this GoodBlock. This is not a defect and needs no correction; it is recorded because a coverage map that only ever reports matches is not being read carefully. The two claimed competencies are each carried by two Cases independently of it.
+Case 6 exercises **Self-Management**, which the live table does not claim for this GoodBlock. This is not a defect and needs no correction; it is recorded because a coverage map that only ever reports matches is not being read carefully. The two claimed competencies are each carried by at least two Cases independently of it (Social Awareness: 2, 3, 5; Relationship Skills: 4, 5).
 
 ---
 

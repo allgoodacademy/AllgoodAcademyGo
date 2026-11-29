@@ -263,9 +263,11 @@ test('choiceTextFor says so plainly rather than guessing when an index no longer
     const step = MODULE_DATA['social-intelligence'].steps[1];
     assert.match(choiceTextFor(step, { choiceIndex: 99 }), /no longer in this module/);
     assert.equal(choiceTextFor(step, {}), 'No choice recorded');
-    // An ungraded Case (the intro montage) carries no options at all.
-    assert.equal(MODULE_DATA['social-intelligence'].steps[0].choices, null);
-    assert.match(choiceTextFor(MODULE_DATA['social-intelligence'].steps[0], { choiceIndex: 0 }), /no longer in this module/);
+    // A Case with nothing to commit (Social Intelligence v2's Case 7 debrief) carries no options at all.
+    assert.equal(MODULE_DATA['social-intelligence'].steps[6].choices, null);
+    assert.match(choiceTextFor(MODULE_DATA['social-intelligence'].steps[6], { choiceIndex: 0 }), /no longer in this module/);
+    // v2 Case 2's private-message pick reads back in words.
+    assert.equal(choiceTextFor(step, { choiceIndex: 2 }), 'Message privately');
 });
 
 /* ── the generated data itself ────────────────────────────────────────────── */
