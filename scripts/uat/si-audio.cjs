@@ -6,7 +6,7 @@
 //   node scripts/uat/si-audio.cjs                   (BASE=http://127.0.0.1:5055 by default)
 //
 // Checks: the start card appears; Listen plays c1.intro's clip; the speaker toggle stops it;
-// Hear buttons show on lines with a clip (and not on a pending one); every clip in the
+// Hear buttons show on lines with a clip, c6.wait included; Listen plays c6.wait; every clip in the
 // manifest loads in the browser; Case 7 plays the debrief clip for the student's own Case 1
 // answer and Case 2 first move (two different runs). Exits 1 on any failure.
 const fs = require('fs');
@@ -40,8 +40,11 @@ async function playToCase7(page, c1, c2) {
   await step('c3', 'dm'); await next(3);
   await step('c4', 'clean'); await page.waitForSelector('#c4-try:not([hidden])', { timeout: 20000 }); await step('c4b', 'good'); await next(4);
   await step('c5', 'quiet'); await next(5);
-  await step('c6', 'wait'); await page.waitForSelector('[data-q="c6b"] [data-v="calm"]', { timeout: 20000 }); await step('c6b', 'calm'); await next(6);
+  await step('c6', 'wait');
+  const sawWait = await page.waitForFunction((src) => document.querySelector('#jodi-audio').currentSrc.endsWith(src), MANIFEST['c6.wait'], { timeout: 8000 }).then(() => true, () => false);
+  await page.waitForSelector('[data-q="c6b"] [data-v="calm"]', { timeout: 20000 }); await step('c6b', 'calm'); await next(6);
   await page.waitForSelector('#page-7:not([hidden])'); await sleep(800);
+  return sawWait;
 }
 
 (async () => {
@@ -70,9 +73,10 @@ async function playToCase7(page, c1, c2) {
       return bad;
     }, MANIFEST);
     check(`All ${Object.keys(MANIFEST).length} clips load in the browser`, loads.length === 0, loads.join(','));
-    await playToCase7(page, 'yep', 'dm');
-    const waitHear = await page.$eval('.jodi[data-line="c6.wait"] .hear', (b) => b.hidden);
-    check('Pending c6.wait has no Hear button', waitHear === true);
+    const sawWait = await playToCase7(page, 'yep', 'dm');
+    check('Listen plays c6.wait after "Give it three seconds"', sawWait);
+    const waitHear = await page.$eval('.jodi[data-line="c6.wait"] .hear', (b) => !b.hidden);
+    check('c6.wait now has a Hear button', waitHear === true);
     a = await audio(page);
     check('Case 7 plays c7.debrief.yep.dm', !a.paused && a.src === MANIFEST['c7.debrief.yep.dm'], a.src);
     check('Case 7 Hear button shows', await page.isVisible('#c7-jodi .hear'));

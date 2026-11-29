@@ -82,7 +82,7 @@ test('no element inside #lab gets a listener of its own (Restart would drop it)'
 // it, and Listen skips it). Names are <id-with-dashes>-<first 8 of sha256>.mp3, so a changed
 // clip always gets a new name (mp3s are cached for a year).
 const PENDING_AUDIO = {
-  'c6.wait': 'the recorded take is silent (part 2, 119.85-121.77 s); needs one re-render',
+  // none: c6.wait was re-rendered on its own (2026-11-29), trimmed and loudness-matched.
 };
 test('the audio manifest covers every Jodi line with a real, correctly named clip', async () => {
   const { createHash } = await import('node:crypto');
