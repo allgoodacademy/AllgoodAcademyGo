@@ -118,6 +118,8 @@ h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;line-height:1.
 .mail:hover{background:var(--teal);color:#fff}
 .mail svg{width:16px;height:16px;fill:currentColor}
 .ccard .pilot{margin:18px 0 0}
+/* Send William a message (AA-32): the form itself is /js/contact-form.js; this only places it. */
+.cform{margin:0 0 26px;max-width:760px}
 .ccard .pilot a{color:var(--teal-deep);font-weight:700}
 .plist{list-style:none;margin:0;padding:0}
 .plist li{border-top:1px solid var(--hairline);padding:15px 0}
@@ -358,6 +360,7 @@ body.present .nav-shell.activity{display:none}
       <h2>Get in touch.</h2>
       <p>A real person reads everything. If you're a teacher using this in a classroom, we especially want to hear from you — that feedback shapes what gets built next.</p>
     </div>
+    <div class="ccard cform" data-contact-form data-heading="Send William a message"></div>
     <div class="cgrid">
       <div class="ccard">
         <h3>Email us</h3>
@@ -452,5 +455,7 @@ body.present .nav-shell.activity{display:none}
   </div>
 </footer>
 
+<!-- Shared adult-page message form (AA-32). Loads Firebase only when someone presses Send. -->
+<script src="/js/contact-form.js" data-message-source="About" defer></script>
 </body>
 </html>

@@ -1379,6 +1379,18 @@ console.log('\nPostcard rubric taps:');
     await assertFails(setDoc(CFG(admin, 'status'), { sources: {} }));
     for (const db of [teacher, student, guest]) { await assertFails(getDoc(CFG(db, 'main'))); await assertFails(setDoc(CFG(db, 'main'), { ga4Product: '1' })); }
   });
+  await it('messages: an anonymous visitor CAN send a contact-form message with replyTo, teaches and pilot; malformed extras are refused', async () => {
+    const M = (db) => collection(db, 'artifacts', APP, 'messages');
+    const base = { senderUid: 'guest_1', senderName: 'Guest', senderEmail: null, message: 'Hi William', source: 'About', timestamp: serverTimestamp(), isGuest: true };
+    await assertSucceeds(addDoc(M(guest), base));
+    await assertSucceeds(addDoc(M(guest), { ...base, replyTo: 't@school.org', teaches: '7th grade science', pilot: true }));
+    await assertFails(addDoc(M(guest), { ...base, senderUid: 'student_1' }));
+    await assertFails(addDoc(M(guest), { ...base, pilot: 'yes' }));
+    await assertFails(addDoc(M(guest), { ...base, teaches: 'x'.repeat(201) }));
+    await assertFails(addDoc(M(guest), { ...base, replyTo: 'x'.repeat(255) }));
+    await assertFails(addDoc(M(guest), { ...base, replyTo: 42 }));
+    await assertFails(getDocs(M(guest)));
+  });
 }
 
 await env.cleanup();

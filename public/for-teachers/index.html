@@ -177,6 +177,10 @@ details p{font-family:var(--font-ui);font-size:14.5px;color:var(--ink-soft);marg
 .closing-card h2{color:#fff;font-size:clamp(27px,3vw,37px);max-width:17ch}
 .closing-card p{font-family:var(--font-ui);font-size:14px;color:var(--color-teal-wash);margin:16px 0 0;max-width:38ch;line-height:1.6}
 
+/* Send William a message (AA-32): the form itself is /js/contact-form.js; this only places it. */
+.msg{background:var(--surface);padding:0 0 74px}
+.msg-card{background:var(--canvas);border-radius:24px;padding:38px 36px 34px;max-width:720px;margin:0 auto}
+@media(max-width:560px){.msg-card{padding:28px 20px 24px}}
 footer{background:var(--surface);padding:0 0 44px}
 .foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
 .foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
@@ -630,6 +634,12 @@ body.present .nav-shell.activity{display:none}
   </div>
 </section>
 
+<section class="msg" id="message" aria-label="Send William a message">
+  <div class="wrap">
+    <div class="msg-card" data-contact-form data-heading="Want to pilot a lesson? Send William a message" data-heading-level="2"></div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="foot">
@@ -670,5 +680,7 @@ body.present .nav-shell.activity{display:none}
 </footer>
 
 <script src="/js/welcome-video.js" defer></script>
+<!-- Shared adult-page message form (AA-32). Loads Firebase only when someone presses Send. -->
+<script src="/js/contact-form.js" data-message-source="For teachers" defer></script>
 </body>
 </html>

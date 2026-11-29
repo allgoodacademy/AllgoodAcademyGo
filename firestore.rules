@@ -548,8 +548,18 @@ service cloud.firestore {
     // 7. NEW — Message HQ. Flat top-level collection (not nested per-user) so any portal —
     //    dashboard, DDC, or any future module — writes here directly and Insider reads it
     //    with a plain query, no collectionGroup gymnastics or per-module rule changes needed.
+    //    Optional fields from the adult-page forms (AA-32, /js/contact-form.js and the
+    //    Español hub): replyTo (an unverified address the sender typed), teaches ("What do you
+    //    teach?") and pilot (a checkbox). Each is checked only when present, so every older
+    //    writer (Comms, the dashboard) is unaffected; this only narrows what a create can carry.
+    function messageExtrasOk() {
+      let d = request.resource.data;
+      return (!('replyTo' in d) || (d.replyTo is string && d.replyTo.size() <= 254))
+        && (!('teaches' in d) || (d.teaches is string && d.teaches.size() <= 200))
+        && (!('pilot' in d) || d.pilot is bool);
+    }
     match /artifacts/{appId}/messages/{msgId} {
-      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid && messageExtrasOk();
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }

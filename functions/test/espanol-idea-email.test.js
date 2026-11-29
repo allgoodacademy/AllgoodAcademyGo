@@ -55,11 +55,37 @@ test('emails an Español hub idea to learning@ with the visitor as Reply-To', as
     assert.ok((await ref.get()).data().emailedAt);
 });
 
-test('ignores messages from every other portal', async () => {
+test('ignores messages from every other portal (student Comms, the dashboard)', async () => {
     const { sent, run } = setup();
-    const ref = await post({ source: 'Dashboard', senderUid: 'x', message: 'hi' });
-    assert.equal(await run(ref), 'ignored');
+    for (const source of ['Dashboard', "Jodi's Schoolhouse: Social Intelligence", 'Unknown portal', 'toString', '__proto__']) {
+        const ref = await post({ source, senderUid: 'x', message: 'hi' });
+        assert.equal(await run(ref), 'ignored', source);
+    }
     assert.equal(sent.length, 0);
+});
+
+test('emails a contact-form message from each adult page, with what they teach and the pilot flag', async () => {
+    const { sent, run } = setup();
+    for (const source of ['Home', 'About', 'Contact', 'For teachers']) {
+        const ref = await post({ source, senderUid: 'anon2', message: 'Can my 7th graders try this?', teaches: '7th grade advisory', pilot: true, replyTo: 't@school.org' });
+        assert.equal(await run(ref), 'sent', source);
+    }
+    assert.equal(sent.length, 4);
+    assert.equal(sent[0].subject, 'Pilot: Website message (Home)');
+    assert.equal(sent[3].subject, 'Pilot: Website message (For teachers)');
+    assert.match(sent[1].text, /Teaches: 7th grade advisory/);
+    assert.match(sent[1].text, /Would pilot this with their class: yes/);
+    assert.match(sent[1].text, /filter: About/);
+    assert.equal(sent[2].replyTo, 't@school.org');
+});
+
+test('a contact message without the optional fields has a plain subject and no extra lines', async () => {
+    const mail = buildEmail({ source: 'About', message: 'Hello', teaches: 'Bcc: x\r\nevil' }, { to: TO, from: FROM });
+    assert.equal(mail.subject, 'Website message (About)');
+    assert.doesNotMatch(mail.text, /pilot/i);
+    assert.doesNotMatch(mail.text, /\r|\nevil/);
+    const bare = buildEmail({ source: 'Home', message: 'Hello' }, { to: TO, from: FROM });
+    assert.doesNotMatch(bare.text, /Teaches:/);
 });
 
 test('a redelivered event does not send twice', async () => {
@@ -86,7 +112,7 @@ test('long messages are capped', async () => {
 
 test('past the daily cap the idea stays in Insider and is not emailed', async () => {
     const { sent, run } = setup({ cap: 2 });
-    await db.collection('artifacts').doc(APP).collection('email_counters').doc('espanol_2026-12-02').set({ count: 2 });
+    await db.collection('artifacts').doc(APP).collection('email_counters').doc('site_2026-12-02').set({ count: 2 });
     const ref = await post(idea());
     assert.equal(await run(ref), 'capped');
     assert.equal(sent.length, 0);
@@ -94,7 +120,7 @@ test('past the daily cap the idea stays in Insider and is not emailed', async ()
 });
 
 test('an SMTP failure releases the claim so a retry can send', async () => {
-    await db.collection('artifacts').doc(APP).collection('email_counters').doc('espanol_2026-12-02').delete();
+    await db.collection('artifacts').doc(APP).collection('email_counters').doc('site_2026-12-02').delete();
     const ref = await post(idea());
     await assert.rejects(setup({ fail: true }).run(ref), /smtp down/);
     const after = (await ref.get()).data();

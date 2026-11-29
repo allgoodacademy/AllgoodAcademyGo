@@ -5,8 +5,10 @@
 //   Secret:            firebase functions:secrets:set STRIPE_WEBHOOK_SECRET   (Stripe's whsec_…)
 // The behaviour lives in stripe-webhook.js; this file only wires it to an HTTPS endpoint.
 //
-// espanolIdeaEmail — when the Español hub's "¿A dónde vamos después?" box writes a message
-//   (artifacts/allgood-academy/messages, source "Español hub"), email it to learning@.
+// espanolIdeaEmail — when an adult-facing form writes a message (artifacts/allgood-academy/
+//   messages: the Español hub's "¿A dónde vamos después?" box, or /js/contact-form.js on Home,
+//   About and For teachers), email it to learning@. Student portals' messages are not emailed.
+//   The name stays Español-only for history: renaming would delete and recreate the function.
 //   Sends through Gmail SMTP as learning@allgoodacademy.com with an app password:
 //   Secret: GMAIL_APP_PASSWORD (set by the Deploy functions workflow from the GitHub secret of
 //   the same name; until that exists the workflow deploys stripeWebhook only).
@@ -57,7 +59,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { createStripeWebhookHandler } = require('./stripe-webhook');
-const { createEspanolIdeaHandler } = require('./espanol-idea-email');
+const { createEspanolIdeaHandler, SOURCES: EMAILED_SOURCES } = require('./espanol-idea-email');
 const { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS } = require('./admin-users');
 const { createUpkeep } = require('./upkeep');
 const { createChannelPulls } = require('./channel-pulls');
@@ -111,11 +113,11 @@ exports.espanolIdeaEmail = onDocumentCreated(
         region: 'us-central1',
         secrets: [GMAIL_APP_PASSWORD],
         memory: '256MiB',
-        maxInstances: 1,   // a few ideas a week; one instance also keeps the daily cap simple
+        maxInstances: 1,   // a few messages a week; one instance also keeps the daily cap simple
     },
     async (event) => {
         const data = event.data ? event.data.data() : null;
-        if (!data || data.source !== 'Español hub') return;   // cheap exit before any setup
+        if (!data || !EMAILED_SOURCES.includes(data.source)) return;   // cheap exit before any setup
         if (!espanolHandler) {
             const nodemailer = require('nodemailer');
             const transport = nodemailer.createTransport({
@@ -127,7 +129,7 @@ exports.espanolIdeaEmail = onDocumentCreated(
                 appId: APP_ID,
                 sendMail: (opts) => transport.sendMail(opts),
                 to: MAILBOX,
-                from: `Allgood Academy Español <${MAILBOX}>`,
+                from: `Allgood Academy website <${MAILBOX}>`,
                 log: logger,
             });
         }
