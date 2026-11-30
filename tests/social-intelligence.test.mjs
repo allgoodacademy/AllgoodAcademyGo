@@ -101,3 +101,7 @@ test('the audio manifest covers every Jodi line with a real, correctly named cli
   }
   assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
 });
+
+// AA-39: the Listen/Read card on every fresh start (real page in Chromium; see the fixture).
+import { startCardTests } from './fixtures/start-card-browser.mjs';
+startCardTests({ lab: 'social-intelligence', midLab: (c1) => ({ v: 2, highestUnlocked: 1, answers: { c1 } }) });
