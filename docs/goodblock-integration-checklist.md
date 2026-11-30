@@ -88,6 +88,22 @@ until a user reported it after cases were already live.
   `module_progress/`) and matches what completion-writing code uses, so a future read/write
   is unambiguous.
 
+- [ ] **No guessable answer patterns** (William's rule, Privacy & Security v2 storyboard
+  v1.2, applies to every GoodBlock). Where a Case has a run of questions or a set of choices,
+  shuffle the order once per playthrough with the Digital Decisions Challenge's `shuffled()`
+  deal, reject the patterns a student could game (a strict a/b alternation, three of a kind
+  in a row, every right answer in one column), and keep ordered scales, an "About the same"
+  anchor, warm-ups and labeled buttons (Legit/Scam, Allow/Deny) fixed. **Save the deal in
+  module_progress** so a reload or resume never reshuffles mid-Case, and **log each answer by
+  its canonical index (tied to its `data-v`), never its on-screen position**, or Mission Control
+  shows teachers the wrong words. Reference: `newDeal()` / `COMMIT` in
+  `public/jsh/digital-decisions-lab/privacy-security/index.html`.
+- [ ] Rebuilding a lab in place whose old answers may be real student data: keep the old
+  `CASE_TITLES_V1` / `CASE_CHOICES_V1` beside a `const LAB_VERSION = N;` and send
+  `labVersion` with every commit. `scripts/build-mission-control-data.js` emits them as
+  `versions`, and Mission Control reads an older attempt in its own words (Privacy &
+  Security v2, AA-38).
+
 ## Completion tracking
 
 - [ ] Completion write uses the same `game_scores` doc shape as every other module

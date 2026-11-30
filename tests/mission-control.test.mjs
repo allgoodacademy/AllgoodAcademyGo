@@ -113,7 +113,7 @@ test('attemptsByStep keeps multi-item Cases together, oldest first', () => {
         { scenarioIndex: 1, choiceIndex: 0, timestamp: 200 },
     ];
     const out = attemptsByStep(ps, rows);
-    assert.equal(out[1].length, 3, 'the Scam Sort grades five messages under one Case');
+    assert.equal(out[1].length, 3, 'a Case can hold several attempts (v1\'s Scam Sort graded each message)');
     assert.deepEqual(out[1].map((r) => r.timestamp), [100, 200, 300]);
 });
 
@@ -917,13 +917,13 @@ test('an extra changes that student\'s completion denominator, and nobody else\'
         row: { uid: 'a', displayName: 'A' },
         assigned: effectiveAssignment({ classModules: classSet, extras: { modules: ['social-intelligence'] } }).modules,
         moduleData: MODULE_DATA,
-        progress: { 'privacy-security': { highestUnlocked: 5, lastUpdated: NOW } },
+        progress: { 'privacy-security': { highestUnlocked: 6, lastUpdated: NOW } },
     }, NOW);
     const without = buildStudent({
         row: { uid: 'b', displayName: 'B' },
         assigned: classSet,
         moduleData: MODULE_DATA,
-        progress: { 'privacy-security': { highestUnlocked: 5, lastUpdated: NOW } },
+        progress: { 'privacy-security': { highestUnlocked: 6, lastUpdated: NOW } },
     }, NOW);
     assert.equal(without.pct, 100, 'the class set alone is complete');
     assert.ok(withExtra.pct < 100, 'the extra is real work and counts against their own total');
@@ -1002,32 +1002,35 @@ test('choiceTag: 3 is BEST, 1-2 OK, 0 RISKY — never "wrong"', () => {
 test('drillLesson: real step titles, who stopped where, and first-try rate from events', () => {
     const meta = MODULE_DATA['privacy-security'];
     const ps = meta.slug;
+    const v2 = { labVersion: 2 };
     const students = [
-        // Scam Sort (Case 2, scenarioIndex 1): two items, both right first time.
-        drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 6, completed: true, events: [
-            choiceEv(ps, 1, 0, 3, 1, { attemptKey: 'x1' }), choiceEv(ps, 1, 0, 3, 2, { attemptKey: 'x2' })] }),
-        // One item let past, then fixed on a replay: NOT a first-try success.
+        // Jordan's phone (Case 2, scenarioIndex 1): all five right first time.
+        drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 7, completed: true, events: [
+            choiceEv(ps, 1, 5, 3, 1, v2)] }),
+        // Three right, then five on a replay after Restart: NOT a first-try success.
         drillStudent('b', 'Ben', { moduleId: meta.id, maxStep: 2, events: [
-            choiceEv(ps, 1, 1, 0, 1), choiceEv(ps, 1, 0, 3, 2, { replay: true })] }),
+            choiceEv(ps, 1, 3, 1, 1, v2), choiceEv(ps, 1, 5, 3, 2, { ...v2, replay: true })] }),
         drillStudent('c', 'Cy', { moduleId: meta.id, maxStep: 0, events: [] }),
+        // A v1 (Priya) Scam Sort answer from before AA-38: kept readable, but not mixed into
+        // the v2 first-try rate.
+        drillStudent('d', 'Dee', { moduleId: meta.id, maxStep: 3, events: [choiceEv(ps, 1, 1, 0, 1, { attemptKey: 'x1' })] }),
     ];
     const d = drillLesson(meta, students);
     assert.deepEqual(d.steps.map((x) => x.title), meta.steps.map((x) => x.title));
-    assert.equal(d.steps[1].title, 'The Scam Sort');
-    assert.equal(d.steps[0].reached, 2);
+    assert.equal(d.steps[1].title, "Jordan's phone");
+    assert.equal(d.steps[0].reached, 3);
     assert.deepEqual(d.steps[1].stopped.map((x) => x.name), ['Ben']);
     assert.deepEqual(d.notStarted.map((x) => x.name), ['Cy']);
     assert.equal(d.finished, 1);
-    const scam = d.checks.find((c) => c.index === 1);
-    assert.equal(scam.label, 'Called it correctly');
-    assert.equal(scam.attempted, 2);
-    assert.equal(scam.rate, 50);
+    const sort = d.checks.find((c) => c.index === 1);
+    assert.equal(sort.attempted, 2);
+    assert.equal(sort.rate, 50);
 });
 
 test('drillLesson falls back to scenario_attempts when events could not be read', () => {
     const meta = MODULE_DATA['privacy-security'];
     const s = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 3, events: null,
-        attempts: { 1: [{ scenarioIndex: 1, choiceIndex: 0, score: 3, timestamp: 1 }] } });
+        attempts: { 1: [{ scenarioIndex: 1, choiceIndex: 5, score: 3, labVersion: 2, timestamp: 1 }] } });
     const d = drillLesson(meta, [s]);
     assert.equal(d.checks.find((c) => c.index === 1).rate, 100);
 });

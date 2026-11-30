@@ -88,7 +88,6 @@ function selectorFor(cls) {
 const BUNDLES = {
   'tailwind.min.css': 'site-wide',
   'tailwind.digital-citizenship.min.css': 'Digital Citizenship',
-  'tailwind.privacy-security.min.css': 'Privacy & Security',
   'tailwind.professional-brand.min.css': 'Professional Brand',
   'tailwind.rwr-amber.min.css': 'Real World Ready',
 };

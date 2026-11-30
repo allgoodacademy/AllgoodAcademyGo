@@ -534,6 +534,11 @@ for (const [pack, cfg] of Object.entries(PACKS)) {
 }
 
 // --- badge counts vs the pack's Challenge SCENARIO_DATA
+// A lab listed here deliberately states no scenario count on its badge (a decision, so it is
+// named rather than inferred from a missing line). If it ever states one, it is still checked.
+const BADGE_WITHOUT_COUNT = new Set([
+  'privacy-security', // AA-38 (Privacy & Security v2, 2026-11-30): "the badge does not state a scenario count"
+]);
 for (const [pack, cfg] of Object.entries(PACKS)) {
   const src = read(cfg.challengePage);
   const dataSrc = (src.match(/const SCENARIO_DATA = \[([\s\S]*?)\n\s*\];/) || [])[1] || '';
@@ -551,6 +556,7 @@ for (const [pack, cfg] of Object.entries(PACKS)) {
     if (!lab) continue;
     const page = read(modulePages[labId]);
     const badge = (page.match(/<strong>(\d+) scenarios<\/strong>/) || [])[1];
+    if (!badge && BADGE_WITHOUT_COUNT.has(labId)) continue;
     if (!badge) { fail(`${modulePages[labId]}: no "<strong>N scenarios</strong>" badge line found`); continue; }
     if (Number(badge) !== (counts[cat] || 0)) fail(`${modulePages[labId]}: badge says ${badge} scenarios but ${cfg.challengePage} has ${counts[cat] || 0} with cat '${cat}'`);
     const completedLine = (page.match(/(\d+) scenarios completed/) || [])[1];

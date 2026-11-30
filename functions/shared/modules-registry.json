@@ -413,7 +413,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "stepsTotal": 6,
+      "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
       "pack": "digital-decisions",
@@ -428,17 +428,17 @@
         {
           "framework": "internal",
           "code": "phishing",
-          "evidence": "Shipped routing: Read the Signal sent `phishing` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security Case 2 (The Scam Sort), Case 5 (The DM Redirect)."
+          "evidence": "Shipped routing: Read the Signal sent `phishing` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security v2 Case 2 (Jordan's phone: call five messages legit or scam before any feedback) and Case 5 (The friendly message: flag what a stranger's DM is fishing for, then block, report and tell an adult)."
         },
         {
           "framework": "internal",
           "code": "privacy",
-          "evidence": "Shipped routing: Read the Signal sent `privacy` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security Case 5, ISTE 2d."
+          "evidence": "Shipped routing: Read the Signal sent `privacy` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security v2 Case 5 (The friendly message) and Case 6 (Signed in at Jordan's: sign out of someone else's device), ISTE 2d."
         },
         {
           "framework": "internal",
           "code": "permissions",
-          "evidence": "Shipped routing: Read the Signal sent `permissions` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security Case 3 (The Permission Calibration), ISTE 2d."
+          "evidence": "Shipped routing: Read the Signal sent `permissions` here before this sprint. Content: docs/goodblocks/digital-decisions-coverage-map.md — Privacy & Security v2 Case 3 (Marcus's new app: allow or deny five permissions against the app's one job, then one Check), ISTE 2d."
         },
         {
           "framework": "CASEL",

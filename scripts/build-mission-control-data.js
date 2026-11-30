@@ -125,6 +125,23 @@ const labs = LAB_IDS.map((id) => {
     throw new Error(`${file}: CASE_CHOICES has ${choices.length} entries but Telemetry.init says stepsTotal ${stepsTotal} — every Case needs an entry, null for the ungraded ones`);
   }
 
+  // A lab rebuilt in place can keep its old choices readable (Privacy & Security v2, AA-38):
+  // the page declares LAB_VERSION and the old CASE_TITLES_V1 / CASE_CHOICES_V1, every new
+  // attempt carries labVersion, and an attempt without it is read against versions["1"].
+  const versioned = src.includes('const CASE_CHOICES_V1 = [');
+  let extra = {};
+  if (versioned) {
+    const labVersion = Number((src.match(/const LAB_VERSION = (\d+);/) || [])[1]);
+    if (!(labVersion > 1)) throw new Error(`${file}: has CASE_CHOICES_V1 but no \`const LAB_VERSION = N;\` (N > 1)`);
+    const t1 = evalArray(extractArrayLiteral(src, 'CASE_TITLES_V1', file), file);
+    const c1 = evalArray(extractArrayLiteral(src, 'CASE_CHOICES_V1', file), file);
+    if (t1.length !== c1.length) throw new Error(`${file}: CASE_TITLES_V1 and CASE_CHOICES_V1 differ in length`);
+    extra = {
+      labVersion,
+      versions: { 1: { stepsTotal: t1.length, steps: t1.map((title, i) => ({ title, category: null, choices: c1[i] ? c1[i].map((text) => ({ text, score: null, effectiveness: null })) : null })) } },
+    };
+  }
+
   return {
     id,
     name: LAB_NAMES[id],
@@ -138,6 +155,7 @@ const labs = LAB_IDS.map((id) => {
       category: null,
       choices: choices[i] ? choices[i].map((text) => ({ text, score: null, effectiveness: null })) : null,
     })),
+    ...extra,
   };
 });
 

@@ -63,30 +63,59 @@ Case 6 exercises **Self-Management**, which the live table does not claim for th
 
 ## Privacy & Security
 
+**v2 (AA-38, 2026-11-30).** The Case rows below were rewritten for Privacy & Security v2 (storyboard v1.2: Jodi-led, recurring cast, every evidence item committed before its reveal, answer order shuffled so it can't be gamed). The claims did not change: same CASEL competency, same ISTE 2b and 2d. They were re-derived from the v2 Cases upward, the same way as v1. The sign-off below was given on v1's rows; these v2 rows are new text under it.
+
 | | |
 |---|---|
 | **Builds (live table)** | Critical Thinking |
 | **CASEL claimed (live table)** | Responsible Decision-Making |
 | **Challenge category** | `privacy_security` — 7 of 28 DDC scenarios (v2) |
-| **Structure** | 6 Cases (1 overview, 2–5 interactive, 6 handoff) |
+| **Structure** | 7 Cases (1 warm-up, 2–6 teaching, 7 debrief) |
 
 ### Case-level evidence
 
 | Case | What the student is asked to do | Competency exercised |
 |---|---|---|
-| **2 — The Scam Sort** | Five overnight items, one at a time. Call each legit or scam *before* being told anything — the Case's own framing is *"you don't get to un-see a link after you've tapped it."* | **Responsible Decision-Making.** Evaluating before acting, with the irreversibility of the action made explicit. |
-| **3 — The Permission Calibration** | A flashlight app requests camera, torch, contacts, always-on location and microphone. Judge each request against the one job the app does — the Case states the question is *not* "is this app shady." | **Responsible Decision-Making.** Replaces a global impression with a per-item analysis against a stated criterion. Also the clearest **ISTE 2d** instance in the pack. |
-| **4 — The Password Pressure Test** | Type a password and read an honest offline-crack-time estimate; compare `Tr0ub4dor&3` against `purple tractor mango stapler`, then against the same phrase one word longer. | **Responsible Decision-Making.** The student's prior belief ("clever is strong") is tested against a measurement they generate themselves, rather than corrected by Jodi. |
-| **5 — The DM Redirect** | A friendly message from a stranger. Before deciding anything, check every item it is actually fishing for — which school, last name, whether an adult is home, phone number, current physical location. | **Responsible Decision-Making.** Naming what is being asked for is separated from deciding what to do, so the analysis has to happen first. |
+| **1 — Check before you trust** | Meet the crew, then answer one honest, ungraded question: how many different passwords do you actually use? (One for everything / A few, mixed around / A different one for each). Jodi calls it back in Case 7. | Sets up the rest; not counted toward the claim. |
+| **2 — Jordan's phone** | Five overnight notifications on Jordan's phone, one at a time and in a shuffled order: a $500 prize, Sarah's playlist link, a 23-minute deletion countdown, a school schedule notice, a bit.ly link from a stranger. Call each legit or scam *before* being told anything (*"you don't get to un-see a link after you've tapped it"*); each call is explained, then Jodi names the shared tell. | **Responsible Decision-Making.** Evaluating before acting; the three scams share one tell (they need you to move before you look), not one look. |
+| **3 — Marcus's new app** | Marcus "hit allow all" on a free flashlight app. Allow or deny each of its five asks (camera, flashlight, contacts, location always, microphone); Check stays off until all five are called, so it can't be solved by flipping until green. Only the flashlight is an Allow. | **Responsible Decision-Making.** A per-item analysis against a stated criterion (does it match the one job?), not a global impression, and not "deny everything." The clearest **ISTE 2d** instance in the pack. |
+| **4 — Sarah's campaign page** | Predict which of Sarah's passwords takes longer to crack (`Tr0ub4dor&3`, `purple tractor mango stapler`, or about the same), see the measured times (instantly against about 93 days), then predict what one more word does (twice / ten times / way longer) and see about 5,000 years. No typing box. | **Responsible Decision-Making.** Two predictions committed before any number, then tested against the v1 lab's own estimator (10 billion guesses a second, offline). |
+| **5 — The friendly message** | A message request from a stranger. Flag what it is fishing for from six items (three real: which school, whether an adult is home, where Jordan is right now), check once, then tell Jordan what to do (ask who he is / block, report and tell your mom / ignore it) and compare all three outcomes. | **Responsible Decision-Making.** Naming what is being asked for is separated from deciding what to do, so the analysis happens first; then the safe, help-seeking response. **ISTE 2b.** |
+| **6 — Signed in at Jordan's** | The student is signed in to their game account on Jordan's tablet when Mom texts "outside." Sign out first, just close the app, or leave it; compare all three outcomes. | **Responsible Decision-Making** under time pressure: closing an app is not signing out. **ISTE 2b, 2d.** |
+| **7 — Debrief** | Jodi calls back the Case 1 habit and the Case 4 prediction, then five takeaways. Optional rating. | Reflection; not counted toward the claim. |
 
 ### ISTE Standard 2
 
-- **2d — manage personal data to maintain digital privacy and security, and be aware of data-collection technology.** Cases 3, 4 and 5 in sequence: what an app collects, what protects an account, what a person extracts conversationally.
-- **2b — positive, safe behavior online.** Case 5's resolution is Block & Report, ending *"nothing sent, nothing given."*
+- **2d — manage personal data to maintain digital privacy and security, and be aware of data-collection technology.** Cases 3, 4, 5 and 6: what an app collects, what protects an account, what a person extracts conversationally, and what a signed-in device gives away.
+- **2b — positive, safe, legal and ethical behavior online.** Case 5's block, report and tell an adult; Case 6's signing out of someone else's device.
+
+### Sources & standards (checked Nov 30, 2026)
+
+The small italic line under four of the takeaway cards (Cases 2–5) is quoted in the "In-lesson line" column. Jodi names a source once, in Case 4 (NIST). The crack times are the lab's own estimator and are never attributed to NIST; NIST is phrased as guidance *for websites*. Case 6 names no source.
+
+| Case | In-lesson line (under the takeaway) | Source | What it says |
+|---|---|---|---|
+| 2 · Scams | *The FTC, the government's consumer protection agency, lists pressure to act right away as one of its four signs of a scam.* | FTC, "How To Avoid a Scam" (consumer.ftc.gov/articles/how-avoid-scam); FTC gift card scams (ftc.gov/giftcards) | Four signs: scammers pretend to be someone you know, say there's a problem or a prize, pressure you to act immediately, and tell you to pay in a specific way. Only scammers ask for gift card numbers. |
+| 3 · Permissions | *CISA, the government's cybersecurity agency, says to install only the apps you need and deny access they don't.* | CISA, "Manage Application Permissions for Privacy and Security" | Only install apps you need, remove apps you no longer use, deny access to data or functions you don't want an app to have. |
+| 4 · Passwords | *CISA suggests five to seven unrelated words. NIST tells websites to stop requiring symbols.* + Jodi's NIST line | NIST SP 800-63B-4 (final July 31, 2025), password appendix (pages.nist.gov/800-63-4/sp800-63b/passwords); CISA Secure Our World, "Use Strong Passwords" + tip sheet | NIST: length is a primary factor in password strength; websites shall not impose composition rules; required symbols produce predictable patterns ("password" → "Password1!"). CISA: at least 16 characters, a passphrase of five to seven unrelated words, a password manager, multifactor login. |
+| 5 · The DM | *Homeland Security's Know2Protect lists asking for your phone number or where you live as a warning sign.* | DHS Know2Protect, "How2Spot Online Predators" and "Have the Talk" (know2protect.gov); CISA Student Tip Card | Warning sign: asking for personal information such as your phone number or where you live. Identify a trusted adult. CISA: keep your family's names, your school, your phone number and your address private. |
+| 6 · Signing out | (none) | National Cybersecurity Alliance, "Public Computers and Wi-Fi" (staysafeonline.org); a nonprofit, not an agency | Clicking the "x" in a browser doesn't log you out; log out of every account you used. |
+
+| Standard | Text | Cases |
+|---|---|---|
+| ISTE Students 2b | Positive, safe, legal and ethical behavior online | 5, 6 |
+| ISTE Students 2d | Manage personal data to maintain digital privacy and security; be aware of data-collection technology | 3, 4, 5, 6 |
+| CSTA 2-NI-05 (grades 6–8) | Explain how physical and digital security measures protect electronic information | 3, 4, 6 |
+| CSTA 2-IC-23 (grades 6–8) | Describe tradeoffs between allowing information to be public and keeping information private and secure | 3, 5 |
+| CASEL | Responsible Decision-Making | all |
+
+CSTA is revising its K–12 standards and plans to add a cybersecurity strand, so the 2-NI / 2-IC codes may be renumbered. Recheck the agency pages yearly; they move.
 
 ### Trait confirmation
 
 The DDC HUD renders **Critical Thinking** from its own independent bar (`CATEGORIES.privacy_security.metricId`). Matches the Builds column. ✅
+
+The v2 completion badge states no scenario count (AA-38); `scripts/check-modules.js` lists it in `BADGE_WITHOUT_COUNT`.
 
 ---
 
@@ -185,7 +214,7 @@ Digital Citizenship's bar is now **Integrity** alone (7 scenarios, 21 points) an
 
 ### Finding 3 — scenario counts verified (v2)
 
-Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match.
+Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match. (Privacy & Security v2, AA-38, no longer states a count on its badge.)
 
 ---
 
