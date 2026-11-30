@@ -177,6 +177,10 @@
         .start-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .start-btn { background: #fff; border: 2px solid var(--border); border-radius: 18px; padding: 18px 16px; text-align: center; }
         .start-btn:hover { border-color: var(--teal); }
+        /* The student's last pick (aria-pressed), focused so it's one tap or Enter. */
+        .start-btn[aria-pressed="true"] { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+        .start-btn[aria-pressed="true"] { position: relative; }
+        .start-btn[aria-pressed="true"]::before { content: "Last time"; position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--teal-deep); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
         .start-btn .big { font-size: 34px; display: block; }
         .start-btn b { display: block; font-family: var(--display); font-size: 19px; margin: 4px 0; }
         .start-btn small { color: var(--ink-soft); font-size: 14.5px; }
@@ -522,8 +526,9 @@ body.present .nav-shell.activity{display:none}
   <div class="gb-prog" aria-hidden="true"><i id="flex-progress-fill"></i></div>
 </header>
 
-<!-- LISTEN / READ start card. Only shown when an audio manifest with at least one line is
-     deployed AND this device has no saved choice. It traps focus and ignores Esc until a
+<!-- LISTEN / READ start card. Shown on every fresh start (no saved answers, still on Case 1,
+     or right after Restart Lab) when an audio manifest with at least one line is deployed.
+     A saved choice is marked "Last time" and focused. It traps focus and ignores Esc until a
      choice is made (the click is also what unlocks audio playback in the browser). -->
 <div class="start" id="start" role="dialog" aria-modal="true" aria-labelledby="start-h" aria-describedby="start-d" hidden>
   <div class="start-card">
@@ -1152,13 +1157,12 @@ body.present .nav-shell.activity{display:none}
             $('#voice').hidden = false;
             $$('.jodi[data-line]').forEach((r) => { const b = $('.hear', r); if (b) b.hidden = !this.has(r.dataset.line); });
             ['talk-ah', 'talk-ee', 'talk-oo'].forEach((f) => { const i = new Image(); i.src = JODI(f); });
+            // A fresh start always gets the card (a saved choice is marked on it); a
+            // mid-lab resume skips it and keeps the saved mode.
             const saved = this.saved();
-            if (saved === 'listen' || saved === 'read') {
-                this.set(saved === 'listen');
-                if (this.on) this.playRows(this.current());
-            } else if (!Object.keys(S).length && highestUnlocked === 0) {
-                StartCard.open();
-            }
+            if (saved === 'listen' || saved === 'read') this.set(saved === 'listen');
+            if (!Object.keys(S).length && highestUnlocked === 0) StartCard.open();
+            else if (this.on) this.playRows(this.current());
         }
     };
     // First tap or key after a blocked autoplay plays the line that was waiting.
@@ -1172,10 +1176,13 @@ body.present .nav-shell.activity{display:none}
     // student picks one, because both answers matter (and the tap unlocks audio).
     const StartCard = {
         open() {
-            const card = $('#start');
+            const card = $('#start'), last = Voice.saved();
+            $$('#start .start-btn').forEach((b) => {
+                if (b.dataset.mode === last) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
+            });
             card.hidden = false;
             ['#lab', '#gb', '.nav-shell', '.lab-foot'].forEach((s) => { const el = $(s); if (el) el.inert = true; });
-            $('.start-btn', card).focus();
+            ($('.start-btn[aria-pressed="true"]', card) || $('.start-btn', card)).focus();
         },
         close() {
             $('#start').hidden = true;
@@ -1598,10 +1605,10 @@ body.present .nav-shell.activity{display:none}
         if (answers.c6) { await answer('c6', answers.c6, true); caseCommitted[5] = true; }
         if (highestUnlocked === TOTAL_PAGES - 1) buildDebrief();
         if (data.rated) { $('#case7-rating').hidden = true; $('#case7-thanks').hidden = false; }
-        if (highestUnlocked > 0) {
+        if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
-                scrollToCase(highestUnlocked + 1, false);
+                if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
                 if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
         }
@@ -1621,6 +1628,7 @@ body.present .nav-shell.activity{display:none}
         window.scrollTo({ top: 0 });
         const h = $('#h-1'); if (h) h.focus({ preventScroll: true });
         saveProgress();
+        if (Voice.available) StartCard.open();      // a fresh start: Listen or Read again
     };
     function renderIntros() {
         $$('[data-jodi]').forEach((slot) => {

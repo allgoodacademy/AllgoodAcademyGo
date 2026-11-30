@@ -177,3 +177,7 @@ test('the audio manifest covers every Jodi line with a real, correctly named cli
     const ts = JSON.parse(fs.readFileSync(new URL('../scripts/ps-jodi-audio-timestamps.json', import.meta.url), 'utf8'));
     for (const [id, t] of Object.entries(ts)) assert.equal(t.text, LINES[id], `${id}: the recorded text is the line's text`);
 });
+
+// AA-39: the Listen/Read card on every fresh start (real page in Chromium; see the fixture).
+import { startCardTests } from './fixtures/start-card-browser.mjs';
+startCardTests({ lab: 'privacy-security', midLab: (c1) => ({ v: 2, highestUnlocked: 1, state: JSON.stringify({ answers: { c1 } }) }) });
