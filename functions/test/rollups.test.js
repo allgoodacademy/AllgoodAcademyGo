@@ -77,7 +77,7 @@ test('the rollup reads every document (no caps) and writes the summaries, the da
     const ps = o.courses['privacy-security'];
     assert.equal(ps.learners, 400);
     assert.equal(ps.medianTime, 120000);
-    assert.equal(ps.funnel.length, 6);
+    assert.equal(ps.funnel.length, 7, 'one funnel step per Case: registry stepsTotal (7 since Privacy & Security v2)');
     assert.equal(ps.funnel[0].count, 400);
     assert.ok(ps.completionRate > 0 && ps.completed <= 400);
     assert.equal(ps.device.desktop, SESSIONS);
