@@ -154,3 +154,26 @@ test('no element inside #lab gets a listener of its own (Restart would drop it)'
         assert.doesNotMatch(src, new RegExp(`(\\$\\('#${e}'\\)|getElementById\\('${e}'\\))\\s*\\.(addEventListener|on[a-z]+\\s*=)`), `#${id}: handle its events on the document`);
     }
 });
+
+// AA-38 audio: Jodi v1.0 clips cut from William's two recorded FLACs by
+// scripts/cut-ps-audio.mjs. Every line id the page can show has a clip; names are
+// <id-with-dashes>-<first 8 of sha256>.mp3, so a changed clip always gets a new name
+// (mp3s are cached for a year).
+test('the audio manifest covers every Jodi line with a real, correctly named clip', async () => {
+    const { createHash } = await import('node:crypto');
+    const dir = new URL('../public/assets/audio/privacy-security/', import.meta.url);
+    const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', dir), 'utf8'));
+    assert.deepEqual(Object.keys(manifest).sort(), Object.keys(P.JODI_LINES).sort(), 'one clip per line id, all 38');
+    const files = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.mp3')));
+    for (const [id, p] of Object.entries(manifest)) {
+        const m = p.match(/^\/assets\/audio\/privacy-security\/([a-z0-9-]+)-([0-9a-f]{8})\.mp3$/);
+        assert.ok(m, `${id}: ${p} is a self-hosted, hashed mp3 path`);
+        assert.equal(m[1], id.replace(/\./g, '-'), `${id}: file name matches its id`);
+        const bytes = fs.readFileSync(new URL(`${m[1]}-${m[2]}.mp3`, dir));
+        assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0, 8), m[2], `${id}: hash in the name matches the file`);
+        files.delete(`${m[1]}-${m[2]}.mp3`);
+    }
+    assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
+    const ts = JSON.parse(fs.readFileSync(new URL('../scripts/ps-jodi-audio-timestamps.json', import.meta.url), 'utf8'));
+    for (const [id, t] of Object.entries(ts)) assert.equal(t.text, LINES[id], `${id}: the recorded text is the line's text`);
+});

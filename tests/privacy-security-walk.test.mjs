@@ -71,7 +71,10 @@ const STUB = () => {
 async function open(opts = {}) {
     const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 900 }, reducedMotion: 'reduce' });
     await ctx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
-    if (opts.manifest) await ctx.route('**/assets/audio/privacy-security/manifest.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.manifest) }));
+    // Read-mode by default (no manifest), so the walk is the same with or without clips deployed.
+    if (!opts.realManifest) await ctx.route('**/assets/audio/privacy-security/manifest.json', (r) => (opts.manifest
+        ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.manifest) })
+        : r.fulfill({ status: 404, body: '' })));
     await ctx.addInitScript(STUB);
     const page = await ctx.newPage();
     const errors = [];
