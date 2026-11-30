@@ -271,6 +271,12 @@ const PAGES = [
     { file: 'public/simulations/index.html',       slug: 'simulations',  skin: 'light' },
     { file: 'public/help/index.html',              slug: 'help',         skin: 'light' },
     { file: 'public/how-i-build/index.html',       slug: 'how-i-build',  skin: 'light' },
+    // How I build (AA-41): the hub above and its articles are generated from
+    // content/articles.json by scripts/build-how-i-build.js; the AI page moved to /ai/.
+    { file: 'public/how-i-build/ai/index.html',    slug: 'how-i-build',  skin: 'light' },
+    { file: 'public/how-i-build/mistakes-that-teach/index.html',         slug: 'how-i-build', skin: 'light' },
+    { file: 'public/how-i-build/digital-citizenship-lessons/index.html', slug: 'how-i-build', skin: 'light' },
+    { file: 'public/how-i-build/teaching-ser-vs-estar/index.html',       slug: 'how-i-build', skin: 'light' },
     { file: 'public/dashboard/index.html',         slug: 'dashboard',    skin: 'light' },
     // Teacher sign-in. Its "Teacher sign in" link is the one marked as here (and the link
     // is gone for a signed-in teacher, whose class is on /dashboard/ — see the session script).

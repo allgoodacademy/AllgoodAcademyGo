@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Designing Lessons Where Mistakes Teach | Allgood Academy</title>
+<meta name="description" content="A red X tells a student they missed it, not why. Here is what happens instead in Jodi's Schoolhouse, and the research behind it.">
+<link rel="canonical" href="https://allgoodacademy.com/how-i-build/mistakes-that-teach/">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* How I build article template (Instructional design pilot). Same tokens, nav and
+   footer as the hub. One reading column under 70 characters, end blocks in order:
+   feedback, contact line, related (hidden when empty), try it in class. */
+:root{
+  --canvas:var(--color-canvas); --surface:var(--color-surface);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --hairline:var(--color-hairline);
+  --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;letter-spacing:-.02em}
+a{color:var(--teal-deep)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.col{max-width:720px;margin:0 auto}
+
+.back{display:inline-block;margin-top:40px;font-size:14px;font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+.head{padding:28px 0 8px}
+.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.meta img{width:36px;height:36px}
+.label{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep)}
+.time{font-size:13px;color:var(--ink-soft)}
+.head h1{margin-top:18px;font-size:clamp(36px,4.4vw,52px);line-height:1.08;letter-spacing:-.028em;text-wrap:balance}
+.dek{margin:16px 0 0;font-size:19px;line-height:1.55;color:var(--ink-soft)}
+.byline{display:flex;gap:12px;align-items:center;margin-top:26px;padding-bottom:28px;border-bottom:1px solid var(--hairline)}
+.byline img{width:44px;height:44px;border-radius:12px;object-fit:cover;display:block}
+.byline b{display:block;font-size:14.5px}.byline span{display:block;font-size:13px;color:var(--ink-soft)}
+
+.body{padding:12px 0 8px;font-size:18px;line-height:1.75}
+.body p{margin:20px 0 0}
+.body h2{font-size:28px;line-height:1.2;margin:46px 0 0}
+.body ul{margin:18px 0 0;padding-left:22px}
+.body li{margin:10px 0 0}
+.body li b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0 6px}
+.pair > div{background:var(--surface);border-radius:18px;padding:22px 24px;box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.pair .es{font:700 26px/1.2 var(--font-display);letter-spacing:-.02em}
+.pair .en{margin-top:6px;font-size:15.5px;color:var(--ink-soft);line-height:1.55}
+.pair .tag{display:inline-block;margin-bottom:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pair .ok .tag{background:var(--teal-wash);color:var(--teal-deep)}
+.pair .oops .tag{background:#FBE9DF;color:var(--orange-deep)}
+.chart{margin:26px 0 6px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;align-items:center}
+.chart table{background:var(--surface);border-radius:14px;box-shadow:0 1px 3px rgba(23,39,44,.08);border-collapse:separate;border-spacing:0;font-size:14.5px;line-height:1.3;overflow:hidden}
+.chart th{font:700 16px/1.2 var(--font-display);text-align:left;padding:10px 14px 7px;border-bottom:2px solid var(--ink)}
+.chart td{padding:5px 14px;border-bottom:1px solid var(--hairline)}
+.chart thead td{border-bottom:2px solid var(--ink)}
+.chart td:first-child{color:var(--ink-soft);font-size:13px}
+.chart tr:last-child td{border-bottom:0;padding-bottom:9px}
+.chart figcaption{margin:0!important;font-size:15.5px!important;line-height:1.6!important}
+.chart figcaption,.photo figcaption{margin-top:12px;font-size:14px;color:var(--ink-soft);line-height:1.5}
+.photo{margin:30px 0 4px}
+.photo img{display:block;width:100%;height:auto;border-radius:16px}
+.aside{margin:30px 0 0;padding:18px 22px;border-left:3px solid var(--teal);background:var(--surface);border-radius:0 14px 14px 0;font-size:16px;line-height:1.65;color:var(--ink-soft)}
+.aside b{color:var(--ink)}
+
+.std{margin:40px 0 0;background:var(--surface);border-radius:20px;padding:26px 28px;box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.std h2{font-size:22px;margin:0}
+.std .sub{margin:6px 0 0;font-size:14.5px;color:var(--ink-soft);line-height:1.55}
+.std dl{margin:18px 0 0;display:grid;gap:0}
+.std .row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;padding:14px 0;border-top:1px solid var(--hairline)}
+.std dt{font-weight:700;font-size:15px;line-height:1.45}
+.std dt span{display:block;font-weight:400;font-size:12.5px;color:var(--ink-soft);margin-top:3px}
+.std dd{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
+/* End blocks */
+.end{display:grid;gap:22px;padding:40px 0 72px}
+.vote{background:var(--surface);border-radius:20px;padding:24px 26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.vote h2{font-size:21px;margin-right:auto}
+.vbtn{font:700 15px/1 var(--font-ui);min-height:44px;min-width:64px;padding:0 18px;border-radius:999px;border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);cursor:pointer}
+.vbtn:hover{border-color:var(--teal)}
+.vbtn[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.reasons{flex-basis:100%;display:none;flex-wrap:wrap;gap:10px;align-items:center;padding-top:14px;border-top:1px solid var(--hairline)}
+.reasons.on{display:flex}
+.reasons p{margin:0 8px 0 0;font-size:14.5px;color:var(--ink-soft)}
+.thanks{flex-basis:100%;margin:0;font-size:14.5px;color:var(--teal-deep);font-weight:700;display:none}
+.thanks.on{display:block}
+.contact{margin:0;text-align:center;color:var(--ink-soft);font-size:15px}
+.try{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:26px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:24px;padding:24px 30px 24px 24px}
+.try img{width:200px;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
+.try .k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-wash)}
+.try h2{font-size:26px;line-height:1.2;color:#fff}
+.try p{margin:6px 0 0;color:var(--teal-wash);font-size:15px}
+.btn-light{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:var(--teal-deep);font-weight:700;text-decoration:none;white-space:nowrap}
+.btn-light:hover{background:var(--teal-wash)}
+
+/* Shared site footer */
+footer{background:var(--surface);padding:0 0 44px}
+.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
+.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
+.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
+.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
+.foot a:hover{color:var(--teal-deep);text-decoration:underline}
+.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
+.foot .brand em{font-style:normal;color:var(--orange)}
+.social{display:flex;gap:10px;margin-top:14px}
+.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
+.social svg{width:15px;height:15px;fill:var(--teal-deep)}
+.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
+.legal a{display:inline;margin-left:20px;font-size:11.5px}
+.chat{margin:28px 0 6px;background:var(--surface);border-radius:18px;padding:20px 22px;box-shadow:0 1px 3px rgba(23,39,44,.08);font-size:15.5px;line-height:1.55}
+.chat .who{font-size:12.5px;font-weight:700;color:var(--ink-soft);margin:0 0 6px}
+.bubble{display:inline-block;background:var(--canvas);border-radius:14px 14px 14px 4px;padding:10px 14px;max-width:90%}
+.draft{margin-top:14px;padding:12px 14px;border:1.5px dashed var(--hairline);border-radius:12px;color:var(--ink)}
+.draft b{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:4px}
+.lab{margin:28px 0 6px;background:var(--color-cream);border:1px solid var(--color-cream-border);border-radius:20px;overflow:hidden}
+.lab-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 22px;background:var(--surface);border-bottom:1px solid var(--color-cream-border)}
+.lab-case{font:700 17px/1.3 var(--font-display)}
+.lab-sub{font-size:13.5px;color:var(--ink-soft)}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:20px 22px 6px;align-items:start}
+.phone{background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 18px -10px rgba(23,39,44,.35)}
+.phone-bar{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);padding:0 4px 10px;border-bottom:1px solid var(--hairline);margin-bottom:12px}
+.phone-bar b{color:var(--ink)}
+.msg-in{display:inline-block;background:var(--canvas);border-radius:16px 16px 16px 4px;padding:9px 13px;font-size:15px;line-height:1.45;max-width:92%}
+.compose{display:flex;gap:8px;align-items:flex-end;margin-top:16px;border:1.5px solid var(--teal);border-radius:16px;padding:8px 8px 8px 12px}
+.ctext{flex:1;font-size:14.5px;line-height:1.45}
+.csend{flex:none;background:var(--teal-deep);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:7px 13px}
+.phone-note{margin:8px 2px 0!important;font-size:12.5px;color:var(--ink-soft);line-height:1.4}
+.lab-side .q{margin:4px 0 10px!important;font:700 18px/1.2 var(--font-display)}
+.opt{background:#fff;border:1.5px solid var(--color-cream-border);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.opt b{display:block;font-size:15px}.opt span{font-size:13px;color:var(--ink-soft)}
+.lab-jodi{padding:6px 22px 4px}
+.lab figcaption{padding:10px 22px 16px;font-size:13.5px;color:var(--ink-soft);line-height:1.5}
+.jodi{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start;margin:16px 0 0}
+.jodi img{width:52px;height:52px;border-radius:50%;background:#F5E6D3;display:block}
+.jodi p{margin:0!important;background:var(--teal-wash);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.6}
+.jodi p b{display:block;font-size:12.5px;color:var(--teal-deep);margin-bottom:2px}
+.refs-h{margin:34px 0 0!important;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.refs{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-soft)}
+.refs li{margin:6px 0 0}
+</style>
+</head>
+<body>
+<!-- site nav: npm run build:nav -->
+<main class="wrap">
+  <div class="col">
+    <a class="back" href="/how-i-build/">← How I build</a>
+    <header class="head">
+      <div class="meta"><img src="/assets/icons/aa-icon-lesson.svg" alt=""><span class="label">Instructional design</span><span class="time">5 min read</span></div>
+      <h1>Nothing here gets marked wrong</h1>
+      <p class="dek">A red X tells a student they missed it, not why. Here's what happens instead in Jodi's Schoolhouse, and the research behind it.</p>
+      <div class="byline">
+        <img src="/assets/founder/william-portrait.jpg" alt="" width="44" height="44">
+        <div><b>William Allgood</b><span>Founder, former classroom teacher</span></div>
+      </div>
+    </header>
+
+    <article class="body">
+      <p>Think about the big red X. You get your test back, and there it is, next to question 14. Then your parents see it. The lesson you take away isn't about question 14. It's "I'd better not get things wrong."</p>
+      <p>Good teachers know a mark isn't enough, so they write explanations. But a U.S. teacher who teaches one subject has about 26 students in a class, and usually several classes a day. Give one class a 25-question test and that's 650 answers to mark. Explaining every missed one to every student isn't realistic. There isn't time, and it isn't sustainable. So the red X does most of the talking, and the red X teaches nothing.</p>
+      <p>Jodi's Schoolhouse is built to flip that.</p>
+
+      <h2>What happens instead</h2>
+      <p>In every Lab, you make the call. You choose your path, and you see what happens because of it. Then Jodi, our teacher, talks it through with you. There's no score on the screen and no judgment in her voice.</p>
+      <p>Here's a real moment from Social Intelligence, a Lab in our Digital Decisions Lab Pack. By Case 6, students know the crew: Jordan, Sarah and Marcus. A group presentation went badly, and Jordan is upset with you.</p>
+      <figure class="lab" aria-label="Case 6 of the Social Intelligence Lab, as students see it">
+        <div class="lab-top"><span class="lab-case">Case 6 · Three seconds</span><span class="lab-sub">When it's aimed at you</span></div>
+        <div class="lab-body">
+          <div class="phone">
+            <div class="phone-bar"><b>Jordan</b><span>8:14 PM</span></div>
+            <div class="msg-in">you ruined the whole presentation. thanks a lot.</div>
+            <div class="compose"><span class="ctext">I ruined it?? YOU showed up 20 min late with no flash drive!</span><span class="csend" aria-hidden="true">Send</span></div>
+            <p class="phone-note">Your reply, already typed. Your thumb's on Send.</p>
+          </div>
+          <div class="lab-side">
+            <p class="q">What now?</p>
+            <div class="opt"><b>Send it</b><span>It's true, though</span></div>
+            <div class="opt"><b>Give it three seconds</b><span>Then reread it</span></div>
+          </div>
+        </div>
+        <div class="lab-jodi">
+          <div class="jodi"><img src="/assets/jodi/jodi-encouraging.svg" alt=""><p><b>If you tap Send it, Jodi says</b>"And now it's a fight about the fight. Rewind with me. Let's try it another way."</p></div>
+          <div class="jodi"><img src="/assets/jodi/jodi-encouraging.svg" alt=""><p><b>If you wait, reread, and still send it, she says</b>"Your call, and you're not wrong that Jordan was late. Being right and getting what you want aren't always the same thing, though."</p></div>
+        </div>
+        <figcaption>From Case 6 of Social Intelligence. Students make the call first. Jodi talks it through after.</figcaption>
+      </figure>
+      <p>Nobody gets an X. You see the consequence, you hear why it played out that way, and you get another try. The less helpful choice becomes the most useful part of the lesson.</p>
+
+      <h2>Why I built it this way</h2>
+      <p>When I designed Jodi, I went looking for research on how feedback lands. These findings shaped her:</p>
+      <ul>
+        <li><b>The kind of feedback matters more than the amount.</b> A 2020 meta-analysis of 435 studies by Wisniewski, Zierer and Hattie found feedback helps learning overall, and that how much it helps depends on how much real information it carries. A mark alone carries very little.</li>
+        <li><b>Comments beat grades.</b> A 2021 meta-analysis by Koenka and colleagues found that, compared with students who got comments, students who got grades had lower achievement and weaker motivation.</li>
+        <li><b>Trying first, then hearing why, sticks.</b> Janet Metcalfe's review found that making a mistake and then getting corrective feedback helps learning, especially in low-stakes moments. And a 2021 meta-analysis of 53 studies by Sinha and Kapur found students in grade 6 and up generally learned more when they worked on a problem before being taught, rather than after.</li>
+      </ul>
+      <p>That's the research behind the design. Every Lab gives students a low-stakes place to get something wrong, with Jodi right there to explain why.</p>
+
+      <h2>How I design it</h2>
+      <p>Mostly, I build each Lab the way I'd teach it myself, in a perfect classroom, through Jodi.</p>
+      <p>By day, I'm an instructional designer at a large education nonprofit. I see what works there and bring it here, and some of what I try here goes back the other way. At work, I design within a set of tools and standards. Allgood Academy is where I get to think outside the box and try things I can't always try on a bigger platform.</p>
+      <p>If you try a Lab with your class, I'd love to hear what your students chose, and what they said when Jodi talked it through.</p>
+      <p class="refs-h">Sources</p>
+      <ul class="refs" aria-label="Sources">
+        <li>Wisniewski, B., Zierer, K. &amp; Hattie, J. (2020). <a href="https://doi.org/10.3389/fpsyg.2019.03087">The Power of Feedback Revisited: A Meta-Analysis of Educational Feedback Research</a>. Frontiers in Psychology.</li>
+        <li>Koenka, A. C. et al. (2021). <a href="https://doi.org/10.1080/01443410.2019.1659939">A meta-analysis on the impact of grades and comments on academic motivation and achievement</a>. Educational Psychology.</li>
+        <li>Metcalfe, J. (2017). <a href="https://doi.org/10.1146/annurev-psych-010416-044022">Learning from Errors</a>. Annual Review of Psychology.</li>
+        <li>Sinha, T. &amp; Kapur, M. (2021). <a href="https://doi.org/10.3102/00346543211019105">When Problem Solving Followed by Instruction Works: Evidence for Productive Failure</a>. Review of Educational Research.</li>
+        <li>National Center for Education Statistics. <a href="https://nces.ed.gov/surveys/ntps/tables/ntps1718_fltable06a_t1n.asp">Average class size in public schools, 2017–18</a>.</li>
+      </ul>
+    </article>
+    <section class="end">
+      <div class="vote" id="vote">
+        <h2 id="vote-h">Was this useful?</h2>
+        <button class="vbtn" type="button" data-v="up" aria-pressed="false" aria-label="Yes, useful">👍</button>
+        <button class="vbtn" type="button" data-v="down" aria-pressed="false" aria-label="Not useful">👎</button>
+        <div class="reasons" id="reasons" role="group" aria-label="What missed? Optional">
+          <p>What missed? Optional.</p>
+          <button class="vbtn" type="button" data-r="too_long" aria-pressed="false">Too long</button>
+          <button class="vbtn" type="button" data-r="not_what_i_needed" aria-pressed="false">Not what I needed</button>
+          <button class="vbtn" type="button" data-r="already_knew" aria-pressed="false">Already knew it</button>
+        </div>
+        <p class="thanks" id="thanks" role="status">Thanks. That helps me decide what to write next.</p>
+      </div>
+      <p class="contact">Questions or ideas? Email me at <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>, or <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">connect with me on LinkedIn</a>.</p>
+      <div class="try">
+        <img src="/assets/jodi/jodi-encouraging.svg" alt="" style="object-fit:contain;background:#F5E6D3">
+        <div><p class="k">Try it in class</p><h2>Social Intelligence</h2><p>Digital Decisions · 7 Cases</p></div>
+        <a class="btn-light" href="/jsh/digital-decisions-lab/social-intelligence/">Try the Lab</a>
+      </div>
+    </section>
+  </div>
+</main>
+<!-- shared site footer (same as /how-i-build/ today) -->
+
+<script>
+{
+  const vote = document.getElementById('vote'), reasons = document.getElementById('reasons'), thanks = document.getElementById('thanks');
+  vote.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v) {
+      vote.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      reasons.classList.toggle('on', b.dataset.v === 'down');
+      reasons.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      thanks.classList.add('on');
+    } else if (b.dataset.r) {
+      reasons.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    }
+  });
+}
+</script>
+</body>
+</html>
+

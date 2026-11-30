@@ -1,0 +1,23 @@
+{
+  "_generated": "by scripts/build-how-i-build.js from content/articles.json; do not edit",
+  "articles": [
+    {
+      "slug": "mistakes-that-teach",
+      "title": "Nothing here gets marked wrong",
+      "topic": "instructional-design",
+      "label": "Instructional design"
+    },
+    {
+      "slug": "digital-citizenship-lessons",
+      "title": "What Digital Decisions teaches, and why",
+      "topic": "jodis-schoolhouse",
+      "label": "Jodi's Schoolhouse · Digital Decisions"
+    },
+    {
+      "slug": "teaching-ser-vs-estar",
+      "title": "Ser vs. estar needs a story, not a chart",
+      "topic": "spanish",
+      "label": "Spanish"
+    }
+  ]
+}

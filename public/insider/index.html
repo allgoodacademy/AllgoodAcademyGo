@@ -78,6 +78,7 @@
                 <a href="#/help" data-route="help" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="life-buoy" class="w-4 h-4"></i>Help</a>
                 <a href="#/playbook" data-route="playbook" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-marked" class="w-4 h-4"></i>Playbook</a>
                 <a href="#/sources" data-route="sources" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="signpost" class="w-4 h-4"></i>Sources</a>
+                <a href="#/blog" data-route="blog" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="newspaper" class="w-4 h-4"></i>Blog</a>
                 <a href="#/channels" data-route="channels" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="megaphone" class="w-4 h-4"></i>Channels</a>
                 <a href="#/teachers" data-route="teachers" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Teachers</a>
                 <a href="#/learning" data-route="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="trending-up" class="w-4 h-4"></i>Learning</a>
@@ -357,7 +358,7 @@
         // Bait, Simulations, Español, Help, Sources) paint() sets pageCaps, and every tile and
         // card on it carries the badge without being told.
         let pageCaps = '';
-        const OWN_QUERY_PAGES = new Set(['games', 'takethebait', 'simulations', 'espanol', 'help', 'sources']);
+        const OWN_QUERY_PAGES = new Set(['games', 'takethebait', 'simulations', 'espanol', 'help', 'sources', 'blog']);
         function card(title, body, extra = '', caps = '') {
             caps = caps || pageCaps;
             return `<div class="bg-white rounded-lg shadow"><div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2 flex-wrap"><h2 class="font-bold text-slate-800 text-xs uppercase tracking-wide">${title}${caps}</h2>${extra}</div><div class="p-4">${body}</div></div>`;
@@ -481,6 +482,7 @@
                 case 'help': return [evOf('module', 'help')];
                 case 'playbook': return ['playbook', 'playbook_signals', evOf('module', 'help')];
                 case 'sources': return roll ? ['summary@sources'] : ['sessions'];
+                case 'blog': return roll ? ['summary@blog'] : BLOG_LIVE;
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'teachers': return ['summary@teachers'];
                 case 'learning': return ['summary@learning'];
@@ -782,7 +784,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
+        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
         function currentRoute() {
             const hash = location.hash.replace(/^#\/?/, '');
             const [section, arg] = hash.split('/');
@@ -793,7 +795,7 @@
             derive();
             const ownKeys = (page === 'games' && arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : pageNeeds(page, arg)).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1849,6 +1851,68 @@
             return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${detail}</div>`;
         }
 
+        // ------------------------------------------------------------------
+        // PAGE: BLOG (How I build articles, AA-41). Anonymous, aggregate counts only: page
+        // views (pageviews_daily), reads and votes (article_daily: +1 counters, no uid), the
+        // sessions an article's "Try it in class" link started (src=blog, campaign = slug) and
+        // teacher sign-ups by signupSource. Reads insider_summary/blog (hourly rollup); falls
+        // back to live queries like every other list page. One table per article, hub order.
+        // ------------------------------------------------------------------
+        const BLOG_LIVE = ['blog_articles', 'article_daily', 'pageviews_blog', 'sessions_blog', 'users_signup'];
+        const BLOG_FIELDS = ['reads', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks'];
+        // The figures for the selected range, from the rollup or computed live (same shape).
+        function blogData() {
+            const roll = rollupFor('blog');
+            if (roll) return { articles: sumDoc('blog').articles || [], hubViews: roll.hubViews || 0, rows: roll.rows || {} };
+            const fromDay = rangeDays ? new Date(rangeStart()).toISOString().slice(0, 10) : '';
+            const testUid = new Set(store.rows('users_signup').filter(u => u.isTest === true).map(u => u.uid));
+            const articles = store.rows('blog_articles').map(a => ({ slug: a.slug, title: a.title, label: a.label }));
+            const ad = store.rows('article_daily').filter(d => d.day >= fromDay);
+            ad.forEach(d => { if (d.slug && !articles.some(a => a.slug === d.slug)) articles.push({ slug: d.slug, title: d.slug, label: '' }); });
+            const pv = store.rows('pageviews_blog').filter(p => p.day >= fromDay && (showTest || !String(p.src || '').startsWith('test')));
+            const ss = store.rows('sessions_blog').map(x => ({ ...x, startMs: toMs(x.startedAt) })).filter(x => inRange(x.startMs) && (showTest || !x.isTest));
+            const rows = {};
+            for (const a of articles) {
+                const views = pv.filter(p => p.path === `/how-i-build/${a.slug}/`).reduce((t, p) => t + (p.count || 0), 0);
+                const c = Object.fromEntries(BLOG_FIELDS.map(f => [f, ad.filter(d => d.slug === a.slug).reduce((t, d) => t + (typeof d[f] === 'number' ? d[f] : 0), 0)]));
+                const mine = ss.filter(x => x.source && x.source.utmCampaign === a.slug);
+                const signups = store.rows('users_signup').filter(u => u.signupSource === `article:${a.slug}` && (showTest || !testUid.has(u.uid)) && inRange(toMs(u.teacherConsent && u.teacherConsent.acceptedAt) || toMs(u.lastLogin))).length;
+                rows[a.slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: mine.length, finished: mine.filter(x => x.completed).length, signups };
+            }
+            return { articles, hubViews: pv.filter(p => p.path === '/how-i-build/').reduce((t, p) => t + (p.count || 0), 0), rows };
+        }
+        // One flat row per article: the Blog CSV in Tools, and the tables below.
+        function blogCSVRows() {
+            const d = blogData();
+            return d.articles.map(a => ({ range: rangeLabel(), slug: a.slug, title: a.title, ...(d.rows[a.slug] || {}) }));
+        }
+        function renderBlog() {
+            const d = blogData(), roll = !!rollupFor('blog');
+            if (!d.articles.length) return `${errorStrip()}${rollupStrip('blog')}${card('Blog', emptyMsg('No articles yet.'))}`;
+            const num = (v) => (v == null ? '<span class="text-slate-300">—</span>' : Number(v).toLocaleString());
+            const tables = d.articles.map(a => {
+                const r = d.rows[a.slug] || {};
+                const line = (k, v, sub = '') => `<tr class="border-t border-slate-50"><td class="py-1.5 text-slate-600">${k}</td><td class="text-right font-bold text-slate-800 px-2">${v}</td><td class="text-[10px] text-slate-400">${sub}</td></tr>`;
+                const body = `<table class="w-full text-xs"><tbody>
+                    ${line('Page views', num(r.views))}
+                    ${line('Reads', num(r.reads), 'scrolled to the end blocks, once per page load')}
+                    ${line('Read rate', r.readRate == null ? num(null) : `${r.readRate}%`, 'reads ÷ page views')}
+                    ${line('👍 Useful', num(r.up), 'once per browser')}
+                    ${line('👎 Not useful', num(r.down), 'once per browser')}
+                    ${line('&nbsp;&nbsp;↳ Too long', num(r.down_too_long))}
+                    ${line('&nbsp;&nbsp;↳ Not what I needed', num(r.down_not_what_i_needed))}
+                    ${line('&nbsp;&nbsp;↳ Already knew it', num(r.down_already_knew))}
+                    ${line('Try it in class clicks', num(r.try_clicks))}
+                    ${line('Sessions started from it', num(r.sessions), 'src=blog, campaign = this slug')}
+                    ${line('Finished', num(r.finished))}
+                    ${line('Teacher sign-ups', num(r.signups), 'signupSource = article:' + esc(a.slug))}
+                </tbody></table>`;
+                return card(`${esc(a.title)} <span class="font-normal normal-case text-slate-400">· ${esc(a.label || '')} · <a class="hover:underline" href="/how-i-build/${encodeURIComponent(a.slug)}/" target="_blank" rel="noopener">/how-i-build/${esc(a.slug)}/</a></span>`, body);
+            }).join('');
+            const how = `<p class="text-[10px] text-slate-400">Counted on allgoodacademy.com only, since 2026-11-30. Every figure is an anonymous count: no uid, session id, IP, cookie or text is stored with any of them. Hub page views (/how-i-build/) in the ${rangeLabel()}: <strong>${num(d.hubViews)}</strong>.${roll ? '' : ' Live queries (the hourly rollup has not run yet, or Show test data is on).'}</p>`;
+            return `${errorStrip()}${rollupStrip('blog')}<div class="space-y-4"><div class="grid lg:grid-cols-2 gap-4">${tables}</div>${how}</div>`;
+        }
+
         function renderUsers() {
             const list = filteredUsers();
             const m = usersView.manage, sel = [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
@@ -2282,7 +2346,7 @@
                     ${card('Export to your BI tool', `
                         <p class="text-xs text-slate-500 mb-3">Each button downloads a CSV you can drop into Google Sheets, Looker Studio, Excel or any BI tool. Column names match the Firestore fields.</p>
                         <div class="flex flex-wrap gap-2">
-                            ${[['users', 'Users (with rollups)'], ['sessions', 'Sessions (time on task)'], ['events', 'Events (raw stream)'], ['scores', 'Scores'], ['attempts', 'Scenario attempts'], ['launches', 'Launches'], ['feedback', 'Course feedback'], ['messages', 'Messages'], ['pattern-lab-items', 'Pattern Lab items (levelling)']].map(([k, l]) => `<button data-export="${k}" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-3 py-1.5 hover:border-[#357889] hover:text-[#357889]">${l}</button>`).join('')}
+                            ${[['users', 'Users (with rollups)'], ['sessions', 'Sessions (time on task)'], ['events', 'Events (raw stream)'], ['scores', 'Scores'], ['attempts', 'Scenario attempts'], ['launches', 'Launches'], ['feedback', 'Course feedback'], ['messages', 'Messages'], ['blog', 'Blog articles (selected range)'], ['pattern-lab-items', 'Pattern Lab items (levelling)']].map(([k, l]) => `<button data-export="${k}" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-3 py-1.5 hover:border-[#357889] hover:text-[#357889]">${l}</button>`).join('')}
                         </div>
                         <p class="text-[10px] text-slate-400 mt-3">For live, always-on dashboards instead of exports, see <span class="font-mono">docs/insider-analytics.md</span> in the repo — it walks through the Firestore → BigQuery → Looker Studio path.</p>`)}
                     ${card(`Data sources read this session · ${loaded.length}`, `${loaded.map(srcRow).join('')}<p class="text-[10px] text-slate-400 mt-3">Each page reads only the sources it shows, and a source read once is reused until Refresh. A copy is saved in this browser so the next visit paints at once; signing out removes it. A query with a limit that comes back full is marked <span class="font-bold text-red-600">capped</span> here and on every figure built from it. Pattern Lab, Take the Bait, the simulations and the Español stories report on their own streams and are in none of the core figures.</p>`)}
@@ -2320,6 +2384,7 @@
         const EXPORT_NEEDS = {
             users: CORE, sessions: ['sessions'], events: ['events'], scores: ['game_scores'], attempts: ['game_scores'],
             launches: ['launches'], feedback: ['course_feedback'], messages: ['messages'], 'pattern-lab-items': [evOf('stream', 'pattern-lab')],
+            get blog() { return pageNeeds('blog'); },
         };
         async function exportData(kind, btn) {
             const stamp = new Date().toISOString().slice(0, 10);
@@ -2338,6 +2403,7 @@
             if (capped.length) await tell('This export is capped', `${capped.map(k => `${k}: ${store.info(k).ordered ? 'the most recent' : 'only'} ${store.info(k).limit.toLocaleString()} rows`).join('\n')}\n\nThe file downloads when you close this.`);
             switch (kind) {
                 case 'users': rows = usersCSVRows(people()); cols = Object.keys(rows[0] || { uid: 1 }); break;
+                case 'blog': rows = blogCSVRows(); cols = ['range', 'slug', 'title', 'views', 'reads', 'readRate', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks', 'sessions', 'finished', 'signups']; break;
                 case 'sessions': rows = D.sessions.map(s => ({ sessionId: s.sessionId || s.id, uid: s.uid, module: s.module, gameName: s.gameName, role: s.role, ageTier: s.ageTier, isGuest: s.isGuest, startedAt: iso(s.startMs), lastSeenAt: iso(s.lastMs), activeMinutes: Math.round((s.activeMs || 0) / 60000 * 10) / 10, maxStep: s.maxStep, stepsTotal: s.stepsTotal, completed: s.completed, device: s.device, entry: s.entry })); cols = ['sessionId', 'uid', 'module', 'gameName', 'role', 'ageTier', 'isGuest', 'startedAt', 'lastSeenAt', 'activeMinutes', 'maxStep', 'stepsTotal', 'completed', 'device', 'entry']; break;
                 /* PATTERN LAB ITEM-LEVEL EXPORT (off-funnel, so it is in none of the rows above).
                    One row per answered item: which subtest, which level the item was

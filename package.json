@@ -2,7 +2,7 @@
   "name": "allgoodacademygo",
   "private": true,
   "scripts": {
-    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs && node scripts/check-modules.js && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
+    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs tests/how-i-build.test.mjs && node scripts/check-modules.js && node scripts/build-how-i-build.js --check && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
     "test:story-tracking": "node --test tests/story-tracking.test.mjs",
     "build:css": "node scripts/build-css.js",
     "check:css": "node scripts/build-css.js --check",
@@ -10,6 +10,8 @@
     "check:nav": "node scripts/build-nav.js --check",
     "build:founder": "node scripts/build-founder.js",
     "check:founder": "node scripts/build-founder.js --check",
+    "build:how-i-build": "node scripts/build-how-i-build.js",
+    "check:how-i-build": "node scripts/build-how-i-build.js --check",
     "check:js-classes": "node scripts/check-js-classes.js",
     "test:rules": "./scripts/run-rules-tests.sh",
     "test:reset": "firebase emulators:exec --only auth,firestore --project reset-test \"node --test tests/reset-test-data.test.mjs\"",

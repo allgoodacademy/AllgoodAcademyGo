@@ -44,13 +44,13 @@ function createUpkeep({ db, auth, appId, Timestamp, purgeUser, adminEmails, send
             if (writer) await writer.close();
             rows.push({ name: c.name, what: c.what, past, deleted, oldest });
         }
-        // Page-view counters carry a day string, not a timestamp.
-        {
+        // Page-view and article counters (AA-41) carry a day string, not a timestamp.
+        for (const [name, what] of [['pageviews_daily', 'Page-view counters'], ['article_daily', 'Article counters (How I build)']]) {
             const cutDay = iso(cutoffMs); let past = 0, deleted = 0;
             const writer = dryRun ? null : db.bulkWriter();
-            for await (const d of root.collection('pageviews_daily').where('day', '<', cutDay).stream()) { past++; if (writer) { writer.delete(d.ref); deleted++; } }
+            for await (const d of root.collection(name).where('day', '<', cutDay).stream()) { past++; if (writer) { writer.delete(d.ref); deleted++; } }
             if (writer) await writer.close();
-            rows.push({ name: 'pageviews_daily', what: 'Page-view counters', past, deleted, oldest: 0 });
+            rows.push({ name, what, past, deleted, oldest: 0 });
         }
         return { job: 'prune', dryRun, days, cutoff: iso(cutoffMs), rows, past: rows.reduce((a, r) => a + r.past, 0), deleted: rows.reduce((a, r) => a + r.deleted, 0) };
     }
