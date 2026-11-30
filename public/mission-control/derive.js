@@ -976,6 +976,7 @@ export function choicesFor(student, meta) {
                 score: typeof e.meta.score === 'number' ? e.meta.score : null,
                 replay: e.meta.replay === true,
                 key: e.meta.attemptKey || null,
+                version: meta.labVersion ? (Number(e.meta.labVersion) || 1) : null,
                 ms: evMs(e),
             }))
             .filter((c) => c.step >= 0 && c.step < meta.stepsTotal)
@@ -992,12 +993,28 @@ export function choicesFor(student, meta) {
                 score: typeof a.score === 'number' ? a.score : null,
                 replay: a.replay === true,
                 key: a.attemptKey || null,
+                version: meta.labVersion ? (Number(a.labVersion) || 1) : null,
                 ms: toMillis(a.timestamp),
             });
         }
     }
     return out.sort((a, b) => a.ms - b.ms);
 }
+
+/* The step a choice was made on. A lab rebuilt in place (meta.labVersion, e.g. Privacy &
+   Security v2) keeps its older steps under meta.versions: a choice written by the older
+   build (no labVersion, or an older one) is read against those, so its choiceIndex turns
+   into the words that student actually saw. `old` says it came from the earlier version. */
+export function stepOf(meta, choice) {
+    if (!meta || !choice) return {};
+    const v = choice.version;
+    if (meta.labVersion && v && v !== meta.labVersion) {
+        const older = meta.versions && meta.versions[v];
+        return older && older.steps[choice.step] ? { ...older.steps[choice.step], old: true } : { title: '', choices: null, old: true };
+    }
+    return meta.steps[choice.step] || {};
+}
+const currentVersion = (meta) => (c) => !meta.labVersion || c.version === meta.labVersion;
 
 /* A student's FIRST pass at one step: every non-replay choice (several for a Case that
    grades items one by one, like the Scam Sort), or the very first choice if all of them
@@ -1032,7 +1049,7 @@ export function drillLesson(meta, students = []) {
         if (!st.choices || !st.choices.length) return;
         let attempted = 0, firstTry = 0;
         for (const s of students) {
-            const pass = firstPass(choicesFor(s, meta), i).filter((c) => typeof c.score === 'number');
+            const pass = firstPass(choicesFor(s, meta).filter(currentVersion(meta)), i).filter((c) => typeof c.score === 'number');
             if (!pass.length) continue;
             attempted += 1;
             if (pass.every((c) => c.score >= 3)) firstTry += 1;
@@ -1060,7 +1077,7 @@ export function drillChallenge(meta, students = [], { top = 3 } = {}) {
         const options = (st.choices || []).map((c) => ({ text: c.text, score: c.score, tag: choiceTag(c.score), n: 0, names: [] }));
         let answered = 0;
         for (const s of students) {
-            const pick = firstPass(choicesFor(s, meta), i).find((c) => c.choiceIndex != null);
+            const pick = firstPass(choicesFor(s, meta).filter(currentVersion(meta)), i).find((c) => c.choiceIndex != null);
             if (!pick || !options[pick.choiceIndex]) continue;
             answered += 1;
             options[pick.choiceIndex].n += 1;
@@ -1237,9 +1254,9 @@ export function choiceLevelRows(students = [], metas = []) {
                 const at = choices.filter((c) => c.step === step);
                 const pass = firstPass(choices, step);
                 const last = at[at.length - 1];
-                const st = meta.steps[step] || {};
+                const st = stepOf(meta, last);
                 const text = last && last.choiceIndex != null && st.choices && st.choices[last.choiceIndex]
-                    ? st.choices[last.choiceIndex].text : '';
+                    ? st.choices[last.choiceIndex].text + (st.old ? ' (earlier version of this lesson)' : '') : '';
                 rows.push({
                     student: s.name,
                     module: meta.name,

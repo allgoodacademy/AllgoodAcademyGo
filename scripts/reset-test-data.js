@@ -36,18 +36,31 @@
 //   ... --app-id=allgood-academy --summary=$GITHUB_STEP_SUMMARY
 // Credential: GOOGLE_APPLICATION_CREDENTIALS (a service account), or the emulators via
 // FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST (tests/reset-test-data.test.mjs).
+//
+// REPORT ONLY for any other module (AA-38, 2026-11-30): --module=privacy-security counts that
+// module's documents the same way and says WHO made them (William's account or classes, a
+// test classroom deleted on Nov 29, a guest, or anybody else), so a rebuild can decide
+// between replacing its old Mission Control choices and versioning them. It never touches
+// classrooms, and it refuses --live: deleting another module's data needs its own sign-off.
+//   node scripts/reset-test-data.js --module=privacy-security --keep-owner-email=someone@example.com
 'use strict';
 const fs = require('fs');
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const MODULE = 'social-intelligence';
-const GAME_NAME = 'Social Intelligence';
+const SI = 'social-intelligence';
+// Report-only modules: module id -> the gameName its game_scores/course_feedback carry.
+const GAME_NAMES = { 'social-intelligence': 'Social Intelligence', 'privacy-security': 'Privacy & Security' };
+// The 14 test classrooms the live Social Intelligence reset deleted on 2026-11-29 (Actions
+// run 46307000035). A student whose profile still names one of them is test data.
+const DELETED_TEST_CLASSES = new Set(['2MNEFP', '2RP878', '3XLPR8', '3Z33YP', '6LA3NY', '9BAWQ4', 'A3EV4Y', 'FX3YCD', 'GMYSJB', 'H56RBA', 'QMD8L7', 'RHDMJJ', 'SKM49J', 'WVXP4U']);
 const BATCH = 400;
+let MODULE = SI;
+let GAME_NAME = GAME_NAMES[SI];
 
 function parseArgs(argv) {
-  const a = { live: false, appId: 'allgood-academy', keepOwnerEmail: '', summary: '', project: '' };
+  const a = { live: false, appId: 'allgood-academy', keepOwnerEmail: '', summary: '', project: '', module: SI };
   for (const raw of argv) {
     if (raw === '--live') a.live = true;
     else if (raw === '--dry-run') a.live = false;
@@ -55,14 +68,93 @@ function parseArgs(argv) {
     else if (raw.startsWith('--keep-owner-email=')) a.keepOwnerEmail = raw.slice(19).trim().toLowerCase();
     else if (raw.startsWith('--summary=')) a.summary = raw.slice(10);
     else if (raw.startsWith('--project=')) a.project = raw.slice(10);
+    else if (raw.startsWith('--module=')) a.module = raw.slice(9);
     else throw new Error(`Unknown argument: ${raw}`);
   }
   if (!a.keepOwnerEmail || !a.keepOwnerEmail.includes('@')) throw new Error('--keep-owner-email=<the email whose classroom is kept> is required');
+  if (!GAME_NAMES[a.module]) throw new Error(`--module must be one of ${Object.keys(GAME_NAMES).join(', ')}`);
+  if (a.module !== SI && a.live) throw new Error(`--module=${a.module} is report-only: it never deletes. Nothing was deleted.`);
   return a;
+}
+
+// Who made a module's documents. Read-only: it writes nothing anywhere.
+async function reportOnly(args) {
+  initializeApp(process.env.FIRESTORE_EMULATOR_HOST
+    ? { projectId: args.project || process.env.GCLOUD_PROJECT || args.appId }
+    : { credential: applicationDefault(), ...(args.project ? { projectId: args.project } : {}) });
+  const db = getFirestore();
+  const root = db.collection('artifacts').doc(args.appId);
+  const usersPrefix = `artifacts/${args.appId}/users/`;
+  const uidOf = (ref) => ref.path.slice(usersPrefix.length).split('/')[0];
+  const byUid = {}; // uid -> { sessions, events, game_scores, scenario_attempts, module_progress, continuity_bank, course_feedback }
+  const bump = (uid, k, n = 1) => { const u = byUid[uid || '(none)'] = byUid[uid || '(none)'] || {}; u[k] = (u[k] || 0) + n; };
+
+  for (const d of (await root.collection('sessions').where('module', '==', MODULE).get()).docs) bump(d.get('uid'), 'sessions');
+  for (const d of (await root.collection('events').where('module', '==', MODULE).get()).docs) bump(d.get('uid'), 'events');
+  for (const d of (await root.collection('course_feedback').where('gameName', '==', GAME_NAME).get()).docs) bump(d.get('uid') || d.get('userId'), 'course_feedback');
+  const scores = (await db.collectionGroup('game_scores').get()).docs
+    .filter((d) => d.ref.path.startsWith(usersPrefix) && d.get('gameName') === GAME_NAME);
+  for (const s of scores) {
+    bump(uidOf(s.ref), 'game_scores');
+    bump(uidOf(s.ref), 'scenario_attempts', (await s.ref.collection('scenario_attempts').get()).size);
+  }
+  for (const sub of ['module_progress', 'continuity_bank']) {
+    for (const d of (await db.collectionGroup(sub).get()).docs) if (d.id === MODULE && d.ref.path.startsWith(usersPrefix)) bump(uidOf(d.ref), sub);
+  }
+
+  // Classify each uid from its profile. William's own classes are the ones he still owns.
+  const keepUids = new Set((await root.collection('users').where('email', '==', args.keepOwnerEmail).get()).docs.map((d) => d.id));
+  try { keepUids.add((await getAuth().getUserByEmail(args.keepOwnerEmail)).uid); } catch (e) { /* no Auth match */ }
+  const williamClasses = new Set((await root.collection('classrooms').get()).docs.filter((c) => keepUids.has(c.get('teacherUid'))).map((c) => c.id));
+  const KINDS = {
+    william: "William's account, or a student in one of his classes",
+    testClass: 'a student in a test classroom deleted on 2026-11-29',
+    staff: 'an @allgoodacademy.com account',
+    guest: 'a guest (anonymous, no class)',
+    other: 'anybody else: possibly a real student',
+    gone: 'no profile (account deleted, or no uid on the record)',
+  };
+  const rows = [];
+  for (const [uid, c] of Object.entries(byUid)) {
+    const p = uid === '(none)' ? null : await root.collection('users').doc(uid).get();
+    const u = p && p.exists ? p.data() : null;
+    const email = String((u && u.email) || '').toLowerCase();
+    const code = (u && u.classroomCode) || '';
+    let kind = 'gone';
+    if (u) {
+      if (keepUids.has(uid) || email === args.keepOwnerEmail || williamClasses.has(code)) kind = 'william';
+      else if (DELETED_TEST_CLASSES.has(code)) kind = 'testClass';
+      else if (email.endsWith('@allgoodacademy.com')) kind = 'staff';
+      else if (u.isGuest === true || (!email && !code)) kind = 'guest';
+      else kind = 'other';
+    }
+    rows.push({ kind, role: (u && u.role) || '?', code: code || '-', domain: email ? email.split('@')[1] : '-', ...c });
+  }
+  const COLS = ['sessions', 'events', 'game_scores', 'scenario_attempts', 'module_progress', 'continuity_bank', 'course_feedback'];
+  const total = (k) => rows.reduce((n, r) => n + (r[k] || 0), 0);
+  const lines = [`## ${GAME_NAME}: who made the existing records (REPORT ONLY, nothing written)`, ''];
+  lines.push(`| ${COLS.join(' | ')} |`, `|${COLS.map(() => '---:').join('|')}|`, `| ${COLS.map(total).join(' | ')} |`, '');
+  lines.push('### By kind of account', '', '| Kind | Accounts | Sessions | Answers (scenario_attempts) |', '|---|---:|---:|---:|');
+  for (const [k, label] of Object.entries(KINDS)) {
+    const rs = rows.filter((r) => r.kind === k);
+    if (rs.length) lines.push(`| ${label} | ${rs.length} | ${rs.reduce((n, r) => n + (r.sessions || 0), 0)} | ${rs.reduce((n, r) => n + (r.scenario_attempts || 0), 0)} |`);
+  }
+  lines.push('', '### Every account (no names or emails; email domain only)', '', `| Kind | Role | Class | Email domain | ${COLS.join(' | ')} |`, `|---|---|---|---|${COLS.map(() => '---:').join('|')}|`);
+  for (const r of rows.sort((a, b) => a.kind.localeCompare(b.kind))) lines.push(`| ${r.kind} | ${r.role} | ${r.code} | ${r.domain} | ${COLS.map((k) => r[k] || 0).join(' | ')} |`);
+  const real = rows.filter((r) => ['other', 'guest', 'gone'].includes(r.kind));
+  lines.push('', real.length
+    ? `**${real.length} account(s) are not William's or a deleted test class** (kinds other / guest / gone). Treat their records as possibly real.`
+    : '**Every record belongs to William or a deleted test classroom.**');
+  const text = lines.join('\n');
+  console.log(text);
+  if (args.summary) fs.appendFileSync(args.summary, text + '\n');
+  console.log('RESULT ' + JSON.stringify({ module: MODULE, accounts: rows.length, possiblyReal: real.length }));
 }
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  MODULE = args.module; GAME_NAME = GAME_NAMES[MODULE];
+  if (MODULE !== SI) return reportOnly(args);
   const emulated = !!process.env.FIRESTORE_EMULATOR_HOST;
   if (emulated) initializeApp({ projectId: args.project || process.env.GCLOUD_PROJECT || args.appId });
   else initializeApp({ credential: applicationDefault(), ...(args.project ? { projectId: args.project } : {}) });

@@ -178,7 +178,7 @@ the moments that matter. Steps per module:
 | Digital Decisions Challenge | scenarios answered | 28 |
 | Jolene's Lemonade Challenge | pages reached | 19 |
 | Social Intelligence | cases reached | 7 |
-| Privacy & Security | cases reached | 6 |
+| Privacy & Security | cases reached | 7 |
 | Digital Citizenship | cases reached | 7 |
 | Professional Brand | cases reached | 7 |
 | Money as a Skill | cases reached | 7 |

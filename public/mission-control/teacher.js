@@ -35,7 +35,7 @@ import {
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming,
     effectiveAssignment, unionAssigned, extrasFromDoc,
-    choiceTag, choicesFor, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
+    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
     worthFiveMinutes, checkInReason, capRoster, activeMsThisWeek, choiceLevelRows,
     ACTIVE_WINDOW_DAYS, DAY,
 } from './derive.js';
@@ -1760,7 +1760,9 @@ function panelItemBody(s, id) {
         const at = choices.filter((c) => c.step === i);
         const reached = i < m.maxStep;
         const last = at[at.length - 1];
-        const text = last && last.choiceIndex != null && st.choices && st.choices[last.choiceIndex] ? st.choices[last.choiceIndex].text : '';
+        const was = stepOf(meta, last);
+        const text = last && last.choiceIndex != null && was.choices && was.choices[last.choiceIndex]
+            ? was.choices[last.choiceIndex].text + (was.old ? ' (earlier version of this lesson)' : '') : '';
         const tag = choiceTag(last ? last.score : null);
         const cur = !m.completed && i === m.maxStep - 1;
         const t = timing[i];

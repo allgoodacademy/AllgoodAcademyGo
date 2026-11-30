@@ -38,7 +38,7 @@ test('the retired Challenge keeps its old completion rules', () => {
 
 test('labs and games', () => {
   const lab = course('privacy-security');
-  assert.equal(lab.stepsTotal, 6);
+  assert.equal(lab.stepsTotal, 7);
   assert.equal(lab.scoreOf({ percentage: 90 }), null);
   assert.equal(lab.progressStep({ highestUnlocked: 2 }), 3);
   assert.equal(lab.isComplete({ completed: true }), true);

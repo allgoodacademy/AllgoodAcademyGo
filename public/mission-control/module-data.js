@@ -756,73 +756,242 @@ export const MODULE_DATA = {
     ],
     "kind": "lab",
     "indexBase": 0,
-    "stepsTotal": 6,
+    "stepsTotal": 7,
     "steps": [
       {
-        "title": "One Saturday, Four Moments",
-        "category": null,
-        "choices": null
-      },
-      {
-        "title": "The Scam Sort",
+        "title": "Check before you trust",
         "category": null,
         "choices": [
           {
-            "text": "Called it correctly",
+            "text": "One for everything",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Let it past",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The Permission Calibration",
-        "category": null,
-        "choices": [
-          {
-            "text": "Left the flashlight on, denied the rest",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The Password Pressure Test",
-        "category": null,
-        "choices": [
-          {
-            "text": "Cleared the bar",
+            "text": "A few, mixed around",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Well past the bar",
+            "text": "A different one for each",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The DM Redirect",
+        "title": "Jordan's phone",
         "category": null,
         "choices": [
           {
-            "text": "Named all three asks, and nothing that wasn't there",
+            "text": "Called 0 of 5 messages right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Called 1 of 5 messages right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Called 2 of 5 messages right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Called 3 of 5 messages right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Called 4 of 5 messages right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Called 5 of 5 messages right",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "Handoff",
+        "title": "Marcus's new app",
+        "category": null,
+        "choices": [
+          {
+            "text": "Made 0 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Made 1 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Made 2 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Made 3 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Made 4 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Made 5 of 5 permission calls right",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Sarah's campaign page",
+        "category": null,
+        "choices": [
+          {
+            "text": "Predicted Tr0ub4dor&3 is stronger",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Predicted the four plain words are stronger",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Predicted about the same",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "The friendly message",
+        "category": null,
+        "choices": [
+          {
+            "text": "Ask who he is",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Block, report, tell Mom",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Ignore it",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Signed in at Jordan's",
+        "category": null,
+        "choices": [
+          {
+            "text": "Sign out first",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Close the app",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Leave it",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Debrief",
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 6,
+        "steps": [
+          {
+            "title": "One Saturday, Four Moments",
+            "category": null,
+            "choices": null
+          },
+          {
+            "title": "The Scam Sort",
+            "category": null,
+            "choices": [
+              {
+                "text": "Called it correctly",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Let it past",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Permission Calibration",
+            "category": null,
+            "choices": [
+              {
+                "text": "Left the flashlight on, denied the rest",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Password Pressure Test",
+            "category": null,
+            "choices": [
+              {
+                "text": "Cleared the bar",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Well past the bar",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The DM Redirect",
+            "category": null,
+            "choices": [
+              {
+                "text": "Named all three asks, and nothing that wasn't there",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Handoff",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   },
   "professional-brand": {
     "id": "professional-brand",

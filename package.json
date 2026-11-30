@@ -2,7 +2,7 @@
   "name": "allgoodacademygo",
   "private": true,
   "scripts": {
-    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs && node scripts/check-modules.js && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
+    "test": "node --test tests/story-tracking.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs && node scripts/check-modules.js && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
     "test:story-tracking": "node --test tests/story-tracking.test.mjs",
     "build:css": "node scripts/build-css.js",
     "check:css": "node scripts/build-css.js --check",
@@ -33,6 +33,7 @@
     "audio:el-mundial": "node scripts/render-espanol-audio.mjs el-mundial",
     "audio:la-habana": "node scripts/render-espanol-audio.mjs la-habana",
     "test:espanol-audio": "node --test tests/espanol-audio.test.mjs",
+    "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs"
   },
   "devDependencies": {

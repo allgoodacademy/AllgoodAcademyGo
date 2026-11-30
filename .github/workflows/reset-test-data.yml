@@ -32,6 +32,11 @@ on:
         description: 'Keep the classroom(s) owned by this account'
         type: string
         default: 'balgood93@gmail.com'
+      module:
+        description: 'social-intelligence = the one-time reset. privacy-security = REPORT ONLY (who made its records; never deletes, never touches classrooms).'
+        type: choice
+        options: [social-intelligence, privacy-security]
+        default: social-intelligence
 
 permissions:
   contents: read
@@ -74,7 +79,8 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           DRY_RUN: ${{ inputs.dry_run }}
           KEEP: ${{ inputs.keep_owner_email }}
+          MODULE: ${{ inputs.module || 'social-intelligence' }}
         run: |
           if [ "$DRY_RUN" = "false" ]; then MODE=--live; else MODE=--dry-run; fi
-          node scripts/reset-test-data.js $MODE --project=allgood-academy --app-id=allgood-academy \
+          node scripts/reset-test-data.js $MODE --module="$MODULE" --project=allgood-academy --app-id=allgood-academy \
             --keep-owner-email="$KEEP" --summary="$GITHUB_STEP_SUMMARY"
