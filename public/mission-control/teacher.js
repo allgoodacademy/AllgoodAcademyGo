@@ -30,13 +30,14 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { MODULE_DATA } from './module-data.js';
 import {
-    toMillis, relativeTime, buildStudent, initialsOf,
-    summarizeGameSessions, gameSessionsFromTelemetry,
+    toMillis, relativeTime, initialsOf,
+    gameSessionsFromTelemetry,
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming,
-    effectiveAssignment, unionAssigned, extrasFromDoc,
+    unionAssigned, extrasFromDoc,
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
-    worthFiveMinutes, checkInReason, capRoster, activeMsThisWeek, choiceLevelRows,
+    worthFiveMinutes, checkInReason, capRoster, choiceLevelRows,
+    itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw,
     ACTIVE_WINDOW_DAYS, DAY,
 } from './derive.js';
 import {
@@ -132,7 +133,8 @@ function mountMarkup() {
     panel.innerHTML = `<p class="k">Teacher</p>
         <h2>You're signed in as a teacher.</h2>
         <p>Your class is under Mission Control in the menu. Your own lessons and badges are on Home.</p>
-        <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>`;
+        <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>
+        <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p>`;
 
     // Overlays: the student panel, Show on screen, the Pro panel, the class dialogs, the
     // poster and a loading note. Outside .stage, so they cover the whole window.
@@ -487,6 +489,23 @@ async function load() {
             }
         };
     }
+    // The Friday class report (AA-40). On unless the teacher turned it off, here or with the
+    // one-click link in a report: both write weeklyReport on this profile.
+    const wk = $('weekly-toggle');
+    if (wk && user) {
+        wk.checked = me.weeklyReport !== false;
+        wk.onchange = async () => {
+            const said = $('weekly-saved');
+            try {
+                await window.AuthCore.setWeeklyReport(user.uid, wk.checked);
+                said.textContent = wk.checked ? ' Saved — reports on Fridays when your class played.' : ' Saved — no Friday reports.';
+            } catch (e) {
+                console.warn('[Mission Control] could not save the weekly report choice', e && e.code);
+                wk.checked = !wk.checked;
+                said.textContent = " Couldn't save that. Try again.";
+            }
+        };
+    }
     // Sign-in, sign-up, consent and the first class all happen on /mission-control/. The
     // dashboard only imports this module for a teacher with a class, so this is the rare
     // case of a session that changed underneath it: send it back to finish there.
@@ -608,14 +627,7 @@ function applyCap() {
 /* One student's effective assignment: the class set plus their extras. `modules` is the
    trackable subset (MODULE_DATA has step data); `allModules` everything assigned. */
 function assignmentFor(uid) {
-    const c = state.classroom || {};
-    const merged = effectiveAssignment({
-        classModules: Array.isArray(c.assignedModules) ? c.assignedModules : [],
-        classGames: Array.isArray(c.assignedGames) ? c.assignedGames : [],
-        classSims: Array.isArray(c.assignedSims) ? c.assignedSims : [],
-        extras: state.extrasByUid[uid] || null,
-    });
-    return { ...merged, trackable: merged.modules.filter((id) => MODULE_DATA[id]) };
+    return assignmentForStudent(state.classroom || {}, state.extrasByUid[uid] || null, MODULE_DATA);
 }
 
 async function readClassSummary(code) {
@@ -713,19 +725,8 @@ async function loadStudent(row) {
 /* buildStudent() plus everything this page adds. Pure over the documents already held,
    so an assignment change re-derives in place without re-reading Firestore. */
 function build(raw) {
-    const mine = assignmentFor(raw.row.uid);
-    const s = buildStudent({
-        row: raw.row, assigned: mine.trackable, moduleData: MODULE_DATA,
-        scores: raw.scores, attempts: raw.attempts, progress: raw.progress,
-        sessions: raw.sessions, gameSessions: raw.gameSessions,
-    });
-    s.raw = raw;
-    s.mine = mine;
-    s.games = summarizeGameSessions(raw.gameSessions);
+    const s = studentFromRaw(raw, assignmentFor(raw.row.uid), MODULE_DATA);
     s.color = colorForUid(raw.row.uid);
-    // Last seen anywhere, simulations included (buildStudent only sees its own modules).
-    s.lastSeen = Math.max(s.lastActive || 0, ...raw.sessions.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt)));
-    s.weekMs = activeMsThisWeek(raw.sessions);
     return s;
 }
 function rebuild(s) {
@@ -741,34 +742,10 @@ function rebuildAll() {
 
 /* ── per-item status for one student ──────────────────────────────────────── */
 function itemOf(id) {
-    const m = state.registryById.get(id);
-    if (!m) return { id, name: (MODULE_DATA[id] && MODULE_DATA[id].name) || id, type: 'lab', minutes: 0 };
-    // An Español story is tracked like a simulation (derive.js buildCatalog), matched by its
-    // module id only: both stories share the 'espanol' stream.
-    const story = m.type === 'story';
-    return {
-        id, name: m.name, type: story ? 'sim' : m.type, kind: story ? 'story' : m.type, url: m.url,
-        minutes: m.type === 'game' ? GAME_MINUTES : (Number(m.durationMinutes) || 15),
-        stream: story ? null : m.stream, eventPrefix: m.eventPrefix, stepsTotal: Number(m.stepsTotal) || 0,
-        gameNames: m.gameNames || [], defaultDestination: m.defaultDestination || null,
-    };
+    return itemFromRegistry(state.registryById.get(id), id, MODULE_DATA);
 }
 function statusFor(s, id) {
-    const it = itemOf(id);
-    if (it.type === 'sim') {
-        const p = simProgress(s, it);
-        return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
-    }
-    if (it.type === 'game') {
-        const g = (s.games || []).find((x) => x.id === id);
-        return { done: !!g, started: !!g, label: g ? (g.bestPct != null ? `Best ${g.bestPct}%` : 'Played') : 'Not played' };
-    }
-    const m = s.modules[id];
-    if (m) return { done: m.completed, started: m.maxStep > 0, label: m.completed ? 'Finished' : (m.maxStep ? `Step ${m.maxStep} of ${m.meta.stepsTotal}` : 'Not started') };
-    // A lesson Mission Control has no step data for: completion still comes from game_scores.
-    const done = (s.raw.scores || []).some((x) => it.gameNames.includes(x.gameName) && x.completed === true);
-    const started = done || (s.raw.scores || []).some((x) => it.gameNames.includes(x.gameName));
-    return { done, started, label: done ? 'Finished' : (started ? 'In progress' : 'Not started') };
+    return itemStatus(s, itemOf(id));
 }
 const allAssignedIds = (mine) => [...mine.modules, ...mine.games, ...mine.sims];
 

@@ -24,6 +24,9 @@
 # enable "Cloud Scheduler API", then re-run this workflow. Insider's "Refresh now" button
 # (adminRefreshRollup) runs the same job by hand in the meantime.
 #
+# weeklyClassReport (AA-40) is a second scheduled function: the same Cloud Scheduler API and
+# Cloud Scheduler Admin role cover it.
+#
 # The Stripe signing secret (STRIPE_WEBHOOK_SECRET) lives in Google Secret Manager, never in
 # this repo; it must exist there before the first deploy.
 name: Deploy functions
@@ -86,7 +89,7 @@ jobs:
         run: |
           if [ -z "$GMAIL_APP_PASSWORD" ]; then
             echo "GMAIL_APP_PASSWORD GitHub secret not set: deploying stripeWebhook only (no Español idea email)."
-            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels" >> "$GITHUB_OUTPUT"
+            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels,functions:teacherWelcomeEmail,functions:classCodeEmail,functions:weeklyClassReport,functions:weeklyReportOff" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s' "$GMAIL_APP_PASSWORD" | tr -d '[:space:]' > "${{ runner.temp }}/gmail-app-password"
@@ -121,6 +124,38 @@ jobs:
             node_modules/.bin/firebase functions:secrets:set "$NAME" --data-file "$FILE" --project allgood-academy --non-interactive --force
             rm -f "$FILE"
           done
+      # The teacher emails (AA-40) declare two secrets:
+      #   POSTMARK_SERVER_TOKEN  from the GitHub secret of the same name when the founder has
+      #     added it, otherwise the placeholder "unset" (only if none exists yet, so a real
+      #     token is never overwritten). With "unset" the emails are skipped and logged.
+      #   EMAIL_LINK_KEY  signs the one-click "turn off weekly reports" link. Generated here
+      #     once, at random; never replaced afterwards, so links already sent keep working.
+      - name: Make sure the teacher-email secrets exist
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          POSTMARK_SERVER_TOKEN: ${{ secrets.POSTMARK_SERVER_TOKEN }}
+        run: |
+          FILE="${{ runner.temp }}/secret-postmark"
+          if [ -n "$POSTMARK_SERVER_TOKEN" ]; then
+            printf '%s' "$POSTMARK_SERVER_TOKEN" | tr -d '[:space:]' > "$FILE"
+            echo "POSTMARK_SERVER_TOKEN: set from the GitHub secret."
+            node_modules/.bin/firebase functions:secrets:set POSTMARK_SERVER_TOKEN --data-file "$FILE" --project allgood-academy --non-interactive --force
+          elif node_modules/.bin/firebase functions:secrets:get POSTMARK_SERVER_TOKEN --project allgood-academy --non-interactive > /dev/null 2>&1; then
+            echo "POSTMARK_SERVER_TOKEN: no GitHub secret; keeping what is already in Secret Manager."
+          else
+            printf 'unset' > "$FILE"
+            echo "POSTMARK_SERVER_TOKEN: not set up yet; created as a placeholder (no teacher emails are sent)."
+            node_modules/.bin/firebase functions:secrets:set POSTMARK_SERVER_TOKEN --data-file "$FILE" --project allgood-academy --non-interactive --force
+          fi
+          rm -f "$FILE"
+          if node_modules/.bin/firebase functions:secrets:get EMAIL_LINK_KEY --project allgood-academy --non-interactive > /dev/null 2>&1; then
+            echo "EMAIL_LINK_KEY: exists; kept."
+          else
+            openssl rand -base64 48 | tr -d '\n' > "${{ runner.temp }}/secret-linkkey"
+            node_modules/.bin/firebase functions:secrets:set EMAIL_LINK_KEY --data-file "${{ runner.temp }}/secret-linkkey" --project allgood-academy --non-interactive --force
+            rm -f "${{ runner.temp }}/secret-linkkey"
+            echo "EMAIL_LINK_KEY: generated."
+          fi
       # WHO THE ADMIN FUNCTIONS RUN AS. If the dedicated service account exists, the admin*
       # functions are deployed to run as it (functions/index.js reads INSIDER_ADMIN_SA); if
       # not, they run as the default account, which cannot manage sign-in accounts.

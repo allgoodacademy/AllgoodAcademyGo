@@ -21,6 +21,7 @@ import {
     effectiveAssignment, unionAssigned, hasAnyExtras, extrasFromDoc,
     choiceTag, choicesFor, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
     worthFiveMinutes, checkInReason, capRoster, activeMsThisWeek, choiceLevelRows,
+    itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, drillFor, weekForClass,
 } from '../public/mission-control/derive.js';
 import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
@@ -1539,3 +1540,53 @@ test('Presentar: the player and the checks both wait for that answer, never the 
     assert.match(checks, /var mode = ST && ST\.presentar \?/);
     assert.equal(/window\.StoryPresentar\.active/.test(checks), false);
 });
+
+/* ── THE FRIDAY REPORT'S WEEK (AA-40): the same items, statuses and worth sentence as the
+   dashboard, from derive.js. functions/weekly-report.js runs a synced copy. ── */
+{
+    const SIM = { id: 'water-cycle', name: 'Where rain comes from', type: 'sim', stream: 'water-cycle', eventPrefix: 'wc', stepsTotal: 6, url: '/simulations/watercycle/' };
+    const items = { 'water-cycle': itemFromRegistry(SIM, 'water-cycle', MODULE_DATA) };
+    const raw = (uid, sessions = [], extra = {}) => ({ row: { uid, displayName: `Nick ${uid}` }, scores: [], attempts: [], progress: {}, sessions, gameSessions: [], ...extra });
+    const sess = (uid, ms, maxStep) => ({ uid, module: 'watercycle', stream: 'water-cycle', maxStep, startedAt: ms, lastSeenAt: ms, activeMs: 1000 });
+    const mk = (r) => { const s = studentFromRaw(r, assignmentForStudent({ assignedSims: ['water-cycle'] }, null, MODULE_DATA), MODULE_DATA, NOW); s.events = []; return s; };
+
+    test('itemFromRegistry/itemStatus: a simulation is finished at its last step', () => {
+        const it = items['water-cycle'];
+        assert.equal(it.type, 'sim');
+        assert.equal(it.kind, 'sim');
+        assert.deepEqual(itemStatus(mk(raw('a', [sess('a', daysAgo(1), 6)])), it), { done: true, started: true, label: 'Finished' });
+        assert.equal(itemStatus(mk(raw('b', [sess('b', daysAgo(1), 2)])), it).label, 'Step 2 of 6');
+        const story = itemFromRegistry({ id: 'el-viaje', name: 'El Viaje', type: 'story', stream: 'espanol', stepsTotal: 12 }, 'el-viaje', MODULE_DATA);
+        assert.equal(story.type, 'sim');
+        assert.equal(story.stream, null, 'a story is matched by its id, never the shared espanol stream');
+        assert.equal(drillFor(story, [], MODULE_DATA), null);
+    });
+
+    test('weekForClass: null when nobody did anything inside the week', () => {
+        const students = [mk(raw('a', [sess('a', daysAgo(9), 3)])), mk(raw('b'))];
+        assert.equal(weekForClass({ students, items, moduleData: MODULE_DATA, limit: 30 }, NOW), null);
+    });
+
+    test('weekForClass: active count, what was played, and the worth sentence Mission Control would show', () => {
+        const a = mk(raw('a', [sess('a', daysAgo(1), 3)]));
+        a.events = [{ uid: 'a', module: 'watercycle', stream: 'water-cycle', event: 'wc_reveal', meta: { step: 4, matched: false }, ts: daysAgo(1) }];
+        const b = mk(raw('b', [sess('b', daysAgo(2), 6)]));
+        const c = mk(raw('c'));
+        const w = weekForClass({ students: [a, b, c], items, moduleData: MODULE_DATA, limit: 30 }, NOW);
+        assert.equal(w.active, 2);
+        assert.equal(w.n, 3);
+        assert.deepEqual(w.played.map((p) => [p.id, p.players, p.finished, p.started]), [['water-cycle', 2, 1, 2]]);
+        assert.equal(w.worth.text, worthFiveMinutes(drillFor(items['water-cycle'], [a, b, c], MODULE_DATA)));
+        assert.match(w.worth.text, /^Only 0% predicted Step 4/);
+        assert.equal(w.hiddenActive, 0);
+    });
+
+    test('weekForClass: on the free plan, students past the limit are only a count', () => {
+        const students = Array.from({ length: 5 }, (_, i) => Object.assign(mk(raw(`s${i}`, [sess(`s${i}`, daysAgo(1), 1)])), { joinedAt: i + 1 }));
+        const w = weekForClass({ students, items, moduleData: MODULE_DATA, limit: 3 }, NOW);
+        assert.equal(w.n, 3);
+        assert.equal(w.active, 3);
+        assert.equal(w.hiddenActive, 2);
+        assert.equal(weekForClass({ students, items, moduleData: MODULE_DATA, limit: 3, pro: true }, NOW).hiddenActive, 0);
+    });
+}

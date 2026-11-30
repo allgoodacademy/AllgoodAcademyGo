@@ -11,7 +11,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, deleteDoc, collection, collectionGroup, getDocs, query, where, orderBy, limit,
-  writeBatch, Timestamp, serverTimestamp, addDoc,
+  writeBatch, Timestamp, serverTimestamp, addDoc, deleteField,
 } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 
@@ -1024,6 +1024,43 @@ await it('nobody else CAN set productUpdates on a teacher profile (not a student
   await assertFails(setDoc(U(other, 'teacher_1'), { productUpdates: { optedIn: true, source: 'setup', updatedAt: 1 } }, { merge: true }));
   const anon = env.authenticatedContext('anon_pu', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
   await assertFails(setDoc(U(anon, 'teacher_1'), { productUpdates: { optedIn: true, source: 'settings', updatedAt: 1 } }, { merge: true }));
+});
+
+// TEACHER EMAILS (AA-40, 2026-11-30). weeklyReport: the teacher's own choice, own doc only,
+// true/false only. welcomeSentAt / classCodeEmailSentAt: written only by the functions.
+await it('a teacher CAN turn their own weeklyReport off and on again', async () => {
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: false }, { merge: true }));
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: true }, { merge: true }));
+});
+await it('weeklyReport CANNOT be anything but true or false', async () => {
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { weeklyReport: 'off' }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { weeklyReport: { on: false } }, { merge: true }));
+});
+await it('nobody else CAN set weeklyReport on a teacher profile (not another teacher, not a student, not anonymous)', async () => {
+  const other = env.authenticatedContext('teacher_2', { email: 'o@school.org' }).firestore();
+  await assertFails(setDoc(U(other, 'teacher_1'), { weeklyReport: false }, { merge: true }));
+  await assertFails(setDoc(U(env.authenticatedContext('student_1').firestore(), 'teacher_1'), { weeklyReport: false }, { merge: true }));
+  await assertFails(setDoc(U(env.authenticatedContext('anon_wr', { firebase: { sign_in_provider: 'anonymous' } }).firestore(), 'teacher_1'), { weeklyReport: false }, { merge: true }));
+  await assertFails(setDoc(U(env.unauthenticatedContext().firestore(), 'teacher_1'), { weeklyReport: false }, { merge: true }));
+});
+await it('a teacher CANNOT write welcomeSentAt or classCodeEmailSentAt on their own profile', async () => {
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { welcomeSentAt: 1 }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { classCodeEmailSentAt: 1 }, { merge: true }));
+});
+await it('a new profile CANNOT be created already carrying an email stamp', async () => {
+  const fresh = env.authenticatedContext('fresh_stamp', { email: 'f@school.org', firebase: { identities: { 'google.com': ['1'] } } }).firestore();
+  await assertFails(setDoc(U(fresh, 'fresh_stamp'), { role: 'student', welcomeSentAt: 1 }));
+  await assertFails(setDoc(U(fresh, 'fresh_stamp'), { role: 'student', classCodeEmailSentAt: 1 }));
+  await assertSucceeds(setDoc(U(fresh, 'fresh_stamp'), { role: 'student', weeklyReport: true }));
+});
+await it('a stamp the function wrote CANNOT be changed or cleared by the teacher, but the rest of the profile still saves', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(U(ctx.firestore(), 'teacher_1'), { welcomeSentAt: 111, classCodeEmailSentAt: 222 }, { merge: true });
+  });
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { welcomeSentAt: 999 }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { classCodeEmailSentAt: deleteField() }, { merge: true }));
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { lastLogin: 5, displayName: 'Ms Real' }, { merge: true }));
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: false }, { merge: true }));
 });
 
 // VISIT SOURCE on sessions (2026-11-25): short tokens only, fixed after create.

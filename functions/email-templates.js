@@ -1,0 +1,175 @@
+// The three teacher emails (AA-40): HTML and plain text, built from data. Pure.
+//
+// Emails 1 and 2 are the founder's approved copy (2026-11-30), word for word: change a word
+// here only with the founder's say-so, and update functions/test/teacher-emails.test.js,
+// which holds the same copy. Plain HTML in the founder's outreach style: no images, one
+// column, inline styles only (Gmail drops <style> blocks), a table wrapper for Outlook.
+//
+// Nothing about a student goes in any of these except, in the Friday report, counts and the
+// names of what the class played. No student nickname is used at all.
+'use strict';
+
+const SITE = 'https://allgoodacademy.com';
+const LINKS = {
+    dashboard: `${SITE}/dashboard/`,
+    guides: `${SITE}/dashboard/#guides`,
+    classView: `${SITE}/dashboard/#class`,
+    join: `${SITE}/join`,
+    digitalDecisions: `${SITE}/jsh/digital-decisions-lab/`,
+    simulations: `${SITE}/simulations/`,
+    espanol: `${SITE}/espanol/`,
+};
+const ADDRESS = 'Allgood Academy · 301 McGill Park Ave NE, Atlanta, GA 30312';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const oneLine = (s) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+const FONT = "font-family:Arial,Helvetica,sans-serif;";
+const P = `margin:0 0 14px 0;${FONT}font-size:15px;line-height:1.55;color:#1f2933;`;
+const A = 'color:#1d5f6e;text-decoration:underline;';
+const a = (href, text) => `<a href="${esc(href)}" style="${A}">${esc(text)}</a>`;
+const p = (html, extra = '') => `<p style="${P}${extra}">${html}</p>`;
+
+function frame(inner, footerLines) {
+    const foot = footerLines.map((l) => `<p style="margin:0 0 4px 0;${FONT}font-size:12px;line-height:1.5;color:#6b7680;">${l}</p>`).join('');
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title></title></head>
+<body style="margin:0;padding:0;background:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;"><tr><td align="left" style="padding:24px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="${FONT}">
+${inner}
+<hr style="border:0;border-top:1px solid #e3e6e8;margin:24px 0 14px 0;">
+${foot}
+</td></tr></table>
+</td></tr></table>
+</body></html>`;
+}
+
+const signoff = () => p('Reply to this email with any question. It comes straight to me.')
+    + p('William Allgood<br>Founder, Allgood Academy');
+const signoffText = ['Reply to this email with any question. It comes straight to me.', '', 'William Allgood', 'Founder, Allgood Academy'];
+
+// ---- Email 1: welcome, at sign-up ------------------------------------------------------
+function welcomeEmail({ firstName }) {
+    const name = oneLine(firstName) || 'there';
+    const li = (html) => `<tr><td valign="top" style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 8px 8px 0;">·</td><td style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 0 8px 0;">${html}</td></tr>`;
+    const ol = (n, html) => `<tr><td valign="top" style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 8px 8px 0;">${n}.</td><td style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 0 8px 0;">${html}</td></tr>`;
+    const list = (rows) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;">${rows}</table>`;
+    const inner = p(`Hi ${esc(name)},`)
+        + p("Thanks for signing up. You're two steps from playing with your class:", 'margin-bottom:8px;')
+        + list(ol(1, `Open ${a(LINKS.dashboard, 'Mission Control')} and create a class. You'll get a short class code.`)
+            + ol(2, `Students go to ${a(LINKS.join, 'allgoodacademy.com/join')}, type the code and a nickname. No student emails or passwords.`))
+        + p('Good first picks for one class period:', 'margin-bottom:8px;')
+        + list(li(`${a(LINKS.digitalDecisions, 'Digital Decisions')}: the class makes the call on a real situation online, like a private text screenshotted into the group chat, then sees how it plays out.`)
+            + li(`${a(LINKS.simulations, 'A science simulation')}, like getting rain to the valley.`)
+            + li(`${a(LINKS.espanol, 'A Spanish story')}, where the class votes on each choice in Spanish.`))
+        + p(`Facilitator guides and lesson plans are in your teacher dashboard, under ${a(LINKS.guides, 'Teacher guides')}.`)
+        + signoff();
+    const text = [
+        `Hi ${name},`, '',
+        "Thanks for signing up. You're two steps from playing with your class:",
+        `1. Open Mission Control (${LINKS.dashboard}) and create a class. You'll get a short class code.`,
+        '2. Students go to allgoodacademy.com/join, type the code and a nickname. No student emails or passwords.', '',
+        'Good first picks for one class period:',
+        `· Digital Decisions: the class makes the call on a real situation online, like a private text screenshotted into the group chat, then sees how it plays out. (${LINKS.digitalDecisions})`,
+        `· A science simulation, like getting rain to the valley. (${LINKS.simulations})`,
+        `· A Spanish story, where the class votes on each choice in Spanish. (${LINKS.espanol})`, '',
+        `Facilitator guides and lesson plans are in your teacher dashboard, under Teacher guides. (${LINKS.guides})`, '',
+        ...signoffText, '', '--',
+        ADDRESS, "You're getting this because you created a teacher account.",
+    ].join('\n');
+    return {
+        subject: 'Welcome to Allgood Academy',
+        html: frame(inner, [esc(ADDRESS), esc("You're getting this because you created a teacher account.")]),
+        text,
+    };
+}
+
+// ---- Email 2: class code, at the first class ---------------------------------------------
+function classCodeEmail({ firstName, code, className }) {
+    const name = oneLine(firstName) || 'there';
+    const c = oneLine(code).toUpperCase();
+    const cls = oneLine(className) || 'Your class';
+    const inner = p(`Hi ${esc(name)},`)
+        + p(`Your class ${esc(cls)} is ready. Here's the code to put on the board:`)
+        + `<p style="margin:4px 0 18px 0;${FONT}font-size:26px;line-height:1.3;font-weight:bold;letter-spacing:6px;color:#1f2933;">${esc(c)}</p>`
+        + p(`Students go to ${a(LINKS.join, 'allgoodacademy.com/join')} and type it in, plus a nickname. That's it.`)
+        + p(`You'll see who joined and how far each student got in ${a(LINKS.dashboard, 'Mission Control')}. Facilitator guides and lesson plans are there too, under Teacher guides.`)
+        + signoff();
+    const text = [
+        `Hi ${name},`, '',
+        `Your class ${cls} is ready. Here's the code to put on the board:`, '',
+        `    ${c}`, '',
+        "Students go to allgoodacademy.com/join and type it in, plus a nickname. That's it.", '',
+        `You'll see who joined and how far each student got in Mission Control (${LINKS.dashboard}). Facilitator guides and lesson plans are there too, under Teacher guides.`, '',
+        ...signoffText, '', '--',
+        ADDRESS, "You're getting this because you created a class on Allgood Academy.",
+    ].join('\n');
+    return {
+        subject: `Your Allgood Academy class code: ${c}`,
+        html: frame(inner, [esc(ADDRESS), esc("You're getting this because you created a class on Allgood Academy.")]),
+        text,
+    };
+}
+
+// ---- The Friday class report ------------------------------------------------------------
+const TYPE_WORD = { lab: 'lesson', challenge: 'Challenge', game: 'game', sim: 'simulation', story: 'Spanish story' };
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/* How far the class got on one item, in one short phrase. */
+function progressPhrase(row) {
+    if (row.type === 'game') return `${row.finished} of ${row.n} have played it`;
+    const part = Math.max(0, row.started - row.finished);
+    return `${row.finished} of ${row.n} finished${part ? `, ${part} part-way` : ''}`;
+}
+
+/* classes: [{ name, code, week }] where week is derive.js weekForClass() (never null here).
+   offUrl: the signed one-click link that turns these reports off. */
+function weeklyReportEmail({ firstName, classes, offUrl }) {
+    const name = oneLine(firstName) || 'there';
+    const one = classes.length === 1;
+    const blocks = [];
+    const texts = [];
+    for (const c of classes) {
+        const w = c.week;
+        const title = `${oneLine(c.name) || 'Your class'} (code ${oneLine(c.code)})`;
+        const rows = w.played.map((r) => `<tr><td valign="top" style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 8px 6px 0;">·</td><td style="${FONT}font-size:15px;line-height:1.55;color:#1f2933;padding:0 0 6px 0;"><b>${esc(r.name)}</b> <span style="color:#6b7680;">(${esc(TYPE_WORD[r.kind] || TYPE_WORD[r.type] || 'activity')})</span>: ${esc(plural(r.players, 'student'))} this week. ${esc(progressPhrase(r))}.</td></tr>`).join('');
+        blocks.push(
+            `<p style="margin:22px 0 6px 0;${FONT}font-size:17px;line-height:1.4;font-weight:bold;color:#1f2933;">${esc(title)}</p>`
+            + p(`${esc(w.active)} of ${esc(w.n)} students played this week.`, 'margin-bottom:8px;')
+            + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;">${rows}</table>`
+            + (w.worth ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;"><tr><td style="background:#f3f6f7;border-left:3px solid #1d5f6e;padding:10px 12px;${FONT}font-size:15px;line-height:1.55;color:#1f2933;"><b>Worth five minutes Monday:</b> ${esc(w.worth.text)}</td></tr></table>` : '')
+            + (w.hiddenActive ? p(`${esc(w.hiddenActive)} more student${w.hiddenActive === 1 ? '' : 's'} played this week; see everyone with Pro.`, 'color:#4a5560;') : ''),
+        );
+        texts.push(
+            title,
+            `${w.active} of ${w.n} students played this week.`,
+            ...w.played.map((r) => `· ${r.name} (${TYPE_WORD[r.kind] || TYPE_WORD[r.type] || 'activity'}): ${plural(r.players, 'student')} this week. ${progressPhrase(r)}.`),
+            ...(w.worth ? ['', `Worth five minutes Monday: ${w.worth.text}`] : []),
+            ...(w.hiddenActive ? ['', `${w.hiddenActive} more student${w.hiddenActive === 1 ? '' : 's'} played this week; see everyone with Pro.`] : []),
+            '',
+        );
+    }
+    const button = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 18px 0;"><tr><td style="background:#1d5f6e;border-radius:6px;"><a href="${esc(LINKS.classView)}" style="display:inline-block;padding:11px 18px;${FONT}font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">See it in Mission Control</a></td></tr></table>`;
+    const inner = p(`Hi ${esc(name)},`)
+        + p(`Here's how ${one ? 'your class' : 'your classes'} did on Allgood Academy this week.`)
+        + blocks.join('')
+        + button
+        + p('Have a good weekend,<br>William');
+    const off = `<a href="${esc(offUrl)}" style="color:#6b7680;text-decoration:underline;">Turn off weekly reports.</a>`;
+    const text = [
+        `Hi ${name},`, '',
+        `Here's how ${one ? 'your class' : 'your classes'} did on Allgood Academy this week.`, '',
+        ...texts,
+        `See it in Mission Control: ${LINKS.classView}`, '',
+        'Have a good weekend,', 'William', '', '--',
+        ADDRESS, 'You get this because you have a class on Allgood Academy.', `Turn off weekly reports: ${offUrl}`,
+    ].join('\n');
+    return {
+        subject: one ? `Your class's week: ${oneLine(classes[0].name) || 'Allgood Academy'}` : "Your classes' week on Allgood Academy",
+        html: frame(inner, [esc(ADDRESS), `You get this because you have a class on Allgood Academy. ${off}`]),
+        text,
+    };
+}
+
+module.exports = { welcomeEmail, classCodeEmail, weeklyReportEmail, LINKS, ADDRESS, esc };
