@@ -1275,3 +1275,148 @@ export function choiceLevelRows(students = [], metas = []) {
     }
     return rows;
 }
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   ONE ITEM, ONE STUDENT (moved here from teacher.js, AA-40, 2026-11-30)
+
+   Mission Control's itemOf()/statusFor()/build() and the Friday class report email
+   (functions/weekly-report.js, which runs a synced copy of this file) both use these, so a
+   teacher's dashboard and their email can never disagree about what "finished" means or
+   which sentence is "worth five minutes".
+   ═════════════════════════════════════════════════════════════════════════════ */
+
+/* What Mission Control knows about one assignable id: its registry entry, shaped. */
+export function itemFromRegistry(entry, id, moduleData = {}) {
+    if (!entry) return { id, name: (moduleData[id] && moduleData[id].name) || id, type: 'lab', kind: 'lab', minutes: 0, stepsTotal: 0, gameNames: [] };
+    // An Español story is tracked like a simulation (buildCatalog), matched by its module id
+    // only: every story shares the 'espanol' stream.
+    const story = entry.type === 'story';
+    return {
+        id, name: entry.name, type: story ? 'sim' : entry.type, kind: story ? 'story' : entry.type, url: entry.url,
+        minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
+        stream: story ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
+        gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
+    };
+}
+
+/* Finished / started / a short label, for one student and one item (itemFromRegistry). */
+export function itemStatus(s, it) {
+    if (it.type === 'sim') {
+        const p = simProgress(s, it);
+        return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
+    }
+    if (it.type === 'game') {
+        const g = (s.games || []).find((x) => x.id === it.id);
+        return { done: !!g, started: !!g, label: g ? (g.bestPct != null ? `Best ${g.bestPct}%` : 'Played') : 'Not played' };
+    }
+    const m = s.modules && s.modules[it.id];
+    if (m) return { done: m.completed, started: m.maxStep > 0, label: m.completed ? 'Finished' : (m.maxStep ? `Step ${m.maxStep} of ${m.meta.stepsTotal}` : 'Not started') };
+    // A lesson Mission Control has no step data for: completion still comes from game_scores.
+    const scores = (s.raw && s.raw.scores) || [];
+    const done = scores.some((x) => it.gameNames.includes(x.gameName) && x.completed === true);
+    const started = done || scores.some((x) => it.gameNames.includes(x.gameName));
+    return { done, started, label: done ? 'Finished' : (started ? 'In progress' : 'Not started') };
+}
+
+/* One student's effective assignment from the class document and their extras. `modules` is
+   everything assigned; `trackable` the subset module-data.js has step data for. */
+export function assignmentForStudent(classroom = {}, extras = null, moduleData = {}) {
+    const merged = effectiveAssignment({
+        classModules: Array.isArray(classroom.assignedModules) ? classroom.assignedModules : [],
+        classGames: Array.isArray(classroom.assignedGames) ? classroom.assignedGames : [],
+        classSims: Array.isArray(classroom.assignedSims) ? classroom.assignedSims : [],
+        extras,
+    });
+    return { ...merged, trackable: merged.modules.filter((id) => moduleData[id]) };
+}
+
+/* buildStudent() plus what every Mission Control view reads: the raw documents, the
+   assignment, game summaries, last seen anywhere (simulations included) and this week's time.
+   raw = { row, scores, attempts, progress, sessions, gameSessions }. */
+export function studentFromRaw(raw, mine, moduleData, now = Date.now()) {
+    const s = buildStudent({
+        row: raw.row, assigned: mine.trackable, moduleData,
+        scores: raw.scores, attempts: raw.attempts, progress: raw.progress,
+        sessions: raw.sessions, gameSessions: raw.gameSessions,
+    }, now);
+    s.raw = raw;
+    s.mine = mine;
+    s.games = summarizeGameSessions(raw.gameSessions);
+    s.lastSeen = Math.max(s.lastActive || 0, ...raw.sessions.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt)));
+    s.weekMs = activeMsThisWeek(raw.sessions, now);
+    return s;
+}
+
+/* The drill-down for one item, exactly as Mission Control's Reports compute it (lesson,
+   Challenge, game or simulation). Null for an Español story (its report needs the story's
+   report.json) and for a lesson with no step data. */
+export function drillFor(it, students, moduleData = {}) {
+    if (!it || it.kind === 'story') return null;
+    if (it.type === 'sim') return drillSim(it, students);
+    if (it.type === 'game') return drillGame(it.id, students);
+    const meta = moduleData[it.id];
+    if (!meta) return null;
+    return it.type === 'challenge' ? drillChallenge(meta, students) : drillLesson(meta, students);
+}
+
+/* THE WEEK, FOR ONE CLASS (the Friday report email, AA-40). Pure: students are
+   studentFromRaw() shapes for EVERYONE who joined (the cap is applied here, as Mission
+   Control applies it); `items` maps id → itemFromRegistry(); `lessonFor(gameItem)` names the
+   lesson a game points to (worthFiveMinutes says it). Returns null when no shown student
+   did anything in the window, so the caller sends nothing for this class.
+
+   "Active this week" is anything a student's own records can date inside the window: a
+   telemetry session, module progress or a saved score. "Played" is an item with a session
+   (or a saved score / progress for a lesson) inside the window. The "worth five minutes"
+   sentence is worthFiveMinutes() for the played item most students touched this week that
+   has one, computed over the whole shown class, as its Reports page would. */
+export function weekForClass({ students = [], items = {}, moduleData = {}, pro = false, limit = 30, lessonFor = () => null }, now = Date.now()) {
+    const since = now - ACTIVE_WINDOW_DAYS * DAY;
+    const inWeek = (ms) => ms >= since && ms <= now + DAY;
+    const weekSessions = (s) => ((s.raw && s.raw.sessions) || []).filter((x) => x && inWeek(toMillis(x.lastSeenAt) || toMillis(x.startedAt)));
+    const touched = (s) => {
+        const ids = new Set();
+        for (const x of weekSessions(s)) {
+            for (const [id, it] of Object.entries(items)) {
+                const meta = moduleData[id];
+                if (x.module === id || (meta && x.module === meta.slug) || (it.kind !== 'story' && it.stream && x.stream === it.stream && it.type === 'sim')) ids.add(id);
+            }
+        }
+        for (const [id, it] of Object.entries(items)) {
+            const meta = moduleData[id];
+            const p = meta && s.raw && s.raw.progress && s.raw.progress[meta.slug];
+            if (p && inWeek(toMillis(p.lastUpdated))) ids.add(id);
+            if (((s.raw && s.raw.scores) || []).some((x) => (it.gameNames || []).includes(x.gameName) && inWeek(toMillis(x.lastUpdated)))) ids.add(id);
+        }
+        return ids;
+    };
+    const activeIn = (list) => list.filter((s) => touched(s).size > 0);
+
+    const { shown, hidden } = capRoster(students, { limit, pro });
+    const active = activeIn(shown);
+    if (!active.length) return null;
+    const hiddenActive = activeIn(hidden).length;
+
+    const counts = new Map();
+    for (const s of active) for (const id of touched(s)) counts.set(id, (counts.get(id) || 0) + 1);
+    const played = [...counts.entries()]
+        .sort((a, b) => b[1] - a[1] || String(items[a[0]].name).localeCompare(String(items[b[0]].name)))
+        .map(([id, players]) => {
+            const it = items[id];
+            const st = shown.map((s) => itemStatus(s, it));
+            return {
+                id, name: it.name, type: it.type, kind: it.kind, players,
+                finished: st.filter((x) => x.done).length,
+                started: st.filter((x) => x.started).length,
+                n: shown.length,
+            };
+        });
+
+    let worth = null;
+    for (const p of played) {
+        const it = items[p.id];
+        const sentence = worthFiveMinutes(drillFor(it, shown, moduleData), { name: it.name, lessonName: it.type === 'game' ? (lessonFor(it) || '') : '' });
+        if (sentence) { worth = { id: p.id, name: it.name, text: sentence }; break; }
+    }
+    return { active: active.length, n: shown.length, hiddenActive, played, worth };
+}

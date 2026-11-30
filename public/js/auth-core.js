@@ -314,6 +314,12 @@ async function setProductUpdates(uid, optedIn, source) {
     }, { merge: true });
 }
 
+// The Friday class report email (AA-40): on unless weeklyReport is false. The same field the
+// one-click link in each report sets (functions/weekly-report.js). Own profile only.
+async function setWeeklyReport(uid, on) {
+    await setDoc(userRef(uid), { weeklyReport: !!on }, { merge: true });
+}
+
 // --- MESSAGE HQ: flat top-level collection, tagged by portal ---
 // replyTo (optional): an address the sender typed so the founder can answer, e.g. a teacher
 // on the Español hub's "¿A dónde vamos después?" box. Unverified, so it is kept apart from
@@ -514,7 +520,7 @@ window.AuthCore = {
     whenEngaged: () => engaged,
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,
-    hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates,
+    hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport,
     sendMessage, submitCourseFeedback, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,

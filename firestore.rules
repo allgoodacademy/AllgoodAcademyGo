@@ -183,6 +183,16 @@ service cloud.firestore {
         || classroomOwnedBy(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid);
     }
 
+    // TEACHER EMAILS (AA-40, 2026-11-30). welcomeSentAt and classCodeEmailSentAt are the
+    // stamps functions/teacher-emails.js writes (Admin SDK, which bypasses these rules) so each
+    // email goes once. No client may create, change or delete them: a teacher clearing one
+    // would get the email again. weeklyReport is the teacher's own Friday-report choice
+    // (default on); only a true/false, and only on their own profile (isOwner above).
+    function EMAIL_STAMPS() { return ['welcomeSentAt', 'classCodeEmailSentAt']; }
+    function weeklyReportOk() {
+      return !('weeklyReport' in request.resource.data) || request.resource.data.weeklyReport is bool;
+    }
+
     function profileFieldsOk(appId, priorRole, priorCode) {
       return (request.resource.data.get('role', NONE()) == priorRole
               || request.resource.data.get('role', NONE()) == 'student'
@@ -255,9 +265,13 @@ service cloud.firestore {
       //    teacher list their own roster, and nobody else may enumerate learners.
       allow list: if isAllowlistedAdmin();
 
-      allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE());
+      allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE())
+        && weeklyReportOk()
+        && !request.resource.data.keys().hasAny(EMAIL_STAMPS());
       allow update: if isOwner(userId)
-        && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()));
+        && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()))
+        && weeklyReportOk()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(EMAIL_STAMPS());
 
       // Deletion-request fulfilment (Insider's "delete this user's data" tool).
       allow delete: if isAllowlistedAdmin();

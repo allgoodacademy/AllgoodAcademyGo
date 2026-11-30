@@ -34,6 +34,15 @@
 //   placeholder "unset" until its GitHub secret exists, and a source whose secret is unset is
 //   skipped and logged. Setup: docs/insider-analytics.md, "Automated pulls".
 //
+// teacherWelcomeEmail / classCodeEmail / weeklyClassReport / weeklyReportOff (AA-40) — the
+//   teacher service emails: welcome when an account becomes a real teacher, the class code at
+//   their first class, a Friday class report (Fridays 3 PM New York, skipped when nobody
+//   played; one-click off). Sent through Postmark, NEVER the learning@ Gmail account:
+//   Secrets POSTMARK_SERVER_TOKEN (copied from the GitHub secret of the same name, else the
+//   placeholder "unset", which sends nothing) and EMAIL_LINK_KEY (signs the off link; the
+//   Deploy functions workflow generates it once). Students never get email. Behaviour lives in
+//   teacher-emails.js, weekly-report.js, email-templates.js and postmark.js.
+//
 // HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
 //   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
 //   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
@@ -52,7 +61,7 @@
 'use strict';
 
 const { onRequest, onCall, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { initializeApp } = require('firebase-admin/app');
@@ -277,4 +286,74 @@ exports.adminPullChannels = onCall(PULL_OPTS, async (request) => {
         logger.error('adminPullChannels failed', e);
         throw new HttpsError('internal', 'The pull did not finish. Check the function log.');
     }
+});
+
+// ---- Teacher emails (AA-40): teacher-emails.js, weekly-report.js -----------------------------
+const POSTMARK_SERVER_TOKEN = defineSecret('POSTMARK_SERVER_TOKEN');
+const EMAIL_LINK_KEY = defineSecret('EMAIL_LINK_KEY');
+const secretOr = (s) => { try { return s.value(); } catch (e) { return ''; } };
+// The one-click "turn off weekly reports" link points straight at the function.
+const WEEKLY_OFF_URL = 'https://us-central1-allgood-academy.cloudfunctions.net/weeklyReportOff';
+let postmarkSend = null;
+function sendEmail(msg) {
+    if (!postmarkSend) {
+        const { createPostmarkSender } = require('./postmark');
+        postmarkSend = createPostmarkSender({ getToken: () => secretOr(POSTMARK_SERVER_TOKEN), log: logger });
+    }
+    return postmarkSend(msg);
+}
+let teacherMail = null;
+function teacherEmails() {
+    if (!teacherMail) {
+        const { createTeacherEmails } = require('./teacher-emails');
+        teacherMail = createTeacherEmails({ db: getFirestore(), auth: getAuth(), appId: APP_ID, send: sendEmail, FieldValue, log: logger });
+    }
+    return teacherMail;
+}
+const EMAIL_TRIGGER_OPTS = { region: 'us-central1', memory: '256MiB', maxInstances: 5, secrets: [POSTMARK_SERVER_TOKEN] };
+// Every profile write lands here (students' too); anything that is not a teacher exits at once.
+exports.teacherWelcomeEmail = onDocumentWritten({ ...EMAIL_TRIGGER_OPTS, document: `artifacts/${APP_ID}/users/{uid}` }, async (event) => {
+    const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+    if (!after || after.role !== 'teacher') return;
+    const before = event.data.before && event.data.before.exists ? event.data.before.data() : null;
+    await teacherEmails().onUserWritten(event.params.uid, before, after);
+});
+// Waits up to 45 s for the welcome to go first (teacher-emails.js), hence the timeout.
+exports.classCodeEmail = onDocumentCreated({ ...EMAIL_TRIGGER_OPTS, timeoutSeconds: 120, document: `artifacts/${APP_ID}/classrooms/{code}` }, async (event) => {
+    const data = event.data ? event.data.data() : null;
+    if (!data) return;
+    await teacherEmails().onClassroomCreated(event.params.code, data);
+});
+
+let weekly = null;
+function weeklyReport() {
+    if (!weekly) {
+        const { createWeeklyReport } = require('./weekly-report');
+        weekly = createWeeklyReport({
+            db: getFirestore(), auth: getAuth(), appId: APP_ID, send: sendEmail, log: logger,
+            offUrl: WEEKLY_OFF_URL, getLinkKey: () => secretOr(EMAIL_LINK_KEY),
+            // Mission Control's own code and data (functions/shared/, kept in step with the site
+            // by scripts/sync-functions-shared.js).
+            loadShared: async () => {
+                const [mc, md, plan] = await Promise.all([import('./shared/mc-derive.mjs'), import('./shared/module-data.mjs'), import('./shared/plan-config.mjs')]);
+                return { mc: { ...mc, MODULE_DATA: md.MODULE_DATA }, registry: require('./shared/modules-registry.json').modules || [], FREE_STUDENT_LIMIT: plan.FREE_STUDENT_LIMIT };
+            },
+        });
+    }
+    return weekly;
+}
+// Fridays at 3:00 PM New York time (the Cloud Scheduler job keeps to New York across DST).
+exports.weeklyClassReport = onSchedule({
+    region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1, retryCount: 0,
+    schedule: '0 15 * * 5', timeZone: 'America/New_York', secrets: [POSTMARK_SERVER_TOKEN, EMAIL_LINK_KEY],
+}, async () => {
+    await weeklyReport().run({ by: 'friday schedule' });
+});
+let weeklyOff = null;
+exports.weeklyReportOff = onRequest({ region: 'us-central1', memory: '256MiB', maxInstances: 2, secrets: [EMAIL_LINK_KEY], ...BROWSER_CALLED }, (req, res) => {
+    if (!weeklyOff) {
+        const { createWeeklyReportOff } = require('./weekly-report');
+        weeklyOff = createWeeklyReportOff({ db: getFirestore(), appId: APP_ID, getKey: () => secretOr(EMAIL_LINK_KEY), log: logger });
+    }
+    return weeklyOff(req, res).catch((e) => { logger.error('weeklyReportOff failed', e); res.status(500).send('Something went wrong. Turn the report off in Mission Control instead.'); });
 });

@@ -7,14 +7,22 @@
 //   public/data/modules-registry.json -> functions/shared/modules-registry.json
 //   public/insider/registry.js        -> functions/shared/insider-registry.mjs
 //     (the rollup builds its module lists with the same code Insider's page runs)
+//   public/mission-control/derive.js      -> functions/shared/mc-derive.mjs
+//   public/mission-control/module-data.js -> functions/shared/module-data.mjs
+//   public/mission-control/plan-config.js -> functions/shared/plan-config.mjs
+//     (the Friday class report email computes with Mission Control's own code, AA-40)
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const HEADER = '// GENERATED COPY of public/insider/registry.js (scripts/sync-functions-shared.js). Edit that file, then re-run the script.\n';
+const header = (from) => `// GENERATED COPY of ${from} (scripts/sync-functions-shared.js). Edit that file, then re-run the script.\n`;
+const HEADER = header('public/insider/registry.js');
 const PAIRS = [
   ['public/data/modules-registry.json', 'functions/shared/modules-registry.json', (s) => s],
   ['public/insider/registry.js', 'functions/shared/insider-registry.mjs', (s) => HEADER + s],
+  ['public/mission-control/derive.js', 'functions/shared/mc-derive.mjs', (s) => header('public/mission-control/derive.js') + s],
+  ['public/mission-control/module-data.js', 'functions/shared/module-data.mjs', (s) => header('public/mission-control/module-data.js') + s],
+  ['public/mission-control/plan-config.js', 'functions/shared/plan-config.mjs', (s) => header('public/mission-control/plan-config.js') + s],
 ];
 const check = process.argv.includes('--check');
 let stale = 0;
