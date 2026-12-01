@@ -27,16 +27,20 @@
 
 // --- The link set. Every page gets all of these, in this order. ------------
 //
-// `href` may be a function of the page slug: Contact is an in-page anchor on
-// /about/ (where the contact section lives) and a cross-page link everywhere
-// else. `current` marks which page the link represents, so the generator can
-// flag it as the one you are on.
+// `href` is a function of the page slug (kept so a link can vary by page).
+// `current` lists the page slugs the link represents, so the generator can flag it
+// as the one you are on: Labs on /jsh/ and the three Lab Pack hubs, Español on the
+// hub and its stories, Articles on every How I build page.
+//
+// AA-42 (2026-12-01): the two flagships lead (Labs, Español) and Articles joins.
+// About and Contact left the bar; both are in the shared footer (nav/footer.js).
 const LINKS = [
-    { label: 'Games',        href: () => '/educational-games/', current: 'games' },
-    { label: 'Simulations',  href: () => '/simulations/',       current: 'simulations' },
-    { label: 'For teachers', href: () => '/for-teachers/',      current: 'for-teachers' },
-    { label: 'About',        href: () => '/about/',             current: 'about' },
-    { label: 'Contact',      href: page => (page === 'about' ? '#contact' : '/about/#contact') },
+    { label: 'Labs',         href: () => '/jsh/',               current: ['labs', 'lab-hub'] },
+    { label: 'Español',      href: () => '/espanol/',           current: ['espanol', 'espanol-story'] },
+    { label: 'Games',        href: () => '/educational-games/', current: ['games'] },
+    { label: 'Simulations',  href: () => '/simulations/',       current: ['simulations'] },
+    { label: 'For teachers', href: () => '/for-teachers/',      current: ['for-teachers'] },
+    { label: 'Articles',     href: () => '/how-i-build/',       current: ['how-i-build'] },
 ];
 
 // The nav's one button: the student dashboard, which reaches every lesson,
@@ -155,7 +159,9 @@ const PHONE_STYLE = `<style>
 // Activity pages (inside a simulation, game or lesson) pass `activity: true`: the
 // bar looks identical but scrolls away instead of sticking, so the activity keeps
 // the screen, and it hides in Present mode (body.present), where the activity's own
-// row carries "Exit present". Pages on a dark canvas set --nav-fade on :root to
+// row carries "Exit present". Six links plus Teacher sign in plus the button (AA-42)
+// overflowed the bar between 961px and ~1040px, so laptop widths (961-1180px) get
+// tighter link and button padding; checked every 20px from 960 to 1300. Pages on a dark canvas set --nav-fade on :root to
 // their background (and --nav-fade-end, for a solid strip) so the band behind the sticky pill matches.
 const NAV_STYLE = `<style>
 .nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
@@ -176,6 +182,7 @@ body.present .nav-shell.activity{display:none}
 .nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
 .nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
 @media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
 </style>`;
 
 // The phone/tablet menu button (hidden above 960px). Below 960px the session script
@@ -246,11 +253,11 @@ const ACTIVITY_PAGES = [
 ];
 const PAGES = [
     // Site pages: the bar sticks to the top as you scroll.
-    { file: 'public/index.html',                   slug: 'home',         skin: 'light' },
-    { file: 'public/about/index.html',             slug: 'about',        skin: 'light' },
-    { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'light' },
-    { file: 'public/privacy.html',                 slug: 'privacy',      skin: 'light' },
-    { file: 'public/terms.html',                   slug: 'terms',        skin: 'light' },
+    { file: 'public/index.html',                   slug: 'home',         skin: 'light', footer: true },
+    { file: 'public/about/index.html',             slug: 'about',        skin: 'light', footer: true },
+    { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'light', footer: true },
+    { file: 'public/privacy.html',                 slug: 'privacy',      skin: 'light', footer: true },
+    { file: 'public/terms.html',                   slug: 'terms',        skin: 'light', footer: true },
     // Pattern Lab's landing page. The LINKING IS ONE-WAY and that is the whole point:
     // this page carries the site nav so a visitor who arrived from a search result has a
     // route into allgoodacademy.com, while the site itself links nowhere near Pattern Lab
@@ -258,32 +265,37 @@ const PAGES = [
     // absence from every surface). Listing a page here only generates the bar INTO it —
     // it adds nothing to LINKS, so no other page gains a Pattern Lab link.
     { file: 'public/pattern-lab/index.html',       slug: 'pattern-lab',  skin: 'light' },
-    // Español (AA-7): the hub and its two stories carry the bar, ONE-WAY like Pattern Lab.
-    // They are still unlinked and noindex until the founder launches them, so nothing is
-    // added to LINKS. The stories keep their own bar (.hud) directly under this one.
-    { file: 'public/espanol/index.html',            slug: 'espanol',       skin: 'light' },
+    // Español: public and in the bar since AA-42 (founder decision, 2026-11-30). It was
+    // one-way and noindex from AA-7 until then. The stories keep their own bar (.hud)
+    // directly under this one, and their own footer; the hub carries the shared footer.
+    { file: 'public/espanol/index.html',            slug: 'espanol',       skin: 'light', footer: true },
     { file: 'public/espanol/el-viaje/index.html',   slug: 'espanol-story', skin: 'light' },
     { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', skin: 'light' },
     { file: 'public/espanol/la-selva/index.html',   slug: 'espanol-story', skin: 'light' },
     { file: 'public/espanol/la-habana/index.html',  slug: 'espanol-story', skin: 'light' },
     // Hubs.
-    { file: 'public/educational-games/index.html', slug: 'games',        skin: 'light' },
-    { file: 'public/simulations/index.html',       slug: 'simulations',  skin: 'light' },
-    { file: 'public/help/index.html',              slug: 'help',         skin: 'light' },
-    { file: 'public/how-i-build/index.html',       slug: 'how-i-build',  skin: 'light' },
+    // Jodi's Schoolhouse Labs (AA-42): the landing page for the three Lab Packs, the
+    // "Labs" link in the bar. Built to docs/mockups/jsh-labs-v1.1.html.
+    { file: 'public/jsh/index.html',               slug: 'labs',         skin: 'light', footer: true },
+    { file: 'public/educational-games/index.html', slug: 'games',        skin: 'light', footer: true },
+    { file: 'public/simulations/index.html',       slug: 'simulations',  skin: 'light', footer: true },
+    { file: 'public/help/index.html',              slug: 'help',         skin: 'light', footer: true },
+    // The How I build hub and articles: scripts/build-how-i-build.js writes them with this
+    // same nav and footer, and build:nav / check:nav keep both regions in step afterwards.
+    { file: 'public/how-i-build/index.html',       slug: 'how-i-build',  skin: 'light', footer: true },
     // How I build (AA-41): the hub above and its articles are generated from
     // content/articles.json by scripts/build-how-i-build.js; the AI page moved to /ai/.
-    { file: 'public/how-i-build/ai/index.html',    slug: 'how-i-build',  skin: 'light' },
-    { file: 'public/how-i-build/mistakes-that-teach/index.html',         slug: 'how-i-build', skin: 'light' },
-    { file: 'public/how-i-build/digital-citizenship-lessons/index.html', slug: 'how-i-build', skin: 'light' },
-    { file: 'public/how-i-build/teaching-ser-vs-estar/index.html',       slug: 'how-i-build', skin: 'light' },
+    { file: 'public/how-i-build/ai/index.html',    slug: 'how-i-build',  skin: 'light', footer: true },
+    { file: 'public/how-i-build/mistakes-that-teach/index.html',         slug: 'how-i-build', skin: 'light', footer: true },
+    { file: 'public/how-i-build/digital-citizenship-lessons/index.html', slug: 'how-i-build', skin: 'light', footer: true },
+    { file: 'public/how-i-build/teaching-ser-vs-estar/index.html',       slug: 'how-i-build', skin: 'light', footer: true },
     { file: 'public/dashboard/index.html',         slug: 'dashboard',    skin: 'light' },
     // Teacher sign-in. Its "Teacher sign in" link is the one marked as here (and the link
     // is gone for a signed-in teacher, whose class is on /dashboard/ — see the session script).
     { file: 'public/mission-control/index.html',   slug: 'mission-control', skin: 'light' },
-    { file: 'public/jsh/digital-decisions-lab/index.html', slug: 'lab-hub', skin: 'light', activity: true },
-    { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true },
-    { file: 'public/jsh/room-to-think-lab/index.html',     slug: 'lab-hub', skin: 'light', activity: true },
+    { file: 'public/jsh/digital-decisions-lab/index.html', slug: 'lab-hub', skin: 'light', activity: true, footer: true },
+    { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true, footer: true },
+    { file: 'public/jsh/room-to-think-lab/index.html',     slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     // Activities: same bar, scrolls away, hidden in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).
@@ -302,11 +314,15 @@ const PREAMBLE =
 // Builds the full generated region for one page.
 function renderNav(page) {
     const skin = SKINS[page.skin];
-    const links = LINKS.map(l => skin.link(l.href(page.slug), l.label, l.current === page.slug));
+    const links = LINKS.map(l => skin.link(l.href(page.slug), l.label, (l.current || []).includes(page.slug)));
     // Teacher sign in rides with the page links (it is a link, not the button), so on a
     // phone it lands on the same scrollable row and never competes with the button.
     const body = skin.render([...links, skin.signin(SIGNIN.href, page.slug === 'mission-control')].join('\n'), skin.cta(CTA.href), page);
     return `${PREAMBLE}${body}\n${NAV_STYLE}\n${PHONE_STYLE}\n${SESSION_SCRIPT}\n${END}`;
 }
 
-module.exports = { LINKS, CTA, SIGNIN, SKINS, PAGES, BEGIN, END, renderNav };
+// Pages with `footer: true` also get the shared footer (nav/footer.js), written by the
+// same `npm run build:nav` and checked by the same `npm run check:nav`.
+const { FOOTER_BEGIN, FOOTER_END, renderFooter } = require('./footer.js');
+
+module.exports = { LINKS, CTA, SIGNIN, SKINS, PAGES, BEGIN, END, renderNav, FOOTER_BEGIN, FOOTER_END, renderFooter };

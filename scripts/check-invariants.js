@@ -62,6 +62,8 @@ const LEARNER_SURFACES = [
   'public/educational-games/real-world-ready/index.html',
   'public/educational-games/room-to-think/index.html',
   'public/jsh/room-to-think-lab/index.html',
+  // The Labs page (AA-42, 2026-12-01): the nav's "Labs" link, the way in to the three hubs above.
+  'public/jsh/index.html',
   'public/mission-control/index.html',
   // Both Pattern Lab surfaces. Its audience is a parent, but the person answering the
   // questions is a 10-to-14-year-old, and the landing page is the first thing they see.

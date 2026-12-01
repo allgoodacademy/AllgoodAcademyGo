@@ -170,23 +170,6 @@ html{-webkit-text-size-adjust:100%}
 .try p{margin:6px 0 0;color:var(--teal-wash);font-size:15px}
 .btn-light{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:var(--teal-deep);font-weight:700;text-decoration:none;white-space:nowrap}
 .btn-light:hover{background:var(--teal-wash)}
-/* Shared site footer (copied from the live pages) */
-footer{background:var(--surface);padding:0 0 44px}
-.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
-.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
-.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
-.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
-.foot a:hover{color:var(--teal-deep);text-decoration:underline}
-.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
-.foot .brand em{font-style:normal;color:var(--orange)}
-.social{display:flex;gap:10px;margin-top:14px}
-.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
-.social a:hover{background:var(--teal-wash)}
-.social svg{width:15px;height:15px;fill:var(--teal-deep)}
-.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
-.legal a{display:inline;margin-left:20px;font-size:11.5px}
-@media(max-width:900px){.foot{grid-template-columns:1fr;gap:28px}}
-
 /* RESPONSIVE (not in the mockups, which are desktop only) */
 @media(max-width:760px){
   .chart{grid-template-columns:minmax(0,1fr);gap:14px}
@@ -225,11 +208,12 @@ footer{background:var(--surface);padding:0 0 44px}
       <a class="wordmark" href="/">Allgood<em>Academy</em></a>
       <div class="nav-right">
         <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
           <a class="nav-link" href="/educational-games/">Games</a>
           <a class="nav-link" href="/simulations/">Simulations</a>
           <a class="nav-link" href="/for-teachers/">For teachers</a>
-          <a class="nav-link" href="/about/">About</a>
-          <a class="nav-link" href="/about/#contact">Contact</a>
+          <a class="nav-link here" href="/how-i-build/">Articles</a>
           <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
         </div>
         <a class="nav-cta" href="/dashboard/">Start learning</a>
@@ -257,6 +241,7 @@ body.present .nav-shell.activity{display:none}
 .nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
 .nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
 @media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
 </style>
 <style>
 .site-nav .nav-links{display:flex;align-items:center;gap:4px}
@@ -409,33 +394,43 @@ body.present .nav-shell.activity{display:none}
   </div>
 </main>
 
-<footer>
+<!-- BEGIN GENERATED FOOTER -->
+<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
+<footer class="site-footer">
   <div class="wrap">
     <div class="foot">
       <div>
         <a class="brand" href="/">Allgood<em>Academy</em></a>
         <p>Life skills, taught properly. Free for learners, forever.</p>
         <div class="social">
-          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
-          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
-          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--teal-deep)"/></svg></a>
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--color-teal-deep)"/></svg></a>
           <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
         </div>
       </div>
       <div>
-        <h4>Product</h4>
-        <a href="/for-teachers/">For teachers</a>
-        <a href="/help/">Help Center</a>
+        <h4>Learn</h4>
+        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
         <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
         <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
         <a href="/jsh/room-to-think-lab/">Room to Think</a>
         <a href="/espanol/">Español</a>
+        <a href="/educational-games/">Games</a>
+        <a href="/simulations/">Simulations</a>
+      </div>
+      <div>
+        <h4>Teach</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/mission-control/">Teacher sign in</a>
         <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
       </div>
       <div>
         <h4>Company</h4>
         <a href="/about/">About us</a>
-        <a href="/how-i-build/">How I build it (and use AI)</a>
+        <a href="/how-i-build/">Articles</a>
         <a href="/about/#contact">Contact</a>
         <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
         <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
@@ -447,6 +442,28 @@ body.present .nav-shell.activity{display:none}
     </div>
   </div>
 </footer>
+<style>
+footer.site-footer{display:block;background:var(--color-surface);color:var(--color-ink);padding:0 0 44px;margin:0;border:0;font-family:var(--font-ui);font-size:16px;line-height:1.6;text-align:left;letter-spacing:normal}
+.site-footer,.site-footer *{box-sizing:border-box;min-width:0}
+.site-footer .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.site-footer .foot{border:0;border-top:1px solid var(--color-hairline);padding:34px 0 0;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;align-items:stretch;justify-content:normal}
+.site-footer h4{font-family:var(--font-ui);font-size:11px;line-height:1.6;color:var(--color-ink-soft);margin:0 0 14px;padding:0;font-weight:700;letter-spacing:normal;text-transform:none}
+.site-footer p{font-family:var(--font-ui);font-size:12.5px;color:var(--color-ink-soft);margin:0;padding:0;line-height:1.7}
+.site-footer .foot a{color:var(--color-ink-soft);text-decoration:none;display:block;font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:2;margin:0;padding:0;background:none}
+.site-footer .foot a:hover{color:var(--color-teal-deep);text-decoration:underline}
+.site-footer .foot a.brand{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:2;color:var(--color-teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block;text-decoration:none}
+.site-footer .foot a.brand em{font-style:normal;color:var(--color-orange)}
+.site-footer .social{display:flex;gap:10px;margin-top:14px}
+.site-footer .social a{width:32px;height:32px;border-radius:50%;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;line-height:1}
+.site-footer .social a:hover{background:var(--color-teal-wash)}
+.site-footer .social svg{display:block;width:15px;height:15px;fill:var(--color-teal-deep)}
+.site-footer .legal{border-top:1px solid var(--color-hairline);margin:32px 0 0;padding:20px 0 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--font-ui);font-size:11.5px;line-height:1.6;color:var(--color-ink-soft)}
+.site-footer .legal a{display:inline;margin:0 0 0 20px;padding:0;font-size:11.5px;color:var(--color-ink-soft);text-decoration:underline;background:none}
+.site-footer .legal a:hover{color:var(--color-teal-deep)}
+.site-footer :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
+</style>
+<!-- END GENERATED FOOTER -->
 
 <script type="module" src="/js/article.js"></script>
 </body>
