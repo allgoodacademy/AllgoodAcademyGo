@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>How I build · Allgood Academy</title>
+<link>https://allgoodacademy.com/how-i-build/</link>
+<atom:link href="https://allgoodacademy.com/how-i-build/feed.xml" rel="self" type="application/rss+xml"/>
+<description>Notes behind Allgood Academy from founder William Allgood: why each lesson, story and simulation works the way it does, and how AI fits in.</description>
+<language>en-us</language>
+<item>
+<title>Nothing here gets marked wrong</title>
+<link>https://allgoodacademy.com/how-i-build/mistakes-that-teach/</link>
+<guid isPermaLink="true">https://allgoodacademy.com/how-i-build/mistakes-that-teach/</guid>
+<description>A red X tells a student they missed it, not why. Here&#39;s what happens instead in Jodi&#39;s Schoolhouse, and the research behind it.</description>
+<author>learning@allgoodacademy.com (William Allgood)</author>
+<category>Instructional design</category>
+</item>
+<item>
+<title>What Digital Decisions teaches, and why</title>
+<link>https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/</link>
+<guid isPermaLink="true">https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/</guid>
+<description>Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.</description>
+<author>learning@allgoodacademy.com (William Allgood)</author>
+<category>Jodi&#39;s Schoolhouse</category>
+</item>
+<item>
+<title>Ser vs. estar needs a story, not a chart</title>
+<link>https://allgoodacademy.com/how-i-build/teaching-ser-vs-estar/</link>
+<guid isPermaLink="true">https://allgoodacademy.com/how-i-build/teaching-ser-vs-estar/</guid>
+<description>Why &quot;¡Está rica!&quot; sticks better at a Havana dinner table than in two columns of rules.</description>
+<author>learning@allgoodacademy.com (William Allgood)</author>
+<category>Spanish</category>
+</item>
+</channel>
+</rss>

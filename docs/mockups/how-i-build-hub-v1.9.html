@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How I build Allgood Academy · Notes from the workbench</title>
+<meta name="description" content="Notes behind Allgood Academy from founder William Allgood: why each lesson, story and simulation works the way it does, and how AI fits in.">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* How I build hub, v1.4 mockup. Matches the repo: design-tokens.css, fonts.css,
+   the generated site nav (nav/nav.js) and the shared footer. Launch state:
+   only topics with a published article render. */
+:root{
+  --canvas:var(--color-canvas); --surface:var(--color-surface);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --hairline:var(--color-hairline);
+  --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:150px}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;letter-spacing:-.02em}
+a{color:var(--teal-deep)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* Intro */
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:end;padding-top:64px;padding-bottom:32px}
+.kicker{margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep)}
+.intro h1{font-size:clamp(38px,4.8vw,60px);line-height:1.06;letter-spacing:-.028em}
+.lede{margin:22px 0 0;font-size:18px;line-height:1.65;color:var(--ink-soft);max-width:58ch}
+.byline{display:flex;gap:14px;align-items:center;padding-bottom:6px}
+.byline img{width:64px;height:64px;border-radius:16px;object-fit:cover;display:block;box-shadow:0 2px 10px -2px rgba(23,39,44,.2)}
+.byline b{display:block;font-size:15px}.byline span{display:block;color:var(--ink-soft);font-size:13px}
+
+/* Pinned "Start here" card */
+.pinned{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:36px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:24px;padding:36px 40px;transition:box-shadow .15s,transform .15s}
+.pinned:hover{box-shadow:0 18px 40px -20px rgba(23,39,44,.5);transform:translateY(-2px)}
+.pinned .tag{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-wash)}
+.pinned h2{font-size:clamp(26px,3vw,34px);line-height:1.15;text-wrap:balance}
+.pinned h2 a{color:#fff;text-decoration:none}
+.pinned h2 a::after,.card h3 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.pinned h2 a:focus-visible{outline:none}.pinned:focus-within{outline:3px solid #fff;outline-offset:3px}
+.pinned p{margin:12px 0 0;font-size:16px;line-height:1.6;color:var(--teal-wash);max-width:58ch}
+.pinned .read{display:inline-block;margin-top:16px;font-weight:700;font-size:15px;color:#fff}
+.never{margin:0;padding:22px 24px;list-style:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;display:grid;gap:9px;font-size:14.5px;color:var(--teal-wash)}
+.never li:first-child{font-weight:700;color:#fff;margin-bottom:2px}
+.never li:not(:first-child){padding-left:26px;position:relative}
+.never li:not(:first-child)::before{content:"✕";position:absolute;left:0;color:#fff;font-weight:700}
+
+/* Sticky topic chips: sit under the sticky site nav */
+.chips-band{position:sticky;top:84px;z-index:40;background:var(--canvas);margin-top:32px}
+.chips{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--hairline);overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;font:700 14px/1 var(--font-ui);min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--teal);color:var(--teal-deep)}
+.chip[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+
+/* Topics and cards */
+main.wrap{display:grid;gap:56px;padding-top:44px;padding-bottom:72px}
+.topics{display:grid;gap:56px}
+.topic-head{margin-bottom:22px}
+.topic-head h2{font-size:30px;line-height:1.2;display:flex;align-items:center;gap:14px}
+.topic-head img{width:48px;height:48px;flex:none}
+.topic-head p{margin:10px 0 0 62px;color:var(--ink-soft);font-size:16px;line-height:1.6;max-width:66ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:20px}
+.card{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--surface);border-radius:20px;padding:26px;box-shadow:0 1px 3px rgba(23,39,44,.08);transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 14px 30px -18px rgba(23,39,44,.4);transform:translateY(-2px)}
+.card:focus-within{outline:3px solid var(--orange);outline-offset:3px}
+.label{align-self:flex-start;justify-self:start;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep)}
+.card h3{font-size:21px;line-height:1.25}
+.card h3 a{color:var(--ink);text-decoration:none}.card h3 a:focus-visible{outline:none}
+.card .dek{margin:0;color:var(--ink-soft);font-size:14.5px}
+.card .excerpt{margin:4px 0 0;padding-top:12px;border-top:1px solid var(--hairline);font-size:15px;color:var(--ink)}
+.card .go{margin-top:auto;padding-top:8px;font-size:13px;font-weight:700;color:var(--teal-deep)}
+.card.lead{padding:30px}
+.art{border-radius:14px;overflow:hidden;aspect-ratio:16/10;display:flex;align-items:flex-end;justify-content:center;gap:0}
+.art img{display:block;height:100%;width:auto}
+.art.cover img{width:100%;object-fit:cover}
+.art.cast img{height:90%;margin:0 -10px}
+.card.lead h3{font-size:27px;line-height:1.18}
+/* A topic with only one article: the lead card spans the row, text left, excerpt right */
+.grid.solo{grid-template-columns:minmax(0,1fr)}
+.grid.solo .card.lead{display:grid;grid-template-columns:200px minmax(0,1fr);column-gap:32px;row-gap:10px;align-content:start;padding:28px 30px}
+.grid.solo .card.lead > *{grid-column:2}
+.grid.solo .card.lead .art{grid-column:1;grid-row:1/span 6;aspect-ratio:4/3;height:auto;align-self:start}
+.grid.solo .card.lead .excerpt{font-size:16px;line-height:1.65;max-width:68ch}
+
+.try{display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center;justify-content:space-between;background:var(--surface);border-radius:24px;padding:36px 40px}
+.try h2{font-size:28px;line-height:1.2}
+.try p{margin:6px 0 0;color:var(--ink-soft)}
+.btn-outline{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;border:2px solid var(--teal-deep);color:var(--teal-deep);font-weight:700;text-decoration:none}
+.btn-outline:hover{background:var(--teal-deep);color:#fff}
+.contact{margin:0;text-align:center;color:var(--ink-soft);font-size:15px}
+
+/* Shared site footer (copied from the live pages) */
+footer{background:var(--surface);padding:0 0 44px}
+.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
+.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
+.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
+.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
+.foot a:hover{color:var(--teal-deep);text-decoration:underline}
+.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
+.foot .brand em{font-style:normal;color:var(--orange)}
+.social{display:flex;gap:10px;margin-top:14px}
+.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
+.social svg{width:15px;height:15px;fill:var(--teal-deep)}
+.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
+.legal a{display:inline;margin-left:20px;font-size:11.5px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.card:hover,.pinned:hover{transform:none}}
+</style>
+</head>
+<body>
+<!-- site nav: npm run build:nav -->
+<section class="wrap intro">
+  <div>
+    <p class="kicker">How I build</p>
+    <h1>Notes from the workbench.</h1>
+    <p class="lede">I was a classroom teacher. Now I design learning for a living, and I build Allgood Academy on nights and weekends. These are the notes behind it: why each lesson, story and simulation works the way it does.</p>
+  </div>
+  <div class="byline">
+    <img src="/assets/founder/william-portrait.jpg" alt="William Allgood" width="64" height="64">
+    <div><b>William Allgood</b><span>Founder, former classroom teacher</span></div>
+  </div>
+</section>
+
+<section class="wrap" aria-label="Start here">
+  <article class="pinned">
+    <div>
+      <p class="tag">Start here</p>
+      <h2><a href="/how-i-build/ai/">How I build Allgood Academy, and how I use AI</a></h2>
+      <p>One founder, a full-stack team. What AI helps with, what it never does, and why nothing reaches a student until I've checked it.</p>
+      <span class="read" aria-hidden="true">Read the full page →</span>
+    </div>
+    <ul class="never">
+      <li>What AI never does here</li>
+      <li>Chat with your students</li>
+      <li>Touch student information</li>
+      <li>Grade anyone</li>
+      <li>Make fake people or copy voices</li>
+      <li>Ship anything I haven't checked</li>
+    </ul>
+  </article>
+</section>
+
+<div class="chips-band">
+  <div class="wrap"><div class="chips" role="group" aria-label="Filter articles by topic" id="chips"></div></div>
+</div>
+
+<main class="wrap">
+  <div class="topics" id="topics"></div>
+  <section class="try">
+    <div>
+      <h2>Read enough? Try one in class.</h2>
+      <p>Every Lab fits one class period. No student logins, no prep.</p>
+    </div>
+    <a class="btn-outline" href="/jsh/digital-decisions-lab/">Browse the Labs</a>
+  </section>
+  <p class="contact">Questions or ideas? Email me at <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>, or <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">connect with me on LinkedIn</a>.</p>
+</main>
+
+<!-- shared site footer (same as /how-i-build/ today) -->
+
+
+<script>
+// Renders from the same shape as content/articles.json. Topics with no published
+// article are skipped, so Simulations stays hidden until its first article ships.
+(function(){
+  var topics=[
+    {id:'instructional-design',name:'Instructional design',icon:'aa-icon-lesson',blurb:'How I decide what a student should walk away with, and everything I cut to get them there. These are the rules I hold every Lab to, learned in the classroom and in my day job designing learning.'},
+    {id:'jodis-schoolhouse',name:"Jodi's Schoolhouse",icon:'aa-icon-teacher-guide',blurb:'Jodi\'s Schoolhouse is where the Labs live. Each Lab Pack gets one article on what it teaches, the research it draws on and the standards it maps to, plus the stories behind individual Labs.'},
+    {id:'spanish',name:'Spanish',icon:'aa-icon-travel',blurb:'In high school I learned the airport unit without ever having been in an airport. Every historia on the Español hub starts with a trip I actually took, so the grammar has a real place to happen.'},
+    {id:'simulations',name:'Simulations',icon:'aa-icon-water-cycle',blurb:'Why a world you can change beats a diagram you memorize, and how each simulation gets a world of its own.'}
+  ];
+  var articles=[
+    {slug:'mistakes-that-teach',topic:'instructional-design',title:'Nothing here gets marked wrong',
+     dek:"A red X tells a student they missed it, not why. Here's what happens instead in Jodi's Schoolhouse, and the research behind it.",
+     art:{kind:'contain',bg:'#F5E6D3',imgs:['jodi-encouraging']},
+     excerpt:"In every Lab, you make the call, see what happens, and then Jodi talks it through. No score on the screen, no judgment in her voice.",read:5},
+    {slug:'digital-citizenship-lessons',topic:'jodis-schoolhouse',labPack:'Digital Decisions',pillar:true,title:'What Digital Decisions teaches, and why',
+     dek:'Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.',
+     art:{kind:'cast',bg:'#F5E6D3',imgs:['jordan-v1','sarah-v1','marcus-v1']},
+     excerpt:"When I taught, kids fought online where everyone could see, and nobody had taught them any different. Digital Decisions is my answer: four Labs and a Challenge.",read:6},
+    {slug:'teaching-ser-vs-estar',topic:'spanish',title:'Ser vs. estar needs a story, not a chart',
+     dek:'Why "¡Está rica!" sticks better at a Havana dinner table than in two columns of rules.',
+     art:{kind:'cover',bg:'#F2B489',imgs:['la-habana']},
+     excerpt:"A chart can teach the verbs, but not when to use them. La Habana puts them at a host's dinner table, where one wrong verb tells her she's rich.",read:5}
+  ];
+  var ART={"jodi-encouraging": "/assets/jodi/jodi-encouraging.svg", "jordan-v1": "/assets/cast/jordan-v1.svg", "sarah-v1": "/assets/cast/sarah-v1.svg", "marcus-v1": "/assets/cast/marcus-v1.svg", "la-habana": "/assets/espanol/cards/la-habana.svg"};
+  var ICONS={};
+  var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+  var live=topics.filter(function(t){return articles.some(function(a){return a.topic===t.id;});});
+  var chipsEl=document.getElementById('chips'),topicsEl=document.getElementById('topics'),filter='all';
+  function label(t,a){return a.labPack?t.name+' · '+a.labPack:t.name;}
+  function render(){
+    chipsEl.innerHTML=[{id:'all',name:'All'}].concat(live).map(function(t){
+      return '<button class="chip" type="button" data-f="'+t.id+'" aria-pressed="'+(filter===t.id)+'">'+esc(t.name)+'</button>';}).join('');
+    topicsEl.innerHTML=live.filter(function(t){return filter==='all'||filter===t.id;}).map(function(t){
+      var posts=articles.filter(function(a){return a.topic===t.id;});
+      return '<section aria-labelledby="h-'+t.id+'"><div class="topic-head"><h2 id="h-'+t.id+'"><img src="/assets/icons/'+t.icon+'.svg" alt="">'+esc(t.name)+'</h2><p>'+esc(t.blurb)+'</p></div>'+
+        '<div class="grid'+(posts.length===1?' solo':'')+'">'+posts.map(function(a,i){
+          var art=(i===0&&a.art)?'<div class="art '+a.art.kind+'" style="background:'+a.art.bg+'">'+a.art.imgs.map(function(n){return '<img src="'+ART[n]+'" alt="">';}).join('')+'</div>':'';
+          return '<article class="card'+(i===0?' lead':'')+'">'+art+'<span class="label">'+esc(label(t,a))+'</span>'+
+            '<h3><a href="/how-i-build/'+a.slug+'/">'+esc(a.title)+'</a></h3><p class="dek">'+esc(a.dek)+'</p>'+
+            (i===0&&a.excerpt?'<p class="excerpt">'+esc(a.excerpt)+'</p>':'')+
+            '<span class="go" aria-hidden="true">Read · '+a.read+' min</span></article>';}).join('')+'</div></section>';
+    }).join('');
+  }
+  chipsEl.addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;render();var n=chipsEl.querySelector('[data-f="'+filter+'"]');if(n)n.focus();});
+  render();
+})();
+</script>
+</body>
+</html>
+

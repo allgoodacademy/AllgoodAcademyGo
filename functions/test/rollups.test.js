@@ -16,7 +16,8 @@ const root = db.collection('artifacts').doc(APP);
 const NOW = Date.parse('2026-12-02T15:00:00Z'), DAY = 86400000;
 const ts = (ms) => Timestamp.fromMillis(ms);
 const loadCatalog = async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json'));
-const rollups = createRollups({ db, appId: APP, FieldValue, loadCatalog, now: () => NOW, log: { info() {}, error() {} } });
+const loadArticles = async () => [{ slug: 'mistakes-that-teach', title: 'Nothing here gets marked wrong', label: 'Instructional design' }, { slug: 'teaching-ser-vs-estar', title: 'Ser vs. estar needs a story, not a chart', label: 'Spanish' }];
+const rollups = createRollups({ db, appId: APP, FieldValue, loadCatalog, loadArticles, now: () => NOW, log: { info() {}, error() {} } });
 const SESSIONS = 2300;   // more than any page of a paged read, so "no caps" is actually exercised
 
 async function seed() {
@@ -167,4 +168,30 @@ test('a run that loses a document fails loudly and does not stamp meta', async (
     const good = createRollups({ db, appId: APP, FieldValue, loadCatalog, now: () => LATER, log: { info() {}, error() {} } });
     await good.run({ by: 'test' });
     assert.equal((await root.collection('insider_summary').doc('meta').get()).data().asOf, LATER);
+});
+
+test('the blog summary: views, reads, read rate, votes with reasons, try clicks, sessions and sign-ups per article', async () => {
+    const w = db.bulkWriter();
+    // How I build (AA-41): article counters, article page views, a Lab session from an
+    // article's Try it in class link, and a teacher who signed up after reading one.
+    const d1 = new Date(NOW - DAY).toISOString().slice(0, 10), d40 = new Date(NOW - 40 * DAY).toISOString().slice(0, 10);
+    w.set(root.collection('pageviews_daily').doc('pvb1'), { day: d1, path: '/how-i-build/mistakes-that-teach/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: 'linkedin.com', device: 'desktop', count: 10 });
+    w.set(root.collection('pageviews_daily').doc('pvb2'), { day: d40, path: '/how-i-build/mistakes-that-teach/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'mobile', count: 5 });
+    w.set(root.collection('pageviews_daily').doc('pvb3'), { day: d1, path: '/how-i-build/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 3 });
+    w.set(root.collection('article_daily').doc(`${d1}_mistakes-that-teach`), { day: d1, slug: 'mistakes-that-teach', reads: 4, up: 2, down: 1, down_too_long: 1, try_clicks: 2 });
+    w.set(root.collection('article_daily').doc(`${d40}_mistakes-that-teach`), { day: d40, slug: 'mistakes-that-teach', reads: 1 });
+    w.set(root.collection('sessions').doc('blog1'), { uid: 'v7', module: 'social-intelligence', stream: 'core', sessionId: 'blog1', startedAt: ts(NOW - DAY), completed: true, source: { src: 'blog', utmCampaign: 'mistakes-that-teach' } });
+    w.set(root.collection('sessions').doc('blog2'), { uid: 'v8', module: 'social-intelligence', stream: 'core', sessionId: 'blog2', startedAt: ts(NOW - DAY), completed: false, source: { src: 'blog', utmCampaign: 'mistakes-that-teach' } });
+    w.set(root.collection('users').doc('t4'), { role: 'teacher', displayName: 'Mr Blog', email: 't4@school.org', isGuest: false, signupSource: 'article:mistakes-that-teach', teacherConsent: { acceptedAt: ts(NOW - DAY), version: 'v1' }, lastLogin: ts(NOW - DAY) });
+    await w.close();
+    await rollups.run({ by: 'test' });
+    const b = (await root.collection('insider_summary').doc('blog').get()).data();
+    assert.deepEqual(b.articles.map((a) => a.slug), ['mistakes-that-teach', 'teaching-ser-vs-estar'], 'hub order, every article even with no data');
+    const m30 = b.ranges['30'].rows['mistakes-that-teach'], all = b.ranges['0'].rows['mistakes-that-teach'];
+    assert.deepEqual({ views: m30.views, reads: m30.reads, readRate: m30.readRate, up: m30.up, down: m30.down, tooLong: m30.down_too_long, try: m30.try_clicks, sessions: m30.sessions, finished: m30.finished, signups: m30.signups },
+        { views: 10, reads: 4, readRate: 40, up: 2, down: 1, tooLong: 1, try: 2, sessions: 2, finished: 1, signups: 1 });
+    assert.equal(all.views, 15); assert.equal(all.reads, 5);
+    assert.equal(b.ranges['30'].hubViews, 3);
+    assert.equal(b.ranges['30'].rows['teaching-ser-vs-estar'].readRate, null, 'no views, no rate');
+    assert.ok(!JSON.stringify(b).includes('t4'), 'no uid or name in the blog summary');
 });

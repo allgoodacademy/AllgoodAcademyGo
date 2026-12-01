@@ -232,6 +232,47 @@ things are worth knowing when querying them:
 A 20-minute visit costs roughly 25 to 30 Firestore writes (one session rewrite per 45s plus
 the events), which is well inside the free tier at current traffic.
 
+### How I build articles (AA-41, 2026-11-30)
+
+The hub (`/how-i-build/`) and every article (`/how-i-build/<slug>/`) are signed-out marketing
+pages generated from `content/articles.json` (see `docs/how-i-build.md`). They record four
+things, all anonymous and aggregate. None carries a uid, session id, IP address, cookie or
+anything typed (there is no text field on these pages).
+
+1. **Page views.** The hub loads `/js/pageview-hub.js` and each article loads `/js/article.js`,
+   which calls `/js/pageview.js`, so their views land in `pageviews_daily` like every other hub
+   and show in **Sources**.
+2. **Article counters** (`/js/article.js`): one document per article per UTC day,
+
+   `article_daily/{day}_{slug}`
+   `{ day, slug, reads, up, down, down_too_long, down_not_what_i_needed, down_already_knew, try_clicks }`
+
+   written exactly like `pageviews_daily`: one REST call, no SDK, no sign-in, one field +1.
+   - `reads`: the end blocks ("Was this useful?" onwards) scrolled into view, once per page load.
+   - `up` / `down`: the 👍 / 👎 vote. `down_*`: the three optional taps 👎 reveals (Too long /
+     Not what I needed / Already knew it). Each counts **once per browser per article**: the
+     browser remembers what it already counted in `localStorage` (`ag_blog`, a random marker
+     plus the taps counted, inside try/catch). That marker is never sent anywhere.
+   - `try_clicks`: a click on "Try it in class".
+
+   Rule #18b lets anyone create today's document with `day`, `slug` and one counter at 1, or
+   add exactly 1 to exactly one counter; any other field, value, day, id or second field is
+   refused, and only the admin allowlist reads. As with page views, anyone can inflate a
+   counter; it holds nothing private and decides nothing. Only allgoodacademy.com counts.
+3. **Try it in class.** The link carries `?src=blog&utm_campaign=<slug>`, and the click also
+   sets this tab's visit source (`sessionStorage ag_src`) to `src: blog`, campaign = slug, so
+   the Lab or historia session it starts is filed under **blog** in Sources through the
+   existing `ag_src` path, even when the visit already had a source.
+4. **Teacher sign-ups.** An article keeps `article:<slug>` in `sessionStorage` (`ag_article`).
+   When a new teacher account is created in that browser session (the first teacher sign-in
+   on that profile, `finishTeacherSignIn` in `/js/auth-core.js`), `signupSource:
+   "article:<slug>"` is written once to the teacher's own profile. The rule allows that field
+   only in that exact form, only when it is not there yet, and never changes or removes it.
+
+GA4 (the public marketing property `G-P6DZJ685W6`, which `/how-i-build/` already loaded):
+`article_read`, `article_vote {vote, slug}` and `try_it_click {slug}`. These pages load no
+auth and no `telemetry.js`.
+
 ## 2. How long any of this is kept
 
 Everything above is deleted **90 days after the last activity on the record.** This is not a
@@ -302,6 +343,14 @@ passed (the old footgun is fixed).
   entry point and device mix, hardest scenarios by average score, learner roster, written
   feedback.
 - **Teachers**: the teacher funnel and where each teacher stopped (hourly rollup).
+- **Blog** (`#/blog`, AA-41): one table per How I build article, in hub order: page views,
+  reads, read rate (reads ÷ views), 👍 / 👎 with the three reason counts, Try it in class
+  clicks, the sessions those clicks started (`src=blog`, campaign = slug) and how many
+  finished, and teacher sign-ups by `signupSource`. Reads `insider_summary/blog` (hourly
+  rollup) with the range picker and "Figures as of … · Refresh now"; falls back to live
+  queries (`article_daily`, `pageviews_daily` under `/how-i-build/`, sessions with
+  `source.src == 'blog'`, users with an article `signupSource`) when the rollup has not run or
+  Show test data is on. Tools → Export has a **Blog articles** CSV of the selected range.
 - **Learning**: Embarque → Aduana growth, Presentar and Present mode, rubric taps; aggregates
   only (hourly rollup).
 - **Classrooms**: every classroom with what it was assigned (lessons, games, simulations,
@@ -435,7 +484,8 @@ functions** → Run workflow. Insider shows the source as On after the next pull
 
 `insiderRollup` (`functions/rollups.js`) runs **every hour**. It pages through every document
 (users, sessions on every stream, game_scores, launches, module_progress, ratings, classrooms,
-memberships, plans, presented sessions, rubric taps), with no `limit()` anywhere, and writes:
+memberships, plans, presented sessions, rubric taps, page views, article counters), with no
+`limit()` anywhere, and writes:
 
 | Document | What it holds |
 |---|---|
@@ -443,6 +493,7 @@ memberships, plans, presented sessions, rubric taps), with no `limit()` anywhere
 | `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range |
 | `insider_summary/sources` | sessions and finishes per source and campaign, per range |
 | `insider_summary/teachers` | the teacher funnel and where each teacher stopped |
+| `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41) |
 | `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
 | `insider_daily/{yyyy-mm-dd}` | one document per UTC day: sessions, completions, active time, learners, new sign-ins, by module, source, device and entry |
 | `class_summary/{code}` | counts for one class, for Mission Control |
@@ -632,8 +683,9 @@ Three options, in order of effort:
 
 2. **Firestore to BigQuery, then Looker Studio (recommended for live dashboards).**
    Install the official "Stream Firestore to BigQuery" Firebase Extension once per
-   collection you care about (`sessions`, `events`, `course_feedback`, and the
-   `game_scores` collection group). Each write is mirrored into a BigQuery table within
+   collection you care about (`sessions`, `events`, `course_feedback`, `pageviews_daily`,
+   `article_daily` (How I build article counters, AA-41), and the `game_scores` collection
+   group). Each write is mirrored into a BigQuery table within
    seconds; Looker Studio connects to BigQuery natively and is free. The `sessions` table
    alone answers time-on-task, drop-off and completion trend questions with plain SQL.
    Backfill of existing docs is a one-time script the extension provides.
@@ -644,6 +696,7 @@ Three options, in order of effort:
    |---|---|---|
    | `G-EN4M7T3BLQ` (product) | `/dashboard/` only | `ag_account === '1'` (a signed-in teacher; students never are) |
    | `G-P6DZJ685W6` (public marketing) | `/`, `/for-teachers/`, `/about/` | none needed — signed-out pages |
+   | `G-P6DZJ685W6` (public marketing) | `/how-i-build/`, `/how-i-build/ai/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | none needed — signed-out pages |
    | `G-P6DZJ685W6` (public marketing) | `/mission-control/` (since 2026-11-25) | `ag_account === '1'` AND load() confirmed `role: 'teacher'`; fails closed |
    | `G-P6DZJ685W6` (public marketing) | `/dashboard/`, a signed-in teacher's six Mission Control events only (since 2026-11-28) | `ag_account === '1'` (no gtag exists without it) AND `users/{uid}.role === 'teacher'` (`startTeacher()` → `enableTeacherFunnelGA()`); fails closed |
 

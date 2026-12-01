@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Generated from content/articles.json by `npm run build:how-i-build`. Do NOT hand-edit:
+     the next build overwrites it, and `npm run check:how-i-build` fails CI when it drifts. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Digital Citizenship Lessons | Allgood Academy</title>
+<meta name="description" content="Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.">
+<link rel="canonical" href="https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="alternate" type="application/rss+xml" title="How I build · Allgood Academy" href="/how-i-build/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What Digital Decisions teaches, and why">
+<meta property="og:description" content="Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.">
+<meta property="og:url" content="https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/">
+<meta property="og:image" content="https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What Digital Decisions teaches, and why">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"What Digital Decisions teaches, and why","description":"Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.","author":{"@type":"Person","name":"William Allgood","url":"https://allgoodacademy.com/how-i-build/"},"publisher":{"@type":"Organization","name":"Allgood Academy","url":"https://allgoodacademy.com/","logo":{"@type":"ImageObject","url":"https://allgoodacademy.com/assets/brand/allgood-academy-logo-A-oneline.svg"}},"image":"https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/share.png","mainEntityOfPage":"https://allgoodacademy.com/how-i-build/digital-citizenship-lessons/","inLanguage":"en"}</script>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-P6DZJ685W6"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-P6DZJ685W6');
+</script>
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+:root{
+  --canvas:var(--color-canvas); --surface:var(--color-surface);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --hairline:var(--color-hairline);
+  --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;letter-spacing:-.02em}
+a{color:var(--teal-deep)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+html{-webkit-text-size-adjust:100%}
+.col{max-width:720px;margin:0 auto}   /* 720px = about 62ch of the body font: the mockups' "under 70 characters" column */
+
+.back{display:inline-block;margin-top:40px;font-size:14px;font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+.head{padding:28px 0 8px}
+.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.meta img{width:36px;height:36px}
+.label{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep)}
+.time{font-size:13px;color:var(--ink-soft)}
+.head h1{margin-top:18px;font-size:clamp(36px,4.4vw,52px);line-height:1.08;letter-spacing:-.028em;text-wrap:balance}
+.dek{margin:16px 0 0;font-size:19px;line-height:1.55;color:var(--ink-soft)}
+.byline{display:flex;gap:12px;align-items:center;margin-top:26px;padding-bottom:28px;border-bottom:1px solid var(--hairline)}
+.byline img{width:44px;height:44px;border-radius:12px;object-fit:cover;display:block}
+.byline b{display:block;font-size:14.5px}.byline span{display:block;font-size:13px;color:var(--ink-soft)}
+
+.body{padding:12px 0 8px;font-size:18px;line-height:1.75}
+.body p{margin:20px 0 0}
+.body h2{font-size:28px;line-height:1.2;margin:46px 0 0}
+.body ul{margin:18px 0 0;padding-left:22px}
+.body li{margin:10px 0 0}
+.body li b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:28px 0 6px}
+.pair > div{background:var(--surface);border-radius:18px;padding:22px 24px;box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.pair .es{font:700 26px/1.2 var(--font-display);letter-spacing:-.02em}
+.pair .en{margin-top:6px;font-size:15.5px;color:var(--ink-soft);line-height:1.55}
+.pair .tag{display:inline-block;margin-bottom:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pair .ok .tag{background:var(--teal-wash);color:var(--teal-deep)}
+.pair .oops .tag{background:#FBE9DF;color:var(--orange-deep)}
+.chart{margin:26px 0 6px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:28px;align-items:center}
+.chart table{background:var(--surface);border-radius:14px;box-shadow:0 1px 3px rgba(23,39,44,.08);border-collapse:separate;border-spacing:0;font-size:14.5px;line-height:1.3;overflow:hidden}
+.chart th{font:700 16px/1.2 var(--font-display);text-align:left;padding:10px 14px 7px;border-bottom:2px solid var(--ink)}
+.chart td{padding:5px 14px;border-bottom:1px solid var(--hairline)}
+.chart thead td{border-bottom:2px solid var(--ink)}
+.chart td:first-child{color:var(--ink-soft);font-size:13px}
+.chart tr:last-child td{border-bottom:0;padding-bottom:9px}
+.chart figcaption{margin:0!important;font-size:15.5px!important;line-height:1.6!important}
+.chart figcaption,.photo figcaption{margin-top:12px;font-size:14px;color:var(--ink-soft);line-height:1.5}
+.photo{margin:30px 0 4px}
+.photo img{display:block;width:100%;height:auto;border-radius:16px}
+.aside{margin:30px 0 0;padding:18px 22px;border-left:3px solid var(--teal);background:var(--surface);border-radius:0 14px 14px 0;font-size:16px;line-height:1.65;color:var(--ink-soft)}
+.aside b{color:var(--ink)}
+
+.std{margin:40px 0 0;background:var(--surface);border-radius:20px;padding:26px 28px;box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.std h2{font-size:22px;margin:0}
+.std .sub{margin:6px 0 0;font-size:14.5px;color:var(--ink-soft);line-height:1.55}
+.std dl{margin:18px 0 0;display:grid;gap:0}
+.std .row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;padding:14px 0;border-top:1px solid var(--hairline)}
+.std dt{font-weight:700;font-size:15px;line-height:1.45}
+.std dt span{display:block;font-weight:400;font-size:12.5px;color:var(--ink-soft);margin-top:3px}
+.std dd{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
+.stdt{width:100%;border-collapse:collapse;margin-top:16px;font-size:14.5px;line-height:1.45}
+.stdt th{text-align:left;font-size:12px;font-weight:700;color:var(--ink-soft);padding:0 10px 8px 0;border-bottom:2px solid var(--ink)}
+.stdt td{padding:11px 10px 11px 0;border-bottom:1px solid var(--hairline);vertical-align:top}
+.stdt td:first-child{font-weight:700}
+.std .foot-note{margin:14px 0 0;font-size:14px;color:var(--ink-soft);line-height:1.55}
+
+/* Social Intelligence Case 6, as students see it */
+.lab{margin:28px 0 6px;background:var(--color-cream);border:1px solid var(--color-cream-border);border-radius:20px;overflow:hidden}
+.lab-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 22px;background:var(--surface);border-bottom:1px solid var(--color-cream-border)}
+.lab-case{font:700 17px/1.3 var(--font-display)}
+.lab-sub{font-size:13.5px;color:var(--ink-soft)}
+.lab-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding:20px 22px 6px;align-items:start}
+.phone{background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 18px -10px rgba(23,39,44,.35)}
+.phone-bar{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);padding:0 4px 10px;border-bottom:1px solid var(--hairline);margin-bottom:12px}
+.phone-bar b{color:var(--ink)}
+.msg-in{display:inline-block;background:var(--canvas);border-radius:16px 16px 16px 4px;padding:9px 13px;font-size:15px;line-height:1.45;max-width:92%}
+.compose{display:flex;gap:8px;align-items:flex-end;margin-top:16px;border:1.5px solid var(--teal);border-radius:16px;padding:8px 8px 8px 12px}
+.ctext{flex:1;font-size:14.5px;line-height:1.45}
+.csend{flex:none;background:var(--teal-deep);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:7px 13px}
+.phone-note{margin:8px 2px 0!important;font-size:12.5px;color:var(--ink-soft);line-height:1.4}
+.lab-side .q{margin:4px 0 10px!important;font:700 18px/1.2 var(--font-display)}
+.opt{background:#fff;border:1.5px solid var(--color-cream-border);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.opt b{display:block;font-size:15px}.opt span{font-size:13px;color:var(--ink-soft)}
+.lab-jodi{padding:6px 22px 4px}
+.lab figcaption{padding:10px 22px 16px;font-size:13.5px;color:var(--ink-soft);line-height:1.5}
+.jodi{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start;margin:16px 0 0}
+.jodi img{width:52px;height:52px;border-radius:50%;background:#F5E6D3;display:block}
+.jodi p{margin:0!important;background:var(--teal-wash);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.6}
+.jodi p b{display:block;font-size:12.5px;color:var(--teal-deep);margin-bottom:2px}
+
+/* Digital Decisions: the four Lab cards, the Challenge note, the pull quote */
+.labs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0 4px}
+.labc{background:var(--surface);border-radius:16px;padding:18px 20px;box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.labc h3{font-size:19px;line-height:1.25}
+.labc .b{display:inline-block;margin:8px 0 0;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--teal-wash);color:var(--teal-deep)}
+.labc p{margin:8px 0 0!important;font-size:15px;line-height:1.55;color:var(--ink-soft)}
+.chal{margin:14px 0 4px;background:var(--surface);border-radius:16px;padding:18px 20px;border-left:3px solid var(--orange);font-size:15.5px;line-height:1.6}
+.chal b{font-family:var(--font-display);font-size:18px}
+.pull{margin:30px 0 4px;padding:22px 26px;background:var(--teal-deep);color:#fff;border-radius:18px;font:700 23px/1.35 var(--font-display);letter-spacing:-.01em}
+.pull span{display:block;margin-top:8px;font:400 13.5px/1.4 var(--font-ui);color:var(--teal-wash)}
+
+/* Sources: listed at the end, never linked inline */
+.refs-h{margin:34px 0 0!important;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.refs{margin:8px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-soft)}
+.refs li{margin:6px 0 0}
+
+/* End blocks */
+.end{display:grid;gap:22px;padding:40px 0 72px}
+.vote{background:var(--surface);border-radius:20px;padding:24px 26px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.vote h2{font-size:21px;margin-right:auto}
+.vbtn{font:700 15px/1 var(--font-ui);min-height:44px;min-width:64px;padding:0 18px;border-radius:999px;border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);cursor:pointer}
+.vbtn:hover{border-color:var(--teal)}
+.vbtn[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.reasons{flex-basis:100%;display:none;flex-wrap:wrap;gap:10px;align-items:center;padding-top:14px;border-top:1px solid var(--hairline)}
+.reasons.on{display:flex}
+.reasons p{margin:0 8px 0 0;font-size:14.5px;color:var(--ink-soft)}
+.thanks{flex-basis:100%;margin:0;font-size:14.5px;color:var(--teal-deep);font-weight:700;display:none}
+.thanks.on{display:block}
+.contact{margin:0;text-align:center;color:var(--ink-soft);font-size:15px}
+.related{display:grid;gap:12px}
+.related .k{margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.rcard{position:relative;display:block;background:var(--surface);border-radius:18px;padding:18px 22px;text-decoration:none;color:var(--ink);box-shadow:0 1px 3px rgba(23,39,44,.08)}
+.rcard:hover{box-shadow:0 10px 24px -16px rgba(23,39,44,.45)}
+.rcard .label{display:inline-block}
+.rcard h3{margin-top:8px;font-size:20px}
+.rcard p{margin:4px 0 0;font-size:14.5px;color:var(--ink-soft)}
+.try{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:26px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:24px;padding:24px 30px 24px 24px}
+.try img{width:200px;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block}
+.try .cast{width:200px;aspect-ratio:4/3;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.try .cast img{width:auto;height:90%;aspect-ratio:auto;border-radius:0;margin:0 -10px}
+.try .k{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-wash)}
+.try h2{font-size:26px;line-height:1.2;color:#fff}
+.try p{margin:6px 0 0;color:var(--teal-wash);font-size:15px}
+.btn-light{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:var(--teal-deep);font-weight:700;text-decoration:none;white-space:nowrap}
+.btn-light:hover{background:var(--teal-wash)}
+/* Shared site footer (copied from the live pages) */
+footer{background:var(--surface);padding:0 0 44px}
+.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
+.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
+.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
+.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
+.foot a:hover{color:var(--teal-deep);text-decoration:underline}
+.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
+.foot .brand em{font-style:normal;color:var(--orange)}
+.social{display:flex;gap:10px;margin-top:14px}
+.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
+.social a:hover{background:var(--teal-wash)}
+.social svg{width:15px;height:15px;fill:var(--teal-deep)}
+.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
+.legal a{display:inline;margin-left:20px;font-size:11.5px}
+@media(max-width:900px){.foot{grid-template-columns:1fr;gap:28px}}
+
+/* RESPONSIVE (not in the mockups, which are desktop only) */
+@media(max-width:760px){
+  .chart{grid-template-columns:minmax(0,1fr);gap:14px}
+  .chart table{width:100%;max-width:400px}
+  .lab-body{grid-template-columns:minmax(0,1fr)}
+  .try{grid-template-columns:minmax(0,1fr);gap:18px;padding:22px}
+  .try img,.try .cast{width:100%;max-width:320px}
+  .try .btn-light{justify-self:start}
+}
+@media(max-width:600px){
+  .back{margin-top:28px}
+  .dek{font-size:18px}
+  .body{font-size:17px}
+  .body h2{font-size:25px;margin-top:40px}
+  .pair,.labs{grid-template-columns:minmax(0,1fr)}
+  .std{padding:22px 20px}
+  .std .row{grid-template-columns:minmax(0,1fr);gap:4px}
+  .stdt{font-size:13.5px}
+  .stdt th,.stdt td{padding-right:8px}
+  .pull{font-size:20px;padding:20px 22px}
+  .vote{padding:22px 20px}
+  .vote h2{flex-basis:100%}
+  .lab-top,.lab-body,.lab-jodi,.lab figcaption{padding-left:16px;padding-right:16px}
+}
+</style>
+</head>
+<body data-article="digital-citizenship-lessons">
+
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/about/">About</a>
+          <a class="nav-link" href="/about/#contact">Contact</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/dashboard/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<main class="wrap">
+  <div class="col">
+    <a class="back" href="/how-i-build/">← How I build</a>
+    <header class="head">
+      <div class="meta"><img src="/assets/icons/aa-icon-teacher-guide.svg" alt=""><span class="label">Jodi's Schoolhouse · Digital Decisions</span><span class="time">6 min read</span></div>
+      <h1>What Digital Decisions teaches, and why</h1>
+      <p class="dek">Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.</p>
+      <div class="byline">
+        <img src="/assets/founder/william-portrait.jpg" alt="" width="44" height="44">
+        <div><b>William Allgood</b><span>Founder, former classroom teacher</span></div>
+      </div>
+    </header>
+
+    <article class="body">
+      <p>When I was teaching, at an IB school, I kept coming back to one thought: we live in a digital world, and nobody is really teaching kids how to live in it.</p>
+      <p>A lot of students didn't know how to use a computer well. And even the ones who did had almost no guidance on how to behave online, or what happens after you hit Send. So they did what kids do. They got into fights on social media. They argued with each other where everyone could see. They made bad decisions, because they're kids.</p>
+      <p>The way I saw it, that was on us for not teaching them. And there wasn't much out there to teach it with.</p>
+
+      <h2>How it became the flagship</h2>
+      <p>Digital Decisions was one of the first things I launched on Allgood Academy, alongside a few other activities. It's the one that took off. Teachers started using it, and then I'd see more classrooms from the same schools come in behind them.</p>
+      <p>It has changed shape a few times since. It started as one long challenge. Now it's four Labs in Jodi's Schoolhouse plus the Digital Decisions Challenge, and there are two ways in:</p>
+      <ul>
+        <li><b>Challenge first,</b> to find out what you need help with, then the Labs that cover it.</li>
+        <li><b>Labs first,</b> then the Challenge, to see what stuck.</li>
+      </ul>
+
+      <h2>What each Lab teaches</h2>
+      <p>Every Lab has seven Cases. Students make the call first, see what happens, and then Jodi talks it through. Each Lab builds one trait, and the Challenge reports that trait back to the student by name.</p>
+      <div class="labs">
+        <div class="labc"><h3>Social Intelligence</h3><span class="b">Builds Empathy</span><p>A group chat where your name got cut from the slides, a friend under attack in the comments, and three seconds before you hit Send.</p></div>
+        <div class="labc"><h3>Privacy &amp; Security</h3><span class="b">Builds Critical Thinking</span><p>Calling scam or legit on a friend's phone before you tap, stronger passwords, app permissions, and a stranger who asks where you live.</p></div>
+        <div class="labc"><h3>Digital Citizenship</h3><span class="b">Builds Integrity</span><p>Checking sources, crediting the person who made something, fundraisers that may or may not be real, and a toxic game lobby.</p></div>
+        <div class="labc"><h3>Professional Brand</h3><span class="b">Builds Foresight</span><p>A year of posts seen through a stranger's eyes, an angry review, a group-project shortcut, and the forty seconds a recruiter spends looking you up.</p></div>
+      </div>
+      <div class="chal"><b>The Digital Decisions Challenge</b><br>Scenarios from all four Labs in one run, scored on the same four traits. Use it as a pre-check, a post-check, or both.</div>
+      <div class="pull">"What you do online has consequences, and you can see most of them coming before you hit Send."<span>What I want every student to walk away with.</span></div>
+
+      <h2>How teachers use it</h2>
+      <p>Honestly, however works for your room. Digital Decisions isn't core curriculum, so it fits the time around it:</p>
+      <ul>
+        <li><b>Early finishers.</b> When I taught, the students who finished first would sit there tapping their pencils. Give them a Lab instead.</li>
+        <li><b>Bell ringers, advisory or homeroom,</b> or any class without a set curriculum.</li>
+        <li><b>A full unit.</b> Students work through the Labs at their own pace and choose their own path, then take the Challenge.</li>
+        <li><b>Schools that have to teach it.</b> Schools on federal E-Rate funding must teach appropriate online behavior, and about half of states have media literacy laws. Digital Decisions covers it, mapped to standards.</li>
+      </ul>
+
+      <h2>For the skeptical teacher (or parent)</h2>
+      <ul>
+        <li><b>It's free for students.</b> My mission is to keep learning free. Students never pay to learn.</li>
+        <li><b>No student logins.</b> Students can start a Lab without an account.</li>
+        <li><b>No red X.</b> Jodi never grades. She talks through every choice instead, and you can see your class's choices in Mission Control.</li>
+        <li><b>It's built on research,</b> by a former teacher who designs learning for a living.</li>
+      </ul>
+
+      <h2>What it's built on</h2>
+      <ul>
+        <li><b>Safety advice from the people who publish it.</b> The guidance in Privacy &amp; Security comes from the FTC, CISA, NIST and the Department of Homeland Security's Know2Protect program, and the Lab credits them as it goes.</li>
+        <li><b>Standards mapped from the lesson up.</b> For every Case, we wrote down what it actually asks a student to do, and only then named the competency it builds. Never the other way around. The result is the table below.</li>
+        <li><b>Feedback research.</b> Jodi's "no red X" approach draws on research about how feedback and mistakes help people learn. That's the whole story in <a href="/how-i-build/mistakes-that-teach/">Nothing here gets marked wrong</a>.</li>
+        <li><b>A Challenge that measures what the Labs teach.</b> The Challenge scores the same four traits the Labs build, one per Lab. Take it before and after, and you can see which trait moved.</li>
+      </ul>
+      <section class="std" aria-labelledby="std-h">
+        <h2 id="std-h">Standards this maps to</h2>
+        <p class="sub">Built around CASEL competencies and mapped to ISTE Standards for Students (2016), Digital Citizen. Each mapping is tied to specific Cases in that Lab.</p>
+        <table class="stdt">
+          <thead><tr><th scope="col">Lab</th><th scope="col">CASEL</th><th scope="col">ISTE</th></tr></thead>
+          <tbody>
+            <tr><td>Social Intelligence</td><td>Social Awareness, Relationship Skills</td><td>2b</td></tr>
+            <tr><td>Privacy &amp; Security</td><td>Responsible Decision-Making</td><td>2b, 2d</td></tr>
+            <tr><td>Digital Citizenship</td><td>Responsible Decision-Making, Social Awareness</td><td>2b, 2c</td></tr>
+            <tr><td>Professional Brand</td><td>Self-Awareness, Responsible Decision-Making</td><td>2a, 2b, 2c</td></tr>
+          </tbody>
+        </table>
+        <p class="foot-note">The Challenge also covers ISTE 3b, judging whether a source or screenshot can be trusted. Need the Case-by-Case mapping for your department? Email me and I'll send it.</p>
+      </section>
+      <p class="refs-h">Sources</p>
+      <ul class="refs" aria-label="Sources">
+        <li>Universal Service Administrative Co. <a href="https://www.usac.org/e-rate/applicant-process/starting-services/cipa/">CIPA requirements for E-Rate applicants</a>.</li>
+        <li>Federal Communications Commission. <a href="https://www.fcc.gov/sites/default/files/childrens_internet_protection_act_cipa.pdf">Children's Internet Protection Act (CIPA)</a>.</li>
+        <li>Media Literacy Now. <a href="https://medialiteracynow.org/policyreport/">U.S. Media Literacy Policy &amp; Impact Report</a> (January 2026).</li>
+        <li>Education Week. <a href="https://www.edweek.org/technology/more-states-are-pairing-cellphone-bans-with-media-literacy-instruction/2026/01">More States Are Pairing Cellphone Bans With Media Literacy Instruction</a> (January 2026).</li>
+      </ul>
+    </article>
+
+    <section class="end" id="end" aria-label="After the article">
+      <div class="vote" id="vote">
+        <h2 id="vote-h">Was this useful?</h2>
+        <button class="vbtn" type="button" data-v="up" aria-pressed="false" aria-label="Yes, useful">👍</button>
+        <button class="vbtn" type="button" data-v="down" aria-pressed="false" aria-label="Not useful">👎</button>
+        <div class="reasons" id="reasons" role="group" aria-label="What missed? Optional">
+          <p>What missed? Optional.</p>
+          <button class="vbtn" type="button" data-r="too_long" aria-pressed="false">Too long</button>
+          <button class="vbtn" type="button" data-r="not_what_i_needed" aria-pressed="false">Not what I needed</button>
+          <button class="vbtn" type="button" data-r="already_knew" aria-pressed="false">Already knew it</button>
+        </div>
+        <p class="thanks" id="thanks" role="status">Thanks. That helps me decide what to write next.</p>
+      </div>
+      <p class="contact">Questions or ideas? Email me at <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>, or <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">connect with me on LinkedIn</a>.</p>
+      <div class="related">
+        <p class="k">Related</p>
+        <a class="rcard" href="/how-i-build/mistakes-that-teach/"><span class="label">Instructional design</span><h3>Nothing here gets marked wrong</h3><p>What happens in Social Intelligence when a student picks the weaker choice, and the research behind it.</p></a>
+      </div>
+      <div class="try">
+        <div class="cast" style="background:#F5E6D3"><img src="/assets/cast/jordan-v1.svg" alt=""><img src="/assets/cast/sarah-v1.svg" alt=""><img src="/assets/cast/marcus-v1.svg" alt=""></div>
+        <div><p class="k">Try it in class</p><h2>Digital Decisions</h2><p>Four Labs and the Challenge · free for students</p></div>
+        <a class="btn-light" href="/jsh/digital-decisions-lab/?src=blog&amp;utm_campaign=digital-citizenship-lessons" data-try="digital-citizenship-lessons">Open the Lab Pack</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/">Allgood<em>Academy</em></a>
+        <p>Life skills, taught properly. Free for learners, forever.</p>
+        <div class="social">
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--teal-deep)"/></svg></a>
+          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
+        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
+        <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/espanol/">Español</a>
+        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/about/">About us</a>
+        <a href="/how-i-build/">How I build it (and use AI)</a>
+        <a href="/about/#contact">Contact</a>
+        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
+        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Allgood Academy</span>
+      <span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="/js/article.js"></script>
+</body>
+</html>

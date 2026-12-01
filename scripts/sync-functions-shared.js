@@ -11,6 +11,8 @@
 //   public/mission-control/module-data.js -> functions/shared/module-data.mjs
 //   public/mission-control/plan-config.js -> functions/shared/plan-config.mjs
 //     (the Friday class report email computes with Mission Control's own code, AA-40)
+//   public/data/how-i-build-articles.json -> functions/shared/how-i-build-articles.json
+//     (the How I build articles, in hub order, for insider_summary/blog, AA-41)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -23,6 +25,7 @@ const PAIRS = [
   ['public/mission-control/derive.js', 'functions/shared/mc-derive.mjs', (s) => header('public/mission-control/derive.js') + s],
   ['public/mission-control/module-data.js', 'functions/shared/module-data.mjs', (s) => header('public/mission-control/module-data.js') + s],
   ['public/mission-control/plan-config.js', 'functions/shared/plan-config.mjs', (s) => header('public/mission-control/plan-config.js') + s],
+  ['public/data/how-i-build-articles.json', 'functions/shared/how-i-build-articles.json', (s) => s],
 ];
 const check = process.argv.includes('--check');
 let stale = 0;

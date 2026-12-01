@@ -1417,6 +1417,67 @@ console.log('\nPostcard rubric taps:');
     }
   });
 
+  console.log('\nARTICLE COUNTERS (18b, AA-41) — anyone may add exactly 1 to one counter for today; only the admin reads');
+  const AD = (db, id) => doc(db, 'artifacts', APP, 'article_daily', id);
+  const adId = (slug, day = today) => `${day}_${slug}`;
+  const COUNTERS = ['reads', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks'];
+  await it('a signed-out reader CAN create today\'s counter with one field at 1, then add exactly 1 to one field at a time', async () => {
+    const id = adId('teaching-ser-vs-estar');
+    await assertSucceeds(setDoc(AD(anonymous, id), { day: today, slug: 'teaching-ser-vs-estar', reads: 1 }));
+    await assertSucceeds(setDoc(AD(anonymous, id), { up: 1 }, { merge: true }));
+    await assertSucceeds(setDoc(AD(guest, id), { reads: 2 }, { merge: true }));
+    for (const f of ['down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks']) await assertSucceeds(setDoc(AD(anonymous, id), { [f]: 1 }, { merge: true }));
+    await assertSucceeds(setDoc(AD(anonymous, id), { try_clicks: 2 }, { merge: true }));
+  });
+  await it('a counter CANNOT start above 1, start with two fields, jump, go down, or move two fields at once', async () => {
+    const id = adId('mistakes-that-teach');
+    await assertFails(setDoc(AD(anonymous, id), { day: today, slug: 'mistakes-that-teach', reads: 5 }));
+    await assertFails(setDoc(AD(anonymous, id), { day: today, slug: 'mistakes-that-teach', reads: 1, up: 1 }));
+    await assertFails(setDoc(AD(anonymous, id), { day: today, slug: 'mistakes-that-teach', reads: 0 }));
+    await assertFails(setDoc(AD(anonymous, id), { day: today, slug: 'mistakes-that-teach' }));
+    await assertSucceeds(setDoc(AD(anonymous, id), { day: today, slug: 'mistakes-that-teach', up: 1 }));
+    await assertFails(setDoc(AD(anonymous, id), { up: 3 }, { merge: true }));
+    await assertFails(setDoc(AD(anonymous, id), { up: 0 }, { merge: true }));
+    await assertFails(setDoc(AD(anonymous, id), { up: 2, reads: 1 }, { merge: true }));
+    await assertFails(setDoc(AD(anonymous, id), { reads: 1.5 }, { merge: true }));
+    await assertFails(setDoc(AD(anonymous, id), { slug: 'teaching-ser-vs-estar' }, { merge: true }));
+    await assertFails(deleteDoc(AD(anonymous, id)));
+    await assertFails(setDoc(AD(admin, id), { up: 99 }, { merge: true }));
+  });
+  await it('a counter CANNOT carry an extra field, a uid, free text, another day, an odd slug or a mismatched id', async () => {
+    const slug = 'digital-citizenship-lessons';
+    for (const over of [{ uid: 'student_1' }, { note: 'hello' }, { sessionId: 'abc' }, { ip: '10.0.0.1' }]) await assertFails(setDoc(AD(anonymous, adId(slug)), { day: today, slug, reads: 1, ...over }));
+    await assertFails(setDoc(AD(anonymous, adId(slug, '2020-01-01')), { day: '2020-01-01', slug, reads: 1 }));
+    await assertFails(setDoc(AD(anonymous, adId('Has Spaces')), { day: today, slug: 'Has Spaces', reads: 1 }));
+    await assertFails(setDoc(AD(anonymous, adId('x'.repeat(61))), { day: today, slug: 'x'.repeat(61), reads: 1 }));
+    await assertFails(setDoc(AD(anonymous, 'some-other-id'), { day: today, slug, reads: 1 }));
+    await assertFails(setDoc(AD(anonymous, adId(slug)), { day: today, slug, views: 1 }));
+    await assertSucceeds(setDoc(AD(anonymous, adId(slug)), { day: today, slug, reads: 1 }));
+    await assertFails(setDoc(AD(anonymous, adId(slug)), { extra: 'x' }, { merge: true }));
+    await assertFails(setDoc(AD(anonymous, adId(slug)), { day: today, slug, reads: 2, up: 0 }));
+  });
+  await it('only the admin CAN read article counters', async () => {
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'article_daily')));
+    for (const db of [anonymous, guest, student, teacher]) {
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'article_daily')));
+      await assertFails(getDoc(AD(db, adId('teaching-ser-vs-estar'))));
+    }
+  });
+  await it('signupSource: written once as "article:<slug>" on your own profile, never changed, removed or forged', async () => {
+    const t = env.authenticatedContext('signup_t1', { email: 's1@school.org', firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['2001'] } } }).firestore();
+    const ref = (db, uid) => doc(db, 'artifacts', APP, 'users', uid);
+    await assertSucceeds(setDoc(ref(t, 'signup_t1'), { displayName: 'Ms. S', email: 's1@school.org', isGuest: false, role: 'student', signupSource: 'article:mistakes-that-teach' }));
+    await assertFails(setDoc(ref(t, 'signup_t1'), { signupSource: 'article:teaching-ser-vs-estar' }, { merge: true }));
+    await assertFails(setDoc(ref(t, 'signup_t1'), { signupSource: deleteField() }, { merge: true }));
+    await assertSucceeds(setDoc(ref(t, 'signup_t1'), { displayName: 'Ms. Smith' }, { merge: true }));
+    const t2 = env.authenticatedContext('signup_t2', { email: 's2@school.org' }).firestore();
+    await assertSucceeds(setDoc(ref(t2, 'signup_t2'), { displayName: 'T2', role: 'student' }));
+    for (const bad of ['facebook', 'article:', 'article:Has Spaces', 'article:x?y', 'article:' + 'x'.repeat(61)]) await assertFails(setDoc(ref(t2, 'signup_t2'), { signupSource: bad }, { merge: true }));
+    await assertFails(setDoc(ref(t2, 'signup_t2'), { signupSource: 7 }, { merge: true }));
+    await assertSucceeds(setDoc(ref(t2, 'signup_t2'), { signupSource: 'article:digital-citizenship-lessons' }, { merge: true }));
+    await assertFails(setDoc(ref(t, 'signup_t2'), { signupSource: 'article:mistakes-that-teach' }, { merge: true }));
+  });
+
   console.log('\nREACH AND REVENUE (19) — typed in by the admin; numbers only');
   const SW = (db, id) => doc(db, 'artifacts', APP, 'social_weekly', id);
   const TPT = (db, id) => doc(db, 'artifacts', APP, 'tpt_monthly', id);

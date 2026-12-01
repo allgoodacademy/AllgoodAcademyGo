@@ -1,0 +1,254 @@
+{
+  "_readme": "The How I build hub and its articles are generated from this file by `npm run build:how-i-build` (scripts/build-how-i-build.js). Edit here, rebuild, commit the output. Slugs never change after launch. Topics are a field, never part of a URL. Text fields marked *Html may hold <b>, <a>, <br> and lang spans; every other field is plain text. Sources go in `sources` at the end of the body, never linked inline. See docs/how-i-build.md.",
+  "launchedSlugs": ["mistakes-that-teach", "digital-citizenship-lessons", "teaching-ser-vs-estar"],
+  "topics": [
+    {
+      "id": "instructional-design",
+      "name": "Instructional design",
+      "icon": "aa-icon-lesson",
+      "intro": "How I decide what a student should walk away with, and everything I cut to get them there. These are the rules I hold every Lab to, learned in the classroom and in my day job designing learning."
+    },
+    {
+      "id": "jodis-schoolhouse",
+      "name": "Jodi's Schoolhouse",
+      "icon": "aa-icon-teacher-guide",
+      "intro": "Jodi's Schoolhouse is where the Labs live. Each Lab Pack gets one article on what it teaches, the research it draws on and the standards it maps to, plus the stories behind individual Labs."
+    },
+    {
+      "id": "spanish",
+      "name": "Spanish",
+      "icon": "aa-icon-travel",
+      "intro": "In high school I learned the airport unit without ever having been in an airport. Every historia on the Español hub starts with a trip I actually took, so the grammar has a real place to happen."
+    },
+    {
+      "id": "simulations",
+      "name": "Simulations",
+      "icon": "aa-icon-water-cycle",
+      "intro": "Why a world you can change beats a diagram you memorize, and how each simulation gets a world of its own."
+    }
+  ],
+  "articles": [
+    {
+      "slug": "mistakes-that-teach",
+      "topic": "instructional-design",
+      "title": "Nothing here gets marked wrong",
+      "seoTitle": "Designing Lessons Where Mistakes Teach",
+      "dek": "A red X tells a student they missed it, not why. Here's what happens instead in Jodi's Schoolhouse, and the research behind it.",
+      "readMinutes": 5,
+      "excerpt": "In every Lab, you make the call, see what happens, and then Jodi talks it through. No score on the screen, no judgment in her voice.",
+      "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging.svg"] },
+      "body": [
+        { "type": "p", "html": "Think about the big red X. You get your test back, and there it is, next to question 14. Then your parents see it. The lesson you take away isn't about question 14. It's \"I'd better not get things wrong.\"" },
+        { "type": "p", "html": "Good teachers know a mark isn't enough, so they write explanations. But a U.S. teacher who teaches one subject has about 26 students in a class, and usually several classes a day. Give one class a 25-question test and that's 650 answers to mark. Explaining every missed one to every student isn't realistic. There isn't time, and it isn't sustainable. So the red X does most of the talking, and the red X teaches nothing." },
+        { "type": "p", "html": "Jodi's Schoolhouse is built to flip that." },
+        { "type": "h2", "text": "What happens instead" },
+        { "type": "p", "html": "In every Lab, you make the call. You choose your path, and you see what happens because of it. Then Jodi, our teacher, talks it through with you. There's no score on the screen and no judgment in her voice." },
+        { "type": "p", "html": "Here's a real moment from Social Intelligence, a Lab in our Digital Decisions Lab Pack. By Case 6, students know the crew: Jordan, Sarah and Marcus. A group presentation went badly, and Jordan is upset with you." },
+        {
+          "type": "labCase",
+          "label": "Case 6 of the Social Intelligence Lab, as students see it",
+          "caseTitle": "Case 6 · Three seconds",
+          "caseSub": "When it's aimed at you",
+          "from": "Jordan",
+          "time": "8:14 PM",
+          "incoming": "you ruined the whole presentation. thanks a lot.",
+          "draft": "I ruined it?? YOU showed up 20 min late with no flash drive!",
+          "phoneNote": "Your reply, already typed. Your thumb's on Send.",
+          "question": "What now?",
+          "options": [
+            { "title": "Send it", "sub": "It's true, though" },
+            { "title": "Give it three seconds", "sub": "Then reread it" }
+          ],
+          "jodiImg": "/assets/jodi/jodi-encouraging.svg",
+          "jodi": [
+            { "lead": "If you tap Send it, Jodi says", "line": "\"And now it's a fight about the fight. Rewind with me. Let's try it another way.\"" },
+            { "lead": "If you wait, reread, and still send it, she says", "line": "\"Your call, and you're not wrong that Jordan was late. Being right and getting what you want aren't always the same thing, though.\"" }
+          ],
+          "caption": "From Case 6 of Social Intelligence. Students make the call first. Jodi talks it through after."
+        },
+        { "type": "p", "html": "Nobody gets an X. You see the consequence, you hear why it played out that way, and you get another try. The less helpful choice becomes the most useful part of the lesson." },
+        { "type": "h2", "text": "Why I built it this way" },
+        { "type": "p", "html": "When I designed Jodi, I went looking for research on how feedback lands. These findings shaped her:" },
+        { "type": "ul", "items": [
+          "<b>The kind of feedback matters more than the amount.</b> A 2020 meta-analysis of 435 studies by Wisniewski, Zierer and Hattie found feedback helps learning overall, and that how much it helps depends on how much real information it carries. A mark alone carries very little.",
+          "<b>Comments beat grades.</b> A 2021 meta-analysis by Koenka and colleagues found that, compared with students who got comments, students who got grades had lower achievement and weaker motivation.",
+          "<b>Trying first, then hearing why, sticks.</b> Janet Metcalfe's review found that making a mistake and then getting corrective feedback helps learning, especially in low-stakes moments. And a 2021 meta-analysis of 53 studies by Sinha and Kapur found students in grade 6 and up generally learned more when they worked on a problem before being taught, rather than after."
+        ] },
+        { "type": "p", "html": "That's the research behind the design. Every Lab gives students a low-stakes place to get something wrong, with Jodi right there to explain why." },
+        { "type": "h2", "text": "How I design it" },
+        { "type": "p", "html": "Mostly, I build each Lab the way I'd teach it myself, in a perfect classroom, through Jodi." },
+        { "type": "p", "html": "By day, I'm an instructional designer at a large education nonprofit. I see what works there and bring it here, and some of what I try here goes back the other way. At work, I design within a set of tools and standards. Allgood Academy is where I get to think outside the box and try things I can't always try on a bigger platform." },
+        { "type": "p", "html": "If you try a Lab with your class, I'd love to hear what your students chose, and what they said when Jodi talked it through." }
+      ],
+      "sources": [
+        "Wisniewski, B., Zierer, K. &amp; Hattie, J. (2020). <a href=\"https://doi.org/10.3389/fpsyg.2019.03087\">The Power of Feedback Revisited: A Meta-Analysis of Educational Feedback Research</a>. Frontiers in Psychology.",
+        "Koenka, A. C. et al. (2021). <a href=\"https://doi.org/10.1080/01443410.2019.1659939\">A meta-analysis on the impact of grades and comments on academic motivation and achievement</a>. Educational Psychology.",
+        "Metcalfe, J. (2017). <a href=\"https://doi.org/10.1146/annurev-psych-010416-044022\">Learning from Errors</a>. Annual Review of Psychology.",
+        "Sinha, T. &amp; Kapur, M. (2021). <a href=\"https://doi.org/10.3102/00346543211019105\">When Problem Solving Followed by Instruction Works: Evidence for Productive Failure</a>. Review of Educational Research.",
+        "National Center for Education Statistics. <a href=\"https://nces.ed.gov/surveys/ntps/tables/ntps1718_fltable06a_t1n.asp\">Average class size in public schools, 2017–18</a>."
+      ],
+      "tryIt": {
+        "title": "Social Intelligence",
+        "meta": "Digital Decisions · 7 Cases",
+        "cta": "Try the Lab",
+        "url": "/jsh/digital-decisions-lab/social-intelligence/",
+        "art": { "kind": "contain", "bg": "#F5E6D3", "imgs": ["/assets/jodi/jodi-encouraging.svg"] }
+      }
+    },
+    {
+      "slug": "digital-citizenship-lessons",
+      "topic": "jodis-schoolhouse",
+      "labPack": "Digital Decisions",
+      "pillar": true,
+      "title": "What Digital Decisions teaches, and why",
+      "seoTitle": "Free Digital Citizenship Lessons",
+      "dek": "Four free Labs on the choices students make online every day, what each one teaches, and the standards each maps to.",
+      "readMinutes": 6,
+      "excerpt": "When I taught, kids fought online where everyone could see, and nobody had taught them any different. Digital Decisions is my answer: four Labs and a Challenge.",
+      "art": { "kind": "cast", "bg": "#F5E6D3", "imgs": ["/assets/cast/jordan-v1.svg", "/assets/cast/sarah-v1.svg", "/assets/cast/marcus-v1.svg"] },
+      "related": [
+        { "slug": "mistakes-that-teach", "blurb": "What happens in Social Intelligence when a student picks the weaker choice, and the research behind it." }
+      ],
+      "body": [
+        { "type": "p", "html": "When I was teaching, at an IB school, I kept coming back to one thought: we live in a digital world, and nobody is really teaching kids how to live in it." },
+        { "type": "p", "html": "A lot of students didn't know how to use a computer well. And even the ones who did had almost no guidance on how to behave online, or what happens after you hit Send. So they did what kids do. They got into fights on social media. They argued with each other where everyone could see. They made bad decisions, because they're kids." },
+        { "type": "p", "html": "The way I saw it, that was on us for not teaching them. And there wasn't much out there to teach it with." },
+        { "type": "h2", "text": "How it became the flagship" },
+        { "type": "p", "html": "Digital Decisions was one of the first things I launched on Allgood Academy, alongside a few other activities. It's the one that took off. Teachers started using it, and then I'd see more classrooms from the same schools come in behind them." },
+        { "type": "p", "html": "It has changed shape a few times since. It started as one long challenge. Now it's four Labs in Jodi's Schoolhouse plus the Digital Decisions Challenge, and there are two ways in:" },
+        { "type": "ul", "items": [
+          "<b>Challenge first,</b> to find out what you need help with, then the Labs that cover it.",
+          "<b>Labs first,</b> then the Challenge, to see what stuck."
+        ] },
+        { "type": "h2", "text": "What each Lab teaches" },
+        { "type": "p", "html": "Every Lab has seven Cases. Students make the call first, see what happens, and then Jodi talks it through. Each Lab builds one trait, and the Challenge reports that trait back to the student by name." },
+        { "type": "labCards", "cards": [
+          { "title": "Social Intelligence", "badge": "Builds Empathy", "text": "A group chat where your name got cut from the slides, a friend under attack in the comments, and three seconds before you hit Send." },
+          { "title": "Privacy & Security", "badge": "Builds Critical Thinking", "text": "Calling scam or legit on a friend's phone before you tap, stronger passwords, app permissions, and a stranger who asks where you live." },
+          { "title": "Digital Citizenship", "badge": "Builds Integrity", "text": "Checking sources, crediting the person who made something, fundraisers that may or may not be real, and a toxic game lobby." },
+          { "title": "Professional Brand", "badge": "Builds Foresight", "text": "A year of posts seen through a stranger's eyes, an angry review, a group-project shortcut, and the forty seconds a recruiter spends looking you up." }
+        ] },
+        { "type": "challenge", "title": "The Digital Decisions Challenge", "text": "Scenarios from all four Labs in one run, scored on the same four traits. Use it as a pre-check, a post-check, or both." },
+        { "type": "pull", "quote": "\"What you do online has consequences, and you can see most of them coming before you hit Send.\"", "note": "What I want every student to walk away with." },
+        { "type": "h2", "text": "How teachers use it" },
+        { "type": "p", "html": "Honestly, however works for your room. Digital Decisions isn't core curriculum, so it fits the time around it:" },
+        { "type": "ul", "items": [
+          "<b>Early finishers.</b> When I taught, the students who finished first would sit there tapping their pencils. Give them a Lab instead.",
+          "<b>Bell ringers, advisory or homeroom,</b> or any class without a set curriculum.",
+          "<b>A full unit.</b> Students work through the Labs at their own pace and choose their own path, then take the Challenge.",
+          "<b>Schools that have to teach it.</b> Schools on federal E-Rate funding must teach appropriate online behavior, and about half of states have media literacy laws. Digital Decisions covers it, mapped to standards."
+        ] },
+        { "type": "h2", "text": "For the skeptical teacher (or parent)" },
+        { "type": "ul", "items": [
+          "<b>It's free for students.</b> My mission is to keep learning free. Students never pay to learn.",
+          "<b>No student logins.</b> Students can start a Lab without an account.",
+          "<b>No red X.</b> Jodi never grades. She talks through every choice instead, and you can see your class's choices in Mission Control.",
+          "<b>It's built on research,</b> by a former teacher who designs learning for a living."
+        ] },
+        { "type": "h2", "text": "What it's built on" },
+        { "type": "ul", "items": [
+          "<b>Safety advice from the people who publish it.</b> The guidance in Privacy &amp; Security comes from the FTC, CISA, NIST and the Department of Homeland Security's Know2Protect program, and the Lab credits them as it goes.",
+          "<b>Standards mapped from the lesson up.</b> For every Case, we wrote down what it actually asks a student to do, and only then named the competency it builds. Never the other way around. The result is the table below.",
+          "<b>Feedback research.</b> Jodi's \"no red X\" approach draws on research about how feedback and mistakes help people learn. That's the whole story in <a href=\"/how-i-build/mistakes-that-teach/\">Nothing here gets marked wrong</a>.",
+          "<b>A Challenge that measures what the Labs teach.</b> The Challenge scores the same four traits the Labs build, one per Lab. Take it before and after, and you can see which trait moved."
+        ] }
+      ],
+      "standards": {
+        "form": "table",
+        "framework": "Built around CASEL competencies and mapped to ISTE Standards for Students (2016), Digital Citizen. Each mapping is tied to specific Cases in that Lab.",
+        "columns": ["Lab", "CASEL", "ISTE"],
+        "rows": [
+          ["Social Intelligence", "Social Awareness, Relationship Skills", "2b"],
+          ["Privacy & Security", "Responsible Decision-Making", "2b, 2d"],
+          ["Digital Citizenship", "Responsible Decision-Making, Social Awareness", "2b, 2c"],
+          ["Professional Brand", "Self-Awareness, Responsible Decision-Making", "2a, 2b, 2c"]
+        ],
+        "footnote": "The Challenge also covers ISTE 3b, judging whether a source or screenshot can be trusted. Need the Case-by-Case mapping for your department? Email me and I'll send it."
+      },
+      "sources": [
+        "Universal Service Administrative Co. <a href=\"https://www.usac.org/e-rate/applicant-process/starting-services/cipa/\">CIPA requirements for E-Rate applicants</a>.",
+        "Federal Communications Commission. <a href=\"https://www.fcc.gov/sites/default/files/childrens_internet_protection_act_cipa.pdf\">Children's Internet Protection Act (CIPA)</a>.",
+        "Media Literacy Now. <a href=\"https://medialiteracynow.org/policyreport/\">U.S. Media Literacy Policy &amp; Impact Report</a> (January 2026).",
+        "Education Week. <a href=\"https://www.edweek.org/technology/more-states-are-pairing-cellphone-bans-with-media-literacy-instruction/2026/01\">More States Are Pairing Cellphone Bans With Media Literacy Instruction</a> (January 2026)."
+      ],
+      "tryIt": {
+        "title": "Digital Decisions",
+        "meta": "Four Labs and the Challenge · free for students",
+        "cta": "Open the Lab Pack",
+        "url": "/jsh/digital-decisions-lab/",
+        "art": { "kind": "cast", "bg": "#F5E6D3", "imgs": ["/assets/cast/jordan-v1.svg", "/assets/cast/sarah-v1.svg", "/assets/cast/marcus-v1.svg"] }
+      }
+    },
+    {
+      "slug": "teaching-ser-vs-estar",
+      "topic": "spanish",
+      "title": "Ser vs. estar needs a story, not a chart",
+      "seoTitle": "How to Teach Ser vs. Estar in Context",
+      "dek": "Why \"¡Está rica!\" sticks better at a Havana dinner table than in two columns of rules.",
+      "readMinutes": 5,
+      "bylineRole": "Founder, former Spanish teacher",
+      "excerpt": "A chart can teach the verbs, but not when to use them. La Habana puts them at a host's dinner table, where one wrong verb tells her she's rich.",
+      "art": { "kind": "cover", "bg": "#F2B489", "imgs": ["/assets/espanol/cards/la-habana.svg"] },
+      "body": [
+        { "type": "p", "html": "I learned ser and estar the way a lot of us did: in Spanish 1, from a chart. Two columns, six rows. We conjugated them, recited them and practiced them over and over until we could fill in the chart half asleep." },
+        {
+          "type": "chart",
+          "lang": "es",
+          "columns": ["ser", "estar"],
+          "rows": [
+            ["yo", "soy", "estoy"],
+            ["tú", "eres", "estás"],
+            ["él / ella / usted", "es", "está"],
+            ["nosotros", "somos", "estamos"],
+            ["vosotros", "sois", "estáis"],
+            ["ellos / ellas / ustedes", "son", "están"]
+          ],
+          "caption": "The chart I learned from. Every form is right there. When to use which one isn't."
+        },
+        { "type": "p", "html": "It worked, sort of. I could pass the quiz. But the chart had no context. It never answered the question that matters most to a student: when would I actually use this?" },
+        { "type": "h2", "text": "One verb, a very different compliment" },
+        { "type": "p", "html": "My favorite moment in La Habana, our historia set in Cuba, happens at a host's dinner table. The food is delicious, and you want to say so." },
+        {
+          "type": "pair",
+          "label": "Two ways to say it",
+          "lang": "es",
+          "ok": { "tag": "What you meant", "es": "¡Está rica!", "en": "It's delicious." },
+          "oops": { "tag": "What you said", "es": "¡Es rica!", "en": "She's rich. Or, if you're talking to your host with usted: you're rich." }
+        },
+        { "type": "p", "html": "Same adjective, different verb, and suddenly you're commenting on someone's bank account in the middle of dinner." },
+        { "type": "p", "html": "The truth is, a native speaker will almost always understand what you meant. Most people are just glad you took the time to learn their language. But the mix-up is funny, and funny is memorable. A student who laughs at \"¡Es rica!\" remembers why estar belongs there long after the chart has faded." },
+        { "type": "aside", "html": "La Habana has a handful of pairs like this, where the verb flips the meaning: <b lang=\"es\">Kate está lista</b> (Kate is ready) and <b lang=\"es\">Kate es lista</b> (Kate is clever), or <b lang=\"es\">Yoel está aburrido</b> (Yoel is bored) and <b lang=\"es\">Yoel es aburrido</b> (Yoel is boring)." },
+        { "type": "h2", "text": "Where the story comes from" },
+        { "type": "p", "html": "In 2016, I visited Cuba with my friend Kate, soon after travel there opened back up for Americans. It was one of the first countries I'd ever been to, and honestly, I was a little intimidated. I didn't know what to expect." },
+        { "type": "p", "html": "Then I got there, and it was beautiful. People were thrilled to have visitors, and they loved to talk, including about America. Life moved at a slower pace. Most homes didn't have internet, so people went out to get online, to wifi parks and along the Malecón. Because everyone was out together, getting online turned into conversations, music and the occasional street party. It felt like more community than the fenced-in yards I'm used to back home in Atlanta." },
+        { "type": "photo", "src": "/assets/espanol/la-habana/malecon-sunset.jpg", "alt": "Sunset over the Malecón in Havana, with people gathered along the seawall and a classic car driving past", "width": 960, "height": 640, "caption": "The Malecón at sunset, Havana, 2016." },
+        { "type": "p", "html": "That's the world La Habana is built in. Every historia starts from a trip I really took, but I write the story itself to fit the lesson. The places, the pace and the people are real. The grammar moments are designed." },
+        { "type": "h2", "text": "How I'd use it in class" },
+        { "type": "p", "html": "A story doesn't replace practice. Students still need repetition to make ser and estar automatic. What La Habana adds is the \"when\": a moment they can picture where one verb is right and the other is funny. It's a different way in, and a simple way to differentiate." },
+        { "type": "ul", "items": [
+          "<b>As a whole-class story</b> to open or close a ser vs. estar unit. It works especially well with younger students.",
+          "<b>For early finishers.</b> Students can open it on their own at allgoodacademy.com. You don't have to run it.",
+          "<b>On a sub day.</b> It takes 15 to 20 minutes and carries itself."
+        ] },
+        { "type": "p", "html": "When I taught Spanish, I would have used this in a heartbeat. I'd love to hear how it goes in your room." }
+      ],
+      "standards": {
+        "form": "list",
+        "framework": "From ACTFL's <a href=\"{guideUrl}\">World-Readiness Standards for Learning Languages</a>. La Habana is written for Novice Mid learners.",
+        "guideUrl": "https://www.actfl.org/educator-resources/world-readiness-standards-for-learning-languages/standards-summary",
+        "rows": [
+          { "name": "Interpretive Communication", "group": "Communication", "text": "Students read every scene in Spanish and pick their reply in Spanish. Each choice depends on understanding what Doña Caridad and Yoel just said." },
+          { "name": "Language Comparisons", "group": "Comparisons", "text": "All four Puertas. English has one verb for \"to be.\" After each choice, Jodi explains why Spanish picks ser or estar: where you're from, how the food tastes right now, where the wifi is, and bored vs. boring." },
+          { "name": "Relating Cultural Practices to Perspectives", "group": "Cultures", "text": "Staying in a casa particular with Doña Caridad, and the evening wifi park on the Malecón, where getting online is something people do together." }
+        ]
+      },
+      "tryIt": {
+        "title": "La Habana",
+        "meta": "Novice · ser vs. estar · 15–20 min",
+        "cta": "Play the historia",
+        "url": "/espanol/la-habana/",
+        "art": { "kind": "cover", "bg": "#F2B489", "imgs": ["/assets/espanol/cards/la-habana.svg"] }
+      }
+    }
+  ]
+}

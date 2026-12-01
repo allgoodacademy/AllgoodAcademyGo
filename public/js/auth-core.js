@@ -221,11 +221,23 @@ async function finishTeacherSignIn(user) {
     if (user.displayName !== displayName) {
         try { await updateProfile(user, { displayName }); } catch (e) { console.error('[AuthCore] updateProfile failed', e); }
     }
+    // SIGN-UP ATTRIBUTION (AA-41). A teacher account created in a browser session that read a
+    // How I build article (/js/article.js keeps its slug in sessionStorage ag_article) is
+    // marked signupSource "article:<slug>", once. "Created" = this profile has never finished
+    // a teacher sign-in before. firestore.rules allows the field once, in that exact form.
+    let signupSource = null;
+    if (!data.signupSource && !(data.isGuest === false && data.email)) {
+        try {
+            const slug = sessionStorage.getItem('ag_article');
+            if (slug && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 60) signupSource = `article:${slug}`;
+        } catch (e) { /* storage blocked: no attribution */ }
+    }
     await setDoc(ref, {
         displayName,
         email: user.email || null,
         isGuest: false,
         ...(data.role ? {} : { role: 'student' }),
+        ...(signupSource ? { signupSource } : {}),
         lastLogin: serverTimestamp(),
     }, { merge: true });
     markSignedIn();

@@ -32,12 +32,14 @@ test('prune: a dry run counts and deletes nothing; a live run deletes only what 
     await root.collection('course_feedback').doc('old').set({ uid: 'a', timestamp: ts(old) });
     await root.collection('pageviews_daily').doc('old').set({ day: new Date(old).toISOString().slice(0, 10), count: 3 });
     await root.collection('pageviews_daily').doc('new').set({ day: new Date(fresh).toISOString().slice(0, 10), count: 3 });
+    await root.collection('article_daily').doc('old').set({ day: new Date(old).toISOString().slice(0, 10), slug: 'x', reads: 1 });
+    await root.collection('article_daily').doc('new').set({ day: new Date(fresh).toISOString().slice(0, 10), slug: 'x', reads: 1 });
     const dry = await upkeep.prune({ dryRun: true });
-    assert.equal(dry.past, 4); assert.equal(dry.deleted, 0);
+    assert.equal(dry.past, 5); assert.equal(dry.deleted, 0);
     assert.ok((await root.collection('events').doc('old').get()).exists, 'a dry run deletes nothing');
     const live = await upkeep.prune({ dryRun: false });
-    assert.equal(live.deleted, 4);
-    for (const [c, id, there] of [['events', 'old', false], ['events', 'new', true], ['sessions', 'old', false], ['sessions', 'new', true], ['course_feedback', 'old', false], ['pageviews_daily', 'old', false], ['pageviews_daily', 'new', true]]) {
+    assert.equal(live.deleted, 5);
+    for (const [c, id, there] of [['events', 'old', false], ['events', 'new', true], ['sessions', 'old', false], ['sessions', 'new', true], ['course_feedback', 'old', false], ['pageviews_daily', 'old', false], ['pageviews_daily', 'new', true], ['article_daily', 'old', false], ['article_daily', 'new', true]]) {
         assert.equal((await root.collection(c).doc(id).get()).exists, there, `${c}/${id}`);
     }
     await assert.rejects(upkeep.prune({ dryRun: true, days: WINDOW_DAYS - 1 }), /cannot be shorter/);

@@ -193,6 +193,23 @@ service cloud.firestore {
       return !('weeklyReport' in request.resource.data) || request.resource.data.weeklyReport is bool;
     }
 
+    // SIGN-UP ATTRIBUTION (AA-41, 2026-11-30). signupSource is "article:<slug>": the How I build
+    // article read in the same browser session before this teacher account was created
+    // (/js/auth-core.js finishTeacherSignIn). It may be written once, in that exact form, and
+    // never changed or removed afterwards. No other source value exists.
+    function signupSourceValueOk() {
+      return request.resource.data.signupSource is string
+        && request.resource.data.signupSource.matches('^article:[a-z0-9]+(-[a-z0-9]+)*$')
+        && request.resource.data.signupSource.size() <= 68;
+    }
+    function signupSourceCreateOk() {
+      return !('signupSource' in request.resource.data) || signupSourceValueOk();
+    }
+    function signupSourceUpdateOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['signupSource'])
+        || (!('signupSource' in resource.data) && signupSourceValueOk());
+    }
+
     function profileFieldsOk(appId, priorRole, priorCode) {
       return (request.resource.data.get('role', NONE()) == priorRole
               || request.resource.data.get('role', NONE()) == 'student'
@@ -267,10 +284,12 @@ service cloud.firestore {
 
       allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE())
         && weeklyReportOk()
+        && signupSourceCreateOk()
         && !request.resource.data.keys().hasAny(EMAIL_STAMPS());
       allow update: if isOwner(userId)
         && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()))
         && weeklyReportOk()
+        && signupSourceUpdateOk()
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(EMAIL_STAMPS());
 
       // Deletion-request fulfilment (Insider's "delete this user's data" tool).
@@ -874,6 +893,59 @@ service cloud.firestore {
       allow update: if pvShapeOk(request.resource.data, docId)
         && request.resource.data.count == resource.data.count + 1
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count']);
+    }
+
+    // 18b. NEW (2026-11-30, AA-41) — HOW I BUILD ARTICLE COUNTERS (/js/article.js).
+    //     article_daily/{day}_{slug}: { day, slug, reads, up, down, down_too_long,
+    //     down_not_what_i_needed, down_already_knew, try_clicks }. Written like #18: one REST
+    //     call, no SDK, no sign-in. ANYONE may add exactly 1 to ONE counter on today's document
+    //     for a well-formed slug, and that is all:
+    //       - only these nine fields; no uid, no session, no IP, no free text
+    //       - the id is rebuilt from day + slug, and `day` must be today (± a day for clocks)
+    //       - create: day, slug and exactly one counter, set to 1
+    //       - update: exactly one counter changes, by exactly +1; day and slug never move
+    //     Read: the admin allowlist only. Nobody deletes one from a browser. As with #18, a
+    //     counter anyone can bump can be inflated by anyone; it holds nothing private and
+    //     decides nothing.
+    function ARTICLE_COUNTERS() {
+      return ['reads', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks'];
+    }
+    function adShapeOk(d, docId) {
+      return d.keys().hasOnly(['day', 'slug'].concat(ARTICLE_COUNTERS()))
+        && d.keys().hasAll(['day', 'slug'])
+        && pvDayOk(d.day)
+        && d.slug is string && d.slug.matches('^[a-z0-9]+(-[a-z0-9]+)*$') && d.slug.size() <= 60
+        && docId == d.day + '_' + d.slug
+        && d.get('reads', 0) is int && d.get('up', 0) is int && d.get('down', 0) is int
+        && d.get('down_too_long', 0) is int && d.get('down_not_what_i_needed', 0) is int
+        && d.get('down_already_knew', 0) is int && d.get('try_clicks', 0) is int;
+    }
+    // Every counter is unchanged or one more than before; the caller also requires that
+    // exactly one key changed, so exactly one counter went up by exactly 1.
+    function adStepOk(n, o) {
+      return (n.get('reads', 0) == o.get('reads', 0) || n.get('reads', 0) == o.get('reads', 0) + 1)
+        && (n.get('up', 0) == o.get('up', 0) || n.get('up', 0) == o.get('up', 0) + 1)
+        && (n.get('down', 0) == o.get('down', 0) || n.get('down', 0) == o.get('down', 0) + 1)
+        && (n.get('down_too_long', 0) == o.get('down_too_long', 0) || n.get('down_too_long', 0) == o.get('down_too_long', 0) + 1)
+        && (n.get('down_not_what_i_needed', 0) == o.get('down_not_what_i_needed', 0) || n.get('down_not_what_i_needed', 0) == o.get('down_not_what_i_needed', 0) + 1)
+        && (n.get('down_already_knew', 0) == o.get('down_already_knew', 0) || n.get('down_already_knew', 0) == o.get('down_already_knew', 0) + 1)
+        && (n.get('try_clicks', 0) == o.get('try_clicks', 0) || n.get('try_clicks', 0) == o.get('try_clicks', 0) + 1);
+    }
+    // On create the one counter present starts at 1 (an absent counter reads as 1 here).
+    function adCreatedAtOne(d) {
+      return d.get('reads', 1) == 1 && d.get('up', 1) == 1 && d.get('down', 1) == 1
+        && d.get('down_too_long', 1) == 1 && d.get('down_not_what_i_needed', 1) == 1
+        && d.get('down_already_knew', 1) == 1 && d.get('try_clicks', 1) == 1;
+    }
+    match /artifacts/{appId}/article_daily/{docId} {
+      allow read: if isAllowlistedAdmin();
+      allow create: if adShapeOk(request.resource.data, docId)
+        && request.resource.data.keys().size() == 3
+        && adCreatedAtOne(request.resource.data);
+      allow update: if adShapeOk(request.resource.data, docId)
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(ARTICLE_COUNTERS())
+        && adStepOk(request.resource.data, resource.data);
     }
 
     // 19. NEW (2026-11-28) — REACH AND REVENUE, typed in by the admin in Insider > Channels.
