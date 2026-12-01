@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jodi's Schoolhouse Labs · Allgood Academy</title>
+<meta name="description" content="Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready and Room to Think. Short labs, real consequences, no student logins.">
+<link rel="canonical" href="https://allgoodacademy.com/jsh/">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* /jsh/ Jodi's Schoolhouse Labs landing page, mockup v1.1 (AA-42). Uses the repo's design-tokens.css, fonts.css,
+   Jodi art and icons by /assets path. The generated site nav goes where the comment is; Labs is the current link. */
+
+:root{
+  --canvas:var(--color-canvas); --surface:var(--color-surface);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --hairline:var(--color-hairline);
+  --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.6;overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;letter-spacing:-.02em}
+a{color:var(--teal-deep)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:150px}
+/* Shared site footer (copied from the live pages) */
+footer{background:var(--surface);padding:0 0 44px}
+.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
+.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
+.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
+.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
+.foot a:hover{color:var(--teal-deep);text-decoration:underline}
+.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
+.foot .brand em{font-style:normal;color:var(--orange)}
+.social{display:flex;gap:10px;margin-top:14px}
+.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
+.social a:hover{background:var(--teal-wash)}
+.social svg{width:15px;height:15px;fill:var(--teal-deep)}
+.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
+.legal a{display:inline;margin-left:20px;font-size:11.5px}
+@media(max-width:900px){.foot{grid-template-columns:1fr;gap:28px}}
+/* /jsh/ — Jodi's Schoolhouse Labs landing page */
+:root{--rwr:#C97D1A;--rwr-deep:#A15E0D;--rwr-wash:#FEF3DC;--rtt:#9B3B5A;--rtt-deep:#7A2B45;--rtt-wash:#FBEAF0;--cream:var(--color-cream);--cream-border:var(--color-cream-border)}
+main.wrap{padding-bottom:72px}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:center;padding-top:56px;padding-bottom:36px}
+.kicker{margin:0 0 14px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep)}
+.intro h1{font-size:clamp(36px,4.4vw,56px);line-height:1.06;letter-spacing:-.028em;text-wrap:balance}
+.lede{margin:22px 0 0;font-size:18px;line-height:1.65;color:var(--ink-soft);max-width:58ch}
+.jodi-frame{width:220px;height:220px;border-radius:28px;background:#F5E6D3;overflow:hidden;box-shadow:0 2px 14px -4px rgba(74,53,32,.25)}
+.jodi-frame img{display:block;width:100%;height:100%}
+
+.flag,.pack{position:relative;border-radius:24px;transition:box-shadow .15s,transform .15s}
+.flag:hover,.pack:hover{box-shadow:0 18px 40px -20px rgba(23,39,44,.45);transform:translateY(-2px)}
+.flag h2 a,.pack h3 a{text-decoration:none;color:inherit}
+.flag h2 a::after,.pack h3 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.flag:focus-within,.pack:focus-within{outline:3px solid var(--orange);outline-offset:3px}
+.flag h2 a:focus-visible,.pack h3 a:focus-visible{outline:none}
+.tag{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.go{display:inline-block;margin-top:18px;font-weight:700;font-size:15px}
+.mods{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.mods li{font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px}
+
+.flag{background:var(--teal-deep);color:#fff;padding:40px 44px}
+.flag .tag{color:var(--teal-wash)}
+.flag h2{font-size:clamp(30px,3.4vw,42px);line-height:1.1}
+.flag p{margin:12px 0 0;font-size:17px;line-height:1.6;color:var(--teal-wash);max-width:62ch}
+.flag .mods li{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff}
+.flag .mods li.ch{background:var(--orange);border-color:var(--orange)}
+.flag .go{color:#fff}
+
+.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:24px}
+.pack{background:var(--surface);padding:30px 32px;border:1px solid var(--hairline)}
+.pack h3{font-size:28px;line-height:1.15}
+.pack p{margin:10px 0 0;font-size:16px;color:var(--ink-soft)}
+.pack.rwr .tag,.pack.rwr .go{color:var(--rwr-deep)}
+.pack.rwr .mods li{background:var(--rwr-wash);color:var(--rwr-deep)}
+.pack.rtt .tag,.pack.rtt .go{color:var(--rtt-deep)}
+.pack.rtt .mods li{background:var(--rtt-wash);color:var(--rtt-deep)}
+
+.teach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;margin-top:40px;padding:26px 30px;background:var(--cream);border:1px solid var(--cream-border);border-radius:20px}
+.teach h2{font-size:22px}
+.teach p{margin:6px 0 0;color:var(--ink-soft);font-size:15.5px;max-width:64ch}
+.teach .btn{display:inline-block;background:var(--teal-deep);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 22px;border-radius:999px}
+.teach .btn:hover{background:var(--teal)}
+
+@media(max-width:900px){
+  .intro{grid-template-columns:1fr;gap:28px}
+  .jodi-frame{width:160px;height:160px}
+  .flag{padding:30px 26px}
+  .packs{grid-template-columns:1fr}
+  .teach{grid-template-columns:1fr}
+}
+
+/* Shared footer, four columns */
+.foot{grid-template-columns:1.4fr 1fr 1fr 1fr}@media(max-width:900px){.foot{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<!-- site nav: npm run build:nav (Labs marked as the current page) -->
+<main class="wrap">
+  <header class="intro">
+    <div>
+      <p class="kicker">Jodi's Schoolhouse</p>
+      <h1>Short labs with Jodi.<br>Real choices, real consequences.</h1>
+      <p class="lede">Each Lab Pack is a few short labs, then a Challenge that shows where you actually land. Every choice plays out, and Jodi explains why without marking anyone wrong. Free, with no student logins.</p>
+    </div>
+    <div class="jodi-frame"><img src="/assets/jodi/jodi-encouraging.svg" alt="Jodi, the host of Jodi's Schoolhouse, smiling at her desk" width="220" height="220"></div>
+  </header>
+
+  <article class="flag">
+    <div class="flag-copy">
+      <p class="tag">Start here · our most-played Lab Pack</p>
+      <h2><a href="/jsh/digital-decisions-lab/">Digital Decisions</a></h2>
+      <p>Four short labs that build real online judgment, then the Digital Decisions Challenge, where everything gets tested at once. Think of the labs as the practice field for the real game.</p>
+      <ul class="mods">
+        <li>Social Intelligence</li>
+        <li>Privacy &amp; Security</li>
+        <li>Digital Citizenship</li>
+        <li>Professional Brand</li>
+        <li class="ch">The Challenge</li>
+      </ul>
+      <span class="go">Open the Lab Pack →</span>
+    </div>
+  </article>
+
+  <section class="packs" aria-label="More Lab Packs">
+    <article class="pack rwr">
+      <p class="tag">3 labs + a Challenge</p>
+      <h3><a href="/jsh/real-world-ready-lab/">Real World Ready</a></h3>
+      <p>The stuff school doesn't get around to teaching: money, conflict and reading a room.</p>
+      <ul class="mods">
+        <li>Money as a Skill</li>
+        <li>Conflict Has a Winner</li>
+        <li>Reading the Room</li>
+      </ul>
+      <span class="go">Open the Lab Pack →</span>
+    </article>
+    <article class="pack rtt">
+      <p class="tag">4 labs + a Challenge</p>
+      <h3><a href="/jsh/room-to-think-lab/">Room to Think</a></h3>
+      <p>Four situations where doing more made it worse, and what to do instead.</p>
+      <ul class="mods">
+        <li>Ten Voices, One Source</li>
+        <li>The Question Decides the Answer</li>
+        <li>Where You Say It</li>
+        <li>The Cost of Later</li>
+      </ul>
+      <span class="go">Open the Lab Pack →</span>
+    </article>
+  </section>
+
+  <section class="teach">
+    <img src="/assets/icons/aa-icon-teacher-guide.svg" alt="" width="44" height="44">
+    <div>
+      <h2>Using these with a class?</h2>
+      <p>Each lab is short, and you can assign any of them with a class code. Sign in to get your code and a Friday report on how your class did.</p>
+    </div>
+    <a class="btn" href="/for-teachers/">For teachers</a>
+  </section>
+</main>
+
+<!-- shared site footer (generated) -->
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/">Allgood<em>Academy</em></a>
+        <p>Life skills, taught properly. Free for learners, forever.</p>
+        <div class="social">
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--teal-deep)"/></svg></a>
+          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
+        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
+        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
+        <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/espanol/">Español</a>
+        <a href="/educational-games/">Games</a>
+        <a href="/simulations/">Simulations</a>
+      </div>
+      <div>
+        <h4>Teach</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/mission-control/">Teacher sign in</a>
+        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/about/">About us</a>
+        <a href="/how-i-build/">Articles</a>
+        <a href="/about/#contact">Contact</a>
+        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
+        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Allgood Academy</span>
+      <span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

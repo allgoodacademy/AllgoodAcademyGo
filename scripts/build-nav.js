@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Writes the shared nav from nav/nav.js into every page that carries it.
+// Writes the shared nav from nav/nav.js into every page that carries it, and the shared
+// footer from nav/footer.js into every page listed with `footer: true` (AA-42).
 //
 // Same shape as scripts/build-css.js: one definition in the repo, generated
 // output committed alongside it, and a --check mode so CI fails when the two
@@ -14,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { PAGES, BEGIN, END, renderNav } = require('../nav/nav.js');
+const { PAGES, BEGIN, END, renderNav, FOOTER_BEGIN, FOOTER_END, renderFooter } = require('../nav/nav.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const check = process.argv.includes('--check');
@@ -47,15 +48,34 @@ for (const page of PAGES) {
         continue;
     }
 
-    const current = html.slice(start, end + END.length);
-    const next = renderNav(page);
-    if (current === next) continue;
+    let next = html.slice(0, start) + renderNav(page) + html.slice(end + END.length);
+
+    // The footer region. A page listed with `footer: true` must have one; a page without
+    // the flag must not (a leftover region would silently stop being maintained).
+    const fs0 = next.indexOf(FOOTER_BEGIN);
+    const fe0 = next.indexOf(FOOTER_END);
+    if (page.footer) {
+        if (fs0 === -1 || fe0 === -1 || fe0 < fs0) {
+            problems.push(`${page.file} — no generated footer region. Replace its <footer> with ${FOOTER_BEGIN} / ${FOOTER_END}.`);
+            continue;
+        }
+        if (next.indexOf(FOOTER_BEGIN, fs0 + 1) !== -1) {
+            problems.push(`${page.file} — more than one generated footer region.`);
+            continue;
+        }
+        next = next.slice(0, fs0) + renderFooter() + next.slice(fe0 + FOOTER_END.length);
+    } else if (fs0 !== -1) {
+        problems.push(`${page.file} — has a generated footer region but is not listed with footer: true in nav/nav.js.`);
+        continue;
+    }
+
+    if (html === next) continue;
 
     changed++;
     if (check) {
-        problems.push(`${page.file} — nav is out of date (run \`npm run build:nav\`)`);
+        problems.push(`${page.file} — nav or footer is out of date or hand-edited (run \`npm run build:nav\`)`);
     } else {
-        fs.writeFileSync(file, html.slice(0, start) + next + html.slice(end + END.length));
+        fs.writeFileSync(file, next);
         console.log(`build-nav: wrote ${page.file}`);
     }
 }
@@ -68,7 +88,7 @@ if (problems.length) {
 
 console.log(
     check
-        ? `build-nav: all ${PAGES.length} navs match nav/nav.js`
+        ? `build-nav: all ${PAGES.length} navs match nav/nav.js, and all ${PAGES.filter(p => p.footer).length} footers match nav/footer.js`
         : changed
           ? `build-nav: updated ${changed} of ${PAGES.length} page(s)`
           : `build-nav: all ${PAGES.length} navs already up to date`

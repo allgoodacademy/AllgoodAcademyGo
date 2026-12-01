@@ -128,8 +128,9 @@ test('feed and sitemap list every article by its H1 and canonical URL', () => {
 test('the AI page moved unchanged; the footer link still points at the hub', () => {
     const ai = read('public/how-i-build/ai/index.html');
     assert.ok(ai.includes('<h1>One founder. A <span style="white-space:nowrap">full-stack</span> team.</h1>'));
-    assert.ok(ai.includes('<a href="/how-i-build/">How I build it (and use AI)</a>'));
-    for (const a of data.articles) assert.ok(read(`public/how-i-build/${a.slug}/index.html`).includes('<a href="/how-i-build/">How I build it (and use AI)</a>'));
+    // AA-42: the shared footer (nav/footer.js) labels the hub link "Articles".
+    assert.ok(ai.includes('<a href="/how-i-build/">Articles</a>'));
+    for (const a of data.articles) assert.ok(read(`public/how-i-build/${a.slug}/index.html`).includes('<a href="/how-i-build/">Articles</a>'));
 });
 
 test('article.js: anonymous by construction', () => {

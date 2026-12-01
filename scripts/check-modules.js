@@ -263,8 +263,9 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
 // Español (2026-11-27): a rail item right after Simulations, with the Lucide "languages" icon
 // (decorative) and a visible "Español" label. Since the one-dashboard follow-up it is a
 // dashboard VIEW (#espanol) whose story cards come from /data/espanol.json, like Games and
-// Simulations; the view links on to the /espanol/ hub. Español is not in the site-wide nav,
-// so this rail item is how a student finds it; do not let it quietly go.
+// Simulations; the view links on to the /espanol/ hub. Since AA-42 (2026-12-01) Español is
+// also in the site-wide nav and footer, but this rail item is still how a student finds it
+// from the dashboard; do not let it quietly go.
 {
   const rail = (dash.replace(/<!--[\s\S]*?-->/g, '').match(/<div class="tabs">([\s\S]*?)<\/div>/) || [])[1] || '';
   const tabs = [...rail.matchAll(/<a class="tab"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
@@ -457,6 +458,24 @@ for (const g of games) {
   }
 }
 
+// --- /jsh/ (AA-42): the Labs page's module chips are the registry's labs, in order
+// The page is static (no fetch), so the chips are written into it; this fails the build when
+// a pack's lab titles or order in modules-registry.json no longer match them, or a card
+// stops linking to its pack's hub.
+{
+  const JSH = 'public/jsh/index.html';
+  const jsh = read(JSH);
+  const cards = [...jsh.matchAll(/<article class="(flag|pack[^"]*)">([\s\S]*?)<\/article>/g)].map(m => m[2]);
+  const decode = (t) => t.replace(/&amp;/g, '&').trim();
+  for (const [packId, cfg] of Object.entries(PACKS)) {
+    const card = cards.find(c => c.includes(`href="${cfg.hubPrefix}"`));
+    if (!card) { fail(`${JSH}: no Lab Pack card links ${cfg.hubPrefix}`); continue; }
+    const chips = [...card.matchAll(/<li(?: class="ch")?>([^<]*)<\/li>/g)].filter(m => !/class="ch"/.test(m[0])).map(m => decode(m[1]));
+    const labs = REGISTRY.filter(m => m.pack === packId && m.type === 'lab' && !m.retired && !m.hidden).map(m => m.name);
+    if (JSON.stringify(chips) !== JSON.stringify(labs)) fail(`${JSH}: the ${packId} card lists ${JSON.stringify(chips)}, but the registry's labs for that pack are ${JSON.stringify(labs)}. Update the card's chips to match.`);
+  }
+}
+
 // --- HIDDEN MODULES: the absence is asserted, on every surface, by url
 // A hidden module is exempted from "must appear" and from nothing else. Everything above
 // this point — id uniqueness, type, status, url resolving and existing, skillTag shape,
@@ -473,7 +492,19 @@ const HIDDEN_SURFACES = [
   ['public/mission-control/teacher.js', 'Mission Control in the dashboard'],
   ['public/insider/index.html', "Insider's COURSES"],
   ...Object.values(PACKS).map(cfg => [cfg.hub, 'a Lab Pack hub']),
+  // AA-42: the Labs page and the Español hub (now in the nav); /jsh/ also carries the
+  // rendered shared footer (nav/footer.js), so this covers the footer too.
+  ['public/jsh/index.html', 'the Labs page (/jsh/) or the shared footer'],
+  ['public/espanol/index.html', 'the Español hub'],
 ];
+// The nav and footer definitions themselves: Pattern Lab (both its pages) stays out of
+// LINKS and the footer's COLUMNS, whatever is hidden in the registry (AA-42 kept it one-way).
+{
+  const { LINKS } = require(path.join(root, 'nav/nav.js'));
+  const { COLUMNS } = require(path.join(root, 'nav/footer.js'));
+  const hrefs = [...LINKS.map(l => l.href('home')), ...COLUMNS.flatMap(c => c.links.map(l => l[1]))];
+  for (const h of hrefs) if (/pattern-lab/.test(h)) fail(`nav/nav.js or nav/footer.js: links ${h}. Pattern Lab is hidden and one-way: the site never links to it.`);
+}
 for (const h of HIDDEN) {
   if (!h.url) continue;
   for (const [file, what] of HIDDEN_SURFACES) {
@@ -873,6 +904,6 @@ const internalTags = new Set(Object.keys(labTagIndex));
 // every surface should be visible in the one place that knows about it — this line — so it
 // is a decision somebody can see rather than something only the JSON remembers.
 const hiddenNote = HIDDEN.length
-  ? ` ${HIDDEN.length} hidden module(s) — ${HIDDEN.map(h => `${h.id} (hidden ${h.hiddenSince})`).join(', ')} — validated in full and asserted absent from the nav, the games hub, the dashboard, Mission Control, Insider and every Lab Pack hub.`
+  ? ` ${HIDDEN.length} hidden module(s) — ${HIDDEN.map(h => `${h.id} (hidden ${h.hiddenSince})`).join(', ')} — validated in full and asserted absent from the nav, the footer, the Labs page, the Español hub, the games hub, the dashboard, Mission Control, Insider and every Lab Pack hub.`
   : '';
 console.log(`check-modules: ${warnings.length ? `OK with ${warnings.length} warning(s) above` : 'OK'} — ${REGISTRY.length} registry entries (${visibleGames.length} games, ${dashLabs.length} live labs across ${Object.keys(PACKS).length} packs, ${registry.filter(r => r.category === 'challenge').length} Challenges), ${internalTags.size} internal skill tags routable, ${courses.length} Insider courses and ${rows.length} doc rows all agree with the registry.${hiddenNote}`);

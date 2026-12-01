@@ -43,6 +43,14 @@
   --color-cream-border: #E8DFCE;  /* theme.js jodi-border */
   --color-cream-scroll: #D8CDBA;  /* jodi-bubble scrollbar thumb, all 10 GoodBlocks */
 
+  /* --- Lab Pack accents (AA-42: the /jsh/ Labs page's pack cards) --------- */
+  --color-rwr: #C97D1A;           /* theme.js rwr-accent */
+  --color-rwr-deep: #A15E0D;      /* theme.js rwr-accent-dark */
+  --color-rwr-wash: #FEF3DC;      /* theme.js rwr-accent-light */
+  --color-rtt: #9B3B5A;           /* theme.js rtt-accent */
+  --color-rtt-deep: #7A2B45;      /* theme.js rtt-accent-dark */
+  --color-rtt-wash: #FBEAF0;      /* theme.js rtt-accent-light */
+
   /* --- Game chassis (the dark shell the four games share) ---------------- */
   --color-dark: #0F1923;
   --color-dark-card: #1C2E3A;

@@ -18,23 +18,8 @@ a{color:var(--teal-deep)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
 `;
 
-const FOOTER = `/* Shared site footer (copied from the live pages) */
-footer{background:var(--surface);padding:0 0 44px}
-.foot{border-top:1px solid var(--hairline);padding-top:34px;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
-.foot h4{font-family:var(--font-ui);font-size:11px;color:var(--ink-soft);margin:0 0 14px;font-weight:700}
-.foot p{font-size:12.5px;color:var(--ink-soft);margin:0;line-height:1.7}
-.foot a{color:var(--ink-soft);text-decoration:none;display:block;font-size:12.5px;line-height:2}
-.foot a:hover{color:var(--teal-deep);text-decoration:underline}
-.foot .brand{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block}
-.foot .brand em{font-style:normal;color:var(--orange)}
-.social{display:flex;gap:10px;margin-top:14px}
-.social a{width:32px;height:32px;border-radius:50%;background:var(--canvas);display:flex;align-items:center;justify-content:center}
-.social a:hover{background:var(--teal-wash)}
-.social svg{width:15px;height:15px;fill:var(--teal-deep)}
-.legal{border-top:1px solid var(--hairline);margin-top:32px;padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft)}
-.legal a{display:inline;margin-left:20px;font-size:11.5px}
-@media(max-width:900px){.foot{grid-template-columns:1fr;gap:28px}}
-`;
+// The footer's styles ship with the shared footer itself (nav/footer.js, AA-42).
+
 
 const HUB = `${BASE}html{-webkit-text-size-adjust:100%;scroll-padding-top:150px}
 /* Intro */
@@ -105,7 +90,6 @@ main.wrap{display:grid;gap:56px;padding-top:44px;padding-bottom:72px}
 .btn-outline{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;border:2px solid var(--teal-deep);color:var(--teal-deep);font-weight:700;text-decoration:none}
 .btn-outline:hover{background:var(--teal-deep);color:#fff}
 .contact{margin:0;text-align:center;color:var(--ink-soft);font-size:15px}
-${FOOTER}
 /* RESPONSIVE (not in the mockup, which is desktop only) */
 @media(max-width:1080px){
   .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -259,7 +243,6 @@ const ARTICLE = `${BASE}html{-webkit-text-size-adjust:100%}
 .try p{margin:6px 0 0;color:var(--teal-wash);font-size:15px}
 .btn-light{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:var(--teal-deep);font-weight:700;text-decoration:none;white-space:nowrap}
 .btn-light:hover{background:var(--teal-wash)}
-${FOOTER}
 /* RESPONSIVE (not in the mockups, which are desktop only) */
 @media(max-width:760px){
   .chart{grid-template-columns:minmax(0,1fr);gap:14px}
