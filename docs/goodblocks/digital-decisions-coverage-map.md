@@ -6,6 +6,8 @@
 
 **What changed in v2.** The Digital Decisions Challenge scenario bank was rebuilt (28 scenarios, 7 per category, replacing the old 30-scenario bank at 11/8/7/4) and the HUD gained a fourth independent bar — Empathy, Critical Thinking, Integrity, Foresight, one per category, no merging. **Finding 2 below (the blended Integrity number) closes as a result** — see the Finding for detail. The Case-level evidence for each GoodBlock (the four tables below) is about the Lab GoodBlocks, not the Challenge bank, and is unchanged by this rebuild; only the Challenge category counts and the HUD/trait-confirmation sections needed updating.
 
+**What changed in v3 (AA-47, 2026-12-04).** The advisory board reviewed the Challenge on 2026-12-04. Eight scenarios (PS-2, SI-6, DC-3, PB-3, PS-5, PB-5, PS-7, PS-4) taught something wrong or scored a safety behavior (telling an adult, reporting) as the weaker move; they were rewritten, and ten items gained a one-line `source` shown under the best move (table below: "Challenge v3 sources"). Same 28 ids, same order, still 7 per category, so every category count in this document stands. The page itself was redesigned around one question card: the HUD sidebar is gone, and the four traits are reported on the Results screen instead, one card per category with the same four names (Empathy, Critical Thinking, Integrity, Foresight; `TOPICS.<category>.trait` and `renderResults()` in `public/educational-games/digital-decisions/index.html`), still independent and never merged. Where a "Trait confirmation" below names the HUD, read the Results trait card. Version string: `dd-v3`.
+
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
 - **ISTE Standards for Students (2016)**, Standards 2 and 3 — *Digital Citizen* (2a–2d) and *Knowledge Constructor* (3b, evaluating accuracy, perspective, credibility and relevance of information). The For Teachers page now says "maps to ISTE Standards 2 and 3": four Digital Citizenship items (DC-1, DC-4, DC-5, DC-7 in the v2 Challenge bank) are 3b work, not 2-series work, and the claim has to cover them. The edition matters: ISTE renumbered in later revisions, so this document states which edition it means.
@@ -186,6 +188,25 @@ The DDC HUD renders **Foresight** from its own independent bar (`CATEGORIES.prof
 ### Note — the widened CASEL claim (resolved in v2)
 
 v1 of this document flagged that Self-Awareness is genuinely exercised (Cases 2, 3, 6) but Cases 4 and 5 are **Responsible Decision-Making** (with **Social Awareness** in Case 5), and the live table named only Self-Awareness. That was recorded as a founder/board decision, not a defect to fix in code. **The sprint that shipped Challenge v2 widened the Professional Brand CASEL cell to `Self-Awareness · Responsible Decision-Making`**, which now covers Cases 2, 3, 4, 5 and 6 — closing the gap this note originally raised. Case 5's secondary Social Awareness thread is still narrower than the two-competency claim, which is expected: a two-competency claim does not have to name every competency a Case touches, only the ones that are genuinely, repeatedly there — and both now are.
+
+---
+
+## Challenge v3 sources
+
+The ten `source` lines in the v3 bank, as the student reads them under the best move, and what each one stands on. The wording is the student-facing paraphrase; the link is the primary source.
+
+| Scenario | Source line (as shown) | URL |
+|---|---|---|
+| SI-3 | StopBullying.gov says to report it to the app, and to the school when it's a classmate. | [StopBullying.gov: how to report cyberbullying](https://www.stopbullying.gov/cyberbullying/how-to-report) |
+| SI-6 | StopBullying.gov says to report it to the app and to the school. | [StopBullying.gov: how to report cyberbullying](https://www.stopbullying.gov/cyberbullying/how-to-report) |
+| PS-1 | Federal law says apps can't make kids under 13 hand over more information than they need. | [16 CFR 312.7 (COPPA)](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312/section-312.7) |
+| PS-2 | The FTC, the government's consumer protection agency, says to stop and talk to someone you trust before you click a scary pop-up. | [FTC: tech support scams](https://consumer.ftc.gov/consumer-alerts/2025/04/seemingly-urgent-security-messages-could-lead-tech-support-scams) |
+| PS-3 | The FTC says even a quick "wrong number" reply confirms your number works. | [FTC: wrong-number texts](https://consumer.ftc.gov/consumer-alerts/2024/05/why-its-not-rude-ignore-hi-how-are-you-text-messages-strangers) |
+| PS-4 | CISA, the government's cybersecurity agency, suggests five to seven unrelated words. NIST tells websites to stop requiring symbols. | [CISA: use strong passwords](https://www.cisa.gov/secure-our-world/use-strong-passwords) · [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators) |
+| PS-5 | Homeland Security's Know2Protect says not to respond to requests from people you don't know. | [DHS Know2Protect: tips for teens](https://www.dhs.gov/sites/default/files/2024-09/24_09_20_K2P_Top-10-Tips2Protect-for-Teens.pdf) |
+| DC-3 | The U.S. Copyright Office's advice for using someone else's work: ask the owner. | [U.S. Copyright Office: fair use FAQ](https://www.copyright.gov/help/faq/faq-fairuse.html) |
+| DC-5 | The FTC says to look a charity up before you give, even when a friend shared it. | [FTC: giving to charity](https://consumer.ftc.gov/articles/giving-charity) |
+| PB-5 | Google says the most effective way to get something removed is to contact whoever posted it. | [Google: removal at the source](https://support.google.com/websearch/answer/13652412) |
 
 ---
 

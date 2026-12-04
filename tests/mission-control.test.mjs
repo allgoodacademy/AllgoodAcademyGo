@@ -1036,6 +1036,9 @@ test('drillLesson falls back to scenario_attempts when events could not be read'
     assert.equal(d.checks.find((c) => c.index === 1).rate, 100);
 });
 
+// Every dd-v3 attempt carries labVersion: 3 (the page's MC_VERSION, AA-47).
+const V3 = { labVersion: MODULE_DATA.ddc.labVersion };
+
 test('drillChallenge: groups of seven, and the riskiest scenarios with their real text, hardest first', () => {
     const meta = MODULE_DATA.ddc;
     const slug = meta.slug;
@@ -1044,8 +1047,8 @@ test('drillChallenge: groups of seven, and the riskiest scenarios with their rea
     const bestIdx = meta.steps[0].choices.findIndex((c) => c.score === 3);
     const students = ['Ava', 'Noah', 'Zoe', 'Finn'].map((n, i) => drillStudent(`u${i}`, n, {
         moduleId: meta.id, maxStep: i < 2 ? 14 : 7,
-        events: [choiceEv(slug, 1, i < 3 ? riskyIdx : bestIdx, i < 3 ? 0 : 3, 1),
-                 choiceEv(slug, 2, meta.steps[1].choices.findIndex((c) => c.score === 3), 3, 2)],
+        events: [choiceEv(slug, 1, i < 3 ? riskyIdx : bestIdx, i < 3 ? 0 : 3, 1, V3),
+                 choiceEv(slug, 2, meta.steps[1].choices.findIndex((c) => c.score === 3), 3, 2, V3)],
     }));
     const d = drillChallenge(meta, students);
     assert.equal(d.groups.length, Math.ceil(meta.stepsTotal / 7));
@@ -1132,7 +1135,7 @@ test('activeMsThisWeek counts only sessions seen in the last 7 days', () => {
 test('choiceLevelRows: one row per student per scored step, with the real choice text and tag', () => {
     const meta = MODULE_DATA.ddc;
     const riskyIdx = meta.steps[0].choices.findIndex((c) => c.score === 0);
-    const s = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 1, events: [choiceEv(meta.slug, 1, riskyIdx, 0, 1)] });
+    const s = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 1, events: [choiceEv(meta.slug, 1, riskyIdx, 0, 1, V3)] });
     const rows = choiceLevelRows([s], [meta]);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].step, 1);
@@ -1140,6 +1143,21 @@ test('choiceLevelRows: one row per student per scored step, with the real choice
     assert.equal(rows[0].choice, meta.steps[0].choices[riskyIdx].text);
     assert.equal(rows[0].tag, 'RISKY');
     assert.equal(choicesFor(s, MODULE_DATA['privacy-security']).length, 0, 'another module\'s events are not mixed in');
+});
+
+test('DDC v3: an attempt without labVersion reads in the dd-v2 words it was answered in, and stays out of v3 stats', () => {
+    const meta = MODULE_DATA.ddc;
+    assert.equal(meta.labVersion, 3);
+    assert.equal(meta.versions[1].steps.length, meta.stepsTotal);
+    // PB-3 (index 24) swapped two options in v3, so choiceIndex 1 means different words.
+    const pb3 = 24, ci = 1;
+    assert.notEqual(meta.versions[1].steps[pb3 - 1].choices[ci].text, meta.steps[pb3 - 1].choices[ci].text);
+    const old = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: pb3, events: [choiceEv(meta.slug, pb3, ci, 0, 1)] });
+    const rows = choiceLevelRows([old], [meta]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].choice, meta.versions[1].steps[pb3 - 1].choices[ci].text + ' (earlier version of this lesson)');
+    const d = drillChallenge(meta, [old]);
+    assert.equal(d.hardest.length, 0, 'a dd-v2 pick is not counted against the v3 option it now shares an index with');
 });
 
 /* ── Español stories (2026-11-27) ─────────────────────────────────────────── */
