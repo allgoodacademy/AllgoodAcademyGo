@@ -472,8 +472,9 @@ function complete(meta) {
     }
     enqueue('module_complete', { ...m, activeMs: Math.round(state.activeMs) });
     flushSession(true);
-    // The one-time "Save your progress?" offer after a student's first finished lesson
-    // (save-offer.js decides; it never shows for games, simulations or saved students).
+    // The one-time "Save your progress?" offer after a student's first finished lesson,
+    // Challenge, Español story or simulation (save-offer.js decides; it never shows for games
+    // or saved students).
     // Never for Pattern Lab, which is outside the student product. Loaded only here, after
     // completion, so it can never stand in front of content.
     if (state.stream !== 'pattern-lab') {

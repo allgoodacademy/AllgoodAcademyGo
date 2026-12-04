@@ -228,7 +228,7 @@ h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;m
 .rename small{flex-basis:100%;color:var(--ink-soft);font-size:12px}
 
 /* Keep going */
-.cont{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 26px}
+.cont{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:0 0 26px}
 .bigc{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px;box-shadow:var(--shadow);text-decoration:none}
 .bigc:hover{border-color:var(--teal)}
 .bigc .ic{width:52px;height:52px;border-radius:14px}
@@ -306,6 +306,55 @@ a.scard:hover{border-color:var(--teal)}
 .view-foot a{color:var(--ink-soft)}
 .phone-only{display:none}
 
+/* ---------- Home (AA-44, storyboard v1.5): Start here, the four doors, the badge line ---------- */
+/* Start here: a new device's one clear first step. Its Play button is the ONE orange button on
+   the screen. Jodi is the repo's own SVG on her #F5E6D3 frame. */
+.start{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px 24px;align-items:center;background:#FFFCF7;border:1.5px solid var(--hairline);border-radius:18px;padding:22px 24px;margin:0 0 24px;box-shadow:var(--shadow)}
+.start .k{color:var(--orange-deep)}
+.start h2{font-size:28px;line-height:1.1;margin:0 0 6px}
+.st-lede{margin:0 0 14px;color:var(--ink-soft);font-size:14px;max-width:560px}
+.steps{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:s}
+.steps li{position:relative;background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:10px 12px 10px 42px;font-size:12.5px;color:var(--ink-soft);line-height:1.35}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:11px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--teal-wash);color:var(--teal-deep);font:700 12px/22px var(--font-ui);text-align:center}
+.steps b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:1px}
+.st-art{display:flex;justify-content:center}
+.st-art img{width:170px;height:170px;border-radius:50%;background:#F5E6D3;padding:6px}
+/* Everything: four doors, each switches the view like its rail tab. */
+.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.door{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--surface);border:1.5px solid var(--hairline);border-radius:16px;overflow:hidden;transition:border-color .15s,transform .15s}
+.door:hover{border-color:var(--teal);transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.door,.door:hover{transition:none;transform:none}}
+.door .top{display:flex;align-items:center;gap:8px;padding:12px 14px}
+.door .top svg{width:22px;height:22px;flex:none}
+.door .num{margin-left:auto;font:400 26px/1 var(--font-display)}
+.door .body{padding:10px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
+.door b{font-size:15px}
+.door small{font-size:12px;color:var(--ink-soft);line-height:1.4}
+.door .see{margin-top:auto;padding-top:8px;font-size:12.5px;font-weight:700;color:var(--teal-deep)}
+.door.labs .top{background:var(--teal-wash);color:var(--teal-deep)}
+.door.games .top{background:var(--plum-wash);color:var(--plum)}
+/* The sage token is 4.3:1 on its wash; the band's text is the darker pill green (5.9:1). */
+.door.sims .top{background:var(--sage-wash);color:#25683F}
+.door.es .top{background:#245866;color:#F2CFA4}
+.door.es .stamps2{display:flex;gap:5px}
+.door.es .stamps2 span{width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(242,207,164,.7);font:700 8px/23px var(--font-ui);text-align:center;letter-spacing:.04em}
+/* A new device's badges: one line, not a wall of locks. "See all" opens the full shelf. */
+.bstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink-soft)}
+.bstrip .meds{display:flex;gap:6px}
+.bstrip .meds span{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--hairline);display:flex;align-items:center;justify-content:center;color:var(--ink-soft)}
+.bstrip .meds span.on{border:2px solid var(--sage);background:var(--sage-wash);color:var(--sage)}
+.bstrip .meds svg{width:14px;height:14px}
+.bstrip .txt{flex:1 1 260px;min-width:0}
+.bstrip .link{margin-left:auto}
+/* Home is laid out by the width of the screen INSIDE the tablet (a container query), not the
+   window, so a narrow tablet never squeezes the steps into a word per line. */
+.main{container-type:inline-size}
+@container (max-width:900px){.start{grid-template-columns:minmax(0,1fr) 120px}.st-art img{width:112px;height:112px}}
+@container (max-width:920px) and (min-width:761px){.door.es .stamps2{display:none}}
+@container (max-width:760px){.start{grid-template-columns:1fr;padding:18px}.st-art{display:none}.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:620px){.steps{grid-template-columns:1fr;gap:6px}.steps li{padding:8px 12px 8px 42px}.steps li::before{top:8px}}
+@container (max-width:520px){.door.es .stamps2{display:none}}
+
 /* ---------- the save sheet ---------- */
 .overlay{position:fixed;inset:0;z-index:60;background:rgba(15,25,35,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet{background:var(--surface);border-radius:20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;padding:26px 24px 22px;position:relative;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
@@ -334,6 +383,19 @@ a.scard:hover{border-color:var(--teal)}
 /* ---------- 1366 and narrower laptops: keep two cards across inside the screen ---------- */
 @media (max-width:1400px){ .rail{padding:18px 10px 14px} .main{padding:24px 24px 20px} .scr{grid-template-columns:200px minmax(0,1fr)} }
 
+/* ---------- short windows (AA-44): a Chromebook's browser window is about 1366 x 650, and the
+   16:10 tablet sized by the height was only ~900px wide in it. Below 820px tall the tablet fills
+   the width and the window's height instead. This page only: the four funnel games share
+   tablet-chassis.css and keep its 16:10 frame. ---------- */
+@media (min-width:961px) and (max-height:820px){
+  :root{--tablet-w:min(1320px,calc(100vw - 32px))}
+  .dev{aspect-ratio:auto;height:calc(100vh - 84px);max-height:none}
+}
+@media (min-width:821px) and (max-width:960px) and (max-height:820px){
+  :root{--tablet-w:calc(100vw - 32px)}
+  .dev{aspect-ratio:auto;height:calc(100vh - 92px);max-height:none}
+}
+
 /* ---------- phones and small tablets: no photo, no bezel, full-width screen, rail as tabs ---------- */
 @media (max-width:820px){
   body{background:var(--screen);--nav-fade:var(--screen)}
@@ -355,6 +417,8 @@ a.scard:hover{border-color:var(--teal)}
   .nudge{flex-wrap:wrap}.nudge .go{margin-left:34px}
   .view-title{font-size:26px}
   .phone-only{display:inline}
+  .start{grid-template-columns:1fr;padding:18px}.st-art{display:none}.steps{grid-template-columns:1fr}.start h2{font-size:24px}
+  .door.es .stamps2{display:none}
 }
 </style>
 </head>
@@ -499,17 +563,38 @@ body.present .nav-shell.activity{display:none}
           <h1 class="view-title" id="hello" tabindex="-1">Welcome.</h1>
           <p class="sub" id="hello-sub">Pick up where you left off, or start something new.</p>
 
+          <!-- A returning student: Keep going, and Next up (their pack's Challenge). -->
+          <div class="cont" id="continue" hidden></div>
+
           <a class="nudge" id="save-nudge" href="#profile" data-view="profile" hidden>
             <i data-lucide="cloud-upload"></i><span><b>Your progress is only on this device.</b> Save it so it follows you to any computer, phone or Chromebook.</span><span class="go">Save it →</span>
           </a>
 
-          <div class="stats" id="stats"></div>
+          <!-- START HERE (AA-44): a new device's one clear first step, the Digital Decisions path.
+               Names, minutes and links are filled in from the registry (renderStart). -->
+          <section class="start" id="start" aria-labelledby="start-title" hidden>
+            <div class="st-txt">
+              <p class="k">Start here</p>
+              <h2 id="start-title">Digital Decisions</h2>
+              <p class="st-lede">Scams, group chats, what you share and what it says about you. Start with a quick game. It points you to the lesson you need.</p>
+              <ol class="steps" id="steps"></ol>
+              <div class="row" id="start-btns"></div>
+            </div>
+            <div class="st-art"><img src="/assets/jodi/jodi-encouraging.svg" alt="" width="170" height="170"></div>
+          </section>
 
-          <div class="cont" id="continue" hidden></div>
+          <!-- EVERYTHING (AA-44): the whole library as four doors; each switches the view. -->
+          <section class="sec" id="doors-sec" aria-labelledby="doors-title">
+            <div class="sechead"><h2 id="doors-title">Everything on Allgood Academy</h2></div>
+            <div class="doors" id="doors"></div>
+          </section>
 
-          <section class="sec" aria-labelledby="badges-title">
-            <div class="sechead"><h2 id="badges-title">Badges</h2><span class="count" id="badges-count"></span></div>
-            <p>Earn them by finishing lessons, games, whole Lab Packs and Challenges.</p>
+          <div class="stats" id="stats" hidden></div>
+
+          <section class="sec" id="badges-sec" aria-labelledby="badges-title" hidden>
+            <div class="sechead"><h2 id="badges-title" tabindex="-1">Badges</h2><span class="count" id="badges-count"></span></div>
+            <p id="badges-lede">Earn them by finishing lessons, games, whole Lab Packs and Challenges.</p>
+            <div class="bstrip" id="bstrip"></div>
             <div class="badges" id="badges"></div>
           </section>
 
@@ -521,7 +606,7 @@ body.present .nav-shell.activity{display:none}
 
           <section class="sec" id="new" aria-labelledby="new-title">
             <div class="sechead"><h2 id="new-title">New on Allgood Academy</h2></div>
-            <p>Fresh simulations and games.</p>
+            <p>Fresh simulations, games and stories.</p>
             <div class="grid" id="new-body"></div>
           </section>
         </section>
@@ -682,6 +767,9 @@ const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ .
 window.MODULE_REGISTRY = MODULES.filter((m) => m.type !== 'game').map((m) => ({ ...m, category: m.type }));
 
 let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at }
+// False until this device's progress has been read (or there is no session to read it from),
+// so a returning student never sees the new-student Home flash up first.
+let STATUS_READY = false;
 
 function pillFor(m) {
     const s = STATUS.get(m.id);
@@ -772,6 +860,7 @@ function renderCatalog() {
     $('n-sims').textContent = SIMS.length || '';
     renderEspanol();
     $('n-espanol').textContent = STORIES.length || '';
+    renderDoors();
     renderNew();
     renderProgress();
     icons();
@@ -898,6 +987,23 @@ function renderProgress() {
         + tile('Challenges passed', challenges.filter(isDone).length, challenges.length, 'challenge')
         + tile('Games finished', games.filter(isDone).length, games.length, 'game')
         + tile('Badges', earned, badges.length, 'badge');
+    // AA-44: a new student sees no "0 / n" tiles and no wall of padlocks. The tiles show once
+    // there is progress; the badges are one line until one is earned (or "See all" is pressed).
+    // A teacher's Home is as before: tiles and the full shelf.
+    const teacher = PROFILE.role === 'teacher';
+    $('stats').hidden = !STATUS_READY || !(teacher || STATUS.size);
+    $('badges-sec').hidden = !STATUS_READY;
+    const shelf = teacher || BADGES_OPEN || earned > 0;
+    $('badges').hidden = !shelf;
+    $('badges-lede').hidden = !shelf;
+    $('bstrip').hidden = shelf;
+    $('bstrip').innerHTML = `<span class="meds" aria-hidden="true">${badges.slice(0, 6).map((b) => `<span class="${b.earned ? 'on' : ''}"><i data-lucide="${b.earned ? b.icon : 'lock'}"></i></span>`).join('')}</span>
+        <span class="txt">${badges.length} badges to earn. Your first one comes with your first finished lesson or game.</span>
+        <button class="link" type="button" data-a="allbadges">See all ${badges.length}</button>`;
+    renderStart();
+    // A teacher's Home: the class card first, then the four doors, then their own practice.
+    const tHome = $('t-home');
+    if (teacher && tHome && tHome.nextElementSibling !== $('doors-sec')) tHome.after($('doors-sec'));
     $('badges-count').textContent = `${earned} of ${badges.length} earned`;
     $('badges').innerHTML = badges.map((b) => `<div class="badge tone-${b.tone}${b.earned ? ' on' : ''}" role="listitem">
         <span class="medal"><i data-lucide="${b.earned ? b.icon : 'lock'}"></i></span>
@@ -912,17 +1018,59 @@ function renderProgress() {
         : 'Pick up where you left off, or start something new.';
 }
 
-// "New on Allgood Academy": the newest simulations and games this student hasn't opened.
-// simulations.json and the registry are both append-ordered, so the last entries are the
-// newest; nothing here names a module.
+// "New on Allgood Academy": the newest simulation, game and Español story this student hasn't
+// opened (one of each, at most 3). simulations.json, the registry and espanol.json are all
+// append-ordered, so the last entries are the newest; nothing here names a module.
 function renderNew() {
-    const fresh = [...SIMS.slice(-2).reverse(), ...MODULES.filter((m) => m.type === 'game').slice(-2).reverse()]
-        .filter((m) => !STATUS.has(m.id)).slice(0, 3);
+    const newest = (list) => [...list].reverse().find((m) => !STATUS.has(m.id));
+    const fresh = [newest(SIMS), newest(MODULES.filter((m) => m.type === 'game')), newest(STORIES)].filter(Boolean).slice(0, 3);
     $('new').hidden = !fresh.length;
     $('new-body').innerHTML = fresh.map((m) => card(m, { pill: '<span class="pill new">New</span>' })).join('');
 }
 
+// --- Home for a new device (AA-44, storyboard v1.5) ------------------------------------------
+// START HERE: the Digital Decisions path, only while this device has no progress at all. The
+// two modules it names come from the registry (name, URL, minutes); if either is missing
+// (retired, hidden) the card is simply not shown.
+const START_GAME = 'read-the-signal';
+const START_CHALLENGE = 'ddc';
+let BADGES_OPEN = false;   // "See all" pressed on the badge line
+function renderStart() {
+    const rts = MODULES.find((m) => m.id === START_GAME);
+    const ddc = MODULES.find((m) => m.id === START_CHALLENGE);
+    const show = STATUS_READY && !STATUS.size && PROFILE.role !== 'teacher' && !!rts && !!ddc;
+    $('start').hidden = !show;
+    if (!show) return;
+    $('steps').innerHTML = `<li><b>${esc(rts.name)}</b>${esc(rts.durationMinutes || 5)}-minute game. Safe or not safe? No reading required.</li>
+        <li><b>Your lesson with Jodi</b>The game picks the one that fits what it saw.</li>
+        <li><b>The Challenge</b>${esc(ddc.durationMinutes || 25)} minutes. See where you land.</li>`;
+    $('start-btns').innerHTML = `<a class="btn" href="${esc(rts.url)}" data-name="${esc(rts.name)}">Play ${esc(rts.name)} →</a>
+        <a class="btn ghost" href="${esc(ddc.url)}" data-name="${esc(ddc.name)}">Skip to the Challenge</a>`;
+}
+// EVERYTHING: the whole library as four doors. Every count is computed from the data files;
+// each door is a data-view link, so it switches the view and focuses its title like a rail tab.
+function renderDoors() {
+    const lessons = MODULES.filter((m) => m.type === 'lab');
+    const challenges = MODULES.filter((m) => m.type === 'challenge');
+    const games = MODULES.filter((m) => m.type === 'game');
+    const packs = PACKS.filter((p) => MODULES.some((m) => m.pack === p.id)).length;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const door = (cls, view, icon, n, title, peek, extra = '') => `<a class="door ${cls}" href="#${view}" data-view="${view}">
+        <span class="top"><i data-lucide="${icon}" aria-hidden="true"></i>${extra}<span class="num">${n}</span></span>
+        <span class="body"><b>${title}</b><small>${peek}</small><span class="see" aria-hidden="true">See all →</span></span></a>`;
+    $('doors').innerHTML =
+        door('labs', 'packs', 'book-open', lessons.length + challenges.length, 'Lab Packs',
+            `${plural(packs, 'pack', 'packs')} · ${plural(lessons.length, 'lesson', 'lessons')} with Jodi and ${plural(challenges.length, 'Challenge', 'Challenges')}`)
+      + door('games', 'games', 'gamepad-2', games.length, 'Games',
+            games.length ? `${esc(games.slice(0, 3).map((g) => g.name).join(', '))}${games.length > 3 ? ' and more' : ''}. 5–10 min each.` : 'Quick games, 5–10 min each.')
+      + door('sims', 'sims', 'globe', SIMS.length, 'Simulations', SIMS.length ? `${esc(SIMS.map((x) => x.name).join(', '))}.` : 'Predict it, run it, find out why.')
+      + door('es', 'espanol', 'languages', STORIES.length, '<span lang="es">Español</span>', 'Short stories from real trips, all in Spanish.',
+            `<span class="stamps2" aria-hidden="true">${STORIES.filter((x) => x.code).map((x) => `<span>${esc(x.code)}</span>`).join('')}</span>`);
+}
+
 // Keep going: the most recent unfinished lesson or Challenge, and the most recent game.
+// AA-44: when the lesson in progress belongs to a pack, a second card offers that pack's
+// Challenge ("Next up"). Nothing is locked: it is there to be taken any time.
 function renderContinue() {
     const recent = (types) => [...STATUS.entries()]
         .filter(([, s]) => s.state === 'go')
@@ -941,7 +1089,19 @@ function renderContinue() {
             ${frac != null ? `<span class="bar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, Math.round(frac * 100)))}%"></i></span>` : ''}</span>
         </a>`;
     };
-    const html = big(recent(['lab', 'challenge']), 'KEEP GOING') + big(recent(['game']), 'PLAY AGAIN');
+    const going = recent(['lab', 'challenge']);
+    let next = '';
+    if (going && going.m.type === 'lab' && going.m.pack) {
+        const pack = PACKS.find((p) => p.id === going.m.pack);
+        const ch = MODULES.find((m) => m.type === 'challenge' && m.pack === going.m.pack);
+        if (ch && !isDone(ch)) {
+            next = `<a class="bigc t-challenge" href="${esc(ch.url)}" data-name="${esc(ch.name)}">
+                <span class="ic"><i data-lucide="trophy"></i></span>
+                <span class="grow"><span class="meta">NEXT UP${pack ? ` · ${esc(pack.name)}` : ''}</span><b>The Challenge</b><span class="meta">See where you land. Nothing is locked.</span></span>
+            </a>`;
+        }
+    }
+    const html = big(going, 'KEEP GOING') + next + big(recent(['game']), 'PLAY AGAIN');
     $('continue').hidden = !html;
     $('continue').innerHTML = html;
 }
@@ -1153,8 +1313,11 @@ function renderSave() {
     const rail = $('rail-save');
     const teacher = PROFILE.role === 'teacher' || SAVE_STATE === 'account';
     card.hidden = teacher || !SAVE;
-    rail.hidden = teacher || !SAVE;
-    $('rail-device').hidden = teacher || !!SAVE_STATE;
+    // AA-44: an unsaved device with nothing done yet has nothing to save, so the rail keeps
+    // to its quiet line and Start here's Play button stays the one orange button on Home.
+    const nothingYet = !SAVE_STATE && !STATUS.size;
+    rail.hidden = teacher || !SAVE || nothingYet;
+    $('rail-device').hidden = teacher || (!!SAVE_STATE || !nothingYet);
     // On Home, one quiet line — only once there's progress worth keeping.
     $('save-nudge').hidden = card.hidden || !!SAVE_STATE || !STATUS.size;
     $('device-text').textContent = teacher
@@ -1339,6 +1502,7 @@ document.addEventListener('click', async (e) => {
     if (a === 'close') { closeSave(); return; }
     if (a === 'signout') { openSignOut(b); return; }
     if (a === 'signout-go') { await signOutHere(b); return; }
+    if (a === 'allbadges') { BADGES_OPEN = true; renderProgress(); icons(); $('badges-title').focus(); return; }
     if (!SAVE) return;
     if (a === 'u13') { SAVE.setAgeAnswer('no'); STEPS.name(); return; }
     if (a === 'o13') { SAVE.setAgeAnswer('yes'); STEPS.google(); return; }
@@ -1499,6 +1663,7 @@ async function refresh() {
     $('teacher-panel').hidden = profile.role !== 'teacher';
     $('class-card').hidden = profile.role === 'teacher';
     STATUS = await loadStatus(user.uid);
+    STATUS_READY = true;
     showName(profile.displayName || user.displayName);
     renderCatalog();
     renderContinue();
@@ -1512,6 +1677,8 @@ async function refresh() {
     icons();
 }
 const user = await window.AuthCore.startSession();
+// No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
+if (!user) { STATUS_READY = true; renderCatalog(); }
 if (user) {
     await refresh();
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
