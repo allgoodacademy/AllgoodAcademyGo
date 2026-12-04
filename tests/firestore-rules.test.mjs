@@ -1389,10 +1389,11 @@ console.log('\nPostcard rubric taps:');
     const home = row({ path: '/', src: '', utmCampaign: '', refHost: 'google.com', device: 'desktop' });
     await assertSucceeds(setDoc(PV(anonymous, idOf(home)), home));
   });
-  // AA-45: the homepage moved to /home/, and the dashboard at / counts the welcome screen's
-  // role pick as two virtual paths through the same counter. All three ids pass as they are.
-  await it('the homepage at /home/ and the welcome picks /welcome/student/ and /welcome/teacher/ CAN be counted', async () => {
-    for (const path of ['/home/', '/welcome/student/', '/welcome/teacher/']) {
+  // AA-45: the homepage moved to /home/, and the dashboard at / counts its welcome screen
+  // (/welcome/) and the role pick (/welcome/student/, /welcome/teacher/) as virtual paths
+  // through the same counter. All four ids pass as they are.
+  await it('/home/ and the welcome paths /welcome/, /welcome/student/ and /welcome/teacher/ CAN be counted', async () => {
+    for (const path of ['/home/', '/welcome/', '/welcome/student/', '/welcome/teacher/']) {
       const r = row({ path, src: '', utmCampaign: '', device: 'desktop' });
       await assertSucceeds(setDoc(PV(anonymous, idOf(r)), r));
       await assertSucceeds(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2 }));

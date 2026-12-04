@@ -875,7 +875,8 @@ body.present .nav-shell.activity{display:none}
      (two virtual paths through the cookie-free counter, /js/pageview.js), the screen fades
      out in 0.4s (at once under reduced motion), goes inert, and focus moves to the Home h1.
      The module hears 'ag:role' and draws Home for that role (Teacher preview for a teacher).
-     Also counted here: one view of / itself (key 'root'), welcome screen shown or not. No GA. -->
+     Also counted here: each page load that shows the welcome screen, as the virtual path
+     /welcome/ (key 'welcome'). / itself is not counted. No GA. -->
 <script>
 (function () {
   var html = document.documentElement, pu = document.getElementById('welcome');
@@ -884,10 +885,9 @@ body.present .nav-shell.activity{display:none}
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
   function count(path) { import('/js/pageview.js').then(function (p) { p.recordPageView(path); }).catch(function () { /* a lost count is fine */ }); }
-  count('/');
 
   var open = html.classList.contains('ag-welcome');
-  if (open) { rail.inert = true; main.inert = true; } else { pu.hidden = true; pu.inert = true; }
+  if (open) { count('/welcome/'); rail.inert = true; main.inert = true; } else { pu.hidden = true; pu.inert = true; }
   function close(opts) {
     if (!open) return;
     open = false;

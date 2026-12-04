@@ -14,10 +14,10 @@
 // HOW: one REST call to Firestore (no SDK, no sign-in), an increment on the counter
 // document. firestore.rules (#18) only allows exactly that: +1 on a document whose id is
 // built from its own fields. Used by the hubs (/js/pageview-hub.js), through telemetry.js by
-// every module page, and (AA-45) by the dashboard at the site root: a view of / itself, and
-// the welcome screen's role pick as one of two virtual paths, /welcome/student/ and
-// /welcome/teacher/ (no new collection, no new field). Insider > Sources shows
-// views -> sessions -> finishes, and the welcome screen's views and picks.
+// every module page, and (AA-45) by the dashboard at the site root through three virtual
+// paths: /welcome/ when its welcome screen shows, and /welcome/student/ or /welcome/teacher/
+// when it is answered (no new collection, no new field; / itself is not counted). Insider >
+// Sources shows views -> sessions -> finishes, and the welcome screen's views and picks.
 const PROJECT = 'allgood-academy';
 const API_KEY = 'AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko';   // the site's public web key (as in auth-core.js)
 
@@ -45,18 +45,16 @@ function device() {
     return 'desktop';
 }
 // '/espanol/el-viaje/' -> 'espanol~el-viaje'. Only site paths made of [a-z0-9_-] segments count.
-// The site root is 'root' (AA-45: / is the dashboard and its welcome screen); the homepage
-// moved to /home/, which is 'home' like any other one-segment path.
 export function pathKey(pathname) {
     const p = String(pathname || '/').toLowerCase().replace(/index\.html$/, '');
     if (!/^\/([a-z0-9_-]+\/){0,5}$/.test(p)) return null;
-    return p.replace(/^\/|\/$/g, '').replace(/\//g, '~') || 'root';
+    return p.replace(/^\/|\/$/g, '').replace(/\//g, '~') || 'home';
 }
 export function counterDoc(pathname, now = Date.now()) {
     const key = pathKey(pathname);
     if (!key) return null;
     const s = source(), d = device(), day = new Date(now).toISOString().slice(0, 10);
-    const path = '/' + (key === 'root' ? '' : key.replace(/~/g, '/') + '/');
+    const path = '/' + (key === 'home' ? '' : key.replace(/~/g, '/') + '/');
     return {
         id: [day, key, s.src || '-', s.utmSource || '-', s.utmMedium || '-', s.utmCampaign || '-', s.refHost || '-', d].join('_'),
         fields: { day, path, src: s.src, utmSource: s.utmSource, utmMedium: s.utmMedium, utmCampaign: s.utmCampaign, refHost: s.refHost, device: d },
@@ -64,7 +62,7 @@ export function counterDoc(pathname, now = Date.now()) {
 }
 
 // One count per path per page load. `pathname` defaults to this page's own; the dashboard
-// also passes its virtual welcome paths (/welcome/student/, /welcome/teacher/).
+// also passes its virtual welcome paths (/welcome/, /welcome/student/, /welcome/teacher/).
 const sent = new Set();
 export function recordPageView(pathname = window.location.pathname) {
     if (sent.has(pathname)) return;

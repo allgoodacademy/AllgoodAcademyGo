@@ -1851,20 +1851,21 @@
             return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${welcomeCard()}${detail}</div>`;
         }
         // AA-45: allgoodacademy.com opens to the dashboard, with a welcome screen (student /
-        // teacher) on a new device. Page key 'root' (path /) is labelled here as
-        // "allgoodacademy.com (welcome)"; the picks are the virtual paths /welcome/student/ and
-        // /welcome/teacher/ on the same counter. Live and small: three paths, admin read.
-        const ROOT_LABEL = 'allgoodacademy.com (welcome)';
+        // teacher) on a new device. Its page loads are the virtual path /welcome/ (key 'welcome'),
+        // labelled here "allgoodacademy.com (welcome screen)"; the picks are /welcome/student/
+        // and /welcome/teacher/ on the same counter. Live and small: three paths, admin read.
+        const WELCOME_LABEL = 'allgoodacademy.com (welcome screen)';
         function welcomeCard() {
-            const KEY = { '/': 'root', '/welcome/student/': 'student', '/welcome/teacher/': 'teacher' };
+            const KEY = { '/welcome/': 'welcome', '/welcome/student/': 'student', '/welcome/teacher/': 'teacher' };
             const fromDay = rangeDays ? new Date(rangeStart()).toISOString().slice(0, 10) : '';
-            const n = { root: 0, student: 0, teacher: 0 };
+            const n = { welcome: 0, student: 0, teacher: 0 };
             store.rows('pageviews_welcome').filter(p => p.day >= fromDay && (showTest || !String(p.src || '').startsWith('test'))).forEach(p => { const k = KEY[p.path]; if (k) n[k] += p.count || 0; });
             const picks = n.student + n.teacher;
             const tile = (label, v, sub = '') => `<div><p class="text-[10px] uppercase tracking-wide text-slate-400 font-bold">${esc(label)}</p><p class="text-2xl font-bold text-slate-800">${v.toLocaleString()}</p>${sub ? `<p class="text-[10px] text-slate-400">${sub}</p>` : ''}</div>`;
             const share = (v) => (picks ? `${Math.round((v / picks) * 100)}% of picks` : '');
-            return card(`${ROOT_LABEL} · ${rangeLabel()}`, `<div class="grid grid-cols-3 gap-3">${tile('Page views (root)', n.root)}${tile("I'm a student", n.student, share(n.student))}${tile("I'm a teacher", n.teacher, share(n.teacher))}</div>
-                <p class="text-[10px] text-slate-400 mt-2">A view of / is counted whether or not the welcome screen showed (a device with a remembered role goes straight to its dashboard), so picks are not a share of views. Cookie-free counters, no user id; picks counted since AA-45. The homepage itself is now /home/ (its own GA4 property).</p>`);
+            const ofShown = (v) => (n.welcome ? `${Math.round((v / n.welcome) * 100)}%` : '');
+            return card(`${WELCOME_LABEL} · ${rangeLabel()}`, `<div class="grid grid-cols-3 gap-3">${tile('Welcome screen shown', n.welcome, ofShown(picks) ? `${ofShown(picks)} answered` : '')}${tile("I'm a student", n.student, share(n.student))}${tile("I'm a teacher", n.teacher, share(n.teacher))}</div>
+                <p class="text-[10px] text-slate-400 mt-2">"Shown" counts each page load of allgoodacademy.com that showed the welcome screen (a new device; a device with a remembered role goes straight to its dashboard and is not counted). Cookie-free counters, no user id; counted since AA-45. The homepage itself is now /home/ (its own GA4 property).</p>`);
         }
 
         // ------------------------------------------------------------------
