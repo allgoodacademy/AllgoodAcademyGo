@@ -574,7 +574,8 @@ for (const [pack, cfg] of Object.entries(PACKS)) {
   const src = read(cfg.challengePage);
   const dataSrc = (src.match(/const SCENARIO_DATA = \[([\s\S]*?)\n\s*\];/) || [])[1] || '';
   const counts = {};
-  for (const m of dataSrc.matchAll(/cat:\s*'([a-z_]+)'/g)) counts[m[1]] = (counts[m[1]] || 0) + 1;
+  // Either form: cat: 'x' (hand-written banks) or "cat": "x" (the DDC v3 bank, pasted as JSON).
+  for (const m of dataSrc.matchAll(/["']?cat["']?:\s*["']([a-z_]+)["']/g)) counts[m[1]] = (counts[m[1]] || 0) + 1;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const declared = Number((src.match(/const TOTAL_SCENARIOS = (\d+);/) || [])[1]);
   if (declared !== total) fail(`${cfg.challengePage}: TOTAL_SCENARIOS ${declared} != ${total} scenarios in SCENARIO_DATA`);

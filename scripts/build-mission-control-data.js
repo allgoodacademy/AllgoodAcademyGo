@@ -98,6 +98,19 @@ const ddc = {
 if (ddc.steps.length !== ddc.stepsTotal) {
   throw new Error(`${DDC_FILE}: SCENARIO_DATA has ${ddc.steps.length} scenarios but Telemetry.init says stepsTotal ${ddc.stepsTotal}`);
 }
+// dd-v3 (AA-47) changed what some choiceIndexes mean (PB-3 swapped two options; six items
+// have new ones). The page writes labVersion: MC_VERSION on every new attempt, the same field
+// a rebuilt lab uses, and an attempt without it is read against the frozen dd-v2 words.
+{
+  const mcVersion = Number((ddcSrc.match(/const MC_VERSION = (\d+);/) || [])[1]);
+  if (mcVersion) {
+    const V2_FILE = 'scripts/ddc-dd-v2-steps.json';
+    const v2 = JSON.parse(read(V2_FILE));
+    if (v2.steps.length !== ddc.stepsTotal) throw new Error(`${V2_FILE}: ${v2.steps.length} steps, expected ${ddc.stepsTotal}`);
+    ddc.labVersion = mcVersion;
+    ddc.versions = { 1: { stepsTotal: v2.steps.length, steps: v2.steps } };
+  }
+}
 
 // --- the labs ----------------------------------------------------------------------------
 // Labs write scenarioIndex 0-BASED: it is the same pageIndex markReady() takes, so Case N
