@@ -2,7 +2,7 @@
 // assigned. One copy, used by:
 //   - /join/ (public/join/index.html) — the permanent join page printed on classroom walls
 //     and in the TPT facilitation guide.
-//   - /dashboard/ — the "Assigned to me" list.
+//   - / (the dashboard) — the "Assigned to me" list.
 //
 // Before this file existed the only join logic was window.joinClassroom inline in the
 // dashboard, five clicks deep, and the wall poster told students a lesson would ask for the

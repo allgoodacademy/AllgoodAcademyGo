@@ -310,7 +310,7 @@
           <a class="nav-link" href="/how-i-build/">Articles</a>
           <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
         </div>
-        <a class="nav-cta" href="/dashboard/">Start learning</a>
+        <a class="nav-cta" href="/">Start learning</a>
         <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </nav>
@@ -412,7 +412,7 @@ body.present .nav-shell.activity{display:none}
                     <button onclick="window.openMessageModal()" class="relative text-gray-200 hover:text-allgood-primary transition-colors p-2 rounded-full hover:bg-white/10" title="Comms">
                         <i data-lucide="message-square" stroke-width="2.25" class="w-[22px] h-[22px]"></i>
                     </button>
-                            <a href="/dashboard/" title="My dashboard" aria-label="My dashboard" class="text-gray-200 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10"><i data-lucide="layout-grid" stroke-width="2.25" class="w-[22px] h-[22px]"></i></a>
+                            <a href="/" title="My dashboard" aria-label="My dashboard" class="text-gray-200 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10"><i data-lucide="layout-grid" stroke-width="2.25" class="w-[22px] h-[22px]"></i></a>
                     <button id="menu-toggle" title="Jump to a Case" class="text-gray-200 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10"><i data-lucide="menu" stroke-width="2.25" class="w-[22px] h-[22px]"></i></button>
                 </div>
             </div>
@@ -1820,7 +1820,7 @@ body.present .nav-shell.activity{display:none}
         window.returnToLabPack = () => { window.location.href = '/jsh/room-to-think-lab/'; };
         // Relative on purpose: an absolute production URL would throw a student off a
         // preview channel and onto the live site.
-        window.handleSystemExit = () => { window.location.href = '/dashboard/'; };
+        window.handleSystemExit = () => { window.location.href = '/'; };
         window.closeSystemMenu = () => {
             document.getElementById('system-menu-modal').classList.add('hidden-modal');
             document.getElementById('system-menu-modal').classList.remove('visible-modal');

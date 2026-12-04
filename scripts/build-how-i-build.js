@@ -454,10 +454,13 @@ ${articles.map((a) => `<item>
 // minus sign-in and app screens, plus the How I build hub, the AI page and every article.
 function renderSitemap() {
     const { PAGES } = require('../nav/nav.js');
-    const skip = new Set(['dashboard', 'mission-control', 'pattern-lab']);
+    const skip = new Set(['mission-control', 'pattern-lab']);
     const urls = [];
     for (const p of PAGES) {
         if (skip.has(p.slug)) continue;
+        // AA-45: the dashboard is served at the site root (a rewrite in firebase.json), and
+        // /dashboard/ only redirects there, so it is listed as / and never as /dashboard/.
+        if (p.slug === 'dashboard') { urls.unshift('/'); continue; }
         let u = '/' + p.file.replace(/^public\//, '').replace(/index\.html$/, '');
         if (u.includes('/how-i-build/')) continue;
         urls.push(u);

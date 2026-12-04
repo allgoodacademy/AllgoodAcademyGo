@@ -13,7 +13,7 @@
 //   - a small card pinned to the TOP of the screen, so it can never cover or block the
 //     Continue / Next button a completion screen puts at the bottom. It is not a modal:
 //     nothing behind it is blocked, and it dismisses with ×, Escape or "Not now".
-// It links to /dashboard/#save, where the student chooses how to save. It collects nothing.
+// It links to /#save (the dashboard, at the site root since AA-45), where the student chooses how to save. It collects nothing.
 // Colors are the design tokens: every page that calls Telemetry.complete() loads
 // /assets/css/design-tokens.css.
 
@@ -68,7 +68,7 @@ function show() {
       <button class="x" type="button" aria-label="Close">&times;</button>
       <b>Nice work. Save your progress?</b>
       <p>Right now it lives on this device only. Save it from your dashboard and it follows you anywhere.</p>
-      <div class="r"><a href="/dashboard/#save">Save my progress</a><button class="no" type="button">Not now</button></div>`;
+      <div class="r"><a href="/#save">Save my progress</a><button class="no" type="button">Not now</button></div>`;
     const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
     box.querySelector('.x').addEventListener('click', close);

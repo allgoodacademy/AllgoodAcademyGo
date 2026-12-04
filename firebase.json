@@ -2,6 +2,8 @@
   "hosting": {
     "public": "public",
     "redirects": [
+      { "source": "/dashboard", "destination": "/", "type": 302 },
+      { "source": "/dashboard/", "destination": "/", "type": 302 },
       { "source": "/JOIN", "destination": "/join/", "type": 301 },
       { "source": "/JOIN/", "destination": "/join/", "type": 301 },
       { "source": "/Join", "destination": "/join/", "type": 301 },
@@ -27,6 +29,9 @@
       { "source": "/educational-games/conflict-resolution-challenge/**", "destination": "/", "type": 301 },
       { "source": "/educational-games/master-your-story-challenge/**", "destination": "/", "type": 301 },
       { "source": "/educational-games/purposeful-communicator-challenge/**", "destination": "/", "type": 301 }
+    ],
+    "rewrites": [
+      { "source": "/", "destination": "/dashboard/index.html" }
     ],
     "headers": [
       {

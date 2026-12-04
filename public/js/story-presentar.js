@@ -309,7 +309,7 @@
         + '<button class="pm-b" type="button" data-pm="en" aria-pressed="false">English<kbd>E</kbd></button>'
         + '<button class="pm-b" type="button" data-pm="full" aria-pressed="false">Pantalla completa</button>'
         + (FROM_HUB ? '<a class="pm-b" href="?mode=solo" style="text-decoration:none;display:inline-flex;align-items:center">Jugar solo</a>' : '')
-        + '<a class="pm-b" href="/dashboard/#espanol" style="text-decoration:none;display:inline-flex;align-items:center">Salir</a>';
+        + '<a class="pm-b" href="/#espanol" style="text-decoration:none;display:inline-flex;align-items:center">Salir</a>';
     document.body.appendChild(bar);
     var msgTimer = null;
     // The bar's message. It is cleared on every step shown, so it never outlives its reason;
@@ -733,7 +733,7 @@
             + (worth ? '<div class="worth" lang="en"><b>Worth five minutes tomorrow:</b> ' + worth + '</div>' : '')
             + (cards || '<p>No hubo votos en esta sesión.</p>')
             + '<div class="acts"><button class="pm-b pri" type="button" id="pm-save">Guardar en Mission Control</button>'
-            + '<a class="pm-b" id="pm-quit" href="/dashboard/#espanol">Terminar sin guardar</a>'
+            + '<a class="pm-b" id="pm-quit" href="/#espanol">Terminar sin guardar</a>'
             + '<button class="pm-b" type="button" id="pm-back">‹ Volver a la historia</button>'
             + '<span id="pm-save-msg" role="status"></span></div>';
         document.body.appendChild(el);
@@ -759,7 +759,7 @@
             }).then(function () {
                 msg.textContent = 'Guardado ✓';
                 save.textContent = 'Guardado ✓';
-                var quit = $('#pm-quit'); quit.textContent = 'Ver en Mission Control'; quit.href = '/dashboard/#reports'; quit.focus();
+                var quit = $('#pm-quit'); quit.textContent = 'Ver en Mission Control'; quit.href = '/#reports'; quit.focus();
             }).catch(function (e) {
                 try { console.warn('[Presentar] save failed', e); } catch (_) { /* ignore */ }
                 save.disabled = false; msg.lang = 'en';

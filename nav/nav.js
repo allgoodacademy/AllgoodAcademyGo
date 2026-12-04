@@ -47,13 +47,14 @@ const LINKS = [
 // Challenge, game and simulation, with no sign-in in front of it. It reads
 // "Start learning" for a new visitor and "My dashboard" (same place) for a
 // browser that already has a session — see the session script. The homepage
-// hero's "I'm a student" goes to the same place.
+// hero's "I'm a student" goes to the same place. Since AA-45 (2026-12-04) the dashboard
+// is the site root, /, and the homepage (the pitch) lives at /home/.
 //
 // "Teacher sign in" is the ONLY sign-in anywhere on the site (founder decision,
 // 2026-11-23): teachers sign in with Google or email on /mission-control/. It sits beside
 // the button as a plain text link — available, not advertised, and labelled so
 // no student mistakes it for something they need.
-const CTA = { label: 'Start learning', href: '/dashboard/' };
+const CTA = { label: 'Start learning', href: '/' };
 const SIGNIN = { label: 'Teacher sign in', href: '/mission-control/' };
 
 // --- The session script, emitted inline directly under the bar. -------------
@@ -70,7 +71,7 @@ const SIGNIN = { label: 'Teacher sign in', href: '/mission-control/' };
 // Deliberately synchronous and deliberately HERE, immediately after the markup:
 // it runs during parse, before first paint, so a slow Chromebook never shows a
 // beat of the wrong label. The flags are routing hints, never access: nothing is
-// shown on /dashboard/ or /mission-control/ until Firebase resolves a session.
+// shown on the dashboard (/) or /mission-control/ until Firebase resolves a session.
 // These pages load no Firebase themselves (zero third-party requests by design).
 //
 // Do not undo: each page's responsive CSS collapses .nav-link but exempts
@@ -253,7 +254,8 @@ const ACTIVITY_PAGES = [
 ];
 const PAGES = [
     // Site pages: the bar sticks to the top as you scroll.
-    { file: 'public/index.html',                   slug: 'home',         skin: 'light', footer: true },
+    // The homepage (the pitch) moved to /home/ in AA-45; / is the dashboard (firebase.json).
+    { file: 'public/home/index.html',              slug: 'home',         skin: 'light', footer: true },
     { file: 'public/about/index.html',             slug: 'about',        skin: 'light', footer: true },
     { file: 'public/for-teachers/index.html',      slug: 'for-teachers', skin: 'light', footer: true },
     { file: 'public/privacy.html',                 slug: 'privacy',      skin: 'light', footer: true },
@@ -289,9 +291,10 @@ const PAGES = [
     { file: 'public/how-i-build/mistakes-that-teach/index.html',         slug: 'how-i-build', skin: 'light', footer: true },
     { file: 'public/how-i-build/digital-citizenship-lessons/index.html', slug: 'how-i-build', skin: 'light', footer: true },
     { file: 'public/how-i-build/teaching-ser-vs-estar/index.html',       slug: 'how-i-build', skin: 'light', footer: true },
+    // The dashboard: served at / (a rewrite in firebase.json); /dashboard/ redirects there.
     { file: 'public/dashboard/index.html',         slug: 'dashboard',    skin: 'light' },
     // Teacher sign-in. Its "Teacher sign in" link is the one marked as here (and the link
-    // is gone for a signed-in teacher, whose class is on /dashboard/ — see the session script).
+    // is gone for a signed-in teacher, whose class is on the dashboard at / — see the session script).
     { file: 'public/mission-control/index.html',   slug: 'mission-control', skin: 'light' },
     { file: 'public/jsh/digital-decisions-lab/index.html', slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true, footer: true },
