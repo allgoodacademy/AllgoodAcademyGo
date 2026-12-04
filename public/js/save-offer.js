@@ -1,10 +1,12 @@
-// The one-time "Save your progress?" offer after a student finishes their FIRST lesson
-// (2026-11-24, student save). The only place outside the dashboard that mentions saving.
+// The one-time "Save your progress?" offer after a student's FIRST win (2026-11-24, student
+// save). The only place outside the dashboard that mentions saving.
 //
 // Loaded lazily by telemetry.js when a module calls Telemetry.complete(), so no lesson page
 // carries any code for it and nothing is shown before or during content. Rules:
-//   - first finished lesson or Challenge only (registry type lab | challenge), never a game
-//     or a simulation, never Pattern Lab (telemetry does not load this for its stream);
+//   - the first finished lesson, Challenge, Español story or simulation (registry type lab |
+//     challenge | story | sim; stories and sims since AA-44, so a student who only does those
+//     is offered a save too). Never a game, never Pattern Lab (telemetry does not load this
+//     for its stream, and it is not a lab/challenge/story/sim in the registry either);
 //   - anonymous, unsaved students only;
 //   - shown ONCE per device: the flag is set the moment it appears, so it never reappears,
 //     dismissed or not;
@@ -16,6 +18,8 @@
 // /assets/css/design-tokens.css.
 
 const SEEN_KEY = 'ag_save_offer_seen';
+// Registry types that count as a first win. 'game' is deliberately not here.
+const OFFER_TYPES = new Set(['lab', 'challenge', 'story', 'sim']);
 
 function seen() {
     try { return localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return true; } // storage blocked: never nag
@@ -35,7 +39,7 @@ export async function maybeOffer({ module: moduleId, gameName } = {}) {
             || (reg.modules || []).find((x) => gameName && (x.gameNames || []).includes(gameName));
         type = m ? m.type : null;
     } catch (e) { return; }
-    if (type !== 'lab' && type !== 'challenge') return;
+    if (!OFFER_TYPES.has(type)) return;
     if (seen()) return;
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { return; }
     // Let the completion screen paint first.

@@ -229,9 +229,10 @@ export const ARTICLES = [
         steps: [
             'Open **Home** and scroll to **Badges**.',
             'You earn them by finishing lessons, games, whole Lab Packs and Challenges.',
+            'Until you earn your first one, Badges is a single line. Press **See all** to see every badge.',
             'Locked badges show what you need to do to earn them.',
         ],
-        words: 'badges awards earn unlock',
+        words: 'badges awards earn unlock see all',
     },
     {
         id: 'message-us', who: 'student', group: 'More', read: '15-second read',
