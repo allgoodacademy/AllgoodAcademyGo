@@ -11,7 +11,11 @@ Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.
 const { pathKey, counterDoc } = await import('../public/js/pageview.js');
 
 test('only plain site paths are counted, and never a query string', () => {
-  assert.equal(pathKey('/'), 'home');
+  assert.equal(pathKey('/'), 'root');                 // AA-45: the root is the dashboard
+  assert.equal(pathKey('/index.html'), 'root');
+  assert.equal(pathKey('/home/'), 'home');            // the homepage moved to /home/
+  assert.equal(pathKey('/welcome/student/'), 'welcome~student');
+  assert.equal(pathKey('/welcome/teacher/'), 'welcome~teacher');
   assert.equal(pathKey('/espanol/'), 'espanol');
   assert.equal(pathKey('/espanol/el-viaje/'), 'espanol~el-viaje');
   assert.equal(pathKey('/simulations/watercycle/index.html'), 'simulations~watercycle');
@@ -27,7 +31,13 @@ test('a counter is the day, the path, the source tokens and the device: nothing 
   assert.equal(d.id, '2026-11-28_espanol~el-viaje_facebook_-_-_other_l.facebook.com_desktop');
   assert.deepEqual(Object.keys(d.fields).sort(), ['day', 'device', 'path', 'refHost', 'src', 'utmCampaign', 'utmMedium', 'utmSource']);
   store.clear();
-  assert.equal(counterDoc('/', Date.parse('2026-11-28T15:00:00Z')).id, '2026-11-28_home_-_-_-_-_-_desktop');
+  assert.equal(counterDoc('/', Date.parse('2026-11-28T15:00:00Z')).id, '2026-11-28_root_-_-_-_-_-_desktop');
+  assert.equal(counterDoc('/', Date.parse('2026-11-28T15:00:00Z')).fields.path, '/');
+  assert.equal(counterDoc('/home/', Date.parse('2026-11-28T15:00:00Z')).id, '2026-11-28_home_-_-_-_-_-_desktop');
+  assert.equal(counterDoc('/home/', Date.parse('2026-11-28T15:00:00Z')).fields.path, '/home/');
+  const pick = counterDoc('/welcome/teacher/', Date.parse('2026-11-28T15:00:00Z'));
+  assert.equal(pick.id, '2026-11-28_welcome~teacher_-_-_-_-_-_desktop');
+  assert.equal(pick.fields.path, '/welcome/teacher/');
 });
 
 test('the counter and the rating prompt keep their promises in source', () => {

@@ -121,6 +121,8 @@ export async function joinClassroom(rawCode, { nickname } = {}) {
         const isTeacher = meSnap.exists() && meSnap.data().role === 'teacher';
         if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code });
 
+        // A student in a class never needs the dashboard's welcome screen again (AA-45).
+        try { if (!localStorage.getItem('ag_role')) localStorage.setItem('ag_role', 'student'); } catch (e) { /* storage blocked */ }
         return { ok: true, code, classroom, name: classroomDisplayName(classroom), alreadyMember, user };
     } catch (e) {
         console.error('[ClassroomJoin] join failed', e);

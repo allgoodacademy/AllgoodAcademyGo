@@ -71,6 +71,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         blog_articles: { noCache: true, run: async () => { const r = await fetch('/data/how-i-build-articles.json', { cache: 'no-cache' }); return { docs: r.ok ? ((await r.json()).articles || []) : [] }; }, map: (x) => x },
         article_daily: { run: () => getDocs(col('article_daily')), map: (d) => d.data() },
         pageviews_blog: { run: () => getDocs(query(col('pageviews_daily'), where('path', '>=', '/how-i-build/'), where('path', '<', '/how-i-build0'))), map: (d) => d.data() },
+        // Sources (AA-45): allgoodacademy.com itself (path '/', key 'root') and the welcome
+        // screen's role picks, counted as the virtual paths /welcome/student/ and /welcome/teacher/.
+        pageviews_welcome: { run: () => getDocs(query(col('pageviews_daily'), where('path', 'in', ['/', '/welcome/student/', '/welcome/teacher/']))), map: (d) => d.data() },
         sessions_blog: { limit: 5000, run: (n) => getDocs(query(col('sessions'), where('source.src', '==', 'blog'), limit(n))), map: plain },
         users_signup: { run: () => getDocs(query(col('users'), where('signupSource', '>=', 'article:'), where('signupSource', '<', 'article;'))), map: (d) => ({ uid: d.id, ...d.data() }) },
     };

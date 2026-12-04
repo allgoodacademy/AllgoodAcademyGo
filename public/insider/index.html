@@ -481,7 +481,7 @@
                 case 'espanol': return [...(roll ? ['summary@espanol'] : []), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
                 case 'help': return [evOf('module', 'help')];
                 case 'playbook': return ['playbook', 'playbook_signals', evOf('module', 'help')];
-                case 'sources': return roll ? ['summary@sources'] : ['sessions'];
+                case 'sources': return roll ? ['summary@sources', 'pageviews_welcome'] : ['sessions', 'pageviews_welcome'];
                 case 'blog': return roll ? ['summary@blog'] : BLOG_LIVE;
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'teachers': return ['summary@teachers'];
@@ -1848,7 +1848,23 @@
             const pick = arg ? decodeURIComponent(arg) : '', hit = rows.find(r => r.key === pick);
             if (hit) detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th></tr></thead><tbody>${(hit.campaigns || []).map(c => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c.name)}</td><td class="text-right px-2">${c.sessions}</td><td class="text-right px-2">${c.finished}</td></tr>`).join('')}</tbody></table>`);
             const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A page view is one load of a hub or module page (a cookie-free counter with no user id, counted since 2026-11-28, on allgoodacademy.com only${roll ? '' : '; shown once the hourly rollup has run'}). A session opens at a learner's first interaction, so sessions ÷ views is how many loads turned into someone actually starting. Finished = reached the last step. Only the tag and the referring site's name are kept.</p>`;
-            return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${detail}</div>`;
+            return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${welcomeCard()}${detail}</div>`;
+        }
+        // AA-45: allgoodacademy.com opens to the dashboard, with a welcome screen (student /
+        // teacher) on a new device. Page key 'root' (path /) is labelled here as
+        // "allgoodacademy.com (welcome)"; the picks are the virtual paths /welcome/student/ and
+        // /welcome/teacher/ on the same counter. Live and small: three paths, admin read.
+        const ROOT_LABEL = 'allgoodacademy.com (welcome)';
+        function welcomeCard() {
+            const KEY = { '/': 'root', '/welcome/student/': 'student', '/welcome/teacher/': 'teacher' };
+            const fromDay = rangeDays ? new Date(rangeStart()).toISOString().slice(0, 10) : '';
+            const n = { root: 0, student: 0, teacher: 0 };
+            store.rows('pageviews_welcome').filter(p => p.day >= fromDay && (showTest || !String(p.src || '').startsWith('test'))).forEach(p => { const k = KEY[p.path]; if (k) n[k] += p.count || 0; });
+            const picks = n.student + n.teacher;
+            const tile = (label, v, sub = '') => `<div><p class="text-[10px] uppercase tracking-wide text-slate-400 font-bold">${esc(label)}</p><p class="text-2xl font-bold text-slate-800">${v.toLocaleString()}</p>${sub ? `<p class="text-[10px] text-slate-400">${sub}</p>` : ''}</div>`;
+            const share = (v) => (picks ? `${Math.round((v / picks) * 100)}% of picks` : '');
+            return card(`${ROOT_LABEL} · ${rangeLabel()}`, `<div class="grid grid-cols-3 gap-3">${tile('Page views (root)', n.root)}${tile("I'm a student", n.student, share(n.student))}${tile("I'm a teacher", n.teacher, share(n.teacher))}</div>
+                <p class="text-[10px] text-slate-400 mt-2">A view of / is counted whether or not the welcome screen showed (a device with a remembered role goes straight to its dashboard), so picks are not a share of views. Cookie-free counters, no user id; picks counted since AA-45. The homepage itself is now /home/ (its own GA4 property).</p>`);
         }
 
         // ------------------------------------------------------------------
