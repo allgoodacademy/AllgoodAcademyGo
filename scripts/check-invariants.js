@@ -280,7 +280,7 @@ const GOODBLOCK_NAMES = [
   'Social Intelligence', 'Privacy & Security', 'Digital Citizenship', 'Professional Brand',
   'Money as a Skill', 'Conflict Has a Winner', 'Reading the Room',
 ];
-const claimPages = ['public/for-teachers/index.html', 'public/index.html', 'public/about/index.html'];
+const claimPages = ['public/for-teachers/index.html', 'public/home/index.html', 'public/about/index.html'];
 const claimingPages = claimPages.filter((p) => exists(p) && /CASEL/.test(read(p)));
 
 // A coverage map is in exactly one of three states, read from its Status line:
@@ -670,7 +670,7 @@ function isScheduled(file) {
 // checked, the founder story says "a national education nonprofit". The job line lives in
 // nav/founder.js. When it is cleared, change it there and delete this check in the same commit.
 {
-  const FOUNDER_SURFACES = ['nav/founder.js', 'public/index.html', 'public/about/index.html', 'public/for-teachers/index.html', 'public/privacy.html', 'public/terms.html'];
+  const FOUNDER_SURFACES = ['nav/founder.js', 'public/home/index.html', 'public/about/index.html', 'public/for-teachers/index.html', 'public/privacy.html', 'public/terms.html'];
   for (const file of FOUNDER_SURFACES.filter(exists)) {
     if (/college\s*board/i.test(read(file))) {
       fail('founder-employer', `${file}: names College Board. The founder's employer is not named on the ` +

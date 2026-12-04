@@ -2,7 +2,7 @@
 // assigned. One copy, used by:
 //   - /join/ (public/join/index.html) — the permanent join page printed on classroom walls
 //     and in the TPT facilitation guide.
-//   - /dashboard/ — the "Assigned to me" list.
+//   - / (the dashboard) — the "Assigned to me" list.
 //
 // Before this file existed the only join logic was window.joinClassroom inline in the
 // dashboard, five clicks deep, and the wall poster told students a lesson would ask for the
@@ -121,6 +121,8 @@ export async function joinClassroom(rawCode, { nickname } = {}) {
         const isTeacher = meSnap.exists() && meSnap.data().role === 'teacher';
         if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code });
 
+        // A student in a class never needs the dashboard's welcome screen again (AA-45).
+        try { if (!localStorage.getItem('ag_role')) localStorage.setItem('ag_role', 'student'); } catch (e) { /* storage blocked */ }
         return { ok: true, code, classroom, name: classroomDisplayName(classroom), alreadyMember, user };
     } catch (e) {
         console.error('[ClassroomJoin] join failed', e);

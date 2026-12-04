@@ -51,6 +51,8 @@ const COLUMNS = [
     {
         heading: 'Company',
         links: [
+            // AA-45: the homepage (the pitch) moved to /home/ when / became the dashboard.
+            ['About Allgood Academy', '/home/'],
             ['About us', '/about/'],
             ['Articles', '/how-i-build/'],
             ['Contact', '/about/#contact'],

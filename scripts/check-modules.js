@@ -484,7 +484,7 @@ for (const g of games) {
 // or a teacher browses. Checked by url, so a rename cannot slip a link past it.
 const HIDDEN_SURFACES = [
   ['nav/nav.js', 'the generated site nav (every page that carries it)'],
-  ['public/index.html', 'the homepage'],
+  ['public/home/index.html', 'the homepage (/home/)'],
   ['public/for-teachers/index.html', 'the For Teachers page'],
   ['public/about/index.html', 'the About page'],
   ['public/dashboard/index.html', 'the dashboard'],
@@ -735,7 +735,7 @@ const GRADE_BAND = '6–12';
 const bandRow = (teachers.match(/<dt>Grade band<\/dt><dd>([^<]*)<\/dd>/) || [])[1];
 if (bandRow === undefined) fail('public/for-teachers/index.html: the "Grade band" glance row is gone');
 else if (bandRow.trim() !== `Grades ${GRADE_BAND}`) fail(`public/for-teachers/index.html: "Grade band" reads "${bandRow}" — expected "Grades ${GRADE_BAND}"`);
-for (const page of ['public/index.html', 'public/404.html', 'public/about/index.html', 'public/for-teachers/index.html']) {
+for (const page of ['public/home/index.html', 'public/404.html', 'public/about/index.html', 'public/for-teachers/index.html']) {
   const src = read(page);
   for (const m of src.matchAll(/grades?\s*(\d{1,2})\s*(?:[–—-]|through|to)\s*(\d{1,2})/gi)) {
     if (`${m[1]}–${m[2]}` !== GRADE_BAND) fail(`${page}: states grade band "${m[0]}" — the ad and the facilitator guide say ${GRADE_BAND}`);

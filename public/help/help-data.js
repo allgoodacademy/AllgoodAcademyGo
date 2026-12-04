@@ -146,7 +146,7 @@ export const ARTICLES = [
         title: 'A student lost their progress',
         steps: [
             'A student\'s progress lives on the device they used, until they save it.',
-            'If they saved with a code: on the new device, go to allgoodacademy.com/dashboard, choose **I have a save code** and type it.',
+            'If they saved with a code: on the new device, go to allgoodacademy.com, choose **I have a save code** and type it.',
             'If they saved with Google: on the new device, sign in with **Continue with Google**.',
             'If they never saved: their progress is still on the first device. Have them open their dashboard there and choose **Save my progress**.',
         ],
@@ -207,7 +207,7 @@ export const ARTICLES = [
         id: 'other-device', who: 'student', group: 'Saving your progress', read: '20-second read',
         title: 'Open your progress on another computer or device',
         steps: [
-            'On the new device, go to allgoodacademy.com/dashboard.',
+            'On the new device, go to allgoodacademy.com.',
             'Choose **I have a save code** and type your code. It looks like WORD-WORD-WORD-1234.',
             'Saved with Google instead? Press **Continue with Google**.',
         ],

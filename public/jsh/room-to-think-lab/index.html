@@ -34,7 +34,7 @@
 <body class="text-allgood-dark font-body">
 
     <!-- HEADER — same Home / Message / Menu pattern as the other two Lab Pack hubs.
-         Home goes to /dashboard/, not to /: the marketing site took the site root and both
+         Home goes to the dashboard, at / again since AA-45 (the homepage moved to /home/); both
          other hubs were fixed for exactly this in PR #19. -->
 <!-- BEGIN GENERATED NAV -->
 <!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
@@ -54,7 +54,7 @@
           <a class="nav-link" href="/how-i-build/">Articles</a>
           <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
         </div>
-        <a class="nav-cta" href="/dashboard/">Start learning</a>
+        <a class="nav-cta" href="/">Start learning</a>
         <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </nav>
@@ -290,6 +290,7 @@ body.present .nav-shell.activity{display:none}
       </div>
       <div>
         <h4>Company</h4>
+        <a href="/home/">About Allgood Academy</a>
         <a href="/about/">About us</a>
         <a href="/how-i-build/">Articles</a>
         <a href="/about/#contact">Contact</a>

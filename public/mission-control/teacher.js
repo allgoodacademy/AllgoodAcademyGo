@@ -4,7 +4,7 @@
    /mission-control/index.html, not rewritten: derive.js, module-data.js and plan-config.js
    are untouched, and the functions below are the ones Mission Control has always run.
 
-   /dashboard/ imports this file ONLY after it has read users/{uid} and found
+   The dashboard (/) imports this file ONLY after it has read users/{uid} and found
    role === 'teacher' with a class (see startTeacher() there). A student never downloads it,
    so no teacher view, rail item or overlay exists in a student's page — not even by typing
    #students. The data underneath is protected by firestore.rules regardless (sections 4–6c,
@@ -20,7 +20,7 @@
      - Try it / Assign (and Present on simulations) on every content card;
      - the student panel, the Pro panel, the class dialogs, Show on screen and the poster.
    /mission-control/ itself keeps teacher sign-in, sign-up and the consent screen, and sends a
-   set-up teacher here (/dashboard/#class).
+   set-up teacher here (/#class).
 
    Analytics: no GA4 is loaded here. The dashboard already loads its product property behind
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
@@ -2228,7 +2228,7 @@ $('main').addEventListener('click', (e) => {
     if (b && !b.disabled) toggleCardAssign(b);
 });
 
-/* ── start: called by /dashboard/ once it has confirmed a teacher with a class ──
+/* ── start: called by the dashboard (/) once it has confirmed a teacher with a class ──
    `dashboard` is the page's small API: addViews(names, onShow), showView(name, opts),
    setCardActions(fn) and renderCatalog(). */
 export async function start(dashboard) {

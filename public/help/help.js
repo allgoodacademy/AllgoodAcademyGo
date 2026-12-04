@@ -2,7 +2,7 @@
  *
  * One module, two places:
  *   - /help/            <div id="agh-page"> becomes the whole help center (page mode).
- *   - /dashboard/       a ? button next to Comms opens a panel on the right (panel mode),
+ *   - / (dashboard)     a ? button next to Comms opens a panel on the right (panel mode),
  *                       already showing the articles for the view you're on.
  * Content lives in /help/help-data.js. This file only renders it, runs the "Show me" tours,
  * performs the "do it for me" shortcuts and records help telemetry.
@@ -94,13 +94,13 @@ function articleHTML(a) {
     const who = a.who;
     const tour = a.tour && TOURS[a.tour];
     const showMe = tour ? (MODE === 'page'
-        ? `<a class="agh-btn" href="/dashboard/?help-tour=${a.tour}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>Show me</a>`
+        ? `<a class="agh-btn" href="/?help-tour=${a.tour}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>Show me</a>`
         : `<button class="agh-btn" type="button" data-agh-tour="${a.tour}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>Show me</button>`) : '';
     const cuts = (a.shortcuts || []).filter((id) => SHORTCUTS[id] && (MODE === 'page' || SHORTCUTS[id].who === 'any' || (SHORTCUTS[id].who === 'teacher') === isTeacherPage())).map((id) => MODE === 'page'
-        ? `<a class="agh-btn ghost" href="/dashboard/?help-do=${id}">${esc(SHORTCUTS[id].label)}</a>`
+        ? `<a class="agh-btn ghost" href="/?help-do=${id}">${esc(SHORTCUTS[id].label)}</a>`
         : `<button class="agh-btn ghost" type="button" data-agh-do="${id}">${esc(SHORTCUTS[id].label)}</button>`).join('');
     const acts = showMe + cuts;
-    const stuck = MODE === 'page' ? `<a class="agh-link" href="/dashboard/?help-do=open-comms" data-agh-stuck="${a.id}">Still stuck? Message us</a>` : `<button class="agh-link" type="button" data-agh-stuck="${a.id}">Still stuck? Message us</button>`;
+    const stuck = MODE === 'page' ? `<a class="agh-link" href="/?help-do=open-comms" data-agh-stuck="${a.id}">Still stuck? Message us</a>` : `<button class="agh-link" type="button" data-agh-stuck="${a.id}">Still stuck? Message us</button>`;
     return `<article class="agh-art" data-agh-current="${a.id}">
         <button class="agh-back" type="button" data-agh-home>← ${MODE === 'page' ? 'All help' : 'Help'}</button>
         <div><h3>${esc(a.title)}</h3><div class="agh-meta">${esc(a.read)} · ${who === 'teacher' ? 'Teachers' : 'Students'}</div></div>

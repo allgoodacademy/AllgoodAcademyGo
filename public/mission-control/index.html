@@ -13,8 +13,8 @@
      the CONSENT screen and the FIRST CLASS, unchanged — and nothing else. Mission Control
      itself (the class, Students, Reports, Teacher guides, the Pro panel, assigning) now lives
      inside the dashboard, as the teacher section of its rail: its code is
-     /mission-control/teacher.js, loaded by /dashboard/ for a teacher only. Once a teacher is
-     signed in with a class, this page sends them to /dashboard/#class, keeping any query
+     /mission-control/teacher.js, loaded by the dashboard (/, the site root since AA-45) for a teacher only. Once a teacher is
+     signed in with a class, this page sends them to /#class, keeping any query
      string (Stripe's ?pro=welcome return lands here and is finished there). Old links,
      printed guides and emails that say /mission-control/ keep working.
      Styling: the site's cream canvas, Georgia headings and Verdana body, under the shared
@@ -97,7 +97,7 @@ button.screen-link:disabled{opacity:.5;cursor:not-allowed}
           <a class="nav-link" href="/how-i-build/">Articles</a>
           <a class="nav-link nav-signin here" href="/mission-control/">Teacher sign in</a>
         </div>
-        <a class="nav-cta" href="/dashboard/">Start learning</a>
+        <a class="nav-cta" href="/">Start learning</a>
         <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </nav>
@@ -244,7 +244,7 @@ body.present .nav-shell.activity{display:none}
   <div class="eyebrow">Mission Control</div>
   <div class="screen-title" id="gate-title">Teachers only</div>
   <div class="screen-body" id="gate-body"></div>
-  <a class="screen-link" id="gate-link" href="/dashboard/">Go to the dashboard</a>
+  <a class="screen-link" id="gate-link" href="/">Go to the dashboard</a>
 </div>
 
 <!-- LOAD WATCHDOG. A CLASSIC script, deliberately not a module: it must survive exactly the
@@ -434,7 +434,7 @@ function showSignIn() {
 /* GOOGLE ANALYTICS — signed-in teachers only (2026-11-25). The marketing property
    (G-P6DZJ685W6, the same one /, /for-teachers/ and /about/ use) so homepage → for-teachers →
    Mission Control → Get Pro is one funnel. Loaded only once load() has confirmed a signed-in
-   teacher AND the ag_account flag is set (the gate /dashboard/ uses); fails closed. Never on
+   teacher AND the ag_account flag is set (the gate the dashboard at / uses); fails closed. Never on
    any student page. Events carry NO uid, email, class code, nickname or student data — only
    the event name and, at most, a content type or guide id. */
 const GA_ID = 'G-P6DZJ685W6';
@@ -525,7 +525,7 @@ async function load() {
             setTimeout(resolve, 1500);
         });
     }
-    window.location.replace(`/dashboard/${window.location.search}#class`);
+    window.location.replace(`/${window.location.search}#class`);
 }
 
 load().catch((err) => {

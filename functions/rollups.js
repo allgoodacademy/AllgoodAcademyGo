@@ -242,10 +242,14 @@ function compute(raw, catalog, now) {
     // table reads views -> sessions -> finishes. A ?src=test view is left out like a test visit.
     const pageviews = (raw.pageviews || []).filter((p) => typeof p.count === 'number' && !String(p.src || '').startsWith('test'));
     const pvKey = (p) => p.src || p.utmSource || (p.refHost ? `site: ${p.refHost}` : 'direct');
+    // AA-45: the welcome screen's role picks are counted as virtual paths (/welcome/student/,
+    // /welcome/teacher/); they are clicks, not page views, so they stay out of the views column
+    // (Sources shows them apart). /welcome/ itself, the screen being shown, is a page view.
+    const isPick = (p) => /^\/welcome\/(student|teacher)\/$/.test(String(p.path || ''));
     for (const r of RANGES) {
         const a = since(r), groups = new Map(), views = new Map(), fromDay = r ? dayKey(a) : '';
         sessionsAll.filter((s) => s.startMs >= a).forEach((s) => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
-        pageviews.filter((p) => p.day >= fromDay).forEach((p) => { const k = pvKey(p); views.set(k, (views.get(k) || 0) + p.count); if (!groups.has(k)) groups.set(k, []); });
+        pageviews.filter((p) => p.day >= fromDay && !isPick(p)).forEach((p) => { const k = pvKey(p); views.set(k, (views.get(k) || 0) + p.count); if (!groups.has(k)) groups.set(k, []); });
         sources.ranges[r] = {
             views: [...views.values()].reduce((x, y) => x + y, 0),
             rows: [...groups.entries()].sort((x, y) => (y[1].length - x[1].length) || ((views.get(y[0]) || 0) - (views.get(x[0]) || 0))).slice(0, 200).map(([key, list]) => {
@@ -379,7 +383,8 @@ function compute(raw, catalog, now) {
         bump(d.bySource, safeKey(sourceKey(s))); bump(d.device, safeKey(s.device || 'unknown')); bump(d.entry, safeKey(s.entry || 'unknown'));
     });
     launches.forEach((l) => { if (l.ms) day(l.ms).launches++; });
-    pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day)) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
+    // Welcome-screen picks (/welcome/student/, /welcome/teacher/, AA-45) are clicks, not page views.
+    pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day) && !/^\/welcome\/(student|teacher)\/$/.test(String(p.path || ''))) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
     people.forEach((u) => { if (u.lastLoginMs) day(u.lastLoginMs).newUsers++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
 

@@ -20,7 +20,7 @@ Students never need an account to play. If they'd like to keep their progress ac
 - Under 13: they type a first name or nickname and get a save code (like MAPLE-RIVER-COMET-4821). They should write it down or take a photo of it. We can't email it to them.
 - 13 or older: they can use Google instead.
 
-On another computer, they go to allgoodacademy.com/dashboard, choose "I have a save code", and everything comes back.
+On another computer, they go to allgoodacademy.com, choose "I have a save code" (it's on the welcome screen, and under Profile), and everything comes back.
 
 ## What's actually happening
 

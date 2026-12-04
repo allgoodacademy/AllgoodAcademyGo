@@ -12,6 +12,9 @@ const { pathKey, counterDoc } = await import('../public/js/pageview.js');
 
 test('only plain site paths are counted, and never a query string', () => {
   assert.equal(pathKey('/'), 'home');
+  assert.equal(pathKey('/welcome/'), 'welcome');     // AA-45: the welcome screen at / and its two picks
+  assert.equal(pathKey('/welcome/student/'), 'welcome~student');
+  assert.equal(pathKey('/welcome/teacher/'), 'welcome~teacher');
   assert.equal(pathKey('/espanol/'), 'espanol');
   assert.equal(pathKey('/espanol/el-viaje/'), 'espanol~el-viaje');
   assert.equal(pathKey('/simulations/watercycle/index.html'), 'simulations~watercycle');
@@ -28,6 +31,12 @@ test('a counter is the day, the path, the source tokens and the device: nothing 
   assert.deepEqual(Object.keys(d.fields).sort(), ['day', 'device', 'path', 'refHost', 'src', 'utmCampaign', 'utmMedium', 'utmSource']);
   store.clear();
   assert.equal(counterDoc('/', Date.parse('2026-11-28T15:00:00Z')).id, '2026-11-28_home_-_-_-_-_-_desktop');
+  const shown = counterDoc('/welcome/', Date.parse('2026-11-28T15:00:00Z'));
+  assert.equal(shown.id, '2026-11-28_welcome_-_-_-_-_-_desktop');
+  assert.equal(shown.fields.path, '/welcome/');
+  const pick = counterDoc('/welcome/teacher/', Date.parse('2026-11-28T15:00:00Z'));
+  assert.equal(pick.id, '2026-11-28_welcome~teacher_-_-_-_-_-_desktop');
+  assert.equal(pick.fields.path, '/welcome/teacher/');
 });
 
 test('the counter and the rating prompt keep their promises in source', () => {

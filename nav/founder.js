@@ -33,7 +33,7 @@ const REGIONS = {
 };
 
 const PAGES = [
-    { file: 'public/index.html', region: 'story' },
+    { file: 'public/home/index.html', region: 'story' },
     { file: 'public/about/index.html', region: 'who' },
 ];
 

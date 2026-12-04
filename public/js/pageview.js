@@ -13,8 +13,11 @@
 //
 // HOW: one REST call to Firestore (no SDK, no sign-in), an increment on the counter
 // document. firestore.rules (#18) only allows exactly that: +1 on a document whose id is
-// built from its own fields. Used by the hubs (/js/pageview-hub.js) and, through
-// telemetry.js, by every module page. Insider > Sources shows views -> sessions -> finishes.
+// built from its own fields. Used by the hubs (/js/pageview-hub.js), through telemetry.js by
+// every module page, and (AA-45) by the dashboard at the site root through three virtual
+// paths: /welcome/ when its welcome screen shows, and /welcome/student/ or /welcome/teacher/
+// when it is answered (no new collection, no new field; / itself is not counted). Insider >
+// Sources shows views -> sessions -> finishes, and the welcome screen's views and picks.
 const PROJECT = 'allgood-academy';
 const API_KEY = 'AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko';   // the site's public web key (as in auth-core.js)
 
@@ -58,16 +61,18 @@ export function counterDoc(pathname, now = Date.now()) {
     };
 }
 
-let sent = false;
-export function recordPageView() {
-    if (sent) return;
-    sent = true;
+// One count per path per page load. `pathname` defaults to this page's own; the dashboard
+// also passes its virtual welcome paths (/welcome/, /welcome/student/, /welcome/teacher/).
+const sent = new Set();
+export function recordPageView(pathname = window.location.pathname) {
+    if (sent.has(pathname)) return;
+    sent.add(pathname);
     try {
         // An automated browser is not a visit (localhost aside, so the counter can be tested).
         const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
         if (navigator.webdriver && !local) return;
         if (!local && !/(^|\.)allgoodacademy\.com$/.test(window.location.hostname)) return;   // previews and staging are not counted
-        const doc = counterDoc(window.location.pathname);
+        const doc = counterDoc(pathname);
         if (!doc) return;
         const emu = local && new URLSearchParams(window.location.search).has('emu');
         const base = emu ? 'http://127.0.0.1:8080/v1' : 'https://firestore.googleapis.com/v1';
