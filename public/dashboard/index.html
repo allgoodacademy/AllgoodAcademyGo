@@ -902,8 +902,29 @@ body.present .nav-shell.activity{display:none}
       if (h) h.focus({ preventScroll: true });
     }
   }
+  // The old "power on" tone (sfx.powerOn, removed in #62): generated, made on the click, fails silent.
+  function powerOn() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () { /* blocked */ });
+      var now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.4);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.4, now + 0.1);
+      gain.gain.linearRampToValueAtTime(0, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+      osc.onended = function () { try { var c = ctx.close(); if (c && c.catch) c.catch(function () {}); } catch (e) { /* already closed */ } };
+    } catch (e) { /* no sound: the welcome screen still closes */ }
+  }
   function pick(role) {
     if (!open) return;
+    powerOn();
     put('ag_role', role);
     count('/welcome/' + role + '/');
     close({ focus: true });
