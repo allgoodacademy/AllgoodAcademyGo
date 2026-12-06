@@ -1,0 +1,314 @@
+{
+ "c1.intro": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 0.0,
+  "end": 17.874,
+  "text": "Well hey there. This week is about all the stuff you find online and want to use, share, or give money to, and how to tell whether it's what it says it is. Here's the whole trick before we even start: you can't judge something from the inside. And look who's back."
+ },
+ "c1.looks": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 19.374,
+  "end": 26.155,
+  "text": "If it looks right, it probably is. Mm-hm. Hang onto that one; this week's going to test it."
+ },
+ "c1.top": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 27.655,
+  "end": 34.222,
+  "text": "Top of the search, top of the class. I get it. Let's see if the internet grades on the same curve."
+ },
+ "c1.check": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 35.722,
+  "end": 41.692,
+  "text": "Well, look at you, checking up on things. Let's see if you still do it when you're in a hurry."
+ },
+ "c2.intro": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 43.192,
+  "end": 57.291,
+  "text": "Monday night. Sarah's writing about the Millbrook Dam disaster for history, and she's found a site with way more on it than the one Ms. Reyes gave the class. Thing is, nobody's heard of it, and there's no author anywhere."
+ },
+ "c2a.newtab": {
+  "file": "dc-jodi-part1a.flac",
+  "start": 58.791,
+  "end": 66.397,
+  "text": "That's the one. Leave the site and see what everybody else says about it. Took you about one click, and look what it turned up."
+ },
+ "c2a.about": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 0.747,
+  "end": 11.66,
+  "text": "Most folks start right there. Trouble is, an About page is the site talking about itself, and of course it thinks it's wonderful. Look what the new tab turned up."
+ },
+ "c2a.looks": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 13.16,
+  "end": 21.398,
+  "text": "It does look good, doesn't it? Here's the thing: looking good is the easiest part to buy. Look what the new tab turned up."
+ },
+ "c2.after": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 22.898,
+  "end": 33.937,
+  "text": "People who check facts for a living have a name for that. They call it reading laterally: you leave the page to judge the page. Now let's see if it sticks when you're in a hurry."
+ },
+ "c2b.district": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 35.437,
+  "end": 45.629,
+  "text": "Straight to the source. The district never posted it, so it didn't happen. Somebody dressed up an old snow-day post and let everybody else do the spreading."
+ },
+ "c2b.replies": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 47.129,
+  "end": 59.129,
+  "text": "Let's see why there may be a stronger choice here. The replies are just more people who haven't checked, all talking at once. The district's own website would've settled it in ten seconds."
+ },
+ "c2b.repost": {
+  "file": "dc-jodi-part1b.flac",
+  "start": 60.629,
+  "end": 74.469,
+  "text": "Let's see why there may be a stronger choice here. A question mark doesn't slow a screenshot down one bit. It just puts it in front of everybody who follows you. The district's own website would've settled it in ten seconds."
+ },
+ "c3.intro": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 0.749,
+  "end": 13.574,
+  "text": "Tuesday. Marcus has a science project due and a chatbot open in another tab. He typed one line and got three facts back, each with a source underneath. He's about to paste all three."
+ },
+ "c3p.all": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 15.074,
+  "end": 21.788,
+  "text": "All three real, you figure. That's what most of us would guess; it named them, after all. Go look them up."
+ },
+ "c3p.some": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 23.288,
+  "end": 28.248,
+  "text": "Some of them, you figure. Fair enough. Now go find out which ones."
+ },
+ "c3p.none": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 29.748,
+  "end": 34.754,
+  "text": "None of them? Well, aren't you suspicious. Go see if you're right."
+ },
+ "c3p.cant": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 36.254,
+  "end": 42.273,
+  "text": "Can't know without looking. That's the only honest answer anybody could give you. Go look."
+ },
+ "c3.after": {
+  "file": "dc-jodi-part1c.flac",
+  "start": 43.773,
+  "end": 61.44,
+  "text": "One real. One real, but it says something else entirely. And one that doesn't exist anywhere on this earth. And this isn't just me talking: NIST, the government's standards lab, warns that AI tools can make up citations."
+ },
+ "c3.end": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 0.0,
+  "end": 10.014,
+  "text": "Checking one wouldn't have told you a thing about the other two. Each one gets made up on its own, so each one gets checked on its own. Every time."
+ },
+ "c4.intro": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 11.514,
+  "end": 18.794,
+  "text": "Wednesday. Jordan found a drawing he loves, and he's about to post it. He's even being polite about it."
+ },
+ "c4a.yes": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 20.294,
+  "end": 29.171,
+  "text": "That's what most folks think. A credit line feels like asking. Let's follow that drawing home and see who it actually belongs to."
+ },
+ "c4a.no": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 30.671,
+  "end": 39.093,
+  "text": "Mm-hm. Credit's good manners, but it isn't permission. Let's follow that drawing home and see who it actually belongs to."
+ },
+ "c4.found": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 40.593,
+  "end": 51.801,
+  "text": "Three reposts back, there she is. Mira drew it, she signed it, and she asked folks not to repost without asking. Not one person along the way did."
+ },
+ "c4b.share": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 53.301,
+  "end": 61.497,
+  "text": "There you go. Sharing her own post sends every like straight to her, and it's hers to share. That's the move."
+ },
+ "c4b.credit": {
+  "file": "dc-jodi-part2a.flac",
+  "start": 62.997,
+  "end": 75.544,
+  "text": "Let's see why there may be a stronger choice here. A credit line is nice, but it sends nobody to Mira, and it's still her drawing on Jordan's page. Sharing her own post does both jobs."
+ },
+ "c4b.crop": {
+  "file": "dc-jodi-part2b.flac",
+  "start": 0.754,
+  "end": 17.578,
+  "text": "Mm, let's sit with that one a second. That signature is the only thing tying the drawing to the girl who made it. Taking it off isn't tidying up; it's something copyright law specifically covers. Sharing her own post would've done right by everybody."
+ },
+ "c4c.filter": {
+  "file": "dc-jodi-part2b.flac",
+  "start": 19.078,
+  "end": 32.438,
+  "text": "That's it. The filter finds images that come with a license, and then you do what the license says, which is usually give credit. Filters get it wrong now and then, so the license page is the part that counts."
+ },
+ "c4c.email": {
+  "file": "dc-jodi-part2b.flac",
+  "start": 33.938,
+  "end": 45.744,
+  "text": "Asking the photographer is a good instinct, and it's the slow version. Slides are due Thursday. The usage rights filter, plus a look at the license page, gets you there today."
+ },
+ "c4c.engine": {
+  "file": "dc-jodi-part2b.flac",
+  "start": 47.244,
+  "end": 63.466,
+  "text": "Let's see why there may be a stronger choice here. A search engine didn't take that photo; it just found it. Crediting it is a citation pointing at nobody. The usage rights filter gets you a photo you're allowed to use, and a name to credit."
+ },
+ "c5.intro": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 0.746,
+  "end": 13.524,
+  "text": "Thursday. Sarah's shared a fundraiser for an animal shelter, and two kids from your class have already given. Before you do anything, make a call: just from how it looks, is it real?"
+ },
+ "c5a.real": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 15.024,
+  "end": 21.784,
+  "text": "Looks real to you. It looked real to Mia and Dev, too. Let's run the checks before anybody else gives."
+ },
+ "c5a.fake": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 23.284,
+  "end": 30.484,
+  "text": "Fake, you figure. Could be. But a hunch isn't something you can show Sarah. Let's run the checks."
+ },
+ "c5a.cant": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 31.984,
+  "end": 36.218,
+  "text": "Can't tell yet. That's the honest answer. Let's run the checks."
+ },
+ "c5.after": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 37.718,
+  "end": 52.827,
+  "text": "So the shelter's real. The page isn't. Same name, the shelter's own photos, and the money goes to somebody's personal account. A real charity can have a fake page, and the fix is easy: give on the charity's own website."
+ },
+ "c5b.private": {
+  "file": "dc-jodi-part2c.flac",
+  "start": 54.327,
+  "end": 68.164,
+  "text": "That's the one. Sarah shared it because she cares about those dogs. So you hand her what you found and the real donate page, without an audience. Then get a grown-up to help you report the fake to the FTC."
+ },
+ "c5b.comment": {
+  "file": "dc-jodi-part3a.flac",
+  "start": 0.0,
+  "end": 14.749,
+  "text": "Let's see why there may be a stronger choice here. You're right, but saying it in front of everybody makes Sarah dig in, and the argument pushes the post up everybody's feed. A private message with what you found does the job."
+ },
+ "c5b.reshare": {
+  "file": "dc-jodi-part3a.flac",
+  "start": 16.249,
+  "end": 28.276,
+  "text": "Let's see why there may be a stronger choice here. Asking the crowd puts that fake page in front of more people with money. A private message to Sarah with what you found does the job."
+ },
+ "c6.intro": {
+  "file": "dc-jodi-part3a.flac",
+  "start": 29.776,
+  "end": 49.088,
+  "text": "Friday night, and you and Jordan are in a ranked match. Somebody in the lobby is using slurs on voice chat: hateful words aimed at who people are, not how they play. I'm not going to repeat them, and neither is this screen. Before you do anything, think about who else is going to meet this guy."
+ },
+ "c6a.report": {
+  "file": "dc-jodi-part3a.flac",
+  "start": 50.588,
+  "end": 59.756,
+  "text": "Reporting's the one. Muting and leaving fix tonight, for you. A report is the only one that gets to whoever he's matched with tomorrow."
+ },
+ "c6a.quiet": {
+  "file": "dc-jodi-part3a.flac",
+  "start": 61.256,
+  "end": 68.823,
+  "text": "That one fixes tonight, for you. A report is the only one that gets to whoever he's matched with tomorrow."
+ },
+ "c6a.answer": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 0.753,
+  "end": 10.187,
+  "text": "Answering back doesn't reach anybody but him, and it's what keeps him going. A report is the only one that gets to whoever he's matched with tomorrow."
+ },
+ "c6b.block": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 11.687,
+  "end": 23.024,
+  "text": "Report him, then block him. That's exactly what StopBullying.gov tells players to do. The report reaches the next lobby, and the block means he can't come find you."
+ },
+ "c6b.mute": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 24.524,
+  "end": 33.585,
+  "text": "Muting fixes your match, and that's worth something. But it doesn't reach the next kid he gets paired with. Report him, then block him."
+ },
+ "c6b.answer": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 35.085,
+  "end": 45.116,
+  "text": "Let's see why there may be a stronger choice here. Jordan's already answering back, and it's the reason he's still going. Report him, then block him."
+ },
+ "c6.tip": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 46.616,
+  "end": 63.645,
+  "text": "And here's my own two cents on top of that: hit mute the second it starts, so you're not stuck listening while you report. Take a break if you need one. And if it's ever aimed at you, or it follows you from game to game, tell a grown-up you trust. That's what they're there for."
+ },
+ "c7.a.looks": {
+  "file": "dc-jodi-part3b.flac",
+  "start": 65.145,
+  "end": 76.07,
+  "text": "So. At the start, you told me you go with whatever looks legit. This week, the best-looking things were a site selling tours and a fundraiser for somebody's pocket."
+ },
+ "c7.a.top": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 0.75,
+  "end": 10.979,
+  "text": "So. At the start, you told me you go with what's near the top. This week, the top of the pile was a site selling tours and a screenshot nobody checked."
+ },
+ "c7.a.check": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 12.479,
+  "end": 21.759,
+  "text": "So. At the start, you told me you see what else says about it. That's this whole week in one sentence, and now you've seen why it works."
+ },
+ "c7.b.all": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 23.259,
+  "end": 33.48,
+  "text": "And when Marcus pasted his sources, you figured all three were real. Now you know: named isn't checked. Go on now. Go be somebody's good day."
+ },
+ "c7.b.some": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 34.98,
+  "end": 46.813,
+  "text": "And with Marcus's sources, you figured some were real. One was, all the way, and only looking could tell you which. Go on now. Go be somebody's good day."
+ },
+ "c7.b.none": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 48.313,
+  "end": 60.267,
+  "text": "And with Marcus's sources, you figured none were real. Close: one held up all the way, and only looking could tell you which. Go on now. Go be somebody's good day."
+ },
+ "c7.b.cant": {
+  "file": "dc-jodi-part3c.flac",
+  "start": 61.767,
+  "end": 71.99,
+  "text": "And with Marcus's sources, you said you couldn't know without looking. Smartest thing anybody said all week. Go on now. Go be somebody's good day."
+ }
+}

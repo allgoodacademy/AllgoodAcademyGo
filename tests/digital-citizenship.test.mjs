@@ -212,9 +212,29 @@ test('no element inside #lab gets a listener of its own (Restart would drop it)'
     }
 });
 
-// The Listen/Read card on every fresh start (real page in Chromium; see the fixture). The
-// audio isn't deployed yet (AA-50 PR 2), so the card is checked against a stub manifest; the
-// walk test checks the no-manifest case (Read mode, no card, no toggle, no Hear).
+// AA-50 audio: Jodi v1.0 clips cut from William's nine FLACs by scripts/cut-dc-audio.mjs.
+// Every line id the page can show has a clip; names are <id-with-dashes>-<first 8 of
+// sha256>.mp3, so a changed clip always gets a new name (mp3s are cached for a year).
+test('the audio manifest covers every Jodi line with a real, correctly named clip', async () => {
+    const { createHash } = await import('node:crypto');
+    const dir = new URL('../public/assets/audio/digital-citizenship/', import.meta.url);
+    const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', dir), 'utf8'));
+    assert.deepEqual(Object.keys(manifest).sort(), Object.keys(P.JODI_LINES).sort(), 'one clip per line id, all 52');
+    const files = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.mp3')));
+    for (const [id, p] of Object.entries(manifest)) {
+        const m = p.match(/^\/assets\/audio\/digital-citizenship\/([a-z0-9-]+)-([0-9a-f]{8})\.mp3$/);
+        assert.ok(m, `${id}: ${p} is a self-hosted, hashed mp3 path`);
+        assert.equal(m[1], id.replace(/\./g, '-'), `${id}: file name matches its id`);
+        const bytes = fs.readFileSync(new URL(`${m[1]}-${m[2]}.mp3`, dir));
+        assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0, 8), m[2], `${id}: hash in the name matches the file`);
+        files.delete(`${m[1]}-${m[2]}.mp3`);
+    }
+    assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
+    const ts = JSON.parse(fs.readFileSync(new URL('../scripts/dc-jodi-audio-timestamps.json', import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(ts).sort(), Object.keys(LINES).sort(), 'the timestamps cover every line');
+    for (const [id, t] of Object.entries(ts)) assert.equal(t.text, LINES[id], `${id}: the recorded text is the line's text`);
+});
+
+// The Listen/Read card on every fresh start (real page in Chromium, real manifest; see the fixture).
 import { startCardTests } from './fixtures/start-card-browser.mjs';
-const stubManifest = Object.fromEntries(Object.keys(LINES).map((id) => [id, `/assets/audio/digital-citizenship/${id.replace(/\./g, '-')}-00000000.mp3`]));
-startCardTests({ lab: 'digital-citizenship', stubManifest, midLab: (c1) => ({ v: 2, highestUnlocked: 1, state: JSON.stringify({ answers: { c1 } }) }) });
+startCardTests({ lab: 'digital-citizenship', midLab: (c1) => ({ v: 2, highestUnlocked: 1, state: JSON.stringify({ answers: { c1 } }) }) });

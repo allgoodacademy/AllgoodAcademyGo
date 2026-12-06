@@ -71,7 +71,7 @@ const STUB = () => {
 async function open(o = {}) {
     const ctx = await browser.newContext({ viewport: o.viewport || { width: 1366, height: 768 }, reducedMotion: 'reduce' });
     await ctx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
-    // Read mode (no manifest): the state this PR ships in, before the audio PR.
+    // No manifest (404): keeps the Read-only path covered now that the real clips are deployed.
     await ctx.route('**/assets/audio/digital-citizenship/manifest.json', (r) => r.fulfill({ status: 404, body: '' }));
     await ctx.addInitScript(STUB);
     const page = await ctx.newPage();

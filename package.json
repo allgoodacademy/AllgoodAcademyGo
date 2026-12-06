@@ -36,6 +36,7 @@
     "audio:la-habana": "node scripts/render-espanol-audio.mjs la-habana",
     "test:espanol-audio": "node --test tests/espanol-audio.test.mjs",
     "cut:ps-audio": "node scripts/cut-ps-audio.mjs",
+    "cut:dc-audio": "node scripts/cut-dc-audio.mjs",
     "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
     "test:dc-walk": "node --test tests/digital-citizenship-walk.test.mjs",
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs"
