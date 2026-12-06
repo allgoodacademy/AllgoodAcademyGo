@@ -442,7 +442,7 @@ body.present .nav-shell.activity{display:none}
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.prototype.slice.call((r||document).querySelectorAll(s));
 const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const VERSION = "1.3";
+const VERSION = "1.4";
 
 /* Jodi, from the repo at assets/jodi/. PRODUCTION: use the paths, not embedded copies. */
 const JODI = { neutral:"/assets/jodi/jodi-neutral.svg", happy:"/assets/jodi/jodi-happy.svg", thinking:"/assets/jodi/jodi-thinking.svg", concerned:"/assets/jodi/jodi-concerned.svg" };
@@ -595,7 +595,10 @@ function drawFlags(L,G){
 function drawFinish(L,G){
   const p=G.P(L.tMax), s=H*0.13*k();
   if(L.cabin){
-    const cx=Math.min(WU-s*0.75, p.x+WU*0.17), cy=p.y+2;
+    /* v1.4: park the cabin past the biggest snowball this lane can end with, so the ball never covers it or its label */
+    let endBal=finalOf(L.pts).bal; if(L.ghostPts) endBal=Math.max(endBal, finalOf(L.ghostPts).bal);
+    const rE=radius(L,endBal), ballRight=p.x+Math.sin(G.ang(L.tMax))*rE+rE;
+    const cx=Math.min(WU-s*0.62, Math.max(p.x+WU*0.17, ballRight+s*0.66)), cy=p.y+2;
     ctx.fillStyle=COL.cabin; ctx.fillRect(cx-s*0.45,cy-s*0.5,s*0.9,s*0.5);
     ctx.fillStyle=COL.snow; ctx.beginPath(); ctx.moveTo(cx-s*0.58,cy-s*0.48); ctx.lineTo(cx,cy-s*0.92); ctx.lineTo(cx+s*0.58,cy-s*0.48); ctx.closePath(); ctx.fill();
     ctx.fillStyle=COL.window; ctx.fillRect(cx-s*0.12,cy-s*0.36,s*0.24,s*0.18);
@@ -611,7 +614,14 @@ function drawGoal(L,G){
 }
 function drawRocks(L,G){
   if(!L.rocks) return;
-  L.pts.forEach(function(q){ if(q.down){ const p=G.P(q.t-0.5), s=H*0.011; ctx.fillStyle=COL.rock; ctx.beginPath(); ctx.ellipse(p.x,p.y-s*0.3,s*1.2,s,0,0,Math.PI*2); ctx.fill(); } });
+  /* v1.4: a small jagged rock sitting on the slope (the old grey ovals read as holes in the snow) */
+  L.pts.forEach(function(q){ if(q.down){
+    const p=G.P(q.t-0.5), s=H*0.013, a=G.ang(q.t-0.5), c=Math.cos(a), sn=Math.sin(a);
+    const shape=[[-1.3,0.25],[-0.9,-0.7],[-0.15,-1.15],[0.6,-0.9],[1.25,-0.15],[1.1,0.3]];
+    function pt(u,v){ return [p.x+(u*c - v*sn)*s, p.y+(u*sn + v*c)*s]; }
+    ctx.fillStyle=COL.rock; ctx.beginPath(); shape.forEach(function(uv,i){ const xy=pt(uv[0],uv[1]); if(i) ctx.lineTo(xy[0],xy[1]); else ctx.moveTo(xy[0],xy[1]); }); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.85)"; ctx.beginPath(); [[-0.9,-0.7],[-0.15,-1.15],[0.6,-0.9],[0.1,-0.75]].forEach(function(uv,i){ const xy=pt(uv[0],uv[1]); if(i) ctx.lineTo(xy[0],xy[1]); else ctx.moveTo(xy[0],xy[1]); }); ctx.closePath(); ctx.fill();
+  } });
 }
 function drawTrail(L,G,t){
   const t0=L.start, t1=Math.min(t,L.tMax); if(t1<=t0) return;
@@ -630,20 +640,34 @@ function ball(L,G,t,opts){
   const cx=p.x+n.x*r, cy=p.y+n.y*r;
   if(opts.ghost){
     ctx.setLineDash([6,5]); ctx.strokeStyle=COL.ink; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
-    if(opts.label){ const big=at(L.pts,Math.min(t,L.tMax)), br=big?radius(L,big.bal):r; ctx.strokeStyle=COL.ink; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(cx-r*0.7,cy); ctx.lineTo(cx-br-10,cy); ctx.stroke(); pill(opts.label, cx-br-10, cy, "right"); }
+    if(opts.label){
+      /* v1.4 (AA-48): the label belongs to THIS dashed snowball. Anchor its leader on the dashed outline
+         and park the pill just left of whichever snowball reaches farther left at this height, so a bigger
+         number never points at the smaller snowball. */
+      const sq=at(L.pts,Math.min(t,L.tMax)), sr=sq?radius(L,sq.bal):0, scx=p.x+n.x*sr, scy=p.y+n.y*sr;
+      const dy=Math.abs(cy-scy), sLeft = dy<sr ? scx-Math.sqrt(sr*sr-dy*dy) : Infinity;
+      const ex=cx-r, end=Math.min(ex, sLeft)-14;
+      ctx.strokeStyle=COL.ink; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(ex,cy); ctx.lineTo(end,cy); ctx.stroke();
+      ctx.fillStyle=COL.ink; ctx.beginPath(); ctx.arc(ex,cy,3,0,Math.PI*2); ctx.fill();
+      pill(opts.label, end, cy, "right");
+    }
     return {cx:cx,cy:cy,r:r,q:q};
   }
-  // shadow
-  ctx.fillStyle="rgba(23,39,44,.16)"; ctx.beginPath(); ctx.ellipse(p.x+r*0.25,p.y+1,r*0.95,r*0.2,a,0,Math.PI*2); ctx.fill();
+  // shadow: a thin smudge where the ball touches the slope (v1.4: was a long streak into the hill)
+  ctx.fillStyle="rgba(23,39,44,.13)"; ctx.beginPath(); ctx.ellipse(p.x,p.y+1,r*0.62,Math.max(1.5,r*0.08),a,0,Math.PI*2); ctx.fill();
   // body
   const slush=L.slush, g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.1,cx,cy,r);
   if(slush){ g.addColorStop(0,"#FBE3D6"); g.addColorStop(0.7,"#EBA987"); g.addColorStop(1,"#C8643A"); }
-  else { g.addColorStop(0,"#FFFFFF"); g.addColorStop(0.75,"#F1F5F5"); g.addColorStop(1,"#C9D6D9"); }
+  else { g.addColorStop(0,"#FFFFFF"); g.addColorStop(0.72,"#EEF3F4"); g.addColorStop(1,"#BCCBD0"); }
   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
-  // core: what was put in (area-true)
+  ctx.strokeStyle=slush?"rgba(178,58,15,.45)":"rgba(92,110,117,.55)"; ctx.lineWidth=1.25; ctx.stroke();
+  // core: what was put in (area-true). v1.4: shaded like a packed ball, not a flat disc, so it no longer reads as a hole.
   const cr=r*Math.sqrt(Math.min(1,q.dep/q.bal));
-  if(cr>1){ ctx.fillStyle=slush?"rgba(45,100,115,.92)":"rgba(53,120,137,.9)"; ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1; ctx.stroke(); }
+  if(cr>1){
+    const cg=ctx.createRadialGradient(cx-cr*0.3,cy-cr*0.35,cr*0.08,cx,cy,cr);
+    if(slush){ cg.addColorStop(0,"#5E9CAA"); cg.addColorStop(1,"#2D6473"); } else { cg.addColorStop(0,"#6FB0BF"); cg.addColorStop(1,"#2D6473"); }
+    ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineWidth=1.5; ctx.stroke(); }
   // texture that rolls
   const dist=(p.x-G.x0)/Math.cos(a), rot=dist/Math.max(r,4);
   ctx.fillStyle=slush?"rgba(178,58,15,.25)":"rgba(201,214,217,.75)";
@@ -652,7 +676,10 @@ function ball(L,G,t,opts){
   if(opts.label!==false){
     const txt=(opts.name?opts.name+" · ":"")+money(q.bal);
     ctx.font=font(13,700); const tw=ctx.measureText(txt).width+16, th=22*k();
-    let tx=cx-tw/2, ty=cy-r-th-8; tx=Math.max(6,Math.min(WU-tw-6,tx)); if(ty<6) ty=6;
+    /* v1.4: when a dashed comparison ball is on the hill, put this tag above both, not on the dashed line */
+    let top=cy-r;
+    if(L.ghostPts){ const gq=at(L.ghostPts,Math.min(t,L.tMax)); if(gq&&gq.bal>0){ const gr=radius(L,gq.bal); top=Math.min(top, p.y+n.y*gr-gr); } }
+    let tx=cx-tw/2, ty=top-th-8; tx=Math.max(6,Math.min(WU-tw-6,tx)); if(ty<6) ty=6;
     ctx.fillStyle="rgba(255,255,255,.95)"; roundRect(tx,ty,tw,th,th/2); ctx.fill();
     ctx.fillStyle=opts.color||COL.ink; ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.fillText(txt, tx+8, ty+th/2+0.5);
   }
@@ -782,11 +809,12 @@ function readout(force){
 /* lane presets */
 function ageLabels(from){ const out=[]; for(let a=20;a<=60;a+=10) if(a>from) out.push({t:a, text:String(a)}); return out; }
 function singleLane(pts, start, extra){
-  return Object.assign({pts:pts, start:start, tMin:10, tMax:END_AGE, y0f:0.40, y1f:0.86, rMaxF:0.16, balMax:finalOf(pts).bal, labels:ageLabels(start), cabin:"Age 60"}, extra||{});
+  return Object.assign({pts:pts, start:start, tMin:10, tMax:END_AGE, y0f:0.40, y1f:0.86, rMaxF:0.15, x1f:0.68, balMax:finalOf(pts).bal, labels:ageLabels(start), cabin:"Age 60"}, extra||{});
 }
 
 /* ================= Story / lesson ================= */
-const story=$("#story"), LTR=["A","B","C","D"];
+/* LTR keys the class-vote telemetry (unchanged since v1.3). NUM is what students see and hold up on their fingers. */
+const story=$("#story"), LTR=["A","B","C","D"], NUM=["1","2","3","4"];
 let S, PRESENT=false;
 function freshState(){ return {step:0, phase:"", pred:null, hints:0, attempts:[], solved:false, picked:null, firstPick:null, history:{}, bumpy:false, votes:{}, voteSent:false, A:30, M:25, R:RATE}; }
 S=freshState();
@@ -862,20 +890,20 @@ const FB={
   5:{ snowball:["happy","You flipped it around and still got it."],
       straight:["thinking","That's the straight line again, and it's a really natural guess. It's what would happen if interest were only charged on the first $1,000. The dashed circle shows that path. The real one is bigger."],
       stays:["thinking","That would be nice! But a debt keeps growing even if Jordan never buys another thing. The interest gets added on every month."],
-      one_year:["thinking","That's about right after one year. But the interest keeps getting added, and then it earns interest too."] }
+      one_year:["thinking","That's close for year one: after 12 months Jordan owes about "+money(debtPts[1].bal)+". But the interest keeps getting added, and then it earns interest too."] }
 };
 
 function choiceGrid(st, sel, first, disabled){
   let h='<div class="choices" role="group" aria-label="Choices">';
   st.choices.forEach(function(ch,ix){
-    h+='<button class="choice" data-act="pick" data-id="'+ch.id+'" aria-pressed="'+(sel===ch.id)+'"'+(disabled?' disabled':'')+'><span class="ltr" aria-hidden="true">'+LTR[ix]+'</span><span><span class="big">'+esc(ch.big)+'</span><span class="sm">'+esc(ch.sm)+'</span>'+(first===ch.id?'<span class="tag">'+(PRESENT?'first pick':'your first pick')+'</span>':'')+'</span></button>';
+    h+='<button class="choice" data-act="pick" data-id="'+ch.id+'" aria-pressed="'+(sel===ch.id)+'"'+(disabled?' disabled':'')+'><span class="ltr" aria-hidden="true">'+NUM[ix]+'</span><span><span class="big">'+esc(ch.big)+'</span><span class="sm">'+esc(ch.sm)+'</span>'+(first===ch.id?'<span class="tag">'+(PRESENT?'first pick':'your first pick')+'</span>':'')+'</span></button>';
   });
   return h+'</div>';
 }
 function voteBlock(){
   if(!PRESENT) return "";
   const v=S.votes||{};
-  return '<details class="vote"><summary>Record the class vote (optional)</summary><div class="vrow">'+LTR.map(l=>'<label>'+l+' <input type="number" min="0" max="99" inputmode="numeric" data-vote="'+l+'" value="'+(v[l]!=null?esc(v[l]):'')+'" aria-label="Votes for '+l+'"></label>').join('')+'</div></details>';
+  return '<details class="vote"><summary>Record the class vote (optional)</summary><div class="vrow">'+LTR.map((l,i)=>'<label>'+NUM[i]+' <input type="number" min="0" max="99" inputmode="numeric" data-vote="'+l+'" value="'+(v[l]!=null?esc(v[l]):'')+'" aria-label="Votes for choice '+NUM[i]+'"></label>').join('')+'</div></details>';
 }
 function sendVote(n){
   if(!PRESENT || !S.votes || S.voteSent) return;
@@ -890,9 +918,9 @@ function render(){
   if(n===0){
     h+='<div class="story-grid"><div><p class="kicker">Simulation · Grades 7–9 · About 12 minutes</p><h2 id="stitle">The Snowball</h2>'+
       '<p class="narr">The hill above is your life, from age 10 at the top to 60 at the bottom. Every dollar you save gets packed into a snowball and rolled down. The question: is it better to start early with a little, or late with a lot?</p></div><div>'+
-      say("neutral", PRESENT?'<p>Hey, everybody. Five quick chapters. At each one, write down a guess, vote A–D with your fingers, then we roll it and see. No grades, I promise.</p>':'<p>Hey there. Five quick chapters. You guess, then we roll it and see. No grades, I promise.</p>')+
+      say("neutral", PRESENT?'<p>Hey, everybody. Five quick chapters. At each one, write down a guess, then vote: hold up 1, 2, 3 or 4 fingers. Then we roll it and see. No grades, I promise.</p>':'<p>Hey there. Five quick chapters. You guess, then we roll it and see. No grades, I promise.</p>')+
       '<div class="row" style="margin-top:14px"><button class="btn cta" data-act="start">Start rolling</button>'+(PRESENT?'<button class="btn" data-act="present-off">Exit Present mode</button>':'<button class="btn" data-act="present-on">Present to your class</button>')+'</div>'+
-      (PRESENT?'':'<p class="teachnote">Present mode is built for a projector: full screen, bigger text, A–D class votes.</p>')+'</div></div>';
+      (PRESENT?'':'<p class="teachnote">Present mode is built for a projector: full screen, bigger text, class votes on fingers (1–4).</p>')+'</div></div>';
   }
   else if(n===1) h+=renderPack();
   else if(n===2) h+=renderTwo();
@@ -990,7 +1018,7 @@ function renderLodge(){
   let left='<p class="kicker">All done</p><h2 id="stitle">Back at the lodge</h2>'+say("happy",'<p>Lots of grown-ups wish someone had shown them this at your age. Now someone has.</p>')+
     '<div class="takeaways" style="margin-top:14px"><div><b>Snow on snow</b>It grows on everything in it, including old growth. That\'s why it curves.</div><div><b>Time is the big lever</b>Starting early with a little beat starting late with double.</div><div><b>Small handfuls count</b>$25 a month, started young, can become tens of thousands.</div><div><b>It rolls both ways</b>Unpaid debt snowballs too.</div></div>';
   if(items.length) left+='<h3 style="font-size:17px;margin:4px 0 6px">Your guesses vs. what happened</h3><ul class="yours"><li>'+items.join('</li><li>')+'</li></ul>';
-  let right='<h3 style="font-size:19px;margin:0 0 8px">One honest thing</h3>'+say("thinking",'<p>Our hill was perfectly smooth: the same 6% every year. Real hills have rocks. Real growth goes up some years and <b>down</b> in others, and nobody can promise what any year brings.</p><p>Try the bumpy hill. A rock knocks snow off. Bumpy rides can end higher or lower than smooth ones. What stays true: more hill gives growth more time to work.</p>');
+  let right='<h3 style="font-size:19px;margin:0 0 8px">One honest thing</h3>'+say("thinking",'<p>Our hill was perfectly smooth: the same 6% every year. Real hills have rocks. Real growth goes up some years and <b>down</b> in others, and nobody can promise what any year brings.</p><p>Try the bumpy hill. A rock knocks snow off. Bumpy rides can end higher or lower than smooth ones. This one usually ends lower, because a big drop takes an even bigger gain to undo: lose 20%, and you need 25% just to get back. What stays true: more hill gives growth more time to work.</p>');
   right+='<div class="row" style="margin:12px 0 16px"><button class="btn" data-act="bumpy" aria-pressed="'+S.bumpy+'">'+(S.bumpy?"Back to the smooth hill":"Try the bumpy hill")+'</button></div>';
   right+='<h3 style="font-size:19px;margin:0 0 8px">Free roll</h3><p class="note" style="margin-bottom:10px">Everything is yours now, the growth rate too.</p><div class="ctls">'+
     '<div class="ctl"><label for="fA">Start age <output id="oA">'+S.A+'</output></label><input type="range" id="fA" min="10" max="40" step="1" value="'+S.A+'"></div>'+
@@ -1017,7 +1045,7 @@ function sceneFor(n){
   else if(n===4){ SC.mode="cut"; SC.lanes=[]; SC.cut={pts:N.maya}; $("#keyline").hidden=true; }
   else if(n===5){
     SC.mode="debt";
-    SC.lanes=[{pts:debtPts, start:0, tMin:-0.8, tMax:6, y0f:0.40, y1f:0.86, rMaxF:0.17, balMax:N.debt6*1.02, slush:true, startLabel:"Today", showAtStart:true,
+    SC.lanes=[{pts:debtPts, start:0, tMin:-0.8, tMax:6, y0f:0.40, y1f:0.86, rMaxF:0.16, x1f:0.68, balMax:N.debt6*1.02, slush:true, startLabel:"Today", showAtStart:true,
       labels:[1,2,3,4,5,6].map(y=>({t:y, text:"Yr "+y})), cabin:"Jordan", ghostPts:linePts, ghostLabel:q=>q&&SC.t>=6?"Straight line: "+money(q.bal):null}];
     SC.t=0;
   }
@@ -1032,7 +1060,7 @@ function freeLane(){
   const smooth=simulate(S.A,S.M,S.R), bumpy=S.bumpy?simulate(S.A,S.M,S.R,true):null;
   const top=Math.max(finalOf(smooth).bal, bumpy?Math.max.apply(null,bumpy.map(p=>p.bal)):0, 1000);
   SC.mode="single";
-  SC.lanes=[singleLane(bumpy||smooth,S.A,{balMax:top, rocks:!!bumpy, ghostPts:bumpy?smooth:null, ghostLabel:q=>q&&SC.t>=END_AGE?"Smooth hill: "+money(q.bal):null})];
+  SC.lanes=[singleLane(bumpy||smooth,S.A,{balMax:top, rocks:!!bumpy, name:bumpy?"Bumpy hill":null, ghostPts:bumpy?smooth:null, ghostLabel:q=>q&&SC.t>=END_AGE?"Smooth hill: "+money(q.bal):null})];
 }
 
 /* ---------- flow ---------- */
@@ -1165,11 +1193,11 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; cle
 if(IS_PROD){ const mh=document.createElement("script"); mh.src="/js/message-hq.js"; mh.setAttribute("data-message-source","Simulations: The Snowball"); document.body.appendChild(mh); }
 $("#commsBtn").addEventListener("click", function(){ if(window.openComms) window.openComms(); else if(window.openMessageModal) window.openMessageModal(); else toast("Comms opens your Allgood Academy inbox on allgoodacademy.com."); });
 
-/* ---------- keyboard: A–D picks ---------- */
+/* ---------- keyboard: 1–4 picks (A–D still work) ---------- */
 document.addEventListener("keydown", function(e){
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   const tag=(e.target.tagName||"").toLowerCase(); if(tag==="input"||tag==="textarea") return;
-  const i=LTR.indexOf(String(e.key).toUpperCase()); if(i<0) return;
+  const key=String(e.key).toUpperCase(); let i=NUM.indexOf(key); if(i<0) i=LTR.indexOf(key); if(i<0) return;
   const btns=$$(".choice:not(:disabled)", story); if(btns[i]) btns[i].click();
 });
 
