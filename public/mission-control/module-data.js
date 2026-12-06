@@ -1744,81 +1744,225 @@ export const MODULE_DATA = {
     "stepsTotal": 7,
     "steps": [
       {
-        "title": "One Week, Five Moments",
-        "category": null,
-        "choices": null
-      },
-      {
-        "title": "The Source Check",
+        "title": "Before you use it",
         "category": null,
         "choices": [
           {
-            "text": "Built a stack that holds",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The Credit Trail",
-        "category": null,
-        "choices": [
-          {
-            "text": "Named her, linked her, asked her",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The One You've Never Heard Of",
-        "category": null,
-        "choices": [
-          {
-            "text": "Didn't share it",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The One You Know Is Fake",
-        "category": null,
-        "choices": [
-          {
-            "text": "Told Della first, then reported",
+            "text": "If it looks legit, I use it",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Reported first, then told Della",
-            "score": null,
-            "effectiveness": null
-          }
-        ]
-      },
-      {
-        "title": "The Toxic Lobby",
-        "category": null,
-        "choices": [
-          {
-            "text": "Used the tools and never answered him",
+            "text": "I go with what's near the top",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Used the tools, but replied first",
+            "text": "I see what else says about it",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "Handoff",
+        "title": "Sarah's history project",
+        "category": null,
+        "choices": [
+          {
+            "text": "Checked the district's own website",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Read the replies under it",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Reposted it asking \"is this real?\"",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Marcus's three sources",
+        "category": null,
+        "choices": [
+          {
+            "text": "Predicted all three sources are real",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Predicted some are real",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Predicted none are real",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Said you can't know without looking",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Jordan's drawing",
+        "category": null,
+        "choices": [
+          {
+            "text": "Share the artist's own post",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Post his copy with credit",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Crop the signature off",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Sarah's fundraiser",
+        "category": null,
+        "choices": [
+          {
+            "text": "Message Sarah privately with what you found",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Comment \"FAKE\" under her post",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Reshare it asking \"is this real??\"",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "The lobby",
+        "category": null,
+        "choices": [
+          {
+            "text": "Report him, then block him",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Mute him and keep playing",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Answer back",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Debrief",
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 7,
+        "steps": [
+          {
+            "title": "One Week, Five Moments",
+            "category": null,
+            "choices": null
+          },
+          {
+            "title": "The Source Check",
+            "category": null,
+            "choices": [
+              {
+                "text": "Built a stack that holds",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Credit Trail",
+            "category": null,
+            "choices": [
+              {
+                "text": "Named her, linked her, asked her",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The One You've Never Heard Of",
+            "category": null,
+            "choices": [
+              {
+                "text": "Didn't share it",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The One You Know Is Fake",
+            "category": null,
+            "choices": [
+              {
+                "text": "Told Della first, then reported",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Reported first, then told Della",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Toxic Lobby",
+            "category": null,
+            "choices": [
+              {
+                "text": "Used the tools and never answered him",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Used the tools, but replied first",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Handoff",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   }
 };
 

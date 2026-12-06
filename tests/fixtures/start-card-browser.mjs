@@ -21,7 +21,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 
 // lab: the folder under digital-decisions-lab/ and assets/audio/.
 // midLab(firstC1Value): the progress object a returning student mid-lab would restore.
-export function startCardTests({ lab, midLab }) {
+// stubManifest: served in place of the real manifest when a test serves none of its own,
+// for a lab whose audio isn't deployed yet (Digital Citizenship until its audio PR).
+export function startCardTests({ lab, midLab, stubManifest = null }) {
     const PAGE = `/jsh/digital-decisions-lab/${lab}/`;
     let srv, base, browser;
     const opts = { skip: !chromium && 'Playwright with Chromium is not installed' };
@@ -47,7 +49,7 @@ export function startCardTests({ lab, midLab }) {
 
     // saved: what aa_jodi_voice holds before load. manifest: serve this instead of the real
     // one. hold: the manifest answers only when release() is called.
-    async function open({ saved = null, manifest = null, hold = false } = {}) {
+    async function open({ saved = null, manifest = stubManifest, hold = false } = {}) {
         const ctx = await browser.newContext({ reducedMotion: 'reduce' });
         await ctx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
         let release = () => {};
