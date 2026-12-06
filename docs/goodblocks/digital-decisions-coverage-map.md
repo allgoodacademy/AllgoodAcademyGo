@@ -8,6 +8,8 @@
 
 **What changed in v3 (AA-47, 2026-12-04).** The advisory board reviewed the Challenge on 2026-12-04. Eight scenarios (PS-2, SI-6, DC-3, PB-3, PS-5, PB-5, PS-7, PS-4) taught something wrong or scored a safety behavior (telling an adult, reporting) as the weaker move; they were rewritten, and ten items gained a one-line `source` shown under the best move (table below: "Challenge v3 sources"). Same 28 ids, same order, still 7 per category, so every category count in this document stands. The page itself was redesigned around one question card: the HUD sidebar is gone, and the four traits are reported on the Results screen instead, one card per category with the same four names (Empathy, Critical Thinking, Integrity, Foresight; `TOPICS.<category>.trait` and `renderResults()` in `public/educational-games/digital-decisions/index.html`), still independent and never merged. Where a "Trait confirmation" below names the HUD, read the Results trait card. Version string: `dd-v3`.
 
+**Digital Citizenship v2 (AA-50, 2026-12-06).** The Digital Citizenship section was rewritten from the v2 Cases upward, with a Sources & standards table (FTC, U.S. Copyright Office, NIST, StopBullying.gov, Stanford research) and the 2026 CSTA codes. Claims unchanged.
+
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
 - **ISTE Standards for Students (2016)**, Standards 2 and 3 — *Digital Citizen* (2a–2d) and *Knowledge Constructor* (3b, evaluating accuracy, perspective, credibility and relevance of information). The For Teachers page now says "maps to ISTE Standards 2 and 3": four Digital Citizenship items (DC-1, DC-4, DC-5, DC-7 in the v2 Challenge bank) are 3b work, not 2-series work, and the claim has to cover them. The edition matters: ISTE renumbered in later revisions, so this document states which edition it means.
@@ -123,36 +125,71 @@ The v2 completion badge states no scenario count (AA-38); `scripts/check-modules
 
 ## Digital Citizenship
 
+**v2 (AA-50, 2026-12-06).** The Case rows below were rewritten for Digital Citizenship v2 (storyboard v1.2: Jodi-led, recurring cast, every Case commits a choice before its reveal, answer order shuffled so it can't be gamed). The v1 rows (the Pete lab: Source Check, Credit Trail, the two fundraisers, the Toxic Lobby) are gone from the page, so they are gone from here; v1 attempts still read in their own words in Mission Control (`CASE_CHOICES_V1`). The claims did not change: same Integrity trait, same CASEL pair, same ISTE 2b, 2c and 3b. They were re-derived from the v2 Cases upward, the same way as v1. The sign-off below was given on v1's rows; these v2 rows are new text under it.
+
 | | |
 |---|---|
 | **Builds (live table)** | Integrity |
 | **CASEL claimed (live table)** | Responsible Decision-Making · Social Awareness |
-| **Challenge category** | `digital_citizenship` — 7 of 28 DDC scenarios (v2) |
-| **Structure** | 7 Cases (1 overview, 2–6 interactive, 7 handoff) |
+| **Challenge category** | `digital_citizenship` — 7 of 28 DDC scenarios (v3) |
+| **Structure** | 7 Cases (1 warm-up, 2–6 teaching, 7 debrief) |
 
 ### Case-level evidence
 
 | Case | What the student is asked to do | Competency exercised |
 |---|---|---|
-| **2 — The Source Check** | Judge seven sources for a claim about 1930s soil conservation and build a works-cited stack that holds up. The confidence bar explicitly does not reward volume; middling sources land in "consulted, not cited" rather than vanishing. | **Responsible Decision-Making.** Analysing information and making a reasoned judgment, with the common error (more sources = stronger) designed against. |
-| **3 — The Credit Trail** | Click back through four reposts, watching the image degrade hop by hop and the signature erode, until the actual creator is reached. Then choose how to credit: use it freely, a vague "credit to the creator," or name the artist, link the original and ask. | **Social Awareness** — there is a specific person at the end of the chain whom nobody has named, and the degradation makes their erasure visible rather than asserted. Also the clearest **ISTE 2c** instance in the pack. |
-| **4 — The One You've Never Heard Of** | An earnest friend shares an animal-rescue fundraiser. Three checks available before class — pick the ones that would actually settle it, then decide whether to share. | **Responsible Decision-Making.** A bounded investigation budget forces the student to rank checks by what they would actually prove. |
-| **5 — The One You Know Is Fake** | Della is sharing a fundraising scam the student already knows is fake, and it is climbing — 41 shares. Build the response in order; each action shows what it costs. | **Social Awareness** and **Responsible Decision-Making** together. The overview frames it as *"saying nothing is a choice too, and somebody else pays for it"* — the cost is carried by Della and by the people who donate, not by the student. |
-| **6 — The Toxic Lobby** | A player in a match will not let up. The reply box works. So do Report, Mute and Block, which most people never touch. | **Responsible Decision-Making** (choosing among available tools rather than the nearest one) with **Social Awareness** of what each does to the other player and to the lobby. Also **ISTE 2b**. |
+| **1 — Before you use it** | One honest, ungraded question: how do you decide something online is good enough to use? (Looks legit / Near the top / See what else says about it). Jodi calls it back in Case 7. | Sets up the rest; not counted toward the claim. |
+| **2 — Sarah's history project** | Sarah found `millbrookhistory-archive.net`, with no author. Pick *one* check before seeing any result (its About page / how it's put together / search its name in a new tab); then all three results side by side: only the new tab finds it's run by a tour company and that the state archive disagrees. Then the same move under pressure: Jordan's "NO SCHOOL FRIDAY" screenshot (the district's own website / the replies / repost "is this real?"). | **Responsible Decision-Making.** Choosing a verification move before knowing what it will show, then transferring it to a second, faster case. **ISTE 3b**; Common Core **W.6–8.8**. |
+| **3 — Marcus's three sources** | A chatbot gave Marcus three facts with sources. Predict how many are real (all / some / none / can't know without looking); the Look it up buttons stay off until the prediction is in. Then look up each one: real and says it · real but says something else · doesn't exist. | **Responsible Decision-Making.** A prediction committed before evidence, then checked item by item ("named isn't checked"). **ISTE 3b.** |
+| **4 — Jordan's drawing** | Jordan wrote "credit to the artist." Can he post it? (Yes / No). Then trace the drawing back one repost per click, the image sharpening each hop, to @mira.draws ("please don't repost without asking"). Decide: share Mira's own post / post his copy with credit / crop the signature. Then the student's own slide photo: usage rights filter and license / email the photographer / credit the search engine. | **Social Awareness** — there is a named person at the end of the chain who asked not to be reposted, and nobody along the way asked her. **Responsible Decision-Making** in the slide-photo choice. The clearest **ISTE 2c** instance in the pack. |
+| **5 — Sarah's fundraiser** | Sarah shared an animal-shelter fundraiser; two classmates already gave. Make a gut call from how it looks (real / fake / can't tell yet), then run three checks, each once: ask Sarah (she doesn't know), look the shelter up (IRS search: the shelter is real; the page's button goes to a personal account), reverse image search (the shelter's own photos). Then: message Sarah privately / comment "FAKE" / reshare "is this real??". | **Responsible Decision-Making** (investigate before giving or sharing) and **Social Awareness** (Sarah shared it because she cares; the private message spares her an audience). **ISTE 3b, 2b.** |
+| **6 — The lobby** | In a ranked match a player is using slurs on voice chat (shown as solid black bars; Jodi defines the word once and never repeats them). Predict which tool reaches the next lobby he joins (muting / reporting / answering back / leaving), then act: report him, then block him / mute him and keep playing / answer back. Jodi's own tip, labeled as hers: mute the second it starts, take a break, tell a grown-up. | **Responsible Decision-Making** (choosing the tool that reaches past tonight) with **Social Awareness** of the next players he's matched with. **ISTE 2b.** |
+| **7 — Debrief** | Jodi calls back the Case 1 habit and the Case 3 prediction (12 combinations, 7 fixed clips), then five takeaways. Optional rating. | Reflection; not counted toward the claim. |
 
 ### ISTE Standards 2 and 3
 
-- **2c — understanding of and respect for the rights and obligations of using and sharing intellectual property.** Case 3, squarely and as the Case's entire subject.
-- **2b — positive, safe, legal and ethical behavior online.** Case 5 (declining to amplify a known scam and acting on it) and Case 6 (using moderation tools instead of the reply box).
-- **3b — evaluate the accuracy, perspective, credibility and relevance of information and media (Knowledge Constructor).** This is new to the v2 mapping: four of the seven v2 Challenge scenarios in this category (DC-1, DC-4, DC-5, DC-7) are 3b work — judging a source, an AI-cited fact, a fundraiser and a screenshot — not 2-series work. This is the reason the For Teachers claim widened from "ISTE Standard 2" to "ISTE Standards 2 and 3."
+- **2b — positive, safe, legal and ethical behavior online.** Case 5 (not amplifying a fake fundraiser; helping report it) and Case 6 (report, then block).
+- **2c — rights and obligations of using and sharing intellectual property.** Case 4, as the Case's whole subject: credit isn't permission.
+- **3b — evaluate the accuracy, perspective, credibility and relevance of information and media.** Cases 2, 3 and 5. As in v1, the Challenge's DC-1, DC-4, DC-5 and DC-7 are 3b work too.
+
+### Sources & standards (rechecked Dec 6, 2026)
+
+The small italic line under the takeaway cards (Cases 2–6) is quoted in the second column, word for word from the page. Every source was reread in full on Dec 6, 2026 (storyboard v1.2).
+
+| Case | Line under the takeaway | Source | Does the lab's best move match it? |
+|---|---|---|---|
+| 2 | *Researchers at Stanford found that fact checkers judge a site by leaving it, and that students who learned this got much better at spotting unreliable sites.* | Wineburg & McGrew, *Teachers College Record* (2019); Wineburg et al., *Journal of Educational Psychology* (2022) | ✅ Leave the site; check the district's own page |
+| 3 | *NIST, the government's standards lab, warns that AI tools can make up citations.* | NIST AI 600-1 (July 2024), §2.2 | ✅ Look up every source |
+| 4 | *The U.S. Copyright Office says that when you're not sure, get the owner's permission.* | copyright.gov FAQ "Can I Use Someone Else's Work?"; Google Search Help "Find images you can use & share"; 17 U.S.C. §1202(b) | ✅ Go to the artist; use the license filter and confirm the license |
+| 5 | *The FTC says not to trust a fundraiser just because a friend shared it, and that it's safer to give on the charity's own website.* | FTC "Giving to Charity"; FTC "Donating Through Crowdfunding…"; IRS Tax Exempt Organization Search | ✅ Ask the friend separately, look it up, reverse image search, give on the charity's site, report to the FTC |
+| 6 | *StopBullying.gov says to block and report a player who's bullying, take a break, and tell a trusted adult.* | StopBullying.gov "Cyberbullying and Online Gaming" (reviewed Nov 29, 2024) | ✅ Report and block; mute is labeled as Jodi's tip |
+
+What the sources do and don't say, so nobody reads more into the lines than is there:
+- **Case 2 (Stanford).** Research, not a government agency: no agency page teaching lateral reading was found. The study was of high school students (six 50-minute lessons; students were twice as likely to spot questionable sites); middle-school evidence of the problem is SHEG 2016 (82% couldn't tell sponsored content from news). The screenshot half ("check the district's own website") has no source line of its own: it's the same move, riding on the Stanford line and Common Core W.6–8.8.
+- **Case 4 (Copyright Office).** The FAQ never mentions credit. "Credit isn't permission" is our reasoning from it (using a work without authorization is infringement; a credit line isn't authorization). §1202(b) turns on *knowing* removal of the author's name, so the lab says copyright law "covers" cropping a signature, never that it "is illegal."
+- **Case 5 (FTC, IRS).** "Report the fake to the FTC" is from the FTC's charity page (ReportFraud.ftc.gov). The IRS news release recommending TEOS is from 2023 and marked archival; the tool itself is current at irs.gov/teos.
+- **Case 6 (StopBullying.gov).** Its list also starts with "tell the player who is bullying to stop"; the lab's weak answer is arguing back, which is different. Mute isn't on the page, so it's Jodi's labeled tip. "Report reaches the next lobby" is our framing of why reporting is the move.
+
+| Standard | Text | Cases |
+|---|---|---|
+| ISTE Students 2b (2016) | Positive, safe, legal and ethical behavior online | 5, 6 |
+| ISTE Students 2c (2016) | Rights and obligations of using and sharing intellectual property | 4 |
+| ISTE Students 3b (2016) | Evaluate the accuracy, perspective, credibility and relevance of information and media | 2, 3, 5 |
+| Common Core W.6–8.8 | "Assess the credibility and accuracy of each source" | 2, 3 |
+| CSTA (2026 PK–12) MS-PRO-PD-14, MS-SOC-ET-40, MS-SOC-HU-43 | As cited by storyboard v1.2. Their wording and a per-Case split are not reproduced here: confirm against CSTA's published 2026 text before quoting them to a teacher. | 2–6 |
+| CASEL | Responsible Decision-Making · Social Awareness | 2–6 |
+
+**CSTA 2026, and a follow-up for Privacy & Security.** CSTA published new 2026 PK–12 standards, and Digital Citizenship v2 cites the 2026 codes. The Privacy & Security rows above still cite 2017 codes (2-NI-05, 2-IC-23), so they need re-mapping to the 2026 set. That's a follow-up; this PR (AA-50) doesn't change them.
 
 ### Trait confirmation
 
-The DDC HUD renders **Integrity** from its own independent bar (`CATEGORIES.digital_citizenship.metricId`) — no longer merged with Professional Brand. The trait *name* matches the Builds column. ✅ The *number* is now per-GoodBlock too. **Finding 2 (below) closes as of v2.**
+The Challenge reports **Integrity** for `digital_citizenship` on its own Results trait card (v3; formerly the independent HUD bar `CATEGORIES.digital_citizenship.metricId`). Matches the Builds column. ✅
+
+The v2 completion badge states no scenario count (AA-50); `scripts/check-modules.js` lists it in `BADGE_WITHOUT_COUNT`, as for Privacy & Security.
 
 ### Note on relative strength
 
-Responsible Decision-Making is carried by four of the five interactive Cases. Social Awareness is carried by three (3, 5, 6) and is, in each, the secondary competency rather than the primary one. Both claims hold on the content; they do not hold equally, and a reviewer should know which is which.
+Responsible Decision-Making is carried by all five teaching Cases (2–6). Social Awareness is carried by three (4, 5, 6) and is primary only in Case 4; in 5 and 6 it is the secondary competency. Both claims hold on the content; they do not hold equally, and a reviewer should know which is which (unchanged from v1).
 
 ---
 
@@ -235,7 +272,7 @@ Digital Citizenship's bar is now **Integrity** alone (7 scenarios, 21 points) an
 
 ### Finding 3 — scenario counts verified (v2)
 
-Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match. (Privacy & Security v2, AA-38, no longer states a count on its badge.)
+Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match. (Privacy & Security v2, AA-38, and Digital Citizenship v2, AA-50, no longer state a count on their badges.)
 
 ---
 
