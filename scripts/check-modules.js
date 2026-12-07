@@ -570,6 +570,7 @@ for (const [pack, cfg] of Object.entries(PACKS)) {
 const BADGE_WITHOUT_COUNT = new Set([
   'privacy-security', // AA-38 (Privacy & Security v2, 2026-11-30): "the badge does not state a scenario count"
   'digital-citizenship', // AA-50 (Digital Citizenship v2, 2026-12-06): same chassis, no scenario count on the badge
+  'professional-brand', // AA-54 (Professional Brand v2, 2026-12-07): same chassis, no scenario count on the badge
 ]);
 for (const [pack, cfg] of Object.entries(PACKS)) {
   const src = read(cfg.challengePage);
