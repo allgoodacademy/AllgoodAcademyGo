@@ -1601,136 +1601,275 @@ export const MODULE_DATA = {
     "stepsTotal": 7,
     "steps": [
       {
-        "title": "One Week, Five Moments",
-        "category": null,
-        "choices": null
-      },
-      {
-        "title": "What They Find",
+        "title": "Look yourself up",
         "category": null,
         "choices": [
           {
-            "text": "Led with the side project",
+            "text": "Nothing much, I barely post",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Led with the food bank photo",
+            "text": "Whatever I chose to post",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Led with the team win",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Led with the vent",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Led with the joke",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Led with the meme",
+            "text": "Honestly, no idea",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Draft",
+        "title": "The old account",
         "category": null,
         "choices": [
           {
-            "text": "Sent the rewritten version",
+            "text": "Read it through first: put the rant away, pin the comics, list both",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Delete the old account, list only the new one",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "List only the new one and leave the old one up",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Group Project",
+        "title": "Marcus's review",
         "category": null,
         "choices": [
           {
-            "text": "Pulled Luis aside",
+            "text": "Send the same facts as a bug report",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Told Luis straight",
+            "text": "Post it, it's true",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Quietly fixed it himself",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Said it in the group chat",
+            "text": "Post it and tag the school's account",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "The Class Thread",
+        "title": "Jordan's section",
         "category": null,
         "choices": [
           {
-            "text": "Messaged before the screenshot",
+            "text": "Tell him it's not going in like that, and offer to rewrite it with him",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Messaged after the screenshot",
+            "text": "Rewrite his section yourself",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Messaged once it was already spreading",
-            "score": null,
-            "effectiveness": null
-          },
-          {
-            "text": "Never pressed it",
+            "text": "Hand it in, then tell Ms. Reyes which part wasn't yours",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "Friday",
+        "title": "The screen share",
         "category": null,
         "choices": [
           {
-            "text": "First pick",
+            "text": "Messaged Theo before the screenshot",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Second pick",
+            "text": "Messaged Theo after the screenshot",
             "score": null,
             "effectiveness": null
           },
           {
-            "text": "Third pick",
+            "text": "Never messaged him",
             "score": null,
             "effectiveness": null
           }
         ]
       },
       {
-        "title": "Handoff",
+        "title": "The tag",
+        "category": null,
+        "choices": [
+          {
+            "text": "Untag yourself, then ask Sarah to take it down",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Ask Sarah to take it down, leave the tag for now",
+            "score": null,
+            "effectiveness": null
+          },
+          {
+            "text": "Leave it and post better stuff so it sinks",
+            "score": null,
+            "effectiveness": null
+          }
+        ]
+      },
+      {
+        "title": "Debrief",
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 7,
+        "steps": [
+          {
+            "title": "One Week, Five Moments",
+            "category": null,
+            "choices": null
+          },
+          {
+            "title": "What They Find",
+            "category": null,
+            "choices": [
+              {
+                "text": "Led with the side project",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Led with the food bank photo",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Led with the team win",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Led with the vent",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Led with the joke",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Led with the meme",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Draft",
+            "category": null,
+            "choices": [
+              {
+                "text": "Sent the rewritten version",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Group Project",
+            "category": null,
+            "choices": [
+              {
+                "text": "Pulled Luis aside",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Told Luis straight",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Quietly fixed it himself",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Said it in the group chat",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The Class Thread",
+            "category": null,
+            "choices": [
+              {
+                "text": "Messaged before the screenshot",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Messaged after the screenshot",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Messaged once it was already spreading",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Never pressed it",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Friday",
+            "category": null,
+            "choices": [
+              {
+                "text": "First pick",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Second pick",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Third pick",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Handoff",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   },
   "digital-citizenship": {
     "id": "digital-citizenship",

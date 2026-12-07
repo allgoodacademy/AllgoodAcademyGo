@@ -10,6 +10,8 @@
 
 **Digital Citizenship v2 (AA-50, 2026-12-06).** The Digital Citizenship section was rewritten from the v2 Cases upward, with a Sources & standards table (FTC, U.S. Copyright Office, NIST, StopBullying.gov, Stanford research) and the 2026 CSTA codes. Claims unchanged.
 
+**Professional Brand v2 (AA-54, 2026-12-07).** The Professional Brand section was rewritten from the v2 Cases upward, with a Sources & standards table (FTC *Heads Up* and *Net Cetera*, CISA, Google, Wikipedia's CC BY-SA attribution rule) and the 2026 CSTA codes (summaries). Claims unchanged.
+
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
 - **ISTE Standards for Students (2016)**, Standards 2 and 3 — *Digital Citizen* (2a–2d) and *Knowledge Constructor* (3b, evaluating accuracy, perspective, credibility and relevance of information). The For Teachers page now says "maps to ISTE Standards 2 and 3": four Digital Citizenship items (DC-1, DC-4, DC-5, DC-7 in the v2 Challenge bank) are 3b work, not 2-series work, and the claim has to cover them. The edition matters: ISTE renumbered in later revisions, so this document states which edition it means.
@@ -195,36 +197,74 @@ Responsible Decision-Making is carried by all five teaching Cases (2–6). Socia
 
 ## Professional Brand
 
+**v2 (AA-54, 2026-12-07).** The Case rows below were rewritten for Professional Brand v2 (storyboard v1.2: Jodi-led, the same chassis as Privacy & Security v2 and Digital Citizenship v2, recurring cast, every Case commits a choice before its reveal, answer order shuffled so it can't be gamed). The v1 rows (the Adan lab: What They Find, The Draft, The Group Project, The Class Thread, Friday) are gone from the page, so they are gone from here; v1 attempts still read in their own words in Mission Control (`CASE_CHOICES_V1`). The claims did not change: same Foresight trait, same CASEL pair, same ISTE 2a, 2b and 2c. They were re-derived from the v2 Cases upward, the same way as v1. The sign-off below was given on v1's rows; these v2 rows are new text under it. The lab ships in Read mode (no audio yet).
+
 | | |
 |---|---|
-| **Builds (live table)** | Foresight (v2 — was Integrity) |
-| **CASEL claimed (live table)** | Self-Awareness · Responsible Decision-Making (v2 — was Self-Awareness alone) |
-| **Challenge category** | `professional_brand` — 7 of 28 DDC scenarios (v2) |
-| **Structure** | 7 Cases (1 overview, 2–6 interactive, 7 handoff) |
+| **Builds (live table)** | Foresight |
+| **CASEL claimed (live table)** | Self-Awareness · Responsible Decision-Making |
+| **Challenge category** | `professional_brand` — 7 of 28 DDC scenarios (v3) |
+| **Structure** | 7 Cases (1 warm-up, 2–6 teaching, 7 debrief) |
 
 ### Case-level evidence
 
 | Case | What the student is asked to do | Competency exercised |
 |---|---|---|
-| **2 — What They Find (Monday)** | A form asked for Adan's handles and he said yes. Go through a year of his own posts one at a time — Leave it, Put it away, or Push to top — then look at the finished profile the way a stranger would. | **Self-Awareness.** Two named sub-skills at once: identifying personal assets (the side project is the thing worth pinning to the top) and linking one's record to how it represents one's values. |
-| **3 — The Draft (Tuesday)** | Adan found a real bug and has written exactly how he feels about it, aimed at a public app-store review. He is not wrong; he is aimed at the wrong room. Rewrite it, six fixes, and read back the exact final text before it sends. | **Self-Awareness** — understanding how one's own emotion is driving behaviour, with the Case separating *being right* from *where the feeling pointed him*. Also **Relationship Skills** (communicating effectively). |
-| **4 — The Group Project (Wednesday)** | Luis's section is a paragraph off Wikipedia, brackets still in it, and the meeting starts in a minute. Pick what Adan does, watch the whole week play out as a consequence, then take one do-over down a second path. | **Responsible Decision-Making** — evaluating consequences, made literal by running the week twice. *Not the claimed competency.* Also **ISTE 2c**. |
-| **5 — The Class Thread (Thursday)** | Theo is posting jokes about the teacher during a live class and thinks six people can see it. Nothing about it is Adan's problem. Join the call and press *Message him* whenever — or never — while a 45-second thread runs and a screenshot is taken partway through. | **Responsible Decision-Making** (a timing decision with a live cost) and **Social Awareness** (what it costs Theo, who does not know what he is doing). *Neither is the claimed competency.* |
-| **6 — Friday** | A recruiter reads the unmanaged version of the week in forty seconds and passes. Pick three things that cost him the interview; each says immediately whether she actually noticed it. | **Self-Awareness** — recognising one's own limitations, through the specific device of seeing one's own record from outside. Also **ISTE 2a**. |
+| **1 — Look yourself up** | One honest, ungraded question: if somebody looked you up right now, what would they find? (Nothing much / Whatever I chose to post / Honestly, no idea). Jodi calls it back in Case 7. | Sets up the rest; not counted toward the claim. |
+| **2 — The old account (yours)** | A summer STEM program's form asks for your social accounts; you also have a sixth-grade account you haven't opened in two years. Predict what a reviewer takes from it in forty seconds (the comics / the "prison" post / nothing); sticky notes then show the reviewer's read: the rant first, then the comics. Decide what goes on the form: read it through (archive the rant, pin the comics, list both) / delete it / leave it off the form. | **Self-Awareness.** Seeing one's own record the way a stranger reads it, and telling what one has outgrown from what is worth showing (the comics are the asset; deleting throws them out with the rant). **ISTE 2a.** |
+| **3 — Marcus's review** | Marcus lost an essay to an app bug and has a true, angry one-star review ready to post. Predict who reads it (the developers / anybody who looks at the app, under his name / just the class); then decide: send the same facts as a bug report / post it / post it and tag the school. | **Self-Awareness** (being right and being angry, separated from where the message goes) and **Responsible Decision-Making** (choosing the channel that gets the bug fixed). **ISTE 2a, 2b.** |
+| **4 — Jordan's section** | Jordan pasted his section of a shared project straight from Wikipedia. Wikipedia lets anybody reuse its writing: is it okay? (Yes / not without credit / no, write it yourselves). Two rule cards follow: Wikipedia requires credit; the assignment says your own words. Then: tell him and offer to rewrite it together / rewrite it yourself / hand it in and tell the teacher after. | **Responsible Decision-Making** — weighing two separate rules and acting before the work goes in under both names. **ISTE 2c.** |
+| **5 — The screen share** | Theo's side chat is visible on his shared screen; he thinks six people can see it. Predict who can (the six / everybody on the call / plus anybody they screenshot it for). Then message Theo privately, or Keep watching: each click moves the class one step (a new message, then a screenshot, then the teacher sees it). No timer; scored by when you message (before the screenshot 3, after it 1, never 0). | **Responsible Decision-Making** (a timing decision with a cost that grows each step) and **Social Awareness** (Theo pays for the wait, not the student). **ISTE 2a, 2b.** |
+| **6 — The tag (yours)** | Sarah's party video tags you and tops a search for your name. Which part can you fix yourself? (the tag / the video / the search results). Then: untag, then ask Sarah / ask Sarah and leave the tag / leave it and post better stuff. Then Sarah deletes it: is it gone? (Yes / not necessarily; Kayla's story still has it). Jodi adds that Google will remove an image of an under-18 from Search on request, with a grown-up's help, but not from the site. | **Self-Awareness** (what is yours to fix and what isn't) and **Responsible Decision-Making** (order of moves; deleting isn't the same as gone). **ISTE 2a.** |
+| **7 — Debrief** | Jodi calls back the Case 1 answer and the Case 5 audience call (9 combinations, 6 fixed clips), then five takeaways. Optional rating. | Reflection; not counted toward the claim. |
 
 ### ISTE Standard 2
 
-- **2a — cultivate and manage digital identity and reputation, and be aware of the permanence of actions in the digital world.** The organising idea of the whole GoodBlock: Case 2 is the cultivation, Case 6 is the permanence, and the intervening Cases are the actions that accumulate. The strongest 2a mapping in the pack.
-- **2c — intellectual property.** Case 4, as plagiarism in a shared document.
-- **2b — ethical behavior in online social interactions.** Case 5.
+- **2a — cultivate and manage digital identity and reputation, and be aware of the permanence of actions in the digital world.** Still the organising idea: Case 2 (your old account, read as a stranger reads it), Case 3 (a review that stays up under your name), Case 5 (a screenshot outlives a closed chat) and Case 6 (a tag you can remove, a copy you can't). The strongest 2a mapping in the pack.
+- **2b — positive, safe, legal and ethical behavior online.** Case 3 (the private, fixable channel over a public pile-on) and Case 5 (telling a friend privately, now).
+- **2c — intellectual property.** Case 4: Wikipedia's license requires credit, and the assignment requires your own words.
+
+### Sources & standards (Dec 7, 2026)
+
+The small italic line under the takeaway cards (Cases 2–6) is quoted in the second column, word for word from the page. The sources are the ones storyboard v1.2 names; v1.2 records that the Case 2 and Case 3 FTC lines were checked against the current pages, and that a full-page reread of every source (as DC got) is still open.
+
+| Case | Line under the takeaway | Source | Does the lab's best move match it? |
+|---|---|---|---|
+| 2 | *The FTC says employers, college admissions officers, coaches and teachers may look at what you post.* | FTC *Net Cetera: Chatting with Kids About Being Online* (2014): "Employers, college admissions officers, coaches, teachers, and the police may view these posts." Fallback: CISA's social media tip sheet ("future employers may look"). | ✅ Read the old account before somebody else does |
+| 3 | *The FTC says to slow down before you send a message and ask how it will make other people feel. Where to send it is Jodi’s own advice.* | FTC *Heads Up: Stop. Think. Connect.* (revised Nov 17, 2026) | ✅ Same facts, anger out, to the people who can fix it |
+| 4 | *Wikipedia’s own rules let anybody reuse its writing, but only with credit.* | Wikipedia: Reusing Wikipedia content (CC BY-SA attribution requirement) | ✅ Not without credit; and the assignment wants your own words |
+| 5 | *The FTC says you can’t completely control who sees what you post, and that anyone who sees it can take a screenshot.* | FTC *Heads Up* (revised Nov 17, 2026) | ✅ Tell Theo privately, before the screenshot |
+| 6 | *Google says your best option is to remove content at its source: contact whoever posted it. The FTC says deleted posts can still be saved and shared.* | Google Search Help: removing content at the source (contact the site owner); Google: removing images of minors from Search results; FTC | ✅ Untag, then ask whoever posted it; ask about copies |
+
+What the sources do and don't say, so nobody reads more into the lines than is there:
+- **Case 2 (FTC *Net Cetera*).** It's from 2014, the only FTC page found that names who looks. Keep it only if a reread finds nothing newer; otherwise swap to CISA's tip sheet (storyboard v1.2, open for the board's final pass). The page's line drops "the police" from the FTC's list; it doesn't add anyone.
+- **Case 3 (FTC *Heads Up*).** The FTC line is about slowing down and thinking of how a message lands. **"Take it to whoever can fix it" is Jodi's own labeled advice, not an agency's.** Both the page's source line ("Where to send it is Jodi’s own advice") and Jodi's line (`c3.tip`: "my own two cents, not a rule out of any handbook") say so.
+- **Case 4 (Wikipedia).** The license requires attribution; it says nothing about school assignments. "Your own words" comes from the assignment in the Case (Ms. Reyes), not from Wikipedia.
+- **Case 6 (Google).** Jodi's line (`c6.google`) follows storyboard v1.2: Google removes images of under-18s from its Search results on request, with a grown-up's help, but that doesn't take them off the site. Removal at the source is Google's own advice. "Deleted posts can still be saved" is the FTC's.
+
+| Standard | Text | Cases |
+|---|---|---|
+| ISTE Students 2a (2016) | Cultivate and manage digital identity and reputation; aware of the permanence of actions | 2, 3, 5, 6 |
+| ISTE Students 2b (2016) | Positive, safe, legal and ethical behavior online | 3, 5 |
+| ISTE Students 2c (2016) | Rights and obligations of using and sharing intellectual property | 4 |
+| CSTA (2026 PK–12) MS-SOC-HU-43, MS-PRO-PD-14, MS-DAT-IM-28 | Summary: as cited by storyboard v1.2. Their wording and a per-Case split are not reproduced here. | 2–6 |
+| CASEL | Self-Awareness · Responsible Decision-Making | 2–6 |
+
+The CSTA row is a summary, not CSTA's wording: CSTA's published 2026 text couldn't be read from the build session (csteachers.org was unreachable). Confirm against it before quoting the codes to a teacher.
 
 ### Trait confirmation
 
-The DDC HUD renders **Foresight** from its own independent bar (`CATEGORIES.professional_brand.metricId`) — no longer merged with Digital Citizenship. The trait *name* matches the Builds column, and the CASEL cell now names two competencies against two independently-attested Case clusters. ✅ **Finding 2 (below) closes as of v2** — see that finding for the merge history.
+The Challenge reports **Foresight** for `professional_brand` on its own Results trait card (v3; formerly the independent HUD bar `CATEGORIES.professional_brand.metricId`). Matches the Builds column. ✅
 
-### Note — the widened CASEL claim (resolved in v2)
+The v2 completion badge states no scenario count (AA-54); `scripts/check-modules.js` lists it in `BADGE_WITHOUT_COUNT`, as for Privacy & Security and Digital Citizenship.
 
-v1 of this document flagged that Self-Awareness is genuinely exercised (Cases 2, 3, 6) but Cases 4 and 5 are **Responsible Decision-Making** (with **Social Awareness** in Case 5), and the live table named only Self-Awareness. That was recorded as a founder/board decision, not a defect to fix in code. **The sprint that shipped Challenge v2 widened the Professional Brand CASEL cell to `Self-Awareness · Responsible Decision-Making`**, which now covers Cases 2, 3, 4, 5 and 6 — closing the gap this note originally raised. Case 5's secondary Social Awareness thread is still narrower than the two-competency claim, which is expected: a two-competency claim does not have to name every competency a Case touches, only the ones that are genuinely, repeatedly there — and both now are.
+### Note on relative strength
+
+Self-Awareness is carried by Cases 2, 3 and 6 (two of them "yours" Cases, where the record is the student's own). Responsible Decision-Making is carried by Cases 3, 4, 5 and 6, and is the only claimed competency in Case 4. Case 5's Social Awareness thread is real but unclaimed, as in v1. Both claims hold on the content; a reviewer should know which Cases carry which.
+
+### Note — the widened CASEL claim (resolved in v2 of this document)
+
+v1 of this document flagged that Self-Awareness alone didn't cover the Responsible Decision-Making Cases; the Challenge v2 sprint widened the cell to `Self-Awareness · Responsible Decision-Making`. The lab's v2 Cases keep that split (see above), so the resolution stands.
 
 ---
 
@@ -272,7 +312,7 @@ Digital Citizenship's bar is now **Integrity** alone (7 scenarios, 21 points) an
 
 ### Finding 3 — scenario counts verified (v2)
 
-Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match. (Privacy & Security v2, AA-38, and Digital Citizenship v2, AA-50, no longer state a count on their badges.)
+Counted from the live `SCENARIO_DATA`, not inferred: `social_intelligence` 7, `privacy_security` 7, `digital_citizenship` 7, `professional_brand` 7 — totalling the declared 28, evenly. (v1 counted 11/8/7/4 of 30 — the uneven split that made Finding 2's blend uneven too.) Each GoodBlock's completion badge copy was checked against its own category count and updated to match. (Privacy & Security v2, AA-38, Digital Citizenship v2, AA-50, and Professional Brand v2, AA-54, no longer state a count on their badges.)
 
 ---
 
