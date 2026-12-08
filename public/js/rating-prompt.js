@@ -1,12 +1,14 @@
 // The end-of-module star rating for every module that has no rating screen of its own
-// (2026-11-28): the games, Take the Bait, the simulations and the Español stories. The
-// lessons and the three Challenges ask on their own last screen and are skipped here.
+// (2026-11-28): the games, Take the Bait and the simulations. The lessons and the three
+// Challenges ask on their own last screen, and so do the Español stories since 2026-12-07
+// (/js/story-rating.js: the lessons' box, stars plus an optional comment, on la carta /
+// the passport), so all three types are skipped here (OWN_PROMPT).
 //
 // telemetry.js loads this after Telemetry.complete(), so it can never stand in front of
 // content, and one file covers every module with no per-page code.
 //
 // WHAT IT ASKS: one tap, 1 to 5 stars. No text box: nothing typed is ever collected from
-// these modules. It writes one course_feedback row through AuthCore.submitCourseFeedback
+// the games and simulations. It writes one course_feedback row through AuthCore.submitCourseFeedback
 // ({ gameName, rating, source: 'end-prompt' }), the same collection the lessons' ratings use
 // (admin-read-only, firestore.rules #8).
 // WHEN: once per module per browser, a moment after the module is finished. Never while a
@@ -20,7 +22,7 @@ const LEAVE_MS = 45000;    // then get out of the way
 function rated() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return null; } }   // null: storage blocked, so never ask
 function remember(id) { try { const list = rated() || []; if (!list.includes(id)) localStorage.setItem(KEY, JSON.stringify([...list, id].slice(-80))); } catch (e) { /* ignore */ } }
 
-const OWN_PROMPT = new Set(['lab', 'challenge']);
+const OWN_PROMPT = new Set(['lab', 'challenge', 'story']);   // each asks on its own last screen
 
 export async function maybeAsk({ module: moduleId, gameName, stream } = {}) {
     if (!moduleId || stream === 'pattern-lab') return;

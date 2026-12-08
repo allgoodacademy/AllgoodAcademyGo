@@ -3,7 +3,7 @@ id: insider-guide
 title: How Insider works (what every page means)
 type: insider
 summary: Plain-English guide to every Insider page and number.
-verified: 2026-11-29
+verified: 2026-12-08
 help:
 draft: false
 public: false
@@ -16,15 +16,15 @@ Insider is the owner-only view of what's happening. The range picker (7d, 30d, 9
 ## Steps
 
 - **Overview**: the pulse (accounts, active learners, visits, completions, recent activity).
-- **Users**: find anyone by name, email, uid or class code, and open their full profile.
+- **Users**: find anyone by name, email, uid or class code, and open their full profile (lessons under Course progress, and an Español table for any story they played).
 - **Courses**: per-lesson completion, time, ratings, and the funnel showing where people quit.
 - **Games**, **Simulations** and **Español**: each product on its own numbers, story by story.
 - **Help**: what people search for, read, and whether it helped.
 - **Playbook**: this page. How things work, replies ready to send, and the Help signals.
 - **Sources** and **Channels**: where visits come from, social and store numbers, revenue.
 - **Teachers** and **Learning**: the teacher funnel, and growth across lessons (including the Español before-and-after checks).
-- **Classrooms**: every class with a status grid per student.
-- **Inbox** and **Feedback**: messages and ratings, linked to the sender.
+- **Classrooms**: every class with a status grid per student. A story the class played gets a column even if it wasn't assigned (teal header = assigned, plain = played).
+- **Inbox** and **Feedback**: messages and ratings, linked to the sender. On Feedback, the **Español** chip shows only the stories' ratings and comments.
 - **Tools**: CSV exports, upkeep jobs and the deletion tool.
 
 ## What's actually happening

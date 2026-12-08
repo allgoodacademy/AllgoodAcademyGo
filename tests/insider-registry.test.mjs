@@ -70,3 +70,15 @@ test('everything under /insider/ is served no-cache, so the page and its scripts
   const rule = fb.hosting.headers.find((h) => h.source === '/insider/**');
   assert.ok(rule && rule.headers.some((x) => x.key === 'Cache-Control' && /no-cache/.test(x.value)));
 });
+
+test('forkPath: a student\'s saved path as the Español page\'s words (Prompt HF)', async () => {
+  const { forkPath } = await import('../public/insider/registry.js');
+  const st = (id) => cat.ESPANOL.find((x) => x.module === id);
+  assert.deepEqual(forkPath(st('el-viaje'), { f1: 'recepcion', f2: 'dia', f3: 'tacos+agua' }).map((f) => f.pick), ['recepción', 'un día normal', '2 dishes']);
+  assert.deepEqual(forkPath(st('el-mundial'), { f1: 'super' }).map((f) => f.pick), ['el súper']);
+  assert.deepEqual(forkPath(st('la-selva'), { f1: 'colibries' }).map((f) => f.pick), ['los colibríes']);
+  assert.deepEqual(forkPath(st('la-habana'), { f1: 'carro' }).map((f) => f.pick), ['el carro viejo']);
+  assert.deepEqual(forkPath(st('la-habana'), { f1: null }), [], 'a fork not reached is left out');
+  assert.deepEqual(forkPath(st('la-habana'), null), []);
+  for (const s of cat.ESPANOL) for (const f of s.forks) if (!f.count) assert.equal(f.keys.length, f.opts.length, `${s.module} ${f.id}: one key per option`);
+});

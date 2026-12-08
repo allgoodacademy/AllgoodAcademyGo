@@ -19,12 +19,28 @@ const STEP_BUCKET = { 'digital-decisions': 5, 'rwr-challenge': 4, 'rtt-challenge
 const GAME_DETAIL = { 'take-the-bait': '#/takethebait' };
 // The Español forks: what each option is called on the Español page. A story with no entry
 // here still reports everything else; its fork chart is simply empty.
+// `keys` are the values the story saves in its summary / module_progress path (S.path),
+// in the same order as `opts` (the choiceIndex of its fork event).
 const STORY_FORKS = {
-    'el-viaje': [{ id: 'f1', label: 'Fork 1 · la ropa', opts: ['tienda', 'recepción', 'Valeria'] }, { id: 'f2', label: 'Fork 2 · tu pregunta', opts: ['un día normal', 'el proyecto', 'la ciudad'] }, { id: 'f3', label: 'Fork 3 · el pedido', count: 'dishes' }],
-    'el-mundial': [{ id: 'f1', label: 'Fork · un día en Moscú', opts: ['la Plaza Roja', 'el metro', 'el súper'] }],
-    'la-selva': [{ id: 'f1', label: 'Fork · tu camino', opts: ['la carreta', 'los colibríes'] }],
-    'la-habana': [{ id: 'f1', label: 'Fork · mañana libre', opts: ['el carro viejo', 'la playa'] }],
+    'el-viaje': [{ id: 'f1', label: 'Fork 1 · la ropa', opts: ['tienda', 'recepción', 'Valeria'], keys: ['tienda', 'recepcion', 'valeria'] }, { id: 'f2', label: 'Fork 2 · tu pregunta', opts: ['un día normal', 'el proyecto', 'la ciudad'], keys: ['dia', 'proyecto', 'ciudad'] }, { id: 'f3', label: 'Fork 3 · el pedido', count: 'dishes' }],
+    'el-mundial': [{ id: 'f1', label: 'Fork · un día en Moscú', opts: ['la Plaza Roja', 'el metro', 'el súper'], keys: ['plaza', 'metro', 'super'] }],
+    'la-selva': [{ id: 'f1', label: 'Fork · tu camino', opts: ['la carreta', 'los colibríes'], keys: ['carreta', 'colibries'] }],
+    'la-habana': [{ id: 'f1', label: 'Fork · mañana libre', opts: ['el carro viejo', 'la playa'], keys: ['carro', 'playa'] }],
 };
+
+// One student's fork path, as words: [{ label, pick }] for each fork they reached, from a
+// saved path ({ f1: 'tienda', f2: 'dia', f3: 'tacos+agua' }). A key with no entry is shown as
+// saved; a count fork ("el pedido") shows how many were picked.
+export function forkPath(story, path) {
+    if (!story || !path || typeof path !== 'object') return [];
+    return (story.forks || []).map((f) => {
+        const v = path[f.id];
+        if (v === null || v === undefined || v === '') return null;
+        if (f.count) return { label: f.label, pick: `${String(v).split('+').filter(Boolean).length} ${f.count}` };
+        const i = (f.keys || []).indexOf(String(v));
+        return { label: f.label, pick: i >= 0 ? f.opts[i] : String(v) };
+    }).filter(Boolean);
+}
 // -------------------------------------------------------------------------------------
 
 const num = (v) => (typeof v === 'number' ? v : null);

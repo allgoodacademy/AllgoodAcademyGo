@@ -17,10 +17,15 @@
 //   - loadProgress(slug): read it back on page load, for resume.
 //   - logCompletion(gameName, fields): one game_scores doc per finished playthrough,
 //     { gameName, completed: true, score, ... }, the record the dashboard's Done pill and
-//     Mission Control's roster read.
+//     Mission Control's roster read. It also opens the end-of-story rating box
+//     (/js/story-rating.js, loaded from here) on the story's final screen.
+//   - markRated(slug): merges ONLY `rated: true` into module_progress/{slug} once the
+//     student sends a rating, so a replay shows the thanks line. Resume state is untouched.
 //
-// PRIVACY. Nothing here reads or writes a name, typed text or any class-vote counts: a
-// story passes only fixed answer keys, indexes and 0/1 scores. No Google Analytics, no
+// PRIVACY. Nothing here reads or writes a name or any class-vote counts: a story passes only
+// fixed answer keys, indexes and 0/1 scores. The one piece of typed text is the rating box's
+// optional comment, which the student types into that box and sends to course_feedback
+// themselves (/js/story-rating.js); the start screen's name is never sent. No Google Analytics, no
 // cookies, no third-party script: the only network calls are this site's own Firebase.
 (function () {
     var METHODS = ['init', 'plan', 'step', 'choice', 'complete', 'summary', 'track', 'restart'];
@@ -38,7 +43,9 @@
     // once per 10 s). A step-only write carries ONLY step and stepsTotal, so it never touches
     // the story's resume `state` (tests/story-tracking.test.mjs holds this). Step 1 is "the page
     // opened", not progress, so it is never written on its own.
-    var prog = { slug: '', step: 0, stepsTotal: null };
+    // classMode: the story says it is being played as a class (summary/complete carry
+    // mode: 'class' once the class vote is opened). The rating box stays hidden then.
+    var prog = { slug: '', step: 0, stepsTotal: null, classMode: false };
     var STEP_EVERY_MS = 10000;
     var lastStepWrite = 0;
     var stepTimer = null;
@@ -50,10 +57,14 @@
             if (typeof a === 'number' && a > 0) prog.stepsTotal = a;
         } else if (name === 'step') {
             if (typeof a === 'number' && isFinite(a) && a > prog.step) { prog.step = Math.floor(a); scheduleStep(); }
+        } else if (name === 'summary') {
+            if (a && a.mode === 'class') prog.classMode = true;
         } else if (name === 'complete') {
             if (prog.stepsTotal && prog.step < prog.stepsTotal) prog.step = prog.stepsTotal;
+            if (a && a.summary && a.summary.mode === 'class') prog.classMode = true;
         } else if (name === 'restart') {
             prog.step = 0;
+            prog.classMode = false;
         }
     }
     function stepFields() {
@@ -95,6 +106,12 @@
         s.type = 'module'; s.src = src; s.async = false;
         document.head.appendChild(s);
     });
+    // The end-of-story rating box (a classic script: it only defines window.StoryRating).
+    (function () {
+        var s = document.createElement('script');
+        s.src = '/js/story-rating.js'; s.async = false;
+        document.head.appendChild(s);
+    })();
 
     var tries = 0;
     (function poll() {
@@ -193,6 +210,7 @@
 
     function logCompletion(gameName, fields) {
         var f = clean(fields);
+        offerRating(gameName);
         return presentar.then(function (on) {
             if (on) return undefined;
             return ready.then(function (core) {
@@ -210,6 +228,62 @@
         }).catch(function (e) { try { console.warn('[StoryTrack] completion write failed', e); } catch (_) { /* ignore */ } });
     }
 
+    // THE RATING BOX (Prompt HF, 2026-12-07). Shown on the final screen right after the
+    // completion is logged, never instead of it. Not in Presentar (the teacher's projector,
+    // the same check as every write here) and not in class mode. A student who already rated
+    // this story (their own module_progress says rated) gets the thanks line instead.
+    function slugNow() {
+        if (prog.slug) return prog.slug;
+        var m = /\/espanol\/([a-z0-9-]+)/.exec((location && location.pathname) || '');
+        return m ? m[1] : '';
+    }
+    function projected() {
+        try {
+            return document.documentElement.classList.contains('presentar') || document.body.classList.contains('presentar');
+        } catch (e) { return false; }
+    }
+    function whenRatingLoaded() {
+        return new Promise(function (resolve) {
+            var n = 0;
+            (function wait() {
+                if (window.StoryRating) { resolve(window.StoryRating); return; }
+                if (++n > 200) { resolve(null); return; }   // about 10 s
+                setTimeout(wait, 50);
+            })();
+        });
+    }
+    var ratingOffered = false;
+    function offerRating(gameName) {
+        if (ratingOffered) return Promise.resolve(false);
+        ratingOffered = true;
+        var slug = slugNow();
+        return presentar.then(function (on) {
+            if (on || prog.classMode || projected()) return false;
+            return Promise.all([whenRatingLoaded(), loadProgress(slug)]).then(function (r) {
+                var R = r[0], saved = r[1];
+                if (!R || prog.classMode || projected()) return false;
+                R.show({
+                    slug: slug,
+                    gameName: gameName,
+                    rated: !!(saved && saved.rated === true),
+                    submit: function (rating, feedback) {
+                        return ready.then(function (core) {
+                            if (core && core.submitCourseFeedback) return core.submitCourseFeedback({ gameName: gameName, rating: rating, feedback: feedback });
+                            return undefined;
+                        });
+                    },
+                    markRated: function () { return markRated(slug); },
+                });
+                return true;
+            });
+        }).catch(function () { return false; });
+    }
+
+    // Only `rated`: never step, state or anything else the story resumes from.
+    function markRated(slug) {
+        return write(slug, { rated: true });
+    }
+
     window.StoryTrack = {
         TM: TM,
         presentarAsked: ASKED,
@@ -221,5 +295,7 @@
         saveProgress: saveProgress,
         loadProgress: loadProgress,
         logCompletion: logCompletion,
+        markRated: markRated,
+        offerRating: offerRating,
     };
 })();

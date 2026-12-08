@@ -134,6 +134,9 @@
         import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
+        import { forkPath } from './registry.js';
+        // Mission Control's rule for "this class played a story" (read only, shared on purpose).
+        import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
 
         const firebaseConfig = {
@@ -232,7 +235,7 @@
         let showTest = false;
         try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
         let inboxView = { source: 'all', search: '' };
-        let feedbackView = { course: 'all' };
+        let feedbackView = { course: 'all', group: 'all' };   // group: 'all' | 'espanol'
 
         const $ = id => document.getElementById(id);
         const signinScreen = $('signin-screen'), deniedScreen = $('denied-screen'), mainView = $('main-view');
@@ -597,6 +600,66 @@
             D.scores.forEach(s => { D.scoreBySession[s.uid + '|' + s.sessionId] = s; });
 
             buildUserIndex();
+            buildStoryIndex();
+        }
+
+        /* ESPAÑOL, PER STUDENT (Prompt HF, 2026-12-07). Every story document a student has, from
+           what the page already loaded: story sessions (the shared sessions window, plus the
+           Español page's own query when it has run), their story game_scores rows and their
+           module_progress/{story} docs. Shaped like Mission Control's student.raw, so
+           Classrooms can use its playedStoryIds() rule as is, and the user drawer reads it. */
+        let storyIndex = {};
+        function buildStoryIndex() {
+            storyIndex = {};
+            const ids = new Set(ESPANOL.map(st => st.module));
+            const byGame = {}; ESPANOL.forEach(st => st.gameNames.forEach(n => byGame[n] = st.module));
+            const get = (uid) => storyIndex[uid] || (storyIndex[uid] = { sessions: [], scores: [], progress: {} });
+            const seen = new Set();
+            [...D.offFunnel.sessions, ...((D.espanol && D.espanol.sessions) || [])].forEach(x => {
+                if (!x.uid || !ids.has(x.module)) return;
+                const k = x.uid + '|' + (x.sessionId || x.id); if (seen.has(k)) return; seen.add(k);
+                get(x.uid).sessions.push(x);
+            });
+            D.offFunnel.scores.forEach(x => { const m = byGame[x.gameName]; if (!m || !x.uid) return; get(x.uid).scores.push({ ...x, module: m, ms: toMs(x.lastUpdated) }); });
+            D.progress.forEach(p => { if (p.uid && ids.has(p.slug)) get(p.uid).progress[p.slug] = p; });
+        }
+        // One student, one story: null when they never touched it.
+        function storyRow(uid, st) {
+            const raw = storyIndex[uid]; if (!raw) return null;
+            const sessions = raw.sessions.filter(x => x.module === st.module);
+            const scores = raw.scores.filter(x => x.module === st.module);
+            const prog = raw.progress[st.module] || null;
+            if (!sessions.length && !scores.length && !prog) return null;
+            const done = scores.some(x => x.completed || x.complete) || sessions.some(x => x.completed) || !!(prog && prog.finished === true);
+            const begun = done || scores.length > 0 || sessions.some(x => (x.maxStep || 0) >= 2 || (x.summary && x.summary.gates && Object.keys(x.summary.gates).length))
+                || !!(prog && ((prog.step || 0) >= 2 || prog.state));
+            const sMs = (x) => Math.max(x.lastMs || 0, x.startMs || 0);
+            const newest = (list) => list.slice().sort((a, b) => b._ms - a._ms)[0] || null;
+            // Puertas right on the first try: the newest finished playthrough's score, else the
+            // newest session's summary (how many it has answered so far).
+            const lastScore = newest(scores.filter(x => typeof x.score === 'number').map(x => ({ ...x, _ms: x.ms || 0 })));
+            const lastGates = newest(sessions.filter(x => x.summary && x.summary.gates && typeof x.summary.gates === 'object').map(x => ({ ...x, _ms: sMs(x) })));
+            let gates = null;
+            if (lastScore) gates = { right: lastScore.score, answered: st.gates };
+            else if (lastGates) { const g = Object.values(lastGates.summary.gates); gates = { right: g.filter(v => Number(v) > 0).length, answered: g.length }; }
+            else if (prog && prog.state) {   // no session in the window: the saved resume state (conf = first try right)
+                try { const sv = JSON.parse(prog.state); const g = Object.keys(sv.done || {}); if (g.length) gates = { right: g.filter(k => Number((sv.conf || {})[k]) > 0).length, answered: g.length }; } catch (e) { /* unreadable: leave it */ }
+            }
+            // Fork path: the newest session summary's path, else the path module_progress resumes from.
+            const lastPath = newest(sessions.filter(x => x.summary && x.summary.path).map(x => ({ ...x, _ms: sMs(x) })));
+            let path = lastPath ? lastPath.summary.path : null;
+            if (!path && prog && prog.state) { try { path = JSON.parse(prog.state).path || null; } catch (e) { path = null; } }
+            const lastMs = Math.max(0, ...sessions.map(sMs), ...scores.map(x => x.ms || 0), prog ? (prog.ms || 0) : 0);
+            return { st, status: done ? 'completed' : begun ? 'in_progress' : 'not_started', gates, path: forkPath(st, path),
+                activeMs: sessions.reduce((a, x) => a + (x.activeMs || 0), 0), lastMs };
+        }
+        const storyChip = (status) => statusChip(status).replace('>Completed<', '>Done<');
+        function espanolTable(u) {
+            const rows = ESPANOL.map(st => storyRow(u.uid, st)).filter(Boolean);
+            if (!rows.length) return '';
+            const th = 'text-right font-bold py-1';
+            return `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Español</h3><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Story</th><th class="text-left font-bold py-1">Status</th><th class="${th}" title="Puertas right on the first try">Puertas</th><th class="text-left font-bold py-1 pl-3">Fork path</th><th class="${th}">Time</th><th class="${th}">Last</th></tr></thead><tbody>${rows.map(r => `
+                <tr class="border-t border-slate-50 align-top"><td class="py-1.5 pr-2 font-bold text-slate-700" lang="es">${esc(r.st.name)}</td><td class="py-1.5 pr-2">${storyChip(r.status)}</td><td class="py-1.5 text-right text-slate-600 whitespace-nowrap" title="${r.gates ? `${r.gates.right} right on the first try${r.gates.answered < r.st.gates ? `, ${r.gates.answered} of ${r.st.gates} answered so far` : ''}` : 'No Puerta answered yet'}">${r.gates ? `${r.gates.right}/${r.st.gates}` : '—'}</td><td class="py-1.5 pl-3 text-slate-600" lang="es">${r.path.length ? r.path.map(f => `<span class="block" title="${esc(f.label)}">${esc(f.pick)}</span>`).join('') : '<span class="text-slate-300">—</span>'}</td><td class="py-1.5 text-right text-slate-600">${r.activeMs ? fmtDuration(r.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400 whitespace-nowrap" title="${fmtDateTime(r.lastMs)}">${fmtAgo(r.lastMs)}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-1">Puertas: right on the first try, out of the story's ${[...new Set(rows.map(r => r.st.gates))].join(' or ')}, from the newest finished playthrough (or the one in progress, or its saved progress). Time is tracked story time.</p></div>`;
         }
 
         /* SCENARIO ATTEMPTS load only when a course's "Hardest scenarios" panel is opened (or
@@ -2014,6 +2077,7 @@
                             <div class="col-span-2"><p class="text-[10px] uppercase text-slate-400 font-bold">UID</p><p class="font-mono text-[10px] text-slate-500 break-all">${esc(u.uid)}</p></div>
                         </div>
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Course progress</h3>${courseStatusTable(u)}</div>
+                        ${espanolTable(u)}
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-400">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${s.completed ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', (s.completed || s.complete) ? 'completed ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
                         ${u.messages.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : ''}
@@ -2280,6 +2344,10 @@
             D.offFunnel.sessions.forEach(x => mark(x.uid, x.module, !!x.completed));
             const storyByGameName = {}; ESPANOL.forEach(st => st.gameNames.forEach(n => storyByGameName[n] = st.module));
             D.offFunnel.scores.forEach(x => { const m = storyByGameName[x.gameName]; if (m && (x.completed || x.complete)) mark(x.uid, m, true); });
+            // A story's own module_progress counts too (Mission Control's rule): finished, or begun.
+            const storyIdSet = new Set(ESPANOL.map(x => x.module));
+            D.progress.forEach(p => { if (storyIdSet.has(p.slug)) mark(p.uid, p.slug, p.finished === true); });
+            const storyList = ESPANOL.map(st => ({ id: st.module, gameNames: st.gameNames }));
             const offIds = new Set([...SIMS.map(x => x.id), ...ESPANOL.map(x => x.module), ...OFF_FUNNEL_COURSES.map(c => c.id)]);
             const nameOf = (id) => moduleNameById[id] || id;
             const list = (label, ids) => ids.length ? `<span class="text-slate-400">${label}:</span> ${ids.map(m => `<span class="font-bold text-slate-600">${esc(nameOf(m))}</span>`).join(', ')}` : '';
@@ -2289,9 +2357,11 @@
                 const storyIds = new Set(ESPANOL.map(x => x.module));
                 const assigned = [list('Lessons', modules), list('Games', games), list('Simulations', simsAndStories.filter(x => !storyIds.has(x))), list('Español', simsAndStories.filter(x => storyIds.has(x)))].filter(Boolean);
                 const extra = [...simsAndStories, ...games].filter(id => offIds.has(id));
+                // Every story the class PLAYED gets a column too, assigned or not (Prompt HF).
+                const playedOnly = playedStoryIds(storyList, students.map(u => ({ raw: storyIndex[u.uid] || {} }))).filter(id => !extra.includes(id));
                 return card(`${esc(cl.teacherName || 'Unknown teacher')} <span class="font-mono text-slate-400 normal-case">(${esc(cl.code)})</span>`, `
                     <p class="text-[10px] text-slate-400 mb-3">Created ${fmtDate(toMs(cl.createdAt))} · Assigned: ${assigned.length ? assigned.join(' · ') : 'nothing yet'}</p>
-                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(u.name)}</td>${extra.map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length ? '<p class="text-[10px] text-slate-400 mt-2">Teal columns are the simulations, Español stories and off-funnel games assigned to this class. Time is lesson and game time only.</p>' : ''}` : emptyMsg('No students have joined with this code yet.')}
+                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${playedOnly.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap" title="Español story played by students in this class, not assigned">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(u.name)}</td>${[...extra, ...playedOnly].map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length || playedOnly.length ? `<p class="text-[10px] text-slate-400 mt-2">${extra.length ? 'Teal columns are the simulations, Español stories and off-funnel games assigned to this class. ' : ''}${playedOnly.length ? 'Plain Español columns are stories students in this class played without them being assigned (a session, a finished playthrough or saved progress). ' : ''}Time is lesson and game time only.</p>` : ''}` : emptyMsg('No students have joined with this code yet.')}
                 `, `<span class="text-xs font-bold text-[#357889]">${students.length} student${students.length === 1 ? '' : 's'}</span>`, cap('sessions'));
             }).join('')}</div>`;
         }
@@ -2330,15 +2400,22 @@
             </div>`;
         }
         function renderFeedback() {
-            const names = [...new Set(D.feedback.map(f => f.gameName || 'Unknown module'))].sort();
-            const list = D.feedback.filter(f => f.ms >= rangeStart() && (feedbackView.course === 'all' || (f.gameName || 'Unknown module') === feedbackView.course));
+            // The Español chip (Prompt HF): only the stories' rows (their registry gameNames).
+            const storyNames = new Set(ESPANOL.flatMap(st => st.gameNames));
+            const inGroup = (f) => feedbackView.group !== 'espanol' || storyNames.has(f.gameName);
+            const all = D.feedback.filter(inGroup);
+            const names = [...new Set(all.map(f => f.gameName || 'Unknown module'))].sort();
+            if (feedbackView.course !== 'all' && !names.includes(feedbackView.course)) feedbackView.course = 'all';
+            const list = all.filter(f => f.ms >= rangeStart() && (feedbackView.course === 'all' || (f.gameName || 'Unknown module') === feedbackView.course));
             const rated = list.filter(f => typeof f.rating === 'number');
             const dist = {}; rated.forEach(f => dist[f.rating] = (dist[f.rating] || 0) + 1);
-            const byCourse = names.map(n => { const r = D.feedback.filter(f => f.gameName === n && typeof f.rating === 'number' && f.ms >= rangeStart()); return { n, count: r.length, avg: r.length ? mean(r.map(f => f.rating)).toFixed(1) : null }; });
+            const byCourse = names.map(n => { const r = all.filter(f => f.gameName === n && typeof f.rating === 'number' && f.ms >= rangeStart()); return { n, count: r.length, avg: r.length ? mean(r.map(f => f.rating)).toFixed(1) : null }; });
+            const chips = [['all', 'All modules'], ['espanol', 'Español']].map(([k, l]) => `<button type="button" data-fb-group="${k}" aria-pressed="${feedbackView.group === k}" class="chip border border-slate-200 rounded px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide bg-white${feedbackView.group === k ? ' active' : ''}">${l}</button>`).join('');
             return errorStrip() + `
+                <div class="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Filter the feedback">${chips}</div>
                 <div class="grid lg:grid-cols-3 gap-4 mb-4">
                     ${card(`Overall rating${cap('course_feedback')}`, rated.length ? `<div class="flex items-center gap-4"><div class="text-center"><p class="text-3xl font-bold text-slate-800">${mean(rated.map(f => f.rating)).toFixed(1)}</p><p class="text-[10px] text-slate-400 uppercase font-bold">${rated.length} ratings · ${rangeLabel()}</p></div><div class="flex-1">${ratingBars(dist, rated.length)}</div></div>` : emptyMsg('No ratings in this range.'))}
-                    <div class="lg:col-span-2">${card(`By course${cap('course_feedback')}`, byCourse.length ? `<div class="grid sm:grid-cols-2 gap-2">${byCourse.map(b => `<div class="border border-slate-100 rounded p-3 flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${esc(b.n)}</span><span class="text-xs text-slate-500">${b.avg ? b.avg + '★' : '—'} <span class="text-slate-400">(${b.count})</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-3">Every module asks for a star rating at the end: the lessons and Challenges on their last screen (with an optional comment), the games, simulations and Español stories with a small stars-only prompt.</p>` : emptyMsg('No course feedback yet.'))}</div>
+                    <div class="lg:col-span-2">${card(`By course${cap('course_feedback')}`, byCourse.length ? `<div class="grid sm:grid-cols-2 gap-2">${byCourse.map(b => `<div class="border border-slate-100 rounded p-3 flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${esc(b.n)}</span><span class="text-xs text-slate-500">${b.avg ? b.avg + '★' : '—'} <span class="text-slate-400">(${b.count})</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-3">Every module asks for a star rating at the end: the lessons, Challenges and Español stories on their last screen (with an optional comment), the games and simulations with a small stars-only prompt.</p>` : emptyMsg('No course feedback yet.'))}</div>
                 </div>
                 ${card(`Comments · ${list.length}${cap('course_feedback')}`, list.length ? list.map(feedbackRow).join('') : emptyMsg('No feedback matches.'), `<select id="feedback-course" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All courses</option>${names.map(n => `<option value="${esc(n)}" ${feedbackView.course === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}`;
         }
@@ -2515,6 +2592,7 @@
             }
             if (page === 'feedback') {
                 p.querySelector('#feedback-course').addEventListener('change', (e) => { feedbackView.course = e.target.value; route(); });
+                p.querySelectorAll('[data-fb-group]').forEach(b => b.onclick = () => { feedbackView.group = b.dataset.fbGroup; feedbackView.course = 'all'; route(); });
             }
             if (page === 'tools') {
                 p.querySelectorAll('[data-export]').forEach(b => b.onclick = () => exportData(b.dataset.export, b));
