@@ -1,0 +1,123 @@
+// The end-of-story rating box for the Español stories (Prompt HF, 2026-12-07).
+//
+// The same box the lessons end with (public/jsh/digital-decisions-lab/digital-citizenship/,
+// #case7-rating): "How was this one? (optional)", five stars, an optional comment, and a
+// "Send my rating" button that appears once a star is picked. Enter sends; Shift+Enter is a
+// new line. After Send, "Thanks! That helps us make the next one better." takes its place.
+//
+// ONE FILE FOR EVERY STORY. /js/story-tracking.js loads it, and StoryTrack.logCompletion()
+// opens it on the story's final screen, inside the page's <div data-story-rating></div>.
+// A story the registry adds later gets it by loading story-tracking.js and having that div
+// (tests/story-rating.test.mjs checks every registry story for both).
+//
+// WHO SEES IT. Not in Presentar (a teacher projecting the story) and not in class mode (the
+// class vote was opened: S.mode 'class'); a projected class must not rate as one student.
+// story-tracking.js decides both before calling show(). Teachers trying a story see it, as
+// on the lessons. A student whose own module_progress/{story} says `rated` sees the thanks
+// line instead: that is per account, not per browser, so a second student on a shared
+// Chromebook is asked too.
+//
+// WHAT IT SAVES. One course_feedback row through AuthCore.submitCourseFeedback({ gameName,
+// rating, feedback }), the lessons' collection and the lessons' 90-day prune (firestore.rules
+// #8 already allows the create). Then `rated: true` is merged into the student's own
+// module_progress/{story}, and nothing else there (StoryTrack.markRated). It is optional:
+// completion was logged before the box ever shows, and closing the page sends nothing.
+// No name is read or sent by this file: the start screen's name never leaves the page.
+(function () {
+    if (window.StoryRating) return;
+
+    var CSS = ''
+        // Each story's own tokens: the dark teal (--teal-d in La selva / La Habana, --cyan2 in
+        // El Viaje / El Mundial), its ink and its soft ink. Sizes and spacing are the lesson box's.
+        + '.story-rating{--sr-accent:var(--teal-d,var(--cyan2,var(--color-teal-deep)));--sr-ink:var(--ink,var(--color-ink));'
+        + '--sr-soft:var(--ink2,var(--dark,var(--color-ink-soft)));--sr-star-on:#A86F0A;--sr-border:var(--creamb,var(--color-cream-border));'
+        + 'max-width:520px;margin:26px auto 0;background:var(--color-surface);color:var(--sr-ink);border-radius:16px;padding:6px 20px 18px;'
+        + 'box-shadow:0 8px 24px rgba(0,0,0,.18);text-align:center;font-family:var(--font-ui,inherit);font-size:17px;line-height:1.5}'
+        + '.story-rating[hidden],.story-rating [hidden]{display:none!important}'
+        + '.story-rating .sr-q{color:var(--sr-soft);margin:14px 0 4px}'
+        + '.story-rating .sr-q span{font-size:14px}'
+        + '.story-rating .sr-stars{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}'
+        + '.story-rating .sr-stars button{border:none;background:none;font-size:32px;line-height:1;color:var(--sr-soft);padding:4px;min-width:44px;min-height:44px;cursor:pointer;border-radius:8px}'
+        + '.story-rating .sr-stars button[aria-pressed="true"]{color:var(--sr-star-on)}'
+        + '.story-rating .sr-box{max-width:460px;margin:8px auto 0}'
+        + '.story-rating label{display:block;font-size:14px;color:var(--sr-soft);text-align:left;margin-bottom:4px}'
+        + '.story-rating textarea{display:block;width:100%;box-sizing:border-box;border:1px solid var(--sr-border);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical;color:var(--sr-ink);background:var(--color-surface)}'
+        + '.story-rating .sr-send{margin-top:10px;background:var(--sr-accent);color:var(--color-surface);border:none;border-radius:999px;padding:10px 22px;font:inherit;font-size:15px;font-weight:700;min-height:44px;cursor:pointer}'
+        + '.story-rating .sr-thanks{color:var(--sr-accent);font-weight:700;margin:12px 0 0}'
+        + '.story-rating button:focus-visible,.story-rating textarea:focus-visible,.story-rating .sr-thanks:focus-visible{outline:3px solid var(--sr-accent);outline-offset:2px}'
+        + '.story-rating .sr-thanks:focus{outline:none}';
+
+    function css() {
+        if (document.getElementById('story-rating-css')) return;
+        var s = document.createElement('style');
+        s.id = 'story-rating-css';
+        s.textContent = CSS;
+        document.head.appendChild(s);
+    }
+
+    var STARS = [1, 2, 3, 4, 5].map(function (n) {
+        return '<button type="button" data-star="' + n + '" aria-pressed="false" aria-label="' + n + ' star' + (n === 1 ? '' : 's') + '">★</button>';
+    }).join('');
+
+    var HTML = ''
+        + '<div class="sr-ask">'
+        + '<p class="sr-q" id="sr-q">How was this one? <span>(optional)</span></p>'
+        + '<div class="sr-stars" role="group" aria-labelledby="sr-q">' + STARS + '</div>'
+        + '<div class="sr-box">'
+        + '<label for="sr-text">Anything you want to tell us? (optional)</label>'
+        + '<textarea id="sr-text" rows="2" maxlength="1000"></textarea>'
+        + '<button type="button" class="sr-send" hidden>Send my rating</button>'
+        + '</div>'
+        + '</div>'
+        + '<p class="sr-thanks" role="status" tabindex="-1" hidden>Thanks! That helps us make the next one better.</p>';
+
+    // opts: { slug, gameName, rated, submit(rating, feedback), markRated() }
+    function show(opts) {
+        opts = opts || {};
+        var mount = document.querySelector('[data-story-rating]');
+        if (!mount || mount.querySelector('.story-rating')) return null;
+        css();
+        var box = document.createElement('div');
+        box.className = 'story-rating';
+        box.innerHTML = HTML;
+        mount.appendChild(box);
+
+        var ask = box.querySelector('.sr-ask');
+        var thanks = box.querySelector('.sr-thanks');
+        var send = box.querySelector('.sr-send');
+        var text = box.querySelector('textarea');
+        var stars = Array.prototype.slice.call(box.querySelectorAll('[data-star]'));
+        var picked = 0;
+        var sent = false;
+
+        function done(focus) {
+            ask.hidden = true;
+            thanks.hidden = false;
+            if (focus) { try { thanks.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+        }
+        if (opts.rated) { done(false); return box; }   // rated on an earlier playthrough
+
+        function pick(n) {
+            picked = n;
+            stars.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n)); });
+            send.hidden = false;
+        }
+        function submit() {
+            if (!picked || sent) return;
+            sent = true;
+            send.disabled = true;
+            var feedback = String(text.value || '').slice(0, 1000);
+            try { if (opts.submit) Promise.resolve(opts.submit(picked, feedback)).catch(function () { /* a lost rating is fine */ }); } catch (e) { /* ignore */ }
+            try { if (opts.markRated) opts.markRated(); } catch (e) { /* ignore */ }
+            done(true);
+        }
+        stars.forEach(function (b) { b.addEventListener('click', function () { pick(Number(b.getAttribute('data-star'))); }); });
+        send.addEventListener('click', submit);
+        text.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+        });
+        return box;
+    }
+
+    window.StoryRating = { show: show };
+})();

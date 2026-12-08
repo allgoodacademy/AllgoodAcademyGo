@@ -48,7 +48,7 @@ All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of 
 | `users/{uid}/game_scores/{sessionId}` | both Challenges, Jolene's, every lab | gameName, finalScore / percentage / rank (games), completed flag (labs), lastUpdated. Real World Ready labs also write `narrativeStyle` (`'second-person'` for Money as a Skill, `'character'` for Conflict Has a Winner and Reading the Room) — the tag for the Lab Pack's narrative-style A/B test. Compare per-category Real World Ready Challenge scores (Judgment ← money, Composure ← conflict, Perspective ← reading_room) against it. |
 | `users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}` | DDC, Jolene's | scenarioIndex, choiceIndex, score (0 to 3), effectiveness, question |
 | `users/{uid}/module_progress/{slug}` | every module | resume state: answered scenarios (games) or highestUnlocked case (labs) |
-| `course_feedback/{id}` | every lesson and Challenge (stars + optional comment); games, simulations and stories (stars only, since 2026-11-28) | rating 1 to 5, free text where a comment box exists, `source` |
+| `course_feedback/{id}` | every lesson, Challenge and Español story (stars + optional comment; stories since 2026-12-07); games and simulations (stars only, since 2026-11-28) | rating 1 to 5, free text where a comment box exists, `source` |
 | `messages/{id}` | Message HQ on every portal | free-text messages with source portal |
 | `classrooms/{code}` | Mission Control | a teacher's class and what it is assigned |
 | `recruit_codes/{code}` | legacy (pre-2026-11), read-only | old Learner Recruit passphrases and their progress copy; nothing reads it since the legacy restore was removed (2026-11-25) |
@@ -355,8 +355,16 @@ passed (the old footgun is fixed).
   only (hourly rollup).
 - **Classrooms**: every classroom with what it was assigned (lessons, games, simulations,
   Español stories) and a per-student status grid across all modules, plus a column for each
-  simulation, Español story or off-funnel game assigned to that class.
-- **Inbox** and **Feedback**: filterable, searchable, linked to the sender's profile.
+  simulation, Español story or off-funnel game assigned to that class (teal header). Since
+  2026-12-07 a class also gets a column for every Español story its students PLAYED without
+  it being assigned (plain header, "played" in the tooltip), by Mission Control's rule
+  (`playedStoryIds` in `public/mission-control/espanol-report.js`: a session on the story's
+  module, a `game_scores` row with one of its gameNames, or a `module_progress` doc).
+- **User profile** (drawer): Course progress lists the core lessons; under it, an **Español**
+  table for every story the student touched (status, Puertas right on the first try out of 4
+  or 5, fork path, active time, last played). No table when they played none.
+- **Inbox** and **Feedback**: filterable, searchable, linked to the sender's profile. Feedback
+  has an **Español** chip that narrows the page to the stories' ratings and comments.
 - **Tools**: CSV export of every table, data-source health, and the deletion-request tool.
 
 The date-range picker (7d / 30d / 90d / All) applies to time-stamped activity (visits,
@@ -403,11 +411,18 @@ real" deletes, after DELETE is typed; that run is emailed and audited. The two G
 workflows (weekly retention report, yearly cleanup) still work and do the same thing.
 
 **Ratings everywhere.** The lessons and Challenges ask for stars (and an optional comment) on
-their last screen. Every other module (the four games, Take the Bait, the simulations, the
-Español stories) now gets a small stars-only prompt after it is finished
-(`/js/rating-prompt.js`, loaded by `telemetry.js` after `complete()`): one tap, no text box,
-once per module per browser, never in Present mode or Presentar, never for Pattern Lab. It
-writes the same `course_feedback` row (`source: 'end-prompt'`, empty comment).
+their last screen. Since 2026-12-07 the Español stories do too: the same box (stars, an
+optional comment of up to 1,000 characters, "Send my rating") on la carta / the passport,
+from `/js/story-rating.js`, opened by `StoryTrack.logCompletion()`. It writes the lessons'
+`course_feedback` row (`gameName` = the story's, `rating`, `feedback`) and merges `rated: true`
+into the student's own `module_progress/{story}`, so a replay shows the thanks line. It is
+asked per student account, not per browser; never in Presentar or class mode (the class vote
+was opened). Insider → Feedback has an Español chip for these rows. Every other module (the
+four games, Take the Bait, the simulations) gets a small stars-only prompt after it is finished
+(`/js/rating-prompt.js`, loaded by `telemetry.js` after `complete()`): one tap, no text box, so
+nothing typed is collected from the games and simulations; once per module per browser, never
+in Present mode, never for Pattern Lab. It writes the same `course_feedback` row
+(`source: 'end-prompt'`, empty comment).
 
 ### Automated pulls (2026-11-28): built in, off until each secret exists
 
