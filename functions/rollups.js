@@ -485,7 +485,149 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         busiest,
     };
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, classSummaries, daily, teacherHidden };
+    // ---- MODULES (AA-73): Insider's Learning table, one row per registry module ----
+    // Every lab, Challenge, game, practice game, simulation and Español story, with the same
+    // columns. A LEARNER of a module in a range is a learner with any session, score or saved
+    // progress on it in that range; FINISHED is of those learners, finished at any time
+    // (metrics.js isFinished, or a story's own saved finished flag); MASTERED is metrics.js
+    // isMastered over their scores (null where the module has no rule: "not measured yet");
+    // TIME is the median, per learner, of their time on screen on it in the range
+    // (metrics.js timeOnScreen). STEPS: each learner's furthest step (a finish counts as the
+    // last); `funnel[k-1]` learners reached step k, and `drop` is the step most of them
+    // stopped at without finishing. RATING: course_feedback rows on the module in the range.
+    // QUESTIONS: per lab and Challenge, every answer's count on the first try and over all
+    // tries (mc-derive questionSplits: the same function Insider's "who picked it" list
+    // runs live), from scenario_attempts; per simulation, each prediction's first reveal
+    // (right when it matched). Present-mode answers are left out of both, as are teachers'
+    // and test accounts' (they never reach `attemptsAll` / `events`).
+    const attemptsAll = (raw.attempts || []).filter(keep()).map((a) => ({ ...a, ms: toMs(a.timestamp) }));
+    const gameNameBySession = new Map(raw.scores.map((s) => [`${s.uid}|${s.sessionId}`, s.gameName]));
+    const moduleData = catalog.moduleData || {};
+    const metaByGame = {};
+    Object.values(moduleData).forEach((m) => (m.gameNames || []).forEach((g) => { metaByGame[g] = m; }));
+    const pickNames = (list) => new Set(list.filter(Boolean));
+    const defs = [
+        ...COURSES.filter((c) => !c.retired).map((c) => ({ c, id: c.id, type: c.type, link: c.type === 'game' ? `#/games/${c.id}` : `#/courses/${c.id}`,
+            ss: sessions.filter((s) => s.course === c), sc: scores.filter((s) => s.course === c), pr: progress.filter((p) => p.course === c) })),
+        ...OFF_FUNNEL_COURSES.filter((c) => !c.retired).map((c) => { const g = new Set(c.gameNames); return { c, id: c.id, type: c.practiceFor ? 'practice' : 'game', link: c.id === 'take-the-bait' ? '#/takethebait' : `#/games/${c.id}`,
+            ss: sessionsAll.filter((s) => s.module === c.id), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === c.id) }; }),
+        ...SIMS.map((x) => ({ c: { id: x.stream, registryId: x.id, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames || [x.name], mastery: null }, id: x.stream, type: 'sim', link: `#/simulations/${x.stream}`, sim: x,
+            ss: sessionsAll.filter((s) => s.stream === x.stream), sc: [], pr: [] })),
+        ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
+            ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
+    ];
+    const moduleRows = defs.map((d) => {
+        const { c } = d, N = c.stepsTotal || 0;
+        const names = pickNames([...c.gameNames, c.id, c.name, ...d.ss.map((s) => s.gameName)]);
+        const fb = feedback.filter((f) => typeof f.rating === 'number' && names.has(f.gameName));
+        const per = new Map();   // uid -> { acts, done, step, scores, sessions }
+        const L = (uid) => per.get(uid) || per.set(uid, { last: 0, done: false, step: 0, scores: [], sessions: [] }).get(uid);
+        d.ss.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.startMs, s.lastMs || 0); x.sessions.push(s); if (M.isFinished(s)) x.done = true; x.step = Math.max(x.step, s.maxStep || 0); });
+        d.sc.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.ms); x.scores.push(s); if (M.isFinished(s)) x.done = true; });
+        d.pr.forEach((p) => { if (!p.uid) return; const x = L(p.uid); x.last = Math.max(x.last, p.ms); if (p.finished === true) x.done = true; if (c.progressStep) x.step = Math.max(x.step, c.progressStep(p)); });
+        // Teachers are already out of every source above; a profile that is not a learner
+        // (a test account in the plain variant) never got here either.
+        per.forEach((x) => { if (x.done && N) x.step = N; });
+        const ranges = {};
+        for (const r of RANGES) {
+            const a = since(r);
+            const ls = [...per.values()].filter((x) => x.last >= a);
+            const done = ls.filter((x) => x.done).length;
+            const times = ls.map((x) => M.timeOnScreen(x.sessions.filter((s) => s.startMs >= a))).filter((t) => t > 0);
+            const funnel = N && N <= 60 ? Array.from({ length: N }, (_, k) => ls.filter((x) => x.step >= k + 1).length) : [];
+            let drop = null;
+            for (let k = 1; k <= N; k++) {
+                const n = ls.filter((x) => !x.done && x.step === k).length;
+                if (n && (!drop || n > drop.n)) drop = { step: k, n };
+            }
+            const rated = fb.filter((f) => f.ms >= a);
+            ranges[r] = {
+                learners: ls.length, finished: done,
+                mastered: c.mastery ? ls.filter((x) => M.isMastered(c, x.scores) === true).length : null,
+                medianMs: times.length ? median(times) : null,
+                funnel, drop,
+                rating: rated.length ? Number(mean(rated.map((f) => f.rating)).toFixed(1)) : null, ratingCount: rated.length,
+                ratingDist: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, rated.filter((f) => Math.round(f.rating) === k).length])),
+            };
+        }
+        return { id: safeKey(d.id), registryId: c.registryId || d.id, name: c.name, type: d.type, pack: c.pack || null, stepsTotal: N, link: d.link, mastery: !!c.mastery, ranges };
+    });
+    const questions = {};
+    // Labs and Challenges: scenario_attempts, each found by its parent game_scores doc's gameName.
+    const attemptsByMeta = new Map();
+    attemptsAll.forEach((a) => {
+        const meta = metaByGame[gameNameBySession.get(`${a.uid}|${a.sessionId}`)];
+        if (!meta || !a.uid) return;
+        if (!attemptsByMeta.has(meta.id)) attemptsByMeta.set(meta.id, new Map());
+        const byUid = attemptsByMeta.get(meta.id);
+        if (!byUid.has(a.uid)) byUid.set(a.uid, []);
+        byUid.get(a.uid).push(a);
+    });
+    if (catalog.questionSplits && catalog.attemptsByStep) {
+        attemptsByMeta.forEach((byUid, id) => {
+            const meta = moduleData[id];
+            const row = moduleRows.find((m) => m.id === safeKey(meta.slug) || m.registryId === meta.id);
+            if (!row) return;
+            const students = [...byUid.entries()].map(([uid, rows]) => ({ uid, modules: { [meta.id]: { attempts: catalog.attemptsByStep(meta, rows) } } }));
+            questions[row.id] = { kind: 'answers', ranges: Object.fromEntries(RANGES.map((r) => [r, catalog.questionSplits(meta, students, { since: since(r) })])) };
+        });
+    }
+    // Simulations: the first reveal at each prediction step, per learner, outside Present mode.
+    for (const sim of SIMS) {
+        const ev = events.filter((e) => e.stream === sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
+        const classS = new Set(ev.filter((e) => e.meta.mode === 'class').map((e) => e.sessionId));
+        const first = new Map();   // uid|step -> { ms, matched }
+        ev.forEach((e) => { if (e.event !== `${sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const k = `${e.uid}|${e.meta.step}`; if (!first.has(k)) first.set(k, { step: Number(e.meta.step), ms: e.ms, matched: !!e.meta.matched }); });
+        if (!first.size) continue;
+        questions[safeKey(sim.stream)] = { kind: 'predictions', ranges: Object.fromEntries(RANGES.map((r) => {
+            const a = since(r), by = new Map();
+            first.forEach((v) => { if (v.ms < a) return; const q = by.get(v.step) || by.set(v.step, { key: `|${v.step}`, step: v.step, number: v.step, title: '', graded: true, options: [], firstStudents: 0, firstRight: 0 }).get(v.step); q.firstStudents++; if (v.matched) q.firstRight++; });
+            return [r, [...by.values()].sort((x, y) => x.firstRight / x.firstStudents - y.firstRight / y.firstStudents || x.step - y.step)];
+        })) };
+    }
+    const modules = { rows: moduleRows, questions };
+
+    // ---- GROWTH (AA-73): one funnel and one table of sources, per range ----
+    // FUNNEL: page views -> teachers who accepted the teacher terms -> classes created ->
+    // those classes with a learner's session or score in the range -> Pro teachers among
+    // the teachers who created those classes (Insider has no school record: one Pro teacher
+    // stands for one Pro school). Revenue is added on the page from Channels' own data.
+    // SOURCES: grouped into TPT, Facebook, Blog, Direct / email and the other channels (the
+    // Channels page's platforms), with page views, sessions, teacher sign-ups and classes.
+    // A teacher is credited to the source of their How I Build article (signupSource), else
+    // of their earliest tracked visit (a session of theirs, teacher rows included), else
+    // "not recorded".
+    const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
+    const CHANNEL_KEYS = new Set(['instagram', 'youtube', 'linkedin', 'tiktok', 'pinterest']);
+    const groupOf = (key) => { const k = String(key || '').toLowerCase(); if (GROUP_OF[k]) return GROUP_OF[k]; if (CHANNEL_KEYS.has(k)) return 'channels'; if (k.startsWith('site: ')) return /facebook\.com$|fb\.com$/.test(k) ? 'facebook' : /teacherspayteachers/.test(k) ? 'tpt' : 'sites'; return 'other'; };
+    const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
+    const firstVisit = new Map();   // uid -> earliest session (any role)
+    raw.sessions.filter(real).forEach((s) => { const ms = toMs(s.startedAt); const f = firstVisit.get(s.uid); if (s.uid && ms && (!f || ms < f.ms)) firstVisit.set(s.uid, { ms, key: sourceKey(s) }); });
+    const teacherGroup = (u) => (u && String(u.signupSource || '').startsWith('article:') ? 'blog' : firstVisit.has(u && u.uid) ? groupOf(firstVisit.get(u.uid).key) : 'unknown');
+    const userBy = new Map(users.map((u) => [u.uid, u]));
+    const realClasses = raw.classrooms.filter((cl) => !testUids.has(cl.teacherUid));
+    const growth = { groups: GROUP_LABEL, ranges: {} };
+    for (const r of RANGES) {
+        const a = since(r), fromDay = r ? dayKey(a) : '';
+        const newTeachers = users.filter((u) => consentMs(u) >= a && consentMs(u) > 0);
+        const newClasses = realClasses.filter((cl) => toMs(cl.createdAt) >= a && (r === 0 || toMs(cl.createdAt) > 0));
+        const activeUid = new Set([...sessionsAll.filter((s) => s.startMs >= a).map((s) => s.uid), ...scoresAll.filter((s) => s.ms >= a).map((s) => s.uid)]);
+        const activeClasses = newClasses.filter((cl) => (classUids[cl.code] || []).some((uid) => activeUid.has(uid)));
+        const proTeachers = new Set(activeClasses.map((cl) => cl.teacherUid).filter((uid) => uid && isPro(uid)));
+        const views = pageviews.filter((p) => p.day >= fromDay && !isPick(p));
+        const g = {};
+        const G = (k) => g[k] || (g[k] = { group: k, label: GROUP_LABEL[k], views: 0, sessions: 0, teacherSignups: 0, classes: 0, keys: new Set() });
+        views.forEach((p) => { const k = pvKey(p); G(groupOf(k)).views += p.count; G(groupOf(k)).keys.add(k); });
+        sessionsAll.filter((s) => s.startMs >= a).forEach((s) => { const k = sourceKey(s); G(groupOf(k)).sessions++; G(groupOf(k)).keys.add(k); });
+        newTeachers.forEach((u) => { G(teacherGroup(u)).teacherSignups++; });
+        newClasses.forEach((cl) => { G(teacherGroup(userBy.get(cl.teacherUid) || { uid: cl.teacherUid })).classes++; });
+        growth.ranges[r] = {
+            funnel: { visits: views.reduce((x, p) => x + p.count, 0), teacherSignups: newTeachers.length, classesCreated: newClasses.length, classesActive: activeClasses.length, proTeachers: proTeachers.size },
+            sources: Object.values(g).map((x) => ({ ...x, keys: [...x.keys].slice(0, 30) })).sort((x, y) => y.views - x.views || y.sessions - x.sessions || y.teacherSignups - x.teacherSignups),
+        };
+    }
+
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, classSummaries, daily, teacherHidden };
 }
 function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 
@@ -495,7 +637,7 @@ function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 // loadArticles: the How I build articles in hub order (generated by scripts/build-how-i-build.js,
 // copied into functions/shared/ by scripts/sync-functions-shared.js).
 const defaultArticles = async () => require('./shared/how-i-build-articles.json').articles;
-const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today'];
+const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, now = Date.now, log = console }) {
@@ -511,7 +653,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     const group = async (name, map) => (await all(db.collectionGroup(name), (d) => (d.ref.path.startsWith(prefix) ? map(d) : null))).filter(Boolean);
     async function read() {
         const col = (n) => root.collection(n);
-        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily] = await Promise.all([
+        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily, attempts] = await Promise.all([
             all(col('users'), (d) => ({ uid: d.id, ...d.data() })),
             all(col('sessions'), (d) => ({ id: d.id, ...d.data() })),
             group('game_scores', (d) => ({ ...sub(d), sessionId: d.id })),
@@ -528,8 +670,11 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
             all(col('events').where('event', '==', 'level_end'), (d) => d.data()),
             all(col('pageviews_daily'), (d) => d.data()),
             all(col('article_daily'), (d) => d.data()),
+            // Every graded answer in a lab or Challenge (AA-73: Learning's answer splits). Its
+            // path is users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}.
+            group('scenario_attempts', (d) => ({ uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() })),
         ]);
-        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily };
+        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts };
     }
     // The simulations' own events (Present mode, guess matched): one equality query per stream.
     async function readSimEvents(catalog) {
@@ -540,6 +685,9 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     async function run({ full = false, by = 'schedule' } = {}) {
         const t0 = now();
         const catalog = { ...(await loadCatalog()), ARTICLES: await loadArticles() };
+        // Mission Control's question code and step words (AA-73), from functions/shared/.
+        if (!catalog.moduleData) catalog.moduleData = (await import('./shared/module-data.mjs')).MODULE_DATA;
+        if (!catalog.questionSplits) ({ questionSplits: catalog.questionSplits, attemptsByStep: catalog.attemptsByStep } = await import('./shared/mc-derive.mjs'));
         const raw = await read();
         raw.events = [...raw.events, ...await readSimEvents(catalog)];
         const docsRead = Object.values(raw).reduce((a, l) => a + l.length, 0);

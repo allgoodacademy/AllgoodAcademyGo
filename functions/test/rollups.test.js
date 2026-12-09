@@ -292,3 +292,45 @@ test('the rollup stamps how many teacher rows it left out', async () => {
     assert.equal(typeof meta.teacherRowsDropped, 'number');
     assert.equal(typeof meta.teacherSessionsDropped, 'number');
 });
+
+test('modules (AA-73): one row per registry module, and Professional Brand answer splits by hand', async () => {
+    const catalog = await loadCatalog();
+    catalog.moduleData = (await import('../shared/module-data.mjs')).MODULE_DATA;
+    ({ questionSplits: catalog.questionSplits, attemptsByStep: catalog.attemptsByStep } = await import('../shared/mc-derive.mjs'));
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const pb = (uid, done, step) => ({ uid, module: 'professional-brand', stream: 'core', sessionId: `pb_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, maxStep: step, completed: done });
+    const at = (uid, scenarioIndex, choiceIndex, score, days, extra = {}) => ({ uid, sessionId: `pb_${uid}`, scenarioIndex, choiceIndex, score, labVersion: 2, timestamp: d(days), ...extra });
+    const raw = {
+        ...blank,
+        users: [{ uid: 'a', role: 'student' }, { uid: 'b', role: 'student' }, { uid: 'c', role: 'student' }, { uid: 'q', role: 'student', isTest: true }, { uid: 't', role: 'teacher', teacherConsent: { acceptedAt: d(3) }, signupSource: 'article:x' }],
+        sessions: [pb('a', true, 7), pb('b', false, 3), pb('c', false, 3), pb('q', true, 7), pb('t', true, 7)],
+        scores: ['a', 'b', 'c', 'q', 't'].map((uid) => ({ uid, sessionId: `pb_${uid}`, gameName: 'Professional Brand', lastUpdated: d(2) })),
+        feedback: [{ uid: 'a', gameName: 'Professional Brand', rating: 4, timestamp: d(2) }, { uid: 'b', gameName: 'Professional Brand', rating: 5, timestamp: d(2) }],
+        // Marcus's review (Case index 2): a picks "Post it" then the bug report on a replay; b the
+        // bug report; c "tag the school" in Present mode (out); q is a test account and t a
+        // teacher (both out).
+        attempts: [at('a', 2, 1, 1, 3), at('a', 2, 0, 3, 2, { replay: true }), at('b', 2, 0, 3, 2), at('c', 2, 2, 0, 2, { mode: 'class' }), at('q', 2, 2, 0, 2), at('t', 2, 2, 0, 2)],
+        classrooms: [{ code: 'K1', teacherUid: 't', createdAt: d(3) }], members: [{ classroomCode: 'K1', uid: 'a' }],
+        pageviews: [{ day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/', src: 'tpt', count: 12 }],
+    };
+    const out = compute(raw, catalog, NOW);
+    const row = out.modules.rows.find((r) => r.id === 'professional-brand');
+    assert.ok(out.modules.rows.length >= 15, 'every registry module has a row');
+    assert.ok(['lab', 'challenge', 'game', 'practice', 'sim', 'story'].every((t) => out.modules.rows.some((r) => r.type === t)), 'every type');
+    const r7 = row.ranges['7'];
+    assert.deepEqual([r7.learners, r7.finished, r7.mastered, r7.medianMs], [3, 1, null, 600000], 'teacher and test account out; a lab: not measured yet');
+    assert.deepEqual(r7.drop, { step: 3, n: 2 });
+    assert.equal(r7.funnel[2], 3); assert.equal(r7.funnel[3], 1);
+    assert.equal(r7.rating, 4.5);
+    const q = out.modules.questions['professional-brand'].ranges['7'].find((x) => x.key === '2|2');
+    assert.deepEqual(q.options.map((o) => o.first), [1, 1, 0], 'first tries: a (Post it), b (bug report)');
+    assert.deepEqual(q.options.map((o) => o.all), [2, 1, 0], 'all tries add a\'s replay');
+    assert.deepEqual(q.options.map((o) => o.best), [true, false, false]);
+    assert.deepEqual([q.firstStudents, q.firstRight], [2, 1]);
+    const g = out.growth.ranges['7'];
+    assert.deepEqual(g.funnel, { visits: 12, teacherSignups: 1, classesCreated: 1, classesActive: 1, proTeachers: 0 });
+    assert.equal(g.sources.find((x) => x.group === 'tpt').views, 12);
+    assert.equal(g.sources.find((x) => x.group === 'blog').teacherSignups, 1, 'credited to the article they signed up from');
+    assert.equal(g.sources.find((x) => x.group === 'blog').classes, 1);
+});

@@ -238,6 +238,66 @@ async function activity(uid, i, skill) {
   }
 }
 
+/* Professional Brand v2 (AA-73: Insider's Learning drill-down). A fixed answer table, so a
+   person can count the splits by hand. Case index 2 ("Marcus's review", options A bug report
+   = best, B post it, C tag the school):
+     first tries  A 7, B 3, C 2      (students 0-11 below)
+     all tries    A 9, B 3, C 2      (students 2 and 4 restart the lab and pick A)
+   Case index 4 ("The screen share") is answered by 3 students only: counts, not percentages.
+   Left out of every figure: a Present-mode answer (mode 'class'), the class teacher's own
+   preview, and a test account. One student answered under v1 (no labVersion): read in v1's words. */
+const PB_FIRST = [0, 0, 1, 0, 2, 1, 0, 0, 1, 0, 0, 2];
+const PB_SCORE = [3, 1, 0];
+async function pbAttempt(uid, sid, gameName, scenarioIndex, choiceIndex, score, t, extra = {}) {
+  const ref = A('users', uid, 'game_scores', sid);
+  await ref.set({ gameName, lastUpdated: ts(t) }, { merge: true });
+  const meta = { scenarioIndex, choiceIndex, ...(typeof score === 'number' ? { score } : {}), question: MODULE_DATA['professional-brand'].steps[scenarioIndex] ? MODULE_DATA['professional-brand'].steps[scenarioIndex].title : '', labVersion: 2, ...extra };
+  await event(uid, 'professional-brand', 'core', 'choice', meta, t, sid);
+  await ref.collection('scenario_attempts').doc(`scenario_${scenarioIndex}`).set({ ...meta, timestamp: ts(t) });
+}
+async function professionalBrand() {
+  await teacher('uat_t_pb', 'uat-pb@example.com', 'UAT Mx Brand', { classroomCode: 'UATPB1', signupSource: 'article:mistakes-that-teach', teacherConsent: { acceptedAt: ts(NOW - 6 * DAY) } });
+  await classroom('UATPB1', 'uat_t_pb', 'UAT Mx Brand', 'UAT Period 5 · Professional Brand', { assignedModules: ['professional-brand'], assignedGames: [], assignedSims: [], createdAt: ts(NOW - 6 * DAY) });
+  // Growth (AA-73): page views by source over the last week, and one teacher's first visit from TPT.
+  const day = (n) => new Date(NOW - n * DAY).toISOString().slice(0, 10);
+  const PV = [['tpt', 46], ['facebook', 31], ['blog', 18], ['email', 12], ['', 64], ['instagram', 9]];
+  for (const [src, count] of PV) for (let n = 1; n <= 3; n++) await A('pageviews_daily', `uat_pv_${src || 'direct'}_${n}`).set({ day: day(n), path: '/', src, utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: Math.round(count / 3) });
+  await A('sessions', 'uat_t_free_first').set({ uid: 'uat_t_free', role: 'teacher', module: 'privacy-security', gameName: 'Privacy & Security', stream: 'core', sessionId: 'uat_t_free_first', startedAt: ts(NOW - 40 * DAY), lastSeenAt: ts(NOW - 40 * DAY), activeMs: 60000, maxStep: 1, source: { src: 'tpt' } });
+  const G = 'Professional Brand';
+  for (let i = 0; i < PB_FIRST.length; i++) {
+    const uid = `uat_pb_${String(i).padStart(2, '0')}`;
+    await student('UATPB1', uid, NAMES[(i + 7) % NAMES.length], i);
+    const at = NOW - (1 + (i % 5)) * DAY - i * 3600000;
+    const done = i % 3 !== 2;
+    await session(uid, 'professional-brand', 'core', { maxStep: done ? 7 : 3, stepsTotal: 7, completed: done, activeMs: (12 + i) * 60000, at, gameName: G });
+    const sid = `s_${uid}_professional-brand`;
+    await pbAttempt(uid, sid, G, 0, i % 3, null, at - 20 * 60000);
+    await pbAttempt(uid, sid, G, 1, i % 4 === 0 ? 1 : 0, i % 4 === 0 ? 1 : 3, at - 18 * 60000);
+    await pbAttempt(uid, sid, G, 2, PB_FIRST[i], PB_SCORE[PB_FIRST[i]], at - 16 * 60000);
+    if (done) await pbAttempt(uid, sid, G, 3, i % 5 === 0 ? 2 : 0, i % 5 === 0 ? 0 : 3, at - 14 * 60000);
+    if (i < 3) await pbAttempt(uid, sid, G, 4, i === 0 ? 1 : 0, i === 0 ? 1 : 3, at - 12 * 60000);
+    if (done) await A('users', uid, 'game_scores', sid).set({ completed: true }, { merge: true });
+    if (i === 2 || i === 4) {   // restarted the lab the next day and took the best answer
+      const sid2 = `s_${uid}_professional-brand_r`;
+      await pbAttempt(uid, sid2, G, 2, 0, 3, at + 3600000, { replay: true });
+    }
+  }
+  // Left out: Present mode, the teacher's own preview, a test account.
+  await pbAttempt('uat_pb_00', 's_uat_pb_00_present', G, 2, 2, 0, NOW - DAY, { mode: 'class' });
+  await pbAttempt('uat_t_pb', 's_uat_t_pb_preview', G, 2, 2, 0, NOW - DAY);
+  await A('users', 'uat_pb_test').set({ role: 'student', isGuest: true, isTest: true, displayName: 'QA Tester', classroomCode: 'UATPB1' });
+  await pbAttempt('uat_pb_test', 's_uat_pb_test', G, 2, 1, 1, NOW - DAY);
+  // An answer from v1 (the Adan lab): no labVersion, so read in v1's words.
+  const v1 = 'uat_pb_v1';
+  await student('UATPB1', v1, 'Rafa', 40);
+  await session(v1, 'professional-brand', 'core', { maxStep: 4, stepsTotal: 7, activeMs: 9 * 60000, at: NOW - 3 * DAY, gameName: G });
+  const r1 = A('users', v1, 'game_scores', `s_${v1}_professional-brand`);
+  await r1.set({ gameName: G, lastUpdated: ts(NOW - 3 * DAY) });
+  await r1.collection('scenario_attempts').doc('scenario_3').set({ scenarioIndex: 3, choiceIndex: 0, score: 3, question: 'The Group Project', timestamp: ts(NOW - 3 * DAY) });
+  await A('course_feedback', 'uat_fb_pb1').set({ uid: 'uat_pb_00', gameName: G, rating: 5, source: 'end-prompt', timestamp: ts(NOW - DAY) });
+  await A('course_feedback', 'uat_fb_pb2').set({ uid: 'uat_pb_01', gameName: G, rating: 4, source: 'end-prompt', timestamp: ts(NOW - DAY) });
+}
+
 async function main() {
   // ── UAT-Free: a free teacher, one class, 33 students (3 over the free plan's 30) ──
   await teacher('uat_t_free', 'uat-free@example.com', 'UAT Ms Free', { classroomCode: 'UATFR1' });
@@ -302,6 +362,8 @@ async function main() {
   await classroom('UATAD1', 'uat_t_admin', 'UAT Admin', 'UAT Admin class', { assignedModules: [], assignedGames: [], assignedSims: ['el-mundial'] });
   await A('teacher_free_class', 'uat_t_admin').set({ firstClassCode: 'UATAD1', createdAt: ts(NOW - 30 * DAY) });
   for (let i = 0; i < 6; i++) { const uid = `uat_ad_${i}`; await student('UATAD1', uid, NAMES[i + 12], i); await mundial(uid, i, { finished: i < 5, reached: i < 5 ? 5 : 3 }); }
+
+  await professionalBrand();
 
   // ── A brand-new free teacher with no class yet (for the setup screen) ──
   await auth.createUser({ uid: 'uat_t_new', email: 'uat-new@example.com', password: 'uat-password-1', displayName: 'UAT New', emailVerified: true }).catch(() => {});

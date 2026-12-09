@@ -1715,3 +1715,38 @@ test('Presentar: the player and the checks both wait for that answer, never the 
         assert.equal(weekForClass({ students, items, moduleData: MODULE_DATA, limit: 3, pro: true }, NOW).hiddenActive, 0);
     });
 }
+
+/* AA-73: Insider's Learning drill-down. questionSplits() counts each answer on the first try
+   (firstPass) and over all tries, reads an older lab version in its own words, and leaves out
+   Present-mode answers. */
+test('questionSplits: first tries vs all tries, versions, Present mode, who picked', async () => {
+    const { questionSplits, answerNotes } = await import('../public/mission-control/derive.js');
+    const pb = MODULE_DATA['professional-brand'];
+    const at = (step, choiceIndex, score, ms, extra = {}) => ({ scenarioIndex: step, choiceIndex, score, labVersion: 2, timestamp: ms, ...extra });
+    const stu = (uid, rows) => ({ uid, name: uid.toUpperCase(), code: 'C1', modules: { [pb.id]: { attempts: rows.reduce((o, r) => { (o[r.scenarioIndex] = o[r.scenarioIndex] || []).push(r); return o; }, {}) } } });
+    const students = [
+        stu('a', [at(2, 1, 1, 100), at(2, 0, 3, 200, { replay: true })]),   // first: Post it (wrong); then the bug report
+        stu('b', [at(2, 0, 3, 100)]),
+        stu('c', [at(2, 2, 0, 100, { mode: 'class' })]),                      // Present mode: left out
+        stu('d', [{ scenarioIndex: 2, choiceIndex: 0, timestamp: 50 }]),         // no labVersion: v1 words
+    ];
+    const qs = questionSplits(pb, students, { names: true });
+    const q = qs.find((x) => x.key === '2|2');
+    assert.equal(q.title, "Marcus's review");
+    assert.equal(q.firstStudents, 2);
+    assert.equal(q.firstRight, 1);
+    assert.deepEqual(q.options.map((o) => o.first), [1, 1, 0]);
+    assert.deepEqual(q.options.map((o) => o.all), [2, 1, 0]);
+    assert.deepEqual(q.options.map((o) => o.best), [true, false, false]);
+    assert.deepEqual(q.options[0].who.map((w) => [w.uid, w.try, w.first]), [['a', 2, false], ['b', 1, true]]);
+    const old = qs.find((x) => x.old);
+    assert.equal(old.version, 1);
+    assert.equal(old.title, pb.versions[1].steps[2].title);
+    // A window: only tries since 150 count, and a's first try (at 100) is outside it.
+    const late = questionSplits(pb, students, { since: 150 }).find((x) => x.key === '2|2');
+    assert.equal(late.firstStudents, 0);
+    assert.equal(late.allTries, 1);
+    const notes = answerNotes([{ i: 0, best: true, n: 30 }, { i: 1, best: false, n: 9 }, { i: 2, best: false, n: 1 }]);
+    assert.equal(notes.commonWrong.i, 1);
+    assert.deepEqual(notes.dead.map((o) => o.i), [2]);
+});
