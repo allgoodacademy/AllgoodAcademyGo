@@ -2,7 +2,8 @@
 
 **Work item:** AA-55 (planning). **Source:** storyboard v1.1 (`student-dashboard-showcase-storyboard-v1.1.md`) and mockup (`student-dashboard-showcase-v1.1.html`), approved by William on 2026-12-08: full screen, the tablet frame retired, the orbit photo in the hero.
 **Written:** 2026-12-09 by Claude Code as repo steward. A plan, not code. Read `docs/architecture.md` first.
-**In flight:** Prompt SC1 (a parallel session) is building steps **(a)–(c)**: thumbnails and registry fields, the Showcase dashboard behind `?showcase=1`, and the Comms drawer, account menu and Profile. Section 3 lists what each of those must satisfy, so SC1's PR(s) can be reviewed against it whatever file layout SC1 chose.
+**Status (2026-12-09):** (a)–(c) shipped as SC1 (#154). **(f, part 1) shipped as SC2 (AA-57): the Showcase is now the student default** at `/` with no query string; `?showcase=0` opts out for the tab's visit; teachers and Teacher preview keep the old dashboard until (e). Next: (g) Help and Playbook, then (e), then (h) retire the old dashboard.
+**Was in flight:** Prompt SC1 (a parallel session) is building steps **(a)–(c)**: thumbnails and registry fields, the Showcase dashboard behind `?showcase=1`, and the Comms drawer, account menu and Profile. Section 3 lists what each of those must satisfy, so SC1's PR(s) can be reviewed against it whatever file layout SC1 chose.
 
 ---
 
@@ -17,7 +18,7 @@
   6. The Jodi **Listen/Read default** needs almost no GoodBlock code: the four labs already share the key.
   7. `firebase.json` needs a cache rule for the thumbnails.
 - **Thumbnails:** static, versioned SVG files under `/assets/thumbs/`, named by a `thumb` path on each row (like Español's `art`), drawn once from the mockup's five family templates by a small generator. `check-modules` fails a visible module without one.
-- **Order:** (a)–(c) as SC1 → (d) is a one-line write plus one product question → (e) after storyboard v1.2 → (f) default on, old dashboard deleted → Help and Playbook land with each PR, not at the end. The games' copied chassis gets its **own refactor PR, any time**, independent of all of this.
+- **Order:** (a)–(c) as SC1 → (d) is a one-line write plus one product question → (f) student default on (SC2, done) → (g) student Help and Playbook → (e) after storyboard v1.2 → (h) old dashboard deleted → Help and Playbook land with each PR, not at the end. The games' copied chassis gets its **own refactor PR, any time**, independent of all of this.
 - **Decisions for William** are collected in section 6.
 
 ---
@@ -41,7 +42,7 @@ Checked against the code on `main` at `6a02b1f`. ✓ = the chat's first pass was
 | `public/help/help-data.js` ✓ | 15 mentions of the dashboard. 7 student articles (`join`, `find-assigned`, `save`, `other-device`, `sign-out`, `badges`, `message-us`) describe the rail, "Profile" and "the left menu". ⚠ The `save` tour opens `view: 'profile'`, and the teacher tours target `a.tab[data-view="packs"]` / `"class"` / `"students"`. The Showcase must keep those selectors, or the tours change in the same PR. | b, c, f |
 | Playbook ✓ | `where-things-live`, `save-progress`, `class-codes`, `progress-missing`, `what-we-collect`, `help-signals`. Checked: the "profile" in `deletion-request` and `insider-guide` is Insider's, not the student's, so those two are untouched. | per PR |
 | ⚠ `nav/nav.js` (+ `npm run build:nav`) | The dashboard is in `PAGES` (`slug: 'dashboard'`), so it carries the **generated site nav** between `GENERATED NAV` markers. The Showcase's own top bar (logo, tabs, Comms, avatar) would sit **under** it, giving two bars. Either the dashboard leaves `PAGES` (and `check:nav` stops guarding it), or the nav gets a `showcase` skin. **This is William's call:** does a student on `/` still see "Labs · Español · Games · … · Teacher sign in"? | b |
-| ⚠ `scripts/ui-source.js` | `check-help` and `check-playbook` search one string made from the dashboard and shared JS. While **both** dashboards are in the repo, an old label (**Lab Packs**, **Profile**) still "exists", so Help can go stale without failing. Add any new Showcase source files to `SOURCES` in (b). In (f), deleting the old dashboard makes the check bite again. | b, f |
+| ⚠ `scripts/ui-source.js` | `check-help` and `check-playbook` search one string made from the dashboard and shared JS. While **both** dashboards are in the repo, an old label (**Lab Packs**, **Profile**) still "exists", so Help can go stale without failing. Add any new Showcase source files to `SOURCES` in (b). In (h), deleting the old dashboard makes the check bite again. | b, h |
 | `docs/architecture.md` | The dashboard row, the Comms row and known drift. | b, c, f |
 
 ### Light touch
@@ -171,7 +172,17 @@ Help and Playbook land **in the same PR as the label change** (`CONTRIBUTING.md`
 - Teacher preview (`ag_role = 'teacher'`, not signed in) moves at the same time.
 - **Blocked on:** storyboard v1.2.
 
-### (f) The Showcase becomes the default; the old dashboard is deleted
+### (f) The Showcase becomes the student default: SC2, done (AA-57, 2026-12-09)
+- **Done:** with no query string, anyone who is not a teacher gets the Showcase at `/` and `/dashboard/`, a fresh device too ("I'm a student" on the welcome screen lands in it).
+- `?showcase=0` opts out for the tab's visit (`sessionStorage ag_showcase = '0'`), the escape hatch to the old student layout; `?showcase=1` opts back in.
+- A signed-in teacher and Teacher preview ("I'm a teacher", not signed in) still get the old dashboard, unchanged, until (e).
+- The old student layout's code **stays**; it goes in (h). Help and Playbook were **not** updated here (William accepted): a few student articles describe the old layout until (g).
+
+### (g) Help and Playbook for the student Showcase: the next PR
+- The student articles listed in section 1 (`join`, `find-assigned`, `save`, `other-device`, `sign-out`, `badges`, `message-us`) and the student Playbook entries, rewritten for the Showcase. Teacher Help moves with (e).
+- `check-help` is still blind while both faces live (section 1, `ui-source.js`): check each bold label against `showcase.js` by hand.
+
+### (h) The old dashboard is deleted: after (e)
 - **Goal:** one dashboard.
 - **Removals:** the old view, its CSS (`.dev`, the bezel, the rail), the flag code, and the `localStorage` flag (read once and dropped).
 - `assets/css/tablet-chassis.css` **stays** while the four games use it (section 5).
@@ -180,8 +191,7 @@ Help and Playbook land **in the same PR as the label change** (`CONTRIBUTING.md`
 - **Deleting content** is on the ask-first list. The deletion is the old dashboard's code, which William approved by approving the redesign, but say so in the PR.
 - Screenshot the default view at the sizes in risk 1, and put them in `docs/pr-assets/`.
 
-### (g) Help and Playbook
-Not a step. Each of (b)–(f) carries its own, as written above. If (b) and (c) stay opt-in, most of the student Help moves in (f) and the teacher Help in (e).
+
 
 ---
 
@@ -210,7 +220,7 @@ Not a step. Each of (b)–(f) carries its own, as written above. If (b) and (c) 
    - `check-modules` also lists `teacher.js` as a surface where Pattern Lab must be absent. That rule is unaffected.
 6. **Also:**
    - **The shared staging channel.** Every `claude/**` push deploys to the one `staging` channel, so this planning PR's push can overwrite SC1's staging preview. Review SC1 on its **PR preview** URL, or re-run its staging deploy.
-   - **Help is blind during the flag** (section 1, `ui-source.js`). Mitigated in (f).
+   - **Help is blind during the flag** (section 1, `ui-source.js`). Mitigated in (h).
    - **The Badges shelf moves to Profile.** The `badges` Help article and Comms' new-badge note must point there (the board's Curriculum condition).
    - **Hash deep links** (`/#save` from `save-offer.js`, `/#reports`, `/#espanol`) must still work.
    - **Accessibility of the rows.** Sideways-scroll rows need a keyboard path (every card tabbable; prev/next buttons for mouse users without a trackpad). Use `scroll-snap` only where it doesn't trap focus, and no smooth scrolling under reduced motion. Spanish names keep `lang="es"`, as the mockup does. Targets are at least 24×24 px (2.5.8).
@@ -222,7 +232,7 @@ Not a step. Each of (b)–(f) carries its own, as written above. If (b) and (c) 
 **Replace it with a shared stylesheet, in its own small PR, independent of the Showcase. Change nothing visible.** Then let William decide separately whether the games go full screen to match.
 
 Why not leave it:
-- **Its source is gone.** Each copy says "change the dashboard, then re-copy", but the dashboard no longer has `.tablet-frame`: it became `.dev` plus `tablet-chassis.css`. Step (f) deletes even that. The comment now points at nothing.
+- **Its source is gone.** Each copy says "change the dashboard, then re-copy", but the dashboard no longer has `.tablet-frame`: it became `.dev` plus `tablet-chassis.css`. Step (h) deletes even that. The comment now points at nothing.
 - **It has already drifted.** Read the Signal's block differs from the other three.
 - **It breaks a rule the dashboard already fixed.** All four games load the orbit photo from `images.unsplash.com`, which school filters block (the dashboard self-hosts it for exactly that reason). Today a filtered Chromebook gets the plain dark fallback in four of the site's main games.
 

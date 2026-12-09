@@ -4,8 +4,9 @@
 // on phones), a product page for each item, Comms in a side drawer, an account menu on the
 // avatar and a Profile page with stats and badges.
 //
-// BEHIND A FLAG. Loaded only when the <head> script in /dashboard/index.html set
-// html.ag-showcase (/?showcase=1, kept for the visit in sessionStorage). It draws nothing of
+// THE STUDENT DEFAULT since AA-57 (SC2). Loaded whenever the <head> script in
+// /dashboard/index.html set html.ag-showcase: everyone but a teacher, unless /?showcase=0
+// opted this tab's visit out (sessionStorage ag_showcase). It draws nothing of
 // its own data: everything comes from window.agDash, which the dashboard's module publishes
 // (the same registry, simulations.json, espanol.json, this device's progress, the class and
 // the save state that today's dashboard reads), and every action calls that page's own code:

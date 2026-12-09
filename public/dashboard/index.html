@@ -30,28 +30,33 @@
   } catch (e) { /* storage blocked: no welcome screen */ }
 })();
 </script>
-<!-- SHOWCASE (AA-56, storyboard v1.1): the Apple-TV-style student dashboard, behind a flag
-     until it is approved. /?showcase=1 (or /dashboard/?showcase=1) turns it on for the rest
-     of this tab's visit (sessionStorage ag_showcase), so links back to the dashboard stay in
-     it; /?showcase=0 turns it off. A signed-in teacher (ag_account) or a teacher preview
-     (ag_role teacher) keeps today's dashboard: the teacher view is v1.2. Showcase is a new
-     face on this page's own code: /dashboard/showcase.js draws it from window.agDash (set by
-     the module below) and calls the same save, class, sign-out and Comms code.
-     Without the flag the class is never set, none of the html.ag-showcase rules apply and
-     /dashboard/showcase.* never load: this page is today's dashboard. -->
+<!-- SHOWCASE (AA-56, storyboard v1.1): the Apple-TV-style student dashboard. The STUDENT
+     DEFAULT since AA-57 (SC2, 2026-12-09): anyone who is not a teacher gets it at / and
+     /dashboard/ with no query string, a fresh device too (it sits behind the welcome screen,
+     and "I'm a student" lands in it). /?showcase=0 opts out for the rest of this tab's visit
+     (sessionStorage ag_showcase = '0'), the escape hatch back to the old student layout;
+     /?showcase=1 opts back in. A signed-in teacher (ag_account) or a teacher preview
+     (ag_role teacher, including "I'm a teacher" on the welcome screen) keeps today's
+     dashboard: the teacher view is v1.2. Showcase is a new face on this page's own code:
+     /dashboard/showcase.js draws it from window.agDash (set by the module below) and calls
+     the same save, class, sign-out and Comms code. The old student layout stays in this file
+     until the retire-old PR; with the class unset, none of the html.ag-showcase rules apply
+     and /dashboard/showcase.* never load. -->
 <script>
 (function(){
+  var q = null, off = false, teacher = false;
+  try { q = new URLSearchParams(location.search).get('showcase'); } catch (e) { /* old browser: the default */ }
+  // Storage blocked: the Showcase still loads (it's the default); ?showcase=0 still opts out for this load.
+  try { var ss = sessionStorage; if (q === '1' || q === '0') ss.setItem('ag_showcase', q); off = ss.getItem('ag_showcase') === '0'; } catch (e) { off = q === '0'; }
+  try { var ls = localStorage; teacher = ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher'; } catch (e) { /* unknown: showcase.js steps aside once the profile says teacher */ }
+  if (off || teacher) return;
   try {
-    var q = new URLSearchParams(location.search).get('showcase'), ss = sessionStorage, ls = localStorage;
-    if (q === '1') ss.setItem('ag_showcase', '1'); else if (q === '0') ss.removeItem('ag_showcase');
-    if (ss.getItem('ag_showcase') !== '1') return;
-    if (ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher') return;
     document.documentElement.classList.add('ag-showcase');
     var l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = '/dashboard/showcase.css';
     document.head.appendChild(l);
     import('/dashboard/showcase.js').catch(function (e) { console.error('[Showcase]', e); });
-  } catch (e) { /* storage blocked: today's dashboard */ }
+  } catch (e) { console.error('[Showcase]', e); }
 })();
 </script>
 <style>
@@ -1115,8 +1120,9 @@ let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at
 // False until this device's progress has been read (or there is no session to read it from),
 // so a returning student never sees the new-student Home flash up first.
 let STATUS_READY = false;
-// Showcase (AA-56): set by the flag script in <head>. Only then does publish() below hand
-// this page's state to /dashboard/showcase.js; without it nothing here changes.
+// Showcase (AA-56; the student default since AA-57): set by the script in <head> unless this is
+// a teacher or ?showcase=0. Only then does publish() below hand this page's state to
+// /dashboard/showcase.js; without it nothing here changes.
 const SHOWCASE = document.documentElement.classList.contains('ag-showcase');
 let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
 
