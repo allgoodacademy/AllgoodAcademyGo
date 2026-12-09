@@ -33,6 +33,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
     const plain = (d) => ({ id: d.id, ...d.data() });
     const STATIC = {
         users: { run: () => getDocs(col('users')), map: (d) => ({ uid: d.id, ...d.data() }) },
+        // Deletion requests an admin logged (AA-72: adminUpdateUser deletionRequested). Ordering by
+        // the field returns only the profiles that have it; the single-field index is automatic.
+        deletion_requests: { limit: 500, run: (n) => getDocs(query(col('users'), orderBy('deletionRequestedAt', 'asc'), limit(n))), map: (d) => ({ uid: d.id, ...d.data() }) },
         classrooms: { run: () => getDocs(col('classrooms')), map: (d) => ({ code: d.id, ...d.data() }) },
         messages: { limit: 300, run: (n) => getDocs(query(col('messages'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
         course_feedback: { limit: 1000, run: (n) => getDocs(query(col('course_feedback'), orderBy('timestamp', 'desc'), limit(n))), map: plain },

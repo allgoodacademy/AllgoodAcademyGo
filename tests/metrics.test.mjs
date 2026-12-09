@@ -57,6 +57,18 @@ test('isActive: a learning action in the window (default 7 days; 0 is all time)'
     assert.equal(M.isActive({ sessions: [] }, NOW, 0), false, 'no action at all is never active');
 });
 
+test('recordAsOf: the record as it stood at t, so last week is the same definition a week back (AA-72)', () => {
+    const rec = { sessions: [{ startedAt: ago(10), lastSeenAt: ago(10) }, { startedAt: ago(2), lastSeenAt: ago(2) }], scores: [{ lastUpdated: ago(9) }, { lastUpdated: ago(1) }] };
+    const then = ago(7);
+    const past = M.recordAsOf(rec, then);
+    assert.equal(past.sessions.length, 1); assert.equal(past.scores.length, 1);
+    assert.equal(M.isActive(past, then, 7), true, 'active in the week before last');
+    assert.equal(M.isNew(past, then, 7), true, 'and new then');
+    assert.equal(M.isNew(rec, NOW, 7), false, 'but not new this week');
+    assert.equal(M.isActive(M.recordAsOf({ sessions: [{ startedAt: ago(3) }] }, then), then, 7), false, 'a first action this week is no part of last week');
+    assert.deepEqual(M.recordAsOf(null, NOW), { sessions: [], scores: [] });
+});
+
 test('isNew: the FIRST learning action falls in the window, so a returning student is not new', () => {
     const returning = { sessions: [{ startedAt: ago(40) }, { startedAt: ago(1) }], lastLogin: ago(0) };
     assert.equal(M.isNew(returning, NOW, 7), false);
