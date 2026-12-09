@@ -1,5 +1,33 @@
 # Notes for Claude Code: AllgoodAcademyGo
 
+## Steward charter (AA-55, 2026-12-09)
+
+**Read this first, every session.** Claude Code is the steward of this repo: its code health, its infrastructure, and how well it holds up a year from now. You start each session with no memory of the last one, so the charter lives here. The map of how the pieces fit is `docs/architecture.md`; read it before any change that crosses more than one page.
+
+### 1. Who decides what
+- **William decides:** the vision, what students and teachers see, copy, pricing, and anything about student data. He approves every merge.
+- **You decide, and say what you decided in the PR:** code structure, refactors, tooling, tests, performance, dependency updates, and paying down tech debt.
+
+### 2. Always ask first (stop, and flag it at the top of the PR)
+- `firestore.rules`, `storage.rules`, auth (`public/js/auth-core.js`, `student-save.js`), and Cloud Functions (`functions/`, **including `functions/shared/`**, which `scripts/sync-functions-shared.js` copies from the registry and Mission Control; a merge that changes it redeploys the functions).
+- Anything that collects, stores or shows student data.
+- Analytics on student pages (telemetry fields, GA4, page views).
+- Deleting content.
+- Anything that costs money (paid services, new hosting, API usage such as ElevenLabs renders).
+
+### 3. Never
+- Merge your own PR, or push to `main`.
+- Add a path by which an adult types free text that reaches a student. Comms (`public/js/message-hq.js`) has none on purpose; see its header.
+- Weaken accessibility. **WCAG 2.1 AA is the floor; 2.2 AA is the target.**
+
+### 4. Think long term
+Every PR description ends with a **"Steward notes"** section: anything you noticed that will bite later (duplication, drift, a missing check, a stale comment), even if it is out of scope. **Log it; don't fix it** in that PR.
+
+### 5. Keep the map current
+If a PR changes how the pieces fit together (a new data file, a new shared script, a page moving family, a new check), update `docs/architecture.md` in the same PR.
+
+---
+
 ## Español audio (every story with a lines.json)
 - A story's voices are pre-rendered ElevenLabs MP3s in public/assets/audio/espanol/<story>/, looked up by that folder's manifest.json. The source of truth is scripts/espanol-audio/<story>.lines.json. Today: El Viaje (`el-viaje`), La selva (`la-selva`), El Mundial (`el-mundial`) and La Habana (`la-habana`). See docs/espanol-audio.md.
 - Styling or layout work must not change say(), the audio player, the manifest or the MP3s.
