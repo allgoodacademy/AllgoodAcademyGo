@@ -98,16 +98,6 @@
             } catch (e) { console.error("[PB] Case attempt write failed", e); }
         };
 
-        // Continuity bank write — persists what this student told Jodi during THIS lab so a
-        // later GoodBlock can reference it back (jodi-character-bible.md: "callbacks are
-        // load-bearing"). v2 keeps two: findHabit (Case 1) and audiencePrediction (Case 5).
-        window.recordContinuityEntry = async (key, value) => {
-            if (!auth.currentUser) return;
-            try {
-                await window.AuthCore.recordContinuityEntry('professional-brand', key, value);
-            } catch (e) { console.error("[PB] Continuity bank write failed", e); }
-        };
-
         // MESSAGE HQ — the navbar button calls window.openMessageModal(); the modal itself
         // and the send handler are standardized in /js/message-hq.js, loaded above.
     </script>
@@ -1062,8 +1052,8 @@ body.present .nav-shell.activity{display:none}
     let pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
     let S = {};                                   // answers by question id
     let DEAL = newDeal();                         // this playthrough's shuffles (saved with progress)
-    let findHabit = null;                         // continuity bank: Case 1 (nothing/chose/unsure)
-    let audiencePrediction = null;                // continuity bank: Case 5 (six/call/everyone)
+    let findHabit = null;                         // kept in module_progress: Case 1 (nothing/chose/unsure)
+    let audiencePrediction = null;                // kept in module_progress: Case 5 (six/call/everyone)
     let busy = false;                             // a Case's reveal sequence is still running
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
@@ -1340,7 +1330,6 @@ body.present .nav-shell.activity{display:none}
         say($('#c1-out'), `c1.${v}`, L[v], { silent: r });
         if (!r) {
             findHabit = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('findHabit', v);
             commit('c1', v, 0);
         }
         ready(0);

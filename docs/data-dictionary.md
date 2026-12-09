@@ -54,7 +54,7 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 | `checks` | A story's Embarque / Aduana check results (`story-tracking.js`). | Mission Control's Español report. | Admin · Teacher · Student | With the account |
 | `completed`, `finishedCount`, `lastFinishedAt` | A finished game (`game-finish.js`). | The dashboard's "finished" tick for games. | Admin · Teacher · Student | With the account |
 | `rated` | The student already rated this module. | Never ask twice. | Admin · Teacher · Student | With the account |
-| Continuity answers (e.g. `passwordHabit`, `passwordPrediction`) | A Digital Decisions lab's own copy of the answers it also puts in `continuity_bank`. | Shows the student's earlier answer back later in the same lab. | Admin · Teacher · Student | With the account |
+| Continuity answers (e.g. `passwordHabit`, `passwordPrediction`) | A Digital Decisions lab's own copy of the answers it used to also put in `continuity_bank` (retired 2026-12-09). | Shows the student's earlier answer back later in the same lab. | Admin · Teacher · Student | With the account |
 
 ### `game_scores/{sessionId}`: one finished (or scored) play
 
@@ -71,8 +71,8 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 | Record / field | Meaning | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
 | `launches/{autoId}` `{courseName, targetUrl, timestamp}` | The student opened an item from the dashboard. | Insider's launch counts; the dashboard's "continue". | Admin · Teacher · Student | With the account |
-| `continuity_bank/{moduleId}` `{<key>: value, lastUpdated}` | ⚠ **No reader.** The Digital Decisions labs' cross-lab answers (`passwordHabit`, `sourceHabit`, `aiPrediction`, `findHabit`, `creditStory`, `firstExploredReaction`, …), kept for a later lab that does not exist yet. | None today. | Admin · Teacher · Student | With the account |
-| `comms_receipts/{autoId}` `{excerpt (≤140), source, sentAt, readAt}` | The student's copy of a Comms note they sent HQ. `readAt`: ⚠ **always `null`, nothing sets it and nothing reads it.** | "Sent" list in Comms (`id`, `excerpt`, `sentAt` only). | Admin · Teacher · Student | With the account |
+| `continuity_bank/{moduleId}` `{<key>: value, lastUpdated}` | **Retired 2026-12-09, no reader** (AA-79): nothing writes it now. Was the Digital Decisions labs' cross-lab answers (`passwordHabit`, `sourceHabit`, `aiPrediction`, `findHabit`, `creditStory`, `firstExploredReaction`), kept for a later lab that does not exist yet. `AuthCore.recordContinuityEntry` and the rule stay; the first lesson that reads callbacks restores the labs' calls. Existing documents age out with the account or go on request. | None. | Admin · Teacher · Student | With the account |
+| `comms_receipts/{autoId}` `{excerpt (≤140), source, sentAt}` | The student's copy of a Comms note they sent HQ. `readAt`: **retired 2026-12-09, no reader** (AA-79): no longer written; receipts written before then carry `readAt: null`. | "Sent" list in Comms (`id`, `excerpt`, `sentAt` only). | Admin · Teacher · Student | With the account |
 | `comms_state/state` `{readIds[] (last 200), lastUpdated}` | Which Comms items the student has read (the real read state). | Unread badges in Comms. | Admin · Teacher · Student | With the account |
 
 ## 3. `sessions/{sessionId}`: one module visit
@@ -192,7 +192,7 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 | Record / field | Meaning | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
 | `course_feedback/{autoId}` `{uid, name, gameName, rating, feedback, source, timestamp}` | An end-of-module star rating, and an optional comment (`feedback`). `name` is the nickname or "Anonymous". ⚠ `feedback` is **free text a student typed**, the one place it is stored. | Which modules students like; what to fix. | Admin only (rule #8) | 2 years from `timestamp` |
-| `topic_selections/{autoId}` `{uid, category, moduleId, moduleName, source, timestamp}` | ⚠ **No reader.** What a student picked in Comms as something to get better at. | None today (only deletion code touches it). | Admin only | 2 years from `timestamp` |
+| `topic_selections/{autoId}` `{uid, category, moduleId, moduleName, source, timestamp}` | **Retired 2026-12-09, no reader** (AA-79): Comms no longer writes it (`AuthCore.recordTopicSelection` is kept, not called). Was what a student picked in Comms as something to get better at. Existing documents are still deleted on request (`functions/admin-users.js`) and at 2 years (`functions/upkeep.js`). | None. | Admin only | 2 years from `timestamp` |
 | `messages/{autoId}` `{senderUid, senderName, senderEmail, message, source, timestamp, isGuest, replyTo?, teaches?, pilot?}` (+ `page`, `referrer` from `/allgoodos/`) | Notes to HQ from Comms and the contact form. | The Insider inbox; Español idea emails. | Admin only (rule #7) | Kept until deleted by hand (not in the prune) |
 
 ## 6. Classes

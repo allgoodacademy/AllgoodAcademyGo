@@ -98,16 +98,6 @@
             } catch (e) { console.error("[PS] Case attempt write failed", e); }
         };
 
-        // Continuity bank write — persists what this student told Jodi during THIS lab so a
-        // later GoodBlock can reference it back (jodi-character-bible.md: "callbacks are
-        // load-bearing"). v2 keeps two: passwordHabit (Case 1) and passwordPrediction (Case 4).
-        window.recordContinuityEntry = async (key, value) => {
-            if (!auth.currentUser) return;
-            try {
-                await window.AuthCore.recordContinuityEntry('privacy-security', key, value);
-            } catch (e) { console.error("[PS] Continuity bank write failed", e); }
-        };
-
         // MESSAGE HQ — the navbar button calls window.openMessageModal(); the modal itself
         // and the send handler are standardized in /js/message-hq.js, loaded above.
     </script>
@@ -1028,8 +1018,8 @@ body.present .nav-shell.activity{display:none}
     let pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
     let S = {};                                   // answers by question id (c1, c2, c3, c4, c4b, c5, c5b, c6)
     let DEAL = newDeal();                         // this playthrough's shuffles (saved with progress)
-    let passwordHabit = null;                     // continuity bank: Case 1 (one/few/each)
-    let passwordPrediction = null;                // continuity bank: Case 4a (clever/words/same)
+    let passwordHabit = null;                     // kept in module_progress: Case 1 (one/few/each)
+    let passwordPrediction = null;                // kept in module_progress: Case 4a (clever/words/same)
     let busy = false;                             // a Case's reveal sequence is still running
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
@@ -1311,7 +1301,6 @@ body.present .nav-shell.activity{display:none}
         say($('#c1-out'), `c1.${v}`, L[v], { silent: r });
         if (!r) {
             passwordHabit = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('passwordHabit', v);
             commit('c1', v, 0);
         }
         ready(0);
@@ -1406,7 +1395,6 @@ body.present .nav-shell.activity{display:none}
         const out = $('#c4-out'), w = (ms) => (r ? null : wait(ms));
         if (!r) {
             passwordPrediction = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('passwordPrediction', v);
         }
         say(out, `c4a.${v}`, v === 'words' ? 'proud' : 'thinking', { silent: r });
         await w(600);

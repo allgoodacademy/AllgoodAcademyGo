@@ -101,13 +101,16 @@ function moduleProgressRef(uid, moduleSlug) {
 }
 
 // One doc per student per module — same shape as module_progress, just a different
-// subcollection — holding what that student told Jodi during that module, for a later
-// GoodBlock to deliberately reference back (see jodi-character-bible.md's "callbacks are
-// load-bearing, not decorative" trait). Already covered by the existing owner read/write
-// rule on artifacts/{appId}/users/{userId}/{document=**}, so no firestore.rules change is
-// needed to add this. Nothing reads it yet — Social Intelligence is the first GoodBlock to
-// write here — but the path needs to exist now rather than be retrofitted once a second
-// GoodBlock needs to read it.
+// subcollection — meant to hold what that student told Jodi during that module, for a later
+// GoodBlock to reference back (jodi-character-bible.md: "callbacks are load-bearing").
+// Covered by the owner read/write rule on artifacts/{appId}/users/{userId}/{document=**}.
+//
+// NOT CALLED. Retired 2026-12-09 (AA-79): no lesson read it, so the four Digital Decisions
+// labs stopped writing it. The labs still keep their own copy of these answers in
+// module_progress. Kept, with the rule, so the path does not have to be rebuilt: the first
+// lesson that reads callbacks restores one line per lab, in the same PR, calling
+// window.AuthCore.recordContinuityEntry('<lab slug>', key, value) where the lab sets the
+// answer (`git log -S recordContinuityEntry` shows the lines that were removed).
 function continuityBankRef(uid, moduleSlug) {
     return doc(db, 'artifacts', appId, 'users', uid, 'continuity_bank', moduleSlug);
 }
@@ -382,6 +385,11 @@ async function submitCourseFeedback({ gameName, rating, feedback, source }) {
 }
 
 // --- TOPIC SELECTIONS: what a student said they want to get better at ---------------
+// NOT CALLED. Retired 2026-12-09 (AA-79): nothing read it. Comms no longer records the
+// topic a student picks. Existing documents are still deleted on request
+// (functions/admin-users.js) and at 2 years (upkeep.js); keep that handling until the
+// last one has aged out.
+//
 // Flat and top-level, exactly like course_feedback above and for the same reasons.
 //
 // Deliberately NOT student-readable (see firestore.rules): a student picking "money"
@@ -400,21 +408,21 @@ async function recordTopicSelection({ category, moduleId, moduleName }) {
     });
 }
 
-// --- COMMS: the student's own copy of a note they sent, and their read state ---------
-// Both live under the student's own profile subtree, which rule 2b already makes
-// owner-read/owner-write, so neither needs a firestore.rules change.
+// --- COMMS: the student's own copy of a note they sent -----------------------------
+// Lives under the student's own profile subtree, which rule 2b already makes
+// owner-read/owner-write, so it needs no firestore.rules change.
 //
 // Why a separate receipt at all, when the note itself is already written to
 // artifacts/{appId}/messages: that collection is admin-read ONLY. A student cannot read
 // back a single thing they sent. Without a copy they can read, Comms has no way to show
 // an acknowledgement item, because it cannot see that the note exists.
 //
-// readAt is written null and nothing sets it yet. An acknowledgement in this pass
-// confirms the note REACHED HQ, which is true at the moment of writing and is what the
-// copy says. A genuine "a person has read this" receipt needs an admin write into the
-// student's subtree, and rule 2b grants admins read and delete but not write — so that
-// is a rules change, and it was out of scope for this pass. The field exists now so
-// pass two can light it up without a migration.
+// An acknowledgement confirms the note REACHED HQ, which is true at the moment of writing
+// and is what the copy says. There is no "a person has read this" state: until 2026-12-09
+// (AA-79) a readAt field was written null and never set or read, so it was dropped.
+// A real read receipt needs an admin write into the student's subtree, and rule 2b grants
+// admins read and delete but not write: that is a rules change. Older receipts may still
+// carry readAt: null; nothing reads it.
 function commsReceiptsRef(uid) {
     return collection(db, 'artifacts', appId, 'users', uid, 'comms_receipts');
 }
@@ -427,7 +435,6 @@ async function recordCommsReceipt({ text, source }) {
             excerpt: String(text).slice(0, 140),
             source: source || 'Unknown portal',
             sentAt: serverTimestamp(),
-            readAt: null,
         });
     } catch (e) {
         console.error('[AuthCore] recordCommsReceipt failed', e);
