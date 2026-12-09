@@ -37,6 +37,15 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **2026-12-09 (AA-78): time on screen excludes idle time.** Time on screen (`activeMs`)
+  before this date includes idle time: a lesson left visible on a projector counted every
+  minute it stayed open. From this date visible time counts only within 2 minutes of an
+  interaction (tap, key, touch, wheel or scroll; opening the page counts as the first) or
+  while audio plays, so per-visit and per-module time figures drop, most for long visits.
+  Don't compare time across this date without saying so. An idle visible tab also stops
+  rewriting its session doc, so its `lastSeenAt` stops at its last attended moment. Sessions
+  also stop carrying `path` (it had no reader; `module` names the page). Old sessions were
+  not rewritten. (Dated the day the PR opened; the change reaches students on the day it merges.)
 - **2026-12-09 (AA-77): one set of definitions, one producer.** Every figure for active,
   new, finished, mastered and time on screen now comes from `public/js/metrics.js`, the
   definitions in `docs/data-dictionary.md`. What moves on this date:
@@ -99,7 +108,7 @@ what device they used, or anything about a lab visit that did not end in complet
 
 | Path | What it holds |
 |---|---|
-| `sessions/{sessionId}` | One doc per module visit: uid, module, gameName, **stream**, startedAt, lastSeenAt, **activeMs** (only while the tab is visible), **maxStep / stepsTotal**, completed, **device**, **entry** (dashboard, lab-hub, direct, external), role / isGuest copied from the account (pre-2026-11 rows also ageTier). Opened at the first interaction — see section 0 |
+| `sessions/{sessionId}` | One doc per module visit: uid, module, gameName, **stream**, startedAt, lastSeenAt, **activeMs** (only while the tab is visible and someone is there: see the idle rule in `docs/data-dictionary.md`), **maxStep / stepsTotal**, completed, **device**, **entry** (dashboard, lab-hub, direct, external), role / isGuest copied from the account (pre-2026-11 rows also ageTier). Opened at the first interaction — see section 0 |
 | `events/{id}` | Append-only stream: `module_open`, `step`, `choice`, `module_complete`, plus any custom `Telemetry.track()` call. Each has uid, module, **stream**, sessionId, step, meta, ts (e.g. Social Intelligence's and Privacy & Security's `audio_mode`, meta `{ mode: 'listen' | 'read' }`, when a student picks Listen or Read or flips the speaker toggle) |
 
 #### Streams: which numbers a product belongs in
