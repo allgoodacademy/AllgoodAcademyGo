@@ -331,7 +331,7 @@ function renderHero() {
         const i = h.i;
         const p = progressOf(i);
         const es = i.type === 'story' ? ' lang="es"' : '';
-        const meta = [KIND[i.type], sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
+        const meta = [KIND[i.type], i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
         const line = h.eyebrow === 'Keep going' && p ? p.line : (h.line || '');
         return `<div class="sc-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${HERO.length}"${k === heroAt ? '' : ' hidden'}>
             <div class="sc-hero-txt">
