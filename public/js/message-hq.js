@@ -18,6 +18,10 @@
 //   acknowledgement  — a templated confirmation that a note they sent reached HQ
 //   compose          — a persistent action at the bottom, deliberately NOT an item
 //
+//   badge note       — (AA-56) "you earned a badge", built from a list the host page passes
+//                      in with window.Comms.setBadges(); its button takes the student to
+//                      their badges. Templated like everything else here.
+//
 // Compose is not an item because it is not news. If it counted toward the unread dot,
 // the dot would be permanently lit and would mean nothing.
 //
@@ -76,6 +80,8 @@
         items: [],
         readIds: [],
         loaded: false,
+        badges: [],     // earned badges the host page passed in: [{ id, name }]
+        drawer: null,   // a host <dialog> to render into instead of the centered modal (AA-56)
     };
 
     // ---------------------------------------------------------------- item construction
@@ -100,6 +106,22 @@
                 title: 'What do you want to get better at?',
                 body: 'Pick something and I’ll point you at a lab for it.',
                 icon: 'compass',
+            });
+        }
+        // One note for every earned badge the student hasn't opened a note for yet, newest
+        // last in the host's list. Opening it marks them all read; the badges themselves live
+        // on the student's profile, so a read note just goes away.
+        var unseen = state.badges.filter(function (b) { return state.readIds.indexOf('badge-' + b.id) === -1; });
+        if (unseen.length) {
+            var last = unseen[unseen.length - 1];
+            items.push({
+                id: 'badge-' + last.id,
+                ids: unseen.map(function (b) { return 'badge-' + b.id; }),
+                type: 'badge',
+                title: unseen.length === 1 ? 'New badge: ' + last.name : unseen.length + ' new badges',
+                body: unseen.length === 1 ? 'You earned ' + last.name + '. It’s on your profile with the rest.'
+                    : 'You earned ' + unseen.map(function (b) { return b.name; }).join(', ') + '. They’re on your profile.',
+                icon: 'award',
             });
         }
         (receipts || []).forEach(function (r) {
@@ -134,8 +156,9 @@
     }
 
     function markRead(id) {
-        if (!id || state.readIds.indexOf(id) !== -1) return;
-        state.readIds.push(id);
+        var ids = (Array.isArray(id) ? id : [id]).filter(function (x) { return x && state.readIds.indexOf(x) === -1; });
+        if (!ids.length) return;
+        ids.forEach(function (x) { state.readIds.push(x); });
         try { localStorage.setItem(readKey(state.uid), JSON.stringify(state.readIds)); } catch (e) { /* private mode */ }
         if (window.AuthCore && window.AuthCore.saveCommsRead) window.AuthCore.saveCommsRead(state.readIds);
         renderDot();
@@ -245,8 +268,21 @@
     function openItem(id) {
         var it = state.items.filter(function (x) { return x.id === id; })[0];
         if (!it) return;
-        markRead(id);
+        markRead(it.ids || id);
         if (it.type === 'nudge') return openTopics();
+        if (it.type === 'badge') {
+            showPanel(
+                '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.title) + '</p>' +
+                '<p class="text-xs text-gray-500 leading-relaxed">' + esc(it.body) + '</p>' +
+                '<button type="button" data-comms-badges class="w-full mt-4 bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide">See my badges</button>'
+            );
+            var see = document.querySelector('[data-comms-badges]');
+            if (see) see.addEventListener('click', function () {
+                window.closeComms();
+                document.dispatchEvent(new CustomEvent('comms:badges'));
+            });
+            return;
+        }
         showPanel(
             '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.title) + '</p>' +
             '<p class="text-xs text-gray-500 leading-relaxed">' + esc(it.body) + '</p>' +
@@ -378,7 +414,23 @@
 
     // ------------------------------------------------------------------ open / close
 
+    // The drawer (AA-56): the Showcase dashboard hands Comms a <dialog> and the same list,
+    // panels and compose render inside it instead of the centered modal. Only the frame
+    // differs; every item, rule and gate above is the same code.
+    var DRAWER_TEMPLATE =
+        '<div class="comms-dh"><h2 id="comms-title">Comms</h2>' +
+            '<button type="button" class="comms-dx" onclick="window.closeComms()" aria-label="Close Comms">' +
+                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+            '</button></div>' +
+        '<p class="comms-from">From Allgood HQ</p>' +
+        '<div id="comms-body" class="comms-db"></div>' +
+        '<div id="comms-foot" class="comms-df"></div>';
+
     function injectModal() {
+        if (state.drawer) {
+            if (!state.drawer.querySelector('#comms-body')) state.drawer.innerHTML = DRAWER_TEMPLATE;
+            return;
+        }
         if (document.getElementById('message-modal')) return;
         var wrapper = document.createElement('div');
         wrapper.innerHTML = TEMPLATE;
@@ -448,18 +500,50 @@
                 el.classList.remove('visible-modal');
             }
         });
-        var modal = document.getElementById('message-modal');
         renderList();
-        modal.classList.remove('hidden-modal');
-        modal.classList.add('visible-modal');
+        if (state.drawer) {
+            if (!state.drawer.open) state.drawer.showModal();
+        } else {
+            var modal = document.getElementById('message-modal');
+            modal.classList.remove('hidden-modal');
+            modal.classList.add('visible-modal');
+        }
         if (window.lucide) window.lucide.createIcons();
     };
 
     window.closeComms = function () {
+        if (state.drawer) { if (state.drawer.open) state.drawer.close(); return; }
         var modal = document.getElementById('message-modal');
         if (!modal) return;
         modal.classList.add('hidden-modal');
         modal.classList.remove('visible-modal');
+    };
+
+    // For a host page (the Showcase dashboard, AA-56). Nothing here changes what Comms says
+    // or who may write; it only changes the frame and adds the templated badge note.
+    window.Comms = {
+        // Render into this <dialog> from now on (null: back to the centered modal).
+        useDrawer: function (dialog) {
+            var old = document.getElementById('message-modal');
+            if (dialog) {
+                if (old && old.parentNode) old.parentNode.removeChild(old);
+                state.drawer = dialog;
+                injectModal();
+                dialog.addEventListener('close', function () { if (state.drawer === dialog) renderList(); });
+            } else if (state.drawer) {
+                state.drawer.innerHTML = '';
+                state.drawer = null;
+                injectModal();
+            }
+            renderDot();
+        },
+        // The badges this student has earned, in the order they appear on their profile.
+        setBadges: function (list) {
+            state.badges = (Array.isArray(list) ? list : []).filter(function (b) { return b && b.id && b.name; });
+            state.items = buildItems(state.receipts);
+            renderDot();
+        },
+        unread: function () { return unreadCount(); },
     };
 
     // Aliases: ten pages call openMessageModal() from a navbar onclick. Keeping them is

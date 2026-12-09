@@ -1,0 +1,856 @@
+// THE SHOWCASE DASHBOARD (AA-56, storyboard v1.1, approved 2026-12-08): the student
+// dashboard as an Apple-TV-style "showcase": a featured hero over the orbit photo, rows that
+// scroll sideways with a real thumbnail on every item, tabs across the top (a bottom tab bar
+// on phones), a product page for each item, Comms in a side drawer, an account menu on the
+// avatar and a Profile page with stats and badges.
+//
+// BEHIND A FLAG. Loaded only when the <head> script in /dashboard/index.html set
+// html.ag-showcase (/?showcase=1, kept for the visit in sessionStorage). It draws nothing of
+// its own data: everything comes from window.agDash, which the dashboard's module publishes
+// (the same registry, simulations.json, espanol.json, this device's progress, the class and
+// the save state that today's dashboard reads), and every action calls that page's own code:
+// the save flow (/js/student-save.js), joining a class (/js/classroom-join.js), sign-out,
+// renaming and Comms (/js/message-hq.js, here in a drawer). The launch log is that page's
+// too: every Start button is an <a data-name>, which it records.
+//
+// Not here, on purpose: the welcome screen (unchanged, it still runs once per device, moved
+// out of the hidden tablet by index.html) and anything for teachers. A signed-in teacher or
+// a teacher preview gets today's dashboard: this file switches itself off (deactivate()).
+//
+// Thumbnails are inline SVG (showcase-art.js, generated): no image requests for a school
+// filter to break. Each card's art family comes from its type, its color from its pack, and
+// its icon from the registry's `icon`; each simulation has its own scene; a story uses its
+// espanol.json card picture.
+
+import { ICONS, STORY_ART, JODI } from '/dashboard/showcase-art.js';
+
+const html = document.documentElement;
+const D = () => window.agDash;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NEW_DAYS = 14;
+const DAY = 864e5;
+
+// ---------------------------------------------------------------- the art ------------------
+const PACK_ART = {
+    'digital-decisions': { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'citizenship' },
+    'real-world-ready': { c: 'var(--color-rwr)', d: 'var(--color-rwr-deep)', icon: 'goal' },
+    'room-to-think': { c: 'var(--color-rtt)', d: 'var(--color-rtt-deep)', icon: 'think' },
+};
+const PACK_FALLBACK = { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'lesson' };
+// A game's stripes: a color pair per game, the brand's colors in turn.
+const GAME_COLORS = [
+    ['#5B4B8A', '#463A6E'], ['var(--color-orange)', 'var(--color-orange-deep)'], ['#2E7D52', '#21603E'],
+    ['var(--color-rwr)', 'var(--color-rwr-deep)'], ['var(--color-dark-card)', 'var(--color-dark)'], ['var(--color-teal)', 'var(--color-teal-deep)'],
+];
+const icon = (name, x, y, size) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 64 64">${ICONS[name] || ICONS.lesson}</svg>`;
+const svg = (inner) => `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${inner}</svg>`;
+
+function sceneLab(i) {
+    // The schoolhouse: the pack's color, a desk line, the icon on a cream card.
+    const p = PACK_ART[i.pack] || PACK_FALLBACK;
+    return svg(`<rect width="320" height="180" fill="${p.c}"/><circle cx="250" cy="74" r="118" fill="${p.d}"/>
+        <rect x="0" y="146" width="320" height="34" fill="${p.d}"/><rect x="0" y="146" width="320" height="5" fill="#8B6A46" opacity=".9"/>
+        <rect x="182" y="30" width="104" height="104" rx="22" fill="var(--color-cream)"/><rect x="182" y="120" width="104" height="14" fill="#F5E6D3"/>
+        ${icon(i.icon, 198, 40, 72)}`);
+}
+function sceneChallenge(i) {
+    const p = PACK_ART[i.pack] || PACK_FALLBACK;
+    return svg(`<rect width="320" height="180" fill="${p.d}"/>
+        <circle cx="160" cy="92" r="150" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="22"/>
+        <circle cx="160" cy="92" r="96" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="16"/>
+        <circle cx="160" cy="88" r="52" fill="var(--color-cream)"/><circle cx="160" cy="88" r="52" fill="none" stroke="#D4AF6A" stroke-width="5"/>
+        ${icon('challenge', 126, 54, 68)}
+        <g fill="#D4AF6A"><circle cx="70" cy="46" r="3"/><circle cx="256" cy="40" r="2.5"/><circle cx="268" cy="132" r="3"/><circle cx="52" cy="128" r="2"/></g>`);
+}
+function sceneGame(i) {
+    const [c, d] = GAME_COLORS[i.order % GAME_COLORS.length];
+    let stripes = '';
+    for (let x = -200; x < 340; x += 34) stripes += `<path d="M${x} 180 L${x + 120} 0 L${x + 137} 0 L${x + 17} 180Z" fill="${d}"/>`;
+    return svg(`<rect width="320" height="180" fill="${c}"/>${stripes}
+        <g transform="rotate(-8 160 90)"><rect x="104" y="36" width="112" height="112" rx="28" fill="#fff"/>${icon(i.icon, 124, 56, 72)}</g>`);
+}
+// Each simulation has its own scene, keyed by its registry id. A new simulation without one
+// gets the generic scene with its registry icon, so it is never blank.
+const SIM_SCENES = {
+    'water-cycle': `<rect width="320" height="180" fill="#BCD5DF"/><circle cx="268" cy="34" r="16" fill="#F2C14E"/>
+        <path d="M0 132 Q60 124 110 136 L110 180 L0 180Z" fill="var(--color-teal)"/><path d="M90 180 L190 58 L230 96 L262 70 L320 130 L320 180Z" fill="#5E7F6B"/>
+        <path d="M190 58 L172 80 L184 78 L192 86 L202 72Z" fill="#fff"/><path d="M190 58 L230 96 L262 70 L320 130 L320 180 L230 180Z" fill="#4D6B59"/>
+        <g fill="#fff"><ellipse cx="120" cy="46" rx="34" ry="13"/><circle cx="104" cy="40" r="13"/><circle cx="128" cy="34" r="16"/></g>
+        <g stroke="var(--color-teal-deep)" stroke-width="2.5" stroke-linecap="round"><path d="M104 66 l-4 10M118 68 l-4 10M132 66 l-4 10M146 64 l-4 10"/></g>`,
+    'reasons-for-the-seasons': `<rect width="320" height="180" fill="#1B2540"/><g fill="#fff" opacity=".7"><circle cx="30" cy="22" r="1.2"/><circle cx="290" cy="30" r="1.4"/><circle cx="250" cy="150" r="1"/><circle cx="60" cy="150" r="1.3"/><circle cx="190" cy="16" r="1"/></g>
+        <ellipse cx="160" cy="92" rx="128" ry="44" fill="none" stroke="#B0773A" stroke-width="3"/>
+        <circle cx="160" cy="92" r="28" fill="#F2B544"/><circle cx="160" cy="92" r="38" fill="#F2B544" opacity=".25"/>
+        <g transform="rotate(23.5 278 98)"><circle cx="278" cy="98" r="15" fill="#3E86AE"/><path d="M270 92 q6 -4 12 2 q-2 6 -8 6z" fill="#6FA96B"/><path d="M278 76 V120" stroke="#EFE2CE" stroke-width="2"/></g>
+        <circle cx="44" cy="80" r="10" fill="#3E86AE" opacity=".6"/>`,
+    'wolves-and-deer': `<rect width="320" height="180" fill="#DCE6EB"/><path d="M0 110 Q90 76 180 104 T320 92 L320 180 L0 180Z" fill="#C7D6DE"/>
+        <path d="M0 134 Q120 112 220 132 T320 128 L320 180 L0 180Z" fill="#F4F7F8"/>
+        ${[30, 58, 86, 232, 262, 292].map((x, k) => `<path d="M${x} ${112 - (k % 2) * 8} l-14 30 h28z M${x} ${96 - (k % 2) * 8} l-11 24 h22z" fill="${k % 2 ? '#2F5D50' : '#3B6E5F'}"/>`).join('')}
+        <g fill="#8B6A46"><ellipse cx="160" cy="138" rx="15" ry="7"/><rect x="149" y="140" width="3" height="12"/><rect x="167" y="140" width="3" height="12"/><path d="M172 132 l6 -10 l3 2 l-4 10z"/></g>
+        <g fill="#9AA7AE" opacity=".8"><circle cx="110" cy="160" r="2"/><circle cx="120" cy="156" r="2"/><circle cx="130" cy="161" r="2"/><circle cx="140" cy="157" r="2"/></g>`,
+    snowball: `<rect width="320" height="180" fill="#9CC3D5"/><path d="M0 50 Q150 60 320 160 L320 180 L0 180Z" fill="#F4F7F8"/>
+        <path d="M30 70 Q130 90 220 132" fill="none" stroke="#DCE6EB" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="44" cy="62" r="6" fill="#fff" stroke="#C7D6DE"/><circle cx="110" cy="84" r="11" fill="#fff" stroke="#C7D6DE"/><circle cx="246" cy="118" r="30" fill="#fff" stroke="#BFD0D8" stroke-width="2"/>
+        <path d="M232 110 q8 -6 18 0" stroke="#DCE6EB" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g fill="#2F5D50"><path d="M280 40 l-12 26 h24z"/><path d="M300 48 l-10 22 h20z"/></g>`,
+};
+function sceneSim(i) {
+    if (SIM_SCENES[i.id]) return svg(SIM_SCENES[i.id]);
+    return svg(`<rect width="320" height="180" fill="var(--color-dark-card)"/><circle cx="160" cy="90" r="64" fill="var(--color-teal-deep)"/>${icon(i.icon, 118, 48, 84)}`);
+}
+function sceneStory(i) {
+    if (STORY_ART[i.id]) return svg(`<image href="${STORY_ART[i.id]}" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>`);
+    return svg(`<rect width="320" height="180" fill="var(--color-teal-deep)"/>${icon(i.icon || 'travel', 124, 54, 72)}`);
+}
+const artHTML = (i) => ({ lab: sceneLab, challenge: sceneChallenge, game: sceneGame, sim: sceneSim, story: sceneStory }[i.type] || sceneLab)(i);
+
+// UI icons (Lucide shapes, inline so nothing waits for a script).
+const UI = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15l13-7.5z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>',
+    right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>',
+    comms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
+    user: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    join: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg>',
+    out: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg>',
+    labs: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg>',
+    games: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>',
+    sims: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    espanol: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M8.5 4v2M6 6c.5 3 3 5.5 6 6.5M11 6c-.6 3-3 6-6.5 7.5M13 20l4-9 4 9M14.3 17.2h5.4"/></svg>',
+};
+
+// ---------------------------------------------------------------- the catalog --------------
+// One list of everything, in one shape, from the dashboard's own data.
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia' };
+let ITEMS = [];
+let BY = new Map();
+let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
+
+function buildItems() {
+    const d = D();
+    const reg = d.registry;
+    const regSim = (s) => reg.find((m) => m.type === 'sim' && m.simulationId === s.id) || {};
+    const regStory = (s) => reg.find((m) => m.type === 'story' && m.id === s.id) || {};
+    let games = 0;
+    const mods = d.modules.map((m) => ({
+        id: m.id, type: m.type, name: m.name, url: m.url, blurb: m.blurb || '', pack: m.pack, icon: m.icon,
+        topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0, src: m,
+    }));
+    const sims = d.sims.map((s) => {
+        const r = regSim(s);
+        return { id: r.id || s.id, statusId: r.id || s.id, type: 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', learn: s.learn || [],
+            subject: s.subject || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
+    });
+    const stories = d.stories.map((s) => ({
+        id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', place: s.place || '',
+        level: s.level || '', focus: s.focus || '', minutes: s.minutes || '', added: s.added || '', src: s,
+    }));
+    ITEMS = [...mods, ...sims, ...stories];
+    BY = new Map(ITEMS.map((i) => [i.id, i]));
+}
+const of = (type) => ITEMS.filter((i) => i.type === type);
+const packName = (id) => ((D().packs.find((p) => p.id === id) || {}).name || '');
+const isNew = (i) => { const t = Date.parse(`${i.added || ''}T00:00:00`); return !!t && Date.now() - t < NEW_DAYS * DAY; };
+
+// This device's progress on one item: { state: 'go' | 'done', pct (0-100 or null), line }.
+function progressOf(i) {
+    const s = D().status.get(i.id);
+    if (!s) return null;
+    let pct = null;
+    let line = 'In progress';
+    if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
+    else if (s.frac != null) { pct = Math.round(s.frac * 100); line = `${pct}% done`; }
+    else if (s.best != null && i.maxScore) { pct = Math.round((s.best / i.maxScore) * 100); line = `Best so far: ${s.best} of ${i.maxScore}`; }
+    if (s.state === 'done') return { state: 'done', pct: 100, line: i.type === 'challenge' && s.best != null ? `Done · ${s.best}/${i.maxScore}` : 'Done' };
+    return { state: 'go', pct, line, at: s.at || 0 };
+}
+
+function sub(i) {
+    if (i.type === 'lab' || i.type === 'challenge') return [packName(i.pack), i.minutes].filter(Boolean).join(' · ');
+    if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
+    if (i.type === 'sim') return [i.subject, i.minutes].filter(Boolean).join(' · ');
+    return `Game · ${i.minutes || 'about 10 min'}`;
+}
+
+// ---------------------------------------------------------------- cards and rows -----------
+function card(i, opts = {}) {
+    const p = progressOf(i);
+    let badge = '';
+    let said = p ? (p.state === 'done' ? 'done' : (p.pct != null ? `${p.pct} percent done` : 'in progress')) : 'not started';
+    if (p && p.state === 'done') badge = '<span class="sc-badge done">✓ Done</span>';
+    else if (opts.assigned) { badge = `<span class="sc-badge due">${esc(opts.assigned)}</span>`; said += `, ${opts.assigned.toLowerCase()}`; }
+    else if (!p && isNew(i)) { badge = '<span class="sc-badge new">New</span>'; said += ', new'; }
+    const bar = p && p.state === 'go' && p.pct != null ? `<span class="sc-pbar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, p.pct))}%"></i></span>` : '';
+    const es = i.type === 'story' ? ' lang="es"' : '';
+    // The accessible name starts with the visible title (axe label-content-name-mismatch); the
+    // art and its badges are decoration, re-said once in the hidden tail.
+    return `<button class="sc-card" type="button" data-id="${esc(i.id)}">
+        <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND[i.type]}</span>${badge}${bar}</span>
+        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span><span class="sr">, ${KIND[i.type]}, ${esc(said)}</span></span>
+    </button>`;
+}
+let rowN = 0;
+function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '' } = {}) {
+    if (!items.length) return '';
+    const id = `sc-r${rowN++}`;
+    const h = hid || `${id}-h`;
+    return `<section class="sc-shelf" aria-labelledby="${h}">
+        <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="#${all}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>
+        <button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
+        <div class="sc-row${wide ? ' wide' : ''}" id="${id}">${items.map((x) => card(x, opts[x.id] || {})).join('')}</div>
+        <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>
+    </section>`;
+}
+const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${items.map((x) => card(x)).join('')}</div>`;
+
+// ---------------------------------------------------------------- the frame ----------------
+const VIEWS = ['home', 'labs', 'games', 'sims', 'espanol', 'profile'];
+const TABS = [['home', 'Home', 'Home'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español']];
+let VIEW = 'home';
+let root = null;
+
+function frame() {
+    root = document.createElement('div');
+    root.id = 'sc';
+    root.className = 'sc';
+    root.innerHTML = `
+    <a class="sc-skip" href="#sc-main" data-skip>Skip to content</a>
+    <header class="sc-top" id="sc-top">
+        <a class="sc-brand" href="#home" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
+        <nav class="sc-tabs" aria-label="Dashboard">
+            ${TABS.map(([v, long, short]) => `<a class="sc-tab" href="#${v}" data-sc-view="${v}"${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
+        </nav>
+        <div class="sc-me">
+            <button class="sc-savepill" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
+            <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
+            <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
+        </div>
+        <div class="sc-acct" id="sc-acct" role="group" aria-labelledby="sc-acct-name" hidden></div>
+    </header>
+    <dialog class="sc-drawer" id="comms-drawer" aria-labelledby="comms-title"></dialog>
+    <dialog class="sc-detail" id="sc-detail" aria-labelledby="sc-d-title"></dialog>
+    <main id="sc-main" tabindex="-1">
+        <section class="sc-view" data-v="home" aria-labelledby="sc-hero-title">
+            <div class="sc-hero" id="sc-hero"><div class="sc-hero-bg"></div><div class="sc-hero-in" id="sc-hero-in"><h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1></div><div class="sc-hero-nav" id="sc-hero-nav"></div></div>
+            <div id="sc-home-rows"></div>
+        </section>
+        <section class="sc-view" data-v="labs" aria-labelledby="sc-labs-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p>Short lessons with Jodi. Each Lab Pack ends in a Challenge. Nothing is locked: start anywhere.</p></div>
+            <div id="sc-labs-rows"></div>
+        </section>
+        <section class="sc-view" data-v="games" aria-labelledby="sc-games-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-games-t" tabindex="-1">Games</h1><p>Quick games, about 5 to 10 minutes. Each one ends by pointing you at the lesson for whatever it found you need.</p></div>
+            <div id="sc-games-grid"></div>
+        </section>
+        <section class="sc-view" data-v="sims" aria-labelledby="sc-sims-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-sims-t" tabindex="-1">Simulations</h1><p>Change one thing, watch what happens, and figure out why.</p></div>
+            <div class="sc-chips" id="sc-sim-chips" role="group" aria-label="Filter by subject"></div>
+            <div id="sc-sims-grid"></div>
+        </section>
+        <section class="sc-view" data-v="espanol" aria-labelledby="sc-es-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Historias</h1><p><span lang="es">Viaja, escucha y decide.</span> Short stories from real trips, all in Spanish. <a href="/espanol/">Visit the Español hub</a></p></div>
+            <div class="sc-chips" id="sc-es-chips" role="group" aria-label="Filter by level"></div>
+            <div id="sc-es-grid"></div>
+        </section>
+        <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
+            <div id="sc-profile"></div>
+        </section>
+        <footer class="sc-foot"><a href="/home/">About Allgood Academy</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
+    </main>
+    <div class="sc-live sr" id="sc-live" role="status" aria-live="polite"></div>`;
+    document.body.insertBefore(root, document.body.firstChild);
+    if (html.classList.contains('ag-welcome')) root.inert = true;
+}
+
+// ---------------------------------------------------------------- views --------------------
+function show(v, { focus = false, scroll = true } = {}) {
+    VIEW = VIEWS.includes(v) ? v : 'home';
+    root.querySelectorAll('.sc-view').forEach((s) => { s.hidden = s.dataset.v !== VIEW; });
+    root.querySelectorAll('.sc-tab').forEach((t) => {
+        if (t.dataset.scView === VIEW) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
+    if (scroll) window.scrollTo({ top: 0 });
+    if (focus) {
+        const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
+        if (h) h.focus({ preventScroll: true });
+    }
+    wireRows();
+}
+function viewFromHash() {
+    const h = location.hash.replace(/^#/, '');
+    return { save: 'profile', packs: 'labs', badges: 'profile' }[h] || h;
+}
+
+// ---------------------------------------------------------------- home ---------------------
+let HERO = [];
+let heroAt = 0;
+function pickHero() {
+    const d = D();
+    const slides = [];
+    const used = new Set();
+    // 1. Keep going: the most recent thing in progress (or, on a new device, the first step).
+    const going = keepGoing()[0];
+    if (going) slides.push({ i: going, eyebrow: 'Keep going', cta: going.type === 'story' ? 'Continuar' : 'Resume' });
+    else {
+        const first = BY.get(d.start.game);
+        if (first) slides.push({ i: first, eyebrow: 'Start here', cta: `Play ${first.name}`, line: 'Safe or not safe? It points you to the lesson you need.' });
+    }
+    slides.forEach((s) => used.add(s.i.id));
+    // 2. The newest: anything added in the last 14 days, else the newest Lab.
+    const recent = ITEMS.filter((i) => isNew(i) && !used.has(i.id)).sort((a, b) => b.added.localeCompare(a.added))[0];
+    const newestLab = [...of('lab')].reverse().find((i) => !used.has(i.id));
+    const fresh = recent || newestLab;
+    if (fresh) { slides.push({ i: fresh, eyebrow: recent ? (fresh.type === 'story' ? 'Nueva historia' : 'New') : 'Newest Lab', cta: ctaFor(fresh) }); used.add(fresh.id); }
+    // 3. A featured simulation: the newest one not already shown.
+    const sim = [...of('sim')].reverse().find((i) => !used.has(i.id));
+    if (sim) slides.push({ i: sim, eyebrow: 'Try a simulation', cta: ctaFor(sim) });
+    return slides;
+}
+function ctaFor(i) {
+    const p = progressOf(i);
+    const es = i.type === 'story';
+    if (p && p.state === 'done') return es ? 'Otra vez' : 'Play again';
+    if (p) return es ? 'Continuar' : 'Resume';
+    return es ? 'Empezar' : 'Start';
+}
+function startLink(i, label, cls = 'sc-btn go') {
+    const es = i.type === 'story' && /^(Empezar|Continuar|Otra vez)$/.test(label) ? ' lang="es"' : '';
+    return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(i.name)}">${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
+}
+function renderHero() {
+    const inEl = $('sc-hero-in');
+    const nav = $('sc-hero-nav');
+    if (!D().ready) { inEl.innerHTML = '<h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1>'; nav.innerHTML = ''; return; }
+    HERO = pickHero();
+    if (heroAt >= HERO.length) heroAt = 0;
+    const name = D().chosenName;
+    inEl.innerHTML = HERO.map((h, k) => {
+        const i = h.i;
+        const p = progressOf(i);
+        const es = i.type === 'story' ? ' lang="es"' : '';
+        const meta = [KIND[i.type], i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
+        const line = h.eyebrow === 'Keep going' && p ? p.line : (h.line || '');
+        return `<div class="sc-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${HERO.length}"${k === heroAt ? '' : ' hidden'}>
+            <div class="sc-hero-txt">
+                <p class="sc-eyebrow"><i aria-hidden="true"></i>${esc(h.eyebrow)}${k === 0 && name ? `<span class="sr">, ${esc(name)}</span>` : ''}</p>
+                ${k === heroAt ? `<h1 id="sc-hero-title" tabindex="-1"${es}>${esc(i.name)}</h1>` : `<h2 class="sc-h1"${es}>${esc(i.name)}</h2>`}
+                <p class="sc-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
+                <p class="sc-blurb">${esc(i.blurb)}</p>
+                ${p && p.state === 'go' ? `<div class="sc-hprog">${p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(line)}</span></div>` : (line ? `<p class="sc-hline">${esc(line)}</p>` : '')}
+                <div class="sc-btns">${startLink(i, h.cta)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
+            </div>
+            <div class="sc-hero-art sc-art" aria-hidden="true">${artHTML(i)}</div>
+        </div>`;
+    }).join('');
+    nav.innerHTML = HERO.length > 1 ? `<div class="sc-dots">${HERO.map((h, k) => `<button class="sc-dot" type="button" data-dot="${k}" aria-label="Featured ${k + 1} of ${HERO.length}: ${esc(h.i.name)}"${k === heroAt ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+        <button class="sc-round" type="button" data-hero="-1" aria-label="Previous featured item">${UI.left}</button>
+        <button class="sc-round" type="button" data-hero="1" aria-label="Next featured item">${UI.right}</button>` : '';
+}
+function goHero(k, focusSel) {
+    heroAt = (k + HERO.length) % HERO.length;
+    renderHero();
+    if (focusSel) { const el = $('sc-hero-nav').querySelector(focusSel); if (el) el.focus(); }
+    const h = HERO[heroAt];
+    if (h) $('sc-live').textContent = `Featured ${heroAt + 1} of ${HERO.length}: ${h.i.name}`;
+}
+function keepGoing() {
+    return ITEMS.map((i) => ({ i, p: progressOf(i) })).filter((x) => x.p && x.p.state === 'go').sort((a, b) => (b.p.at || 0) - (a.p.at || 0)).map((x) => x.i);
+}
+function renderHome() {
+    renderHero();
+    const d = D();
+    const ci = d.classInfo;
+    let out = '';
+    if (ci && ci.items && ci.items.length) {
+        const items = [];
+        const opts = {};
+        for (const it of ci.items) {
+            const i = BY.get(it.id) || ITEMS.find((x) => x.url === it.url);
+            if (!i || items.includes(i)) continue;
+            items.push(i);
+            opts[i.id] = { assigned: it.extra ? 'Just for you' : 'Assigned' };
+        }
+        out += row(ci.teacher ? `From ${ci.teacher}` : 'From your teacher', items, { note: `Your class: ${ci.name}`, opts });
+    }
+    out += row('Keep going', keepGoing());
+    // New: anything added in the last 14 days, then the newest simulation, game and story this
+    // student hasn't opened (today's "New on Allgood Academy" rule).
+    const unopened = (list) => [...list].reverse().find((i) => !d.status.has(i.id) && !(i.type === 'sim' && LAUNCHED.has(i.name)));
+    const fresh = [...ITEMS.filter(isNew).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
+        .filter((x, k, a) => x && a.indexOf(x) === k);
+    out += row('New on Allgood Academy', fresh);
+    for (const p of d.packs) {
+        const items = packItems(p.id);
+        if (!items.length) continue;
+        const labs = items.filter((i) => i.type === 'lab');
+        const done = labs.filter((i) => d.isDone(i.src)).length;
+        out += row(p.name, items, { note: `Lab Pack · ${done} of ${labs.length} Labs done`, all: 'labs' });
+    }
+    out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
+    out += row('Simulations', of('sim'), { all: 'sims', wide: true });
+    out += row('Historias en español', of('story'), { all: 'espanol', wide: true });
+    $('sc-home-rows').innerHTML = out;
+}
+function packItems(id) {
+    const items = ITEMS.filter((i) => i.pack === id && (i.type === 'lab' || i.type === 'challenge'));
+    return items.sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
+}
+
+// ---------------------------------------------------------------- tabs ---------------------
+function renderLabs() {
+    const d = D();
+    $('sc-labs-rows').innerHTML = d.packs.map((p) => {
+        const items = packItems(p.id);
+        if (!items.length) return '';
+        const labs = items.filter((i) => i.type === 'lab');
+        const done = labs.filter((i) => d.isDone(i.src)).length;
+        const ch = items.filter((i) => i.type === 'challenge').length;
+        const art = PACK_ART[p.id] || PACK_FALLBACK;
+        const h = `sc-pack-${p.id}`;
+        return `<div class="sc-pack">
+            <div class="sc-pack-h"><span class="sw" style="background:${art.c}" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[art.icon]}</svg></span>
+                <div><h2 id="${h}">${esc(p.name)}</h2><span class="pr">${labs.length} Labs${ch ? ' + a Challenge' : ''} · ${done} of ${labs.length} Labs done</span>
+                <span class="tag">${esc(p.tagline || '')} <a href="${esc(p.hub)}">About this pack<span class="sr">: ${esc(p.name)}</span></a></span></div>
+                <span class="mini" aria-hidden="true"><i style="width:${labs.length ? Math.round((done / labs.length) * 100) : 0}%"></i></span></div>
+            ${row(p.name, items, { hid: h }).replace(/<div class="sc-shelf-h">[\s\S]*?<\/div>/, '')}
+        </div>`;
+    }).join('');
+    // Challenges that belong to no pack, if one is ever added.
+    const loose = of('challenge').filter((i) => !d.packs.some((p) => p.id === i.pack));
+    if (loose.length) $('sc-labs-rows').insertAdjacentHTML('beforeend', row('More Challenges', loose));
+}
+let SIM_F = '';
+let ES_F = '';
+function renderSims() {
+    const subjects = [...new Set(of('sim').map((i) => i.subject).filter(Boolean))];
+    $('sc-sim-chips').innerHTML = ['', ...subjects].map((s) => `<button class="sc-chip" type="button" data-simf="${esc(s)}" aria-pressed="${s === SIM_F}">${esc(s || 'All')}</button>`).join('');
+    $('sc-sims-grid').innerHTML = grid(of('sim').filter((i) => !SIM_F || i.subject === SIM_F), true);
+}
+function renderEs() {
+    const levels = [...new Set(of('story').map((i) => i.level).filter(Boolean))];
+    $('sc-es-chips').innerHTML = ['', ...levels].map((s) => `<button class="sc-chip" type="button" data-esf="${esc(s)}" aria-pressed="${s === ES_F}" lang="es">${esc(s || 'Todas')}</button>`).join('');
+    $('sc-es-grid').innerHTML = grid(of('story').filter((i) => !ES_F || i.level === ES_F), true);
+}
+
+// ---------------------------------------------------------------- the product page ---------
+let detailOpener = null;
+function openDetail(id, opener) {
+    const i = BY.get(id);
+    if (!i) return;
+    const dlg = $('sc-detail');
+    if (!dlg.open) detailOpener = opener || document.activeElement;
+    const p = progressOf(i);
+    const es = i.type === 'story';
+    const inPack = (i.type === 'lab' || i.type === 'challenge') && i.pack && packName(i.pack);
+    const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
+    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : `More ${KIND[i.type].toLowerCase()}s`;
+    const facts = [['Type', KIND[i.type]], ['Time', i.minutes || '']];
+    if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
+    if (i.type === 'sim') facts.push(['Subject', i.subject], ['Grades', i.grades], ['Standard', i.standard]);
+    if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
+    if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
+    facts.push(['Your progress', p ? p.line : 'Not started']);
+    const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
+    const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
+    dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
+        <div class="sc-d-head">
+            <div class="sc-d-txt">
+                <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
+                <h2 id="sc-d-title"${es ? ' lang="es"' : ''}>${esc(i.name)}</h2>
+                <p>${esc(i.blurb)}</p>
+                <div class="sc-btns">${startLink(i, ctaFor(i))}</div>
+                ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>Jodi teaches this one. Listen or read: your choice.</span></p>` : ''}
+            </div>
+            <div class="sc-art" aria-hidden="true">${artHTML(i)}</div>
+        </div>
+        <div class="sc-d-info">
+            <div>${learn.length ? `<div class="sc-learn"><h3>${learnH}</h3><ul>${learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}</div>
+            <dl class="sc-facts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${es && (a === 'Level' || a === 'Focus') ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>
+        </div>
+        <div class="sc-d-more">${row(moreTitle, more, { lang: es ? 'es' : '' })}</div>`;
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+    const go = dlg.querySelector('.sc-btn.go');
+    if (go) go.focus();
+    wireRows(dlg);
+}
+
+// ---------------------------------------------------------------- account menu -------------
+function acctHTML() {
+    const d = D();
+    const name = d.name || 'Welcome';
+    const ci = d.classInfo;
+    const cls = ci ? ci.name : (d.profile.classroomCode ? 'In a class' : 'Not in a class yet');
+    const saved = d.saveState;
+    const voice = readLS('ag_jodi_voice') === 'read' ? 'read' : 'listen';
+    const motion = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
+    const seg = (key, label, vals, cur, lang) => `<div class="sc-aset"><span id="sc-l-${key}">${label}</span><div class="sc-seg" role="group" aria-labelledby="sc-l-${key}">${vals.map(([v, t]) => `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
+    return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
+        <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
+        <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
+        <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode ? 'Change class' : 'Join a class'}</button>
+        ${seg('voice', "Jodi's voice in Labs", [['listen', 'Listen'], ['read', 'Read']], voice)}
+        ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
+        <button class="sc-ai out" type="button" data-acct="signout">${UI.out}Sign out on this device</button>`;
+}
+function openAcct() {
+    const m = $('sc-acct');
+    m.innerHTML = acctHTML();
+    m.hidden = false;
+    $('sc-av').setAttribute('aria-expanded', 'true');
+    m.querySelector('.sc-ai').focus();
+}
+function closeAcct(focusAv) {
+    const m = $('sc-acct');
+    if (m.hidden) return;
+    m.hidden = true;
+    $('sc-av').setAttribute('aria-expanded', 'false');
+    if (focusAv) $('sc-av').focus();
+}
+const readLS = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const writeLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+// The avatar: the first letter of the student's name, or a person when there is no name yet.
+const initial = () => { const n = D().name; return n ? esc(n.charAt(0).toUpperCase()) : `<span class="sc-noname">${UI.user}</span>`; };
+
+// ---------------------------------------------------------------- profile ------------------
+// Badge medals use the same 24 icons as the thumbnails.
+const BADGE_ICON = { footprints: 'lesson', flame: 'plan', award: 'badge', 'gamepad-2': 'vote', joystick: 'goal', trophy: 'challenge' };
+const badgeId = (b) => b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function badgeIcon(b) {
+    if (b.icon === 'book-open-check') { const p = D().packs.find((x) => b.name.startsWith(x.name)); return (PACK_ART[p && p.id] || PACK_FALLBACK).icon; }
+    return BADGE_ICON[b.icon] || 'badge';
+}
+let showCode = false;
+function renderProfile() {
+    const d = D();
+    const name = d.chosenName || d.name;
+    const ci = d.classInfo;
+    const inClass = !!d.profile.classroomCode;
+    const done = (list) => list.filter((i) => d.isDone(i.src)).length;
+    const labs = of('lab'); const chs = of('challenge'); const games = of('game'); const sims = of('sim'); const stories = of('story');
+    const tried = sims.filter((i) => LAUNCHED.has(i.name)).length;
+    const tile = (n, total, label, lang) => `<div class="sc-st"><b>${n}<small> / ${total}</small></b><span${lang ? ` lang="${lang}"` : ''}>${label}</span></div>`;
+    const badges = d.badges();
+    const earned = badges.filter((b) => b.earned).length;
+    const code = d.saveCode;
+    let save;
+    if (!d.saveState) {
+        save = `<div class="sc-pc"><h2>Your progress is saved on this device only</h2>
+            <p>Save it to pick up on any computer, phone or Chromebook. A save code needs just a first name, no email.</p>
+            <div class="sc-btns"><button class="sc-btn go sm" type="button" data-prof="save">Save my progress</button><button class="sc-link" type="button" data-prof="have">I have a save code</button></div></div>`;
+    } else if (d.saveState === 'code') {
+        save = `<div class="sc-pc ok"><h2>Saved ✓ with your save code</h2>
+            <p>On another device, open your dashboard and choose "I have a save code."</p>
+            ${code ? `<p class="sc-code"><span>${showCode ? esc(code) : '••••-••••-••••-••••'}</span>
+                <button class="sc-link" type="button" data-prof="show" aria-pressed="${showCode}">${showCode ? 'Hide' : 'Show'}</button>
+                <button class="sc-link" type="button" data-prof="copy">Copy</button></p>
+            <p class="small">Only shown on this device. Keep it somewhere safe: anyone with it can open your progress.</p>`
+            : '<p class="small">This device doesn\'t have your code stored. Use the copy you wrote down.</p>'}</div>`;
+    } else {
+        save = `<div class="sc-pc ok"><h2>Saved ✓ with Google</h2><p>Sign in with Google on any device to pick up where you left off.</p></div>`;
+    }
+    const cls = inClass
+        ? `<div class="sc-pc" id="sc-class-card"><h2>${esc(ci ? ci.name : 'You\'re in a class')}</h2>
+            <p>Your teacher sees what you finish, not what you type${ci ? `, under the name <b>${esc(d.profile.displayName || name || '')}</b>` : ''}.</p>
+            <div class="sc-btns"><button class="sc-btn ghost sm" type="button" data-prof="leave">Leave this class</button></div>
+            <p class="small">To change class, leave this one, then join the new one with its code.</p></div>`
+        : `<div class="sc-pc" id="sc-class-card"><h2>Not in a class yet</h2>
+            <p>Got a class code from your teacher? Join, and what they assign shows up on Home. Your teacher sees what you finish, not what you type.</p>
+            <form class="sc-join" id="sc-join" novalidate><input class="sc-inp code" id="sc-join-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code">
+            <button class="sc-btn go sm" type="submit">Join</button></form><p class="msg" id="sc-join-msg" role="status" aria-live="polite"></p></div>`;
+    $('sc-profile').innerHTML = `<div class="sc-prof-h"><span class="sc-av huge" aria-hidden="true">${initial()}</span>
+            <div><h1 id="sc-prof-t" tabindex="-1">${esc(name || 'Your profile')}</h1><p>${esc(ci ? ci.name : inClass ? 'In a class' : 'Not in a class yet')}
+            · <button class="sc-link" type="button" data-prof="rename">Change my name</button></p>
+            <form class="sc-rename" id="sc-rename" hidden><label for="sc-rename-in">Your first name or a nickname. No last names.</label>
+            <span class="sc-join"><input class="sc-inp" id="sc-rename-in" maxlength="24" autocomplete="off" value="${esc(d.chosenName)}">
+            <button class="sc-btn go sm" type="submit">Save</button><button class="sc-link" type="button" data-prof="rename-x">Cancel</button></span></form>
+            <p class="msg" id="sc-rename-msg" role="status" aria-live="polite"></p></div></div>
+        <div class="sc-pcards">${d.teacher ? '' : save}${cls}</div>
+        <h2 class="sc-sub-h">Your progress</h2>
+        <div class="sc-stats">${tile(done(labs), labs.length, 'Labs done')}${tile(done(chs), chs.length, 'Challenges passed')}${tile(done(games), games.length, 'Games finished')}
+            ${tile(tried, sims.length, 'Simulations tried')}${tile(done(stories), stories.length, 'Historias', 'es')}</div>
+        <section class="sc-shelf" aria-labelledby="sc-badges-t"><div class="sc-shelf-h"><h2 id="sc-badges-t" tabindex="-1">Badges</h2><span class="note">${earned} of ${badges.length} earned</span></div>
+            <ul class="sc-row sc-medals" role="list" tabindex="0" aria-label="Badges">${badges.map((b) => `<li class="sc-medal${b.earned ? '' : ' off'}"><span class="m" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[badgeIcon(b)]}</svg></span>
+                <b>${esc(b.name)}</b><small>${b.earned ? 'Earned' : esc(b.hint)}</small><span class="sr">${b.earned ? ', earned' : ', not earned yet'}</span></li>`).join('')}</ul></section>`;
+}
+
+// ---------------------------------------------------------------- the top bar --------------
+function renderTop() {
+    const d = D();
+    const av = $('sc-av');
+    av.innerHTML = initial();
+    av.setAttribute('aria-label', `${d.name || 'You'}: account menu`);
+    // The save pill: only once there is something worth keeping (today's AA-44 rule).
+    $('sc-savepill').hidden = !!d.saveState || d.teacher || !d.status.size;
+}
+
+// ---------------------------------------------------------------- rows: scroll buttons -----
+function wireRows(scope = root) {
+    scope.querySelectorAll('.sc-row').forEach((r) => {
+        const sh = r.parentElement;
+        const upd = () => {
+            const l = sh.querySelector(':scope > .sc-scroll.l');
+            const rb = sh.querySelector(':scope > .sc-scroll.r');
+            if (!l || !rb) return;
+            l.hidden = r.scrollLeft < 8;
+            rb.hidden = r.scrollLeft + r.clientWidth >= r.scrollWidth - 8;
+        };
+        if (!r.dataset.wired) { r.addEventListener('scroll', upd, { passive: true }); r.dataset.wired = '1'; }
+        upd();
+    });
+}
+
+// ---------------------------------------------------------------- render all ---------------
+// The dashboard publishes again whenever its state changes (progress read, class loaded,
+// saved). Redraw everything, then put focus back on the same card if it was on one.
+let pending = false;
+function render() {
+    if (pending || !root) return;
+    pending = true;
+    requestAnimationFrame(() => {
+        pending = false;
+        const d = D();
+        if (!d) return;
+        if (d.teacher) { deactivate(); return; }
+        const a = document.activeElement;
+        const key = a && root.contains(a) && !$('sc-detail').contains(a)
+            ? { id: a.dataset && a.dataset.id, row: a.closest('[id^="sc-r"], .sc-grid') && [...root.querySelectorAll('.sc-row, .sc-grid')].indexOf(a.closest('.sc-row, .sc-grid')), sel: a.id ? `#${a.id}` : '' }
+            : null;
+        rowN = 0;
+        buildItems();
+        renderTop();
+        renderHome();
+        renderLabs();
+        $('sc-games-grid').innerHTML = grid(of('game'));
+        renderSims();
+        renderEs();
+        if (!profileBusy()) renderProfile();
+        if (!$('sc-acct').hidden) { $('sc-acct').innerHTML = acctHTML(); }
+        wireRows();
+        if (key) {
+            let el = key.sel ? root.querySelector(key.sel) : null;
+            if (!el && key.id) {
+                const scopes = [...root.querySelectorAll('.sc-row, .sc-grid')];
+                const scope = scopes[key.row];
+                el = (scope && scope.querySelector(`[data-id="${CSS.escape(key.id)}"]`)) || root.querySelector(`[data-id="${CSS.escape(key.id)}"]`);
+            }
+            if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+        }
+        if (d.ready && window.Comms) window.Comms.setBadges(d.badges().filter((b) => b.earned).map((b) => ({ id: badgeId(b), name: b.name })));
+    });
+}
+// Don't redraw Profile under a student who is typing a code or a name.
+const profileBusy = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('#sc-profile input')); };
+
+// Simulations keep no progress a student can read (their telemetry is admin-only), so the
+// Profile tile counts the ones opened from the dashboard: this student's own launch log.
+async function loadLaunches() {
+    const d = D();
+    if (!d || !d.uid) return;
+    try {
+        const { getDocs, collection } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+        const snap = await getDocs(collection(d.db, 'artifacts', d.appId, 'users', d.uid, 'launches'));
+        LAUNCHED = new Set(snap.docs.map((x) => x.data().courseName).filter(Boolean));
+        render();
+    } catch (e) { /* the tile just reads 0 */ }
+}
+
+// ---------------------------------------------------------------- events -------------------
+function wire() {
+    document.addEventListener('click', (e) => {
+        if (!root || !root.isConnected) return;
+        if (e.target.closest('[data-skip]')) { e.preventDefault(); $('sc-main').focus(); return; }
+        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-comms, #sc-savepill');
+        if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
+            if (!e.target.closest('#sc-acct, #sc-av')) closeAcct(false);
+            return;
+        }
+        if (t.dataset.scView) {
+            e.preventDefault();
+            const dlg = $('sc-detail'); if (dlg.open) dlg.close();
+            history.replaceState(null, '', `#${t.dataset.scView}`);
+            show(t.dataset.scView, { focus: true });
+            return;
+        }
+        if (t.dataset.id) { openDetail(t.dataset.id, t); return; }
+        if (t.dataset.open) { openDetail(t.dataset.open, t); return; }
+        if (t.dataset.dot) { goHero(+t.dataset.dot, `[data-dot="${t.dataset.dot}"]`); return; }
+        if (t.dataset.hero) { goHero(heroAt + Number(t.dataset.hero), `[data-hero="${t.dataset.hero}"]`); return; }
+        if (t.dataset.row) { const r = $(t.dataset.row); r.scrollBy({ left: Number(t.dataset.dir) * r.clientWidth * 0.85, behavior: 'smooth' }); return; }
+        if (t.dataset.close !== undefined) { t.closest('dialog').close(); return; }
+        if (t.dataset.simf !== undefined) { SIM_F = t.dataset.simf; renderSims(); wireRows(); $('sc-sim-chips').querySelector(`[data-simf="${CSS.escape(SIM_F)}"]`).focus(); return; }
+        if (t.dataset.esf !== undefined) { ES_F = t.dataset.esf; renderEs(); wireRows(); $('sc-es-chips').querySelector(`[data-esf="${CSS.escape(ES_F)}"]`).focus(); return; }
+        if (t.id === 'sc-av') { if ($('sc-acct').hidden) openAcct(); else closeAcct(true); return; }
+        if (t.id === 'sc-comms') { closeAcct(false); window.openComms(); return; }
+        if (t.id === 'sc-savepill') { D().openSave('save'); return; }
+        if (t.dataset.acct) { acctAction(t.dataset.acct); return; }
+        if (t.dataset.set) { setting(t.dataset.set, t.dataset.val, t); return; }
+        if (t.dataset.prof) profAction(t.dataset.prof, t);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (!root || !root.isConnected) return;
+        if (e.key === 'Escape' && !$('sc-acct').hidden) { e.preventDefault(); closeAcct(true); return; }
+        // ← → move along a row, like the remote.
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const c = document.activeElement && document.activeElement.closest && document.activeElement.closest('.sc-card');
+        if (!c) return;
+        const sib = e.key === 'ArrowRight' ? c.nextElementSibling : c.previousElementSibling;
+        if (sib && sib.classList.contains('sc-card')) {
+            e.preventDefault();
+            sib.focus();
+            sib.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        }
+    });
+    // Tabbing out of the account menu closes it.
+    $('sc-acct').addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !$('sc-acct').contains(e.relatedTarget) && e.relatedTarget !== $('sc-av')) closeAcct(false);
+    });
+    const det = $('sc-detail');
+    det.addEventListener('click', (e) => { if (e.target === det) det.close(); });
+    det.addEventListener('close', () => { if (detailOpener && document.contains(detailOpener)) detailOpener.focus(); detailOpener = null; });
+    const drawer = $('comms-drawer');
+    drawer.addEventListener('click', (e) => { if (e.target === drawer) window.closeComms(); });
+    drawer.addEventListener('close', () => {
+        if (toBadges) { toBadges = false; return; }
+        const b = $('sc-comms'); if (b) b.focus();
+    });
+    document.addEventListener('comms:unread', (e) => setUnread((e.detail || {}).count || 0));
+    document.addEventListener('comms:badges', () => {
+        toBadges = true;
+        history.replaceState(null, '', '#profile');
+        show('profile');
+        const h = $('sc-badges-t');
+        if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    });
+    window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v)) show(v, { focus: true }); });
+    window.addEventListener('resize', () => wireRows());
+    const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('ag:dash', render);
+    // A teacher picked on the welcome screen: the teacher preview is today's dashboard.
+    window.addEventListener('ag:role', (e) => { if ((e.detail || {}).role === 'teacher') deactivate(); else rolePicked = true; });
+    // The welcome screen: Showcase sits behind it, inert, until it goes; then focus lands on Home.
+    new MutationObserver(() => {
+        if (!root || html.classList.contains('ag-welcome')) return;
+        if (root.inert) {
+            root.inert = false;
+            if (rolePicked) {
+                window.scrollTo(0, 0);
+                const h = $('sc-hero-title');
+                if (h) h.focus({ preventScroll: true });
+            }
+        }
+    }).observe(html, { attributes: true, attributeFilter: ['class'] });
+}
+let toBadges = false;    // "See my badges" in Comms: focus goes to the badges, not back to Comms
+let rolePicked = false;  // the welcome screen was answered just now (not put away on load)
+function setUnread(n) {
+    const dot = $('sc-ndot');
+    const btn = $('sc-comms');
+    if (!dot || !btn) return;
+    dot.hidden = !n;
+    dot.textContent = n > 9 ? '9+' : String(n || '');
+    btn.setAttribute('aria-label', n ? `Comms, ${n} new` : 'Comms');
+}
+function acctAction(a) {
+    const d = D();
+    closeAcct(true);
+    if (a === 'profile') { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
+    if (a === 'save') {
+        if (d.saveState) { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
+        d.openSave('save');
+        return;
+    }
+    if (a === 'join') {
+        history.replaceState(null, '', '#profile');
+        show('profile');
+        const target = $('sc-join-code') || $('sc-class-card').querySelector('button');
+        if (target) { target.focus({ preventScroll: true }); $('sc-class-card').scrollIntoView({ block: 'center' }); }
+        return;
+    }
+    if (a === 'signout') d.openSignOut($('sc-av'));
+}
+function setting(key, val, btn) {
+    if (key === 'voice') writeLS('ag_jodi_voice', val === 'read' ? 'read' : 'listen');
+    if (key === 'motion' && window.AG_MOTION) window.AG_MOTION.set(val === 'less' ? 'less' : 'full');
+    btn.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+}
+async function profAction(a, btn) {
+    const d = D();
+    if (a === 'save' || a === 'have') { d.openSave(a); return; }
+    if (a === 'show') { showCode = !showCode; renderProfile(); const t = $('sc-profile').querySelector('[data-prof="show"]'); if (t) t.focus(); return; }
+    if (a === 'copy') {
+        const code = d.saveCode;
+        if (!code) return;
+        try { await navigator.clipboard.writeText(code); btn.textContent = 'Copied ✓'; } catch (e) { btn.textContent = 'Select it and copy'; }
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+        return;
+    }
+    if (a === 'leave') { d.leaveClass(); return; }
+    if (a === 'rename') { $('sc-rename').hidden = false; btn.hidden = true; $('sc-rename-in').focus(); return; }
+    if (a === 'rename-x') { $('sc-rename').hidden = true; const r = $('sc-profile').querySelector('[data-prof="rename"]'); if (r) { r.hidden = false; r.focus(); } }
+}
+function wireForms() {
+    root.addEventListener('submit', async (e) => {
+        const f = e.target;
+        if (f.id === 'sc-join') {
+            e.preventDefault();
+            const btn = f.querySelector('button');
+            await D().join($('sc-join-code').value, $('sc-join-msg'), btn);
+            return;
+        }
+        if (f.id === 'sc-rename') {
+            e.preventDefault();
+            const msg = $('sc-rename-msg');
+            const btn = f.querySelector('button[type="submit"]');
+            const val = $('sc-rename-in').value;
+            if (!val.trim()) { msg.className = 'msg bad'; msg.textContent = 'Type a first name or nickname.'; return; }
+            btn.disabled = true;
+            const ok = await D().rename(val);
+            btn.disabled = false;
+            if (!ok) { msg.className = 'msg bad'; msg.textContent = "We couldn't save your name just now. Check your internet connection and try again."; return; }
+            renderProfile();
+            const m2 = $('sc-rename-msg');
+            m2.className = 'msg ok';
+            m2.textContent = `Saved. You're ${D().chosenName}.`;
+            const h = $('sc-prof-t'); if (h) h.focus();
+        }
+    });
+}
+
+// ---------------------------------------------------------------- off for teachers ---------
+// The teacher view is v1.2. A teacher (signed in, or a preview picked on the welcome screen)
+// gets today's dashboard: take the Showcase away and put the welcome screen back in its tablet.
+function deactivate() {
+    if (!root) return;
+    if (window.Comms) window.Comms.useDrawer(null);
+    root.remove();
+    root = null;
+    html.classList.remove('ag-showcase');
+    const pu = $('welcome');
+    const rail = document.querySelector('.scr > .rail');
+    if (pu && rail && pu.parentElement !== rail.parentElement) rail.parentElement.insertBefore(pu, rail);
+    const css = document.querySelector('link[href="/dashboard/showcase.css"]');
+    if (css) css.remove();
+}
+
+// ---------------------------------------------------------------- start --------------------
+function start() {
+    if (!html.classList.contains('ag-showcase')) return;
+    frame();
+    wire();
+    wireForms();
+    if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
+    if (window.Comms) setUnread(window.Comms.unread());
+    show(viewFromHash(), { scroll: false });
+    if (D()) render();
+    // The launch log needs the session; it is there once the dashboard has read progress.
+    const once = () => { if (D() && D().ready && D().uid) { window.removeEventListener('ag:dash', once); loadLaunches(); } };
+    window.addEventListener('ag:dash', once);
+    once();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+else start();
