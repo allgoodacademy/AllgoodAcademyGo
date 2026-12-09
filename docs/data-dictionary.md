@@ -1,0 +1,266 @@
+# Data dictionary and metric definitions
+
+What Allgood Academy records, what each field means, the decision it serves, who can see it, and how long it is kept. Written 2026-12-09 (AA-70) by reading the code: `public/js/telemetry.js`, `auth-core.js`, `story-tracking.js`, `game-finish.js`, `pageview.js`, the labs' own writes, `firestore.rules` and `functions/`. **This file is the reference.** When it and the code disagree, the code is what runs and this file is wrong: fix it in the same PR.
+
+**Keep it current.** A new field or event gets its row here in the same PR (see [How to add a field or event](#how-to-add-a-field-or-event)). `npm run check:invariants` (`[dictionary]`) fails when a page emits a telemetry event that has no row here.
+
+Related: [`docs/insider-analytics.md`](insider-analytics.md) (what Insider computes from this), [`docs/mission-control.md`](mission-control.md) (the teacher's view), [`docs/architecture.md`](architecture.md) (how the pieces fit), `public/privacy.html` (the published policy; this file does not change it).
+
+## How to read the tables
+
+Every Firestore path below sits under `artifacts/{appId}/` (`appId` is `allgood-academy` in production).
+
+- **Who sees it** is who can read it, by `firestore.rules`, through the product:
+  - **Admin**: the allowlisted owner account, in Insider (`public/insider/`), or a Cloud Function with the Admin SDK.
+  - **Teacher**: the teacher *of the student's class* (a class they own, through `classroom_members` or the legacy `users.classroomCode`), in Mission Control. Read-only, always.
+  - **Student**: the student who wrote it (their own anonymous uid), on the dashboard or the page itself.
+- **Retention**, unless a row says otherwise: kept while in use, **deleted after 2 years (730 days) with no activity, and any one student's data on request** (`public/privacy.html` §8; the yearly run is in `docs/insider-analytics.md` §2). The per-collection clock is in each table's heading. A student account idle for 2 years is deleted with everything under it (`functions/upkeep.js` / `scripts/delete-guest-accounts.js`).
+- **⚠** marks a known problem: logged here, not fixed by AA-70.
+
+---
+
+## 1. `users/{uid}`: the profile
+
+One document per account (student, teacher, admin). Written by `auth-core.js` `writeStudentProfile()` (students, at the first tap of a page load), teacher sign-in, `classroom-join.js`, `student-save.js`, Mission Control and `functions/admin-users.js`.
+**Who sees it:** Admin (get, list, delete) · Teacher (get / list their class's student profiles, rule #4) · Student (own; constrained writes, rule #2). **Retention:** deleted with the account (2 years with no `lastLogin`, teachers, admins and test accounts excepted).
+
+| Field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `displayName` | The student's nickname (typed at join, or a generated "Adjective Animal NN"); a teacher's name. Also copied into Firebase Auth's `displayName`. | A teacher recognises a student on the roster without a real name. | Admin · Teacher · Student | With the account |
+| `email` | `null` for every student; the sign-in address for a teacher. | Contacting a teacher (welcome / class-code emails, billing). | Admin · Teacher (own) | With the account |
+| `role` | `'student'` (default) or `'teacher'`. Never downgraded by the client. | Which experience a uid gets; who is left out of student figures. | Admin · Teacher · Student | With the account |
+| `isGuest` | `true` for an anonymous or save-code student. Copied onto sessions and events. | Keeps every student away from GA4; segments Insider. | Admin · Teacher · Student | With the account |
+| `isTest` | `true` only for an account the admin marked as a test account (Insider > Users). Copied onto sessions and events. | Leaves test accounts out of every figure. | Admin | With the account |
+| `lastLogin` | ⚠ **Last visit, not last sign-in.** Rewritten (server time) at the **first tap of every page load** for an anonymous student, and at teacher sign-in, class join and save. A student who saved with a code or Google is no longer anonymous, so their visits stop moving it. | Upkeep's "idle for 2 years"; Insider's "Last login", "new users in range" and user list. | Admin · Teacher | With the account |
+| `classroomCode` | The class the student joined most recently (legacy single-class pointer); for a teacher, the class they are looking at. Not cleared when a class is deleted. | Roster query fallback; which class a teacher's views open on. | Admin · Teacher · Student | With the account |
+| `teacherConsent {acceptedAt, version}` | When a teacher accepted the teacher terms, and which version. | Proof of consent; Insider's teacher funnel ("Terms"). | Admin · Teacher (own) | With the account |
+| `productUpdates {optedIn, source, updatedAt}` | A teacher's opt-in to product emails. No field means not asked (not opted in). | Who may get product email. | Admin · Teacher (own) | With the account |
+| `weeklyReport`, `weeklyReportOffAt` | A teacher's weekly-report email setting, and when they turned it off. | Whether `functions/weekly-report.js` sends. | Admin · Teacher (own) | With the account |
+| `signupSource` | `article:<slug>` when a teacher signed up from a How I Build article. Set once. | Which articles bring teachers. | Admin | With the account |
+| `welcomeSentAt`, `classCodeEmailSentAt` | When a Cloud Function sent each teacher email. Clients cannot write them. | Never send the same email twice. | Admin · Teacher (own) | With the account |
+| `createdByAdmin`, `disabled` | An account the admin created or disabled in Insider. | Account administration. | Admin | With the account |
+| `ageTier`, `recruitCode` | Legacy (before the 2026-11-24 identity reset). Nothing writes them now; Insider still reads them on old rows. | None today. | Admin | With the account |
+
+## 2. Under `users/{uid}`: the student's own records
+
+**Who sees them:** Admin (read, delete; collection-group reads of `launches`, `game_scores`, `scenario_attempts`, `module_progress`) · Teacher (read only, rule #6, which is a wildcard and so covers every subcollection here) · Student (own, read and write). **Retention:** deleted with the account.
+
+### `module_progress/{moduleId}`: where a student is in one module
+
+| Field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `highestUnlocked`, `pageCompletion`, `state` (JSON string), `v` | A lab's resume point and per-page state (`AuthCore.saveModuleProgress`). | Resume where the student left off; Mission Control's "Step N of M". | Admin · Teacher · Student | With the account |
+| `step`, `stepsTotal` | A story's position (`story-tracking.js`). | Same, for the Español stories. | Admin · Teacher · Student | With the account |
+| `checks` | A story's Embarque / Aduana check results (`story-tracking.js`). | Mission Control's Español report. | Admin · Teacher · Student | With the account |
+| `completed`, `finishedCount`, `lastFinishedAt` | A finished game (`game-finish.js`). | The dashboard's "finished" tick for games. | Admin · Teacher · Student | With the account |
+| `rated` | The student already rated this module. | Never ask twice. | Admin · Teacher · Student | With the account |
+| Continuity answers (e.g. `passwordHabit`, `passwordPrediction`) | A Digital Decisions lab's own copy of the answers it also puts in `continuity_bank`. | Shows the student's earlier answer back later in the same lab. | Admin · Teacher · Student | With the account |
+
+### `game_scores/{sessionId}`: one finished (or scored) play
+
+| Field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `gameName`, `completed`, `lastUpdated` | Which module, whether this play finished, when. Labs, Challenges, Take the Bait, ¿Ser o estar? and `story-tracking.js` write it. | Completion on the dashboard, Mission Control and Insider. | Admin · Teacher · Student | With the account |
+| `score`, `percentage`, `finalScore`, `rank`, … | The module's score fields (vary by writer; Take the Bait adds `realOrBaitCorrect`/`Total`, `levelsWon`). | A Challenge's badge threshold; score columns. | Admin · Teacher · Student | With the account |
+| `user {uid, displayName, email}` | ⚠ **A second copy of the nickname** (and of the email, empty for students), written by the 11 labs and the 3 Challenges. Nothing reads it: readers take the uid from the path. A renamed student keeps the old name here. | None. | Admin · Teacher · Student | With the account |
+
+**`game_scores/{sessionId}/scenario_attempts/{key}`**: one answered Case or scenario (`scenarioIndex`, `choiceIndex`, `score`, `effectiveness`, `attemptKey`, `labVersion`, `timestamp`). Decision: Mission Control's per-question drill-down and Insider's choice analytics. Admin · Teacher · Student. With the account.
+
+### The rest
+
+| Record / field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `launches/{autoId}` `{courseName, targetUrl, timestamp}` | The student opened an item from the dashboard. | Insider's launch counts; the dashboard's "continue". | Admin · Teacher · Student | With the account |
+| `continuity_bank/{moduleId}` `{<key>: value, lastUpdated}` | ⚠ **No reader.** The Digital Decisions labs' cross-lab answers (`passwordHabit`, `sourceHabit`, `aiPrediction`, `findHabit`, `creditStory`, `firstExploredReaction`, …), kept for a later lab that does not exist yet. | None today. | Admin · Teacher · Student | With the account |
+| `comms_receipts/{autoId}` `{excerpt (≤140), source, sentAt, readAt}` | The student's copy of a Comms note they sent HQ. `readAt`: ⚠ **always `null`, nothing sets it and nothing reads it.** | "Sent" list in Comms (`id`, `excerpt`, `sentAt` only). | Admin · Teacher · Student | With the account |
+| `comms_state/state` `{readIds[] (last 200), lastUpdated}` | Which Comms items the student has read (the real read state). | Unread badges in Comms. | Admin · Teacher · Student | With the account |
+
+## 3. `sessions/{sessionId}`: one module visit
+
+Written by `telemetry.js` at the **first interaction** of a visit (not on page load), then rewritten at most every 45 s while visible and once when hidden; never while the tab stays hidden.
+**Who sees it:** Admin · Teacher (one student at a time, rule #10b, Mission Control) · Student (can write its own; cannot read back). **Retention:** 2 years from `lastSeenAt`.
+
+| Field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `uid`, `role`, `isGuest`, `isTest` | Who, copied from the account. `isTest` only when true. | Segmenting; dropping teachers and test accounts. | Admin · Teacher | 2 years |
+| `module`, `gameName`, `stream` | What was played; `stream` is the reporting population (`core` funnel, or `pattern-lab`, `espanol`, `help`, a sim's or Take the Bait's own). | Per-module figures; keeping off-funnel products out of the funnel. | Admin · Teacher | 2 years |
+| `sessionId` | The visit (same as the doc id; matches `game_scores/{sessionId}` for the same visit). | Joining a visit to its score. | Admin · Teacher | 2 years |
+| `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it. | "Last active"; Mission Control's quiet / at-risk status. | Admin · Teacher | 2 years |
+| `activeMs` | Visible time on the page. Includes idle time while visible. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
+| `stepsTotal`, `maxStep` | Steps in the module; furthest step reached. | Drop-off ("Stopped at"); progress. | Admin · Teacher | 2 years |
+| `completed` | The visit reached the module's end (`Telemetry.complete()`). | **Finished**. | Admin · Teacher | 2 years |
+| `device`, `entry` | `desktop` / `mobile` / `tablet`; where the visit started (`dashboard`, `lab-hub`, `site`, `direct`, `external`). | Device mix; whether the dashboard drives play. | Admin · Teacher | 2 years |
+| `source {src, utmSource, utmMedium, utmCampaign, refHost}` | Where the visit came from (sanitised; fixed at create by the rules). | Which channels bring learners. | Admin | 2 years |
+| `path` | ⚠ **No reader.** `location.pathname` of the visit. (`summary.path` below is a different field.) | None today. | Admin · Teacher | 2 years |
+| `summary {…}` | A module's end-of-visit roll-up: a game's per-category results and best score; a story's `gates`, `path`, `mode`, `checks`; a sim's `predictionsMatched`, `cases`, `checkPassed`. | What Mission Control shows for games, stories and sims (it cannot read every event). | Admin · Teacher | 2 years |
+
+## 4. `events/{autoId}`: the event stream
+
+Append-only, written by `telemetry.js`. Every event carries `uid`, `role`, `isGuest`, `isTest` (only when true), `module`, `gameName`, `stream`, `sessionId`, `event` (the name below), `step` (the visit's `maxStep` when queued), `meta` (the event's own fields), `device`, `entry`, `ts` (server time) and `clientTs`.
+**Who sees it:** Admin · Teacher (one student at a time, rule #11b, Mission Control drill-down) · Student (writes only). **Retention:** 2 years from `ts`.
+⚠ **The rules check the top-level keys but not `meta`**: any key, any size, any type gets through. Nothing but code review keeps a name or typed text out of `meta`.
+Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a page that loaded gtag; never for a student.
+
+### Core (every module, from `telemetry.js`)
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `module_open` | The page opened (`entry`, `device`; `replay: true` on Play Again). Queued until the first interaction. | Visits per module; replays. | Admin · Teacher | 2 years |
+| `step` | ⚠ **No reader that computes with it** (only Insider's "Recent activity" feed lists it). The learner reached step N (`step`). Step 1 is sent on load and is not evidence of a person. | None beyond the feed; drop-off comes from `sessions.maxStep`. | Admin · Teacher | 2 years |
+| `choice` | An answer. Labs: `scenarioIndex`, `choiceIndex`, `score`, `effectiveness`, `question`, `labVersion`. Challenges and games: `scenarioIndex`, `scenarioId`, `choice`/`answer`, `correct`, `category`. Stories: `category` (`gate` / `fork`), `scenarioIndex`, `score`. | Question difficulty; a student's answers in the drill-down; **Struggling**. | Admin · Teacher | 2 years |
+| `module_complete` | Reached the end (`finalScore`, `maxScore`, `percentage`, `rank`, `activeMs`). | **Finished**; completion rate. | Admin · Teacher | 2 years |
+
+### Labs and games
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `audio_mode` | A Digital Decisions lab switched Jodi's voice to Listen or Read (`mode`). | Whether the recorded voice is worth extending to other labs. | Admin · Teacher | 2 years |
+| `deeper_link_click` | A funnel game's "go deeper" link to its lesson was followed (`destination`). | Game → GoodBlock conversion. | Admin · Teacher | 2 years |
+| `level_start` | Take the Bait level started (`level`, `speedSetting`). | Where players stop. | Admin · Teacher | 2 years |
+| `real_or_bait` | A Real or Bait? answer (`level`, `itemId`, `answeredReal`, correct). | Which scam messages fool students. | Admin · Teacher | 2 years |
+| `level_end` | Take the Bait level ended (`level`, `won`, `heartsLeft`, `baseHpLeft`). | Difficulty per level (`functions/rollups.js`). | Admin · Teacher | 2 years |
+
+### Español stories (`TM.track` through each story's `T()`, and `espanol-checks.js`)
+
+Every story event carries `v` (the story's version).
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `ev_start` | The story began. | Starts vs finishes per story. | Admin · Teacher | 2 years |
+| `ev_audio_play` | A line's audio was played. | Whether students use the audio. | Admin · Teacher | 2 years |
+| `ev_gate_lock` | A Puerta (gate) answer was locked in (`gate`, `choice`). | Which gates are hard. | Admin · Teacher | 2 years |
+| `ev_hint` | A hint was opened (`gate`, `category`). | Where students need help. | Admin · Teacher | 2 years |
+| `ev_repair` | El Viaje's repair moment: fixed or not (`taken`). | Whether the repair step teaches. | Admin · Teacher | 2 years |
+| `ev_section` | El Viaje reached a section (`id`, `step`). | Drop-off inside the story. | Admin · Teacher | 2 years |
+| `ev_hum` | La selva's hum choice (`choice`). | Story-path analytics. | Admin · Teacher | 2 years |
+| `ev_embarque` | The Embarque check started or finished (`phase`, `form`). | Whether students reach and finish the check. | Admin · Teacher | 2 years |
+| `ev_aduana` | The Aduana check started or finished (`phase`). | Same. | Admin · Teacher | 2 years |
+| `ev_transfer` | La Habana's transfer task started (`phase`). | Same. | Admin · Teacher | 2 years |
+| `transfer` | A La Habana transfer sentence answered (`item`, `choice`, `score`). | Which verbs are hard. | Admin · Teacher | 2 years |
+| `explore` | A field card was opened (`k`). | Which cards students open. | Admin · Teacher | 2 years |
+| `fork_open` | A story fork was taken (`fork`, `path`). | Which paths students pick. | Admin · Teacher | 2 years |
+| `order` | El Viaje's ordering answer (`items`). | Story-path analytics. | Admin · Teacher | 2 years |
+| `resume` | A student resumed mid-story (`at`). | Whether resume is used. | Admin · Teacher | 2 years |
+| `guide_open` | The teacher/student guide was opened (`gate`). | Whether the guide is used. | Admin · Teacher | 2 years |
+| `save_open` | The story's save panel was opened. | Whether save is found. | Admin · Teacher | 2 years |
+| `class_mode` | Presentar (class) mode used at a gate (`gate`). | How often stories are projected. | Admin · Teacher | 2 years |
+| `class_vote` | A class vote was tallied at a gate (`gate`; counts only). | Same. | Admin · Teacher | 2 years |
+
+### ¿Ser o estar? (practice game)
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `soe_start` | A game began (`classMode`, `items`, `game`). | Plays; class vs solo. | Admin · Teacher | 2 years |
+| `soe_round` | A round answered (`round`, `item`, `pick`, `match`, `classMode`). | Which sentences are hard. | Admin · Teacher | 2 years |
+| `soe_pista` | A hint (pista) was opened (`item`). | Where students need help. | Admin · Teacher | 2 years |
+| `soe_repaso` | The review (repaso) was opened. | Whether review is used. | Admin · Teacher | 2 years |
+| `soe_finish` | A game finished (`matches`, `rounds`, `pairsBoth`, `classMode`). | Scores per play. | Admin · Teacher | 2 years |
+| `soe_again` | Play again (`game`). | Replays. | Admin · Teacher | 2 years |
+| `soe_story_click` | Followed the link to La Habana (`destination`). | Practice → story conversion. | Admin · Teacher | 2 years |
+
+### Simulations
+
+Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_mode` (Present mode), `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
+
+| Sim | Events |
+|---|---|
+| Water Cycle | `wc_step_start`, `wc_step_end`, `wc_prediction`, `wc_reveal`, `wc_attempt`, `wc_hint`, `wc_mode`, `wc_class_vote`, `wc_explanation`, `wc_transfer` |
+| Seasons | `rs_step_start`, `rs_step_end`, `rs_prediction`, `rs_reveal`, `rs_attempt`, `rs_hint`, `rs_mode`, `rs_class_vote`, `rs_explanation`, `rs_transfer`, `rs_free_city` (a city picked in the free-play step, `city`) |
+| Wolves and Deer | `wd_step_start`, `wd_step_end`, `wd_prediction`, `wd_reveal`, `wd_attempt`, `wd_hint`, `wd_mode`, `wd_class_vote`, `wd_explanation`, `wd_transfer`, `wd_play` (the model played or paused), `wd_control` (food or a harsh winter changed, `control`, `value`) |
+| Snowball | `sb_step_start`, `sb_step_end`, `sb_prediction`, `sb_reveal`, `sb_attempt`, `sb_hint`, `sb_mode`, `sb_class_vote`, `sb_explanation`, `sb_transfer`, `sb_play` (the roll played), `sb_bumpy` (the bumpy-lane toggle, `on`), `sb_flag_drag` (the flag dragged, `startAge`) |
+
+**The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_mode`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years.
+
+### Help Center (`help_*`, stream `help`)
+
+Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher` / `student` / `unknown`).
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `help_open` | The help panel was opened. | How often help is needed, and where. | Admin · Teacher | 2 years |
+| `help_article` | An article was opened (`article`, `source`). | Which articles are used. | Admin · Teacher | 2 years |
+| `help_read` | An article was read (`article`, `secs`, `scroll`). | Whether articles are read. | Admin · Teacher | 2 years |
+| `help_search` | A search (`results`, `found`; the cleaned query `q` **only for a teacher**, with emails and long numbers masked). | Missing articles. | Admin · Teacher | 2 years |
+| `help_shortcut` | A shortcut was followed (`shortcut`, `article`). | Which shortcuts help. | Admin · Teacher | 2 years |
+| `help_tour` | A "Show me" tour step (`tour`, `event`, `step`, `source`). | Whether tours are finished. | Admin · Teacher | 2 years |
+| `help_vote` | "Did this help?" (`article`, `vote`). | Article quality. | Admin · Teacher | 2 years |
+| `help_stuck` | "Still stuck" from an article (`article`). | Articles that fail. | Admin · Teacher | 2 years |
+| `help_success` | The job the help was for got done within 10 minutes (`key`, `article`, `via`, `ms`). | Whether help works. | Admin · Teacher | 2 years |
+
+## 5. Flat collections a student or adult writes
+
+| Record / field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `course_feedback/{autoId}` `{uid, name, gameName, rating, feedback, source, timestamp}` | An end-of-module star rating, and an optional comment (`feedback`). `name` is the nickname or "Anonymous". ⚠ `feedback` is **free text a student typed**, the one place it is stored. | Which modules students like; what to fix. | Admin only (rule #8) | 2 years from `timestamp` |
+| `topic_selections/{autoId}` `{uid, category, moduleId, moduleName, source, timestamp}` | ⚠ **No reader.** What a student picked in Comms as something to get better at. | None today (only deletion code touches it). | Admin only | 2 years from `timestamp` |
+| `messages/{autoId}` `{senderUid, senderName, senderEmail, message, source, timestamp, isGuest, replyTo?, teaches?, pilot?}` (+ `page`, `referrer` from `/allgoodos/`) | Notes to HQ from Comms and the contact form. | The Insider inbox; Español idea emails. | Admin only (rule #7) | Kept until deleted by hand (not in the prune) |
+
+## 6. Classes
+
+**Retention:** kept while the class exists; not in the 2-year prune. Deleting a class (Mission Control, `teacher.js`) deletes `classrooms/{code}` and its `classroom_assignments` only.
+⚠ **`classroom_members`, `rubric_scores` and `presented_sessions` survive class deletion** (until AA-69 merges), and so do students' `users.classroomCode` and `class_summary/{code}`.
+
+| Record / field | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `classrooms/{code}` `{teacherUid, teacherName, name, createdAt}` | A class and its 6-character join code. | Joining; the teacher's class list. | Admin · Teacher (own) · Student (get by code) | Until the class is deleted |
+| `classrooms/{code}` `assignedModules`, `assignedGames`, `assignedSims`, `assignedDue` | What the whole class was assigned, and due dates (`'YYYY-MM-DD'`). | What students see as assigned; Mission Control's reports. | Admin · Teacher · Student (get) | Until the class is deleted |
+| `classrooms/{code}/presented_sessions/{autoId}` `{v, story, classroomCode, teacherUid, createdAt, puertas, forks, checks}` | A story presented to the class (Presentar). Class vote counts only, no student uid. | Mission Control's class story report. | Teacher (own) · Admin (rollup) | ⚠ Survives class deletion |
+| `classrooms/{code}/rubric_scores/{uid}_{story}` `{uid, story, classroomCode, teacherUid, levels, updatedAt}` | The teacher's postcard rubric taps for one student. | The student's Español report. | Teacher (own) · Admin (rollup) | ⚠ Survives class deletion |
+| `classroom_members/{code}_{uid}` `{classroomCode, uid, joinedAt}` | A student is in a class (many-to-many). No name here. | The roster; who a teacher may read. | Teacher (own class) · Student (own) · Admin (rollup) | ⚠ Survives class deletion; deleted when the student leaves |
+| `classroom_assignments/{code}_{uid}` `{classroomCode, uid, modules, games, sims, due?, updatedAt}` | Extras assigned to one student. Deleted when emptied. | What that student sees as assigned. | Teacher (own class) · Student (own) · Admin (rollup) | Deleted with the class |
+
+## 7. Teachers and billing
+
+All Admin-readable; a teacher reads their own document. No student data. Kept until deleted.
+
+| Record | Meaning | Decision it serves | Who sees it |
+|---|---|---|---|
+| `teacher_plans/{uid}` `{plan, proUntil, interval, grantedBy, note, refundedBefore, updatedAt}` | Free or Pro, and until when. | What Mission Control unlocks. | Admin · Teacher (own) |
+| `teacher_pro_use/{uid}` `{lastMissionControlAt, lastProClassAt, lastGuideAt}` | When a Pro teacher last used Pro features. | Refund eligibility. | Admin · Teacher (own) |
+| `teacher_free_class/{uid}` `{firstClassCode, createdAt}` | The teacher's free class. | Free-plan limit. | Admin · Teacher (own) |
+| `stripe_events`, `stripe_unmatched`, `stripe_customers` | Stripe webhook log, payments with no matching teacher, customer → uid map. Written only by `stripeWebhook`. | Billing. | Admin (`stripe_customers`: nobody client-side) |
+| `admin_audit/{autoId}` `{action, targetUids, fieldsChanged, by, at}` | Every admin change to accounts. | Accountability. | Admin |
+
+## 8. Aggregates (no uid)
+
+| Record | Meaning | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `pageviews_daily/{id}` `{day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count}` | Anonymous, cookie-free page-view counter per day and path (`pageview.js`, `pageview-hub.js`). | Reach; which hubs are visited. | Admin | 2 years from `day` |
+| `article_daily/{day}_{slug}` `{reads, up, down, down_*, try_clicks}` | How I Build article counters (`article.js`). | Which articles work. | Admin | 2 years from `day` |
+| `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages (`functions/rollups.js`). | Insider loads fast. | Admin | Rewritten hourly |
+| `class_summary/{code}` `{students, active7, assigned, started, completed, items, activeMs, asOf}` | A class's roll-up. `active7` uses the code's own "active" rule (see differences). | Mission Control's class tiles. | Admin · Teacher (own class) | Rewritten hourly; ⚠ not deleted with the class |
+| `social_weekly`, `tpt_monthly`, `channels_daily`, `channel_config` | Reach and revenue the admin types in or a function pulls. | Channels page. | Admin | Until deleted |
+
+## 9. Outside Firestore
+
+| Where | What | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| **Firebase Auth** | One anonymous uid per student device; a teacher's Google or email sign-in; a student's save code as a synthetic `@save.allgoodacademy.com` email/password linked to the same uid (the code itself never reaches Firestore); Auth `displayName` = the nickname. | Identity. | Admin (Firebase console) | Deleted with the account |
+| **GA4** | Adult pages only: marketing (home, about, for teachers, How I Build), and the dashboard / Mission Control only for a signed-in teacher. `telemetry.js` forwards an event only for a non-anonymous account. **Never a student** (`check-invariants` `[ga4]`). | Teacher acquisition. | Admin (Google Analytics) | GA4 property setting |
+| **Insider's IndexedDB cache** | Database `insider-cache` in the admin's browser: the rows of each loaded source (users, sessions, events, …; never `scenario_attempts`). Shown as possibly stale, then refreshed. | Insider opens instantly. | Admin, on that device | ⚠ No time limit: wiped only by Insider's Sign out |
+| `localStorage` / `sessionStorage` | Device-only flags: `ag_role`, `ag_account`, `aa_jodi_voice`, `ag_src`, help's recent-use memory. | Per-device behaviour. | That device | Until cleared |
+
+---
+
+## Metric definitions
+
+- **Active** (a student, in a window; default 7 days): did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something. Opening a page, signing in or leaving a tab open doesn't count. Teachers and test accounts never count. Source: `lastSeenAt` since AA-67 (2026-12-09); a `lastActionAt` field is planned.
+- **Finished** (a student, a module): reached the module's last screen at least once. Score doesn't matter. Replays count as plays, not extra finishes.
+- **Mastered** (a student, a module): finished, and met that module's written mastery rule on a first full attempt. The rule comes from the module's Phase 0 evidence map. Only Challenges have one today (the badge threshold). Everything else shows "not measured yet".
+- **Struggling** (a student, a module): evidence of difficulty, not silence. Right on fewer than half of the module's graded first tries, after at least 3 graded first tries. Silence is "Quiet": no learning action for 4 or more days.
+- **Time on screen** (not "time spent"): visible time on a module page. It can include idle time until an idle cut-off ships.
+
+## Where today's code differs from these definitions
+
+- **Finished, for a Challenge.** Insider counts a Challenge as finished only at the badge score (`public/insider/registry.js`, `badgeThreshold`), while Mission Control counts it when all scenarios are answered (`game_scores.completed`, `functions/shared/mc-derive.mjs`). Under the definition it is finished either way; the badge score is *mastered*.
+- **Active and new users in Insider** use `users.lastLogin` (`public/insider/index.html`: "Last login", `newInRange`), which is the first tap of a page load: opening a page counts, and a saved student's visits don't.
+- **Mission Control's "needs attention" / "at risk"** (`mc-derive.mjs` `deriveStatus`: 4 and 8 days) measure silence, not difficulty. Under these definitions that is **Quiet**, not **Struggling**; no surface computes Struggling yet.
+- **Time on task.** Mission Control and Insider label `activeMs` "time on task" / "active time"; it is **time on screen**, idle included.
+
+## How to add a field or event
+
+1. **Name the decision it serves and who sees it.** If you can't name a decision someone will make with it, don't record it.
+2. **Add the row here in the same PR**: field or event, meaning (and its `meta`), decision, who sees it, retention. For an event family that shares a prefix, list every name, or write the family as `prefix_*` and say what is in it.
+3. **Never store text a student types.** No free text, names or answers typed by a student in a field, an event's `meta` or a summary. (`course_feedback.feedback` is the existing exception, marked above.)
+4. Keep event names **literal** at the call site (`Telemetry.track('my_event', …)`, or a wrapper called with a literal), so `npm run check:invariants` can see them. A name built at run time is invisible to the check.
+5. A new collection that holds student activity also goes in the retention lists (`scripts/prune-telemetry.js`, `functions/upkeep.js`) and is an ask-first change (`firestore.rules`).

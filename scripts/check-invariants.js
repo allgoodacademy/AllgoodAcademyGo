@@ -27,6 +27,9 @@
 //      password, and a teacher can read everything under users/{uid} (2026-11-24)
 //  10. founder employer not named      — the founder's employer stays off the site until
 //      its outside-activity policy is checked (2026-11-24)
+//  11. every event is in the dictionary — a telemetry event name emitted under public/ has a
+//      row in docs/data-dictionary.md, so no event ships without a stated meaning, decision,
+//      audience and retention (AA-70, 2026-12-09)
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -676,6 +679,29 @@ function isScheduled(file) {
     if (/college\s*board/i.test(read(file))) {
       fail('founder-employer', `${file}: names College Board. The founder's employer is not named on the ` +
         `site until its policy is checked — use the wording in nav/founder.js.`);
+    }
+  }
+}
+
+// --- 11. Every telemetry event has a row in the data dictionary --------------------
+// Literal names passed to `.track('…')` (Telemetry.track, the stories' TM.track, Take the Bait's
+// tm.track) and to the local wrappers that forward to it (the stories' T(), the simulations'
+// track(), help.js, espanol-checks.js). A prefix family (`dig_*`) counts as a row for every
+// name under it. The extractor lives in scripts/lib/event-names.js (tested by
+// tests/data-dictionary.test.mjs).
+{
+  const { undocumented } = require('./lib/event-names.js');
+  const DICTIONARY = 'docs/data-dictionary.md';
+  if (!exists(DICTIONARY)) {
+    fail('dictionary', `${DICTIONARY} is missing. Every telemetry event needs a row there.`);
+  } else {
+    const files = walk('public')
+      .filter((f) => /\.(html|js|mjs)$/.test(f))
+      .map((file) => ({ file, src: read(file) }));
+    for (const { file, event } of undocumented(files, read(DICTIONARY))) {
+      fail('dictionary', `${file}: emits the event "${event}", which has no row in ${DICTIONARY}. ` +
+        `Add one (meaning, decision it serves, who sees it, retention) in the same PR; ` +
+        `see "How to add a field or event" in that file.`);
     }
   }
 }

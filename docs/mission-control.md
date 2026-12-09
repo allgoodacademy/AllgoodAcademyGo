@@ -369,17 +369,20 @@ asks for a Task Force". No lesson ever asked, so a class following it played a w
 and the roster stayed empty (UAT 2026-09-27). Joining now lives in one shared module,
 `public/js/classroom-join.js`, used by `/join/` and by the dashboard's Profile join box.
 
-## Time on task depends on an undeployed rules grant
+## Time on task came from a rules grant (deployed)
 
 `activeMs` exists only on a telemetry `session` document, and rule #10 opens `sessions` to the
-admin allowlist only. `firestore.rules` now carries a **10b** grant letting a teacher read the
-sessions of students in a classroom they demonstrably own — same pivot as #4/#6, read-only,
-covered by tests.
+admin allowlist only. So `firestore.rules` gained a **10b** grant (2026-11-28, #114) letting a
+teacher read the sessions of students in a classroom they demonstrably own: the same pivot as
+#4/#6, read-only, covered by `tests/firestore-rules.test.mjs` ("MISSION CONTROL — a teacher
+reads their own students' telemetry sessions").
 
-**It has not been deployed.** Until it is, the dashboard degrades rather than breaks: the
-first denied read flips `state.sessionsReadable`, time-on-task reads "unavailable", a note
-explains why, and every other figure — which comes from the student's own records — is
-complete and correct.
+**It is deployed.** The rules workflow (`firebase-firestore-rules.yml`) deploys the whole rules
+file on every push to `main`, with no path filter, and its `deploy_rules` job succeeded on the
+latest `main` push checked (2026-12-09). Before that, the dashboard degraded rather than broke,
+and the fallback is still there: the first denied read flips `state.sessionsReadable`,
+time-on-task reads "—", and every other figure, which comes from the student's own records,
+is complete and correct.
 
 The page queries sessions **one uid at a time**, and that is load-bearing. Rules allow at most
 10 document access calls per query, cached per distinct path within a request; pinned to a

@@ -1,0 +1,18 @@
+<!-- Fixture for tests/data-dictionary.test.mjs: one of every way a page emits an event. -->
+<script>
+// Telemetry.track('commented_out') — a comment is not an event.
+/* window.Telemetry.track('block_commented_out', {}); */
+window.Telemetry.track('direct_literal', { a: 1 });
+tm.track("double_quoted", {});
+const T=(e,d)=>TM.track(e,Object.assign({v:'1.0'},d||{}));
+T('story_wrapper',{x:1});
+function send(kind,name,meta){ dispatch({kind:kind,name:name,meta:meta}); }
+function track(n,m){ send("track",n,m); }
+function log(ev,d){ send('track','pre_'+ev,d); }
+track('sim_wrapper');
+track(n===4?'pick_a':'pick_b',{});
+log('prefixed');
+function unrelated(x){ return x.length; }
+unrelated('not_an_event');
+window.Telemetry.track(someVariable, {});
+</script>

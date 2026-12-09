@@ -51,6 +51,11 @@ Later cutovers, newest first:
 
 All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of records exist:
 
+> **Field by field:** [`docs/data-dictionary.md`](data-dictionary.md) is the data dictionary:
+> every record and event, the decision it serves, who sees it and how long it is kept, plus the
+> written definitions of *active*, *finished*, *mastered*, *struggling* and *time on screen*.
+> A new event without a row there fails `npm run check:invariants` (`[dictionary]`).
+
 ### Legacy per-user records (written since the start)
 
 | Path | Written by | What it holds |
@@ -289,20 +294,24 @@ auth and no `telemetry.js`.
 
 ## 2. How long any of this is kept
 
-Everything above is deleted **90 days after the last activity on the record.** This is not a
-target, it is what the published privacy policy already promises under *"Data Retention &
-Minimization (Under 13)"* — so the job of the prune job is to make the database match the
-promise, not to set a new one.
+Everything above is kept while it is in use and deleted once it has had **no activity for 2
+years (730 days)**, plus any one student's data on request. The policy, its owner and the yearly
+run are under *Who owns this* below; `public/privacy.html` §8 is the published wording. (Until
+2026-11-27 this section described a 90-day window; the founder's 2-year policy replaced it.) Each record's "last activity" clock:
 
 | Collection | Clock starts from | Window |
 |---|---|---|
-| `events/{id}` | `ts` — when the event was written | 90 days |
-| `sessions/{sessionId}` | `lastSeenAt` — refreshed while the visit is ongoing | 90 days |
-| `course_feedback/{id}` | `timestamp` — when the student pressed submit | 90 days |
+| `events/{id}` | `ts`: when the event was written | 2 years |
+| `sessions/{sessionId}` | `lastSeenAt`: the last moment the visit was on screen | 2 years |
+| `course_feedback/{id}` | `timestamp`: when the student pressed submit | 2 years |
+| `topic_selections/{id}` | `timestamp`: when the student picked the topic | 2 years |
+
+Field by field, with who sees each record: [`docs/data-dictionary.md`](data-dictionary.md).
 
 A record still receiving activity is not deleted; the clock restarts each time it is touched.
-Nothing here expires on its own — deletion happens when `scripts/prune-telemetry.js` is run,
-so somebody has to run it (`--dry-run` first reports what would go without deleting anything).
+Nothing here expires on its own: deletion happens when `scripts/prune-telemetry.js` is run
+with `--confirm-delete` (the yearly cleanup below), and `--dry-run` reports what would go
+without deleting anything.
 
 **`course_feedback` is the one that needs care.** It is the only collection holding free text a
 student typed, and the students typing it are often under 13. Two things make a parental
@@ -315,7 +324,7 @@ deletion request answerable:
   the public (`firestore.rules` #8). That has not changed and should not.
 
 So: a parent writes in, an admin filters `course_feedback` by that child's `uid`, finds the
-comment, and deletes it. Past 90 days the prune job has
+comment, and deletes it. Past the 2-year window the yearly cleanup has
 already removed it.
 
 ### Who owns this — and who is allowed to delete
