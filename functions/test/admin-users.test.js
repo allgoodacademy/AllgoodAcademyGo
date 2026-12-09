@@ -339,3 +339,66 @@ test('adminDeleteClass finds what Mission Control\'s delete leaves behind', asyn
     assert.deepEqual(await docsNaming('GHOST1'), []);
     assert.ok((await root.collection('users').doc(s.uid).get()).exists, 'without includeStudents the student stays');
 });
+
+// ---- teacherDeleteClass (AA-75): Mission Control's "Delete class", the class's own teacher only ----
+const teacherCall = (uid, email, data) => fn.teacherDeleteClass({ auth: { uid, token: { email, email_verified: true, firebase: { sign_in_provider: 'password' } } }, data });
+
+test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the code; students keep their own records; another teacher is refused', async () => {
+    const FREE = 'TFREE1', CODE = 'TDEL1', KEEP = 'TKEEP1';
+    const tEmail = mail(), otherEmail = mail();
+    const t = await call('createUser', { type: 'teacher', email: tEmail, classCode: FREE });   // marker: FREE
+    const other = await call('createUser', { type: 'teacher', email: otherEmail, classCode: KEEP });
+    await root.collection('classrooms').doc(CODE).set({ teacherUid: t.uid, teacherName: 'Teacher', name: 'Period 2', createdAt: FieldValue.serverTimestamp() });
+    await root.collection('users').doc(t.uid).set({ classroomCode: CODE }, { merge: true });   // the class on screen
+    const only = await call('createUser', { type: 'student', email: mail(), classCode: CODE, displayName: 'Only here' });
+    const both = await call('createUser', { type: 'student', email: mail(), classCode: KEEP, displayName: 'In two classes' });
+    await root.collection('classroom_members').doc(`${CODE}_${both.uid}`).set({ classroomCode: CODE, uid: both.uid });
+    await root.collection('users').doc(both.uid).set({ classroomCode: CODE }, { merge: true });
+    const cls = root.collection('classrooms').doc(CODE);
+    await cls.collection('rubric_scores').doc(`${only.uid}_el-mundial`).set({ uid: only.uid, story: 'el-mundial', classroomCode: CODE, teacherUid: t.uid, levels: { a: 2 } });
+    await cls.collection('presented_sessions').doc('p1').set({ v: 1, story: 'la-selva', classroomCode: CODE, teacherUid: t.uid });
+    await root.collection('classroom_assignments').doc(`${CODE}_${only.uid}`).set({ uid: only.uid, classroomCode: CODE, modules: ['x'] });
+    await root.collection('class_summary').doc(CODE).set({ code: CODE, students: 2 });
+    // The students' own records, which a teacher's delete never touches.
+    await root.collection('users').doc(only.uid).collection('launches').doc('l1').set({ courseName: 'x' });
+    await root.collection('sessions').doc(`ses_${only.uid}`).set({ uid: only.uid, module: 'privacy-security' });
+    await root.collection('messages').doc(`msg_${only.uid}`).set({ senderUid: only.uid, message: 'hi' });
+
+    // Who may not.
+    await assert.rejects(teacherCall(other.uid, otherEmail, { code: CODE }), (e) => e.code === 'permission-denied', 'another teacher');
+    await assert.rejects(teacherCall(other.uid, otherEmail, { code: CODE, dryRun: false, confirm: CODE }), (e) => e.code === 'permission-denied');
+    await assert.rejects(fn.teacherDeleteClass({ auth: { uid: only.uid, token: { firebase: { sign_in_provider: 'anonymous' } } }, data: { code: CODE } }), (e) => e.code === 'permission-denied', 'a student session');
+    await assert.rejects(fn.teacherDeleteClass({ auth: null, data: { code: CODE } }), (e) => e.code === 'unauthenticated');
+    assert.ok((await cls.get()).exists, 'a refused call changes nothing');
+    assert.ok((await audits('teacherDeleteClass')).some((r) => r.code === CODE && r.failed === 'not-the-teacher' && r.by === otherEmail.toLowerCase()), 'the refused teacher is in the audit log');
+    // Not the free class, not the only class.
+    await assert.rejects(teacherCall(t.uid, tEmail, { code: FREE }), (e) => e.code === 'failed-precondition' && /first class/.test(e.message));
+    await assert.rejects(teacherCall(other.uid, otherEmail, { code: KEEP }), (e) => e.code === 'failed-precondition');
+
+    // The preview, then the real run (the code typed in).
+    const preview = await teacherCall(t.uid, tEmail, { code: CODE.toLowerCase() });
+    assert.equal(preview.dryRun, true);
+    assert.equal(preview.includeStudents, false);
+    assert.deepEqual(preview.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 1, class_summary: 1, teacher_free_class: 0, profilesCleared: 3 });
+    assert.equal(preview.members, 2);
+    assert.ok((await cls.get()).exists, 'a preview deletes nothing');
+    await assert.rejects(teacherCall(t.uid, tEmail, { code: CODE, dryRun: false }), (e) => e.code === 'failed-precondition', 'no typed code');
+    await assert.rejects(teacherCall(t.uid, tEmail, { code: CODE, dryRun: false, confirm: `DELETE ${CODE}` }), (e) => e.code === 'failed-precondition', 'the admin phrase is not the teacher\'s');
+    const done = await teacherCall(t.uid, tEmail, { code: CODE, dryRun: false, confirm: CODE.toLowerCase() });
+    assert.equal(done.dryRun, false);
+    assert.equal(done.documents, preview.documents);
+
+    assert.deepEqual(await docsNaming(CODE), [], 'nothing under the app names the class code');
+    const onlyAfter = (await root.collection('users').doc(only.uid).get()).data();
+    assert.ok(onlyAfter && !('classroomCode' in onlyAfter), 'the student keeps their account, pointing at no class');
+    assert.ok(await auth.getUser(only.uid));
+    assert.ok((await root.collection('users').doc(only.uid).collection('launches').doc('l1').get()).exists, "the student's own records stay");
+    assert.ok((await root.collection('sessions').doc(`ses_${only.uid}`).get()).exists);
+    assert.ok((await root.collection('messages').doc(`msg_${only.uid}`).get()).exists);
+    assert.equal((await root.collection('users').doc(both.uid).get()).data().classroomCode, KEEP, 'a two-class student points at the other class');
+    assert.equal((await root.collection('users').doc(t.uid).get()).data().classroomCode, FREE, 'the teacher moves to a class they still teach');
+    assert.equal((await root.collection('teacher_free_class').doc(t.uid).get()).data().firstClassCode, FREE, 'the free-class marker is untouched');
+    assert.ok((await root.collection('classrooms').doc(KEEP).get()).exists);
+    const rows = (await audits('teacherDeleteClass')).filter((r) => r.code === CODE && !r.failed);
+    assert.ok(rows.some((r) => r.dryRun === true) && rows.some((r) => r.dryRun === false && r.documents === done.documents && r.teacherUid === t.uid && r.by === tEmail.toLowerCase() && r.targetUids.length === 0));
+});

@@ -198,6 +198,9 @@ exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [
 exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });
 // Insider > Tools > Delete a class (AA-69). A preview unless the caller types DELETE <code>.
 exports.adminDeleteClass = adminCallable('deleteClass', { timeoutSeconds: 540, memory: '512MiB' });
+// Mission Control > Delete class (AA-75). NOT admin-only: the class's own teacher, checked
+// inside admin-users.js (teacherDeleteClass). Class-level deletes only, never a student's records.
+exports.teacherDeleteClass = adminCallable('teacherDeleteClass', { timeoutSeconds: 300, memory: '512MiB' });
 
 // ---- Insider rollups (rollups.js) ---------------------------------------------------------
 let rollups = null;

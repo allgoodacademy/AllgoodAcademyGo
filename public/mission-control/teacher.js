@@ -26,6 +26,7 @@
 import {
     doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 import { isDueDay, dueLabel } from '/js/due-date.js';
 import { MODULE_DATA } from './module-data.js';
 import {
@@ -780,19 +781,40 @@ function paintHeader() {
 }
 
 /* ── deleting a class ─────────────────────────────────────────────────────────
-   firestore.rules (#5) lets a teacher delete their own writable class, except the one their
-   free-class marker names: the marker can't move, so losing that class would leave a free
-   teacher unable to make another. The only class, or the free class, gets Rename instead.
-   Order matters: the per-student extras go first (their delete rule checks the class still
-   exists), then the teacher's ACTIVE class moves to another one (the profile may only name a
-   class they own), then the class itself. Students keep everything they did; the dashboard
-   shows them the join form again (loadAssignedItems finds no class). */
+   AA-75: the delete runs on the server, in the teacherDeleteClass callable
+   (functions/admin-users.js), which only this class's own teacher may call. It removes
+   everything that names the class: the class, its roster (classroom_members), the per-student
+   extras, rubric marks, Show on screen sessions and the class report (class_summary), and it
+   clears the class from every member's profile. It never deletes a student's own records:
+   students keep their accounts and everything they did. The browser could not do this itself
+   (a teacher may not delete a student's membership, firestore.rules #6b), which is why it used
+   to leave the roster and the reports behind.
+   The dialog asks the server for a preview first and shows what goes; the real run needs the
+   class code typed in. The only class, or the free class (the one the free-class marker names:
+   the marker can't move, so a free teacher could never make another), gets Rename instead, and
+   the server refuses both too. */
+const fns = getFunctions(auth.app, 'us-central1');
+const deleteClassFn = httpsCallable(fns, 'teacherDeleteClass');
+let delPreview = null;   // the server's preview for the class in the dialog
+const DEL_ROWS = [
+    ['classroom_members', (n) => `${plural(n, 'student')} on the roster`],
+    ['classroom_assignments', (n) => `${plural(n, 'assignment')} made just for some students`],
+    ['rubric_scores', (n) => `${plural(n, 'rubric mark')}`],
+    ['presented_sessions', (n) => `${plural(n, 'Show on screen session')}`],
+    ['class_summary', () => 'the class report'],
+];
+function delPreviewHtml(r) {
+    const rows = DEL_ROWS.filter(([k]) => (r.counts[k] || 0) > 0).map(([k, say]) => `<li>${esc(say(r.counts[k]))}</li>`);
+    return rows.length ? `<p style="margin-top:12px"><strong>What goes:</strong></p><ul style="margin:6px 0 0 18px;list-style:disc">${rows.join('')}</ul>`
+        : '<p style="margin-top:12px">Nothing else is stored for this class.</p>';
+}
 function openDeleteDialog() {
     const code = state.code;
     const name = className(state.classes.find((c) => c.code === code) || state.classroom);
     const isFree = !!(state.marker && state.marker.firstClassCode === code);
     const only = state.classes.length < 2;
     $('del-error').hidden = true;
+    delPreview = null;
     if (only || isFree) {
         $('del-title').textContent = "This class can't be deleted";
         $('del-body').innerHTML = only
@@ -803,10 +825,30 @@ function openDeleteDialog() {
         const n = (state.allStudents || []).length;
         $('del-title').textContent = `Delete ${name}?`;
         $('del-body').innerHTML = `<p>${n ? `${n} student${n === 1 ? ' is' : 's are'} in this class. They keep everything they've done, but they leave the class and their work stops showing here.` : 'No students have joined this class yet.'} What you assigned to it is removed.</p>
-            <p><strong>This can't be undone.</strong> The class code ${esc(code)} stops working.</p>`;
-        $('del-actions').innerHTML = '<button class="btn danger" type="button" data-del="go">Delete class</button><button class="btn ghost" type="button" data-del="close">Cancel</button>';
+            <p>This removes the class, its roster, rubric marks and class reports. Students keep their own accounts.</p>
+            <div id="del-preview" role="status" aria-live="polite"><p style="margin-top:12px">Counting what goes…</p></div>
+            <p><strong>This can't be undone.</strong> The class code ${esc(code)} stops working.</p>
+            <label class="field"><span style="font-size:13px;font-weight:700">Type the class code <span class="tcode-inline">${esc(code)}</span> to delete it</span>
+              <input type="text" id="del-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-describedby="del-error"></label>`;
+        $('del-actions').innerHTML = '<button class="btn danger" type="button" data-del="go" disabled>Delete class</button><button class="btn ghost" type="button" data-del="close">Cancel</button>';
+        const input = $('del-confirm'), go = $('del-actions').querySelector('[data-del="go"]');
+        const ready = () => { go.disabled = !(delPreview && input.value.trim().toUpperCase() === code); };
+        input.addEventListener('input', ready);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) { e.preventDefault(); go.click(); } });
+        deleteClassFn({ code }).then((res) => {
+            if (state.code !== code || $('del-dlg').hidden) return;
+            delPreview = res.data;
+            $('del-preview').innerHTML = delPreviewHtml(delPreview);
+            ready();
+        }).catch((err) => {
+            console.warn('[Mission Control] the delete preview failed', err);
+            $('del-preview').innerHTML = '';
+            $('del-error').textContent = (err && err.code === 'functions/failed-precondition' && err.message) || "Couldn't check this class right now. Please try again.";
+            $('del-error').hidden = false;
+        });
     }
-    openModal('del-dlg', $('del-actions').querySelector('[data-del="close"]'));
+    const first = $('del-confirm') || $('del-actions').querySelector('[data-del="close"]');
+    openModal('del-dlg', first);
 }
 $('del-actions').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-del]');
@@ -814,16 +856,19 @@ $('del-actions').addEventListener('click', async (e) => {
     if (b.dataset.del === 'close') { closeModal('del-dlg'); return; }
     if (b.dataset.del === 'rename') { closeModal('del-dlg'); openNameDialog('rename'); return; }
     const code = state.code;
+    const typed = ($('del-confirm') || {}).value || '';
+    if (!delPreview || typed.trim().toUpperCase() !== code) return;
     const name = className(state.classes.find((c) => c.code === code) || state.classroom);
     const others = state.classes.filter((c) => c.code !== code);
     const next = others.find((c) => state.plan.pro || !state.marker || c.code === state.marker.firstClassCode) || others[0];
     if (!next) return;
     b.disabled = true;
+    $('del-error').hidden = true;
     try {
-        const extras = await getDocs(query(collection(db, 'artifacts', appId, 'classroom_assignments'), where('classroomCode', '==', code)));
-        await Promise.all(extras.docs.map((d) => deleteDoc(d.ref)));
+        await deleteClassFn({ code, dryRun: false, confirm: typed.trim() });
+        // The server already pointed this profile at another class this teacher owns; this
+        // picks the one Mission Control would (the free class on the free plan).
         await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), { classroomCode: next.code }, { merge: true });
-        await deleteDoc(doc(db, 'artifacts', appId, 'classrooms', code));
         closeModal('del-dlg');
         track('class_deleted');
         showOnly('screen-loading');

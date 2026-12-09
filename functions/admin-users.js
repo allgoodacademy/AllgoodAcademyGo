@@ -13,10 +13,14 @@
 //                          includeStudents, the data of members who are in no other class.
 //                          A preview (dryRun) unless the caller sends dryRun: false AND
 //                          confirm: 'DELETE <code>'. Runbook: docs/data-deletion.md
+//   teacherDeleteClass     (AA-75) NOT an admin function: Mission Control's "Delete class", for
+//                          the class's own teacher only. adminDeleteClass's class-level deletes,
+//                          never a student's own records. See its comment below.
 //
 // WHO MAY CALL. The same test firestore.rules uses (isAllowlistedAdmin): the caller's
 // verified sign-in email is on the allowlist AND email_verified is true. Checked first, in
-// every function, before anything is read.
+// every admin function, before anything is read. (teacherDeleteClass is the one exception: its
+// caller must be the class's own teacher, checked against classrooms/{code}.teacherUid.)
 //
 // SECRETS. A generated password or save code is returned to the caller once and is never
 // written to Firestore, the audit log or a log line. The audit log records which fields
@@ -82,9 +86,11 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     const users = root.collection('users');
     const ts = (ms) => Timestamp.fromMillis(ms);
 
+    // Who did it: the signed-in email (an admin, or a teacher), else the uid.
+    const byOf = (request) => (request.auth.token && typeof request.auth.token.email === 'string' ? request.auth.token.email.toLowerCase() : `uid:${request.auth.uid}`);
     async function audit(request, action, targetUids, fieldsChanged, extra = {}) {
         await root.collection('admin_audit').add({
-            action, targetUids, fieldsChanged, by: request.auth.token.email.toLowerCase(), at: FieldValue.serverTimestamp(), ...extra,
+            action, targetUids, fieldsChanged, by: byOf(request), at: FieldValue.serverTimestamp(), ...extra,
         });
     }
     function guard(request) {
@@ -360,7 +366,45 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const includeStudents = d.includeStudents === true;
         const dryRun = d.dryRun !== false;
         if (!dryRun && d.confirm !== `DELETE ${code}`) throw new AdminError('failed-precondition', `Type DELETE ${code} to run this for real.`);
+        return removeClass(request, { code, includeStudents, dryRun, action: 'adminDeleteClass' });
+    }
 
+    // ---- teacherDeleteClass (AA-75) -----------------------------------------------------
+    // Mission Control's "Delete class": the class's OWN teacher (classrooms/{code}.teacherUid
+    // is the caller) removes it, with the same class-level deletes as adminDeleteClass and
+    // includeStudents always false. A teacher never deletes a student's own records; those go
+    // through the 2-year cleanup or a request to William. Students keep their accounts; their
+    // profiles stop pointing at the class.
+    // Refused, as the dialog already refuses: the teacher's only class, and the class their
+    // free-class marker names (the marker can't move, so a free teacher could never make
+    // another). A preview unless dryRun === false AND confirm is the class code, typed.
+    // Every call that names a class writes an audit row, a refused other teacher's too.
+    async function teacherDeleteClass(request) {
+        const uid = request.auth && request.auth.uid;
+        const token = (request.auth && request.auth.token) || {};
+        if (!uid) throw new AdminError('unauthenticated', 'Sign in first.');
+        // A teacher signs in with Google or email; an anonymous (student) session never may.
+        if (token.firebase && token.firebase.sign_in_provider === 'anonymous') throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
+        const d = request.data || {};
+        const code = String(d.code || '').trim().toUpperCase();
+        if (!CODE_RE.test(code)) throw bad('That class code does not look right.');
+        const dryRun = d.dryRun !== false;
+        const cls = await classroom(code);
+        if (!cls) throw new AdminError('not-found', `There is no class ${code}.`);
+        if (cls.teacherUid !== uid) {
+            await audit(request, 'teacherDeleteClass', [uid], ['class:' + code], { code, dryRun, failed: 'not-the-teacher' });
+            throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
+        }
+        const marker = await root.collection('teacher_free_class').doc(uid).get();
+        if (marker.exists && marker.data().firstClassCode === code) throw new AdminError('failed-precondition', 'This is your first class, the one that stays free if Pro ever ends, so it can\'t be deleted. You can rename it instead.');
+        const taught = (await root.collection('classrooms').where('teacherUid', '==', uid).get()).size;
+        if (taught < 2) throw new AdminError('failed-precondition', 'This is your only class. You can rename it instead.');
+        if (!dryRun && String(d.confirm || '').trim().toUpperCase() !== code) throw new AdminError('failed-precondition', `Type the class code ${code} to delete it.`);
+        return removeClass(request, { code, includeStudents: false, dryRun, action: 'teacherDeleteClass' });
+    }
+
+    // The shared body of both deletes. The caller has already checked who may run it.
+    async function removeClass(request, { code, includeStudents, dryRun, action }) {
         const classRef = root.collection('classrooms').doc(code);
         const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
         const [classSnap, presented, rubrics, members, extras, summary, freeMarkers, pointing] = await Promise.all([
@@ -435,16 +479,16 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             await writer.close();
             for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
         }
-        await audit(request, 'adminDeleteClass', [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
-            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size });
-        if (!dryRun) log.info(`adminDeleteClass: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
+        await audit(request, action, [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
+            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size, ...(action === 'teacherDeleteClass' ? { teacherUid } : {}) });
+        if (!dryRun) log.info(`${action}: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
         return { dryRun, code, found, classExists: classSnap.exists, teacherUid, includeStudents, members: memberUids.size, counts, students, documents, freeClassMarker: freeMarkers.length > 0 };
     }
 
     // Writes one audit row for an admin action that lives outside this file.
     const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, purgeUser, auditFor };
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, purgeUser, auditFor };
 }
 
 module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

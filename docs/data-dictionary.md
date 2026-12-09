@@ -201,8 +201,7 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 
 ## 6. Classes
 
-**Retention:** kept while the class exists; not in the 2-year prune. Deleting a class (Mission Control, `teacher.js`) deletes `classrooms/{code}` and its `classroom_assignments` only.
-⚠ **`classroom_members`, `rubric_scores` and `presented_sessions` survive class deletion** (until AA-69 merges), and so do students' `users.classroomCode` and `class_summary/{code}`.
+**Retention:** kept while the class exists; not in the 2-year prune. Deleting a class (Mission Control's **Delete this class**, since AA-75 the `teacherDeleteClass` callable) deletes everything that names the class: `classrooms/{code}` with its `presented_sessions` and `rubric_scores`, every `classroom_members` and `classroom_assignments` doc for the code, `class_summary/{code}`, and `classroomCode` on every profile that named it. Students' own records (profile, scores, sessions, events, messages) stay. Insider's `adminDeleteClass` does the same and can also delete the students' data.
 
 | Record / field | Meaning | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|

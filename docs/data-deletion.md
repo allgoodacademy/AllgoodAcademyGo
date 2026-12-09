@@ -116,8 +116,15 @@ Say these plainly when you confirm a deletion:
 - `adminDeleteClass` defaults to a preview. A real run needs `dryRun: false` and
   `confirm: 'DELETE <code>'`; the function checks the phrase itself.
 - It finds a class's leftovers even after the class document is gone, so it also cleans up
-  after a teacher's own "Delete class" in Mission Control (which can't remove a student's
-  membership, `firestore.rules` #6b).
+  after a teacher's "Delete class" from before AA-75, which ran in the browser and could not
+  remove a student's membership (`firestore.rules` #6b).
+- **A teacher's own "Delete this class" (AA-75)** runs the same class-level deletes on the
+  server, in `teacherDeleteClass`: only the class's own teacher (`classrooms/{code}.teacherUid`)
+  may call it, `includeStudents` is always false, it refuses the teacher's only class and their
+  free class, and the real run needs the class code typed in. Each call writes an
+  `admin_audit` row (action `teacherDeleteClass`, `by` the teacher's email), a refused other
+  teacher's included. The audit row and the hourly rollup's summaries (rewritten each hour)
+  are the only things that still name the code afterwards.
 - A profile whose `classroomCode` named the deleted class is pointed at another class the
   person is in or teaches, or has the field removed.
 - Tests: `functions/test/admin-users.test.js` (`npm run test:functions`).
