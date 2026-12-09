@@ -1,0 +1,29 @@
+# Showcase thumbnails + Práctica (TH1): renders the real dashboard Showcase (showcase.js) in
+# headless Chromium with the real registry. Fails if any card draws something other than its
+# registry `thumb` file, a thumb file does not load, or a `practiceFor` game stops showing in
+# the Español tab's Práctica row, the Games tab and Quick games. Served locally; Firebase is
+# blocked, nothing is saved. check-modules (Module registry check) separately fails a visible
+# item with no thumb.
+name: Showcase check
+
+on:
+  pull_request:
+    paths:
+      - 'public/dashboard/**'
+      - 'public/data/**'
+      - 'public/assets/thumbs/**'
+      - 'tests/showcase-practice.test.mjs'
+      - '.github/workflows/showcase-check.yml'
+
+jobs:
+  showcase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:showcase

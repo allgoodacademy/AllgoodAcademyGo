@@ -1,0 +1,4 @@
+check-modules: 1 WARNING(S) — build not failed, but read these
+check-modules: 1 problem(s)
+ - registry: game "take-the-bait" (Take the Bait) thumb /assets/thumbs/take-the-bait-v1.svg does not exist (public/assets/thumbs/take-the-bait-v1.svg). Add the file; see the Allgood Thumbnail Rules (Notion, Sprint HQ): https://app.notion.com/p/431ef9eef41a81c9a397e0b3e145c09b
+exit=1

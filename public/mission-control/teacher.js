@@ -2100,12 +2100,23 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
    - Paid guide, free plan: the same button goes to the guide's TPT listing instead.
    - A guide with no file yet (Room to Think) isn't shown at all.
    ═════════════════════════════════════════════════════════════════════════════ */
+// Each tile shows its item's thumbnail (TH1): a simulation's or story's own, a Lab Pack's
+// Challenge (the pack's summit), and a sub plan the game it pairs with. Decorative: alt="".
+const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait' };
+function guideThumb(g) {
+    const reg = state.registryById;
+    const id = GUIDE_ART_ITEM[g.id]
+        || Object.keys(GUIDE_FOR_ITEM).find((k) => GUIDE_FOR_ITEM[k] === g.id)
+        || (reg.has(g.id) ? g.id : ([...reg.values()].find((m) => m.type === 'challenge' && m.pack === g.id && !m.retired) || {}).id);
+    const m = id && reg.get(id);
+    return m && m.thumb ? `<span class="gth" aria-hidden="true"><img src="${esc(m.thumb)}" alt="" decoding="async" width="320" height="180"></span>` : '';
+}
 function renderGuides() {
     const pro = state.plan.pro;
     const visible = GUIDES.filter((g) => g.storagePath || g.tptUrl);
     const cards = visible.map((g) => {
         const paid = g.tpt && g.tpt !== 'FREE';
-        const head = `<div class="eyebrow">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><div class="meta">${esc(g.sub)}</div>`;
+        const head = `${guideThumb(g)}<div class="eyebrow">${esc(g.kind)}</div><h3>${esc(g.title)}</h3><div class="meta">${esc(g.sub)}</div>`;
         let row;
         if (!paid) {
             row = `<a class="btn sm" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it free on TPT</a>`;
