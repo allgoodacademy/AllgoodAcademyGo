@@ -82,7 +82,7 @@ function createWeeklyReportOff({ db, appId, getKey, log = console }) {
 }
 
 // ---- reading one class, the way Mission Control does --------------------------------------
-async function loadClassStudents(root, code, classroom, mc, now) {
+async function loadClassStudents(root, code, classroom, mc, now, itemFor = null) {
     const [members, legacy, extras] = await Promise.all([
         root.collection('classroom_members').where('classroomCode', '==', code).get(),
         root.collection('users').where('classroomCode', '==', code).where('role', '==', 'student').get(),
@@ -116,9 +116,10 @@ async function loadClassStudents(root, code, classroom, mc, now) {
             const progress = {};
             progressSnap.docs.forEach((d) => { progress[d.id] = d.data(); });
             const sessions = sessSnap.docs.map((d) => d.data());
-            const raw = { row: { uid, ...rowSnap.data() }, scores, attempts, progress, sessions, gameSessions: mc.gameSessionsFromTelemetry(sessions) };
-            const s = mc.studentFromRaw(raw, mc.assignmentForStudent(classroom, extrasByUid[uid] || null, mc.MODULE_DATA), mc.MODULE_DATA, now);
-            s.events = evSnap.docs.map((d) => d.data()).filter((x) => toMs(x.ts) >= since);
+            const events = evSnap.docs.map((d) => d.data()).filter((x) => toMs(x.ts) >= since);
+            const raw = { row: { uid, ...rowSnap.data() }, scores, attempts, progress, sessions, gameSessions: mc.gameSessionsFromTelemetry(sessions), events };
+            // itemFor: Quiet / Struggling read assigned stories and simulations as Mission Control does.
+            const s = mc.studentFromRaw(raw, mc.assignmentForStudent(classroom, extrasByUid[uid] || null, mc.MODULE_DATA), mc.MODULE_DATA, now, itemFor);
             s.joinedAt = joinedAt.get(uid) || 0;
             return s;
         })));
@@ -147,7 +148,7 @@ function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLink
         const classes = [];
         for (const d of classSnap.docs.sort((a, b) => toMs(a.data().createdAt) - toMs(b.data().createdAt) || a.id.localeCompare(b.id))) {
             const classroom = d.data() || {};
-            const students = await loadClassStudents(root, d.id, classroom, mc, t);
+            const students = await loadClassStudents(root, d.id, classroom, mc, t, (id) => items[id] || null);
             const week = mc.weekForClass({ students, items, moduleData: mc.MODULE_DATA, pro, limit: FREE_STUDENT_LIMIT, lessonFor }, t);
             if (week) classes.push({ code: d.id, name: classroom.name || (classroom.teacherName ? `${classroom.teacherName}'s class` : 'Your class'), week });
         }

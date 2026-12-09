@@ -117,6 +117,11 @@ const TYPE_WORD = { lab: 'lesson', challenge: 'Challenge', game: 'game', sim: 's
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /* How far the class got on one item, in one short phrase. */
+/* Quiet / Needs support (the `struggling` flag) for the class (AA-81): the same counts as Mission Control's roster
+   (derive.js flagCounts over the same students). Counts only: no student is named. */
+function flagsPhrase(w) {
+    return `Quiet: ${plural(w.quiet || 0, 'student')} (no work in 4 days or more). Needs support: ${plural(w.struggling || 0, 'student')} (fewer than half right on the first try).`;
+}
 function progressPhrase(row) {
     if (row.type === 'game') return `${row.finished} of ${row.n} have played it`;
     const part = Math.max(0, row.started - row.finished);
@@ -137,6 +142,7 @@ function weeklyReportEmail({ firstName, classes, offUrl }) {
         blocks.push(
             `<p style="margin:22px 0 6px 0;${FONT}font-size:17px;line-height:1.4;font-weight:bold;color:#1f2933;">${esc(title)}</p>`
             + p(`${esc(w.active)} of ${esc(w.n)} students played this week.`, 'margin-bottom:8px;')
+            + p(esc(flagsPhrase(w)), 'margin-bottom:8px;')
             + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;">${rows}</table>`
             + (w.worth ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;"><tr><td style="background:#f3f6f7;border-left:3px solid #1d5f6e;padding:10px 12px;${FONT}font-size:15px;line-height:1.55;color:#1f2933;"><b>Worth five minutes Monday:</b> ${esc(w.worth.text)}</td></tr></table>` : '')
             + (w.hiddenActive ? p(`${esc(w.hiddenActive)} more student${w.hiddenActive === 1 ? '' : 's'} played this week; see everyone with Pro.`, 'color:#4a5560;') : ''),
@@ -144,6 +150,7 @@ function weeklyReportEmail({ firstName, classes, offUrl }) {
         texts.push(
             title,
             `${w.active} of ${w.n} students played this week.`,
+            flagsPhrase(w),
             ...w.played.map((r) => `· ${r.name} (${TYPE_WORD[r.kind] || TYPE_WORD[r.type] || 'activity'}): ${plural(r.players, 'student')} this week. ${progressPhrase(r)}.`),
             ...(w.worth ? ['', `Worth five minutes Monday: ${w.worth.text}`] : []),
             ...(w.hiddenActive ? ['', `${w.hiddenActive} more student${w.hiddenActive === 1 ? '' : 's'} played this week; see everyone with Pro.`] : []),

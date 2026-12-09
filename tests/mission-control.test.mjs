@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import {
     DAY, toMillis, relativeTime, initialsOf, stepFromProgress, bestScore,
-    attemptsByStep, deriveStatus, buildStudent, classAverage, countActiveThisWeek, choiceTextFor,
+    attemptsByStep, buildStudent, studentFlags, firstTriesOf, flagCounts, flagLabels, FLAG_WORDS, classAverage, countActiveThisWeek, choiceTextFor,
     gameSessionsFromTelemetry, summarizeGameSessions,
     buildCatalog, assignmentSummary, packLabel, packForGame, routingTargetsFor, formatList,
     classGameStats, WEAK_SKILL_MIN_PLAYERS,
@@ -118,16 +118,6 @@ test('attemptsByStep keeps multi-item Cases together, oldest first', () => {
     assert.deepEqual(out[1].map((r) => r.timestamp), [100, 200, 300]);
 });
 
-test('deriveStatus applies the brief’s thresholds, at-risk first', () => {
-    assert.equal(deriveStatus({ lastActive: daysAgo(1), started: true, allDone: false }, NOW), 'on-track');
-    assert.equal(deriveStatus({ lastActive: daysAgo(5), started: true, allDone: false }, NOW), 'needs-attention');
-    assert.equal(deriveStatus({ lastActive: daysAgo(9), started: true, allDone: false }, NOW), 'at-risk');
-    // Finished trumps silence: there is nothing left for them to be behind on.
-    assert.equal(deriveStatus({ lastActive: daysAgo(30), started: true, allDone: true }, NOW), 'on-track');
-    // Never started, never seen — the roster entry a teacher most easily loses.
-    assert.equal(deriveStatus({ lastActive: 0, started: false, allDone: false }, NOW), 'at-risk');
-});
-
 /* ── buildStudent ─────────────────────────────────────────────────────────── */
 const assigned = ['ddc', 'social-intelligence'];
 const base = { row: { uid: 'u1', displayName: 'Zara Okoye' }, assigned, moduleData: MODULE_DATA };
@@ -153,8 +143,9 @@ test('buildStudent still reports progress when sessions cannot be read', () => {
     }, NOW);
     assert.equal(s.modules['social-intelligence'].maxStep, 4);
     assert.equal(s.modules['social-intelligence'].activeMs, 0);
-    assert.equal(s.status, 'on-track');
     assert.equal(s.lastActive, daysAgo(2));
+    // Quiet follows metrics.js: module progress alone is not a learning action (AA-77).
+    assert.equal(s.quiet, true);
 });
 
 test('buildStudent marks a completed module full even if no step was ever recorded', () => {
@@ -227,7 +218,10 @@ test('buildStudent handles a student with no records at all', () => {
     assert.equal(s.pct, 0);
     assert.equal(s.lastActive, 0);
     assert.equal(s.completedCount, 0);
-    assert.equal(s.status, 'at-risk');
+    // Never started: Quiet, with "Hasn't started yet" as the detail, not a third status.
+    assert.equal(s.quiet, true);
+    assert.equal(s.neverStarted, true);
+    assert.equal(s.struggling, false);
     assert.equal(s.name, 'Zara Okoye');
 });
 
@@ -626,7 +620,7 @@ test('a game nobody played is simply absent from the stats', () => {
    STALL COHORTS and NEEDS-YOUR-ATTENTION
    ═════════════════════════════════════════════════════════════════════════════ */
 const stu = (uid, name, mods, extra = {}) => ({
-    uid, name, modules: mods, status: 'on-track', allDone: false, lastActive: NOW, games: [], ...extra,
+    uid, name, modules: mods, quiet: false, struggling: false, allDone: false, lastActive: NOW, games: [], ...extra,
 });
 const mod = (id, maxStep, completed = false, opens = 1, stepsTotal = 7) => ({
     id, meta: { name: id, stepsTotal }, maxStep, completed, opens, activeMs: 0, attempts: {}, sessions: [],
@@ -688,35 +682,33 @@ test('attentionList is EMPTY when nobody needs anything', () => {
     assert.deepEqual(attentionList(fine, ['m'], NOW), []);
 });
 
-test('attentionList orders at-risk above needs-attention above ready-for-more', () => {
+test('attentionList orders both, then quiet, then struggling, then ready-for-more', () => {
     const students = [
         stu('c', 'Cleared', { m: mod('m', 7, true) }, { allDone: true }),
-        stu('b', 'Behind', { m: mod('m', 4, false, 3) }, { status: 'needs-attention', lastActive: daysAgo(5) }),
-        stu('a', 'Absent', { m: mod('m', 0) }, { status: 'at-risk', lastActive: daysAgo(9) }),
+        stu('s', 'Stuck', { m: mod('m', 4) }, { struggling: true, firstTries: { right: 1, of: 4 } }),
+        stu('b', 'Behind', { m: mod('m', 4, false, 3) }, { quiet: true, lastActive: daysAgo(5) }),
+        stu('a', 'Absent', { m: mod('m', 3) }, { quiet: true, struggling: true, lastActive: daysAgo(9), firstTries: { right: 0, of: 3 } }),
     ];
     const rows = attentionList(students, ['m'], NOW);
-    assert.deepEqual(rows.map((r) => r.severity), ['at-risk', 'needs-attention', 'all-done']);
+    assert.deepEqual(rows.map((r) => r.severity), ['both', 'quiet', 'struggling', 'all-done']);
+    assert.deepEqual(rows.map((r) => [r.quiet, r.struggling]), [[true, true], [true, false], [false, true], [false, false]]);
 });
 
-test('an at-risk row states the specific fact — days silent, or never started at all', () => {
-    const never = attentionList([stu('a', 'A', { m: mod('m', 0) }, { status: 'at-risk', lastActive: 0 })], ['m'], NOW);
+test('a quiet row states the facts: never started, or days silent and where they stopped', () => {
+    const never = attentionList([stu('a', 'A', { m: mod('m', 0) }, { quiet: true, neverStarted: true, lastActive: 0 })], ['m'], NOW);
     assert.equal(never[0].fact.kind, 'never-started');
+    assert.equal(checkInReason(never[0]), "Hasn't started yet");
 
-    const silent = attentionList([stu('b', 'B', { m: mod('m', 3) }, { status: 'at-risk', lastActive: daysAgo(9) })], ['m'], NOW);
-    assert.equal(silent[0].fact.kind, 'silent');
+    const silent = attentionList([stu('b', 'B', { 'money-as-a-skill': mod('money-as-a-skill', 4, false, 3) }, { quiet: true, lastActive: daysAgo(9) })], ['money-as-a-skill'], NOW);
     assert.equal(silent[0].fact.days, 9);
-    assert.equal(silent[0].fact.moduleName, 'm');
+    assert.deepEqual(silent[0].fact.stuck, { moduleName: 'money-as-a-skill', step: 4, stepsTotal: 7, opens: 3 });
+    assert.equal(checkInReason(silent[0]), 'Stopped at step 4 of 7 in money-as-a-skill, 3 sessions in a row · No activity in 9 days');
 });
 
-test('a needs-attention row names the module AND the step, per the mockup', () => {
-    const rows = attentionList(
-        [stu('b', 'B', { 'money-as-a-skill': mod('money-as-a-skill', 4, false, 3) }, { status: 'needs-attention', lastActive: daysAgo(5) })],
-        ['money-as-a-skill'], NOW,
-    );
-    assert.equal(rows[0].fact.kind, 'stalled');
-    assert.equal(rows[0].fact.moduleName, 'money-as-a-skill');
-    assert.equal(rows[0].fact.step, 4);
-    assert.equal(rows[0].fact.opens, 3, 'the "opened it 3 times" half of the sentence');
+test('a struggling row keeps "Stopped at" as its detail and adds the first tries', () => {
+    const rows = attentionList([stu('b', 'B', { m: mod('m', 4) }, { struggling: true, firstTries: { right: 1, of: 5 } })], ['m'], NOW);
+    assert.equal(rows[0].fact.days, null, 'not quiet: no days-silent part');
+    assert.equal(checkInReason(rows[0]), 'Stopped at step 4 of 7 in m · 1 of 5 right on the first try');
 });
 
 test('an all-done row offers assigning more, not a check-in', () => {
@@ -725,19 +717,116 @@ test('an all-done row offers assigning more, not a check-in', () => {
     assert.equal(rows[0].fact.count, 1);
 });
 
-test('attentionList reuses deriveStatus rather than inventing its own idle thresholds', () => {
-    // A student exactly at the at-risk boundary must be triaged by the same constant the
-    // roster dots and top-bar tiles use, so the two surfaces can never disagree.
-    const built = buildStudent({
-        row: { uid: 'x', displayName: 'Edge Case' },
-        assigned: ['privacy-security'], moduleData: MODULE_DATA,
-        progress: { 'privacy-security': { highestUnlocked: 2, lastUpdated: daysAgo(8) } },
-    }, NOW);
-    assert.equal(built.status, 'at-risk');
-    const rows = attentionList([{ ...built, games: [] }], ['privacy-security'], NOW);
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].severity, 'at-risk');
-});
+/* ── QUIET AND STRUGGLING (AA-81): the two flags, from metrics.js ── */
+{
+    const PS = MODULE_DATA['privacy-security'];
+    const psRow = (uid, extra = {}) => ({
+        row: { uid, displayName: `Nick ${uid}` }, assigned: ['privacy-security'], moduleData: MODULE_DATA,
+        scores: [{ gameName: 'Privacy & Security', lastUpdated: daysAgo(0), completed: false }], ...extra,
+    });
+    // One graded first try per Case, version 2 (the current build), oldest first.
+    const tries = (scores, at = daysAgo(0)) => scores.map((score, i) => ({
+        gameName: 'Privacy & Security', scenarioIndex: i + PS.indexBase, choiceIndex: 0, score, labVersion: PS.labVersion, timestamp: at + i,
+    }));
+
+    test('every Privacy & Security first try wrong today: Struggling, not on track', () => {
+        const s = buildStudent(psRow('u', { attempts: tries([0, 0, 0, 0]) }), NOW);
+        assert.equal(s.quiet, false, 'active today');
+        assert.equal(s.struggling, true);
+        assert.deepEqual(s.firstTries, { right: 0, of: 4 });
+        assert.deepEqual(flagLabels(s), ['Needs support']);
+        assert.equal(attentionList([s], ['privacy-security'], NOW)[0].severity, 'struggling');
+    });
+
+    test('silent for 5 days with good accuracy: Quiet only', () => {
+        const s = buildStudent(psRow('u', {
+            scores: [{ gameName: 'Privacy & Security', lastUpdated: daysAgo(5), completed: false }],
+            attempts: tries([3, 3, 3, 0], daysAgo(5)),
+        }), NOW);
+        assert.equal(s.quiet, true);
+        assert.equal(s.struggling, false);
+        assert.deepEqual(flagLabels(s), ['Quiet']);
+    });
+
+    test('silent and mostly wrong: both labels', () => {
+        const s = buildStudent(psRow('u', {
+            scores: [{ gameName: 'Privacy & Security', lastUpdated: daysAgo(6), completed: false }],
+            attempts: tries([0, 1, 3, 0], daysAgo(6)),
+        }), NOW);
+        assert.deepEqual(flagLabels(s), ['Quiet', 'Needs support']);
+        assert.equal(attentionList([s], ['privacy-security'], NOW)[0].severity, 'both');
+    });
+
+    test('exactly 50% after 4 tries is not Struggling; 2 tries are too few to say', () => {
+        assert.equal(buildStudent(psRow('u', { attempts: tries([3, 3, 0, 0]) }), NOW).struggling, false);
+        assert.equal(buildStudent(psRow('u', { attempts: tries([0, 0]) }), NOW).struggling, false);
+        assert.equal(buildStudent(psRow('u', { attempts: tries([3, 0, 0]) }), NOW).struggling, true);
+    });
+
+    test('only the FIRST try counts: a replay that gets it right does not undo a miss', () => {
+        const first = tries([0, 0, 0]);
+        const replays = tries([3, 3, 3], daysAgo(0) + 100).map((a) => ({ ...a, replay: true }));
+        const s = buildStudent(psRow('u', { attempts: [...first, ...replays] }), NOW);
+        assert.deepEqual(s.firstTries, { right: 0, of: 3 });
+        assert.equal(s.struggling, true);
+    });
+
+    test('a student who finished everything is All done, not Quiet', () => {
+        const s = buildStudent(psRow('u', { scores: [{ gameName: 'Privacy & Security', lastUpdated: daysAgo(20), completed: true }] }), NOW);
+        assert.equal(s.allDone, true);
+        assert.equal(s.quiet, false);
+    });
+
+    test('Struggling reads assigned stories (first-try Puertas) and simulations (predictions), never Present mode', () => {
+        const SIM = { id: 'water-cycle', name: 'Where rain comes from', type: 'sim', stream: 'water-cycle', eventPrefix: 'wc', stepsTotal: 6 };
+        const STORY = { id: 'el-viaje', name: 'El Viaje', type: 'story', stream: 'espanol', stepsTotal: 12 };
+        const items = { 'water-cycle': itemFromRegistry(SIM, 'water-cycle', MODULE_DATA), 'el-viaje': itemFromRegistry(STORY, 'el-viaje', MODULE_DATA) };
+        const ev = (module, event, meta, ts) => ({ module, stream: module === 'el-viaje' ? 'espanol' : 'water-cycle', event, meta, ts });
+        const events = [
+            ev('el-viaje', 'choice', { category: 'gate', scenarioIndex: 1, score: 0 }, daysAgo(1)),
+            ev('el-viaje', 'choice', { category: 'gate', scenarioIndex: 1, score: 1 }, daysAgo(0)),   // a replay: not the first try
+            ev('el-viaje', 'choice', { category: 'gate', scenarioIndex: 2, score: 0 }, daysAgo(1)),
+            ev('water-cycle', 'wc_reveal', { step: 3, matched: false }, daysAgo(1)),
+            ev('water-cycle', 'wc_reveal', { step: 4, matched: true, mode: 'class' }, daysAgo(1)),   // the class's answer
+        ];
+        const r = { row: { uid: 'u', displayName: 'U' }, scores: [], attempts: [], progress: {}, gameSessions: [], events,
+            sessions: [{ uid: 'u', module: 'el-viaje', startedAt: daysAgo(1), lastSeenAt: daysAgo(1) }] };
+        const mine = assignmentForStudent({ assignedModules: ['el-viaje'], assignedSims: ['water-cycle'] }, null, MODULE_DATA);
+        const s = studentFromRaw(r, mine, MODULE_DATA, NOW, (id) => items[id] || null);
+        assert.deepEqual(s.firstTries, { right: 0, of: 3 });
+        assert.equal(s.struggling, true);
+        assert.equal(s.quiet, false);
+        // Without itemFor only the step-tracked modules are read.
+        assert.deepEqual(studentFromRaw(r, mine, MODULE_DATA, NOW).firstTries, { right: 0, of: 0 });
+        assert.equal(firstTriesOf(s, (id) => items[id] || null).length, 3);
+    });
+
+    test('flagCounts counts a student who is both in both', () => {
+        assert.deepEqual(flagCounts([{ quiet: true, struggling: true }, { quiet: true }, { struggling: false }]), { quiet: 2, struggling: 1 });
+    });
+
+    test('the words a teacher reads: plain, no blame, never "at risk" or "needs attention"', () => {
+        assert.equal(FLAG_WORDS.quiet.label, 'Quiet');
+        assert.equal(FLAG_WORDS.struggling.label, 'Needs support', 'William, AA-81: the teacher-facing label; the code keeps `struggling`');
+        assert.equal(FLAG_WORDS.struggling.explain, 'Got fewer than half right on the first try, out of 3 or more.');
+        for (const w of Object.values(FLAG_WORDS)) assert.doesNotMatch(`${w.label} ${w.explain}`, /risk|attention|behind|fail|lazy|grade/i);
+    });
+
+    test('no needs-attention / at-risk wording is left where a teacher reads it', () => {
+        for (const f of ['../public/mission-control/teacher.js', '../public/mission-control/derive.js', '../public/dashboard/showcase-teacher.js', '../functions/email-templates.js']) {
+            const src = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+            assert.doesNotMatch(src, /needs-attention|at-risk|needs attention|at risk/i, f);
+            // "Struggling" is the code's name only: no teacher-facing string says it.
+            assert.doesNotMatch(src, /['`"][^'`"\n]*\bStruggling\b[^'`"\n]*['`"]/, `${f} shows "Struggling" to a teacher`);
+        }
+    });
+
+    test('studentFlags defaults to the record studentFromRaw keeps', () => {
+        const s = { raw: { sessions: [{ lastSeenAt: daysAgo(1) }], scores: [] }, modules: {}, allDone: false };
+        assert.equal(studentFlags(s, {}, NOW).quiet, false);
+        assert.equal(studentFlags(s, {}, NOW + 3 * DAY).quiet, true);
+    });
+}
 
 /* ═════════════════════════════════════════════════════════════════════════════
    PER-STEP TIMING — sparse on purpose
@@ -1109,13 +1198,15 @@ test('worthFiveMinutes says nothing when nothing has been recorded', () => {
 test('checkInReason is plain language, never "at risk"', () => {
     const rows = [
         { fact: { kind: 'never-started' } },
-        { fact: { kind: 'silent', days: 9, moduleName: 'Privacy & Security' } },
-        { fact: { kind: 'stalled', step: 2, stepsTotal: 6, moduleName: 'Privacy & Security', opens: 2 } },
+        { fact: { kind: 'flags', days: 9, stuck: null, tries: null } },
+        { fact: { kind: 'flags', days: null, stuck: { step: 2, stepsTotal: 6, moduleName: 'Privacy & Security', opens: 2 }, tries: { right: 1, of: 4 } } },
+        { fact: { kind: 'flags', days: 1, stuck: null, tries: null } },
     ];
     const text = rows.map(checkInReason);
-    assert.equal(text[0], "Joined, but hasn't opened anything yet");
-    assert.equal(text[1], 'No activity in 9 days, part-way through Privacy & Security');
-    assert.equal(text[2], 'Stopped at step 2 of 6 in Privacy & Security, 2 sessions in a row');
+    assert.equal(text[0], "Hasn't started yet");
+    assert.equal(text[1], 'No activity in 9 days');
+    assert.equal(text[2], 'Stopped at step 2 of 6 in Privacy & Security, 2 sessions in a row · 1 of 4 right on the first try');
+    assert.equal(text[3], 'No activity since yesterday');
     for (const t of text) assert.doesNotMatch(t, /risk/i);
 });
 
@@ -1601,6 +1692,18 @@ test('Presentar: the player and the checks both wait for that answer, never the 
         assert.equal(w.worth.text, worthFiveMinutes(drillFor(items['water-cycle'], [a, b, c], MODULE_DATA)));
         assert.match(w.worth.text, /^Only 0% predicted Step 4/);
         assert.equal(w.hiddenActive, 0);
+        // Quiet / Struggling: the same counts the roster shows for these students.
+        assert.deepEqual({ quiet: w.quiet, struggling: w.struggling }, flagCounts([a, b, c]));
+        assert.equal(w.quiet, 1, 'c has never started');
+    });
+
+    test('weekForClass: the email\'s Quiet / Struggling counts are the roster\'s, over the same shown students', () => {
+        const students = Array.from({ length: 5 }, (_, i) => Object.assign(mk(raw(`s${i}`, [sess(`s${i}`, daysAgo(i < 2 ? 1 : 6), 1)])), { joinedAt: i + 1 }));
+        students[0].struggling = true;
+        const w = weekForClass({ students, items, moduleData: MODULE_DATA, limit: 4 }, NOW);
+        const shown = capRoster(students, { limit: 4, pro: false }).shown;
+        assert.deepEqual({ quiet: w.quiet, struggling: w.struggling }, flagCounts(shown));
+        assert.deepEqual({ quiet: w.quiet, struggling: w.struggling }, { quiet: 2, struggling: 1 });
     });
 
     test('weekForClass: on the free plan, students past the limit are only a count', () => {

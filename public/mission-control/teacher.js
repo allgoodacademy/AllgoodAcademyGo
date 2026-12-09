@@ -35,7 +35,7 @@ import {
     attentionList, perStepTiming,
     unionAssigned, extrasFromDoc,
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
-    worthFiveMinutes, checkInReason, capRoster, choiceLevelRows,
+    worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw,
     ACTIVE_WINDOW_DAYS, DAY,
 } from './derive.js';
@@ -716,22 +716,20 @@ async function loadStudent(row) {
     const fromSessions = gameSessionsFromTelemetry(sess);
     // ¿Ser o estar? also writes game_scores: count those the sessions do not already hold.
     const gameSessions = fromSessions.concat(soeSessionsFromScores(scores, fromSessions));
-    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions };
-    const s = build(raw);
-    s.events = events;   // null when unreadable: everything below falls back to attempts
-    return s;
+    // events: null when unreadable; everything below falls back to attempts.
+    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions, events };
+    return build(raw);
 }
 
 /* buildStudent() plus everything this page adds. Pure over the documents already held,
    so an assignment change re-derives in place without re-reading Firestore. */
 function build(raw) {
-    const s = studentFromRaw(raw, assignmentFor(raw.row.uid), MODULE_DATA);
+    const s = studentFromRaw(raw, assignmentFor(raw.row.uid), MODULE_DATA, Date.now(), itemOf);
     s.color = colorForUid(raw.row.uid);
     return s;
 }
 function rebuild(s) {
     const next = build(s.raw);
-    next.events = s.events;
     next.joinedAt = s.joinedAt;
     return next;
 }
@@ -1151,8 +1149,8 @@ function classSummaryHtml() {
 
     const checkRows = checkInRows(students);
     const check = checkRows.length
-        ? `<div class="check">${checkRows.slice(0, 6).map((r) => `<div class="ck"><span class="dot${r.fact && r.fact.kind === 'never-started' ? ' grey' : ''}" aria-hidden="true"></span>
-              <span><b>${esc(r.name)}</b><div class="why">${esc(checkInReason(r))}</div></span>
+        ? `<div class="check">${checkRows.slice(0, 6).map((r) => `<div class="ck">
+              <span><b>${esc(r.name)}</b> ${flagTags(r)}<div class="why">${esc(checkInReason(r))}</div></span>
               <button class="link" type="button" data-open="${esc(r.uid)}">Open</button></div>`).join('')}</div>
            ${checkRows.length > 6 ? `<p class="note"><button class="link" type="button" data-goto="students" data-filter="check">See all ${checkRows.length} on Students</button></p>` : ''}`
         : '<div class="empty">Nobody right now. Everyone is moving at the pace you would expect.</div>';
@@ -1162,7 +1160,7 @@ function classSummaryHtml() {
           ${state.readOnly ? '' : '<button class="btn ghost sm" type="button" data-goto="assign">Assign more</button>'}</div>
           ${work}
           <p class="note">Counts include only students who joined this class. If a student plays a game at home on a device that never joined, it won't show here.</p></div>
-        <div class="box"><h2>Could use a check-in</h2><p class="sub">Most useful first. Not grades — just where to look.</p>${check}</div>
+        <div class="box"><h2>Could use a check-in</h2><p class="sub">${esc(flagCountLine(students))}. Not grades — just where to look.</p>${check}</div>
       </div>`;
 }
 
@@ -1679,22 +1677,32 @@ async function assignLessonTo(lessonId, uids) {
 function checkSet() {
     return new Set(checkInRows().map((r) => r.uid));
 }
-// Who could use a check-in, everywhere it is shown (Overview, Students, the Showcase's Home).
-// attentionList reads module progress only, so a student who played a story, a sim or a game
-// this week would read "hasn't opened anything": a "never started" row is dropped once the
-// student has started something assigned, and a "quiet" row once they were seen this week.
+// Who could use a check-in, everywhere it is shown (Overview, Students, the Showcase's Home):
+// every student who is Quiet or Struggling (derive.js studentFlags, AA-81). Quiet reads the
+// student's sessions and saved scores, so a story, a simulation or a game played this week
+// counts as work.
 function checkInRows(students = state.students) {
-    const ids = assignedIds();
-    const seen = new Set(students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).map((s) => s.uid));
-    const began = new Set(students.filter((s) => ids.some((id) => statusFor(s, id).started)).map((s) => s.uid));
-    return attentionList(students, unionModules()).filter((r) => r.severity !== 'all-done')
-        .filter((r) => !(r.fact && ((r.fact.kind === 'never-started' && began.has(r.uid)) || (r.fact.kind === 'silent' && seen.has(r.uid)))));
+    return attentionList(students, unionModules()).filter((r) => r.severity !== 'all-done');
+}
+/* The Quiet / Struggling labels as tags: the label is the text (never colour alone), the
+   explanation is the tooltip and is read by screen readers after the label. */
+function flagTags(s) {
+    return ['quiet', 'struggling'].filter((k) => s && s[k]).map((k) => {
+        const w = FLAG_WORDS[k];
+        return `<span class="tag flag ${k}" title="${esc(w.explain)}">${esc(w.label)}<span class="sr">: ${esc(w.explain)}</span></span>`;
+    }).join(' ');
+}
+function flagCountLine(students = state.students) {
+    const c = flagCounts(students);
+    return `${c.quiet} quiet · ${c.struggling} need${c.struggling === 1 ? 's' : ''} support`;
 }
 function studentRows() {
     const needs = checkSet();
     let list = state.students;
     if (state.search) { const q = state.search.toLowerCase(); list = list.filter((s) => s.name.toLowerCase().includes(q)); }
     if (state.filter === 'check') list = list.filter((s) => needs.has(s.uid));
+    if (state.filter === 'quiet') list = list.filter((s) => s.quiet);
+    if (state.filter === 'struggling') list = list.filter((s) => s.struggling);
     if (state.filter === 'done') list = list.filter((s) => { const ids = allAssignedIds(s.mine); return ids.length && ids.every((id) => statusFor(s, id).done); });
     return { list, needs };
 }
@@ -1712,7 +1720,7 @@ function renderStudents() {
         const done = ids.filter((id) => statusFor(s, id).done).length;
         const extras = s.mine.extraModules.length + s.mine.extraGames.length + s.mine.extraSims.length;
         const allDone = ids.length && done === ids.length;
-        const tag = allDone ? '<span class="tag ok">All done</span>' : (needs.has(s.uid) ? '<span class="tag chk">Check in</span>' : '');
+        const tag = [allDone ? '<span class="tag ok">All done</span>' : '', flagTags(s)].filter(Boolean).join(' ');
         const sel = state.selected.has(s.uid);
         return `<tr class="r${sel ? ' sel' : ''}" data-row="${esc(s.uid)}">
           <td class="cb"><input type="checkbox" data-tick="${esc(s.uid)}" aria-label="Select ${esc(s.name)}"${sel ? ' checked' : ''}></td>
@@ -1728,7 +1736,7 @@ function renderStudents() {
     const allTicked = list.length && list.every((s) => state.selected.has(s.uid));
     pane.innerHTML = `<div class="toolbar">
         <input class="search" id="stu-search" type="search" placeholder="Find a student" aria-label="Find a student" value="${esc(state.search)}">
-        <div class="chips" role="group" aria-label="Show">${chip('all', 'Everyone')}${chip('check', 'Could use a check-in')}${chip('done', 'All done')}</div>
+        <div class="chips" role="group" aria-label="Show">${chip('all', 'Everyone')}${chip('check', 'Could use a check-in')}${chip('quiet', `Quiet (${flagCounts(state.students).quiet})`)}${chip('struggling', `Needs support (${flagCounts(state.students).struggling})`)}${chip('done', 'All done')}</div>
         <div class="exports"><button class="btn ghost sm" type="button" id="btn-export-csv">Export CSV</button>
           <button class="btn ghost sm" type="button" id="btn-export-choices">Choice-level CSV${state.plan.pro ? '' : ' · Pro'}</button></div>
       </div>
@@ -1847,6 +1855,12 @@ function panelItemBody(s, id) {
     }).join('');
 }
 
+// Quiet / Struggling at the top of the student panel: the same labels and detail line as the
+// roster and Could use a check-in.
+function panelFlags(s) {
+    const row = (s.quiet || s.struggling) && checkInRows([s])[0];
+    return row ? `<p class="pflags">${flagTags(s)} <span class="why">${esc(checkInReason(row))}</span></p>` : '';
+}
 function renderPanel(uid) {
     const s = state.allStudents.find((x) => x.uid === uid);
     const d = $('drawer');
@@ -1874,6 +1888,7 @@ function renderPanel(uid) {
     d.innerHTML = `<button class="x" type="button" data-close-panel aria-label="Close">×</button>
       <div class="eyebrow">Student</div><h2>${esc(s.name)}</h2>
       <p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>
+      ${panelFlags(s)}
       <div class="sec">Assigned work · tap to open</div>
       ${items || '<p class="empty">Nothing assigned yet.</p>'}
       ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">Assign something to ${esc(first)}</button>`}
@@ -2414,8 +2429,13 @@ function publishApi() {
         // Students as the Showcase shows them: a name and initials, never a face.
         get students() { return state.students.map((s) => ({ uid: s.uid, name: s.name, initials: initialsOf(s.name) })); },
         checkIns() {
-            return checkInRows().map((r) => ({ uid: r.uid, name: r.name, initials: initialsOf(r.name), reason: checkInReason(r), never: !!(r.fact && r.fact.kind === 'never-started') }));
+            return checkInRows().map((r) => ({
+                uid: r.uid, name: r.name, initials: initialsOf(r.name), reason: checkInReason(r), never: !!(r.fact && r.fact.kind === 'never-started'),
+                labels: ['quiet', 'struggling'].filter((k) => r[k]).map((k) => FLAG_WORDS[k].label),
+            }));
         },
+        // Quiet / Struggling counts for the class (the roster's and the Friday email's).
+        flagCounts() { return flagCounts(state.students); },
         activeThisWeek() {
             const n = state.students.length;
             return { n, active: state.students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).length };

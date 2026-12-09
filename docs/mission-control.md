@@ -48,8 +48,8 @@ the student panel; no "at risk", no class average.
 
 | Tab | What it is |
 | --- | --- |
-| **Overview** | four stat tiles (students, active this week, finished at least one, time on task this week), **Assigned work** (each row opens its drill-down), **Could use a check-in** with a plain reason. A class with no students shows the three setup steps instead. |
-| **Students** | one table: search, Everyone / Could use a check-in / All done, a checkbox per row. Ticking shows **Assign to these N**, which opens Assign scoped to them. CSV and the choice-level CSV (Pro). |
+| **Overview** | four stat tiles (students, active this week, finished at least one, time on task this week), **Assigned work** (each row opens its drill-down), **Could use a check-in**: everyone **Quiet** or **Needs support** (AA-81; the code's `struggling` flag), each with the label(s) and a plain detail line ("Hasn't started yet", "Stopped at step 4 of 7 in …", "No activity in 6 days", "1 of 5 right on the first try"), and the class counts ("2 quiet · 1 needs support", "13 quiet · 5 need support") under the heading. A class with no students shows the three setup steps instead. |
+| **Students** | one table: search, Everyone / Could use a check-in / Quiet (N) / Needs support (N) / All done, a checkbox per row; the last column shows the Quiet / Needs support labels (and All done). The student panel shows the same labels and detail line under the name. Ticking shows **Assign to these N**, which opens Assign scoped to them. CSV and the choice-level CSV (Pro). |
 | **Assign** | the full catalog from the registry: each Lab Pack, then Games, then Simulations. Tap to toggle; a sticky **Save assignments (N changes)** bar. Scoped to students, class-wide items show greyed as "Whole class". |
 | **Teacher guides** | every guide in `plan-config.js`: free guides → "Get it free on TPT" for everyone; paid guides → "Download facilitator guide" on Pro (a Storage download link), or "Included with Pro · Get Pro · or $X on TPT" on Free, with a Pro banner above and the TPT bundle below. |
 
