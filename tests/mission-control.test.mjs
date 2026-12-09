@@ -958,7 +958,7 @@ test('simulations are assignable: buildCatalog lists every registry sim with its
     const cat = buildCatalog(REGISTRY.modules);
     // The Español stories ride in simPacks too, in their own group (tested below).
     const sims = cat.simPacks.flatMap((p) => p.items).filter((x) => x.kind !== 'story');
-    assert.deepEqual(sims.map((x) => x.id).sort(), ['reasons-for-the-seasons', 'snowball', 'water-cycle', 'wolves-and-deer']);
+    assert.deepEqual(sims.map((x) => x.id).sort(), ['reasons-for-the-seasons', 'snowball', 'the-dig', 'water-cycle', 'wolves-and-deer']);
     for (const x of sims) {
         assert.equal(x.type, 'sim');
         assert.ok(x.stream && x.eventPrefix && x.stepsTotal > 0, `${x.id} carries stream/prefix/steps`);

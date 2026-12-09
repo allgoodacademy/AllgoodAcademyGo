@@ -1494,7 +1494,7 @@
             const start = rangeStart(), raw = D.sims[sim.stream] || { sessions: [], events: [] };
             const sessions = raw.sessions.filter(s => (s.startMs || 0) >= start);
             const events = raw.events.filter(e => e.ms >= start);
-            const ev = n => events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
+            const ev = n => sim.prefix === 'dig' ? digEv(events, n) : events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
             const completed = sessions.filter(s => s.completed);
             const act = completed.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
             const classSessions = new Set([...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class').map(e => e.sessionId));
@@ -1503,6 +1503,28 @@
             return { sim, sessions, events, ev, completed, learners: new Set(sessions.map(s => s.uid)).size,
                 medActive: act.length ? median(act) : null, classN: sessions.filter(s => classSessions.has(s.sessionId)).length,
                 reveals: reveals.length, matched };
+        }
+        // The Dig (AA-63) names its events by its storyboard (dig_predict, dig_present, dig_check_done)
+        // rather than the other sims' prediction / reveal / mode. Read here as the same shapes, so its
+        // Predictions table and Presented count work like the rest. (The nightly rollup in
+        // functions/rollups.js still looks only for <prefix>_prediction / _reveal / _mode, so the
+        // "All simulations" table shows The Dig's Presented and Guess matched as 0 until it learns these.)
+        const DIG_STEP = { meet: 1, first: 2, log: 3, sea: 4, gone: 5, cut: 6 };
+        function digEv(events, n) {
+            const of = name => events.filter(e => e.event === name && e.meta);
+            if (n === 'prediction') return of('dig_predict').map(e => ({ ...e, meta: { ...e.meta, step: DIG_STEP[e.meta.case], choiceId: e.meta.pick } }));
+            if (n === 'reveal') return of('dig_predict').map(e => ({ ...e, meta: { ...e.meta, step: DIG_STEP[e.meta.case], matched: !!e.meta.match } }));
+            if (n === 'mode') return of('dig_present').map(e => ({ ...e, meta: { ...e.meta, mode: e.meta.on ? 'class' : 'solo' } }));
+            return of('dig_' + n);
+        }
+        // Before vs. after: the Case 1 guess ("could they have met?") against the same idea on a new cliff.
+        function digBeforeAfter(x) {
+            const done = x.ev('check_done'), withFirst = done.filter(e => e.meta.case1_first != null);
+            const row = (l, v) => `<div class="flex justify-between"><span class="text-slate-500">${l}</span><span class="font-bold">${v}</span></div>`;
+            const r = (a, n) => n ? pct(a, n) + '% <span class="text-slate-400 font-normal">(' + a + '/' + n + ')</span>' : '—';
+            const before = withFirst.filter(e => e.meta.case1_first === 'no').length, after = withFirst.filter(e => e.meta.meet_match).length;
+            const flipped = withFirst.filter(e => e.meta.case1_first !== 'no' && e.meta.meet_match).length, firstWrong = withFirst.filter(e => e.meta.case1_first !== 'no').length;
+            return card('The Dig · before vs. after', done.length ? `<div class="space-y-2 text-xs">${row('Red Mesa checks', done.length)}${row('Case 1 first guess: different layers, different times', r(before, withFirst.length))}${row('Red Mesa: picked the layer-based reason', r(after, withFirst.length))}${row('Missed Case 1, then got Red Mesa', r(flipped, firstWrong))}${row('Passed the check (order, 2 of 3 places, the reason)', r(done.filter(e => e.meta.pass).length, done.length))}</div><p class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 mt-2">Each Red Mesa check carries that visit's first answer to Case 1, so this is the same learner before and after. A check retried in one visit counts each time.</p>` : emptyMsg('No Red Mesa checks in this range yet.'));
         }
         function renderSimulations(arg) {
             // The "All simulations" table and the tiles come from the rollup when there is one;
@@ -1564,6 +1586,7 @@
                     ${card('The try-it step', tried.length ? `<div class="space-y-2 text-xs">${row('Sessions that tried', tried.length)}${row('Solved on the first try', pct(firstOk, tried.length) + '% <span class="text-slate-400 font-normal">(' + firstOk + ')</span>')}${row('Solved eventually', pct(everOk, tried.length) + '% <span class="text-slate-400 font-normal">(' + everOk + ')</span>')}${row('Median attempts', median(counts))}${row('Sessions that used a hint', hints)}</div><p class="text-[10px] text-slate-400 mt-3 mb-1 uppercase tracking-wide font-bold">Why attempts failed</p>${hbarRows(Object.entries(fail).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, failN), n: v, tip: `${v} failed attempts` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`)}` : emptyMsg('Nobody has reached the try-it step in this range yet.'))}
                     ${card('Explain it · use it somewhere new', `<div class="space-y-2 text-xs">${row('Picked the best explanation, first try', ex.n ? pct(ex.b, ex.n) + '% <span class="text-slate-400 font-normal">(' + ex.b + '/' + ex.n + ')</span>' : '—')}${row('Got the new-situation question, first try', tr.n ? pct(tr.b, tr.n) + '% <span class="text-slate-400 font-normal">(' + tr.b + '/' + tr.n + ')</span>' : '—')}<p class="text-[10px] text-slate-400 pt-2 border-t border-slate-100">These are the closest thing to a learning check: after the reveal, can they say why, and apply it to a case they have not seen?</p></div>`)}
                 </div>
+                ${sim.prefix === 'dig' ? `<div class="grid lg:grid-cols-2 gap-4 mb-6">${digBeforeAfter(x)}</div>` : ''}
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Device', n ? hbarRows(Object.entries(dev).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, pct: pct(v, n), n: v, tip: `${v} sessions` })), r => `${r.n} <span class="text-slate-400 font-normal">(${r.pct}%)</span>`) : emptyMsg('No sessions in this range yet.'))}
                     ${card('Where it lives', `<div class="space-y-2 text-xs">${row('Page', `<a class="hover:underline" href="${sim.url}" target="_blank" rel="noopener">${sim.url}</a>`)}${row('Telemetry stream', `<span class="font-mono">${sim.stream}</span>`)}${row('Event prefix', `<span class="font-mono">${sim.prefix}_</span>`)}${row('Steps', sim.stepsTotal)}${row('Events loaded (all time)', (D.sims[sim.stream] || { events: [] }).events.length)}</div>`)}

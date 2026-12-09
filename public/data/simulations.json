@@ -13,7 +13,11 @@
     "get a Present button on its dashboard card.",
     "steps (AA-58): each step's name in order, step 1 first (the intro is step 0 and has none),",
     "so Mission Control's reports say how far a student got by name, never a bare \"Step 3\".",
-    "Keep them in step with the simulation's own step titles."
+    "Keep them in step with the simulation's own step titles.",
+    "topic (optional, AA-63): a short subtitle under the subject (\"Fossils and rock layers\"). The hub",
+    "card shows it as a tag, the dashboard card's line and product page use it; subject stays the",
+    "filter chip, so a Science sim with a topic still files under Science.",
+    "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days."
   ],
   "simulations": [
     {
@@ -77,6 +81,29 @@
       "blurb": "Roll a snowball down the hill of your life and find out why starting early beats saving more later.",
       "hub": {
         "icon": "piggy-bank"
+      }
+    },
+    {
+      "id": "the-dig",
+      "name": "The Dig",
+      "url": "/simulations/the-dig/",
+      "present": true,
+      "steps": ["Could they have met?", "Which layer formed first?", "Wood or stone?", "Seashells in the desert", "Who is missing?", "The cut", "Red Mesa"],
+      "subject": "Science",
+      "topic": "Fossils and rock layers",
+      "grades": "Grades 3–8",
+      "minutes": "About 20 min",
+      "added": "2026-12-09",
+      "standard": "NGSS MS-LS4-1, MS-ESS1-4",
+      "blurb": "Could a T. rex have fought a Stegosaurus? Read a wall of rock like a scientist: guess first, then check the rock.",
+      "learn": [
+        "Layers are time: in an undisturbed stack, lower is older",
+        "A fossil is a clue to what a place was like",
+        "\"Long ago\" is many different times"
+      ],
+      "note": "Science checked against the USGS, the National Park Service and the American Museum of Natural History. The Grades 3 to 5 path also supports NGSS 4-ESS1-1 and 3-LS4-1.",
+      "hub": {
+        "icon": "layers"
       }
     }
   ]
