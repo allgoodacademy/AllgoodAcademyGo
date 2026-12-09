@@ -21,3 +21,16 @@ Never a video for a UI how-to.
 PR description checklist line:
 
 - [ ] Help and Playbook updated for anything a teacher or student sees, or "No help changes needed" and why.
+
+## Thumbnails (TH1, 2026-12-09)
+
+Every item on the dashboard shows a thumbnail: a window into the moment the student steps into, not an icon on a tile. The rules (theme, the three tests, the safe zone, no text, no faces, brand tokens) are the **[Allgood Thumbnail Rules](https://app.notion.com/p/431ef9eef41a81c9a397e0b3e145c09b)** page in Notion (Sprint HQ).
+
+- **Every new module ships its `thumb` in the same PR.** A 320×180 SVG at `public/assets/thumbs/<id>-v1.svg` (with `xmlns`, no outside images), and `"thumb": "/assets/thumbs/<id>-v1.svg"` on its row in `public/data/modules-registry.json` (sims and stories too). `node scripts/check-modules.js` fails a visible item without one, or whose file is missing.
+- **New art gets a new file name** (`-v2`), never a replacement under the old name: `/assets/thumbs/` is cached for a year.
+- **The storyboard names the thumbnail moment** in one line ("rock layers, a fossil, the trowel"). It's a required field, like the learning objective.
+- **The Art Director signs off on the PR's screenshot of the row** the item sits in (at 1366 wide). That's the only approval step.
+
+PR description checklist line:
+
+- [ ] New item: `thumb` file + registry field in this PR, and a screenshot of its row for the Art Director.

@@ -23,6 +23,8 @@
 //     /js/skill-routing.js can never resolve to nothing), AND every such tag cites the
 //     evidence its placement rests on (so a placement can be reviewed rather than trusted)
 //   - public/mission-control/module-data.js is in sync with the arrays it is generated from
+//   - THUMBNAILS (TH1): every visible item, sims and stories included, has a registry `thumb`
+//     whose SVG file exists under public/assets/thumbs/ (see the Thumbnail Rules in Notion)
 //   - HIDDEN modules (registry `hidden: true`): a module that is live but deliberately off
 //     every one of this site's own surfaces. Pattern Lab is the one today. Being hidden
 //     exempts it from the must-appear-on-a-surface checks and from nothing else, and the
@@ -249,13 +251,36 @@ for (const m of REGISTRY.filter((x) => x.url)) {
   const linked = new RegExp(`href=["']${m.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(dash.replace(/<!--[\s\S]*?-->/g, ''));
   if (linked) fail(`dashboard: "${m.id}" is linked by hand (href="${m.url}") — cards are rendered from the registry`);
 }
-// AA-56: every visible module names its thumbnail icon, one of the 24 brand icons. The
-// Showcase dashboard draws each card from it (inline SVG, no image request).
+// AA-56: every visible module names an icon, one of the 24 brand icons. Since TH1 the card art
+// is `thumb` (below); the icon still draws the dev fallback scene, pack swatches and medals.
 for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) {
   if (!m.icon) fail(`registry: "${m.id}" has no icon — the Showcase dashboard needs one of the 24 aa-icon names for its thumbnail`);
   else if (!fs.existsSync(path.join(root, 'public/assets/icons', `aa-icon-${m.icon}.svg`))) fail(`registry: "${m.id}" has icon "${m.icon}", which is not one of the 24 (no public/assets/icons/aa-icon-${m.icon}.svg)`);
 }
-// The Showcase's inline icons and story art are generated from those files.
+// TH1 (2026-12-09): every visible item, sims and stories included, ships its thumbnail in
+// the same PR: a registry `thumb` naming a real SVG under /assets/thumbs/. Without it the
+// dashboard falls back to a generated scene, which is a dev safety net, never what students
+// see (The Dig shipped that way). /assets/thumbs/ is cached a year, so the name carries a
+// version (-v1, -v2): new art gets a new file, never a replacement under the old name.
+const THUMB_RULES = 'the Allgood Thumbnail Rules (Notion, Sprint HQ): https://app.notion.com/p/431ef9eef41a81c9a397e0b3e145c09b';
+const checkThumb = (m) => {
+  const where = `registry: ${m.type} "${m.id}" (${m.name || 'no name'})`;
+  if (!m.thumb) { fail(`${where} has no \`thumb\`. Every visible item ships its thumbnail in the same PR: add "thumb": "/assets/thumbs/${m.id}-v1.svg" and draw it to ${THUMB_RULES}`); return; }
+  if (!/^\/assets\/thumbs\/[a-z0-9-]+-v\d+\.svg$/.test(m.thumb)) { fail(`${where} thumb "${m.thumb}" must be "/assets/thumbs/<id>-v<n>.svg" (a new version gets a new name; see ${THUMB_RULES})`); return; }
+  const file = path.join(root, 'public', m.thumb);
+  if (!fs.existsSync(file)) { fail(`${where} thumb ${m.thumb} does not exist (public${m.thumb}). Add the file; see ${THUMB_RULES}`); return; }
+  const head = fs.readFileSync(file, 'utf8').slice(0, 400);
+  // An SVG loaded through <img> renders only with its namespace.
+  if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
+};
+for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) checkThumb(m);
+// practiceFor (TH1): a game that practises an Español story names that story's id; the
+// dashboard then shows it in the Español tab's Práctica row as well as with the games.
+for (const m of REGISTRY.filter((x) => x.practiceFor !== undefined)) {
+  if (m.type !== 'game') fail(`registry: "${m.id}" has practiceFor, but only games practise a story`);
+  else if (!REGISTRY.some((x) => x.type === 'story' && x.id === m.practiceFor && !x.retired && !x.hidden)) fail(`registry: game "${m.id}" practiceFor "${m.practiceFor}" is not a live story id`);
+}
+// The Showcase's inline icons (and Jodi) are generated from those files.
 try { require('child_process').execFileSync(process.execPath, [path.join(root, 'scripts/build-showcase-art.js'), '--check'], { stdio: 'pipe' }); }
 catch (e) { fail(`public/dashboard/showcase-art.js is stale: run node scripts/build-showcase-art.js (${String(e.stderr || e.message).trim()})`); }
 // Every simulation folder is on the simulations list, so it is on the dashboard.

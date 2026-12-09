@@ -1,0 +1,4 @@
+check-modules: 1 WARNING(S) — build not failed, but read these
+check-modules: 1 problem(s)
+ - registry: sim "the-dig" (The Dig) has no `thumb`. Every visible item ships its thumbnail in the same PR: add "thumb": "/assets/thumbs/the-dig-v1.svg" and draw it to the Allgood Thumbnail Rules (Notion, Sprint HQ): https://app.notion.com/p/431ef9eef41a81c9a397e0b3e145c09b
+exit=1

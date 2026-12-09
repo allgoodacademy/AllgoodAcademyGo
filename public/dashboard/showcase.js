@@ -27,12 +27,19 @@
 // Class panes in #sc-class-host and publishes window.agTeacher. window.agShowcase (set in
 // start()) is how the dashboard hands teacher.js the Showcase's view hooks.
 //
-// Thumbnails are inline SVG (showcase-art.js, generated): no image requests for a school
-// filter to break. Each card's art family comes from its type, its color from its pack, and
-// its icon from the registry's `icon`; each simulation has its own scene; a story uses its
-// espanol.json card picture.
+// THUMBNAILS ("The Window", TH1, 2026-12-09): every item's card art is its registry `thumb`, a
+// 320x180 SVG file under /assets/thumbs/ (same origin, so a school filter that blocks image
+// hosts still lets it through), drawn as <img alt="" decoding="async">: the title under the
+// card is the text. Sims and stories take theirs from their registry rows. The rules are the
+// Allgood Thumbnail Rules page in Notion; scripts/check-modules.js fails a visible item with no
+// thumb, so the generated scenes below (family from `type`, color from `pack`, the registry
+// `icon` in the middle) are only a DEV FALLBACK for a row that has none yet. The 24 brand icons
+// (showcase-art.js, generated) still draw those scenes, the Lab Pack swatches and badge medals.
+//
+// PRÁCTICA (TH1): a game with `practiceFor: '<story id>'` also shows in the Español tab's
+// "Práctica" row (hidden when empty), and its product page links back to that story.
 
-import { ICONS, STORY_ART, JODI } from '/dashboard/showcase-art.js';
+import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import { dueLabel } from '/js/due-date.js';
 
 const html = document.documentElement;
@@ -85,51 +92,17 @@ function sceneGame(i) {
     return svg(`<rect width="320" height="180" fill="${c}"/>${stripes}
         <g transform="rotate(-8 160 90)"><rect x="104" y="36" width="112" height="112" rx="28" fill="#fff"/>${icon(i.icon, 124, 56, 72)}</g>`);
 }
-// Each simulation has its own scene, keyed by its registry id. A new simulation without one
-// gets the generic scene with its registry icon, so it is never blank.
-const SIM_SCENES = {
-    'water-cycle': `<rect width="320" height="180" fill="#BCD5DF"/><circle cx="268" cy="34" r="16" fill="#F2C14E"/>
-        <path d="M0 132 Q60 124 110 136 L110 180 L0 180Z" fill="var(--color-teal)"/><path d="M90 180 L190 58 L230 96 L262 70 L320 130 L320 180Z" fill="#5E7F6B"/>
-        <path d="M190 58 L172 80 L184 78 L192 86 L202 72Z" fill="#fff"/><path d="M190 58 L230 96 L262 70 L320 130 L320 180 L230 180Z" fill="#4D6B59"/>
-        <g fill="#fff"><ellipse cx="120" cy="46" rx="34" ry="13"/><circle cx="104" cy="40" r="13"/><circle cx="128" cy="34" r="16"/></g>
-        <g stroke="var(--color-teal-deep)" stroke-width="2.5" stroke-linecap="round"><path d="M104 66 l-4 10M118 68 l-4 10M132 66 l-4 10M146 64 l-4 10"/></g>`,
-    'reasons-for-the-seasons': `<rect width="320" height="180" fill="#1B2540"/><g fill="#fff" opacity=".7"><circle cx="30" cy="22" r="1.2"/><circle cx="290" cy="30" r="1.4"/><circle cx="250" cy="150" r="1"/><circle cx="60" cy="150" r="1.3"/><circle cx="190" cy="16" r="1"/></g>
-        <ellipse cx="160" cy="92" rx="128" ry="44" fill="none" stroke="#B0773A" stroke-width="3"/>
-        <circle cx="160" cy="92" r="28" fill="#F2B544"/><circle cx="160" cy="92" r="38" fill="#F2B544" opacity=".25"/>
-        <g transform="rotate(23.5 278 98)"><circle cx="278" cy="98" r="15" fill="#3E86AE"/><path d="M270 92 q6 -4 12 2 q-2 6 -8 6z" fill="#6FA96B"/><path d="M278 76 V120" stroke="#EFE2CE" stroke-width="2"/></g>
-        <circle cx="44" cy="80" r="10" fill="#3E86AE" opacity=".6"/>`,
-    'wolves-and-deer': `<rect width="320" height="180" fill="#DCE6EB"/><path d="M0 110 Q90 76 180 104 T320 92 L320 180 L0 180Z" fill="#C7D6DE"/>
-        <path d="M0 134 Q120 112 220 132 T320 128 L320 180 L0 180Z" fill="#F4F7F8"/>
-        ${[30, 58, 86, 232, 262, 292].map((x, k) => `<path d="M${x} ${112 - (k % 2) * 8} l-14 30 h28z M${x} ${96 - (k % 2) * 8} l-11 24 h22z" fill="${k % 2 ? '#2F5D50' : '#3B6E5F'}"/>`).join('')}
-        <g fill="#8B6A46"><ellipse cx="160" cy="138" rx="15" ry="7"/><rect x="149" y="140" width="3" height="12"/><rect x="167" y="140" width="3" height="12"/><path d="M172 132 l6 -10 l3 2 l-4 10z"/></g>
-        <g fill="#9AA7AE" opacity=".8"><circle cx="110" cy="160" r="2"/><circle cx="120" cy="156" r="2"/><circle cx="130" cy="161" r="2"/><circle cx="140" cy="157" r="2"/></g>`,
-    snowball: `<rect width="320" height="180" fill="#9CC3D5"/><path d="M0 50 Q150 60 320 160 L320 180 L0 180Z" fill="#F4F7F8"/>
-        <path d="M30 70 Q130 90 220 132" fill="none" stroke="#DCE6EB" stroke-width="10" stroke-linecap="round"/>
-        <circle cx="44" cy="62" r="6" fill="#fff" stroke="#C7D6DE"/><circle cx="110" cy="84" r="11" fill="#fff" stroke="#C7D6DE"/><circle cx="246" cy="118" r="30" fill="#fff" stroke="#BFD0D8" stroke-width="2"/>
-        <path d="M232 110 q8 -6 18 0" stroke="#DCE6EB" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <g fill="#2F5D50"><path d="M280 40 l-12 26 h24z"/><path d="M300 48 l-10 22 h20z"/></g>`,
-    // The Dig (AA-63): Painted Ridge at golden hour, its six bands in the sim-dig palette, one
-    // fossil shell, and the red-and-white surveyor's staff down the left.
-    'the-dig': `<rect width="320" height="180" fill="#CFE0E6"/><circle cx="272" cy="30" r="13" fill="var(--color-orange)"/>
-        <path d="M0 54 L56 54 L68 44 L196 44 L210 56 L320 56 L320 180 L0 180Z" fill="#C79A62"/>
-        <path d="M0 78 Q80 72 160 78 T320 76 L320 180 L0 180Z" fill="#B9C2C4"/>
-        <path d="M0 100 Q80 94 160 100 T320 98 L320 180 L0 180Z" fill="#857189"/>
-        <path d="M0 122 Q80 116 160 122 T320 120 L320 180 L0 180Z" fill="#A84E33"/>
-        <path d="M0 144 Q80 138 160 144 T320 142 L320 180 L0 180Z" fill="#56606A"/>
-        <path d="M0 163 Q80 158 160 163 T320 162 L320 180 L0 180Z" fill="#DAD3C2"/>
-        <circle cx="196" cy="111" r="9" fill="#FBF6EE"/><path d="M197 111.5 a2 2 0 1 1 -2.8 -2.1 a4.3 4.3 0 1 1 6.2 4.5 a6.7 6.7 0 1 1 -10.5 -7.4" fill="none" stroke="#857189" stroke-width="2" stroke-linecap="round"/>
-        <path d="M108 66 q10 -8 20 0" stroke="#8C6A43" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <g><rect x="24" y="58" width="9" height="118" fill="#FFFFFF"/>${[0, 2, 4, 6].map((k) => `<rect x="24" y="${58 + k * 15}" width="9" height="15" fill="#C2402A"/>`).join('')}</g>`,
-};
+// The dev fallback for a simulation or a story with no `thumb` yet. (The four hand-drawn sim
+// scenes that lived here are files now: /assets/thumbs/<id>-v1.svg.)
 function sceneSim(i) {
-    if (SIM_SCENES[i.id]) return svg(SIM_SCENES[i.id]);
     return svg(`<rect width="320" height="180" fill="var(--color-dark-card)"/><circle cx="160" cy="90" r="64" fill="var(--color-teal-deep)"/>${icon(i.icon, 118, 48, 84)}`);
 }
 function sceneStory(i) {
-    if (STORY_ART[i.id]) return svg(`<image href="${STORY_ART[i.id]}" width="320" height="180" preserveAspectRatio="xMidYMid slice"/>`);
     return svg(`<rect width="320" height="180" fill="var(--color-teal-deep)"/>${icon(i.icon || 'travel', 124, 54, 72)}`);
 }
-const artHTML = (i) => ({ lab: sceneLab, challenge: sceneChallenge, game: sceneGame, sim: sceneSim, story: sceneStory }[i.type] || sceneLab)(i);
+const thumbImg = (src) => `<img src="${esc(src)}" alt="" decoding="async" width="320" height="180">`;
+const artHTML = (i) => (i.thumb ? thumbImg(i.thumb)
+    : ({ lab: sceneLab, challenge: sceneChallenge, game: sceneGame, sim: sceneSim, story: sceneStory }[i.type] || sceneLab)(i));
 
 // UI icons (Lucide shapes, inline so nothing waits for a script).
 const UI = {
@@ -167,15 +140,16 @@ function buildItems() {
     let games = 0;
     const mods = d.modules.map((m) => ({
         id: m.id, type: m.type, name: m.name, url: m.url, blurb: m.blurb || '', pack: m.pack, icon: m.icon,
-        topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0, src: m,
+        topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0,
+        thumb: m.thumb || '', practiceFor: (m.type === 'game' && m.practiceFor) || '', src: m,
     }));
     const sims = d.sims.map((s) => {
         const r = regSim(s);
-        return { id: r.id || s.id, statusId: r.id || s.id, type: 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', learn: s.learn || [],
+        return { id: r.id || s.id, statusId: r.id || s.id, type: 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
     });
     const stories = d.stories.map((s) => ({
-        id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', place: s.place || '',
+        id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', thumb: regStory(s).thumb || '', place: s.place || '',
         level: s.level || '', focus: s.focus || '', minutes: s.minutes || '', added: s.added || '', src: s,
     }));
     ITEMS = [...mods, ...sims, ...stories];
@@ -295,6 +269,7 @@ function frame() {
             <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Historias</h1><p><span lang="es">Viaja, escucha y decide.</span> Short stories from real trips, all in Spanish. <a href="/espanol/">Visit the Español hub</a></p></div>
             <div class="sc-chips" id="sc-es-chips" role="group" aria-label="Filter by level"></div>
             <div id="sc-es-grid"></div>
+            <div id="sc-es-practice"></div>
         </section>
         <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
             <div id="sc-profile"></div>
@@ -481,7 +456,12 @@ function renderEs() {
     const levels = [...new Set(of('story').map((i) => i.level).filter(Boolean))];
     $('sc-es-chips').innerHTML = ['', ...levels].map((s) => `<button class="sc-chip" type="button" data-esf="${esc(s)}" aria-pressed="${s === ES_F}" lang="es">${esc(s || 'Todas')}</button>`).join('');
     $('sc-es-grid').innerHTML = grid(of('story').filter((i) => !ES_F || i.level === ES_F), true);
+    // Práctica (TH1): games that practise a story, under the historias. row() draws nothing
+    // when the list is empty, so the row is hidden until such a game lands in the registry.
+    $('sc-es-practice').innerHTML = row('Práctica', practiceGames(), { note: 'Juegos para practicar una historia', lang: 'es', hid: 'sc-es-practice-h' });
 }
+// Games that practise an Español story (registry `practiceFor`, a story id that exists).
+const practiceGames = () => of('game').filter((i) => i.practiceFor && BY.has(i.practiceFor) && BY.get(i.practiceFor).type === 'story');
 
 // ---------------------------------------------------------------- the product page ---------
 let detailOpener = null;
@@ -509,6 +489,7 @@ function openDetail(id, opener, keepFocus = false) {
                 <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
                 <h2 id="sc-d-title"${es ? ' lang="es"' : ''}>${esc(i.name)}</h2>
                 <p>${esc(i.blurb)}</p>
+                ${practiceLine(i)}
                 <div class="sc-btns">${TCH && isT() ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
                 ${TCH && isT() ? TCH.detailAfter(i) : ''}
                 ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>Jodi teaches this one. Listen or read: your choice.</span></p>` : ''}
@@ -525,6 +506,13 @@ function openDetail(id, opener, keepFocus = false) {
     if (!keepFocus) dlg.scrollTop = 0;
     if (!keepFocus) { const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
     wireRows(dlg);
+}
+
+// A Práctica game's product page names its story and opens that story's page (TH1).
+function practiceLine(i) {
+    const st = i.practiceFor && BY.get(i.practiceFor);
+    if (!st || st.type !== 'story') return '';
+    return `<p class="sc-practice" lang="es">Una práctica de <a href="${esc(st.url)}" data-open="${esc(st.id)}"><i>${esc(st.name)}</i></a></p>`;
 }
 
 // ---------------------------------------------------------------- account menu -------------
@@ -746,7 +734,7 @@ function wire() {
             return;
         }
         if (t.dataset.id) { openDetail(t.dataset.id, t); return; }
-        if (t.dataset.open) { openDetail(t.dataset.open, t); return; }
+        if (t.dataset.open) { if (t.tagName === 'A') e.preventDefault(); openDetail(t.dataset.open, t); return; }
         if (t.dataset.dot) { goHero(+t.dataset.dot, `[data-dot="${t.dataset.dot}"]`); return; }
         if (t.dataset.hero) { goHero(heroAt + Number(t.dataset.hero), `[data-hero="${t.dataset.hero}"]`); return; }
         if (t.dataset.row) { const r = $(t.dataset.row); r.scrollBy({ left: Number(t.dataset.dir) * r.clientWidth * 0.85, behavior: 'smooth' }); return; }
