@@ -10,7 +10,7 @@
 // AuthCore, Firestore swapped for recorders, and node:test's mock clock.
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { loadTelemetry } from './fixtures/load-telemetry.mjs';
 
 const SEC = 1000;
 const MIN = 60 * SEC;
@@ -58,10 +58,7 @@ globalThis.__fs = {
   setDoc: async (ref, data, opts) => { writes.push({ ref, data, merge: !!(opts && opts.merge), at: Date.now() }); },
   addDoc: async () => {},
 };
-const src = readFileSync(new URL('../public/js/telemetry.js', import.meta.url), 'utf8')
-  .replace(/import\s*\{[^}]*\}\s*from\s*'https:\/\/www\.gstatic\.com[^']*';/, 'const { doc, setDoc, addDoc, collection, serverTimestamp } = globalThis.__fs;');
-assert.ok(src.includes('globalThis.__fs'), 'the Firestore import was swapped for the recorder');
-await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+await loadTelemetry();   // the Firestore import swapped for the recorder above (tests/fixtures/load-telemetry.mjs)
 const T = globalThis.window.Telemetry;
 
 const settle = () => new Promise((r) => setImmediate(r));

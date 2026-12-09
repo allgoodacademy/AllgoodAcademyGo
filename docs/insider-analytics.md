@@ -37,6 +37,21 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **2026-12-09 (AA-80): the module reporting contract v1, and one session doc per visit.**
+  Session counts before this date include some empty duplicates: a first visit that tapped
+  the page while the account was still loading wrote one empty `sessions` doc and then the
+  real one (`<id>_2`). From this date one visit makes one session doc. Old sessions were not
+  rewritten. Also from this date every session and event that `telemetry.js` writes carries
+  `schema: 1`; sessions carry `lastActionAt`, set only by a learning action (a step past the
+  first, an answer, a prediction, finishing), never by a load, a tap or an open tab, and
+  `metrics.js` reads it for "last active" on `schema: 1` sessions (older sessions fall back to
+  `lastSeenAt`). An event's `meta` may hold only the keys on the allowlist in
+  `public/js/event-meta.js` (strings up to 120 characters, numbers, booleans, and size-capped
+  lists or maps on a few named keys); `firestore.rules` refuses anything else, and the page
+  drops an unknown key before it writes. Each registry row now lists the `events` its page
+  sends, a `mastery` rule (Challenges only, from `badgeThreshold`) and `evidence` (empty for
+  now); `check-modules` fails a page that sends an event its row doesn't list. (Dated the day
+  the PR opened; the change reaches students on the day it merges.)
 - **2026-12-09 (AA-78): time on screen excludes idle time.** Time on screen (`activeMs`)
   before this date includes idle time: a lesson left visible on a projector counted every
   minute it stayed open. From this date visible time counts only within 2 minutes of an

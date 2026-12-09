@@ -47,6 +47,34 @@ test('lastActionMs / firstActionMs: sessions and scores, never lastLogin or laun
     assert.equal(M.firstActionMs({ sessions: [] }), 0);
 });
 
+test('lastActionMs: a contract session (schema 1) counts its lastActionAt, an older one its lastSeenAt (AA-80)', () => {
+    const old = { startedAt: ago(5), lastSeenAt: ago(4) };
+    const acted = { schema: 1, startedAt: ago(3), lastSeenAt: ago(1), lastActionAt: ago(2) };
+    const tapOnly = { schema: 1, startedAt: ago(0.5), lastSeenAt: ago(0.4) };   // opened by a tap, no learning action
+    assert.equal(M.sessionActionMs(old), ago(4));
+    assert.equal(M.sessionActionMs(acted), ago(2), 'lastActionAt, not the later lastSeenAt');
+    assert.equal(M.sessionActionMs(tapOnly), 0);
+    assert.equal(M.lastActionMs({ sessions: [old, acted, tapOnly] }), ago(2));
+    assert.equal(M.firstActionMs({ sessions: [tapOnly] }), 0, 'a tap is no first action either');
+    assert.equal(M.isActive({ sessions: [tapOnly] }, NOW), false);
+});
+
+test('firstTries: the first non-replay try per item, graded by correct or score; firstTryFigures counts them (AA-80)', () => {
+    const ev = (i, meta, ms, module = 'x') => ({ event: 'choice', module, clientTs: ms, meta: { scenarioIndex: i, ...meta } });
+    const events = [
+        ev(0, { correct: false }, 3), ev(0, { correct: true }, 4),            // item 0: first try wrong
+        ev(1, { score: 3, replay: true }, 1), ev(1, { score: 1 }, 5),         // item 1: the replay gives way to the real first try
+        ev(2, { score: 3 }, 6),                                               // item 2: right
+        ev(3, { choiceIndex: 1 }, 7),                                         // item 3: ungraded, not counted
+        ev(4, { correct: true }, 8, 'other-module'),                          // another module
+        { event: 'step', module: 'x', meta: { scenarioIndex: 5 } },           // not a choice
+    ];
+    assert.deepEqual(M.firstTries(events, 'x'), [{ item: '0', correct: false }, { item: '1', correct: false }, { item: '2', correct: true }]);
+    assert.deepEqual(M.firstTryFigures(M.firstTries(events, 'x')), { tries: 3, right: 1 });
+    assert.equal(M.isStruggling(M.firstTries(events, 'x')), true);
+    assert.deepEqual(M.firstTries([], 'x'), []);
+});
+
 test('isActive: a learning action in the window (default 7 days; 0 is all time)', () => {
     const rec = (d) => ({ sessions: [{ startedAt: ago(d), lastSeenAt: ago(d) }] });
     assert.equal(M.isActive(rec(6), NOW), true);

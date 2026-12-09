@@ -560,6 +560,68 @@ await it('a Pattern Lab session and event are accepted, carrying the `stream` ta
   }));
 });
 
+// THE REPORTING CONTRACT v1 (AA-80): an event's meta carries only allowlisted keys
+// (public/js/event-meta.js; firestore.rules #11 META KEYS), each a short string, a number, a
+// boolean or null, so no typed text can ride along. A few named keys may hold a short list or
+// a flat map. telemetry.js cleans meta to this shape (cleanMeta) before writing.
+console.log('\nEVENTS META (AA-80) — allowlisted keys, simple values');
+const { cleanMeta, META } = await import('../public/js/event-meta.js');
+const EV = (id, meta, extra = {}) => setDoc(doc(student, 'artifacts', APP, 'events', id), {
+  schema: 1, uid: 'student_1', module: 'test-lab', gameName: 'Test Lab', stream: 'core',
+  sessionId: 's_meta', event: 'choice', step: 1, meta, ts: 1, clientTs: 1, ...extra,
+});
+await it('an allowlisted key passes (with schema: 1)', async () => {
+  await assertSucceeds(EV('meta_ok', { scenarioIndex: 2, choiceIndex: 1, score: 3, correct: true, category: 'phishing', labVersion: null }));
+});
+await it('an unknown key fails', async () => {
+  await assertFails(EV('meta_unknown', { scenarioIndex: 2, studentNote: 'hi' }));
+});
+await it('a long string fails (at most 120 characters)', async () => {
+  await assertSucceeds(EV('meta_120', { question: 'x'.repeat(META.maxString) }));
+  await assertFails(EV('meta_121', { question: 'x'.repeat(META.maxString + 1) }));
+});
+await it('a list or a map fails on a key not named for one; passes on one that is', async () => {
+  await assertFails(EV('meta_list_bad', { question: ['a', 'b'] }));
+  await assertFails(EV('meta_map_bad', { question: { a: 1 } }));
+  await assertSucceeds(EV('meta_list_ok', { cardsReal: [true, false], techniques: ['urgency'] }));
+  await assertSucceeds(EV('meta_map_ok', { picks: { a: 'ser', b: 'estar' } }));
+  await assertFails(EV('meta_list_long', { items: Array.from({ length: META.maxList + 1 }, (_, i) => i) }));
+});
+await it(`more than ${META.maxKeys} keys fails`, async () => {
+  const keys = META.keys.filter((k) => !META.listKeys.includes(k) && !META.mapKeys.includes(k));
+  const meta = (n) => Object.fromEntries(keys.slice(0, n).map((k) => [k, 1]));
+  await assertSucceeds(EV('meta_max', meta(META.maxKeys)));
+  await assertFails(EV('meta_over', meta(META.maxKeys + 1)));
+});
+await it('the rules\' copy of the allowlist is the one in public/js/event-meta.js (a key from each end of it passes)', async () => {
+  await assertSucceeds(EV('meta_first', { [META.keys[0]]: 1, [META.keys[META.keys.length - 1]]: 'x' }));
+});
+await it(`the largest meta telemetry.js can write passes: ${META.maxKeys} keys, ${META.maxStructured} of them lists or maps`, async () => {
+  // The rules engine's per-request expression budget is the real ceiling (see firestore.rules #11).
+  const plainKeys = META.keys.filter((k) => !META.listKeys.includes(k) && !META.mapKeys.includes(k));
+  const structured = [...META.mapKeys, ...META.listKeys].slice(0, META.maxStructured);
+  const meta = {};
+  for (const k of structured) meta[k] = META.mapKeys.includes(k) ? { a: 'x'.repeat(META.maxString) } : ['x'.repeat(META.maxString)];
+  for (const k of plainKeys.slice(-(META.maxKeys - structured.length))) meta[k] = 'x'.repeat(META.maxString);
+  if (Object.keys(meta).length !== META.maxKeys) throw new Error('the fixture should have maxKeys keys');
+  await assertSucceeds(EV('meta_biggest', meta));
+});
+await it('meta must be a map, and schema a number', async () => {
+  await assertFails(EV('meta_string', 'free text'));
+  await assertFails(EV('schema_str', { score: 1 }, { schema: 'v1' }));
+});
+await it('what telemetry.js writes always passes: cleanMeta of a messy meta', async () => {
+  const messy = {
+    scenarioIndex: 1, choiceIndex: 0, score: 3, question: 'q'.repeat(400), studentNote: 'typed', nested: { a: 1 },
+    res: [{ pick: 1, right: true }, { pick: 2, right: false }], flags: { hits: 2, extras: 0, flagged: ['a', 'b'] },
+    picks: { a: 'ser' }, cardsReal: [true], q: 'how do I assign', missing: undefined,
+  };
+  await assertSucceeds(EV('meta_clean', cleanMeta(messy)));
+});
+await it('an event without meta still passes (nothing to check)', async () => {
+  await assertSucceeds(setDoc(doc(student, 'artifacts', APP, 'events', 'meta_none'), { uid: 'student_1', module: 'test-lab', event: 'module_open', ts: 1 }));
+});
+
 await it('teacher CAN read a classroom student\'s scenario_attempts (the drill-down)', async () => {
   // Rule #6 already covers this; asserted here because Mission Control's step-by-step
   // breakdown is unreadable without it, and #6 is the rule a future roster change is most

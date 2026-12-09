@@ -9,7 +9,9 @@
 //      the stories' `const T=(e,d)=>TM.track(e,…)`, the simulations' `function track(n,m){send("track",n,m)}`,
 //      help.js's `function track(name, meta)`, espanol-checks.js's `var track = function (ev, meta)`;
 //   3. a wrapper that adds a fixed prefix (`send('track','dig_'+ev, …)`) yields `prefix + literal`,
-//      and the bare prefix family (`dig_*`) is reported too.
+//      and the bare prefix family (`dig_*`) is reported too;
+//   4. a literal passed to a dispatcher after the method name 'track': Pattern Lab's
+//      `tele('track', 'pattern_lab_start', …)` (AA-80).
 // Names built at run time from anything else are invisible to this check; keep event names literal.
 //
 // Pure functions, no file access: tests/data-dictionary.test.mjs feeds it fixtures.
@@ -21,7 +23,10 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Drops // line comments and /* */ block comments well enough for event scanning: a commented-out
 // call or a usage example in a header comment is not an event the page emits.
 function stripComments(src) {
+  // HTML comments first: one that mentions a glob (`room-to-think-lab/**`) would otherwise
+  // open a JS block comment that swallows the page's script (AA-80).
   return src
+    .replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
     .replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 }
@@ -62,6 +67,25 @@ function forwards(body, param, known) {
 }
 
 /**
+ * The page's own track wrappers, followed to a fixpoint (a wrapper of a wrapper).
+ * @param {string} code  comment-stripped source
+ * @returns {Map<string, string>}  wrapper name → the prefix it adds ('' for none)
+ */
+function wrappersOf(code) {
+  const defs = definitions(code);
+  const wrappers = new Map();
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const d of defs) {
+      if (wrappers.has(d.name)) continue;
+      const prefix = forwards(d.body, d.param, wrappers);
+      if (prefix !== null) { wrappers.set(d.name, prefix); changed = true; }
+    }
+  }
+  return wrappers;
+}
+
+/**
  * @param {string} src  a page's or script's source
  * @returns {{ events: string[], prefixes: string[] }}  literal event names, and prefix families
  *          (each `dig_`-style prefix a wrapper adds), both sorted and de-duplicated
@@ -78,18 +102,13 @@ function extractEvents(src) {
   const directPick = new RegExp(`\\.track\\(\\s*[^,()'"\`?]*\\?\\s*${STR}1\\s*:\\s*${STR}3`, 'g');
   while ((m = directPick.exec(code))) { events.add(m[2]); events.add(m[4]); }
 
+  // 1b. A dispatcher called with the method name first: Pattern Lab's
+  //     `tele('track', 'pattern_lab_start', …)`, a simulation's `send('track', 'x', …)`.
+  const dispatched = new RegExp(`(?<![\\w$.])[A-Za-z_$][\\w$]*\\(\\s*(['"\`])track\\1\\s*,\\s*${STR}2\\s*[,)]`, 'g');
+  while ((m = dispatched.exec(code))) events.add(m[3]);
+
   // 2–3. Wrappers, to a fixpoint (a wrapper of a wrapper).
-  const defs = definitions(code);
-  const wrappers = new Map(); // name → prefix
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const d of defs) {
-      if (wrappers.has(d.name)) continue;
-      const prefix = forwards(d.body, d.param, wrappers);
-      if (prefix !== null) { wrappers.set(d.name, prefix); changed = true; }
-    }
-  }
-  for (const [w, prefix] of wrappers) {
+  for (const [w, prefix] of wrappersOf(code)) {
     if (prefix) prefixes.add(prefix);
     const call = new RegExp(`(?<![\\w$.])${esc(w)}\\(\\s*${STR}1`, 'g');
     while ((m = call.exec(code))) events.add(prefix + m[2]);
@@ -142,4 +161,4 @@ function undocumented(files, md) {
   return out;
 }
 
-module.exports = { extractEvents, documentedEvents, isDocumented, undocumented, stripComments };
+module.exports = { extractEvents, documentedEvents, isDocumented, undocumented, stripComments, wrappersOf, STR, esc };

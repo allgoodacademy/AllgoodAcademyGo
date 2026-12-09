@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- A TEST MODULE PAGE (AA-80). Not served: it lives under tests/. It is wired with the
+     reporting contract and nothing else: Telemetry.init, step, choice and complete, plus
+     its registry row (registry-row.json beside this folder). No reporting code anywhere
+     knows its name, and tests/module-contract.test.mjs shows it reaching Insider's rollup,
+     Mission Control and the Friday email with the right finished and first-try figures. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>X2 Test Lab</title></head>
+<body>
+<script>
+    window.Telemetry.init({ module: 'x2-test-lab', gameName: 'X2 Test Lab', stepsTotal: 3 });
+    window.Telemetry.step(1);
+    window.testLab = {
+        // Item i (0-based) answered; `correct` is the page's own grading.
+        answer(i, correct) {
+            window.Telemetry.step(i + 1);
+            window.Telemetry.choice({ scenarioIndex: i, choiceIndex: correct ? 0 : 1, correct });
+        },
+        finish() { window.Telemetry.complete({ finalScore: 0 }); },
+    };
+</script>
+</body>
+</html>

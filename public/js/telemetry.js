@@ -75,10 +75,39 @@
 // last touch. Opening the page counts as the first interaction, so reading the opening card
 // before the first tap is counted (a page nobody touches never opens a session at all).
 // While nothing counts, nothing is dirty, so an idle visible tab writes nothing either.
+//
+// THE REPORTING CONTRACT, v1 (AA-80, 2026-12-09; docs/insider-analytics.md §0).
+//   - `schema: 1` on every session and event written from here, so a reader can tell the
+//     rows written under this contract from the ones before it.
+//   - `lastActionAt` on the session: the server time of the visit's last LEARNING ACTION,
+//     a step past the first, an answer (choice), finishing (complete), or a custom event
+//     named as one (ACTION_EVENT below: a prediction, an attempt, an explanation, a
+//     transfer answer, a round, a gate locked in, a Real or Bait? call). Never set on load,
+//     a sign-in or an open tab. It rides on the next session write (at most FLUSH_INTERVAL_MS
+//     later), so it costs no extra writes. metrics.js lastActionMs() reads it.
+//   - `meta` is cleaned to /js/event-meta.js (cleanMeta) before an event is written, so it
+//     always matches what firestore.rules #11 accepts: one stray field is dropped with a
+//     console warning, never the whole event.
+//   - A module's row in public/data/modules-registry.json lists the events it sends
+//     (`events`), its mastery rule (`mastery`) and its evidence map (`evidence`);
+//     scripts/check-modules.js keeps `events` honest against the page.
+//
+// ONE VISIT, ONE SESSION DOC. The doc is opened once the visitor has engaged AND the
+// account is known (handleUser), and only one open is ever in flight (state.opening).
+// Before AA-80 a tap that landed while the account was still loading opened a doc, and the
+// account arriving opened a second (`<id>_2`) before the first write had come back: the
+// first stayed behind nearly empty and every later write went to the second.
 
 import {
     doc, setDoc, addDoc, collection, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { cleanMeta } from './event-meta.js';
+
+// The schema every session and event written here carries (the contract above).
+const SCHEMA = 1;
+// Custom events that are learning actions (they set the session's lastActionAt). The core
+// ones (step past 1, choice, complete) are handled where they are sent.
+const ACTION_EVENT = /(^|_)(prediction|attempt|explanation|transfer|round|gate_lock)$|^real_or_bait$/;
 
 // The session doc is rewritten at most this often, and only when something changed
 // (visible time, a step, a summary). A hidden tab changes nothing, so it writes nothing:
@@ -99,7 +128,10 @@ const state = {
     sessionSeq: 0,
     uid: null,
     account: null,        // { role, isGuest }
+    accountReady: false,  // the account for state.uid has been read (or failed to read)
     sessionOpen: false,   // session doc exists for the current uid
+    opening: null,        // the one in-flight openSession() write, if any
+    actionPending: false, // a learning action not yet written as lastActionAt
     engaged: false,       // the visitor has interacted — see WHEN A SESSION COUNTS
     activeMs: 0,
     lastVisibleAt: null,
@@ -194,54 +226,92 @@ function accountFlags() {
     };
 }
 
-async function openSession() {
-    if (!state.uid || !state.configured || !state.engaged || state.sessionOpen) return;
+// Opens the visit's session doc. Single-flight: while one open is in flight every other
+// caller gets the same promise, so one visit can never write two docs (see ONE VISIT above).
+function openSession() {
+    if (!state.uid || !state.configured || !state.engaged || !state.accountReady || state.sessionOpen) return Promise.resolve();
+    if (state.opening) return state.opening;
+    const uid = state.uid;
     state.sessionId = newSessionId();
-    try {
-        await setDoc(sessionRef(), {
-            uid: state.uid,
-            ...accountFlags(),
-            module: state.module,
-            gameName: state.gameName,
-            stream: state.stream,
-            sessionId: state.sessionId,
-            stepsTotal: state.stepsTotal,
-            startedAt: serverTimestamp(),
-            lastSeenAt: serverTimestamp(),
-            activeMs: state.activeMs,
-            maxStep: state.maxStep,
-            completed: state.completed,
-            device: state.device,
-            entry: state.entry,
-            source: state.source,
-            ...(state.summary ? { summary: state.summary } : {}),
-        });
-        state.sessionOpen = true;
-        state.lastFlushAt = Date.now();
-    } catch (e) {
-        console.warn('[Telemetry] could not open session doc', e);
-    }
+    const ref = sessionRef();
+    const action = takeAction();
+    state.opening = (async () => {
+        try {
+            await setDoc(ref, sessionFields(action));
+            // A uid that changed meanwhile gets its own doc (handleUser); this one is done.
+            if (state.uid === uid) {
+                state.sessionOpen = true;
+                state.lastFlushAt = Date.now();
+            }
+        } catch (e) {
+            if (action) state.actionPending = true;
+            console.warn('[Telemetry] could not open session doc', e);
+        } finally {
+            state.opening = null;
+        }
+    })();
+    return state.opening;
+}
+
+function sessionFields(action) {
+    return {
+        schema: SCHEMA,
+        uid: state.uid,
+        ...accountFlags(),
+        module: state.module,
+        gameName: state.gameName,
+        stream: state.stream,
+        sessionId: state.sessionId,
+        stepsTotal: state.stepsTotal,
+        startedAt: serverTimestamp(),
+        lastSeenAt: serverTimestamp(),
+        activeMs: state.activeMs,
+        maxStep: state.maxStep,
+        completed: state.completed,
+        device: state.device,
+        entry: state.entry,
+        source: state.source,
+        ...(action ? { lastActionAt: serverTimestamp() } : {}),
+        ...(state.summary ? { summary: state.summary } : {}),
+    };
+}
+
+// A learning action happened: the next session write carries lastActionAt.
+function noteAction() {
+    state.actionPending = true;
+    state.dirty = true;
+}
+// Claimed by the write about to carry it (put back if that write fails), so an action that
+// lands while the write is in flight is still pending for the next one.
+function takeAction() {
+    const a = state.actionPending;
+    state.actionPending = false;
+    return a;
 }
 
 async function flushSession(force) {
     if (!state.sessionOpen || state.flushing) return;
     // Unforced (the 5-second tick): write only what changed, and no more than once per
     // FLUSH_INTERVAL_MS. There is deliberately no "nothing changed but it has been a while,
-    // write anyway" branch: lastSeenAt is every reader's "last active", and a tab left open
-    // in the background must not keep moving it (AA-67, docs/insider-analytics.md §0).
+    // write anyway" branch: lastSeenAt is the "last active" of every session written before
+    // AA-80 (newer ones carry lastActionAt), and a tab left open in the background must not
+    // keep moving it (AA-67, docs/insider-analytics.md §0).
     if (!force && (!state.dirty || (Date.now() - state.lastFlushAt) < FLUSH_INTERVAL_MS)) return;
     state.flushing = true;
+    const action = takeAction();
     try {
         await setDoc(sessionRef(), {
             lastSeenAt: serverTimestamp(),
             activeMs: Math.round(state.activeMs),
             maxStep: state.maxStep,
             completed: state.completed,
+            ...(action ? { lastActionAt: serverTimestamp() } : {}),
             ...(state.summary ? { summary: state.summary } : {}),
         }, { merge: true });
-        state.dirty = false;
+        state.dirty = state.actionPending;   // an action that landed during the write still has to go
         state.lastFlushAt = Date.now();
     } catch (e) {
+        if (action) state.actionPending = true;
         console.warn('[Telemetry] session flush failed', e);
     } finally {
         state.flushing = false;
@@ -251,6 +321,7 @@ async function flushSession(force) {
 async function writeEvent(evt) {
     try {
         await addDoc(eventsCol(), {
+            schema: SCHEMA,
             uid: state.uid,
             ...accountFlags(),
             module: state.module,
@@ -259,7 +330,7 @@ async function writeEvent(evt) {
             sessionId: state.sessionId,
             event: evt.event,
             step: evt.step,
-            meta: evt.meta || {},
+            meta: evt.meta,
             device: state.device,
             entry: state.entry,
             ts: serverTimestamp(),
@@ -282,7 +353,9 @@ function forwardToGA(event, meta) {
 }
 
 function enqueue(event, meta) {
-    const evt = { event, meta, step: state.maxStep, clientTs: Date.now() };
+    // Cleaned to the allowlist now, so what is queued is what will be written.
+    const clean = cleanMeta(meta, (key, why) => console.warn(`[Telemetry] ${event}: meta.${key} left out: ${why}`));
+    const evt = { event, meta: clean, step: state.maxStep, clientTs: Date.now() };
     forwardToGA(event, meta);
     if (state.uid && state.sessionOpen) {
         writeEvent(evt);
@@ -376,6 +449,10 @@ async function handleUser(user) {
     if (state.uid === user.uid) return;
     state.uid = user.uid;
     state.sessionOpen = false;
+    state.accountReady = false;
+    // An open for the previous uid still in flight finishes first (it will not mark this
+    // uid's session open), so the open below is never handed that promise.
+    if (state.opening) await state.opening;
     try {
         const c = core();
         const acct = c && c.getAccount ? await c.getAccount(user.uid) : null;
@@ -385,6 +462,8 @@ async function handleUser(user) {
     } catch (e) {
         state.account = { isGuest: !!user.isAnonymous };
     }
+    if (state.uid !== user.uid) return;   // another sign-in overtook this one
+    state.accountReady = true;
     await openSession();
     await drainPending();
 }
@@ -450,7 +529,9 @@ function restart() {
     state.completed = false;
     state.summary = null;
     state.dirty = false;
-    openSession().then(drainPending);
+    state.actionPending = false;
+    // A first open still in flight (a replay seconds into a visit) finishes before the new one.
+    (state.opening || Promise.resolve()).then(() => { state.sessionOpen = false; return openSession(); }).then(drainPending);
     enqueue('module_open', { entry: state.entry, device: state.device, replay: true });
 }
 
@@ -473,14 +554,16 @@ function plan(stepsTotal) {
 
 function track(event, meta) {
     if (!state.configured) return;
-    enqueue(String(event), meta || {});
+    const name = String(event);
+    if (ACTION_EVENT.test(name)) noteAction();
+    enqueue(name, meta || {});
 }
 
 function step(n, meta) {
     if (!state.configured || typeof n !== 'number') return;
     // Step 1 is "the page opened at its first step" — every GoodBlock reports it on load —
     // so only a step past the first is evidence of a person.
-    if (n > 1) engage();
+    if (n > 1) { noteAction(); engage(); }
     if (n > state.maxStep) {
         state.maxStep = n;
         state.dirty = true;
@@ -498,6 +581,7 @@ function choice(meta) {
     const m = { ...(meta || {}) };
     if (m.skillTag != null && m.category == null) m.category = m.skillTag;
     delete m.skillTag;
+    noteAction();
     engage();
     track('choice', m);
 }
@@ -520,6 +604,7 @@ function summary(fields) {
 
 function complete(meta) {
     if (!state.configured || state.completed) return;
+    noteAction();
     engage();
     state.completed = true;
     if (state.stepsTotal && state.maxStep < state.stepsTotal) state.maxStep = state.stepsTotal;

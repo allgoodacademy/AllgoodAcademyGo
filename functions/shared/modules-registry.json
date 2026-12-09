@@ -56,6 +56,23 @@
     "              skill-routing.js, Insider must not count its stream, and its Insider COURSES",
     "              row carries offFunnel: true. Needs a `streamReason`. Take the Bait is the",
     "              one today. scripts/check-modules.js enforces all of this.",
+    "  events      REQUIRED (AA-80, the module reporting contract v1, 2026-12-09). Every",
+    "              telemetry event name the module sends: the core ones its page causes",
+    "              (module_open from Telemetry.init, step, choice, module_complete) and every",
+    "              literal Telemetry.track / TM.track name, with its shared /js/ scripts.",
+    "              scripts/check-modules.js fails when the page sends one that is not listed,",
+    "              or the list names one the page no longer sends ([] for a module with no",
+    "              page). Every event's meta keys come from one allowlist,",
+    "              public/js/event-meta.js (see docs/insider-analytics.md section 0).",
+    "  mastery     REQUIRED: { field, atLeast } or null. The mastery rule metrics.js",
+    "              masteryRule() reads: mastered = the first finished attempt has",
+    "              field >= atLeast. Today only the Challenges carry one (finalScore against",
+    "              their badgeThreshold, which check-modules.js holds it to); null is",
+    "              \"not measured yet\".",
+    "  evidence    REQUIRED, a list (empty for now). The module's Phase 0 evidence map: each",
+    "              entry { claim, event } names a learning claim and the event that proves",
+    "              it. Not the same thing as a skillTag's `evidence` below, which cites why",
+    "              a routing tag sits on a lab.",
     "  skillTags   [{ framework, code }]. framework 'internal' is the ROUTING vocabulary —",
     "              the category system Read the Signal proved out. 'CASEL' / 'ISTE' ride along",
     "              for reporting and are ported verbatim from the coverage-map docs in",
@@ -157,6 +174,9 @@
       "thumb": "/assets/thumbs/read-the-signal-v1.svg",
       "pack": null,
       "url": "/educational-games/read-the-signal/",
+      "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -204,6 +224,9 @@
       "thumb": "/assets/thumbs/before-you-send-v1.svg",
       "pack": null,
       "url": "/educational-games/before-you-send/",
+      "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -250,6 +273,9 @@
       "thumb": "/assets/thumbs/the-rumor-mill-v1.svg",
       "pack": null,
       "url": "/educational-games/the-rumor-mill/",
+      "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -281,6 +307,9 @@
       "thumb": "/assets/thumbs/money-moves-v1.svg",
       "pack": null,
       "url": "/educational-games/money-moves/",
+      "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -340,6 +369,9 @@
       "hidden": true,
       "hiddenSince": "2026-09-18",
       "hiddenReason": "Free CogAT-style practice diagnostic for grades 5-8, published for parents arriving from search. Its absence from this site's own surfaces is the design, not an oversight: the audience is a parent who just got a testing letter from their school, not a teacher browsing allgoodacademy.com, and surfacing it in the nav or on the games hub would put a product with no classroom use in front of the one audience it is not written for. Its only inbound links are /pattern-lab/ and search. It also has no internal skillTags on purpose — its nine subtests are not in the routing vocabulary and must never resolve to a GoodBlock (see the guard in public/js/skill-routing.js).",
+      "events": ["choice", "module_complete", "module_open", "pattern_lab_start", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -356,6 +388,9 @@
       "url": "/educational-games/takethebait/",
       "stream": "take-the-bait",
       "streamReason": "A Mob Control-style arcade game about spotting scam messages, built to be played in bursts (and over the holidays). Its traffic would swamp the core funnel's game numbers and it does not route into a GoodBlock, so it reports on its own stream and has its own Insider page instead of counting in the funnel.",
+      "events": ["choice", "level_end", "level_start", "module_complete", "module_open", "real_or_bait", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -377,6 +412,9 @@
       "stream": "espanol",
       "streamReason": "A 5-minute Español practice game made from La Habana (AA-66). It reports on the Español stream with the stories: it teaches ser vs. estar, not a Jodi's Schoolhouse skill, so it does not route into a GoodBlock and must stay out of the core funnel's game numbers.",
       "added": "2026-12-09",
+      "events": ["module_open", "soe_again", "soe_finish", "soe_pista", "soe_repaso", "soe_round", "soe_start", "soe_story_click"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -399,6 +437,9 @@
       "badgeThreshold": 68,
       "maxScore": 84,
       "durationMinutes": 25,
+      "events": ["choice", "module_complete", "module_open", "step"],
+      "mastery": { "field": "finalScore", "atLeast": 68 },
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -418,6 +459,9 @@
       "topic": "Reading people",
       "blurb": "How a group read lands, and what it costs to get it wrong.",
       "durationMinutes": 15,
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -486,6 +530,9 @@
       "topic": "Staying private",
       "blurb": "What you leave behind online, and who can pick it up.",
       "durationMinutes": 15,
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -540,6 +587,9 @@
       "topic": "Being online",
       "blurb": "The version of you that shows up when you post.",
       "durationMinutes": 15,
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -609,6 +659,9 @@
       "topic": "How you come across",
       "blurb": "What a stranger decides about you in six seconds.",
       "durationMinutes": 15,
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -662,6 +715,9 @@
       "topic": "Money",
       "blurb": "Money is a skill you practise, not a personality you have.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -742,6 +798,9 @@
       "topic": "Handling conflict",
       "blurb": "Who actually wins an argument, and what it cost them.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -783,6 +842,9 @@
       "topic": "Reading the room",
       "blurb": "Five first reads, and what checking one would have changed.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -821,6 +883,9 @@
       "badgeThreshold": 64,
       "maxScore": 72,
       "durationMinutes": 20,
+      "events": ["choice", "module_complete", "module_open", "step"],
+      "mastery": { "field": "finalScore", "atLeast": 64 },
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -840,6 +905,9 @@
       "topic": "Checking a claim",
       "blurb": "Nine people said it. Two of them found out.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -873,6 +941,9 @@
       "topic": "How you ask",
       "blurb": "Ask it the other way and see what comes back.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -906,6 +977,9 @@
       "topic": "Saying the hard thing",
       "blurb": "The same sentence lands four different ways.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -939,6 +1013,9 @@
       "topic": "Starting early",
       "blurb": "The options run out before the deadline does.",
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [
         {
           "framework": "internal",
@@ -973,6 +1050,9 @@
       "badgeThreshold": 64,
       "maxScore": 72,
       "durationMinutes": 20,
+      "events": ["choice", "module_complete", "module_open", "step"],
+      "mastery": { "field": "finalScore", "atLeast": 64 },
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -991,6 +1071,9 @@
         "Jolene's Lemonade"
       ],
       "retired": true,
+      "events": [],
+      "mastery": { "field": "finalScore", "atLeast": 800 },
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1007,6 +1090,9 @@
       "eventPrefix": "wc",
       "stepsTotal": 6,
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step", "wc_attempt", "wc_class_vote", "wc_explanation", "wc_hint", "wc_mode", "wc_prediction", "wc_reveal", "wc_step_end", "wc_step_start", "wc_transfer"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1023,6 +1109,9 @@
       "eventPrefix": "rs",
       "stepsTotal": 7,
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "rs_attempt", "rs_class_vote", "rs_explanation", "rs_free_city", "rs_hint", "rs_mode", "rs_prediction", "rs_reveal", "rs_step_end", "rs_step_start", "rs_transfer", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1039,6 +1128,9 @@
       "eventPrefix": "wd",
       "stepsTotal": 6,
       "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "step", "wd_attempt", "wd_class_vote", "wd_control", "wd_explanation", "wd_hint", "wd_mode", "wd_play", "wd_prediction", "wd_reveal", "wd_step_end", "wd_step_start", "wd_transfer"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1055,6 +1147,9 @@
       "eventPrefix": "sb",
       "stepsTotal": 6,
       "durationMinutes": 12,
+      "events": ["module_complete", "module_open", "sb_attempt", "sb_bumpy", "sb_class_vote", "sb_explanation", "sb_flag_drag", "sb_hint", "sb_mode", "sb_play", "sb_prediction", "sb_reveal", "sb_step_end", "sb_step_start", "sb_transfer", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1071,6 +1166,9 @@
       "eventPrefix": "dig",
       "stepsTotal": 7,
       "durationMinutes": 20,
+      "events": ["audio_mode", "dig_check_done", "dig_deep_open", "dig_finish", "dig_intro_end", "dig_mode", "dig_prediction", "dig_reveal", "dig_skip_challenge", "dig_start", "dig_time_step", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1088,6 +1186,9 @@
       "stream": "espanol",
       "stepsTotal": 12,
       "durationMinutes": 35,
+      "events": ["choice", "class_mode", "class_vote", "ev_aduana", "ev_audio_play", "ev_embarque", "ev_gate_lock", "ev_hint", "ev_repair", "ev_section", "ev_start", "fork_open", "guide_open", "module_complete", "module_open", "order", "resume", "save_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1105,6 +1206,9 @@
       "stream": "espanol",
       "stepsTotal": 10,
       "durationMinutes": 35,
+      "events": ["choice", "class_mode", "class_vote", "ev_aduana", "ev_audio_play", "ev_embarque", "ev_gate_lock", "ev_start", "fork_open", "module_complete", "module_open", "resume", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1122,6 +1226,9 @@
       "stream": "espanol",
       "stepsTotal": 11,
       "durationMinutes": 15,
+      "events": ["choice", "class_mode", "ev_aduana", "ev_audio_play", "ev_embarque", "ev_hum", "explore", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1139,6 +1246,9 @@
       "stream": "espanol",
       "stepsTotal": 14,
       "durationMinutes": 20,
+      "events": ["choice", "class_mode", "ev_aduana", "ev_audio_play", "ev_embarque", "ev_transfer", "explore", "module_complete", "module_open", "step", "transfer"],
+      "mastery": null,
+      "evidence": [],
       "skillTags": [],
       "status": "reviewed"
     }

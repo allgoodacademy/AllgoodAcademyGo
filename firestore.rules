@@ -709,6 +709,57 @@ service cloud.firestore {
         && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid);
     }
 
+    // 11, meta (AA-80, the module reporting contract v1, 2026-12-09). An event's `meta` may
+    //     carry only the keys on one allowlist, and each value is a string of at most
+    //     120 characters, a number, a boolean or null: no room for typed text. A few
+    //     keys that live readers depend on may hold a short list (at most 40 items) or a
+    //     flat map (at most 12 entries); for those the size is checked here and every
+    //     element by /js/telemetry.js (cleanMeta). The source of the list is
+    //     public/js/event-meta.js; scripts/check-modules.js fails when this copy differs.
+    //     Rules cannot loop, so the value check is written out once per key position, up to
+    //     the 16-key cap. The cap is the rules engine's budget: every position costs
+    //     expressions, and the per-request limit is shared with the rest of the rule. The
+    //     largest event sent today has 11 keys.
+    // The allowlist as one alternation: a regex costs the rules engine a few expressions
+    // however long the list is, where a list literal costs one per key (measured: with a
+    // 175-key list literal a 16-key meta ran out of budget).
+    function metaKeyPattern() {
+      // META KEYS
+      return '^(activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|chosen|city|classMode|control|correct|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|form|found|from|game|gate|grade|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|itemType|items|itemsAnswered|itemsPlanned|junKwh|k|key|labVersion|layer|level|leverChanged|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|multiplied|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|q|question|rank|reachesNext|realOrBaitScore|release|replay|reread|res|results|right|role|round|rounds|routingReason|scenarioId|scenarioIndex|scenariosPlayed|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stoppedEarly|strangerRead|subtest|success|t|taken|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|wrong|yoursToFix)$';
+    }
+    function metaValueOk(v, k) {
+      return k.matches(metaKeyPattern())
+        && (v == null
+          || v is bool
+          || v is number
+          || (v is string && v.size() <= 120)
+          // META LIST KEYS
+          || (v is list && k.matches('^(cardsReal|checks|items|lookedUp|order|res|techniques)$') && v.size() <= 40)
+          // META MAP KEYS
+          || (v is map && k.matches('^(calls|counts|flags|picks|votes)$') && v.size() <= 12));
+    }
+    function metaOk(m) {
+      let ks = m.keys();
+      let n = ks.size();
+      return n <= 16
+        && (n <= 0 || metaValueOk(m[ks[0]], ks[0]))
+        && (n <= 1 || metaValueOk(m[ks[1]], ks[1]))
+        && (n <= 2 || metaValueOk(m[ks[2]], ks[2]))
+        && (n <= 3 || metaValueOk(m[ks[3]], ks[3]))
+        && (n <= 4 || metaValueOk(m[ks[4]], ks[4]))
+        && (n <= 5 || metaValueOk(m[ks[5]], ks[5]))
+        && (n <= 6 || metaValueOk(m[ks[6]], ks[6]))
+        && (n <= 7 || metaValueOk(m[ks[7]], ks[7]))
+        && (n <= 8 || metaValueOk(m[ks[8]], ks[8]))
+        && (n <= 9 || metaValueOk(m[ks[9]], ks[9]))
+        && (n <= 10 || metaValueOk(m[ks[10]], ks[10]))
+        && (n <= 11 || metaValueOk(m[ks[11]], ks[11]))
+        && (n <= 12 || metaValueOk(m[ks[12]], ks[12]))
+        && (n <= 13 || metaValueOk(m[ks[13]], ks[13]))
+        && (n <= 14 || metaValueOk(m[ks[14]], ks[14]))
+        && (n <= 15 || metaValueOk(m[ks[15]], ks[15]));
+    }
+
     // 11. NEW — Telemetry events (append-only stream: module_open, step, choice,
     //     module_complete, ...). Nobody but the admin allowlist can read them back,
     //     and nothing can edit one after the fact.
@@ -722,9 +773,11 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly([
-             'uid', 'role', 'ageTier', 'isGuest', 'isTest', 'module', 'gameName', 'stream',
+             'schema', 'uid', 'role', 'ageTier', 'isGuest', 'isTest', 'module', 'gameName', 'stream',
              'sessionId', 'event', 'step', 'meta', 'device', 'entry', 'ts', 'clientTs'
            ])
+        && (!('schema' in request.resource.data) || request.resource.data.schema is int)
+        && (!('meta' in request.resource.data) || (request.resource.data.meta is map && metaOk(request.resource.data.meta)))
         && isTestOk();
       allow read, delete: if isAllowlistedAdmin();
     }
