@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* sim bar */
 .simbar{flex:none;display:flex;align-items:center;gap:.9rem;padding:.3rem 1.1rem .45rem}
-.simbar h1{font-family:var(--font-display);font-size:1.45rem;line-height:1;margin:0;font-weight:700}
+.simbar h1{font-family:var(--font-display);font-size:1.45rem;line-height:1;margin:0;font-weight:700;white-space:nowrap}
 .simbar .sub{font-size:.82rem;color:var(--ink-soft);white-space:nowrap}
 .prog{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft)}
 .dots{display:flex;gap:.3rem}
@@ -94,7 +94,13 @@ html[data-mode="film"] .hook{display:flex}
 .hook small{margin-top:1rem;font-size:.95rem;color:var(--ink-soft)}
 .filmbar{display:none;flex:none;align-items:center;gap:1rem;background:var(--surface);border:1px solid var(--cream-border);border-radius:16px;padding:.7rem 1rem;min-height:4.6rem}
 html[data-mode="film"] .filmbar{display:flex}
-.filmbar .cap{flex:1;font-family:var(--font-display);font-size:1.3rem;line-height:1.25;margin:0}
+.filmbar .fline{flex:1;min-width:0;display:flex;align-items:center;gap:.8rem}
+.filmbar .cap{flex:1;min-width:0;font-family:var(--font-display);font-size:1.3rem;line-height:1.25;margin:0}
+/* Jodi in the caption bar (AA-83). jodi-avatar.svg is jodi-neutral.svg cropped to 70 0 260 260, so the
+   talk frames get the same crop and her face never jumps while she talks. */
+.fjodi{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:#F5E6D3}
+.fjodi img{display:block;width:100%;height:100%}
+.fjodi.talk img{width:153.85%;height:153.85%;margin-left:-26.92%;max-width:none}
 .filmbar .segs{display:flex;gap:4px;width:7rem;flex:none}
 .filmbar .segs i{flex:1;height:5px;border-radius:3px;background:var(--cream-border)}
 .filmbar .segs i.on{background:var(--teal)}
@@ -211,6 +217,26 @@ table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
 .digwrap .wide{grid-column:span 2}
 .digwrap figure{margin:0 0 .5rem}
 
+/* Jodi's voice (AA-83): Listen / Read, the Labs' pattern. */
+.vicon{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.3rem}
+.vicon .off{display:none}
+.ghost[aria-pressed="false"] .vicon .on{display:none}
+.ghost[aria-pressed="false"] .vicon .off{display:inline}
+.seg.two{grid-template-columns:repeat(2,1fr)}
+.hear{display:inline-flex;align-items:center;gap:.35rem;border:0;background:var(--teal-deep);color:#fff;border-radius:999px;font-size:.76rem;font-weight:700;padding:.25rem .75rem;min-height:1.75rem;line-height:1;text-transform:none;letter-spacing:0;flex:none}
+.hear[hidden]{display:none}
+.hear:hover{box-shadow:0 0 0 2px var(--teal-wash),0 0 0 4px var(--teal-deep)}
+.hear .eq{display:inline-flex;gap:2px;align-items:flex-end;height:.7rem}
+.hear .eq i{width:3px;height:4px;background:#fff;border-radius:2px}
+.hear.talking .eq i{animation:eq .55s infinite ease-in-out}
+.hear.talking .eq i:nth-child(2){animation-delay:.15s}
+.hear.talking .eq i:nth-child(3){animation-delay:.3s}
+@keyframes eq{50%{height:.7rem}}
+.trow{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.trow .hear{margin-left:auto}
+.jodi .who{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:1.75rem}
+.digwrap .send{grid-column:1/-1;display:flex;align-items:center;gap:.8rem;margin:-.5rem 0 0;font-size:1.1rem}
+
 @media(max-width:820px){
   body{height:auto;min-height:100vh;overflow:auto}
   #stage,html.present #stage{display:block;padding:0 .6rem .8rem}
@@ -223,7 +249,13 @@ table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
   .simbar .sub,.prog .txt,#replay{display:none}
   .simbar{padding:.5rem .7rem;gap:.5rem}
   .filmbar{flex-wrap:wrap}
-  .filmbar .cap{flex:1 0 100%;font-size:1.1rem}
+  .filmbar .fline{flex:1 0 100%}
+  .filmbar .cap{font-size:1.1rem}
+  .simbar .vl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .simbar #voice .vicon{margin-right:0}
+  html[data-mode="start"] .dots,html[data-mode="film"] .dots{display:none}
+  .simbar .ghost{padding-left:.65rem;padding-right:.65rem}
+  .simbar,.prog{gap:.4rem}
   .filmbar .segs{margin-right:auto}
   .digwrap{grid-template-columns:1fr}
   .digwrap .wide{grid-column:auto}
@@ -347,6 +379,7 @@ body.present .nav-shell.activity{display:none}
   <h1>The Dig</h1><span class="sub">Fossils and rock layers</span>
   <div class="prog"><span class="txt" id="progtxt"></span><span class="dots" id="dots" aria-hidden="true"></span>
     <button class="ghost" id="replay" type="button">Replay intro</button>
+    <button class="ghost" id="voice" type="button" aria-pressed="false" hidden><svg class="vicon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><g class="on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g><g class="off"><path d="m22 9-6 6M16 9l6 6"/></g></svg><span class="vl">Jodi's voice</span></button>
     <button class="ghost" id="present" type="button" aria-pressed="false">Present mode</button>
   </div>
 </header>
@@ -366,8 +399,9 @@ body.present .nav-shell.activity{display:none}
       </div>
     </div>
     <div class="filmbar" id="filmbar">
-      <p class="cap" id="cap" aria-live="polite"></p>
+      <div class="fline"><span class="fjodi" id="fjodi"><img alt="" src="/assets/jodi/jodi-avatar.svg" width="56" height="56"></span><p class="cap" id="cap" aria-live="polite"></p></div>
       <span class="segs" id="segs" aria-hidden="true"></span>
+      <button class="hear" id="fhear" type="button" data-line="intro.1" aria-label="Hear Jodi say this" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button>
       <button class="ghost" id="pause" type="button">Pause</button>
       <button class="cta" id="filmgo" type="button">Skip intro</button>
     </div>
@@ -378,6 +412,7 @@ body.present .nav-shell.activity{display:none}
   </section>
 </main>
 <div class="sr" aria-live="polite" id="live"></div>
+<audio id="jodi-audio" preload="none"></audio>
 
 <script>
 (function(){
@@ -548,7 +583,7 @@ document.addEventListener('toggle',function(){setTimeout(moreCue,30)},true);
 /* ---------- header ---------- */
 function progress(){var L=list(),d='';if(root.dataset.mode==='case'){$('#progtxt').textContent='Case '+(S.i+1)+' of '+L.length}else if(root.dataset.mode==='check'){$('#progtxt').textContent='Your turn'}else if(root.dataset.mode==='wrap'){$('#progtxt').textContent='Dig complete'}
   L.forEach(function(c,k){var st=root.dataset.mode==='case'?(k<S.i?'done':k===S.i?'now':''):(root.dataset.mode==='start'?'':'done');d+='<i class="'+st+'"></i>'});d+='<i class="'+(root.dataset.mode==='check'?'now':root.dataset.mode==='wrap'?'done':'')+'"></i>';$('#dots').innerHTML=d}
-function mode(m){root.dataset.mode=m;progress();fit();requestAnimationFrame(fit)}
+function mode(m){vStop();S.vline=null;root.dataset.mode=m;progress();fit();requestAnimationFrame(fit)}
 /* Present mode: hides the site nav (body.present, the generated nav's own rule), scales the type
    and adds the class vote tally to every guess. A teacher's Present button opens #present. */
 function setPresent(on,quiet){if(PRESENT===on)return;PRESENT=on;root.classList.toggle('present',on);document.body.classList.toggle('present',on);
@@ -558,46 +593,115 @@ function setPresent(on,quiet){if(PRESENT===on)return;PRESENT=on;root.classList.t
 $('#present').onclick=function(){setPresent(!PRESENT)};
 $('#replay').onclick=function(){film()};
 
+/* ---------- Jodi's voice (AA-83): Listen / Read, the Labs' pattern ----------
+   Pre-rendered Jodi v1.0 mp3s, self-hosted, looked up by line id in the manifest. The source of
+   the 26 lines is scripts/dig-jodi-lines.json (docs/the-dig-audio.md); every line's text is on this
+   page word for word (tests/the-dig.test.mjs checks). Nothing calls ElevenLabs at runtime.
+   No manifest, or one that fails to load: Read mode, and nothing audio-related shows.
+   The choice is the student's, per device, shared with the Labs and the dashboard (aa_jodi_voice).
+   One <audio> plays everything, so a new line always stops the last one. */
+var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/the-dig/manifest.json',JODI_AV='/assets/jodi/jodi-avatar.svg';
+/* Who hears a line on their own in Listen mode (explorer = Grades 3 to 5, builder = Grades 6 to 8).
+   A line not listed here plays for everyone. Everyone gets the Hear button on every line. */
+var VOICE_GROUPS={'c1.setup':['explorer','mixed'],'c2.setup':['explorer','mixed'],'c3.setup':['explorer','mixed'],'c4.setup':['explorer','mixed'],'c5.setup':['explorer','mixed'],'c6.setup':['mixed']};
+function voiceIds(){return SHOTS.map(function(s){return s.line}).concat(CASES.reduce(function(a,c,k){return a.concat(['c'+(k+1)+'.setup','c'+(k+1)+'.hit','c'+(k+1)+'.miss'])},[]),['mesa.all','mesa.some','wrap.send'])}
+var V={available:false,manifest:{},on:false,id:null,done:null,timer:null,blocked:null,el:$('#jodi-audio')};
+function vHas(id){return V.available&&typeof V.manifest[id]==='string'}
+function vAuto(id){var g=VOICE_GROUPS[id];return !g||g.indexOf(S.level)>-1}
+function hearBtn(id,label){return vHas(id)?'<button class="hear" type="button" data-line="'+id+'" aria-label="'+(label||'Hear Jodi say this')+'"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button>':''}
+function jodiTake(id,img,text){return '<div class="jodi"><img alt="" src="'+img+'"><div><div class="who"><b>Jodi\'s take</b>'+hearBtn(id)+'</div><p>'+text+'</p></div></div>'}
+function vSet(on,how){V.on=!!on;$('#voice').setAttribute('aria-pressed',String(V.on));
+  $$('input[name=vv]').forEach(function(r){r.checked=(r.value==='listen')===V.on});
+  if(how){try{localStorage.setItem(VOICE_KEY,V.on?'listen':'read')}catch(e){/* storage blocked: not remembered */}send('track','audio_mode',{mode:V.on?'listen':'read'})}
+  if(!V.on)vStop()}
+/* Plays one line now; done() runs only if it plays to the end. */
+function vPlay(id,done){if(!vHas(id))return false;vHalt();V.id=id;V.done=done||null;V.el.src=V.manifest[id];var p=V.el.play();vMark(true);
+  if(p&&p.catch)p.catch(function(err){if(V.id!==id)return;var d=V.done;vHalt();
+    /* Autoplay before any tap (a remembered Listen on a reload): play it on the first tap or key. */
+    if(err&&err.name==='NotAllowedError')V.blocked={id:id,done:d}});return true}
+function vMark(on){$$('.hear').forEach(function(b){b.classList.toggle('talking',on&&b.getAttribute('data-line')===V.id)});vMouth(on)}
+/* Jodi's mouth in the caption bar while an intro line plays; still under reduced motion. */
+function vMouth(on){var f=$('#fjodi'),img=$('img',f);clearInterval(V.timer);V.timer=null;
+  if(!on||REDUCED||!V.id||!/^intro\./.test(V.id)){f.classList.remove('talk');if(img.getAttribute('src')!==JODI_AV)img.src=JODI_AV;return}
+  var seq=['talk-ah','talk-ee','talk-oo','talk-ah','neutral','talk-oo','talk-ee','talk-ah','neutral'],i=0;f.classList.add('talk');
+  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'.svg'},150)}
+function vHalt(){try{V.el.pause()}catch(e){/* nothing playing */}V.id=null;V.done=null;vMark(false)}
+function vStop(){if(!V.el)return;V.blocked=null;vHalt()}
+function vPause(){if(V.id&&!V.el.paused){V.el.pause();vMouth(false)}}
+function vResume(){if(V.id&&V.el.paused){var p=V.el.play();vMouth(true);if(p&&p.catch)p.catch(function(){})}}
+/* A screen opens with its voiced line: in Listen mode it plays, if it is for this group. */
+function vScreen(id){S.vline=id;if(V.on&&vAuto(id))vPlay(id)}
+V.el.addEventListener('ended',function(){var d=V.done;V.id=null;V.done=null;vMark(false);if(d)d()});
+V.el.addEventListener('error',function(){if(!V.id)return;var d=V.done;V.id=null;V.done=null;vMark(false);if(d)d()});
+['pointerdown','keydown'].forEach(function(t){document.addEventListener(t,function(){var b=V.blocked;if(!b||!V.on)return;V.blocked=null;if(!V.id)vPlay(b.id,b.done)},true)});
+/* The film's Hear (either mode): her line plays, then the film moves on after it, as in Listen. */
+function filmLine(id){clearTimeout(F.t);var k=F.k,last=k===SHOTS.length-1;vPlay(id,function(){if(!last&&!F.paused&&F.k===k)F.t=setTimeout(function(){shot(k+1)},600)})}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.hear');if(!b)return;var id=b.getAttribute('data-line'),film=root.dataset.mode==='film';
+  if(V.id===id){vStop();if(film)filmTimer();return}
+  if(film)filmLine(id);else vPlay(id)});
+/* The speaker toggle: off stops her mid-line; on plays the current screen's line. */
+$('#voice').onclick=function(){vSet(!V.on,'toggle');var film=root.dataset.mode==='film';
+  if(V.on){if(film){if(!F.paused)filmLine(SHOTS[F.k].line)}else if(S.vline&&vAuto(S.vline))vPlay(S.vline)}
+  else if(film)filmTimer()};
+function vLoad(){if(!window.fetch)return;
+  fetch(MANIFEST_URL,{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(m){
+    var clips={};if(m&&typeof m==='object'&&!Array.isArray(m))voiceIds().forEach(function(id){if(typeof m[id]==='string'&&m[id])clips[id]=m[id]});
+    if(!Object.keys(clips).length)return;
+    V.manifest=clips;V.available=true;$('#voice').hidden=false;$('#fhear').hidden=false;
+    var saved=null;try{saved=localStorage.getItem(VOICE_KEY)}catch(e){/* storage blocked */}
+    vSet(saved!=='read');
+    if(root.dataset.mode==='start')$('#vrow').hidden=false;
+    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'.svg'})})}
+
 /* ---------- start ---------- */
 var LV={explorer:'5 cases.',builder:'6 cases, including the Challenge.',mixed:'6 cases. Younger diggers can sit out the Challenge.'};
 function start(){resetScene();mode('start');$('#scenedesc').textContent='Painted Ridge: a desert cliff with six striped rock layers and fossils set in each one.';
   pbody.innerHTML='<span class="tag">Simulation · Grades 3 to 8 · about 20 minutes</span><h2>Read the wall</h2><p>Every stripe in this cliff is a page. Read them like a scientist: <b>guess first, then check the rock.</b></p>'+
   '<fieldset><legend class="q">Who is digging today?</legend><div class="seg">'+[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']].map(function(o){return '<label><input type="radio" name="lv" value="'+o[0]+'"'+(o[0]===S.level?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset><p class="hint" id="lvnote">'+LV[S.level]+'</p>'+
+  '<fieldset id="vrow"'+(V.available?'':' hidden')+'><legend class="q">Jodi\'s voice</legend><div class="seg two">'+[['listen','Listen'],['read','Read']].map(function(o){return '<label><input type="radio" name="vv" value="'+o[0]+'"'+((o[0]==='listen')===V.on?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset>'+
   '<p class="fine">Painted Ridge is a made-up cliff. Its layers, fossils and ages are modeled on real rock in the American West. Ages are the ones scientists measure, in millions of years.</p>';
   pfoot.innerHTML='<button class="ghost" id="skip" type="button">Skip to Case 1</button><button class="cta" id="go" type="button">Watch the intro</button>';
   $$('input[name=lv]').forEach(function(r){r.onchange=function(){S.level=r.value;$('#lvnote').textContent=LV[S.level];progress()}});
+  $$('input[name=vv]').forEach(function(r){r.onchange=function(){vSet(r.value==='listen','start')}});
   $('#go').onclick=function(){log('start',{level:S.level,intro:true,mode:PRESENT?'class':'solo'});film()};$('#skip').onclick=function(){log('start',{level:S.level,intro:false,mode:PRESENT?'class':'solo'});show(0)}}
 
 /* ---------- intro film ---------- */
+/* The captions are Jodi's intro lines word for word (voiced: intro.1 to intro.5). In Listen mode the
+   film moves on when her line ends, plus a 600 ms beat; in Read mode, on the timers (ms). */
 var SHOTS=[
- {cap:'',ms:3800,fn:function(){$('#hook').classList.remove('open');scene.classList.add('nofossils')}},
- {cap:'This is Painted Ridge. Today it is dry desert, a mile above the sea.',ms:6000,fn:function(){$('#hook').classList.add('open');setCam(null)}},
- {cap:'See the stripes? Each one was loose mud or sand that settled here long ago, then hardened into rock.',ms:7000,fn:function(){setCam('translate(-90px,-330px) scale(1.55)')}},
- {cap:'Plants and animals got buried in those layers. Their fossils are still in there.',ms:6500,fn:function(){setCam('translate(-250px,-90px) scale(1.45)');scene.classList.remove('nofossils')}},
- {cap:'Your job: read the wall like a scientist. Guess first. Then check the rock.',ms:6000,fn:function(){setCam(null)}}];
+ {line:'intro.1',cap:'Could a T. rex have fought a Stegosaurus? Hold that thought.',ms:3800,fn:function(){$('#hook').classList.remove('open');scene.classList.add('nofossils')}},
+ {line:'intro.2',cap:'Well hey there. This is Painted Ridge. Today it\'s dry desert, a mile above the sea.',ms:6000,fn:function(){$('#hook').classList.add('open');setCam(null)}},
+ {line:'intro.3',cap:'See those stripes? Every one started out as loose mud or sand that settled here, then slowly hardened into rock.',ms:7000,fn:function(){setCam('translate(-90px,-330px) scale(1.55)')}},
+ {line:'intro.4',cap:'Plants and animals got buried in those layers, and their fossils are still in there, waiting on somebody to read them.',ms:6500,fn:function(){setCam('translate(-250px,-90px) scale(1.45)');scene.classList.remove('nofossils')}},
+ {line:'intro.5',cap:'That somebody is you. Read this wall like a scientist: guess first, then check the rock.',ms:6000,fn:function(){setCam(null)}}];
 var F={k:0,t:null,paused:false};
 function film(){resetScene();mode('film');F.paused=false;$('#pause').textContent='Pause';$('#pause').hidden=false;$('#filmgo').textContent='Skip intro';$('#segs').innerHTML=SHOTS.map(function(){return '<i></i>'}).join('');$('#scenedesc').textContent='Intro film for The Dig.';shot(0)}
-function shot(k){clearTimeout(F.t);F.k=k;var s=SHOTS[k];s.fn();$('#cap').textContent=s.cap||'Could a T. rex have fought a Stegosaurus?';$$('#segs i').forEach(function(e,j){e.classList.toggle('on',j<=k)});
-  if(k===SHOTS.length-1){$('#filmgo').textContent='Start Case 1';$('#pause').hidden=true;return}
-  if(!F.paused)F.t=setTimeout(function(){shot(k+1)},s.ms)}
-$('#pause').onclick=function(){F.paused=!F.paused;this.textContent=F.paused?'Play':'Pause';if(F.paused)clearTimeout(F.t);else shot(Math.min(F.k+1,SHOTS.length-1))};
-$('#filmgo').onclick=function(){clearTimeout(F.t);log('intro_end',{shot:F.k});show(S.i||0)};
+function shot(k){clearTimeout(F.t);F.k=k;var s=SHOTS[k],last=k===SHOTS.length-1;s.fn();$('#cap').textContent=s.cap;$('#fhear').setAttribute('data-line',s.line);$$('#segs i').forEach(function(e,j){e.classList.toggle('on',j<=k)});
+  if(last){$('#filmgo').textContent='Start Case 1';$('#pause').hidden=true}
+  if(V.on&&vPlay(s.line,function(){if(!last&&!F.paused&&F.k===k)F.t=setTimeout(function(){shot(k+1)},600)}))return;
+  vStop();filmTimer()}
+/* Read mode (or a stopped line): the next shot on the timer. */
+function filmTimer(){clearTimeout(F.t);var k=F.k;if(k<SHOTS.length-1&&!F.paused)F.t=setTimeout(function(){shot(k+1)},SHOTS[k].ms)}
+$('#pause').onclick=function(){F.paused=!F.paused;this.textContent=F.paused?'Play':'Pause';
+  if(F.paused){clearTimeout(F.t);vPause()}else if(V.id===SHOTS[F.k].line&&V.el.paused)vResume();else shot(Math.min(F.k+1,SHOTS.length-1))};
+$('#filmgo').onclick=function(){clearTimeout(F.t);vStop();log('intro_end',{shot:F.k});show(S.i||0)};
 
 /* ---------- a case ---------- */
 function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');var pick=S.picks[c.id];telStep(CASES.indexOf(c)+1);if(!fresh)S.votes={};
-  var tag='<span class="tag">Case '+(i+1)+' of '+L.length+'</span>'+(c.challenge?' <span class="tag chal">Challenge</span>':'');
+  var tag='<span class="tag">Case '+(i+1)+' of '+L.length+'</span>'+(c.challenge?' <span class="tag chal">Challenge</span>':''),vk='c'+(CASES.indexOf(c)+1);
   if(!pick){
     c.pre();$('#scenedesc').textContent=c.desc;
     var o=S.order[c.id];
-    pbody.innerHTML=tag+'<h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
+    pbody.innerHTML='<div class="trow">'+tag+hearBtn(vk+'.setup','Hear Jodi read this case')+'</div><h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
     pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+(c.challenge&&S.level==='mixed'?'<button class="ghost" id="sit" type="button">Skip the Challenge</button>':'')+'<button class="cta" id="lock" type="button" disabled>Lock in my guess</button>';
     $$('input[name=g]').forEach(function(r){r.onchange=function(){$('#lock').disabled=false}});
     $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var st=CASES.indexOf(c)+1,pm={step:st,choiceId:v,mode:PRESENT?'class':'solo',case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)]},vc=voteCounts();if(vc)pm.votes=vc;log('prediction',pm);log('reveal',{step:st,prediction:v,matched:ok,case:c.id});show(i,true)};
     if($('#sit'))$('#sit').onclick=function(){log('skip_challenge');check()};
+    vScreen(vk+'.setup');
   }else{
     var ok=c.opts.filter(function(x){return x[2]})[0],mine=c.opts.filter(function(x){return x[0]===pick})[0],hit=ok[0]===pick;
     pbody.innerHTML=tag+'<div class="guess" style="margin-top:.6rem"><div'+(hit?' class="rock"':'')+'><b>'+(hit?'You and the rock':'Your guess')+'</b><span>'+mine[1]+'</span></div>'+(hit?'':'<div class="rock"><b>The rock says</b><span>'+ok[1]+'</span></div>')+'</div>'+
-      '<h2 class="rhead">'+c.head+'</h2>'+c.body+'<div class="jodi"><img alt="" src="'+(hit?JODI.happy:JODI.enc)+'"><div><b>Jodi\'s take</b><p>'+(hit?c.hit:c.miss)+'</p></div></div><details class="deep"><summary>How do scientists know?</summary>'+c.deep+'</details>';
+      '<h2 class="rhead">'+c.head+'</h2>'+c.body+jodiTake(vk+(hit?'.hit':'.miss'),hit?JODI.happy:JODI.enc,hit?c.hit:c.miss)+'<details class="deep"><summary>How do scientists know?</summary>'+c.deep+'</details>';
     var last=i===L.length-1;
     pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+'<button class="cta" id="next" type="button">'+(last?'Your turn: a new cliff':'Next case')+'</button>';
     $('#next').onclick=function(){last?check():show(i+1)};
@@ -605,6 +709,7 @@ function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');v
     c.post(!!fresh);
     $$('details.deep').forEach(function(d){d.ontoggle=function(){if(d.open)log('deep_open',{case:c.id})}});
     if(fresh)$('#live').textContent=c.head;
+    vScreen(vk+(hit?'.hit':'.miss'));
   }
   if($('#back'))$('#back').onclick=function(){show(i-1)};
   if(i>1||(i===1&&pick))root.classList.add('numbered');else root.classList.remove('numbered');
@@ -615,6 +720,9 @@ document.addEventListener('keydown',function(e){if((root.dataset.mode!=='case'&&
 /* ---------- transfer check: Red Mesa ---------- */
 var ML={1:['#7E8FA0','Blue rock with the fish','fish','water'],2:['#6B4A3A','Brown rock with the leaves','leaves','land'],3:['#E2D6BC','Pale rock with the seashells','seashells','water'],4:['#B86A45','Rust rock with the dinosaur tracks','tracks','land']};
 var MORDER=shuffle([1,2,3,4]),MEET=shuffle([['layers','No. The fish layer is far below the track layer, so the fish lived long before.',1],['cliff','Yes. They are in the same cliff, so they lived at the same time.'],['habitat','No, but only because fish live in water and dinosaurs live on land.']]);
+/* Jodi's take on the dig report (voiced: mesa.all, mesa.some). */
+var MESA={all:'You read a cliff you\'d never seen, top to bottom, with no help from me. That is exactly what a geologist does.',
+ some:'You\'re reading rock now, and that takes practice. Have another go at the mesa, or head on. Either way, you won\'t look at a striped hillside the same again.'};
 function check(){resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa');$('#sitetag').textContent='Red Mesa';S.check={step:0,order:[],env:{},meet:null};S.votes={};telStep(7);cstep()}
 function mesaNums(){$$('.mlayer').forEach(function(g){var k=S.check.order.indexOf(+g.dataset.n);g.classList.toggle('picked',k>-1);$('text',g).textContent=k>-1?k+1:''})}
 function pickLayer(n){var o=S.check.order;if(S.check.step!==0||o.indexOf(n)>-1)return;o.push(n);cstep()}
@@ -647,22 +755,25 @@ function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter
    '<div class="'+(o1?'m':'')+'"><b>'+(o1?'Order: you and the rock agree':'Order: take another look')+'</b>'+(o1?'Bottom to top: fish, leaves, seashells, tracks.':'The rock\'s order is bottom to top: fish, leaves, seashells, tracks. Remember the laundry pile: what is on the bottom got there first.')+'</div>'+
    '<div class="'+(envN===3?'m':'')+'"><b>'+(envN===3?'Places: you and the rock agree':'Places: '+envN+' of 3 match the rock')+'</b>'+envTxt+(envN<3?' Let the fossil tell you: fish and shells mean water, leaves mean land.':'')+'</div>'+
    '<div class="'+(o3?'m':'')+'"><b>'+(o3?'Could they meet: you and the rock agree':'Could they meet: take another look')+'</b>'+(o3?'Different layers, different times. Three whole layers settled between that fish and those tracks.':'The strongest reason is in the layers. Three whole layers settled between that fish and those tracks, so the fish lived long before.')+'</div></div>'+
-   '<div class="jodi"><img alt="" src="'+(all?JODI.proud:JODI.enc)+'"><div><b>Jodi\'s take</b><p>'+(all?'You read a cliff you\'d never seen, top to bottom, with no help from me. That is exactly what a geologist does.':'You\'re reading rock now, and that takes practice. Have another go at the mesa, or head on. Either way, you won\'t look at a striped hillside the same again.')+'</p></div></div>';
+   jodiTake(all?'mesa.all':'mesa.some',all?JODI.proud:JODI.enc,MESA[all?'all':'some']);
   pfoot.innerHTML='<button class="ghost" id="again" type="button">Try Red Mesa again</button><button class="cta" id="fin" type="button">Finish the dig</button>';
-  $('#again').onclick=check;$('#fin').onclick=wrap;$('#live').textContent='Your dig report is ready.'}
+  $('#again').onclick=check;$('#fin').onclick=wrap;$('#live').textContent='Your dig report is ready.';vScreen(all?'mesa.all':'mesa.some')}
 
 /* ---------- wrap ---------- */
+/* The send-off (voiced: wrap.send) is the heading plus the line under it. */
+var WRAP_HEAD='You read the wall.';
+var WRAP_SEND='Next time you pass a striped hillside or a road cut, look close. It\'s a book, and now you can read it.';
 function wrap(){mode('wrap');log('finish',{level:S.level});
-  pbody.innerHTML='<div class="digwrap"><h2>You read the wall.</h2>'+
+  pbody.innerHTML='<div class="digwrap"><h2>'+WRAP_HEAD+'</h2><p class="send"><span>'+WRAP_SEND+'</span>'+hearBtn('wrap.send')+'</p>'+
   '<section><h3>Three things the rock taught</h3><ol><li><b>Layers are time.</b> In a stack nobody has disturbed, lower is older.</li><li><b>A fossil is a clue to a place.</b> It tells you who lived here and what here was like.</li><li><b>"Long ago" is many different times.</b> Living things show up, change and disappear.</li></ol></section>'+
   '<section><h3>Talk about it</h3><ol><li>At the start, did you think a T. rex and a Stegosaurus could meet? What would you tell a friend who thinks so?</li><li>Painted Ridge was a sea, twice. What could you look for near home to find out what your town used to be?</li><li>Deeper usually means older. When is that not true?</li></ol></section>'+
   '<section><h3>Go see it</h3><figure class="photo"><img alt="A petrified log at Petrified Forest National Park." src="'+PHOTO+'" width="760" height="476" loading="lazy" decoding="async"></figure><p>The log from Case 3 is real. It lies in <b>Petrified Forest National Park</b> in Arizona. Closer to home, try a natural history museum, or a striped road cut.</p><p><b>Extension question:</b> what was your state like when dinosaurs were alive?</p></section>'+
   '<section class="wide"><h3>Level up: three levels for your class</h3><div class="lvl"><div><b>Explorer · about grades 3 to 5</b>Color a four-layer wall and draw one fossil in each layer. Number the layers, oldest first. Finish the sentence: "I know layer 1 is the oldest because..."</div><div class="b"><b>Builder · grades 6 to 8</b>A new cliff with five layers and one dark stripe. Put six events in order, mark where one group goes extinct, and explain in two sentences how you placed the stripe.</div><div class="x"><b>Expert · grades 9 to 12 (optional)</b>Two cliffs fifty miles apart share one fossil layer. Match them up, then argue in a paragraph which cliff holds the longer record and what evidence would change your mind.</div></div><p class="hint" style="margin-top:.6rem">The free teacher guide has all three sheets.</p></section>'+
   '<section><h3>Come back in 3 weeks</h3><p>Three quick questions bring the big ideas back, so they stick. Nothing is graded and nothing is saved.</p><p class="src">Grounded in guidance from the U.S. Geological Survey, the National Park Service and the American Museum of Natural History. Standards: NGSS 3-LS4-1, 4-ESS1-1, MS-LS4-1, MS-ESS1-4.</p></section></div>';
   pfoot.innerHTML='<button class="ghost" id="rv" type="button">Back to the wall</button><button class="cta" id="re" type="button">Dig again</button>';
-  $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');S.picks={};S.i=0;deal();root.classList.remove('numbered');start()};pbody.scrollTop=0}
+  $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');S.picks={};S.i=0;deal();root.classList.remove('numbered');start()};pbody.scrollTop=0;vScreen('wrap.send')}
 
-start();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+start();vLoad();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 if(location.hash==='#present')setPresent(true);
 window.__dig=S;
 })();

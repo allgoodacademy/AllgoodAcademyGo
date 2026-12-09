@@ -1,0 +1,261 @@
+{
+  "_note": "The Dig: Jodi's lines (AA-83 / DIG2). Source of truth for the spoken text. 'text' must equal the on-screen text word for word (HTML tags stripped). 'tag' is an eleven_v4 delivery tag: sent to ElevenLabs, never shown. 'groups' says who hears the line automatically in Listen mode (explorer = Grades 3 to 5, builder = Grades 6 to 8, mixed = Mixed ages); everyone gets the Hear button.",
+  "voice_id": "aB4U67FJfwoHDsRCcI1A",
+  "voice_name": "Jodi v1.0",
+  "model_id": "eleven_v4",
+  "lines": [
+    {
+      "id": "intro.1",
+      "text": "Could a T. rex have fought a Stegosaurus? Hold that thought.",
+      "tag": "[curious]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "intro.2",
+      "text": "Well hey there. This is Painted Ridge. Today it's dry desert, a mile above the sea.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "intro.3",
+      "text": "See those stripes? Every one started out as loose mud or sand that settled here, then slowly hardened into rock.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "intro.4",
+      "text": "Plants and animals got buried in those layers, and their fossils are still in there, waiting on somebody to read them.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "intro.5",
+      "text": "That somebody is you. Read this wall like a scientist: guess first, then check the rock.",
+      "tag": "[excited]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c1.setup",
+      "text": "Two dinosaurs are buried in this wall. A Stegosaurus sits low, in the purple rock. A T. rex sits high, in the tan rock. Movies love to put these two in the same fight. When they were alive, could these two have met?",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c2.setup",
+      "text": "Every stripe in this wall started out loose: mud, sand or broken shells that settled flat. Much later it hardened into rock. Which layer formed first?",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c3.setup",
+      "text": "Layer 3 is full of logs. You can see bark lines, knots and tree rings. You brush one off and pick it up. What is this log made of now?",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c4.setup",
+      "text": "Layer 5 is packed with seashells. But this ridge is desert, a mile above the sea. And look what is around it: a land dinosaur in the layer below, and a land dinosaur in the layer above. What is the best explanation?",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c5.setup",
+      "text": "Trilobites were sea animals with armor, a little like a pill bug. This wall has them in layers 1 and 2. Layer 5 was a sea too, with plenty of shells. But there is not one trilobite in it. What is the best reading of that?",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c6.setup",
+      "text": "At the far end of the wall, a stripe of dark rock slices up through layers 1 to 4. It started out as melted rock from deep underground. Is the dark stripe older or younger than the layers it cuts through?",
+      "tag": "[warmly]",
+      "groups": [
+        "mixed"
+      ]
+    },
+    {
+      "id": "c1.hit",
+      "text": "You went straight to the layers. That's the move a geologist makes. Now let's find out why layers mean time.",
+      "tag": "[happy]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c1.miss",
+      "text": "Most folks guess that one, and the movies are to blame. \"Long ago\" isn't one time. It's a tall stack of different times, and this wall keeps them in order.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c2.hit",
+      "text": "Bottom first. Same as a laundry pile: the shirt at the bottom got there before all the rest.",
+      "tag": "[happy]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c2.miss",
+      "text": "Picture a laundry pile. Whatever's at the bottom got tossed there first. Rock stacks up the very same way.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c3.hit",
+      "text": "Stone it is. And look how it kept every bark line. A fossil is a rock that remembers a shape.",
+      "tag": "[happy]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c3.miss",
+      "text": "It sure looks like wood, and that's the trick of it. A fossil keeps the shape and trades out the stuff it's made of.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c4.hit",
+      "text": "You let the fossils tell you about the place. Shells mean sea, even when the sea is long gone.",
+      "tag": "[happy]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c4.miss",
+      "text": "Here's a rule of thumb worth keeping: a fossil tells you what the place was like when that layer formed. Shells mean sea, even in a desert.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c5.hit",
+      "text": "Gone for good. When a fossil stops showing up everywhere at once, that's what extinction looks like in rock.",
+      "tag": "[happy]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c5.miss",
+      "text": "That was a fair guess for one wall. What settles it is the very same gap turning up in rocks all over the world.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c6.hit",
+      "text": "That's the sharp one. Deeper usually means older, but a cut is always younger than whatever it cuts.",
+      "tag": "[impressed]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "c6.miss",
+      "text": "\"Deeper means older\" works for layers that settle. This rock didn't settle. It pushed in later, like a nail through a stack of boards.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "mesa.all",
+      "text": "You read a cliff you'd never seen, top to bottom, with no help from me. That is exactly what a geologist does.",
+      "tag": "[proudly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "mesa.some",
+      "text": "You're reading rock now, and that takes practice. Have another go at the mesa, or head on. Either way, you won't look at a striped hillside the same again.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    },
+    {
+      "id": "wrap.send",
+      "text": "You read the wall. Next time you pass a striped hillside or a road cut, look close. It's a book, and now you can read it.",
+      "tag": "[warmly]",
+      "groups": [
+        "explorer",
+        "builder",
+        "mixed"
+      ]
+    }
+  ]
+}

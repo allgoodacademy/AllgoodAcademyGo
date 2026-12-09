@@ -525,14 +525,14 @@ function acctHTML() {
     const ci = d.classInfo;
     const cls = ci ? ci.name : (d.profile.classroomCode ? 'In a class' : 'Not in a class yet');
     const saved = d.saveState;
-    const voice = readLS('ag_jodi_voice') === 'read' ? 'read' : 'listen';
+    const voice = readLS(VOICE_KEY) === 'read' ? 'read' : 'listen';
     const motion = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
     const seg = (key, label, vals, cur, lang) => `<div class="sc-aset"><span id="sc-l-${key}">${label}</span><div class="sc-seg" role="group" aria-labelledby="sc-l-${key}">${vals.map(([v, t]) => `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
         <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
         <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
         <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode ? 'Change class' : 'Join a class'}</button>
-        ${seg('voice', "Jodi's voice in Labs", [['listen', 'Listen'], ['read', 'Read']], voice)}
+        ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai" type="button" data-acct="help">${UI.help}Help</button>
         <button class="sc-ai out" type="button" data-acct="signout">${UI.out}Sign out on this device</button>`;
@@ -553,6 +553,17 @@ function closeAcct(focusAv) {
 }
 const readLS = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const writeLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
+// Jodi's voice (Listen / Read): the key the four Labs and The Dig read. Until AA-83 this setting
+// wrote ag_jodi_voice, which nothing read, so a choice made here is copied over once.
+const VOICE_KEY = 'aa_jodi_voice';
+(() => {
+    try {
+        const old = localStorage.getItem('ag_jodi_voice');
+        if (old === null) return;
+        if (localStorage.getItem(VOICE_KEY) === null && (old === 'listen' || old === 'read')) localStorage.setItem(VOICE_KEY, old);
+        localStorage.removeItem('ag_jodi_voice');
+    } catch (e) { /* storage blocked */ }
+})();
 // The avatar: the first letter of the student's name, or a person when there is no name yet.
 const initial = () => { if (TCH && isT()) return TCH.avatarLetter(); const n = D().name; return n ? esc(n.charAt(0).toUpperCase()) : `<span class="sc-noname">${UI.user}</span>`; };
 
@@ -842,7 +853,7 @@ function acctAction(a) {
 // The ? panel is /help/help.js (loaded by index.html after this module).
 function openHelp() { if (window.AgHelp) window.AgHelp.open(); }
 function setting(key, val, btn) {
-    if (key === 'voice') writeLS('ag_jodi_voice', val === 'read' ? 'read' : 'listen');
+    if (key === 'voice') writeLS(VOICE_KEY, val === 'read' ? 'read' : 'listen');
     if (key === 'motion' && window.AG_MOTION) window.AG_MOTION.set(val === 'less' ? 'less' : 'full');
     btn.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
 }

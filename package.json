@@ -44,7 +44,8 @@
     "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
     "test:dc-walk": "node --test tests/digital-citizenship-walk.test.mjs",
     "test:pb-walk": "node --test tests/professional-brand-walk.test.mjs",
-    "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs"
+    "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs",
+    "audio:the-dig": "node scripts/render-dig-audio.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
