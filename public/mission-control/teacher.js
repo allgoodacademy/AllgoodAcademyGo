@@ -1694,7 +1694,7 @@ function flagTags(s) {
 }
 function flagCountLine(students = state.students) {
     const c = flagCounts(students);
-    return `${c.quiet} quiet · ${c.struggling} struggling`;
+    return `${c.quiet} quiet · ${c.struggling} need${c.struggling === 1 ? 's' : ''} support`;
 }
 function studentRows() {
     const needs = checkSet();
@@ -1736,7 +1736,7 @@ function renderStudents() {
     const allTicked = list.length && list.every((s) => state.selected.has(s.uid));
     pane.innerHTML = `<div class="toolbar">
         <input class="search" id="stu-search" type="search" placeholder="Find a student" aria-label="Find a student" value="${esc(state.search)}">
-        <div class="chips" role="group" aria-label="Show">${chip('all', 'Everyone')}${chip('check', 'Could use a check-in')}${chip('quiet', `Quiet (${flagCounts(state.students).quiet})`)}${chip('struggling', `Struggling (${flagCounts(state.students).struggling})`)}${chip('done', 'All done')}</div>
+        <div class="chips" role="group" aria-label="Show">${chip('all', 'Everyone')}${chip('check', 'Could use a check-in')}${chip('quiet', `Quiet (${flagCounts(state.students).quiet})`)}${chip('struggling', `Needs support (${flagCounts(state.students).struggling})`)}${chip('done', 'All done')}</div>
         <div class="exports"><button class="btn ghost sm" type="button" id="btn-export-csv">Export CSV</button>
           <button class="btn ghost sm" type="button" id="btn-export-choices">Choice-level CSV${state.plan.pro ? '' : ' · Pro'}</button></div>
       </div>

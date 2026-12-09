@@ -117,10 +117,10 @@ const TYPE_WORD = { lab: 'lesson', challenge: 'Challenge', game: 'game', sim: 's
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /* How far the class got on one item, in one short phrase. */
-/* Quiet / Struggling for the class (AA-81): the same counts as Mission Control's roster
+/* Quiet / Needs support (the `struggling` flag) for the class (AA-81): the same counts as Mission Control's roster
    (derive.js flagCounts over the same students). Counts only: no student is named. */
 function flagsPhrase(w) {
-    return `Quiet: ${plural(w.quiet || 0, 'student')} (no work in 4 days or more). Struggling: ${plural(w.struggling || 0, 'student')} (fewer than half right on the first try).`;
+    return `Quiet: ${plural(w.quiet || 0, 'student')} (no work in 4 days or more). Needs support: ${plural(w.struggling || 0, 'student')} (fewer than half right on the first try).`;
 }
 function progressPhrase(row) {
     if (row.type === 'game') return `${row.finished} of ${row.n} have played it`;

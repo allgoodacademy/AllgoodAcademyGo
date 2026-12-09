@@ -734,7 +734,7 @@ test('an all-done row offers assigning more, not a check-in', () => {
         assert.equal(s.quiet, false, 'active today');
         assert.equal(s.struggling, true);
         assert.deepEqual(s.firstTries, { right: 0, of: 4 });
-        assert.deepEqual(flagLabels(s), ['Struggling']);
+        assert.deepEqual(flagLabels(s), ['Needs support']);
         assert.equal(attentionList([s], ['privacy-security'], NOW)[0].severity, 'struggling');
     });
 
@@ -753,7 +753,7 @@ test('an all-done row offers assigning more, not a check-in', () => {
             scores: [{ gameName: 'Privacy & Security', lastUpdated: daysAgo(6), completed: false }],
             attempts: tries([0, 1, 3, 0], daysAgo(6)),
         }), NOW);
-        assert.deepEqual(flagLabels(s), ['Quiet', 'Struggling']);
+        assert.deepEqual(flagLabels(s), ['Quiet', 'Needs support']);
         assert.equal(attentionList([s], ['privacy-security'], NOW)[0].severity, 'both');
     });
 
@@ -807,7 +807,8 @@ test('an all-done row offers assigning more, not a check-in', () => {
 
     test('the words a teacher reads: plain, no blame, never "at risk" or "needs attention"', () => {
         assert.equal(FLAG_WORDS.quiet.label, 'Quiet');
-        assert.equal(FLAG_WORDS.struggling.label, 'Struggling');
+        assert.equal(FLAG_WORDS.struggling.label, 'Needs support', 'William, AA-81: the teacher-facing label; the code keeps `struggling`');
+        assert.equal(FLAG_WORDS.struggling.explain, 'Got fewer than half right on the first try, out of 3 or more.');
         for (const w of Object.values(FLAG_WORDS)) assert.doesNotMatch(`${w.label} ${w.explain}`, /risk|attention|behind|fail|lazy|grade/i);
     });
 
@@ -815,6 +816,8 @@ test('an all-done row offers assigning more, not a check-in', () => {
         for (const f of ['../public/mission-control/teacher.js', '../public/mission-control/derive.js', '../public/dashboard/showcase-teacher.js', '../functions/email-templates.js']) {
             const src = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
             assert.doesNotMatch(src, /needs-attention|at-risk|needs attention|at risk/i, f);
+            // "Struggling" is the code's name only: no teacher-facing string says it.
+            assert.doesNotMatch(src, /['`"][^'`"\n]*\bStruggling\b[^'`"\n]*['`"]/, `${f} shows "Struggling" to a teacher`);
         }
     });
 

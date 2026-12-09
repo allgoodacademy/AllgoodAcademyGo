@@ -172,7 +172,7 @@ export function renderHero() {
     inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
         <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · ${esc(t.className)}</p>
         <h1 id="sc-hero-title" tabindex="-1">${esc(h1)}</h1>
-        <p class="sc-meta"><span>${plural(n, 'student')}</span><span>${plural(ids.length, 'thing')} assigned</span><span>${(() => { const c = t.flagCounts(); return `${c.quiet} quiet · ${c.struggling} struggling`; })()}</span></p>
+        <p class="sc-meta"><span>${plural(n, 'student')}</span><span>${plural(ids.length, 'thing')} assigned</span><span>${(() => { const c = t.flagCounts(); return `${c.quiet} quiet · ${c.struggling} need${c.struggling === 1 ? 's' : ''} support`; })()}</span></p>
         <p class="sc-blurb">${blurb}</p>
         <div class="sc-btns">${reportId ? `<button class="sc-btn go" type="button" data-t="report" data-tid="${esc(reportId)}">Open the report</button>` : `<button class="sc-btn go" type="button" data-t="class">Open my class</button>`}
             <button class="sc-btn ghost" type="button" data-t="wall">${ICON.screen}Show join code</button></div>

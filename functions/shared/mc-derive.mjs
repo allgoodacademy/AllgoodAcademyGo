@@ -177,11 +177,13 @@ export function firstTriesOf(s, itemFor = null) {
 }
 
 /* The labels, the one-line explanations and the detail line, as a teacher reads them.
+   The code calls the second flag `struggling` (metrics.js isStruggling); its label is
+   "Needs support" (William, AA-81).
    Every surface (roster, student panel, Overview, the Showcase's Home, the Friday email)
    takes its words from here. */
 export const FLAG_WORDS = {
     quiet: { label: 'Quiet', explain: `Hasn't done any work here in ${QUIET_DAYS} days or more.` },
-    struggling: { label: 'Struggling', explain: 'Got fewer than half right on the first try, out of 3 or more.' },
+    struggling: { label: 'Needs support', explain: 'Got fewer than half right on the first try, out of 3 or more.' },
 };
 export function flagLabels(s) {
     return ['quiet', 'struggling'].filter((k) => s && s[k]).map((k) => FLAG_WORDS[k].label);
