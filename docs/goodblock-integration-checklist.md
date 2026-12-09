@@ -38,21 +38,20 @@ there is no startup / power-up screen: the content is the first thing on the pag
   `/js/skill-routing.js` and `scripts/check-modules.js` all read it. Until 2026-09-13 the
   dashboard's `MODULE_REGISTRY` was a hand-maintained array here and four live games
   appeared in no list at all — that is the failure this file replaced.
-- [ ] If the module needs a completion rule other than `completed === true` (a Challenge
-  with a score threshold), add the predicate to `MODULE_COMPLETION` in
-  `public/dashboard/index.html`, keyed by the registry id. JSON cannot hold a function, so
-  that map is the one thing that stays in code; `check-modules.js` asserts its threshold
-  matches the registry's `badgeThreshold`.
+- [ ] A Challenge counts as done only at its score threshold: give its registry entry a
+  `badgeThreshold`. The dashboard reads it from there (the old `MODULE_COMPLETION` map in
+  the dashboard is gone), and `check-modules.js` fails a Challenge without one, or one whose
+  threshold differs from its page's `BADGE_THRESHOLD`.
 - [ ] `url` uses a **trailing-slash directory path** (`/jsh/lab-pack/goodblock-name/`), never
   a literal `.../index.html`. Firebase Hosting serves the same file either way, but the
   literal form shows an ugly URL in the address bar — this exact bug shipped once
   (`/jsh/digital-decisions-lab/social-intelligence/index.html`) and had to be fixed across
   four separate hardcoded links pointing at the same page.
 - [ ] If launched directly from the main dashboard (not just the Lab Pack hub), confirm the
-  launch uses same-tab navigation. `window.launchCourse()`'s fallback path (for any course
-  name not in `LAUNCH_TRANSITIONS`) is `window.location.href`, not `window.open` — it was
-  originally `window.open(..., '_blank')` and every new-tab launch bug traces back to that
-  one line. Don't reintroduce a new-tab fallback.
+  launch uses same-tab navigation. The old dashboard's `window.launchCourse()` once used
+  `window.open(..., '_blank')`, and every new-tab launch bug traced back to that one line;
+  the Showcase (`public/dashboard/showcase.js`) links each card to its registry `url` in the
+  same tab. Don't reintroduce a new-tab launch.
 
 ## Lab Pack hub wiring
 
@@ -242,32 +241,30 @@ from an older reference, and check:
 
 ## Publishing a module: every list that has to change together
 
-Shipping one GoodBlock is mostly one edit now — the registry — plus the two lists that
+Shipping one GoodBlock is mostly one edit now — the registry — plus the few lists that
 still live elsewhere. Update them in one pass and run `node scripts/check-modules.js` (also
 run by the `Module registry check` GitHub Actions workflow on every push and pull request)
 before calling it done:
 
 - [ ] `public/data/modules-registry.json` — the module's entry. Dashboard cards, both hub
-  surfaces and skill-based routing all follow from it. A pack's dashboard status pill and
-  "N live • M coming soon" counter are derived from the registry entries with that pack
-  plus that pack's planned list (`LAB_PACK_PLANNED` / `RWR_PACK_PLANNED` /
-  `RTT_PACK_PLANNED`, wired together in `LAB_PACKS`), so do not hand-edit the pill or
-  counter text. When a lab that was only planned ships, its name is already in the planned
-  list; when a brand-new lab is planned, add it there.
-- [ ] `COURSES` in `public/insider/index.html` — Insider analytics (`stepsTotal`,
-  `stepLabel`, `isComplete`, `progressStep`). Still hand-maintained; `check-modules.js`
-  checks it entry-by-entry against the registry, and `stepsTotal` must equal the module's
-  own `Telemetry.init({ stepsTotal })` call.
+  surfaces, Insider's course lists and skill-based routing all follow from it. Each pack's
+  planned labs are listed in `PACKS[<pack>].planned` in `scripts/check-modules.js` (they
+  used to be `LAB_PACK_PLANNED` / `RWR_PACK_PLANNED` / `RTT_PACK_PLANNED` on the old
+  dashboard): when a lab that was only planned ships, its name is already there; when a
+  brand-new lab is planned, add it there. `check-modules.js` fails a live lab missing from it.
+- [ ] Insider needs nothing by hand: it builds `COURSES` (and `SIMS`, `ESPANOL`, `GAMES`) from
+  the registry at load (`public/insider/registry.js`, since 2026-11-28). `check-modules.js`
+  fails if it stops doing so, and `stepsTotal` must equal the module's own
+  `Telemetry.init({ stepsTotal })` call.
 - [ ] Any "Coming Soon" placeholder for the module on its pack hub — still hand-written
   markup, and the one hub thing a shipping lab has to remove.
+- [ ] A row in `docs/data-dictionary.md` for every new `Telemetry.track('…')` event name the
+  module emits (`check-invariants.js` `[dictionary]` fails without one).
 - [ ] The completion badge's "N scenarios" figure must equal the count of that module's
   category in its pack's Challenge `SCENARIO_DATA` (`scripts/check-modules.js` counts it).
   Privacy & Security once shipped "9" against a real count of 8 — an inferred number that
   no structural check could catch until this one existed.
 - [ ] "Steps per module" table in `docs/insider-analytics.md`.
-- [ ] The hardcoded `3` above `MODULES` in the dashboard stat block counts dashboard
-  *cards* (Jolene's, Digital Decisions, Lab Pack), not registry entries. A new lab inside
-  the pack does not change it; a new card does.
 
 Why not one manifest: the three code consumers need different fields (completion
 predicates, step counts, card icons and copy), Insider and the dashboard already disagree
