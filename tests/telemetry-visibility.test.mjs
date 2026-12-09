@@ -96,6 +96,7 @@ test('visible again: writes resume', async () => {
   const before = writes.length;
   const lastActive = writes.at(-1).data.activeMs;
   await setVisibility('visible');
+  fire('pointerdown');            // a person is back: since AA-78 idle visible time does not count
   await advance(MIN);
   const resumed = writes.slice(before);
   assert.ok(resumed.length >= 1, 'writes resume once the tab is visible');

@@ -20,8 +20,8 @@
 //   artifacts/{appId}/sessions/{sessionId}
 //     One document per module visit. Holds the things Insider's Courses page needs to
 //     compute time-on-task, drop-off, and completion rate WITHOUT scanning an event
-//     log: uid, module, startedAt, lastSeenAt, activeMs (visibility-aware — a tab left
-//     open in the background does not count), maxStep / stepsTotal, completed, device,
+//     log: uid, module, startedAt, lastSeenAt, activeMs (attention, not an open page —
+//     see TIME ON SCREEN below), maxStep / stepsTotal, completed, device,
 //     entry (dashboard / lab-hub / direct / external). It is rewritten in place at most
 //     every 45 s while the tab is visible, so a 20-minute visit costs ~30 writes, not
 //     hundreds. A hidden tab writes once, at the moment it is hidden, and then nothing
@@ -67,6 +67,14 @@
 // session only began after it; content now renders immediately, and counting page loads
 // would fill Insider with bounces. Gating on the first interaction keeps "a session" the
 // same population on both sides of the cutover (docs/insider-analytics.md).
+//
+// TIME ON SCREEN (activeMs, AA-78). Visible time counts only while there is evidence of a
+// person: an interaction (pointerdown, keydown, touchstart, wheel or scroll) in the last
+// IDLE_MS, or audio playing (any <audio>/<video>, a detached new Audio() the page played, or
+// speech synthesis). A lesson left open on a projector stops counting two minutes after the
+// last touch. Opening the page counts as the first interaction, so reading the opening card
+// before the first tap is counted (a page nobody touches never opens a session at all).
+// While nothing counts, nothing is dirty, so an idle visible tab writes nothing either.
 
 import {
     doc, setDoc, addDoc, collection, serverTimestamp,
@@ -77,6 +85,8 @@ import {
 // its last write is the forced one at the moment it was hidden (AA-67).
 const FLUSH_INTERVAL_MS = 45 * 1000;
 const TICK_MS = 5 * 1000;              // how often active time is accumulated locally
+const IDLE_MS = 2 * 60 * 1000;         // visible time stops counting this long after the last interaction
+const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'];
 
 const state = {
     configured: false,
@@ -93,6 +103,7 @@ const state = {
     engaged: false,       // the visitor has interacted — see WHEN A SESSION COUNTS
     activeMs: 0,
     lastVisibleAt: null,
+    lastInteractionAt: null,  // local only, never written: see TIME ON SCREEN
     lastFlushAt: 0,
     maxStep: 0,
     completed: false,
@@ -203,7 +214,6 @@ async function openSession() {
             device: state.device,
             entry: state.entry,
             source: state.source,
-            path: window.location.pathname,
             ...(state.summary ? { summary: state.summary } : {}),
         });
         state.sessionOpen = true;
@@ -287,13 +297,51 @@ async function drainPending() {
     for (const evt of queued) await writeEvent(evt);
 }
 
-// --- active time: only counts while the tab is actually visible ---
+// --- active time: visible AND attended (see TIME ON SCREEN) ---
+
+// Media the page has played. The Español stories play through a detached `new Audio()`,
+// which no querySelectorAll can find, so play() is wrapped once to remember the element.
+const playedMedia = new Set();
+function trackMediaPlay() {
+    const P = window.HTMLMediaElement && window.HTMLMediaElement.prototype;
+    if (!P || typeof P.play !== 'function' || P.play.__agTelemetry) return;
+    const original = P.play;
+    const play = function (...args) { playedMedia.add(this); return original.apply(this, args); };
+    play.__agTelemetry = true;
+    P.play = play;
+}
+
+function audioPlaying() {
+    try {
+        if (window.speechSynthesis && window.speechSynthesis.speaking) return true;
+        const inPage = document.querySelectorAll ? Array.from(document.querySelectorAll('audio, video')) : [];
+        for (const m of [...inPage, ...playedMedia]) {
+            if (m && m.paused === false && m.ended !== true) return true;
+        }
+        // Forget detached elements that have stopped, so the set stays small.
+        for (const m of playedMedia) if (m.paused && !m.isConnected) playedMedia.delete(m);
+    } catch (e) { /* treat as silent */ }
+    return false;
+}
+
+function noteInteraction() { state.lastInteractionAt = Date.now(); }
+
 function accumulate() {
     if (document.visibilityState === 'visible' && state.lastVisibleAt) {
         const now = Date.now();
-        state.activeMs += now - state.lastVisibleAt;
+        const from = state.lastVisibleAt;
+        let counted;
+        if (audioPlaying()) {
+            counted = now - from;                      // listening counts, input or not
+        } else {
+            const attendedUntil = state.lastInteractionAt == null ? from : state.lastInteractionAt + IDLE_MS;
+            counted = Math.max(0, Math.min(now, attendedUntil) - from);
+        }
         state.lastVisibleAt = now;
-        state.dirty = true;
+        if (counted > 0) {
+            state.activeMs += counted;
+            state.dirty = true;
+        }
     }
 }
 
@@ -309,6 +357,11 @@ function onVisibilityChange() {
 
 function startClock() {
     if (document.visibilityState === 'visible') state.lastVisibleAt = Date.now();
+    noteInteraction();   // opening the page is the first interaction (see TIME ON SCREEN)
+    trackMediaPlay();
+    INTERACTION_EVENTS.forEach((type) => {
+        document.addEventListener(type, noteInteraction, { capture: true, passive: true });
+    });
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('pagehide', () => { accumulate(); flushSession(true); });
     setInterval(() => { accumulate(); flushSession(false); }, TICK_MS);
