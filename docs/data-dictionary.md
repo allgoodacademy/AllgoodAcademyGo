@@ -85,13 +85,13 @@ Written by `telemetry.js` at the **first interaction** of a visit (not on page l
 | `uid`, `role`, `isGuest`, `isTest` | Who, copied from the account. `isTest` only when true. | Segmenting; dropping teachers and test accounts. | Admin · Teacher | 2 years |
 | `module`, `gameName`, `stream` | What was played; `stream` is the reporting population (`core` funnel, or `pattern-lab`, `espanol`, `help`, a sim's or Take the Bait's own). | Per-module figures; keeping off-funnel products out of the funnel. | Admin · Teacher | 2 years |
 | `sessionId` | The visit (same as the doc id; matches `game_scores/{sessionId}` for the same visit). | Joining a visit to its score. | Admin · Teacher | 2 years |
-| `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it. | "Last active"; Mission Control's quiet / at-risk status. | Admin · Teacher | 2 years |
-| `activeMs` | Visible time on the page. Includes idle time while visible. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
+| `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it; since AA-78 (2026-12-09) neither does an idle visible one (the doc is rewritten only when `activeMs` or progress changed). | "Last active"; Mission Control's quiet / at-risk status. | Admin · Teacher | 2 years |
+| `activeMs` | Visible, attended time on the page: visible **and** within 2 minutes of an interaction, or while audio plays (the idle rule under *Time on screen*). Before 2026-12-09 (AA-78) it included idle visible time. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
 | `stepsTotal`, `maxStep` | Steps in the module; furthest step reached. | Drop-off ("Stopped at"); progress. | Admin · Teacher | 2 years |
 | `completed` | The visit reached the module's end (`Telemetry.complete()`). | **Finished**. | Admin · Teacher | 2 years |
 | `device`, `entry` | `desktop` / `mobile` / `tablet`; where the visit started (`dashboard`, `lab-hub`, `site`, `direct`, `external`). | Device mix; whether the dashboard drives play. | Admin · Teacher | 2 years |
 | `source {src, utmSource, utmMedium, utmCampaign, refHost}` | Where the visit came from (sanitised; fixed at create by the rules). | Which channels bring learners. | Admin | 2 years |
-| `path` | ⚠ **No reader.** `location.pathname` of the visit. (`summary.path` below is a different field.) | None today. | Admin · Teacher | 2 years |
+| `path` | **Retired 2026-12-09 (AA-78).** Was `location.pathname` of the visit, with no reader; `module` already names the page. Older rows keep it; new sessions don't write it. (`summary.path` below is a different field.) | None. | Admin · Teacher | 2 years (older rows only) |
 | `summary {…}` | A module's end-of-visit roll-up: a game's per-category results and best score; a story's `gates`, `path`, `mode`, `checks`; a sim's `predictionsMatched`, `cases`, `checkPassed`. | What Mission Control shows for games, stories and sims (it cannot read every event). | Admin · Teacher | 2 years |
 
 ## 4. `events/{autoId}`: the event stream
@@ -251,7 +251,7 @@ The code for every definition below is `public/js/metrics.js` (AA-77): Insider's
 - **Finished** (a student, a module): reached the module's last screen at least once (`completed === true` on a session or a score). Score doesn't matter. Replays count as plays, not extra finishes.
 - **Mastered** (a student, a module): finished, and met that module's written mastery rule on a first full attempt. The rule comes from the module's Phase 0 evidence map. Only Challenges have one today (the badge threshold). Everything else shows "not measured yet".
 - **Struggling** (a student, a module): evidence of difficulty, not silence. Right on fewer than half of the module's graded first tries, after at least 3 graded first tries. Silence is "Quiet": no learning action for 4 or more days.
-- **Time on screen** (not "time spent"): visible time on a module page, the sum of `sessions.activeMs`. It can include idle time until an idle cut-off ships.
+- **Time on screen** (not "time spent"): visible time on a module page while someone is there, the sum of `sessions.activeMs`. **Idle rule (AA-78, 2026-12-09):** visible time counts only while (a) there was an interaction in the last 2 minutes (pointerdown, keydown, touchstart, wheel or scroll; opening the page counts as the first), or (b) audio is playing (an `<audio>`/`<video>`, a `new Audio()` the page played, or speech synthesis). A page left open on a projector stops counting 2 minutes after the last touch. Hidden time never counts. Before 2026-12-09 it included idle visible time (`docs/insider-analytics.md` §0).
 
 ## Where today's code differs from these definitions
 
@@ -260,7 +260,7 @@ Fixed by AA-77 (2026-12-09): Insider's Challenge "finished" at the badge score (
 - **Insider's Users list** still sorts and shows "Last active" as the last sign of life of any kind, sign-ins included (the guest clean-up uses it). Its **Active 7d** filter is the definition above.
 - **Español stories** also count a story as finished when its `module_progress` says `finished: true` (Insider's per-student story table and Mission Control's Español report), not only `completed`.
 - **Mission Control's "needs attention" / "at risk"** (`mc-derive.mjs` `deriveStatus`: 4 and 8 days) measure silence, not difficulty. Under these definitions that is **Quiet**, not **Struggling**; no surface computes Struggling yet.
-- **Time on task.** Some labels still say "time on task" / "active time" for `activeMs`; it is **time on screen**, idle included. (Insider's Overview tile says "on screen" since AA-77.)
+- **Time on task.** Some labels still say "time on task" / "active time" for `activeMs`; it is **time on screen** (idle excluded since 2026-12-09, included before). (Insider's Overview tile says "on screen" since AA-77.)
 
 ## How to add a field or event
 
