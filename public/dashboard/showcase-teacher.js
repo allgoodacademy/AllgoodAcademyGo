@@ -153,7 +153,6 @@ export function renderHero() {
     }
     const { n, active } = t.activeThisWeek();
     const ids = t.assignedIds();
-    const checks = t.checkIns();
     const r = t.reteach();
     const reportId = (r && r.id) || ids[0] || '';
     const h1 = n ? `${active} of ${n} active this week` : 'Nobody has joined yet';
@@ -173,7 +172,7 @@ export function renderHero() {
     inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
         <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · ${esc(t.className)}</p>
         <h1 id="sc-hero-title" tabindex="-1">${esc(h1)}</h1>
-        <p class="sc-meta"><span>${plural(n, 'student')}</span><span>${plural(ids.length, 'thing')} assigned</span><span>${checks.length} could use a check-in</span></p>
+        <p class="sc-meta"><span>${plural(n, 'student')}</span><span>${plural(ids.length, 'thing')} assigned</span><span>${(() => { const c = t.flagCounts(); return `${c.quiet} quiet · ${c.struggling} struggling`; })()}</span></p>
         <p class="sc-blurb">${blurb}</p>
         <div class="sc-btns">${reportId ? `<button class="sc-btn go" type="button" data-t="report" data-tid="${esc(reportId)}">Open the report</button>` : `<button class="sc-btn go" type="button" data-t="class">Open my class</button>`}
             <button class="sc-btn ghost" type="button" data-t="wall">${ICON.screen}Show join code</button></div>
@@ -194,7 +193,7 @@ export function homeRows() {
         if (ck.length) {
             out += `<section class="sc-shelf" aria-labelledby="sc-ck-h"><div class="sc-shelf-h"><h2 id="sc-ck-h">Could use a check-in</h2><span class="note">Most useful first. Not grades, just where to look.</span>
                 <a class="all" href="#students" data-sc-view="students">All students</a></div>
-                <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc(s.reason)}</small></span></button>`).join('')}</div></section>`;
+                <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc([s.labels.join(' and '), s.reason].filter(Boolean).join(': '))}</small></span></button>`).join('')}</div></section>`;
         }
     }
     out += C.row('Ready to project', C.ITEMS().filter(presentable), { note: 'Present mode for the whole class', wide: true });
@@ -316,7 +315,7 @@ function drawSheet(focusSel) {
     const students = t.students;
     const n = AS.mode === 'class' ? students.length : AS.picks.size;
     const ck = t.checkIns();
-    const ckReason = new Map(ck.map((s) => [s.uid, s.reason]));
+    const ckReason = new Map(ck.map((s) => [s.uid, [s.labels.join(' and '), s.reason].filter(Boolean).join(': ')]));
     const notStarted = t.notStarted(AS.id);
     const choices = dueChoices();
     if (AS.due && !choices.includes(AS.due)) choices.push(AS.due);

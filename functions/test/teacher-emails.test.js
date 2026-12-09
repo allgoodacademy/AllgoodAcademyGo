@@ -310,6 +310,10 @@ test('a teacher whose class played this week gets one Friday report: counts, wha
     assert.match(m.text, /^Hi Sam,/);
     assert.match(m.text, new RegExp(`Period 2 \\(code ${t.code}\\)\\n2 of 3 students played this week\\.`));
     assert.match(m.text, /· Where rain comes from \(simulation\): 2 students this week\. 0 of 3 finished, 2 part-way\./);
+    // Quiet / Struggling (AA-81): the roster's counts. Nick 2 never started; one missed
+    // prediction each is too few tries to say anyone is struggling.
+    assert.match(m.text, /\n2 of 3 students played this week\.\nQuiet: 1 student \(no work in 4 days or more\)\. Struggling: 0 students \(fewer than half right on the first try\)\.\n/);
+    assert.ok(m.html.includes('Quiet: 1 student (no work in 4 days or more). Struggling: 0 students'));
     assert.match(m.text, /Worth five minutes Monday: Only 0% predicted Step 2 before the model showed it\./);
     assert.match(m.text, /See it in Mission Control: https:\/\/allgoodacademy\.com\/dashboard\/#class/);
     assert.match(m.text, /You get this because you have a class on Allgood Academy\.\nTurn off weekly reports: https:\/\/us-central1-allgood-academy\.cloudfunctions\.net\/weeklyReportOff\?u=/);

@@ -489,6 +489,9 @@ html.ag-showcase .mcx .btn.danger{background:#E0705A;color:#1A0A05;border-color:
 html.ag-showcase .mcx .link{color:#fff}
 html.ag-showcase .mcx .linkbtn{color:#9FDCE8}
 html.ag-showcase .mcx .mk.b{color:#8FE0B0;background:rgba(143,224,176,.14)}
+/* Quiet / Struggling tags at night (AA-81), over 7:1 on the night panels. */
+html.ag-showcase .mcx .tag.flag.quiet{background:rgba(195,181,240,.16);color:#DCD3FA}
+html.ag-showcase .mcx .tag.flag.struggling{background:rgba(240,160,127,.16);color:#FFC4AB}
 html.ag-showcase .mcx .plan.pro,html.ag-showcase .mcx .bbest{background:var(--color-orange)!important;color:#fff!important}
 html.ag-showcase .mcx input:not([type="checkbox"]),html.ag-showcase .mcx select{color:var(--ink);background:rgba(255,255,255,.06)}
 html.ag-showcase .mcx input[type="checkbox"]{accent-color:var(--color-orange)}

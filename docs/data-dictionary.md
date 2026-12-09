@@ -85,7 +85,7 @@ Written by `telemetry.js` at the **first interaction** of a visit (not on page l
 | `uid`, `role`, `isGuest`, `isTest` | Who, copied from the account. `isTest` only when true. | Segmenting; dropping teachers and test accounts. | Admin · Teacher | 2 years |
 | `module`, `gameName`, `stream` | What was played; `stream` is the reporting population (`core` funnel, or `pattern-lab`, `espanol`, `help`, a sim's or Take the Bait's own). | Per-module figures; keeping off-funnel products out of the funnel. | Admin · Teacher | 2 years |
 | `sessionId` | The visit (same as the doc id; matches `game_scores/{sessionId}` for the same visit). | Joining a visit to its score. | Admin · Teacher | 2 years |
-| `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it. | "Last active"; Mission Control's quiet / at-risk status. | Admin · Teacher | 2 years |
+| `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it. | "Last active"; Mission Control's **Quiet** label. | Admin · Teacher | 2 years |
 | `activeMs` | Visible time on the page. Includes idle time while visible. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
 | `stepsTotal`, `maxStep` | Steps in the module; furthest step reached. | Drop-off ("Stopped at"); progress. | Admin · Teacher | 2 years |
 | `completed` | The visit reached the module's end (`Telemetry.complete()`). | **Finished**. | Admin · Teacher | 2 years |
@@ -251,15 +251,17 @@ The code for every definition below is `public/js/metrics.js` (AA-77): Insider's
 - **Finished** (a student, a module): reached the module's last screen at least once (`completed === true` on a session or a score). Score doesn't matter. Replays count as plays, not extra finishes.
 - **Mastered** (a student, a module): finished, and met that module's written mastery rule on a first full attempt. The rule comes from the module's Phase 0 evidence map. Only Challenges have one today (the badge threshold). Everything else shows "not measured yet".
 - **Struggling** (a student, a module): evidence of difficulty, not silence. Right on fewer than half of the module's graded first tries, after at least 3 graded first tries. Silence is "Quiet": no learning action for 4 or more days.
+  - *In Mission Control (AA-81)* a student is Struggling over the first tries of **all their assigned work** together: a lab or Challenge step is right when its first pass picked the best answer (score 3), as the Reports count first tries; an Español Puerta when its earliest answer scored above 0; a simulation step when the first prediction matched. Present-mode answers are the class's, not the student's, and are skipped. A student who has finished everything assigned is "All done", not Quiet. Code: `derive.js` `studentFlags()`.
 - **Time on screen** (not "time spent"): visible time on a module page, the sum of `sessions.activeMs`. It can include idle time until an idle cut-off ships.
 
 ## Where today's code differs from these definitions
 
 Fixed by AA-77 (2026-12-09): Insider's Challenge "finished" at the badge score (now *mastered*), Insider's active and new users from `users.lastLogin`, and the rollup's separate copy of these rules. See `docs/insider-analytics.md` §0.
 
+Changelog, AA-81 (2026-12-09): Mission Control's old "needs attention" (4–7 days silent) and "at risk" (8+ days, or never started) statuses both measured silence. They are replaced by two labels, **Quiet** and **Struggling** (above), on the roster, the student panel, Could use a check-in, the Showcase's Home and the Friday email. Quiet now reads sessions and saved scores only, as the definition says, so `module_progress` alone no longer keeps a student from being Quiet.
+
 - **Insider's Users list** still sorts and shows "Last active" as the last sign of life of any kind, sign-ins included (the guest clean-up uses it). Its **Active 7d** filter is the definition above.
 - **Español stories** also count a story as finished when its `module_progress` says `finished: true` (Insider's per-student story table and Mission Control's Español report), not only `completed`.
-- **Mission Control's "needs attention" / "at risk"** (`mc-derive.mjs` `deriveStatus`: 4 and 8 days) measure silence, not difficulty. Under these definitions that is **Quiet**, not **Struggling**; no surface computes Struggling yet.
 - **Time on task.** Some labels still say "time on task" / "active time" for `activeMs`; it is **time on screen**, idle included. (Insider's Overview tile says "on screen" since AA-77.)
 
 ## How to add a field or event

@@ -7,15 +7,12 @@
 //
 // ACTIVE, FINISHED, MASTERED and TIME ON SCREEN are not defined here: they come from
 // /js/metrics.js (AA-77), the one file Insider's rollup and the Friday email also use.
-import { isActive, isFinished, isMastered, masteryRule, timeOnScreen } from './metrics.mjs';
+import { isActive, isFinished, isMastered, isQuiet, isStruggling, lastActionMs, masteryRule, timeOnScreen, QUIET_DAYS } from './metrics.mjs';
 
 export const DAY = 24 * 60 * 60 * 1000;
 
-// The thresholds the teacher brief defines, in one place so the top-bar tiles, the roster
-// dots and the detail banner can never disagree about what "at risk" means.
+// "Active this week". Quiet's 4 days and Struggling's thresholds live in /js/metrics.js.
 export const ACTIVE_WINDOW_DAYS = 7;
-export const NEEDS_ATTENTION_DAYS = 4;
-export const AT_RISK_DAYS = 8;
 
 /* Firestore hands back a Timestamp for a serverTimestamp() field, but a document written
    moments ago and read from the local cache can still carry null there, and older rows may
@@ -98,18 +95,104 @@ export function attemptsByStep(meta, attemptDocs) {
     return byStep;
 }
 
-/* The three statuses the brief defines.
+/* QUIET AND STRUGGLING (AA-81, 2026-12-09). Two separate facts about a student, replacing
+   the old silence-only status ("needs attention" at 4 days, "at risk" at 8: both measured
+   silence). A student can be either, both, or neither; neither gets no label.
 
-   Order matters. "At risk" is checked before "needs attention" because eight days of silence
-   is the more urgent reading of a student who satisfies both. A student who has never started
-   anything is deliberately NOT left on track: an untouched roster entry is exactly the one a
-   teacher loses track of, so silence counts against them whether or not they ever began. */
-export function deriveStatus({ lastActive, started, allDone }, now = Date.now()) {
-    if (allDone) return 'on-track';
-    const idleDays = lastActive ? (now - lastActive) / DAY : Infinity;
-    if (idleDays >= AT_RISK_DAYS) return 'at-risk';
-    if (idleDays >= NEEDS_ATTENTION_DAYS) return 'needs-attention';
-    return 'on-track';
+     quiet       metrics.js isQuiet: no learning action (a session or a saved score) for 4
+                 days or more. A student with none at all is quiet, and `neverStarted`.
+                 A student who has finished everything assigned is not called quiet: there
+                 is nothing left for them to do, and the roster says "All done" instead.
+     struggling  metrics.js isStruggling over firstTriesOf(): fewer than half right on the
+                 graded first tries of their ASSIGNED work, after at least 3.
+
+   `record` is the learner record ({ sessions, scores }); it defaults to the one
+   studentFromRaw keeps (s.raw). */
+export function studentFlags(s, { record = learnerRecord(s), itemFor = null } = {}, now = Date.now()) {
+    const tries = firstTriesOf(s, itemFor);
+    const right = tries.filter((t) => t.correct).length;
+    return {
+        quiet: !s.allDone && isQuiet(record, now),
+        neverStarted: !lastActionMs(record),
+        struggling: isStruggling(tries),
+        firstTries: { right, of: tries.length },
+    };
+}
+
+/* One entry per graded item on the student's assigned work, its FIRST try: { id, correct }.
+   The same first-try rules the Reports use:
+     labs and Challenges   firstPass() per step (and per lab version), right when every graded
+                           choice of that pass is the best answer (score 3), as drillLesson
+                           counts "first try";
+     Español stories       the earliest answer at each Puerta (category 'gate' events, else the
+                           session summary's gates), right when its score is above 0, as
+                           espanol-report.js studentStory reads them;
+     simulations           the first prediction reveal at each step, right when it matched, as
+                           drillSim counts them.
+   Anything answered in Present mode (meta.mode 'class') is the class's answer, not the
+   student's, and is skipped. `itemFor(id)` is itemFromRegistry's shape; without it only the
+   step-tracked modules (s.modules) are read. */
+export function firstTriesOf(s, itemFor = null) {
+    const out = [];
+    for (const m of Object.values((s && s.modules) || {})) {
+        const meta = m && m.meta;
+        if (!meta || !Array.isArray(meta.steps)) continue;
+        const choices = choicesFor(s, meta).filter((c) => !c.classMode);
+        const keys = new Set(choices.map((c) => `${c.version || ''}|${c.step}`));
+        for (const k of keys) {
+            const [v, step] = k.split('|');
+            const pass = firstPass(choices.filter((c) => String(c.version || '') === v), Number(step)).filter((c) => typeof c.score === 'number');
+            if (pass.length) out.push({ id: `${meta.id}:${k}`, correct: pass.every((c) => c.score >= 3) });
+        }
+    }
+    if (!itemFor) return out;
+    const mine = (s && s.mine) || {};
+    const events = Array.isArray(s.events) ? s.events.filter((e) => e && !(e.meta && e.meta.mode === 'class')).slice().sort((a, b) => evMs(a) - evMs(b)) : null;
+    const sessions = (s.raw && s.raw.sessions) || [];
+    for (const id of [...(mine.modules || []), ...(mine.sims || [])]) {
+        const it = itemFor(id);
+        if (!it) continue;
+        if (it.kind === 'story') {
+            const gates = new Map();
+            for (const e of events || []) {
+                if (e.module !== id || e.event !== 'choice' || !e.meta || e.meta.category !== 'gate') continue;
+                const n = Number(e.meta.scenarioIndex);
+                if (!gates.has(n)) gates.set(n, Number(e.meta.score) > 0);
+            }
+            for (const x of sessions.filter((x) => x && x.module === id && x.summary && x.summary.gates && x.summary.mode !== 'class')) {
+                for (const [n, v] of Object.entries(x.summary.gates)) if (v != null && !gates.has(Number(n))) gates.set(Number(n), Number(v) > 0);
+            }
+            for (const [n, ok] of gates) out.push({ id: `${id}:${n}`, correct: ok });
+        } else if (it.type === 'sim' && events) {
+            const seen = new Set();
+            for (const e of events) {
+                if (!(e.module === id || (it.stream && e.stream === it.stream))) continue;
+                if (e.event !== `${it.eventPrefix}_reveal` || !e.meta || e.meta.step == null || seen.has(e.meta.step)) continue;
+                seen.add(e.meta.step);
+                out.push({ id: `${id}:${e.meta.step}`, correct: !!e.meta.matched });
+            }
+        }
+    }
+    return out;
+}
+
+/* The labels, the one-line explanations and the detail line, as a teacher reads them.
+   Every surface (roster, student panel, Overview, the Showcase's Home, the Friday email)
+   takes its words from here. */
+export const FLAG_WORDS = {
+    quiet: { label: 'Quiet', explain: `Hasn't done any work here in ${QUIET_DAYS} days or more.` },
+    struggling: { label: 'Struggling', explain: 'Got fewer than half right on the first try, out of 3 or more.' },
+};
+export function flagLabels(s) {
+    return ['quiet', 'struggling'].filter((k) => s && s[k]).map((k) => FLAG_WORDS[k].label);
+}
+/* How many in a list are quiet and how many struggling (a student who is both counts in
+   both). Mission Control's counts and the Friday email's come from this one function. */
+export function flagCounts(students = []) {
+    return {
+        quiet: students.filter((s) => s.quiet).length,
+        struggling: students.filter((s) => s.struggling).length,
+    };
 }
 
 /* Turns one student's raw documents into the per-module shape every view renders.
@@ -194,7 +277,7 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
         ? Math.round(ids.reduce((n, id) => n + modules[id].pct, 0) / ids.length)
         : 0;
 
-    return {
+    const student = {
         uid: row.uid,
         name,
         initials: initialsOf(name),
@@ -204,8 +287,11 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
         completedCount: ids.filter((id) => modules[id].completed).length,
         pct: overall,
         allDone,
-        status: deriveStatus({ lastActive, started, allDone }, now),
+        started,
     };
+    // Quiet and Struggling from what buildStudent holds; studentFromRaw recomputes them with
+    // the stories and simulations too.
+    return Object.assign(student, studentFlags(student, { record: { sessions, scores } }, now));
 }
 
 /* Class average. Labs write no numeric score at all, so in practice this is the Challenge
@@ -799,48 +885,41 @@ export function stuckModule(student, assigned = []) {
     return candidates.sort((a, b) => (b.maxStep - a.maxStep) || ((b.opens || 0) - (a.opens || 0)))[0];
 }
 
-/* The Needs-your-attention rows, ordered by urgency.
+/* The "Could use a check-in" rows (AA-81): everyone Quiet or Struggling, then everyone with
+   nothing left to do. Built on the student's own flags (studentFlags), so the roster tags,
+   the student panel, these rows and the Friday email's counts can never disagree.
 
-   Deliberately built on the SAME signals the detail banner already used — deriveStatus's
-   at-risk / needs-attention and allDone — rather than a second set of thresholds. There is
-   exactly one definition of "at risk" in this file and both surfaces read it, so the roster
-   and the student page can never disagree about who needs a check-in.
-
-   Each row carries the specific FACT and the ACTION, per the mockup: a bare severity is what
-   the old top-bar tile already gave, and a teacher cannot do anything with "3 need
-   attention". `action` is a hint for the UI, never copy.
-
-   Students who are fine produce no row at all — this list is meant to be short, and
-   frequently empty. */
+   `severity` orders the list and is never shown: 'both', then 'quiet', then 'struggling',
+   then 'all-done'. Each row carries the FACT for its detail line (checkInReason): never
+   started, where they stopped ("Stopped at step 4 of 7 in …", under either label), days
+   silent, and first tries right. Students who are fine produce no row at all. */
 export function attentionList(students = [], assigned = [], now = Date.now()) {
     const rows = [];
     for (const s of students) {
-        const stuck = stuckModule(s, assigned);
-        if (s.status === 'at-risk') {
+        if (s.quiet || s.struggling) {
+            const stuck = stuckModule(s, assigned);
+            const lastMs = s.raw ? lastActionMs(learnerRecord(s)) : s.lastActive;
             rows.push({
-                uid: s.uid, name: s.name, severity: 'at-risk', action: 'open',
-                fact: s.lastActive
-                    ? { kind: 'silent', days: Math.floor((now - s.lastActive) / DAY), started: !!stuck, moduleName: stuck ? stuck.meta.name : null }
-                    : { kind: 'never-started' },
-            });
-        } else if (s.status === 'needs-attention') {
-            rows.push({
-                uid: s.uid, name: s.name, severity: 'needs-attention', action: 'open',
-                fact: stuck
-                    ? { kind: 'stalled', moduleName: stuck.meta.name, step: stuck.maxStep, stepsTotal: stuck.meta.stepsTotal, opens: stuck.opens || 0 }
-                    : { kind: 'slowing', days: s.lastActive ? Math.floor((now - s.lastActive) / DAY) : null },
+                uid: s.uid, name: s.name, action: 'open',
+                severity: s.quiet && s.struggling ? 'both' : (s.quiet ? 'quiet' : 'struggling'),
+                quiet: !!s.quiet, struggling: !!s.struggling,
+                fact: s.neverStarted ? { kind: 'never-started' } : {
+                    kind: 'flags',
+                    days: s.quiet && lastMs ? Math.floor((now - lastMs) / DAY) : null,
+                    stuck: stuck ? { moduleName: stuck.meta.name, step: stuck.maxStep, stepsTotal: stuck.meta.stepsTotal, opens: stuck.opens || 0 } : null,
+                    tries: s.struggling && s.firstTries ? s.firstTries : null,
+                },
             });
         } else if (s.allDone) {
             // Not a problem, but it IS an action: a student with nothing left to do is a
-            // student who stops showing up. Ranked last because it can wait until the two
-            // above are handled.
+            // student who stops showing up. Ranked last.
             rows.push({
-                uid: s.uid, name: s.name, severity: 'all-done', action: 'assign-more',
+                uid: s.uid, name: s.name, severity: 'all-done', action: 'assign-more', quiet: false, struggling: false,
                 fact: { kind: 'all-complete', count: assigned.filter((id) => s.modules[id]).length },
             });
         }
     }
-    const rank = { 'at-risk': 0, 'needs-attention': 1, 'all-done': 2 };
+    const rank = { both: 0, quiet: 1, struggling: 2, 'all-done': 3 };
     return rows.sort((a, b) => rank[a.severity] - rank[b.severity] || a.name.localeCompare(b.name));
 }
 
@@ -1030,6 +1109,7 @@ export function choicesFor(student, meta) {
                 choiceIndex: typeof e.meta.choiceIndex === 'number' ? e.meta.choiceIndex : null,
                 score: typeof e.meta.score === 'number' ? e.meta.score : null,
                 replay: e.meta.replay === true,
+                classMode: e.meta.mode === 'class',
                 key: e.meta.attemptKey || null,
                 version: meta.labVersion ? (Number(e.meta.labVersion) || 1) : null,
                 ms: evMs(e),
@@ -1318,18 +1398,19 @@ export function worthFiveMinutes(drill, { name = '', lessonName = '' } = {}) {
     return null;
 }
 
-/* The plain reason a student is on "Could use a check-in". Built from attentionList()'s
-   facts, without any word like "at risk": these are where to look, not verdicts. */
+/* The detail line under a student's Quiet / Struggling label: plain facts, never a verdict
+   (no "at risk", no "behind"). Built from attentionList()'s facts. */
 export function checkInReason(row) {
     const f = row && row.fact;
     if (!f) return '';
-    switch (f.kind) {
-        case 'never-started': return "Joined, but hasn't opened anything yet";
-        case 'silent': return `No activity ${f.days === 1 ? 'since yesterday' : `in ${f.days} days`}${f.moduleName ? `, part-way through ${f.moduleName}` : ''}`;
-        case 'stalled': return `Stopped at step ${f.step} of ${f.stepsTotal} in ${f.moduleName}${f.opens > 1 ? `, ${f.opens} sessions in a row` : ''}`;
-        case 'slowing': return `Quiet for ${f.days != null ? `${f.days} day${f.days === 1 ? '' : 's'}` : 'a while'}, with nothing in progress`;
-        default: return '';
-    }
+    if (f.kind === 'never-started') return "Hasn't started yet";
+    if (f.kind === 'all-complete') return 'Finished everything assigned';
+    if (f.kind !== 'flags') return '';
+    const parts = [];
+    if (f.stuck) parts.push(`Stopped at step ${f.stuck.step} of ${f.stuck.stepsTotal} in ${f.stuck.moduleName}${f.stuck.opens > 1 ? `, ${f.stuck.opens} sessions in a row` : ''}`);
+    if (f.days != null) parts.push(`No activity ${f.days === 1 ? 'since yesterday' : `in ${f.days} days`}`);
+    if (f.tries) parts.push(`${f.tries.right} of ${f.tries.of} right on the first try`);
+    return parts.join(' · ');
 }
 
 /* THE FREE PLAN'S SOFT LIMIT. Joining is never refused and every student's progress is
@@ -1448,8 +1529,11 @@ export function assignmentForStudent(classroom = {}, extras = null, moduleData =
 
 /* buildStudent() plus what every Mission Control view reads: the raw documents, the
    assignment, game summaries, last seen anywhere (simulations included) and this week's time.
-   raw = { row, scores, attempts, progress, sessions, gameSessions }. */
-export function studentFromRaw(raw, mine, moduleData, now = Date.now()) {
+   raw = { row, scores, attempts, progress, sessions, gameSessions, events? }: `events` is the
+   student's telemetry events, or null when they cannot be read (it becomes s.events).
+   `itemFor(id)` (itemFromRegistry's shape) lets Struggling read assigned stories and
+   simulations as well as the step-tracked modules. */
+export function studentFromRaw(raw, mine, moduleData, now = Date.now(), itemFor = null) {
     const s = buildStudent({
         row: raw.row, assigned: mine.trackable, moduleData,
         scores: raw.scores, attempts: raw.attempts, progress: raw.progress,
@@ -1460,7 +1544,8 @@ export function studentFromRaw(raw, mine, moduleData, now = Date.now()) {
     s.games = summarizeGameSessions(raw.gameSessions);
     s.lastSeen = Math.max(s.lastActive || 0, ...raw.sessions.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt)));
     s.weekMs = activeMsThisWeek(raw.sessions, now);
-    return s;
+    if (raw.events !== undefined) s.events = raw.events;
+    return Object.assign(s, studentFlags(s, { itemFor }, now));
 }
 
 /* The drill-down for one item, exactly as Mission Control's Reports compute it (lesson,
@@ -1535,5 +1620,7 @@ export function weekForClass({ students = [], items = {}, moduleData = {}, pro =
         const sentence = worthFiveMinutes(drillFor(it, shown, moduleData), { name: it.name, lessonName: it.type === 'game' ? (lessonFor(it) || '') : '' });
         if (sentence) { worth = { id: p.id, name: it.name, text: sentence }; break; }
     }
-    return { active: active.length, n: shown.length, hiddenActive, played, worth };
+    // Quiet and Struggling across everyone shown: the same students and the same function as
+    // Mission Control's roster counts (flagCounts).
+    return { active: active.length, n: shown.length, hiddenActive, played, worth, ...flagCounts(shown) };
 }
