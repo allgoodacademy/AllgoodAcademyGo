@@ -89,6 +89,7 @@ Run them all before a PR: `npm test` (unit tests + `check-modules` + `check:how-
 | `npm run test:functions` | Cloud Functions. | Yes |
 | `test:espanol-audio`, `test:presentar` | Español audio matches the text; Presentar mode in a real browser. | Yes, on Español paths |
 | `test:ps-walk`, `test:dc-walk`, `test:pb-walk` | Playwright walks through three labs. | **No** |
+| `npm run check:links` (`scripts/check-external-links.mjs`, AA-85) | Every external `http(s)` link in `public/simulations/`, `public/jsh/`, `public/educational-games/` and `public/espanol/` (markup and inline script strings) still opens: it fetches each with a browser User-Agent, follows redirects, and flags a final status of 400+ or a **soft 404** (a 200 whose `<title>` or first `<h1>` says "not found", "oops", "page not found" or "404"). 403 / 429 / LinkedIn's 999 / a bounce to a log-in page are listed as "couldn't check", not dead. **Report only:** on dead links it opens or rewrites one issue, "External links to check", and closes it when a run finds none. Locally it needs the hosts it checks on the session's network allowlist. Unit tests: `tests/external-links.test.mjs` (in `npm test`). | Weekly, Mondays + workflow_dispatch (`external-links.yml`); **never** on a PR |
 | `scripts/uat/*` | UAT helpers: `seed-emulator.mjs` (browser UAT against emulators), the audio UATs (`si/ps/dc-audio.cjs`, `dig-audio.cjs`), Insider scale tests, local function servers. | Manual |
 
 ## 5. Known drift: code copied instead of shared
