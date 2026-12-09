@@ -2,72 +2,19 @@
    /mission-control/teacher.js, so only a signed-in teacher's page ever has it.
 
    Two parts:
-     1. The dashboard additions (class card, rail headings, card actions, Home), written for
-        the dashboard's own shell and tokens, so a teacher's page is the same tablet a student
-        sees with one quiet teacher marker: the class card.
+     1. The dashboard additions (the Class tab's action row, the class banner, the poster's
+        print rule). The old face's rail class card, rail headings, card actions and Home
+        rules went with the old dashboard (SC4, AA-61): the Showcase styles its own.
      2. Mission Control's own rules, MOVED from /mission-control/index.html and scoped under
         .mcx so they cannot reach a dashboard element that happens to share a class name
         (.card, .grid, .stat, .empty ...). Every teacher pane and overlay sits in a .mcx. */
 
-.mcx,.tclass,body.is-teacher{
+.mcx,body.is-teacher{
   --line:var(--color-cream-border); --soft:var(--color-ink-soft); --faint:var(--color-ink-faint);
   --canvas:var(--color-cream); --gold:#8F5E0E; --gold-wash:#F7ECD6;
 }
 
 /* ===== 1. the dashboard additions ===== */
-
-/* Rail: the class card, on every teacher page. */
-.tclass{position:relative;background:var(--teal-wash);border-radius:14px;padding:10px 12px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
-.tclass .clsel{position:relative;min-width:0}
-.tclass .clsbtn{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;background:none;border:0;padding:2px 0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;border-radius:8px}
-.tclass .clsname{flex:1;min-width:0;font-weight:700;font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
-.tclass .clsbtn svg{width:16px;height:16px;flex:none;color:var(--teal-deep)}
-.tclass .clsbtn:hover .clsname{text-decoration:underline}
-.tclass .tcode{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.tclass .tcode .lbl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
-.tclass .tcode b{font-family:'Courier New',Courier,monospace;font-size:19px;letter-spacing:.12em;color:var(--teal-deep)}
-.tclass .tacts{display:flex;gap:6px;flex-wrap:wrap}
-.tclass .mini{min-height:32px;padding:5px 11px;border-radius:999px;border:1.5px solid var(--teal-deep);background:var(--surface);color:var(--teal-deep);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.tclass .mini:hover{background:var(--teal-deep);color:var(--surface)}
-.tclass .plan{align-self:flex-start;font:inherit;font-size:10.5px;font-weight:700;letter-spacing:.06em;border:0;border-radius:6px;padding:4px 8px;min-height:24px;background:var(--surface);color:var(--ink-soft)}
-.tclass .plan.pro{background:var(--orange-deep);color:#fff}
-.tclass .plan.up{cursor:pointer;color:var(--orange-deep)}
-.tclass .plan.up:hover{background:var(--orange-deep);color:#fff}
-.tclass .menu{position:absolute;top:calc(100% + 6px);left:-4px;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:min(300px,calc(100vw - 32px));padding:6px}
-.tclass .menu button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:36px;text-align:left;background:none;border:0;padding:8px 10px;border-radius:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
-.tclass .menu button:hover,.tclass .menu button:focus-visible{background:var(--teal-wash)}
-.tclass .menu button[aria-current="true"]{font-weight:700}
-.tclass .menu .sm{font-size:12px;color:var(--ink-soft);font-weight:400}
-.tclass .menu .plan.pro{background:var(--orange-deep);color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:2px 6px}
-.tclass .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-
-/* Rail headings: Learn, Mission Control. */
-.rail-h{margin:12px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
-.tabs .rail-h:first-child{margin-top:2px}
-.rail-sp{display:block;height:10px}
-
-/* Home: the class first, then the teacher's own practice, smaller. */
-body.is-teacher #hello-sub,body.is-teacher #stats,body.is-teacher #new{display:none !important}
-#t-home{margin:4px 0 8px}
-#t-home .t-lead{margin:4px 0 18px;color:var(--ink-soft);font-size:14px}
-.t-own{font-size:20px;margin:26px 0 10px;padding-top:18px;border-top:1px solid var(--hairline)}
-body.is-teacher #continue{grid-template-columns:repeat(2,minmax(0,1fr))}
-body.is-teacher #continue .bigc{padding:12px;box-shadow:none}
-body.is-teacher #continue .bigc .ic{width:42px;height:42px}
-body.is-teacher #continue .bigc b{font-size:16px}
-body.is-teacher #badges{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-body.is-teacher .badge{padding:12px 8px 10px}
-body.is-teacher .badge .medal{width:44px;height:44px}
-body.is-teacher #badges-title{font-size:18px}
-
-/* Content cards, teacher view: Try it, Present, Assign. */
-.card.tcard:hover{transform:none}
-/* The teacher's own progress sits under the title, so the name keeps the card's width. */
-.card.tcard .grow .pill{margin-top:6px}
-.cacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.cacts .btn.sm{min-height:32px;padding:6px 12px;font-size:12.5px}
-.cacts .btn.assign.on{background:var(--sage);border-color:var(--sage);color:#fff}
-.cacts .btn[disabled]{opacity:.5;cursor:not-allowed}
 
 /* Mission Control's views in the dashboard. */
 .t-acts{margin:0 0 18px}
@@ -76,15 +23,6 @@ body.is-teacher #badges-title{font-size:18px}
 .mcx .t-mode{font-size:22px;margin:0 0 2px}
 #class-banner:empty{display:none}
 #class-banner{margin:0 0 14px}
-
-@media (max-width:820px){
-  .rail-h,.rail-sp{display:none}
-  .tclass{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;padding:10px 12px}
-  .tclass .clsel{flex:1 1 100%}
-  .tclass .plan{order:4}
-  .tclass .billing-link{order:5}
-  body.is-teacher #continue{grid-template-columns:1fr}
-}
 
 /* The poster: when a teacher prints, only the poster prints. */
 @media print{

@@ -3,7 +3,7 @@ id: help-signals
 title: Reading Help data (and turning it into fixes)
 type: insider
 summary: Helped %, searches with no results, and the fix-or-write call.
-verified: 2026-11-29
+verified: 2026-12-09
 help:
 draft: false
 public: false
@@ -21,4 +21,4 @@ Help data is a design feedback loop. An article's Helped % is how often someone 
 
 ## What's actually happening
 
-`help_success` fires when a dashboard `ag:track` event matches the job of an article or tour read within 10 minutes, in the same browser (`public/help/help.js`). Search words are kept only for teachers searching in the dashboard's ? panel (80 characters, emails and long numbers stripped); every other search, including students and the public /help/ page, is a count only. Verdicts are one admin-only document, `artifacts/allgood-academy/insider/playbook_signals`. The numbers follow Insider's range picker.
+`help_success` fires when a dashboard `ag:track` event matches the job of an article or tour read within 10 minutes, in the same browser (`public/help/help.js`). The ? panel opens from the **?** button in the dashboard's top bar (`#sc-help`, for teachers and students; students also have **Help** in their avatar menu). Tour ids (`first5`, `group`, `save`) and article ids didn't change when the tours were re-plotted on the Showcase in SC4, so older numbers still line up. Search words are kept only for teachers searching in the dashboard's ? panel (80 characters, emails and long numbers stripped); every other search, including students and the public /help/ page, is a count only. Verdicts are one admin-only document, `artifacts/allgood-academy/insider/playbook_signals`. The numbers follow Insider's range picker.

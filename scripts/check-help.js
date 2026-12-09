@@ -8,7 +8,7 @@
  *   - a tour step or shortcut points at something (`check` strings) the source no longer has;
  *   - a success event help listens for is no longer announced (track('x') / agTrack('x'));
  *   - the data is inconsistent (unknown ids, groups, tours, shortcuts, duplicate ids);
- *   - the dashboard stops loading the engine or loses the Comms button the ? sits beside.
+ *   - the dashboard stops loading the engine, or the Showcase loses its ? or Comms button.
  *
  * Run: node scripts/check-help.js   (CI: .github/workflows/module-registry-check.yml)
  */
@@ -46,7 +46,9 @@ for (const [who, views] of Object.entries(ON_VIEW)) {
             if (!a) fail(`help-data: ON_VIEW.${who}.${view} lists unknown article "${id}"`);
             else if (a.who !== who) fail(`help-data: ON_VIEW.${who}.${view} lists "${id}", which is for ${a.who}s`);
         }
-        if (!inSource(`data-view="${view}"`) && !inSource(`data-view=\\"${view}\\"`)) fail(`help-data: ON_VIEW.${who} names view "${view}", which the dashboard doesn't have`);
+        // A Showcase tab (<section class="sc-view" data-v="labs">) or a section of the Class
+        // tab (Mission Control's <section class="sc-cpane" data-pane="students">).
+        if (!inSource(`data-v="${view}"`) && !inSource(`data-pane="${view}"`)) fail(`help-data: ON_VIEW.${who} names view "${view}", which the dashboard doesn't have`);
     }
 }
 for (const [id, t] of Object.entries(TOURS)) {
@@ -85,7 +87,9 @@ for (const name of Object.keys(SUCCESS)) {
 const dash = read('public/dashboard/index.html');
 if (!dash.includes('src="/help/help.js"')) fail('dashboard: no longer loads /help/help.js (the ? panel and tours)');
 if (!dash.includes('href="/help/help.css"')) fail('dashboard: no longer loads /help/help.css');
-if (!/class="comms"/.test(dash)) fail('dashboard: the Comms button (.me .comms) is gone, and the ? button is placed next to it');
+const showcase = read('public/dashboard/showcase.js');
+if (!showcase.includes('id="sc-help"') || !showcase.includes('window.AgHelp')) fail('showcase.js: the ? button (#sc-help, which opens window.AgHelp) is gone from the top bar');
+if (!showcase.includes('id="sc-comms"')) fail('showcase.js: the Comms button (#sc-comms) is gone from the top bar');
 if (!read('public/mission-control/teacher.js').includes("new CustomEvent('ag:track'")) fail("teacher.js: track() no longer announces ag:track, so the Help Center can't see assignments");
 
 if (failures) { console.error(`\ncheck-help: ${failures} problem(s).`); process.exit(1); }

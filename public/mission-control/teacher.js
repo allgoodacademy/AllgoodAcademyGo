@@ -11,13 +11,11 @@
    10b, 11b, 13 and 14 grant every read below to the class's own teacher only); this module
    hiding things is a convenience, never the protection.
 
-   What it adds to the dashboard shell:
-     - the class card at the top of the rail (switcher, code, Copy, Show on screen, plan);
-     - rail headings "Learn" and "Mission Control", and the four Mission Control views:
-       #class (Class overview, with "Assign several"), #students, #reports (the drill-downs,
-       unchanged) and #guides;
-     - the class at the top of Home, then "Your own practice";
-     - Try it / Assign (and Present on simulations) on every content card;
+   What it adds to the dashboard (the Showcase, since SC4 / AA-61 its only face):
+     - the four Mission Control panes inside the Showcase's Class tab: Overview (with "Assign
+       several"), Students, Reports (the drill-downs, unchanged) and Teacher guides;
+     - window.agTeacher, the API the Showcase's teacher face draws the class pill, Home, the
+       product pages and the Assign sheet from;
      - the student panel, the Pro panel, the class dialogs, Show on screen and the poster.
    /mission-control/ itself keeps teacher sign-in, sign-up and the consent screen, and sends a
    set-up teacher here (/#class).
@@ -66,17 +64,13 @@ const { db, appId, auth, waitForAuthReady } = window.AuthCore;
    Inserted once, synchronously, when this module first runs — before any listener below is
    attached, so every $('…') the moved code reaches for already exists. Every element added
    carries data-teacher. The ids are Mission Control's own, so the moved code is unchanged. */
-const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-/* THE SHOWCASE FACE (AA-58, storyboard v1.3). When the dashboard is showing the Showcase
-   (html.ag-showcase; /?showcase=0 opts a tab out), there is no rail to insert into. The
-   Showcase's teacher module (/dashboard/showcase-teacher.js) draws the class pill, Home, the
-   product pages and the Assign sheet from this module's API (window.agTeacher, below), and
-   gives this module one host, #sc-class-host, for the Class tab: the four panes (Overview,
-   Students, Reports, Teacher guides) are the same panes, with the same ids, rendered by the
-   same functions as on the old face. The overlays (student panel, Pro panel, class dialogs,
-   poster, Show on screen) are shared by both faces. */
-const SC = document.documentElement.classList.contains('ag-showcase');
-const MAIN = () => document.getElementById(SC ? 'sc-main' : 'main');
+/* THE SHOWCASE FACE (AA-58; the only face since SC4, AA-61). The dashboard's Showcase
+   (/dashboard/showcase-teacher.js) draws the class pill, Home, the product pages and the Assign
+   sheet from this module's API (window.agTeacher, below), and gives this module one host,
+   #sc-class-host, for the Class tab: Mission Control's four panes (Overview, Students, Reports,
+   Teacher guides). The overlays (student panel, Pro panel, class dialogs, poster, Show on
+   screen) sit outside the Showcase, over the whole window. */
+const MAIN = () => document.getElementById('sc-main');
 function mountShowcase() {
     const host = document.getElementById('sc-class-host');
     if (!host) throw new Error('The Showcase has no class host');
@@ -120,68 +114,7 @@ function mountMarkup() {
         document.head.appendChild(css);
     }
     document.body.classList.add('is-teacher');
-    if (SC) { mountShowcase(); mountOverlays(); return; }
-    const rail = document.querySelector('.rail');
-    const tabs = rail.querySelector('.tabs');
-    // The class card: on every teacher page, at the top of the rail.
-    tabs.insertAdjacentHTML('beforebegin', `<div class="tclass" data-teacher>
-        <div class="clsel">
-          <button class="clsbtn" id="cls-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="cls-menu"><span class="sr">Class: </span><span class="clsname" id="cls-name">Your class</span>${CHEVRON}<span class="sr"> (switch class)</span></button>
-          <div class="menu" id="cls-menu" role="menu" hidden></div>
-        </div>
-        <div class="tcode"><span class="lbl">Class code</span><b id="code-value">—</b></div>
-        <div class="tacts"><button class="mini" id="btn-copy-code" type="button">Copy</button><button class="mini" id="btn-show-screen" type="button">Show on screen</button></div>
-        <button class="plan" id="plan-chip" type="button" data-pro="upgrade">FREE</button>
-        <a class="mini billing-link" id="btn-manage-billing" href="#" target="_blank" rel="noopener" hidden>Manage billing</a>
-      </div>`);
-    // Learn (the same catalog students see), then Mission Control, then Profile.
-    tabs.insertAdjacentHTML('afterbegin', '<p class="rail-h" data-teacher>Learn</p>');
-    const profileTab = tabs.querySelector('a.tab[data-view="profile"]');
-    profileTab.insertAdjacentHTML('beforebegin', `<p class="rail-h" data-teacher>Mission Control</p>
-        <a class="tab" href="#class" data-view="class" data-teacher><i data-lucide="layout-grid"></i>Class overview</a>
-        <a class="tab" href="#students" data-view="students" data-teacher><i data-lucide="users"></i>Students<span class="n" id="cnt-students"></span></a>
-        <a class="tab" href="#reports" data-view="reports" data-teacher><i data-lucide="chart-line"></i>Reports</a>
-        <a class="tab" href="#guides" data-view="guides" data-teacher><i data-lucide="file-text"></i>Teacher guides</a>
-        <span class="rail-sp" data-teacher></span>`);
-
-    const main = document.getElementById('main');
-    main.insertAdjacentHTML('afterbegin', '<div class="mcx" data-teacher><div id="class-banner"></div></div>');
-    // Home: the class first, then the teacher's own practice (Keep going and badges).
-    $('hello-sub').insertAdjacentHTML('afterend', '<div class="mcx" id="t-home" data-teacher></div>');
-    $('continue').insertAdjacentHTML('beforebegin', '<h2 class="t-own" data-teacher>Your own practice</h2>');
-    main.querySelector('.view-foot').insertAdjacentHTML('beforebegin', `
-        <section class="view" data-view="class" aria-labelledby="cls-title" hidden data-teacher>
-          <p class="k">Class overview</p>
-          <h1 class="view-title" id="cls-title" tabindex="-1">Your class</h1>
-          <p class="sub" id="cls-sub"></p>
-          <div class="row t-acts"><button class="btn" type="button" data-goto="assign" id="btn-assign-several">Assign several</button><button class="btn ghost" id="btn-print-code" type="button">Print poster</button><button class="btn ghost" type="button" data-wall>Show on screen</button></div>
-          <div class="mcx" id="pane-overview"></div>
-          <div class="mcx" id="pane-assign" hidden></div>
-        </section>
-        <section class="view" data-view="students" aria-labelledby="stu-title" hidden data-teacher>
-          <h1 class="view-title" id="stu-title" tabindex="-1">Students</h1>
-          <p class="sub">Tap a student to see their work. Tick students to give them extra work.</p>
-          <div class="mcx" id="pane-students"></div>
-        </section>
-        <section class="view" data-view="reports" aria-labelledby="rep-title" hidden data-teacher>
-          <h1 class="view-title" id="rep-title" tabindex="-1">Reports</h1>
-          <p class="sub">Where the class got stuck, by assignment. Practice, not grades.</p>
-          <div class="mcx" id="pane-reports"></div>
-        </section>
-        <section class="view" data-view="guides" aria-labelledby="gd-title" hidden data-teacher>
-          <h1 class="view-title" id="gd-title" tabindex="-1">Teacher guides</h1>
-          <p class="sub">Facilitator guides for the Lab Packs and simulations.</p>
-          <div class="mcx" id="pane-guides"></div>
-        </section>`);
-
-    // Profile: what Mission Control's footer had (the product-updates choice).
-    const panel = $('teacher-panel');
-    panel.innerHTML = `<p class="k">Teacher</p>
-        <h2>You're signed in as a teacher.</h2>
-        <p>Your class is under Mission Control in the menu. Your own lessons and badges are on Home.</p>
-        <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>
-        <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p>`;
-
+    mountShowcase();
     mountOverlays();
 }
 function mountOverlays() {
@@ -818,35 +751,13 @@ const allAssignedIds = (mine) => [...mine.modules, ...mine.games, ...mine.sims];
 function paintHeader() {
     const name = className({ ...state.classroom, code: state.code });
     const put = (id, v) => { const el = $(id); if (el) el.textContent = v; };
-    put('cls-name', name);
-    put('code-value', state.code);
     put('wall-code', state.code);
-    put('wall-class', SC ? `${name} · ` : '');
+    put('wall-class', `${name} · `);
     put('p-code', state.code);
     put('p-class', name);
     renderJoinQr(state.code);
-    // Class overview's heading, and the rail's line under the teacher's name.
-    if (!SC) put('cls-title', name);
     const cs = $('cls-sub');
     if (cs) cs.innerHTML = `Code <b class="tcode-inline">${esc(state.code)}</b> · students go to <strong>allgoodacademy.com/join</strong> and type it.`;
-    put('me-class', `Teacher · ${state.plan.pro ? 'Pro' : 'Free'}`);
-    const chip = $('plan-chip');
-    if (chip) {
-        // Free: the chip is the always-visible way in to Pro. Pro: a plain label.
-        chip.textContent = state.plan.pro ? 'PRO' : `FREE · Upgrade ${PRO_PRICE_LABEL.replace('/year', '/yr')}`;
-        chip.classList.toggle('pro', state.plan.pro);
-        chip.classList.toggle('up', !state.plan.pro);
-        chip.disabled = !!state.plan.pro;
-        if (state.plan.pro) chip.removeAttribute('data-pro'); else chip.dataset.pro = 'upgrade';
-    }
-    // Manage billing (AA-34): Pro teachers only. Stripe's customer portal is where they cancel
-    // or switch monthly <-> yearly; until its login link is in plan-config.js, an email to us.
-    const mb = $('btn-manage-billing');
-    if (mb) {
-        mb.hidden = !state.plan.pro;
-        mb.href = billingUrl();
-        if (STRIPE_PORTAL_LOGIN_URL) { mb.target = '_blank'; mb.rel = 'noopener'; } else mb.removeAttribute('target');
-    }
     document.title = `${name} — My dashboard`;
     // A signed-in teacher: the nav drops "Teacher sign in" from now on, since "My dashboard"
     // is where their class is (the same flag the nav's session script reads on every page).
@@ -866,46 +777,6 @@ function paintHeader() {
             <button class="btn sm" type="button" data-pro="renew">See Pro</button></div>`;
     } else banner.innerHTML = '';
 }
-
-function renderClassMenu() {
-    const menu = $('cls-menu');
-    const rows = state.classes.map((c) => {
-        const ro = !state.plan.pro && state.marker && state.marker.firstClassCode !== c.code;
-        return `<button type="button" role="menuitem" data-switch="${esc(c.code)}"${c.code === state.code ? ' aria-current="true"' : ''}>
-            <span>${esc(className(c))}${ro ? ' <span class="sm">· read-only</span>' : ''}</span><span class="sm">${esc(c.code)}</span></button>`;
-    }).join('');
-    menu.innerHTML = rows + '<hr>'
-        + `<button type="button" role="menuitem" data-new-class><span>+ New class</span>${state.plan.pro ? '' : '<span class="plan pro">PRO</span>'}</button>`
-        + (state.readOnly ? '' : '<button type="button" role="menuitem" data-rename><span>Rename this class</span></button>'
-            + '<button type="button" role="menuitem" data-delete><span>Delete this class</span></button>');
-}
-function toggleMenu(open) {
-    const menu = $('cls-menu');
-    const on = open == null ? menu.hidden : open;
-    if (on) renderClassMenu();
-    menu.hidden = !on;
-    $('cls-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (on) { const first = menu.querySelector('button'); if (first) first.focus(); }
-}
-$('cls-btn')?.addEventListener('click', () => toggleMenu());
-document.addEventListener('click', (e) => {
-    if (!e.target.closest('.clsel')) { const m = $('cls-menu'); if (m && !m.hidden) toggleMenu(false); }
-});
-$('cls-menu')?.addEventListener('click', async (e) => {
-    const sw = e.target.closest('[data-switch]');
-    if (sw) {
-        toggleMenu(false);
-        if (sw.dataset.switch !== state.code) await switchClass(sw.dataset.switch);
-        return;
-    }
-    if (e.target.closest('[data-new-class]')) {
-        toggleMenu(false);
-        if (!state.plan.pro) return openPro('class');
-        return openNameDialog('new');
-    }
-    if (e.target.closest('[data-rename]')) { toggleMenu(false); openNameDialog('rename'); }
-    if (e.target.closest('[data-delete]')) { toggleMenu(false); openDeleteDialog(); }
-});
 
 /* ── deleting a class ─────────────────────────────────────────────────────────
    firestore.rules (#5) lets a teacher delete their own writable class, except the one their
@@ -1116,16 +987,7 @@ document.addEventListener('click', (e) => {
     if (t) { e.preventDefault(); openPro(t.dataset.pro); }
 });
 
-/* ── code: copy, poster, show on screen ────────────────────────────────────── */
-$('btn-copy-code')?.addEventListener('click', async () => {
-    try {
-        await navigator.clipboard.writeText(state.code);
-        toast(`Class code ${state.code} copied.`);
-    } catch (e) {
-        console.warn('[Mission Control] clipboard write refused', e);
-        toast(`Couldn't copy automatically — your code is ${state.code}.`, true);
-    }
-});
+/* ── code: poster, show on screen ────────────────────────────────────── */
 // The poster's QR: /join/?c=CODE on whichever host serves this page. Best-effort.
 function renderJoinQr(code) {
     const host = $('p-qr');
@@ -1150,7 +1012,6 @@ function showWall(on) {
     if (on) { lastFocus = document.activeElement; $('btn-hide-wall').focus(); }
     else if (lastFocus) lastFocus.focus();
 }
-$('btn-show-screen')?.addEventListener('click', () => showWall(true));
 $('btn-hide-wall').addEventListener('click', () => showWall(false));
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -1177,9 +1038,8 @@ function setTab(tab, { focus = false } = {}) {
 // default (Class overview, not a half-finished "Assign several"; the Reports list, not the
 // last drill-down); setTab() lands where it asked.
 function renderView(view) {
-    if (view === 'home') { renderHomeClass(); return; }
     if (!DEFAULT_TAB[view]) return;
-    if (SC) showPane(view);
+    showPane(view);
     let tab = navigatingTo && VIEW_OF_TAB[navigatingTo] === view ? navigatingTo : DEFAULT_TAB[view];
     if (!navigatingTo && view === 'reports') state.drillId = null;
     state.tab = tab;
@@ -1204,7 +1064,6 @@ function scrollTop() {
 function renderAll() {
     $('cnt-students').textContent = state.allStudents.length || '';
     renderTab(state.tab);
-    renderHomeClass();
     if (state.panelUid) renderPanel(state.panelUid);
     if (api) api.renderCatalog();   // the cards' Assign / Assigned ✓
 }
@@ -1239,15 +1098,10 @@ const ESPANOL_CARD = `<a class="es-card" href="/espanol/">
       <span class="ic" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
       <span class="meta"><b lang="es">Español</b>Spanish stories for your students, free.</span>
       <span class="chev" aria-hidden="true">›</span></a>`;
-/* The class at a glance: the four numbers, Assigned work and Could use a check-in. Shown
-   on Class overview and, first, on the teacher's Home. */
+/* The class at a glance: the four numbers, Assigned work and Could use a check-in, on the
+   Class tab's Overview. */
 function renderOverview() {
     $('pane-overview').innerHTML = capBanner() + classSummaryHtml() + historyNote() + ESPANOL_CARD;
-}
-function renderHomeClass() {
-    const el = $('t-home');
-    if (!el || !state.code) return;
-    el.innerHTML = `<p class="t-lead">Here's your class today, then your own practice.</p>${capBanner()}${classSummaryHtml()}`;
 }
 // One row of assigned work; tapping it opens that piece of work's report.
 function workRow(id, justFor) {
@@ -1600,7 +1454,7 @@ function storyCfg(it) {
         state.storyCfg[it.id] = cfg && Array.isArray(cfg.puertas) ? cfg : null;
         if (state.tab === 'reports' && state.drillId === it.id) renderReports();
         if (state.panelUid) renderPanel(state.panelUid);
-        if (SC && api) api.renderCatalog();   // the Showcase's reteach line may use it
+        if (api) api.renderCatalog();   // the Showcase's reteach line may use it
     });
     return false;
 }
@@ -1843,7 +1697,7 @@ function renderStudents() {
       </table></div>
       ${state.selected.size ? `<div class="bulk" role="region" aria-label="Selected students"><span><strong>${state.selected.size}</strong> selected</span>
         <button class="btn ghost sm go" type="button" id="btn-clear-sel">Clear</button>
-        ${state.readOnly ? '' : `<button class="btn sm" type="button" id="btn-assign-sel">${SC ? 'Assign something to' : 'Assign to'} ${state.selected.size === 1 ? 'this student' : `these ${state.selected.size}`}</button>`}</div>` : ''}`;
+        ${state.readOnly ? '' : `<button class="btn sm" type="button" id="btn-assign-sel">Assign something to ${state.selected.size === 1 ? 'this student' : `these ${state.selected.size}`}</button>`}</div>` : ''}`;
     if (prevFocus) { const el = $('stu-search'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 $('pane-students').addEventListener('input', (e) => {
@@ -1978,7 +1832,7 @@ function renderPanel(uid) {
       <p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>
       <div class="sec">Assigned work · tap to open</div>
       ${items || '<p class="empty">Nothing assigned yet.</p>'}
-      ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">${SC ? 'Assign something to' : 'Assign something just for'} ${esc(first)}</button>`}
+      ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">Assign something to ${esc(first)}</button>`}
       <div class="sec">Recent sessions</div>
       ${sessions || `<p class="empty">${state.sessionsReadable ? 'No sessions yet.' : 'Session times are not available right now.'}</p>`}
       <p class="note">Time counts only while the tab is in use. Students choose their own nickname. Nothing here is a grade.</p>`;
@@ -2029,7 +1883,7 @@ function changeCount() {
 function openAssignFor(uids) {
     // Showcase (AA-58): start from the students, then pick something; the Assign sheet opens
     // with them ticked. "Assign several" stays on the Class tab for a whole unit at once.
-    if (SC && api && api.startAssignFor) { api.startAssignFor(uids.slice()); return; }
+    if (api && api.startAssignFor) { api.startAssignFor(uids.slice()); return; }
     state.scope = uids.slice();
     resetDraft();
     setTab('assign');
@@ -2392,7 +2246,6 @@ document.addEventListener('keydown', (e) => {
     if (!$('pro-panel').hidden) { closeModal('pro-panel'); return; }
     if (!$('name-dlg').hidden) { closeModal('name-dlg'); return; }
     if (!$('del-dlg').hidden) { closeModal('del-dlg'); return; }
-    if ($('cls-menu') && !$('cls-menu').hidden) { toggleMenu(false); $('cls-btn').focus(); return; }
     if (state.panelUid) closePanel();
 });
 
@@ -2439,69 +2292,8 @@ async function welcomePro() {
     }
 }
 
-/* ── content cards, teacher view ──────────────────────────────────────────────
-   On Lab Packs, Games and Simulations every card gets Try it (the same link a student's
-   Play is), Assign (toggles to "Assigned ✓" for the class, on the same class fields
-   "Assign several" saves: assignedModules / assignedGames / assignedSims) and, on a
-   simulation with a present mode (simulations.json `present`), Present (its #present
-   view). The dashboard draws the card; this says what goes on it. Students get none of it:
-   this module never loads for them. */
+// The class doc's field for each kind of assigned work (the same fields Assign several saves).
 const CLASS_FIELD = { modules: 'assignedModules', games: 'assignedGames', sims: 'assignedSims' };
-// The dashboard's simulations come from simulations.json; assignment uses the registry's
-// type 'sim' entry, which names its simulations.json row as simulationId.
-function registryIdFor(m) {
-    if (m.type !== 'simulation') return m.id;
-    const r = [...state.registryById.values()].find((x) => x.type === 'sim' && x.simulationId === m.id);
-    return r ? r.id : null;
-}
-function cardActions(m) {
-    // An admin previewing the checks (?checks=preview) keeps the preview when they open a story.
-    const tryIt = `<a class="btn ghost sm" href="${esc(m.url)}${m.type === 'story' && CHECKS_PREVIEW() ? '?checks=preview' : ''}" data-name="${esc(m.name)}">Try it</a>`;
-    const present = m.type === 'simulation' && m.present
-        ? `<a class="btn ghost sm" href="${esc(m.url)}#present" data-name="${esc(m.name)}">Present</a>` : '';
-    // Español stories: the class plays it together on the projector (story-presentar.js).
-    // Teacher-only like everything here; the class code rides along so the recap can save.
-    const presentar = m.type === 'story' && state.code
-        ? `<a class="btn ghost sm" href="${esc(m.url)}?mode=presentar&amp;class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&amp;checks=preview' : ''}" data-name="${esc(m.name)}" lang="es">Presentar en clase</a>` : '';
-    const id = state.code ? registryIdFor(m) : null;
-    if (!id || !state.registryById.has(id)) return tryIt + present + presentar;
-    const kind = kindOf(m.type === 'simulation' ? 'sim' : m.type);
-    const on = ((state.classroom && state.classroom[CLASS_FIELD[kind]]) || []).includes(id);
-    const assign = `<button class="btn sm assign${on ? ' on' : ''}" type="button" data-assign-card="${esc(id)}" data-kind="${kind}"${state.readOnly ? ' disabled' : ''}>${on ? 'Assigned ✓' : 'Assign'}<span class="sr"> ${esc(m.name)}${on ? ' (tap to unassign)' : ''}</span></button>`;
-    return tryIt + present + presentar + assign;
-}
-async function toggleCardAssign(btn) {
-    if (state.readOnly || !state.code) return;
-    const id = btn.dataset.assignCard;
-    const field = CLASS_FIELD[btn.dataset.kind];
-    if (!field) return;
-    const cur = Array.isArray(state.classroom[field]) ? state.classroom[field] : [];
-    const on = cur.includes(id);
-    const next = on ? cur.filter((x) => x !== id) : [...cur, id];
-    btn.disabled = true;
-    try {
-        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), on ? { [field]: next, assignedDue: { [id]: deleteField() } } : { [field]: next }, { merge: true });
-        const assignedDue = dueMapOf(state.classroom.assignedDue);
-        if (on) delete assignedDue[id];
-        state.classroom = { ...state.classroom, [field]: next, assignedDue };
-        rebuildAll();
-        if (state.tab !== 'assign') resetDraft();
-        renderAll();
-        const name = itemOf(id).name;
-        toast(on ? `${name} is no longer assigned to ${className(state.classroom)}.` : `${name} assigned to ${className(state.classroom)}.`);
-        if (!on) track('content_assigned', { scope: 'card' });
-        const again = document.querySelector(`[data-assign-card="${CSS.escape(id)}"]`);
-        if (again) again.focus();
-    } catch (e) {
-        console.warn('[Mission Control] assigning from the card failed', e);
-        toast('That did not save. Please try again.', true);
-        btn.disabled = false;
-    }
-}
-MAIN().addEventListener('click', (e) => {
-    const b = e.target.closest('[data-assign-card]');
-    if (b && !b.disabled) toggleCardAssign(b);
-});
 
 /* ═════════════════════════════════════════════════════════════════════════════
    THE SHOWCASE'S WAY IN (AA-58). window.agTeacher: what the Showcase's teacher face
@@ -2610,12 +2402,11 @@ function publishApi() {
 }
 
 /* ── start: called by the dashboard (/) once it has confirmed a teacher with a class ──
-   `dashboard` is the page's small API: addViews(names, onShow), showView(name, opts),
-   setCardActions(fn) and renderCatalog(). */
+   `dashboard` is the Showcase's small API (agShowcase.teacherHooks()): addViews(names,
+   onShow), showView(name, opts) and renderCatalog(). */
 export async function start(dashboard) {
     api = dashboard;
-    if (SC) publishApi();
-    api.setCardActions(cardActions);
+    publishApi();
     api.addViews(Object.keys(DEFAULT_TAB), renderView);
     showOnly('screen-loading');
     try {

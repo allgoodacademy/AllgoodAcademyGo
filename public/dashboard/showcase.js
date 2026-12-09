@@ -4,9 +4,8 @@
 // on phones), a product page for each item, Comms in a side drawer, an account menu on the
 // avatar and a Profile page with stats and badges.
 //
-// THE STUDENT DEFAULT since AA-57 (SC2). Loaded whenever the <head> script in
-// /dashboard/index.html set html.ag-showcase: everyone but a teacher, unless /?showcase=0
-// opted this tab's visit out (sessionStorage ag_showcase). It draws nothing of
+// THE ONLY DASHBOARD since SC4 (AA-61, 2026-12-09): /dashboard/index.html loads it for everyone,
+// and the old tablet-and-rail dashboard (and its ?showcase=0 opt-out) is gone. It draws nothing of
 // its own data: everything comes from window.agDash, which the dashboard's module publishes
 // (the same registry, simulations.json, espanol.json, this device's progress, the class and
 // the save state that today's dashboard reads), and every action calls that page's own code:
@@ -18,8 +17,12 @@
 // out of the hidden tablet by index.html).
 //
 // TEACHERS (AA-58, SC3): a signed-in teacher or a teacher preview gets this Showcase too, with
-// its teacher face (html.ag-sc-teacher): a Class tab second, the class switcher pill, no Comms,
-// a teacher Home, Assign on the product page. That face is /dashboard/showcase-teacher.js,
+// its teacher face (html.ag-sc-teacher): a Class tab second (Mission Control), the class
+// switcher pill, Comms (SC4: "Send a note to HQ"), a teacher Home, Assign on the product page.
+//
+// HELP (SC4): the ? button in the top bar, for everyone, opens /help/help.js's panel ("Help on
+// this page"); students also have Help in the avatar menu. help.js finds the button by its id,
+// sc-help, and reads the current tab from .sc-view / .sc-cpane. That face is /dashboard/showcase-teacher.js,
 // loaded only for teachers; Mission Control's code (/mission-control/teacher.js) mounts its
 // Class panes in #sc-class-host and publishes window.agTeacher. window.agShowcase (set in
 // start()) is how the dashboard hands teacher.js the Showcase's view hooks.
@@ -128,6 +131,7 @@ const UI = {
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
     user: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
     join: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
     out: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
     home: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/></svg>',
     labs: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg>',
@@ -242,7 +246,8 @@ function frame() {
         <div class="sc-me">
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
             <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
-            <button class="sc-iconbtn sc-sonly" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
+            <button class="sc-iconbtn" type="button" id="sc-help" aria-haspopup="dialog" aria-label="Help on this page">${UI.help}</button>
+            <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
         </div>
         <div class="sc-acct" id="sc-acct" role="group" aria-labelledby="sc-acct-name" hidden></div>
@@ -258,7 +263,7 @@ function frame() {
             <div id="sc-home-rows"></div>
         </section>
         <section class="sc-view" data-v="class" aria-labelledby="sc-class-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-class-t" tabindex="-1">Class</h1><p id="sc-class-p"></p></div>
+            <div class="sc-page-h"><h1 id="sc-class-t" tabindex="-1">Mission Control</h1><p id="sc-class-p"></p></div>
             <div id="sc-class-host"></div>
         </section>
         <section class="sc-view" data-v="labs" aria-labelledby="sc-labs-t" hidden>
@@ -529,6 +534,7 @@ function acctHTML() {
         <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode ? 'Change class' : 'Join a class'}</button>
         ${seg('voice', "Jodi's voice in Labs", [['listen', 'Listen'], ['read', 'Read']], voice)}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
+        <button class="sc-ai" type="button" data-acct="help">${UI.help}Help</button>
         <button class="sc-ai out" type="button" data-acct="signout">${UI.out}Sign out on this device</button>`;
 }
 function openAcct() {
@@ -714,9 +720,10 @@ function wire() {
         // Mission Control's own markup (the Class tab) has its own clicks; only its section
         // links (data-sc-view) are ours.
         if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;
-        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-comms, #sc-savepill');
+        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill');
         if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
-            if (!e.target.closest('#sc-acct, #sc-av')) closeAcct(false);
+            // A help tour's card (help.js) can sit beside an open menu without closing it.
+            if (!e.target.closest('#sc-acct, #sc-av, .agh-tcard')) closeAcct(false);
             return;
         }
         if (t.dataset.scView) {
@@ -735,6 +742,7 @@ function wire() {
         if (t.dataset.simf !== undefined) { SIM_F = t.dataset.simf; renderSims(); wireRows(); $('sc-sim-chips').querySelector(`[data-simf="${CSS.escape(SIM_F)}"]`).focus(); return; }
         if (t.dataset.esf !== undefined) { ES_F = t.dataset.esf; renderEs(); wireRows(); $('sc-es-chips').querySelector(`[data-esf="${CSS.escape(ES_F)}"]`).focus(); return; }
         if (t.id === 'sc-av') { if ($('sc-acct').hidden) openAcct(); else closeAcct(true); return; }
+        if (t.id === 'sc-help') { closeAcct(false); openHelp(); return; }
         if (t.id === 'sc-comms') { closeAcct(false); window.openComms(); return; }
         if (t.id === 'sc-savepill') { D().openSave('save'); return; }
         if (t.dataset.acct) { acctAction(t.dataset.acct); return; }
@@ -756,9 +764,9 @@ function wire() {
             sib.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
         }
     });
-    // Tabbing out of the account menu closes it.
+    // Tabbing out of the account menu closes it (not to a help tour's card).
     $('sc-acct').addEventListener('focusout', (e) => {
-        if (e.relatedTarget && !$('sc-acct').contains(e.relatedTarget) && e.relatedTarget !== $('sc-av')) closeAcct(false);
+        if (e.relatedTarget && !$('sc-acct').contains(e.relatedTarget) && e.relatedTarget !== $('sc-av') && !e.relatedTarget.closest('.agh-tcard')) closeAcct(false);
     });
     const det = $('sc-detail');
     det.addEventListener('click', (e) => { if (e.target === det) det.close(); });
@@ -828,8 +836,11 @@ function acctAction(a) {
         if (target) { target.focus({ preventScroll: true }); $('sc-class-card').scrollIntoView({ block: 'center' }); }
         return;
     }
+    if (a === 'help') { openHelp(); return; }
     if (a === 'signout') d.openSignOut($('sc-av'));
 }
+// The ? panel is /help/help.js (loaded by index.html after this module).
+function openHelp() { if (window.AgHelp) window.AgHelp.open(); }
 function setting(key, val, btn) {
     if (key === 'voice') writeLS('ag_jodi_voice', val === 'read' ? 'read' : 'listen');
     if (key === 'motion' && window.AG_MOTION) window.AG_MOTION.set(val === 'less' ? 'less' : 'full');
@@ -889,13 +900,13 @@ function loadTeacher() {
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;
-            if (window.Comms) window.Comms.useDrawer(null);
             render();
         }).catch((e) => console.error('[Showcase] teacher face', e));
     }
     return teacherLoading;
 }
-// The Class tab's heading: the class name and code (teacher.js keeps the details below it).
+// The Class tab's heading: Mission Control and the class name, then its code (teacher.js keeps
+// the details below it). William, SC4: Mission Control keeps its name.
 function renderClassHead() {
     const t = window.agTeacher;
     const h = $('sc-class-t');
@@ -903,16 +914,16 @@ function renderClassHead() {
     if (!h) return;
     const host = $('sc-class-host');
     if (t && t.ready) {
-        h.textContent = t.className;
+        h.textContent = `Mission Control · ${t.className}`;
         p.innerHTML = `${t.students.length} ${t.students.length === 1 ? 'student' : 'students'} · Code <b class="sc-code-inline">${esc(t.code)}</b> · ${t.pro ? '<span class="sc-pro">Pro</span>' : 'Free plan'}`;
     } else {
-        h.textContent = 'Class';
+        h.textContent = 'Mission Control';
         p.textContent = '';
     }
     if (TCH && !window.agTeacher && !host.querySelector('.mcx')) host.innerHTML = TCH.classPlaceholder();
 }
-// What /mission-control/teacher.js gets from the dashboard (index.html startTeacher()) when
-// the Showcase is on: the same four hooks it has always had, plus startAssignFor.
+// What /mission-control/teacher.js gets from the dashboard (index.html startTeacher()):
+// addViews, showView, renderCatalog and startAssignFor.
 function teacherHooks() {
     return {
         addViews(names, onShow) {
@@ -925,7 +936,6 @@ function teacherHooks() {
             const dlg = $('sc-detail'); if (dlg && dlg.open) dlg.close();
             show(view, { focus });
         },
-        setCardActions() { /* the Showcase draws its own product page buttons */ },
         renderCatalog() { render(); },
         startAssignFor(uids) { loadTeacher().then(() => TCH && TCH.startAssignFor(uids)); },
     };
@@ -940,7 +950,8 @@ function start() {
     window.agShowcase = { teacherHooks };
     window.dispatchEvent(new CustomEvent('ag:showcase'));
     if (isT()) loadTeacher();
-    else if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
+    // Comms in the drawer for everyone: students' messages from HQ, teachers' "Send a note to HQ".
+    if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
     if (window.Comms) setUnread(window.Comms.unread());
     show(viewFromHash(), { scroll: false });
     if (D()) render();

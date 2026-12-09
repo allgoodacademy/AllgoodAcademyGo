@@ -1,5 +1,8 @@
-/* ui-source.js: everything a teacher or student can see (the dashboard, Mission Control,
- * the shared scripts and the nav), as one searchable string. check-help.js and
+/* ui-source.js: everything a teacher or student can see (the dashboard: its page and the
+ * Showcase that draws it, showcase.js and showcase-teacher.js; Mission Control, whose
+ * teacher.js mounts the Class tab's panes; the shared scripts and the nav), as one
+ * searchable string. Since SC4 (AA-61) the old dashboard's markup is gone from it, so a
+ * label that only the old dashboard had fails the checks. check-help.js and
  * check-playbook.js both ask "is this **bold** label still on the screen?" against it, so a
  * button renamed in the source fails both checks at once. */
 'use strict';
@@ -10,6 +13,8 @@ const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const SOURCES = [
     'public/dashboard/index.html',
+    'public/dashboard/showcase.js',
+    'public/dashboard/showcase-teacher.js',
     'public/mission-control/index.html',
     ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),

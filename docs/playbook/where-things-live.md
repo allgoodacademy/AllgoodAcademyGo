@@ -2,8 +2,8 @@
 id: where-things-live
 title: Where everything lives (the map)
 type: how
-summary: Every hub, tool and page, in one place.
-verified: 2026-12-01
+summary: Every hub, tool and page, in one place, including the dashboard's tabs and menus.
+verified: 2026-12-09
 help:
 draft: false
 public: false
@@ -11,13 +11,15 @@ public: false
 
 ## In plain English
 
-Students start on their dashboard, which is allgoodacademy.com itself. A new device first sees a welcome screen: **I'm a student** or **I'm a teacher** (a teacher who picks it gets a Teacher preview until they sign in). The homepage that explains Allgood Academy is at /home/. Teachers sign in and run classes from Mission Control, which is the teacher part of the same dashboard's left menu. Content lives in hubs: the Lab Packs, games, simulations and the Spanish stories.
+Students start on their dashboard, which is allgoodacademy.com itself. A new device first sees a welcome screen: **I'm a student** or **I'm a teacher** (a teacher who picks it gets a Teacher preview until they sign in). The dashboard has tabs across the top (on a phone, along the bottom): **Home**, **Labs**, **Games**, **Simulations** and **Español**, plus **Class** for teachers. Mission Control (the teacher dashboard: the **Class** tab and the class pill at the top right) is where teachers run their classes. The homepage that explains Allgood Academy is at /home/.
 
 ## Steps
 
-- Student dashboard (/, the site root; old /dashboard/ links redirect there): where students land, join a class, find assigned work and save progress.
+- Student dashboard (/, the site root; old /dashboard/ links redirect there): Home's first row, **From your teacher**, is assigned work. The student's initial at the top right opens their menu: **My profile & badges**, **Save my progress**, **Join a class**, **Help** and **Sign out on this device**.
+- Teacher dashboard: the same tabs, plus **Class**, which is Mission Control: **Overview** (with **Assign several**), **Students**, **Reports** and **Teacher guides**. The class pill at the top right switches classes and holds the code (**Copy**, **Show the code on screen**, **New class**, **Rename this class**, **Delete this class**). The teacher's avatar menu has **Teacher guides**, **Plan & billing** and **Sign out on this device**. Assigning starts from any item's page: **Assign…**.
+- Top bar, everyone: the **?** button opens "Help on this page" (articles for the tab you're on, search, Show me tours). The speech-bubble button is Comms: messages from us, and for teachers **Write to the team**.
+- /mission-control/: teacher sign-in and first-class setup, then it sends the teacher to the dashboard's Class tab.
 - /home/: the homepage (what Allgood Academy is, the founder story), linked as **About Allgood Academy** in the footer.
-- Mission Control (/mission-control/ to sign in, then the dashboard's left menu): **Class overview**, **Students**, **Reports**, **Teacher guides**, Pro.
 - /jsh/: Jodi's Schoolhouse Labs, the landing page for all three Lab Packs (the **Labs** link at the top of the site).
 - Lab Packs: Digital Decisions (/jsh/digital-decisions-lab/), Real World Ready (/jsh/real-world-ready-lab/) and Room to Think (/jsh/room-to-think-lab/). Each leads to a Challenge.
 - /simulations/: the simulations hub.
@@ -31,12 +33,12 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 ## Reply to a customer
 
 Here's a quick map:
-- Students: allgoodacademy.com (join a class, find assignments, save progress)
+- Students: allgoodacademy.com (join a class, find assignments, save progress). Their menu is under their initial at the top right.
 - Joining a class: allgoodacademy.com/join
-- Teachers: sign in with "Teacher sign in" at the top of the site, then use Class overview, Students and Reports in the left menu
-- Lessons: Lab Packs at allgoodacademy.com/jsh, Games, Simulations, and our Spanish stories at allgoodacademy.com/espanol
-- Help: allgoodacademy.com/help
+- Teachers: sign in with "Teacher sign in" at the top of the site. Mission Control, your teacher dashboard, is the Class tab (Overview, Students, Reports, Teacher guides) and your class pill at the top right, where your class code is.
+- Lessons: Labs, Games, Simulations and Español, the tabs across the top of the dashboard (Lab Packs are also at allgoodacademy.com/jsh, and our Spanish stories at allgoodacademy.com/espanol)
+- Help: the ? at the top of the dashboard, or allgoodacademy.com/help
 
 ## What's actually happening
 
-The public pages share one nav (`nav/nav.js`: Labs, Español, Games, Simulations, For teachers, Articles, then Teacher sign in and the button) and one footer (`nav/footer.js`, where About and Contact live), both generated into each page by `npm run build:nav`. The module list everything reads is `public/data/modules-registry.json`. A teacher with a class who opens `/mission-control/` is sent to `/#class`. `firebase.json` serves `public/dashboard/index.html` at `/` and redirects `/dashboard/` there (302 for now); the welcome screen shows only on a device with no `ag_role` and no `ag_account`. A new hub isn't done until it's added here.
+The dashboard is the Showcase: `public/dashboard/index.html` (data, save, class, sign-out) drawn by `public/dashboard/showcase.js`, with the teacher face in `showcase-teacher.js` and Mission Control's Class tab mounted by `public/mission-control/teacher.js` into `#sc-class-host`. The old tablet-and-rail dashboard and its `?showcase=0` opt-out were deleted in SC4 (AA-61, 2026-12-09). The ? button is `#sc-help`, which opens `public/help/help.js`'s panel. The public pages share one nav (`nav/nav.js`: Labs, Español, Games, Simulations, For teachers, Articles, then Teacher sign in and the button) and one footer (`nav/footer.js`, where About and Contact live), both generated into each page by `npm run build:nav`. The module list everything reads is `public/data/modules-registry.json`. A teacher with a class who opens `/mission-control/` is sent to `/#class`. `firebase.json` serves `public/dashboard/index.html` at `/` and redirects `/dashboard/` there (302 for now); the welcome screen shows only on a device with no `ag_role` and no `ag_account`. A new hub isn't done until it's added here.

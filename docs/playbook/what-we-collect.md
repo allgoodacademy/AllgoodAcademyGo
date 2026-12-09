@@ -3,7 +3,7 @@ id: what-we-collect
 title: What we collect about students, and why
 type: how
 summary: Anonymous by default. A first name or nickname at most under 13.
-verified: 2026-11-29
+verified: 2026-12-09
 help: privacy
 draft: false
 public: false
@@ -19,4 +19,4 @@ Happy to explain! Students don't create accounts. Each browser gets a random ID 
 
 ## What's actually happening
 
-`public/js/telemetry.js` writes `sessions/{id}` (module, time, furthest step, completion, device) and `events/{id}` (opens, steps, choices) once the student first interacts. A cookie-free page-view counter (`pageviews_daily`, no uid) still counts each page load. The How I build articles add anonymous per-article counters (`article_daily`: reads, 👍/👎 and the optional reasons, Try it in class clicks; no uid, no text), and a teacher account created after reading one is marked `signupSource: "article:<slug>"` once. The dashboard loads GA (`G-EN4M7T3BLQ`) only for signed-in teachers; the marketing pages and Mission Control use a separate property. Students 13+ who save with Google give Google their name and email. Retention: see the retention policy. Insider's user counts are browsers, not people.
+`public/js/telemetry.js` writes `sessions/{id}` (module, time, furthest step, completion, device) and `events/{id}` (opens, steps, choices) once the student first interacts. A cookie-free page-view counter (`pageviews_daily`, no uid) still counts each page load. The How I build articles add anonymous per-article counters (`article_daily`: reads, 👍/👎 and the optional reasons, Try it in class clicks; no uid, no text), and a teacher account created after reading one is marked `signupSource: "article:<slug>"` once. Assigning stores no student data beyond who it's for: whole-class work is the class doc's `assignedModules` / `assignedGames` / `assignedSims` with an optional `assignedDue` map (item id → date), and work for chosen students is one `classroom_assignments` doc per student with its own `due` map. The gradebook CSV a teacher downloads from a report has only what the report shows: Student (the chosen name), Activity, Finished, How far, Before (Embarque), After (Aduana), Minutes, Fast finish. Never anything a student typed. The dashboard loads GA (`G-EN4M7T3BLQ`) only for signed-in teachers; the marketing pages and Mission Control use a separate property. Students 13+ who save with Google give Google their name and email. Retention: see the retention policy. Insider's user counts are browsers, not people.

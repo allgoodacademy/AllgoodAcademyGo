@@ -2,14 +2,19 @@
  *
  * One module, two places:
  *   - /help/            <div id="agh-page"> becomes the whole help center (page mode).
- *   - / (dashboard)     a ? button next to Comms opens a panel on the right (panel mode),
- *                       already showing the articles for the view you're on.
+ *   - / (dashboard)     the ? button in the Showcase's top bar (#sc-help, drawn by
+ *                       /dashboard/showcase.js, next to Comms) opens a panel on the right
+ *                       (panel mode): "Help on this page", the articles for the tab you're on.
  * Content lives in /help/help-data.js. This file only renders it, runs the "Show me" tours,
  * performs the "do it for me" shortcuts and records help telemetry.
  *
  * RULES THIS FILE KEEPS
  *   - A tour never presses anything. It rings the real button and moves on when the person
  *     presses it. Shortcuts only do things that change nothing (copy, show, open).
+ *   - Keyboard: the panel and the tour keep focus to themselves (Tab cycles; a tour cycles
+ *     between its card and what it rings), and Esc closes the panel or exits the tour.
+ *     A tour's ring and card move into an open modal <dialog> (the product page, the Assign
+ *     sheet), so they stay above it and can be pressed.
  *   - Search words are recorded only for a teacher (panel mode, teacher views present),
  *     max 80 characters, with anything like an email or a 5+ digit number removed. For
  *     everyone else: only whether the search found anything, and how many results.
@@ -28,10 +33,36 @@ const TEN_MIN = 10 * 60 * 1000;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-const isTeacherPage = () => !!document.querySelector('a.tab[data-view="class"]');
-const currentView = () => { const v = document.querySelector('section.view:not([hidden])'); return v ? v.dataset.view : (location.hash.slice(1) || 'home'); };
-const visible = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-const firstVisible = (sel) => { try { return [...document.querySelectorAll(sel)].find(visible) || null; } catch (e) { return null; } };
+// The Showcase (/dashboard/showcase.js): html.ag-sc-teacher is its teacher face. The tab on
+// screen is the .sc-view not hidden; in Class, the Mission Control pane not hidden
+// (class = Overview, students, reports, guides).
+const isTeacherPage = () => document.documentElement.classList.contains('ag-sc-teacher');
+const currentView = () => {
+    const v = document.querySelector('.sc-view:not([hidden])');
+    if (!v) return location.hash.slice(1) || 'home';
+    if (v.dataset.v === 'class') { const p = document.querySelector('.sc-cpane:not([hidden])'); return p ? p.dataset.pane : 'class'; }
+    return v.dataset.v;
+};
+const visible = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]');
+// A selector, or a list of them tried in order: the first that matches something visible.
+const firstVisible = (sel) => {
+    for (const one of [].concat(sel || [])) { try { const el = [...document.querySelectorAll(one)].find(visible); if (el) return el; } catch (e) { /* bad selector */ } }
+    return null;
+};
+const allVisible = (sel) => [].concat(sel || []).flatMap((one) => { try { return [...document.querySelectorAll(one)].filter(visible); } catch (e) { return []; } });
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// The open modal <dialog> on top, if any: what's under it can't be pressed. Two can be open
+// (the Assign sheet over a product page) and DOM order isn't stacking order, so the one
+// holding focus wins (showModal() moves focus into it), then the last one we picked.
+let lastModal = null;
+function topModal() {
+    const open = [...document.querySelectorAll('dialog[open]')].filter((d) => { try { return d.matches(':modal'); } catch (e) { return true; } });
+    if (!open.length) { lastModal = null; return null; }
+    const a = document.activeElement;
+    const withFocus = open.find((d) => d.contains(a) && !(TOUR.card && TOUR.card.contains(a)));
+    lastModal = withFocus || (open.includes(lastModal) ? lastModal : open[open.length - 1]);
+    return lastModal;
+}
 
 /* ================= telemetry ================= */
 const TEL = { started: false, ready: false, queue: [] };
@@ -207,17 +238,21 @@ function $vote(v) {
 }
 
 /* ================= shortcuts: things that change nothing ================= */
+// `click` is one selector or a list pressed in turn (open the class pill, then its Copy).
 function doShortcut(id, fromArticle) {
     const s = SHORTCUTS[id]; if (!s) return;
     track('help_shortcut', { shortcut: id, article: fromArticle || null });
-    if (s.call) { if (typeof window[s.call] === 'function') window[s.call](); return; }
     closePanel();
+    if (s.call) { if (typeof window[s.call] === 'function') window[s.call](); return; }
     if (s.view && currentView() !== s.view) { location.hash = s.view; }
-    if (s.click) {
-        let tries = 0;
-        const go = () => { const el = firstVisible(s.click); if (el) el.click(); else if (++tries < 40) setTimeout(go, 150); };
-        setTimeout(go, s.view ? 200 : 0);
-    }
+    const clicks = [].concat(s.click || []);
+    let i = 0, tries = 0;
+    const go = () => {
+        if (i >= clicks.length) return;
+        const el = firstVisible(clicks[i]);
+        if (el) { el.click(); i += 1; tries = 0; setTimeout(go, 120); } else if (++tries < 40) setTimeout(go, 150);
+    };
+    setTimeout(go, s.view ? 200 : 0);
 }
 
 /* ================= the panel (dashboard) ================= */
@@ -228,7 +263,7 @@ function openPanel(articleId) {
     S.who = isTeacherPage() ? 'teacher' : 'student';
     scrimEl = document.createElement('div'); scrimEl.className = 'agh-scrim'; scrimEl.addEventListener('click', closePanel);
     panelEl = document.createElement('aside'); panelEl.className = 'agh-panel'; panelEl.setAttribute('role', 'dialog'); panelEl.setAttribute('aria-modal', 'true'); panelEl.setAttribute('aria-labelledby', 'agh-title');
-    panelEl.innerHTML = `<div class="agh-ph"><h2 id="agh-title">Help</h2><button class="agh-x" type="button" aria-label="Close help">×</button></div>
+    panelEl.innerHTML = `<div class="agh-ph"><h2 id="agh-title">Help on this page</h2><button class="agh-x" type="button" aria-label="Close help">×</button></div>
         <div class="agh-pb"></div>
         <div class="agh-pf"><a href="/help/" target="_blank" rel="noopener">Open the Help Center ↗</a><button class="agh-link" type="button" data-agh-stuck="panel">Still stuck? Message us</button></div>`;
     document.body.append(scrimEl, panelEl);
@@ -244,7 +279,40 @@ function closePanel() {
     panelEl.remove(); scrimEl.remove(); panelEl = scrimEl = null;
     if (opener && document.contains(opener)) opener.focus();
 }
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (panelEl) closePanel(); else if (TOUR.active) endTour('exit'); } });
+// Keyboard, in the capture phase so the page's own Esc (closing a menu or a dialog) waits:
+// Esc closes the panel or exits the tour; Tab stays inside the panel, or inside the tour
+// (its card and what it rings).
+function cycle(e, list) {
+    if (!list.length) return;
+    const i = list.indexOf(document.activeElement);
+    if (i === -1) {
+        // Inside what the tour rings (a menu, say), Tab moves on its own.
+        if (TOUR.card && !TOUR.card.contains(document.activeElement) && tourZone().some((z) => z.contains(document.activeElement))) return;
+        e.preventDefault(); list[e.shiftKey ? list.length - 1 : 0].focus(); return;
+    }
+    e.preventDefault();
+    list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+}
+// What a tour step lets the person reach: what it rings, what it waits for them to press,
+// and the menu or sheet those sit in.
+function tourZone() {
+    if (!TOUR.card || !TOUR.id || !TOUR.active) return [];
+    const st = TOURS[TOUR.id].steps[TOUR.idx];
+    return allVisible([].concat(st.target || [], st.click || [])).map((el) => el.closest('[role="menu"], .sc-acct, dialog, .overlay') || el);
+}
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        if (panelEl) { e.preventDefault(); e.stopImmediatePropagation(); closePanel(); return; }
+        if (TOUR.card && !TOUR.card.hidden) { e.preventDefault(); e.stopImmediatePropagation(); endTour(TOUR.active ? 'exit' : 'closed'); }
+        return;
+    }
+    if (e.key !== 'Tab') return;
+    if (panelEl) { cycle(e, [...panelEl.querySelectorAll(FOCUSABLE)].filter(visible)); return; }
+    if (TOUR.card && !TOUR.card.hidden) {
+        const zone = tourZone().flatMap((z) => (z.matches(FOCUSABLE) ? [z] : [...z.querySelectorAll(FOCUSABLE)])).filter(visible);
+        cycle(e, [...new Set([...zone, ...TOUR.card.querySelectorAll(FOCUSABLE)])]);
+    }
+}, true);
 
 /* ================= tours: a ring on the real button, a card that says what to do ================= */
 const TOUR = { active: false, id: null, idx: 0, timer: null, ring: null, card: null, missT: 0, lastStepAt: 0, src: '' };
@@ -254,12 +322,13 @@ function startTour(id, src) {
     Object.assign(TOUR, { active: true, id, idx: 0, src: src || 'article', missT: 0, lastStepAt: Date.now() });
     remember((BY_ID.get(t.article) || {}).success, t.article, 'tour');
     TOUR.ring = document.createElement('div'); TOUR.ring.className = 'agh-ring'; TOUR.ring.hidden = true;
-    TOUR.card = document.createElement('div'); TOUR.card.className = 'agh-tcard'; TOUR.card.setAttribute('role', 'dialog'); TOUR.card.setAttribute('aria-live', 'polite'); TOUR.card.setAttribute('aria-label', `Tour: ${t.title}`);
+    TOUR.card = document.createElement('div'); TOUR.card.className = 'agh-tcard'; TOUR.card.setAttribute('role', 'dialog'); TOUR.card.setAttribute('aria-live', 'polite'); TOUR.card.setAttribute('aria-label', `Tour: ${t.title}`); TOUR.card.tabIndex = -1;
     document.body.append(TOUR.ring, TOUR.card);
     TOUR.card.addEventListener('click', onCardClick);
     track('help_tour', { tour: id, event: 'start', step: 1, source: TOUR.src });
-    if (t.who === 'student' && t.steps[0].already === 'saved' && !document.querySelector('[data-a="save"]')) { finishTour('already'); return; }
+    if (t.who === 'student' && t.steps[0].already === 'saved' && window.agDash && window.agDash.saveState) { finishTour('already'); TOUR.card.focus(); return; }
     drawStep();
+    TOUR.card.focus();
     TOUR.timer = setInterval(tick, 250);
 }
 function drawStep(note) {
@@ -267,23 +336,46 @@ function drawStep(note) {
     TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)} · Step ${TOUR.idx + 1} of ${t.steps.length}</div>
         <div>${md(st.text)}</div>
         ${note ? `<div class="agh-nq">${esc(note)}</div>` : ''}
-        <div class="agh-tr">${TOUR.idx ? '<button class="agh-link" type="button" data-t="back">Back</button>' : ''}<span class="sp"></span>${st.skip ? `<button class="agh-link" type="button" data-t="skip">${esc(st.skip)}</button>` : ''}<button class="agh-btn ghost" type="button" data-t="exit" style="min-height:38px">Exit tour</button></div>`;
+        ${st.mine ? '<div class="agh-mine">This one\'s yours to press.</div>' : ''}
+        <div class="agh-tr">${TOUR.idx ? '<button class="agh-link" type="button" data-agh-t="back">Back</button>' : ''}<span class="sp"></span>${st.skip ? `<button class="agh-link" type="button" data-agh-t="skip">${esc(st.skip)}</button>` : ''}<button class="agh-btn ghost" type="button" data-agh-t="exit" style="min-height:38px">Exit tour</button></div>`;
     position();
 }
+// Keep the ring and the card on top: inside the open modal dialog, if there is one.
+function host() {
+    const h = topModal() || document.body;
+    if (TOUR.card && TOUR.card.parentNode !== h) {
+        const had = TOUR.card.contains(document.activeElement);
+        h.append(TOUR.ring, TOUR.card);
+        if (had) TOUR.card.focus();
+    }
+}
+// The card goes where it covers nothing it points at: above when the ring is in the lower
+// half (a phone's bottom tab bar), below otherwise; with no ring, above on a phone.
+function placeCard(r) {
+    const up = r ? (r.top + r.height / 2) > innerHeight / 2 : innerWidth <= 640;
+    TOUR.card.classList.toggle('agh-up', up);
+}
 function position() {
+    host();
     const st = TOURS[TOUR.id].steps[TOUR.idx];
     const el = firstVisible(st.target);
-    if (!el) { TOUR.ring.hidden = true; return null; }
+    // What the step points at is under an open dialog (the Assign sheet, say): the card steps
+    // aside until the dialog closes, so it covers nothing the person is using in it.
+    const modal = topModal();
+    const under = !!modal && !!document.querySelector([].concat(st.target).join(', ')) && (!el || !modal.contains(el));
+    TOUR.card.hidden = under;
+    if (under) { TOUR.ring.hidden = true; return null; }
+    if (!el) { TOUR.ring.hidden = true; placeCard(null); return null; }
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: 'center' });
     const r2 = el.getBoundingClientRect();
     Object.assign(TOUR.ring.style, { left: (r2.left - 6) + 'px', top: (r2.top - 6) + 'px', width: (r2.width + 12) + 'px', height: (r2.height + 12) + 'px' });
     TOUR.ring.hidden = false;
+    placeCard(r2);
     return el;
 }
 const DONE = {
     ticked: () => !!document.querySelector('[data-tick]:checked'),
-    saveReady: () => !!firstVisible('#btn-save-assign'),
 };
 function tick() {
     if (!TOUR.active) return;
@@ -291,7 +383,7 @@ function tick() {
     const el = position();
     if (st.done && DONE[st.done] && DONE[st.done]()) { next(); return; }
     if (!el && st.empty && Date.now() - TOUR.lastStepAt > 2500 && currentView() === 'students' && !document.querySelector('[data-tick]')) { finishTour('empty', st.empty); return; }
-    if (!el && Date.now() - TOUR.lastStepAt > 4000 && !TOUR.missT) { TOUR.missT = 1; drawStep('Can\'t see it? Close anything that\'s open, and make sure you\'re on your dashboard.'); }
+    if (!el && !TOUR.card.hidden && Date.now() - TOUR.lastStepAt > 4000 && !TOUR.missT) { TOUR.missT = 1; drawStep(st.miss || 'Can\'t see it? Close anything that\'s open, and make sure you\'re on your dashboard.'); }
 }
 function next() {
     const t = TOURS[TOUR.id];
@@ -304,19 +396,23 @@ function finishTour(how, msg) {
     const t = TOURS[TOUR.id];
     track('help_tour', { tour: TOUR.id, event: how, step: Math.min(TOUR.idx + 1, t.steps.length) });
     clearInterval(TOUR.timer); TOUR.ring.hidden = true;
-    const text = how === 'done' ? t.doneText : how === 'already' ? 'You\'re already saved ✓. Your save code is on your **Profile** page.' : msg;
-    TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)}${how === 'done' ? ' · Done ✓' : ''}</div><div>${md(text || '')}</div><div class="agh-tr"><span class="sp"></span><button class="agh-btn" type="button" data-t="close" style="min-height:38px">Close</button></div>`;
+    const text = how === 'done' ? t.doneText : how === 'already' ? 'You\'re already saved ✓. Your save code is in **My profile & badges** (press your initial at the top right).' : msg;
+    TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)}${how === 'done' ? ' · Done ✓' : ''}</div><div>${md(text || '')}</div><div class="agh-tr"><span class="sp"></span><button class="agh-btn" type="button" data-agh-t="close" style="min-height:38px">Close</button></div>`;
     TOUR.active = false;
+    const c = TOUR.card.querySelector('[data-agh-t="close"]'); if (c) c.focus();
 }
 function endTour(how) {
     if (TOUR.id && TOUR.active) track('help_tour', { tour: TOUR.id, event: how || 'exit', step: TOUR.idx + 1 });
     clearInterval(TOUR.timer);
+    const hadFocus = TOUR.card && TOUR.card.contains(document.activeElement);
     if (TOUR.ring) TOUR.ring.remove(); if (TOUR.card) TOUR.card.remove();
     Object.assign(TOUR, { active: false, ring: null, card: null });
+    // Focus goes back to the ? button (or the page's main region) rather than the void.
+    if (hadFocus) { const back = firstVisible(['#sc-help', '#sc-main']); if (back) back.focus(); }
 }
 function onCardClick(e) {
-    const b = e.target.closest('[data-t]'); if (!b) return;
-    const k = b.dataset.t;
+    const b = e.target.closest('[data-agh-t]'); if (!b) return;
+    const k = b.dataset.aghT;
     if (k === 'exit') endTour('exit');
     else if (k === 'close') endTour('closed');
     else if (k === 'back') { TOUR.idx = Math.max(0, TOUR.idx - 1); TOUR.lastStepAt = Date.now(); drawStep(); }
@@ -327,6 +423,10 @@ document.addEventListener('click', (e) => {
     if (!TOUR.active || e.target.closest('.agh-tcard, .agh-panel')) return;
     const st = TOURS[TOUR.id].steps[TOUR.idx];
     if ((st.click || []).some((sel) => e.target.closest(sel))) { setTimeout(next, 120); return; }
+    // Pressing what's ringed (opening the class pill, say), using its menu, or anything the
+    // step lists in `also` (ticking one more student) isn't a miss.
+    if ((st.also || []).some((sel) => e.target.closest(sel))) return;
+    if (tourZone().some((z) => z.contains(e.target)) || allVisible(st.target).some((el) => el.contains(e.target))) return;
     if (!st.done && firstVisible(st.target)) { TOUR.missT = 2; drawStep('Not quite. Look for the ring.'); }
 }, true);
 window.addEventListener('resize', () => { if (TOUR.active) position(); });
@@ -342,17 +442,8 @@ if (MODE === 'page') {
     route();
     track('help_open', {});
 } else {
-    // The ? button next to Comms. Teacher or student, every view.
-    const comms = document.querySelector('.me .comms');
-    if (comms && !document.getElementById('agh-open')) {
-        const q = document.createElement('button');
-        q.className = 'agh-q'; q.id = 'agh-open'; q.type = 'button'; q.title = 'Help'; q.setAttribute('aria-label', 'Help'); q.textContent = '?';
-        q.addEventListener('click', () => openPanel());
-        // Stacked with Comms in one column, so the rail doesn't lose width the teacher's name needs.
-        const pair = document.createElement('div'); pair.className = 'agh-pair';
-        comms.insertAdjacentElement('beforebegin', pair);
-        pair.append(q, comms);
-    }
+    // The ? button is the Showcase's (#sc-help, next to Comms in the top bar): showcase.js
+    // calls window.AgHelp.open(). Students also have Help in their avatar menu.
     // Links from /help/: ?help-tour=<id> starts a tour, ?help-do=<id> runs a shortcut, ?help=<article> opens one.
     const params = new URLSearchParams(location.search);
     const tourId = params.get('help-tour'), doId = params.get('help-do'), artId = params.get('help');
@@ -361,9 +452,9 @@ if (MODE === 'page') {
         let tries = 0;
         const ready = () => {
             const t = tourId && TOURS[tourId];
-            const teacherReady = isTeacherPage();
+            const teacherReady = isTeacherPage() && !!(window.agTeacher && window.agTeacher.ready);
             const needTeacher = (t && t.who === 'teacher') || (doId && SHORTCUTS[doId] && SHORTCUTS[doId].who === 'teacher');
-            const meReady = !!document.querySelector('#me-name') && document.querySelector('#me-name').textContent !== 'Welcome';
+            const meReady = !!(window.agDash && window.agDash.ready) && !!document.getElementById('sc-help');
             if ((needTeacher ? teacherReady : meReady) || ++tries > 60) {
                 strip();
                 if (t) { if (t.who === 'teacher' && !teacherReady) { openPanel(t.article); return; } startTour(tourId, 'help-page'); }
