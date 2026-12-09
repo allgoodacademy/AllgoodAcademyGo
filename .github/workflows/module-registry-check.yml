@@ -25,6 +25,7 @@
 # And the Playbook check (scripts/check-playbook.js, AA-33): every Insider Playbook entry in
 # docs/playbook/ has its sections, a real Help article id, and only bold labels that are on screen.
 # And the story-tracking test (AA-23): step progress writes must never overwrite a story's resume state.
+# And the telemetry visibility test (AA-67): a hidden tab must not write the session doc.
 name: Module registry check
 
 on:
@@ -51,4 +52,4 @@ jobs:
       - run: node scripts/check-playbook.js
       # A refused Playbook publish must fail its job (tests/publish-playbook.test.mjs).
       - run: node --test tests/publish-playbook.test.mjs
-      - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/deploy-verdict.test.mjs
+      - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/deploy-verdict.test.mjs

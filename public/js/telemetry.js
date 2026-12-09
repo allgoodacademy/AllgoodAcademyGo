@@ -22,8 +22,10 @@
 //     compute time-on-task, drop-off, and completion rate WITHOUT scanning an event
 //     log: uid, module, startedAt, lastSeenAt, activeMs (visibility-aware — a tab left
 //     open in the background does not count), maxStep / stepsTotal, completed, device,
-//     entry (dashboard / lab-hub / direct / external). It is rewritten in place on a
-//     throttled timer, so a 20-minute visit costs ~20 writes, not hundreds. A module may
+//     entry (dashboard / lab-hub / direct / external). It is rewritten in place at most
+//     every 45 s while the tab is visible, so a 20-minute visit costs ~30 writes, not
+//     hundreds. A hidden tab writes once, at the moment it is hidden, and then nothing
+//     until it is visible again: lastSeenAt is the last moment the page was on screen. A module may
 //     also attach a `summary` map (see summary() below) — that is where the four games
 //     put the per-category roll-up a teacher's Mission Control roster reads back, since
 //     the event stream itself is admin-only.
@@ -70,7 +72,10 @@ import {
     doc, setDoc, addDoc, collection, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-const FLUSH_INTERVAL_MS = 45 * 1000;   // how often the session doc is rewritten while the tab is visible
+// The session doc is rewritten at most this often, and only when something changed
+// (visible time, a step, a summary). A hidden tab changes nothing, so it writes nothing:
+// its last write is the forced one at the moment it was hidden (AA-67).
+const FLUSH_INTERVAL_MS = 45 * 1000;
 const TICK_MS = 5 * 1000;              // how often active time is accumulated locally
 
 const state = {
@@ -210,7 +215,11 @@ async function openSession() {
 
 async function flushSession(force) {
     if (!state.sessionOpen || state.flushing) return;
-    if (!force && !state.dirty && (Date.now() - state.lastFlushAt) < FLUSH_INTERVAL_MS) return;
+    // Unforced (the 5-second tick): write only what changed, and no more than once per
+    // FLUSH_INTERVAL_MS. There is deliberately no "nothing changed but it has been a while,
+    // write anyway" branch: lastSeenAt is every reader's "last active", and a tab left open
+    // in the background must not keep moving it (AA-67, docs/insider-analytics.md §0).
+    if (!force && (!state.dirty || (Date.now() - state.lastFlushAt) < FLUSH_INTERVAL_MS)) return;
     state.flushing = true;
     try {
         await setDoc(sessionRef(), {
