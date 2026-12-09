@@ -195,3 +195,35 @@ test('the blog summary: views, reads, read rate, votes with reasons, try clicks,
     assert.equal(b.ranges['30'].rows['teaching-ser-vs-estar'].readRate, null, 'no views, no rate');
     assert.ok(!JSON.stringify(b).includes('t4'), 'no uid or name in the blog summary');
 });
+
+test('teacher activity (AA-68): previews and Presentar leave every learner figure unchanged', async () => {
+    // The same fixture tests/insider-registry.test.mjs runs Insider's live rule on.
+    const F = require('../../tests/fixtures/teacher-activity.cjs');
+    const cat = await loadCatalog();
+    const base = compute(F.learners(), cat, F.NOW);
+    const withT = compute(F.withTeacher(), cat, F.NOW);
+    assert.deepEqual(base.teacherHidden, { users: 2, sessions: 0, rows: 0 });
+    assert.deepEqual(withT.teacherHidden, { users: 2, sessions: F.TEACHER_SESSIONS, rows: F.TEACHER_ROWS });
+    // Every figure, not a chosen few: Overview (learners, visits, completions, the daily
+    // chart), Courses, Games, Simulations, Español, Sources, Learning, Blog, the days and classes.
+    for (const k of ['overview', 'games', 'simulations', 'espanol', 'sources', 'learning', 'blog', 'daily', 'classSummaries']) {
+        assert.deepEqual(withT[k], base[k], `${k} changed when a teacher previewed and presented`);
+    }
+    // Spot checks that the fixture really exercises those figures.
+    assert.equal(withT.overview.courses['privacy-security'].learners, 1);
+    assert.equal(withT.espanol.ranges['0'].items['la-habana'].sessions, 1);
+    assert.equal(withT.espanol.ranges['0'].items['la-habana'].learners, 1);
+    assert.equal(withT.simulations.ranges['0'].items['water-cycle'].sessions, 1);
+    assert.equal(withT.games.ranges['0'].games['read-the-signal'].players, 1);
+    // A teacher who joined the class as a member is not one of its students.
+    assert.equal(withT.classSummaries.TA1.students, 2);
+    // Kept: the teacher funnel (profiles and classes) still lists both teachers.
+    assert.deepEqual(withT.teachers, base.teachers);
+    assert.deepEqual(withT.teachers.rows.map((r) => r.uid).sort(), ['t1', 't2']);
+});
+
+test('the rollup stamps how many teacher rows it left out', async () => {
+    const meta = (await root.collection('insider_summary').doc('meta').get()).data();
+    assert.equal(typeof meta.teacherRowsDropped, 'number');
+    assert.equal(typeof meta.teacherSessionsDropped, 'number');
+});

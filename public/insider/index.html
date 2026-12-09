@@ -135,6 +135,7 @@
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
+        import { teacherActivity } from './registry.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
@@ -495,13 +496,21 @@
                 default: return CORE;
             }
         }
+        // "12 teacher visits left out" (AA-68): teacher previews and presentations, never learners.
+        const teacherNote = (n) => (n ? `<span title="Sessions by teacher accounts (previews, Presentar). They are in the teacher's own profile, never in a learner figure.">${n.toLocaleString()} teacher visit${n === 1 ? '' : 's'} left out</span>` : '');
         // "as of 14:00 · Refresh now": on every page that is showing rollup figures.
         function rollupStrip(name) {
             const d = rollupOn() ? sumDoc(name) : null;
             // The rollup has run but this page's document is not there: say so instead of nothing.
             if (!d && rollupOn() && store.fresh(`summary@${name}`)) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${name}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
-            if (!d) return rollupOn() ? '' : (showTest ? `<p class="text-[11px] text-slate-500 mb-3">Showing live queries because <strong>Show test data</strong> is on (the hourly rollup never includes test data).</p>` : '');
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            if (!d) {
+                if (rollupOn()) return '';
+                const live = teacherNote(D.teacherHidden && D.teacherHidden.sessions);
+                if (showTest) return `<p class="text-[11px] text-slate-500 mb-3" id="rollup-strip">Showing live queries because <strong>Show test data</strong> is on (the hourly rollup never includes test data)${live ? ` · ${live}` : ''}.</p>`;
+                return live ? `<p class="text-[11px] text-slate-500 mb-3" id="rollup-strip">Live queries · ${live}.</p>` : '';
+            }
+            const tn = teacherNote(d.teacherSessionsDropped);
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
         }
         async function refreshRollupNow() {
             const b = $('btn-rollup-now'), st = $('rollup-status');
@@ -543,8 +552,25 @@
             const isTestRow = (x) => x.isTest === true || testUids.has(x.uid || x.senderUid) || isTestVisit(x) || (!!x.sessionId && testSessions.has(x.sessionId));
             D.testHidden = { users: testUids.size, sessions: testSessions.size };
             const R = (k) => (showTest ? store.rows(k) : store.rows(k).filter(x => !isTestRow(x)));
-            const sessions = R('sessions'), scores = R('game_scores');
-            const events = store.has('events') ? R('events') : R('events_recent');
+            /* TEACHER ACTIVITY, DROPPED ONCE (AA-68). A teacher previewing a Lab or presenting a
+               story is not a learner. teacherActivity() (registry.js, the same rule the hourly
+               rollup runs) marks a row as theirs by its uid's profile role, the row's own role,
+               or its session id. L() is R() without those rows, whether "Show test data" is on
+               or not, and feeds every learner source below. Messages and Help stay as they are.
+               A teacher's own rows are kept apart (D.teacherOwn) for their profile drawer only. */
+            const T = teacherActivity(store.rows('users'), sessionKeys.flatMap(k => store.rows(k)));
+            const own = {}, ownSeen = new Set(), hiddenSessions = new Set();
+            const keepOwn = (k, x) => {
+                const kind = k === 'game_scores' ? 'scores' : k === 'launches' ? 'launches' : k === 'module_progress' ? 'progress' : (k === 'sessions' || k.startsWith('sessions@')) ? 'sessions' : null;
+                if (!kind || !x.uid) return;
+                // A session can sit in more than one loaded query (sessions, sessions@stream…).
+                if (kind === 'sessions') { const id = `${x.uid}|${x.sessionId || x.id}`; hiddenSessions.add(x.sessionId || x.id); if (ownSeen.has(id)) return; ownSeen.add(id); }
+                const o = own[x.uid] || (own[x.uid] = { sessions: [], scores: [], launches: [], progress: [] });
+                o[kind].push(x);
+            };
+            const L = (k) => R(k).filter(x => { if (!T.isTeacherRow(x)) return true; keepOwn(k, x); return false; });
+            const sessions = L('sessions'), scores = L('game_scores');
+            const events = store.has('events') ? L('events') : L('events_recent');
             const stampSessions = (list) => list.forEach(x => { x.startMs = toMs(x.startedAt); x.lastMs = toMs(x.lastSeenAt); });
             const stampEvents = (list) => list.forEach(x => { x.ms = toMs(x.ts) || x.clientTs || 0; });
 
@@ -562,8 +588,8 @@
             const gameNameSet = new Set(GAMES.flatMap(g => g.gameNames));
             Object.assign(D, {
                 errors: store.errors(),
-                users: store.rows('users'), classrooms: store.rows('classrooms'), messages: R('messages'), feedback: R('course_feedback'),
-                launches: R('launches'), progress: R('module_progress'),
+                users: store.rows('users'), classrooms: store.rows('classrooms'), messages: R('messages'), feedback: L('course_feedback'),
+                launches: L('launches'), progress: L('module_progress'),
                 // game_scores carry no stream, so an off-funnel game's rows are split by gameName.
                 scores: scores.filter(s => !OFF_FUNNEL_GAMENAMES.has(s.gameName)),
                 sessions: sessions.filter(inFunnel), events: events.filter(inFunnel),
@@ -573,11 +599,11 @@
                 // The refund check (AA-34): Stripe's own records and the teacher's own Pro use.
                 stripeEvents: store.rows('stripe_events'),
                 proUse: Object.fromEntries(store.rows('teacher_pro_use').map(p => [p.uid, p])),
-                ttb: { sessions: R(TTB_KEYS[0]), events: R(TTB_KEYS[1]) },
-                sims: Object.fromEntries(SIMS.map(sim => [sim.stream, { sessions: R(ssOf('stream', sim.stream)), events: R(evOf('stream', sim.stream)) }])),
-                espanol: { sessions: R(ssOf('stream', 'espanol')), events: R(evOf('stream', 'espanol')), scores: scores.filter(x => ESPANOL.some(st => st.gameNames.includes(x.gameName))) },
+                ttb: { sessions: L(TTB_KEYS[0]), events: L(TTB_KEYS[1]) },
+                sims: Object.fromEntries(SIMS.map(sim => [sim.stream, { sessions: L(ssOf('stream', sim.stream)), events: L(evOf('stream', sim.stream)) }])),
+                espanol: { sessions: L(ssOf('stream', 'espanol')), events: L(evOf('stream', 'espanol')), scores: scores.filter(x => ESPANOL.some(st => st.gameNames.includes(x.gameName))) },
                 help: R(evOf('module', 'help')),
-                games: Object.fromEntries(GAMES.filter(g => g.module !== 'take-the-bait').map(g => [g.module, R(ssOf('module', g.module))])),
+                games: Object.fromEntries(GAMES.filter(g => g.module !== 'take-the-bait').map(g => [g.module, L(ssOf('module', g.module))])),
                 // Every game_scores row whose gameName is a game's, core or off-funnel, for the Games page only.
                 gameScores: scores.filter(s => gameNameSet.has(s.gameName)).map(s => ({ ...s, ms: toMs(s.lastUpdated) })),
                 loadedAt: store.oldest(store.keys()) || null,
@@ -586,6 +612,13 @@
             Object.values(D.sims).forEach(x => { stampSessions(x.sessions); stampEvents(x.events); });
             stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help);
             Object.values(D.games).forEach(stampSessions);
+            // Teacher rows left out above (every L() call has run by now).
+            D.teacherHidden = { users: T.uids.size, sessions: hiddenSessions.size };
+            D.teacherOwn = own;
+            Object.values(own).forEach(o => {
+                stampSessions(o.sessions); o.sessions.forEach(x => { x.course = courseBySlug[x.module] || courseByGameName[x.gameName] || null; });
+                o.scores.forEach(x => { x.ms = toMs(x.lastUpdated); }); o.launches.forEach(x => { x.ms = toMs(x.timestamp); });
+            });
 
             // Normalise timestamps once.
             D.users.forEach(u => { u.lastLoginMs = toMs(u.lastLogin); u.name = u.displayName || '—'; u.isGeneric = !u.displayName || GENERIC_NAMES.includes(u.displayName); });
@@ -1960,7 +1993,9 @@
             const ad = store.rows('article_daily').filter(d => d.day >= fromDay);
             ad.forEach(d => { if (d.slug && !articles.some(a => a.slug === d.slug)) articles.push({ slug: d.slug, title: d.slug, label: '' }); });
             const pv = store.rows('pageviews_blog').filter(p => p.day >= fromDay && (showTest || !String(p.src || '').startsWith('test')));
-            const ss = store.rows('sessions_blog').map(x => ({ ...x, startMs: toMs(x.startedAt) })).filter(x => inRange(x.startMs) && (showTest || !x.isTest));
+            // Teacher sessions are not learner sessions (AA-68), as in the rollup. Sign-ups below still count teachers.
+            const tBlog = teacherActivity([...store.rows('users_signup'), ...store.rows('users')], store.rows('sessions_blog'));
+            const ss = store.rows('sessions_blog').map(x => ({ ...x, startMs: toMs(x.startedAt) })).filter(x => inRange(x.startMs) && (showTest || !x.isTest) && !tBlog.isTeacherRow(x));
             const rows = {};
             for (const a of articles) {
                 const views = pv.filter(p => p.path === `/how-i-build/${a.slug}/`).reduce((t, p) => t + (p.count || 0), 0);
@@ -2066,8 +2101,13 @@
             const drawer = $('drawer');
             if (!u) { drawer.innerHTML = `<div class="p-6 text-xs text-slate-400">No user with uid ${esc(uid)}.</div>`; }
             else {
-                const sessions = [...u.sessions].sort((a, b) => b.startMs - a.startMs).slice(0, 10);
-                const scores = [...u.scores].sort((a, b) => b.ms - a.ms).slice(0, 10);
+                // A teacher's own previews and presentations (AA-68): left out of every learner
+                // figure, still listed here.
+                const tOwn = (D.teacherOwn || {})[u.uid] || { sessions: [], scores: [], launches: [] };
+                const allSessions = [...u.sessions, ...tOwn.sessions], allScores = [...u.scores, ...tOwn.scores];
+                const ownMs = tOwn.sessions.reduce((a, s) => a + (s.activeMs || 0), 0);
+                const sessions = allSessions.sort((a, b) => b.startMs - a.startMs).slice(0, 10);
+                const scores = allScores.sort((a, b) => b.ms - a.ms).slice(0, 10);
                 drawer.innerHTML = `
                     <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
                         <div class="min-w-0">
@@ -2082,8 +2122,9 @@
                             <div><p class="text-[10px] uppercase text-slate-400 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-400 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-400 font-bold">Last active</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs)} <span class="text-slate-400">across ${u.sessions.length} tracked session${u.sessions.length === 1 ? '' : 's'}</span></p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-400">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
+                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
+                            ${tOwn.sessions.length || tOwn.scores.length || tOwn.launches.length ? `<p class="col-span-2 text-[11px] text-slate-500" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>` : ''}
                             <div class="col-span-2"><p class="text-[10px] uppercase text-slate-400 font-bold">UID</p><p class="font-mono text-[10px] text-slate-500 break-all">${esc(u.uid)}</p></div>
                         </div>
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Course progress</h3>${courseStatusTable(u)}</div>

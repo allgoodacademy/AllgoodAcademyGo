@@ -84,6 +84,22 @@ function courseFrom(m) {
     };
 }
 
+/* TEACHER ACTIVITY IS NOT LEARNER ACTIVITY (AA-68). A teacher previewing a Lab or presenting
+   a story writes the same sessions, scores and progress a student does. Insider's rollup
+   (functions/rollups.js compute()) and its live view (index.html derive()) both drop those
+   rows at the door, before any learner figure, with this one rule, like test data:
+   a row is teacher activity when its uid belongs to a profile with role 'teacher', when the
+   row itself says role: 'teacher' (telemetry copies it from the profile), or when it belongs
+   to such a session (same session id: a game_scores doc's id is its session id).
+   users: profiles ({ uid, role }); sessions: every session row that could be a teacher's. */
+export function teacherActivity(users = [], sessions = []) {
+    const uids = new Set(users.filter((u) => u && u.uid && u.role === 'teacher').map((u) => u.uid));
+    const sessionIds = new Set();
+    sessions.forEach((s) => { const id = s && (s.sessionId || s.id); if (id && (uids.has(s.uid) || s.role === 'teacher')) sessionIds.add(id); });
+    const isTeacherRow = (x) => !!x && (uids.has(x.uid) || x.role === 'teacher' || (!!x.sessionId && sessionIds.has(x.sessionId)));
+    return { uids, sessionIds, isTeacherRow };
+}
+
 export function buildCatalog(registryJson) {
     const modules = (registryJson && Array.isArray(registryJson.modules)) ? registryJson.modules : [];
     const lessons = modules.filter((m) => m.type === 'lab' || m.type === 'challenge');
@@ -112,7 +128,7 @@ export function buildCatalog(registryJson) {
             stepsTotal: num(m.stepsTotal), ...(GAME_DETAIL[module] ? { detail: GAME_DETAIL[module] } : {}),
         };
     });
-    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES };
+    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES, teacherActivity };
 }
 
 // The data-only view of the catalog (no functions), for scripts/check-modules.js.

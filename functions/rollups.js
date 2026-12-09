@@ -22,6 +22,13 @@
 // ?src=test visits are left out of every figure here. Insider's "Show test data" toggle
 // switches its pages back to the live queries.
 //
+// NOR DOES TEACHER ACTIVITY (AA-68). A row whose uid is a teacher's profile, or that says
+// role: 'teacher', is left out of every learner figure (sessions of every stream, scores,
+// progress, launches, feedback, events), with the rule Insider's live view uses
+// (teacherActivity in insider-registry.mjs). Accounts, the teacher funnel and Blog sign-ups
+// still count teachers. meta.teacherRowsDropped says how many rows were left out. Days older
+// than 35 in insider_daily are not rewritten, so they keep any teacher visits they had.
+//
 // PRIVACY. insider_summary/* and insider_daily/* are admin-read-only (firestore.rules #17).
 // class_summary/{code} is readable by that class's own teacher and holds counts only: no
 // name, no uid, nothing a student typed. Nothing here is readable by a student.
@@ -72,12 +79,20 @@ function compute(raw, catalog, now) {
     raw.sessions.forEach((s) => { if (s.isTest === true || testUids.has(s.uid) || isTestVisit(s)) testSessions.add(s.sessionId || s.id); });
     const real = (x) => !(x.isTest === true || testUids.has(x.uid) || isTestVisit(x) || (x.sessionId && testSessions.has(x.sessionId)));
     const users = raw.users.filter((u) => !testUids.has(u.uid));
-    const sessionsAll = raw.sessions.filter(real).map((s) => ({ ...s, startMs: toMs(s.startedAt), lastMs: toMs(s.lastSeenAt) }));
-    const scoresAll = raw.scores.filter(real).map((s) => ({ ...s, ms: toMs(s.lastUpdated) }));
-    const launches = raw.launches.filter(real).map((l) => ({ ...l, ms: toMs(l.timestamp) }));
-    const progress = raw.progress.filter(real).map((p) => ({ ...p, ms: toMs(p.lastUpdated) }));
-    const feedback = raw.feedback.filter(real).map((f) => ({ ...f, ms: toMs(f.timestamp) }));
-    const events = raw.events.filter(real);
+
+    // ---- teacher activity out, once (AA-68): the shared rule in insider-registry.mjs ----
+    // A teacher previewing a Lab or presenting a story is not a learner. Their rows leave
+    // every learner figure here; `users` keeps teachers, so accounts, the teacher funnel and
+    // Blog sign-ups still see them.
+    const T = catalog.teacherActivity(users, raw.sessions.filter(real));
+    const teacherHidden = { users: T.uids.size, sessions: 0, rows: 0 };
+    const keep = (kind) => (x) => { if (!real(x)) return false; if (!T.isTeacherRow(x)) return true; teacherHidden.rows++; if (kind === 'sessions') teacherHidden.sessions++; return false; };
+    const sessionsAll = raw.sessions.filter(keep('sessions')).map((s) => ({ ...s, startMs: toMs(s.startedAt), lastMs: toMs(s.lastSeenAt) }));
+    const scoresAll = raw.scores.filter(keep()).map((s) => ({ ...s, ms: toMs(s.lastUpdated) }));
+    const launches = raw.launches.filter(keep()).map((l) => ({ ...l, ms: toMs(l.timestamp) }));
+    const progress = raw.progress.filter(keep()).map((p) => ({ ...p, ms: toMs(p.lastUpdated) }));
+    const feedback = raw.feedback.filter(keep()).map((f) => ({ ...f, ms: toMs(f.timestamp) }));
+    const events = raw.events.filter(keep());
 
     // ---- the funnel split (stream 'core' only), as on Insider ----
     const offNames = new Set([...OFF_FUNNEL_COURSES.flatMap((c) => c.gameNames), ...ESPANOL.flatMap((s) => s.gameNames)]);
@@ -274,7 +289,8 @@ function compute(raw, catalog, now) {
     raw.assignments.forEach((x) => { if (!extrasByClass.has(x.classroomCode)) extrasByClass.set(x.classroomCode, 0); if ((x.modules || []).length + (x.games || []).length + (x.sims || []).length) extrasByClass.set(x.classroomCode, extrasByClass.get(x.classroomCode) + 1); });
     const classSummaries = {};
     for (const cl of raw.classrooms) {
-        const uids = [...(members.get(cl.code) || [])].filter((uid) => uid !== cl.teacherUid && !testUids.has(uid));
+        // Never the class's own teacher, nor any teacher who joined as a member (AA-68).
+        const uids = [...(members.get(cl.code) || [])].filter((uid) => uid !== cl.teacherUid && !testUids.has(uid) && !T.uids.has(uid));
         const assigned = [...(cl.assignedModules || []), ...(cl.assignedGames || []), ...(cl.assignedSims || [])];
         const items = {}; let done = 0, started = 0;
         for (const id of assigned.slice(0, 60)) {
@@ -388,7 +404,7 @@ function compute(raw, catalog, now) {
     people.forEach((u) => { if (u.lastLoginMs) day(u.lastLoginMs).newUsers++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, classSummaries, daily };
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, classSummaries, daily, teacherHidden };
 }
 function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 
@@ -444,7 +460,9 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         raw.events = [...raw.events, ...await readSimEvents(catalog)];
         const docsRead = Object.values(raw).reduce((a, l) => a + l.length, 0);
         const out = compute(raw, catalog, t0);
-        const meta = { asOf: t0, docsRead, by, updatedAt: FieldValue.serverTimestamp() };
+        // teacherRowsDropped (AA-68): how many teacher rows were left out; Insider's strip
+        // shows the sessions among them as "N teacher visits left out".
+        const meta = { asOf: t0, docsRead, by, teacherRowsDropped: out.teacherHidden.rows, teacherSessionsDropped: out.teacherHidden.sessions, updatedAt: FieldValue.serverTimestamp() };
         const w = db.bulkWriter();
         // A bulk writer does not stop for a write that fails (too large a document, say): it
         // only rejects that one write's promise. Each is kept and checked below, so a run
