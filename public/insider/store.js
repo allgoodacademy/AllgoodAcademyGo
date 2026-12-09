@@ -57,6 +57,11 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
         // Which GA4 properties to pull ('main') and how the last pull went ('status').
         channel_config: { run: () => getDocs(col('channel_config')), map: plain },
+        // Retention (AA-86; firestore.rules #17b): the anonymous all-time totals (deleted
+        // students' contributions, and the same totals over what is still stored) and the mode.
+        alltime_folded: { run: () => oneDoc('insider_alltime', 'folded'), map: plain },
+        alltime_live: { run: () => oneDoc('insider_alltime', 'live'), map: plain },
+        retention_config: { run: () => oneDoc('config', 'retention'), map: plain },
         channels_daily: { limit: 1500, noCap: true, run: (n) => getDocs(query(col('channels_daily'), orderBy('day', 'desc'), limit(n))), map: (d) => d.data() },
         // Manage users: who did what (functions/admin-users.js writes it; admin read-only).
         admin_audit: { limit: 200, run: (n) => getDocs(query(col('admin_audit'), orderBy('at', 'desc'), limit(n))), map: plain },

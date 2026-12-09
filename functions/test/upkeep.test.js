@@ -9,6 +9,7 @@ const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestor
 const { getAuth } = require('firebase-admin/auth');
 const { createAdminUsers, ADMIN_EMAILS } = require('../admin-users');
 const { createUpkeep, WINDOW_DAYS } = require('../upkeep');
+const { createRetention } = require('../retention');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) { console.error('Run through scripts/run-functions-tests.sh.'); process.exit(1); }
 const APP = 'allgood-upkeep-test';
@@ -20,7 +21,8 @@ const DAY = 86400000, NOW = Date.now() + 800 * DAY;   // "now" is 800 days ahead
 const ts = (ms) => Timestamp.fromMillis(ms);
 const sent = [];
 const adminFns = createAdminUsers({ db, auth, appId: APP, FieldValue, Timestamp, log: quiet, sendMail: async () => {} });
-const upkeep = createUpkeep({ db, auth, appId: APP, Timestamp, purgeUser: adminFns.purgeUser, adminEmails: ADMIN_EMAILS, to: 'learning@allgoodacademy.com', from: 'Allgood Academy <learning@allgoodacademy.com>', sendMail: async (o) => { sent.push(o); }, now: () => NOW, log: quiet });
+const retention = createRetention({ db, auth, appId: APP, FieldValue, purgeUser: adminFns.purgeUser, adminEmails: ADMIN_EMAILS, now: () => NOW, log: quiet });
+const upkeep = createUpkeep({ db, appId: APP, Timestamp, retention, to: 'learning@allgoodacademy.com', from: 'Allgood Academy <learning@allgoodacademy.com>', sendMail: async (o) => { sent.push(o); }, now: () => NOW, log: quiet });
 const stamp = Date.now();
 
 test('prune: a dry run counts and deletes nothing; a live run deletes only what is past 2 years', async () => {
@@ -45,14 +47,17 @@ test('prune: a dry run counts and deletes nothing; a live run deletes only what 
     await assert.rejects(upkeep.prune({ dryRun: true, days: WINDOW_DAYS - 1 }), /cannot be shorter/);
 });
 
-test('guests: inactive student accounts go; teachers, test accounts and recently active profiles stay', async () => {
+test('guests: students with no learning action in 2 years go; teachers, test accounts and recently active students stay', async () => {
+    // Since AA-86 guests() is retention.js's sweep: judged by the last LEARNING ACTION, never lastLogin.
     const mk = async (name, profile) => { const u = await auth.createUser({ email: `${name}-${stamp}@example.org` }); await root.collection('users').doc(u.uid).set(profile); return u.uid; };
     const student = await mk('idle-student', { role: 'student', isGuest: true });
     await root.collection('users').doc(student).collection('module_progress').doc('x').set({ a: 1 });
-    await root.collection('sessions').doc(`s_${student}`).set({ uid: student, lastSeenAt: ts(NOW - 10 * DAY) });
+    await root.collection('sessions').doc(`s_${student}`).set({ uid: student, lastSeenAt: ts(NOW - 760 * DAY) });
     const teacher = await mk('idle-teacher', { role: 'teacher' });
     const tester = await mk('idle-test', { role: 'student', isTest: true });
+    // Signed in 5 days ago, but did a learning action 10 days ago: kept by the action.
     const active = await mk('active-student', { role: 'student', lastLogin: ts(NOW - 5 * DAY) });
+    await root.collection('sessions').doc(`s_${active}`).set({ uid: active, lastSeenAt: ts(NOW - 10 * DAY) });
     const dry = await upkeep.guests({ dryRun: true });
     assert.ok(dry.accounts >= 1 && dry.keptTeachers >= 1 && dry.keptTest >= 1);
     assert.ok(await auth.getUser(student), 'a dry run deletes nothing');

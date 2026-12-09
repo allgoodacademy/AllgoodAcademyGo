@@ -1155,8 +1155,9 @@ const currentVersion = (meta) => (c) => !meta.labVersion || c.version === meta.l
 
 /* A student's FIRST pass at one step: every non-replay choice (several for a Case that
    grades items one by one, like the Scam Sort), or the very first choice if all of them
-   were replays. */
-function firstPass(choices, step) {
+   were replays. `choices` are oldest first. Exported for the anonymous all-time totals
+   (functions/retention.js, AA-86), which count first-try answers by this same rule. */
+export function firstPass(choices, step) {
     const at = choices.filter((c) => c.step === step);
     const first = at.filter((c) => !c.replay);
     return first.length ? first : at.slice(0, 1);

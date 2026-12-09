@@ -1461,6 +1461,46 @@ console.log('\nPostcard rubric taps:');
   });
 }
 
+// RETENTION (#17b, AA-86): the all-time totals admin-read-only; the admin may change only the mode.
+{
+  console.log('\nRETENTION (17b) — insider_alltime admin-read-only; config/retention: the admin may set the mode, nothing else');
+  const AT = (db, id) => doc(db, 'artifacts', APP, 'insider_alltime', id);
+  const CFG = (db, id = 'retention') => doc(db, 'artifacts', APP, 'config', id);
+  const by = 'balgood93@gmail.com';
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(AT(db, 'folded'), { students: 3 });
+    await setDoc(AT(db, 'live'), { students: 9, asOf: 1 });
+  });
+  await it('the admin CAN read the all-time totals; a teacher, a student and a guest CANNOT', async () => {
+    await assertSucceeds(getDoc(AT(admin, 'folded')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'insider_alltime')));
+    for (const db of [teacher, student, guest]) { await assertFails(getDoc(AT(db, 'live'))); await assertFails(getDocs(collection(db, 'artifacts', APP, 'insider_alltime'))); }
+  });
+  await it('NOBODY writes the all-time totals from a browser, the admin included', async () => {
+    for (const db of [admin, teacher, student]) { await assertFails(setDoc(AT(db, 'folded'), { students: 0 })); await assertFails(deleteDoc(AT(db, 'live'))); }
+  });
+  await it('the admin CAN set the mode to preview or delete, signed as themselves', async () => {
+    await assertSucceeds(setDoc(CFG(admin), { mode: 'preview', updatedAt: serverTimestamp(), updatedBy: by }));
+    await assertSucceeds(setDoc(CFG(admin), { mode: 'delete', updatedAt: serverTimestamp(), updatedBy: by }, { merge: true }));
+    await assertSucceeds(getDoc(CFG(admin)));
+  });
+  await it('the mode CANNOT be anything else, and the admin CANNOT write lastRun or another config doc', async () => {
+    await assertFails(setDoc(CFG(admin), { mode: 'now', updatedAt: serverTimestamp(), updatedBy: by }, { merge: true }));
+    await assertFails(setDoc(CFG(admin), { mode: 'delete', updatedBy: 'someone@else.org' }, { merge: true }));
+    await assertFails(setDoc(CFG(admin), { lastRun: { deleted: 0 } }, { merge: true }));
+    await assertFails(setDoc(CFG(admin, 'other'), { mode: 'preview', updatedBy: by }));
+    await assertFails(deleteDoc(CFG(admin)));
+  });
+  await it('the admin CAN change the mode when the job has already written lastRun', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(CFG(ctx.firestore()), { lastRun: { expired: 1 } }, { merge: true }); });
+    await assertSucceeds(setDoc(CFG(admin), { mode: 'preview', updatedAt: serverTimestamp(), updatedBy: by }, { merge: true }));
+  });
+  await it('a teacher, a student and a guest CANNOT read or set the mode', async () => {
+    for (const db of [teacher, student, guest]) { await assertFails(getDoc(CFG(db))); await assertFails(setDoc(CFG(db), { mode: 'delete', updatedBy: by }, { merge: true })); }
+  });
+}
+
 // PAGE-VIEW COUNTERS (#18) and REACH / REVENUE (#19), 2026-11-28.
 {
   console.log('\nPAGE VIEWS (18) — anyone may add exactly 1 to a well-formed counter; only the admin reads');

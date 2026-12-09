@@ -377,23 +377,36 @@ already removed it.
 
 **OWNER: William (founder decision, 2026-11-27).**
 
-**The policy** (public/privacy.html §8): we keep a student's progress while it's in use. Once a
-year, by hand, we delete student records with no activity in the past 2 years (730 days), and we
-delete a specific student's data anytime a parent, teacher or school asks. Nothing deletes on a
-schedule.
+**The policy** (public/privacy.html §8): we keep a student's progress while it's in use. Each
+month, automatically, we delete student records with no learning action in the past 2 years (730
+days), and we delete a specific student's data anytime a parent, teacher or school asks. After
+deleting student data we keep only anonymous totals.
+
+**Every month (AA-86):** `retentionMonthly` (`functions/retention.js`, 1st of the month, 07:40
+UTC) finds the expired students (metrics.js `lastActionMs()`; never `lastLogin`), folds each one
+into `insider_alltime/folded`, then purges them, but only when `config/retention.mode` is
+`delete`. In `preview`, the starting mode, it deletes nothing and emails the counts. William
+switches the mode in **Ops → Data health → Retention**, which also shows the last run and the
+backfill. Details: `docs/data-deletion.md` §0.
 
 **Every week:** `.github/workflows/retention-report.yml` runs a dry run of
 `scripts/prune-telemetry.js` (Mondays 07:00 UTC) and writes how much activity data is past the
 2-year window to the run's summary page. It deletes nothing, and a failed run is not an
 all-clear.
 
-**Once a year:** run **Actions → "Yearly student-data cleanup (deletes data)"**
-(`.github/workflows/retention-cleanup.yml`). Type `PREVIEW` first to see what would go, then run
-it again with `DELETE`. It removes activity logs past the window (`prune-telemetry.js
---confirm-delete`), then student accounts inactive past the window, teachers never included
-(`delete-guest-accounts.js --live --inactive-days=730`). Both scripts refuse a window shorter
-than the policy's, and `prune-telemetry.js` no longer deletes unless `--confirm-delete` is
-passed (the old footgun is fixed).
+**Retired (AA-86):** the hand-run yearly workflow `retention-cleanup.yml`. Its two steps are
+the monthly job (students) and Insider → Tools → Upkeep (activity logs, by hand).
+
+**All time (AA-86).** Today has a **This week / All time** switch, and Learning (the module
+table, AA-73) an **All time** range: learners, finished, plays, time on screen and average
+rating per module (mastery, median time and drop-off are not kept after deletion). Both read `insider_alltime/folded` + `insider_alltime/live`: the totals of
+students already deleted plus the same totals over what is still stored, so they never shrink
+when old records go. Counters only (students served; per module learners, finishers, plays,
+finishes, time on screen; star counts per game; answer counts per question and lab version, on
+the first try and on every try; new and active learners and finishes per month). `live` is
+recomputed by the backfill and after every run that deletes someone; its `asOf` is shown.
+Test accounts and teachers are never in them, whatever "Show test data" says. The per-question
+counts are stored but not shown yet.
 
 
 ## 3. What Insider shows

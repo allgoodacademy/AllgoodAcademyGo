@@ -14,6 +14,35 @@ confirmation.
 Always run the preview first and read the counts. The real run deletes what the preview
 counted, as long as nobody changed anything in between.
 
+## 0. The automatic monthly deletion (AA-86, 2026-12-09)
+
+Separate from the requests below, **`retentionMonthly`** (`functions/retention.js`) runs at
+07:40 UTC on the 1st of each month:
+
+- **Who goes:** a student whose last **learning action** (`metrics.js` `lastActionMs()` over
+  their sessions and saved scores) is more than 730 days old, or who never did a learning action
+  and whose account is more than 730 days old. `lastLogin` never keeps or expires anyone.
+  Teachers, admins and test accounts are never touched.
+- **What goes:** the same as **Delete a user's data** (`purgeUser` in `admin-users.js`).
+- **What stays:** before each student goes, their contribution is added to the anonymous
+  all-time totals (`insider_alltime/folded`): +1 counters only, no uid, name, class code or text.
+- **The mode** (`config/retention.mode`, Insider → Ops → Data health → Retention):
+  `preview` (the default) deletes nothing and emails "these N records would be removed";
+  `delete` removes them. Switching to Delete asks you to type `DELETE`.
+- **Each run** writes one `admin_audit` row (`retentionMonthly`, counts only), stores its last
+  run on `config/retention.lastRun`, and emails a counts-only summary to learning@ through
+  Postmark.
+- **Insider → Tools → Upkeep → Inactive student accounts** runs the same sweep by hand (and
+  folds the same way). The yearly GitHub workflow (`retention-cleanup.yml`) was retired.
+- **Backfill** (Data health → Retention → Preview the backfill / Write the backfill) computes
+  `insider_alltime/live` from everything stored. Run it once before switching to Delete; running
+  it again gives the same totals.
+
+**What the automatic deletion does not fold:** a deletion from the sections below (a request
+from a parent, teacher or district) removes the student from the stored totals without folding
+them, so Insider's All-time figures go down by that student. That is on purpose for now; see the
+PR's Steward notes (AA-86).
+
 ## 1. A parent asks us to delete their child's data
 
 1. **Find the student.** Open **Users** and search for what the parent gave you: the nickname,
