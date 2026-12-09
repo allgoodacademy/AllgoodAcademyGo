@@ -137,6 +137,21 @@ test('updates name, test flag, class and disabled; a teacher cannot be pointed a
     await assert.rejects(call('updateUser', { uid: t.uid, role: 'admin' }), (e) => e.code === 'invalid-argument');
 });
 
+test('a deletion request is logged with its first date, audited, and cleared (AA-72)', async () => {
+    const s = await call('createUser', { type: 'student', email: mail() });
+    const out = await call('updateUser', { uid: s.uid, deletionRequested: true });
+    assert.deepEqual(out.changed, ['deletionRequestedAt']);
+    const first = (await root.collection('users').doc(s.uid).get()).data().deletionRequestedAt;
+    assert.ok(first && typeof first.toMillis === 'function', 'stamped with the server time');
+    await new Promise((r) => setTimeout(r, 20));
+    await call('updateUser', { uid: s.uid, deletionRequested: true });
+    assert.equal((await root.collection('users').doc(s.uid).get()).data().deletionRequestedAt.toMillis(), first.toMillis(), 'logging it again keeps the date the 30 days count from');
+    const rows = (await audits('adminUpdateUser')).filter((x) => x.targetUids[0] === s.uid);
+    assert.ok(rows.length >= 2 && rows.every((x) => x.fieldsChanged.includes('deletionRequestedAt')), 'each one is in the audit log');
+    await call('updateUser', { uid: s.uid, deletionRequested: false });
+    assert.equal((await root.collection('users').doc(s.uid).get()).data().deletionRequestedAt, undefined);
+});
+
 test('a password can be set on a test account only; a real one is offered the reset email', async () => {
     const t = await call('createUser', { type: 'teacher', email: mail() });
     const out = await call('setPassword', { uid: t.uid });

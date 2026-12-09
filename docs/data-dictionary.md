@@ -39,6 +39,7 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 | `signupSource` | `article:<slug>` when a teacher signed up from a How I Build article. Set once. | Which articles bring teachers. | Admin | With the account |
 | `welcomeSentAt`, `classCodeEmailSentAt` | When a Cloud Function sent each teacher email. Clients cannot write them. | Never send the same email twice. | Admin · Teacher (own) | With the account |
 | `createdByAdmin`, `disabled` | An account the admin created or disabled in Insider. | Account administration. | Admin | With the account |
+| `deletionRequestedAt` | When a deletion request for this account arrived, logged by the admin in Insider → People (`adminUpdateUser` `deletionRequested`, audited; AA-72). Logging it again keeps the first date; clearing it removes the field. | Insider's Today counts down the 30 days we promise to answer in. The profile, and so this mark, goes when the account is deleted. | Admin (read, and write through the admin function) | With the account |
 | `ageTier`, `recruitCode` | Legacy (before the 2026-11-24 identity reset). Nothing writes them now; Insider still reads them on old rows. | None today. | Admin | With the account |
 
 ## 2. Under `users/{uid}`: the student's own records
@@ -227,7 +228,7 @@ All Admin-readable; a teacher reads their own document. No student data. Kept un
 |---|---|---|---|---|
 | `pageviews_daily/{id}` `{day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count}` | Anonymous, cookie-free page-view counter per day and path (`pageview.js`, `pageview-hub.js`). | Reach; which hubs are visited. | Admin | 2 years from `day` |
 | `article_daily/{day}_{slug}` `{reads, up, down, down_*, try_clicks}` | How I Build article counters (`article.js`). | Which articles work. | Admin | 2 years from `day` |
-| `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages (`functions/rollups.js`), the only producer of their figures. `insider_summary/test_{page}` is the same with test data in, for "Show test data" (AA-77). | Insider loads fast. | Admin | Rewritten hourly |
+| `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages and Today (`insider_summary/today`, AA-72) (`functions/rollups.js`), the only producer of their figures. `insider_summary/test_{page}` is the same with test data in, for "Show test data" (AA-77). | Insider loads fast. | Admin | Rewritten hourly |
 | `class_summary/{code}` `{students, active7, assigned, started, completed, items, activeMs, asOf}` | A class's roll-up. `active7` is **Active** and `completed` is **Finished** (definitions below). | Mission Control's class tiles. | Admin · Teacher (own class) | Rewritten hourly; ⚠ not deleted with the class |
 | `social_weekly`, `tpt_monthly`, `channels_daily`, `channel_config` | Reach and revenue the admin types in or a function pulls. | Channels page. | Admin | Until deleted |
 
@@ -252,6 +253,17 @@ The code for every definition below is `public/js/metrics.js` (AA-77): Insider's
 - **Mastered** (a student, a module): finished, and met that module's written mastery rule on a first full attempt. The rule comes from the module's Phase 0 evidence map. Only Challenges have one today (the badge threshold). Everything else shows "not measured yet".
 - **Struggling** (a student, a module): evidence of difficulty, not silence. Right on fewer than half of the module's graded first tries, after at least 3 graded first tries. Silence is "Quiet": no learning action for 4 or more days.
 - **Time on screen** (not "time spent"): visible time on a module page, the sum of `sessions.activeMs`. It can include idle time until an idle cut-off ships.
+
+### Insider's Today (AA-72)
+
+Today shows five figures for the last 7 days, each beside the same figure for the 7 days before. Last week's figure is the same definition computed on each learner's record as it stood a week ago (`metrics.js` `recordAsOf`), never a second formula. Written hourly to `insider_summary/today` (`functions/rollups.js`).
+
+- **Active learners:** students who were **Active** in the last 7 days. Equals the Overview's "Active (7d)".
+- **New learners:** students who were **New** in the last 7 days.
+- **Finishes:** plays of a lesson, Challenge or funnel game that reached its last screen in the last 7 days: a finished score row, plus a finished core session with no score row. The Overview's "Completions" for 7 days.
+- **Classes with activity:** classes with at least one **Active** student in the last 7 days. The class's own teacher, teachers and test accounts never count.
+- **Teachers signed up:** teacher accounts whose teacher terms (`teacherConsent.acceptedAt`) were accepted in the last 7 days.
+- **Busiest modules:** the 3 modules with the most students who had a session on them in the last 7 days (every stream), with how many of those students **Finished** it in the same days.
 
 ## Where today's code differs from these definitions
 
