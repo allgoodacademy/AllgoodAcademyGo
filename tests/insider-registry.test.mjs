@@ -12,7 +12,7 @@ const course = (id) => cat.COURSES.find((c) => c.id === id);
 test('every lab, Challenge and visible game is a course; streamed games stay off-funnel', () => {
   const want = registry.modules.filter((m) => ['lab', 'challenge', 'game'].includes(m.type) && !m.hidden);
   assert.equal(cat.COURSES.length + cat.OFF_FUNNEL_COURSES.length, want.length);
-  assert.deepEqual(cat.OFF_FUNNEL_COURSES.map((c) => c.id), ['take-the-bait']);
+  assert.deepEqual(cat.OFF_FUNNEL_COURSES.map((c) => c.id), ['take-the-bait', 'ser-o-estar']);
   assert.ok(!cat.COURSES.some((c) => c.offFunnel));
   assert.ok(!course('pattern-lab'), 'a hidden module has no course');
 });

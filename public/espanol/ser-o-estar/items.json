@@ -1,0 +1,557 @@
+[
+ {
+  "id": "p1a",
+  "pair": "p1",
+  "pic": "perroMalo",
+  "alt": "A mean dog, growling",
+  "hint": "mean (what he is like)",
+  "pre": "El perro",
+  "post": "malo.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "El perro es malo.",
+   "esta": "El perro está malo."
+  },
+  "other": {
+   "es": "perroMalo",
+   "esta": "perroEnfermo"
+  },
+  "mean": {
+   "es": "a mean dog",
+   "esta": "a sick dog"
+  },
+  "why": {
+   "es": "<b>Es malo</b> = mean. That is what he is like: ser.",
+   "esta": "<b>Está malo</b> = sick right now: estar."
+  }
+ },
+ {
+  "id": "p1b",
+  "pair": "p1",
+  "pic": "perroEnfermo",
+  "alt": "A sick dog in bed with a thermometer",
+  "hint": "sick (right now)",
+  "pre": "El perro",
+  "post": "malo.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "El perro es malo.",
+   "esta": "El perro está malo."
+  },
+  "other": {
+   "es": "perroMalo",
+   "esta": "perroEnfermo"
+  },
+  "mean": {
+   "es": "a mean dog",
+   "esta": "a sick dog"
+  },
+  "why": {
+   "es": "<b>Es malo</b> = mean. That is what he is like: ser.",
+   "esta": "<b>Está malo</b> = sick right now. How he is today: estar."
+  }
+ },
+ {
+  "id": "p2a",
+  "pair": "p2",
+  "pic": "chicoAburrido",
+  "alt": "A boy yawning, bored",
+  "hint": "bored (how he feels now)",
+  "pre": "El chico",
+  "post": "aburrido.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "El chico es aburrido.",
+   "esta": "El chico está aburrido."
+  },
+  "other": {
+   "es": "chicoEsAburrido",
+   "esta": "chicoAburrido"
+  },
+  "mean": {
+   "es": "a boring boy",
+   "esta": "a bored boy"
+  },
+  "why": {
+   "es": "<b>Es aburrido</b> = boring. What he is like: ser.",
+   "esta": "<b>Está aburrido</b> = bored. How he feels now: estar."
+  }
+ },
+ {
+  "id": "p2b",
+  "pair": "p2",
+  "pic": "chicoEsAburrido",
+  "alt": "A boy talking on and on while his friends fall asleep",
+  "hint": "boring (what he is like)",
+  "pre": "El chico",
+  "post": "aburrido.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "El chico es aburrido.",
+   "esta": "El chico está aburrido."
+  },
+  "other": {
+   "es": "chicoEsAburrido",
+   "esta": "chicoAburrido"
+  },
+  "mean": {
+   "es": "a boring boy",
+   "esta": "a bored boy"
+  },
+  "why": {
+   "es": "<b>Es aburrido</b> = boring. What he is like: ser.",
+   "esta": "<b>Está aburrido</b> = bored. How he feels now: estar."
+  }
+ },
+ {
+  "id": "p3a",
+  "pair": "p3",
+  "pic": "lista",
+  "alt": "Kate with her bags packed by the door",
+  "hint": "ready (to go)",
+  "pre": "Kate",
+  "post": "lista.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Kate es lista.",
+   "esta": "Kate está lista."
+  },
+  "other": {
+   "es": "lista2",
+   "esta": "lista"
+  },
+  "mean": {
+   "es": "Kate is clever",
+   "esta": "Kate is ready"
+  },
+  "why": {
+   "es": "<b>Es lista</b> = clever. What she is like: ser.",
+   "esta": "<b>Está lista</b> = ready. How she is right now: estar."
+  }
+ },
+ {
+  "id": "p3b",
+  "pair": "p3",
+  "pic": "lista2",
+  "alt": "Kate holding a test marked A plus",
+  "hint": "clever (smart)",
+  "pre": "Kate",
+  "post": "lista.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "Kate es lista.",
+   "esta": "Kate está lista."
+  },
+  "other": {
+   "es": "lista2",
+   "esta": "lista"
+  },
+  "mean": {
+   "es": "Kate is clever",
+   "esta": "Kate is ready"
+  },
+  "why": {
+   "es": "<b>Es lista</b> = clever. What she is like: ser.",
+   "esta": "<b>Está lista</b> = ready. How she is right now: estar."
+  }
+ },
+ {
+  "id": "s1",
+  "pic": "origen",
+  "alt": "Two luggage tags: Georgia and England",
+  "hint": "where you are from",
+  "pre": "",
+  "post": "",
+  "two": true,
+  "es": "soy · es",
+  "esta": "estoy · está",
+  "match": "es",
+  "say": {
+   "es": "Soy de Georgia. Kate es de Inglaterra.",
+   "esta": "Estoy de Georgia. Kate está de Inglaterra."
+  },
+  "react": {
+   "esta": "¿Están de Inglaterra? ¿Como de vacaciones? Ah… ¡son de Georgia y de Inglaterra! Bienvenidos."
+  },
+  "reactWho": "Doña Caridad",
+  "why": {
+   "es": "Where you are <b>from</b>: ser. <b>Soy de</b> Georgia.",
+   "esta": "Estar sounds like you are only visiting from there. Where you are from: ser."
+  }
+ },
+ {
+  "id": "s2",
+  "pic": "wifi",
+  "alt": "A phone searching for wifi by the sea wall",
+  "hint": "where it is",
+  "pre": "¿Dónde",
+  "post": "el wifi?",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "¿Dónde es el wifi?",
+   "esta": "¿Dónde está el wifi?"
+  },
+  "react": {
+   "es": "¿Dónde es? Ah… ¿dónde está? ¡En el Malecón! Esta noche vamos todos."
+  },
+  "reactWho": "Yoel",
+  "why": {
+   "esta": "Where something <b>is</b>: estar. <b>¿Dónde está?</b>",
+   "es": "Yoel understands, but for where something is, Spanish uses estar: ¿dónde está?"
+  }
+ },
+ {
+  "id": "s3",
+  "pic": "comida",
+  "alt": "A plate of rice and beans, steaming",
+  "hint": "tastes good",
+  "pre": "",
+  "post": "rica!",
+  "open": "¡",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "cap": true,
+  "ctx": "Doña Caridad te sirve la cena.",
+  "say": {
+   "es": "¡Es rica!",
+   "esta": "¡Está rica!"
+  },
+  "other": {
+   "es": "rica"
+  },
+  "mean": {
+   "es": "she is rich!"
+  },
+  "react": {
+   "es": "¿Rica yo? ¡Ay, no, mi niño! Rica está la comida."
+  },
+  "reactWho": "Doña Caridad",
+  "why": {
+   "esta": "Food that <b>tastes</b> good right now: <b>está rica</b>.",
+   "es": "<b>Es rica</b> = she is rich! For the food: <b>está rica</b>."
+  }
+ },
+ {
+  "id": "s4",
+  "pic": "yoelSinWifi",
+  "alt": "Yoel, sleepy, next to a phone with no wifi",
+  "hint": "bored (right now)",
+  "pre": "Yoel",
+  "post": "aburrido.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Yoel es aburrido.",
+   "esta": "Yoel está aburrido."
+  },
+  "react": {
+   "esta": "Sí, estoy aburrido… ¡el wifi no funciona! Bueno, ¡vamos a bailar!",
+   "es": "¿¡Yo soy aburrido!? No, no… ¡estoy aburrido porque el wifi no funciona! Bueno, ¡vamos a bailar!"
+  },
+  "reactWho": "Yoel",
+  "why": {
+   "esta": "Bored <b>right now</b> (no wifi!): <b>está aburrido</b>.",
+   "es": "<b>Es aburrido</b> = he is a boring person. Yoel is offended!"
+  }
+ },
+ {
+  "id": "s5",
+  "pic": "patio",
+  "alt": "Rain falling in the courtyard, a puddle on the tiles",
+  "hint": "wet (today)",
+  "pre": "Hoy el patio",
+  "post": "mojado.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Hoy el patio es mojado.",
+   "esta": "Hoy el patio está mojado."
+  },
+  "why": {
+   "esta": "How something is <b>today</b>: <b>está mojado</b>.",
+   "es": "For wet today, Spanish says <b>está mojado</b>. \"Es mojado\" is not how it is said."
+  }
+ },
+ {
+  "id": "s6",
+  "pic": "casa",
+  "alt": "Doña Caridad's yellow house with blue windows and flowers",
+  "hint": "pretty",
+  "pre": "La casa de Doña Caridad",
+  "post": "bonita.",
+  "es": "es",
+  "esta": "está",
+  "match": "both",
+  "say": {
+   "es": "La casa de Doña Caridad es bonita.",
+   "esta": "La casa de Doña Caridad está bonita."
+  },
+  "why": {
+   "both": "<b>¡Las dos funcionan!</b> <b>Es bonita</b> = it is a pretty house. <b>Está bonita</b> = it looks pretty today. The verb says what you mean."
+  }
+ },
+ {
+  "id": "p4a",
+  "pair": "p4",
+  "pic": "guapoEs",
+  "alt": "Yoel in an everyday T-shirt, with hearts around him",
+  "hint": "handsome (a good-looking guy)",
+  "pre": "Yoel",
+  "post": "guapo.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "Yoel es guapo.",
+   "esta": "Yoel está guapo."
+  },
+  "other": {
+   "es": "guapoEs",
+   "esta": "guapoEsta"
+  },
+  "mean": {
+   "es": "a good-looking guy",
+   "esta": "he looks sharp today"
+  },
+  "why": {
+   "es": "<b>Es guapo</b> = a good-looking guy. What he is like: ser.",
+   "esta": "<b>Está guapo</b> = he looks sharp today. How he looks right now: estar."
+  }
+ },
+ {
+  "id": "p4b",
+  "pair": "p4",
+  "pic": "guapoEsta",
+  "alt": "Yoel in a jacket and bow tie in front of a mirror, a party banner above",
+  "hint": "looks sharp today (dressed up)",
+  "pre": "Yoel",
+  "post": "guapo.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Yoel es guapo.",
+   "esta": "Yoel está guapo."
+  },
+  "other": {
+   "es": "guapoEs",
+   "esta": "guapoEsta"
+  },
+  "mean": {
+   "es": "a good-looking guy",
+   "esta": "he looks sharp today"
+  },
+  "why": {
+   "es": "<b>Es guapo</b> = a good-looking guy. What he is like: ser.",
+   "esta": "<b>Está guapo</b> = he looks sharp today, all dressed up: estar."
+  }
+ },
+ {
+  "id": "n1",
+  "pic": "cu",
+  "alt": "The flag of Cuba",
+  "hint": "where he is from",
+  "pre": "Yoel",
+  "post": "de Cuba.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "Yoel es de Cuba.",
+   "esta": "Yoel está de Cuba."
+  },
+  "why": {
+   "es": "Where someone is <b>from</b>: ser. <b>Es de</b> Cuba.",
+   "esta": "Estar + de sounds like he is only visiting. Where you are from: <b>ser</b>."
+  }
+ },
+ {
+  "id": "n2",
+  "pic": "cansada",
+  "alt": "Kate yawning next to her suitcase after the flight",
+  "hint": "tired (right now)",
+  "pre": "Kate",
+  "post": "cansada.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Kate es cansada.",
+   "esta": "Kate está cansada."
+  },
+  "why": {
+   "esta": "How she feels <b>right now</b>: <b>está cansada</b>.",
+   "es": "<b>Es cansada</b> sounds like she is a tiring person! Tired after the flight: <b>está cansada</b>."
+  }
+ },
+ {
+  "id": "n3",
+  "pic": "playa",
+  "alt": "Kate lying on a towel under a beach umbrella",
+  "hint": "where she is",
+  "pre": "Kate",
+  "post": "en la playa.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Kate es en la playa.",
+   "esta": "Kate está en la playa."
+  },
+  "why": {
+   "esta": "Where someone <b>is</b>: estar. <b>Está en</b> la playa.",
+   "es": "For where a person is, Spanish uses estar: <b>está en la playa</b>."
+  }
+ },
+ {
+  "id": "n4",
+  "pic": "carroViejo",
+  "alt": "A red car from 1930 with a 1930 tag",
+  "hint": "from 1930",
+  "pre": "El carro",
+  "post": "de 1930.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "El carro es de 1930.",
+   "esta": "El carro está de 1930."
+  },
+  "why": {
+   "es": "What something <b>is</b>, like when it is from: ser. <b>Es de</b> 1930.",
+   "esta": "A year a thing comes from is part of what it is: <b>es de 1930</b>."
+  }
+ },
+ {
+  "id": "n5",
+  "pic": "comidaFria",
+  "alt": "A plate of rice and beans with a snowflake over it, no steam",
+  "hint": "cold now (it cooled off)",
+  "pre": "La comida",
+  "post": "fría.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "La comida es fría.",
+   "esta": "La comida está fría."
+  },
+  "why": {
+   "esta": "The food <b>got</b> cold: <b>está fría</b>. How it is right now.",
+   "es": "<b>Es fría</b> = a dish that is always served cold, like gazpacho. This rice just cooled off: <b>está fría</b>."
+  }
+ },
+ {
+  "id": "n6",
+  "pic": "familia",
+  "alt": "Doña Caridad with her arm around Yoel, a heart above them",
+  "hint": "who he is (family)",
+  "pre": "Yoel",
+  "post": "el sobrino de Doña Caridad.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "Yoel es el sobrino de Doña Caridad.",
+   "esta": "Yoel está el sobrino de Doña Caridad."
+  },
+  "why": {
+   "es": "<b>Who</b> someone is, like family: ser.",
+   "esta": "Who someone is (family, a job) always takes <b>ser</b>: <b>es el sobrino</b>."
+  }
+ },
+ {
+  "id": "n7",
+  "pic": "reloj",
+  "alt": "A wall clock showing eight o clock, the moon outside",
+  "hint": "what time it is",
+  "pre": "",
+  "post": "las ocho.",
+  "es": "son",
+  "esta": "están",
+  "match": "es",
+  "cap": true,
+  "say": {
+   "es": "Son las ocho.",
+   "esta": "Están las ocho."
+  },
+  "why": {
+   "es": "Telling time: ser. <b>Son</b> las ocho.",
+   "esta": "Time always takes <b>ser</b>: <b>son las ocho</b>."
+  }
+ },
+ {
+  "id": "n8",
+  "pic": "cocina",
+  "alt": "Doña Caridad at the stove, steam rising from a pot",
+  "hint": "where she is",
+  "pre": "Doña Caridad",
+  "post": "en la cocina.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "Doña Caridad es en la cocina.",
+   "esta": "Doña Caridad está en la cocina."
+  },
+  "why": {
+   "esta": "Where someone <b>is</b>: estar. <b>Está en</b> la cocina.",
+   "es": "For where a person is: <b>está en la cocina</b>."
+  }
+ },
+ {
+  "id": "n9",
+  "pic": "malecon",
+  "alt": "The long sea wall of the Malecón stretching into the distance at sunset",
+  "hint": "what it is like",
+  "pre": "El Malecón",
+  "post": "muy largo.",
+  "es": "es",
+  "esta": "está",
+  "match": "es",
+  "say": {
+   "es": "El Malecón es muy largo.",
+   "esta": "El Malecón está muy largo."
+  },
+  "why": {
+   "es": "What something is <b>like</b>: ser. <b>Es</b> muy largo.",
+   "esta": "Long is just what the Malecón is like: <b>es muy largo</b>."
+  }
+ },
+ {
+  "id": "n10",
+  "pic": "abierta",
+  "alt": "An open suitcase",
+  "hint": "open (right now)",
+  "pre": "La maleta",
+  "post": "abierta.",
+  "es": "es",
+  "esta": "está",
+  "match": "esta",
+  "say": {
+   "es": "La maleta es abierta.",
+   "esta": "La maleta está abierta."
+  },
+  "why": {
+   "esta": "How something is <b>right now</b>, open or closed: estar.",
+   "es": "Open or closed right now: <b>está abierta</b>."
+  }
+ }
+]

@@ -487,7 +487,7 @@ function openDetail(id, opener, keepFocus = false) {
         <div class="sc-d-head">
             <div class="sc-d-txt">
                 <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
-                <h2 id="sc-d-title"${es ? ' lang="es"' : ''}>${esc(i.name)}</h2>
+                <h2 id="sc-d-title"${es || i.practiceFor ? ' lang="es"' : ''}>${esc(i.name)}</h2>
                 <p>${esc(i.blurb)}</p>
                 ${practiceLine(i)}
                 <div class="sc-btns">${TCH && isT() ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ser o estar game: free Spanish practice (no login)</title>
+<meta name="description" content="A free ser vs. estar practice game for Spanish class. Look at the picture, place the ES or ESTÁ domino, and hear what you actually said. 10 sentences, 5 minutes, no login. From the story La Habana.">
+<link rel="canonical" href="https://allgoodacademy.com/espanol/ser-o-estar/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="¿Ser o estar? · free Spanish practice game">
+<meta property="og:description" content="Look at the picture, place the ES or ESTÁ domino, and hear what you actually said. 10 sentences, 5 minutes, no login.">
+<meta property="og:url" content="https://allgoodacademy.com/espanol/ser-o-estar/">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* ¿SER O ESTAR? (AA-66), a La Habana práctica. Built from the approved mockup v1.2.
+   IDEA: Cuban dominoes on Doña Caridad's patio table. The verbs are the tiles you place.
+   COLOUR: patio teal and terracotta, cream paper tiles; teal = matched, amber = said something
+   else, always with a ✓ or "Dijiste…" beside the colour. One orange action per screen.
+   TYPE: Gelasio for the sentence and the tiles, Atkinson Hyperlegible Next for the rest. */
+:root{color-scheme:light;--cream:var(--color-cream);--paper:#FFFDF7;--ink:var(--color-ink);--soft:#4F5F64;--teal:var(--color-teal);--teal-d:#245866;--teal-w:#E3EDEF;
+--orange:var(--color-orange);--bronze:#B0773A;--amber-w:#F4E7D8;--amber-d:#6A4318;--line:var(--color-cream-border);--tile:#2B2A30;--tile-sh:#D9CDB6}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--ink);font:17px/1.5 var(--font-ui)}
+button{font:inherit;cursor:pointer}
+a{color:var(--teal-d)}
+:focus-visible{outline:3px solid #A8380F;outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1040px;margin:0 auto;padding:12px 20px}
+.brand{font:700 20px var(--font-display);margin:0}
+.brand small{font:600 13px var(--font-ui);color:var(--soft);margin-left:8px}
+.tools{display:flex;align-items:center;gap:8px}
+.icon-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:14px;font-weight:700}
+.icon-btn[aria-pressed="false"]{color:var(--soft)}
+.icon-btn[aria-pressed="false"] .on-only{display:none}
+main{max-width:1040px;margin:0 auto;padding:0 20px 48px}
+
+/* start */
+.start{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding-top:8px}
+.start .art{border-radius:20px;overflow:hidden;box-shadow:0 24px 50px -28px rgba(23,39,44,.6)}
+.start .art svg{display:block;width:100%;height:auto}
+.kicker{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--teal-d)}
+h1{margin:8px 0 10px;font:700 clamp(44px,7vw,72px)/1.02 var(--font-display);letter-spacing:-.02em}
+.lede{margin:0 0 18px;color:var(--soft);font-size:18px;max-width:30em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:0;list-style:none}
+.chips li{padding:4px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:14px}
+.chips li.lv{background:var(--teal-w);border-color:transparent;color:var(--teal-d);font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;border:1.5px solid var(--teal);background:var(--paper);color:var(--teal-d);font-weight:700;font-size:17px;text-decoration:none}
+.btn.primary{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:#fff}
+.btn.primary:hover{background:var(--orange);border-color:var(--orange)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.switch{display:flex;align-items:flex-start;gap:12px;margin:20px 0 0;padding:14px 16px;border-radius:14px;background:var(--paper);border:1px solid var(--line);max-width:30em}
+.switch input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--teal-d)}
+.switch label{font-weight:700;cursor:pointer}
+.switch span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.credit{margin:18px 0 0;font-size:13px;color:var(--soft)}
+
+/* repaso */
+.repaso{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.rcard{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:22px}
+.rcard h2{margin:0 0 4px;font:700 34px var(--font-display)}
+.rcard h2 small{font:700 15px var(--font-ui);color:var(--soft);margin-left:6px}
+.rcard ul{margin:10px 0 0;padding-left:20px}
+.rcard li{margin:6px 0}
+.rnote{grid-column:1/-1;margin:0;padding:14px 18px;border-radius:14px;background:var(--amber-w);color:var(--amber-d)}
+
+/* a round */
+.prog{display:flex;gap:6px;align-items:center;margin:4px 0 16px}
+.prog i{flex:0 1 28px;min-width:10px;height:8px;border-radius:999px;background:var(--line)}
+.prog i.done{background:var(--teal)}.prog i.miss{background:var(--bronze)}.prog i.now{background:var(--ink)}
+.prog b{margin-left:8px;white-space:nowrap;font-size:14px;color:var(--soft)}
+.stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.pic{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;padding:14px;margin:0}
+.pic img{display:block;width:100%;height:auto;aspect-ratio:3/2;border-radius:12px;background:#F6EFE2}
+.pista{margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px}
+.pista button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px dashed var(--bronze);background:transparent;color:var(--amber-d);font-weight:700;font-size:14px}
+.pista span{font-size:15px;color:var(--soft)}
+.ctx{margin:0 0 8px;color:var(--soft);font-style:italic}
+.sentence{margin:0 0 22px;font:700 clamp(30px,4.6vw,46px)/1.35 var(--font-display)}
+.slot{display:inline-flex;align-items:center;justify-content:center;min-width:3.4em;height:1.25em;padding:0 .25em;margin:0 .08em;border:3px dashed var(--bronze);border-radius:12px;vertical-align:-.12em;color:var(--ink)}
+.slot.filled{border-style:solid;border-color:var(--tile);background:var(--paper);box-shadow:0 4px 0 var(--tile-sh);animation:drop .28s ease-out}
+.slot.filled.ok{border-color:var(--teal-d)}.slot.filled.no{border-color:var(--bronze)}
+@keyframes drop{from{transform:translateY(-18px) scale(1.08);opacity:.2}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.dominoes{display:flex;gap:18px;flex-wrap:wrap;position:relative}
+.domino{position:relative;display:flex;align-items:center;width:clamp(150px,22vw,210px);height:96px;border-radius:14px;border:2px solid var(--tile);background:var(--paper);color:var(--ink);box-shadow:0 7px 0 var(--tile-sh),0 12px 20px -8px rgba(23,39,44,.4);padding:0;transition:transform .12s}
+.domino:hover:not(:disabled){transform:translateY(-3px)}
+.domino:active:not(:disabled){transform:translateY(2px);box-shadow:0 3px 0 var(--tile-sh)}
+.domino:disabled{cursor:default;opacity:.45}
+.domino .pips{width:48px;height:100%;display:grid;grid-template-columns:1fr 1fr;place-content:center;gap:9px 8px;padding:0 10px;border-right:2px solid var(--tile)}
+.domino .pips i{width:9px;height:9px;border-radius:50%;background:var(--tile)}.domino .pips i.off{background:transparent}
+.domino .lbl{flex:1;text-align:center;text-transform:uppercase;font:700 34px var(--font-display);letter-spacing:.02em}
+.domino .lbl.sm{font-size:24px}
+.domino .key{position:absolute;right:8px;top:6px;font-size:12px;color:var(--soft);font-weight:700}
+.vote{position:absolute;inset:-8px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:18px;background:rgba(23,39,44,.94);color:var(--cream);font-size:22px;font-weight:700;z-index:2;padding:8px;text-align:center}
+.vote .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:4px solid #E0B07A;font:700 26px var(--font-display)}
+.reveal{margin-top:22px;border-radius:18px;padding:18px 20px}
+.reveal.ok{background:var(--teal-w);color:#173F49}
+.reveal.no{background:var(--amber-w);color:var(--amber-d)}
+.reveal h2{margin:0 0 6px;font:700 26px var(--font-display);display:flex;align-items:center;gap:10px}
+.reveal p{margin:6px 0}
+.said{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;margin:10px 0}
+.said img{width:120px;height:auto;aspect-ratio:3/2;border-radius:10px;background:var(--paper);display:block}
+.quote{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.6)}
+.play{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;font-weight:700;font-size:15px;margin-top:6px;text-align:left}
+.next{margin-top:16px}
+
+/* the end: tu mesa */
+.end h1{font-size:clamp(40px,6vw,60px)}
+.count{font:700 26px var(--font-display);margin:0 0 6px}
+.mesa{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:18px 0 22px;padding:0;list-style:none}
+.tile{display:flex;align-items:stretch;width:100%;min-height:72px;border-radius:12px;border:2px solid var(--tile);background:var(--paper);text-align:left;padding:0;color:var(--ink);box-shadow:0 4px 0 var(--tile-sh)}
+.tile .pips{width:30px;border-right:2px solid var(--tile);display:grid;place-content:center;gap:6px}
+.tile .pips i{width:7px;height:7px;border-radius:50%;background:var(--tile);display:block}
+.tile .t{flex:1;padding:8px 10px;font-size:15px}
+.tile .t small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.tile.ok{border-color:var(--teal-d)}.tile.ok small{color:var(--teal-d)}
+.tile.no{border-color:var(--bronze);background:#FBF1E4}.tile.no small{color:var(--amber-d)}
+.teach{margin-top:26px;padding:16px 18px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--soft)}
+
+/* Modo clase: bigger type for the projector */
+body.clase .sentence{font-size:clamp(36px,5.4vw,58px)}
+body.clase .reveal{font-size:20px}
+
+@media (max-width:760px){
+  .start,.stage,.repaso{grid-template-columns:1fr}.start .art{order:-1}
+  .start{gap:18px}.stage{gap:16px}
+  /* Phones: a shorter picture so the sentence and both dominoes fit on one screen. */
+  .pic{padding:8px;display:flex;align-items:center;gap:10px}.pic img{width:auto;max-width:62%;max-height:24vh;flex:none}.pic .pista{margin:0}
+  .domino{width:calc(50% - 9px);height:84px}.domino .lbl{font-size:28px}.domino .lbl.sm{font-size:19px}.domino .pips{width:38px;padding:0 6px;gap:7px 5px}
+  .said{grid-template-columns:90px minmax(0,1fr)}.said img{width:90px}
+  .vote{font-size:18px;gap:10px}
+}
+/* Reduced motion: the domino fades into the slot instead of sliding (the clack still plays,
+   unless sound is off). The shared block in design-tokens.css covers the rest. */
+@media (prefers-reduced-motion:reduce){
+  .slot.filled{animation:fade .2s linear}
+  .domino,.domino:hover:not(:disabled),.domino:active:not(:disabled){transition:none;transform:none}
+}
+</style>
+<script type="module" src="/js/auth-core.js"></script>
+<script type="module" src="/js/telemetry.js"></script>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link here" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+<header class="bar">
+  <p class="brand" lang="es">¿Ser o estar?<small>Práctica de <i>La Habana</i></small></p>
+  <div class="tools">
+    <button class="icon-btn" id="snd" type="button" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="on-only" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span lang="es">Sonido</span></button>
+    <button class="icon-btn" id="salir" type="button" hidden lang="es">Salir</button>
+  </div>
+</header>
+<main id="game">
+  <!-- START -->
+  <section id="s-start" class="start" aria-labelledby="t-start">
+    <div>
+      <p class="kicker" lang="es">Una práctica de <i>La Habana</i></p>
+      <h1 id="t-start" lang="es">¿Ser o estar?</h1>
+      <p class="lede">Look at the picture. Pick the domino that says what it means. Then hear what you said.</p>
+      <ul class="chips"><li class="lv" lang="es">Novato</li><li lang="es">10 frases</li><li>5 min</li><li>No login</li></ul>
+      <div class="row">
+        <button class="btn primary" id="go" type="button" lang="es">Empezar</button>
+        <button class="btn" id="rep" type="button" lang="es">Repaso rápido</button>
+      </div>
+      <div class="switch"><input type="checkbox" id="clase"><label for="clase"><b lang="es">Modo clase</b><span>For the projector: the class votes with hands for 5 seconds before you tap.</span></label></div>
+      <p class="credit">Voices from the story <i lang="es">La Habana</i> (AI voices, ElevenLabs). Rules based on the Real Academia Española, <i lang="es">Nueva gramática básica</i> (2011).</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 560 420"><rect width="560" height="420" fill="#2D6473"/><rect x="34" y="26" width="120" height="196" rx="60" fill="#245866"/><rect x="406" y="26" width="120" height="196" rx="60" fill="#245866"/><rect x="430" y="60" width="72" height="120" rx="36" fill="#3E86AE"/><path d="M466 60 V180" stroke="#2F6E92" stroke-width="4"/><rect y="236" width="560" height="184" fill="#B45A3C"/><path d="M0 268 H560 M0 300 H560 M0 336 H560 M0 376 H560" stroke="#9E4B30" stroke-width="3"/><rect x="232" y="150" width="54" height="56" rx="8" fill="#C8553D"/><path d="M259 152 C236 104 214 116 208 88 M259 152 C259 102 272 92 284 76 M259 152 C284 118 310 120 316 98" stroke="#6FA96B" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="280" cy="300" rx="236" ry="74" fill="#5B3A26"/><ellipse cx="280" cy="290" rx="236" ry="74" fill="#8B5E34"/><ellipse cx="280" cy="290" rx="206" ry="58" fill="#9C6B3D"/>
+      <g transform="translate(150 262) rotate(-14)"><rect width="128" height="64" rx="10" fill="#FFFDF7" stroke="#2B2A30" stroke-width="3"/><path d="M42 6 V58" stroke="#2B2A30" stroke-width="3"/><circle cx="14" cy="18" r="4.5" fill="#2B2A30"/><circle cx="28" cy="18" r="4.5" fill="#2B2A30"/><circle cx="14" cy="46" r="4.5" fill="#2B2A30"/><circle cx="28" cy="46" r="4.5" fill="#2B2A30"/><text x="85" y="44" text-anchor="middle" font-family="Gelasio, Georgia, serif" font-weight="700" font-size="30" fill="#17272C">ES</text></g>
+      <g transform="translate(292 250) rotate(9)"><rect width="168" height="64" rx="10" fill="#FFFDF7" stroke="#2B2A30" stroke-width="3"/><path d="M42 6 V58" stroke="#2B2A30" stroke-width="3"/><circle cx="21" cy="32" r="4.5" fill="#2B2A30"/><circle cx="12" cy="16" r="4.5" fill="#2B2A30"/><circle cx="30" cy="48" r="4.5" fill="#2B2A30"/><text x="105" y="44" text-anchor="middle" font-family="Gelasio, Georgia, serif" font-weight="700" font-size="30" fill="#17272C">ESTÁ</text></g>
+      <g transform="translate(118 300) rotate(30)"><rect width="70" height="36" rx="7" fill="#FFFDF7" stroke="#2B2A30" stroke-width="2.5"/><path d="M35 4 V32" stroke="#2B2A30" stroke-width="2.5"/><circle cx="17" cy="18" r="3.5" fill="#2B2A30"/><circle cx="46" cy="11" r="3.5" fill="#2B2A30"/><circle cx="58" cy="25" r="3.5" fill="#2B2A30"/></g>
+      <g transform="translate(212 330) rotate(6)"><rect width="70" height="36" rx="7" fill="#FFFDF7" stroke="#2B2A30" stroke-width="2.5"/><path d="M35 4 V32" stroke="#2B2A30" stroke-width="2.5"/><circle cx="11" cy="11" r="3.5" fill="#2B2A30"/><circle cx="24" cy="25" r="3.5" fill="#2B2A30"/><circle cx="52" cy="18" r="3.5" fill="#2B2A30"/></g>
+      <g transform="translate(410 222)"><path d="M0 10 h34 l-4 30 h-26z" fill="#FBF6EE"/><path d="M34 16 c12 0 12 14 0 14" stroke="#FBF6EE" stroke-width="5" fill="none"/><ellipse cx="17" cy="42" rx="26" ry="6" fill="#E8DFCE"/><path d="M10 2 c-4 -8 4 -10 0 -18 M22 2 c-4 -8 4 -10 0 -18" stroke="#FBF6EE" stroke-width="3" fill="none" opacity=".7"/></g></svg>
+    </div>
+  </section>
+
+  <!-- REPASO RÁPIDO -->
+  <section id="s-rep" hidden aria-labelledby="t-rep">
+    <p class="kicker" lang="es">Repaso rápido · 30 segundos</p>
+    <h1 id="t-rep" tabindex="-1" style="font-size:clamp(34px,5vw,48px)">Two verbs for “to be”</h1>
+    <div class="repaso">
+      <div class="rcard"><h2 lang="es">SER <small lang="en">what it is</small></h2><ul><li>Who or what: <i lang="es">Kate <b>es</b> lista.</i> (clever)</li><li>What it's like: <i lang="es">El perro <b>es</b> malo.</i> (mean)</li><li>Where it's from: <i lang="es"><b>Soy</b> de Georgia.</i></li></ul></div>
+      <div class="rcard"><h2 lang="es">ESTAR <small lang="en">how or where it is</small></h2><ul><li>How it is right now: <i lang="es">El patio <b>está</b> mojado.</i></li><li>Where it is: <i lang="es">¿Dónde <b>está</b> el wifi?</i></li><li>How someone feels: <i lang="es">Yoel <b>está</b> aburrido.</i></li></ul></div>
+      <p class="rnote"><b>Watch out:</b> some words change meaning. <i lang="es">Es malo</i> = mean · <i lang="es">está malo</i> = sick. <i lang="es">Es aburrido</i> = boring · <i lang="es">está aburrido</i> = bored.</p>
+    </div>
+    <div class="row" style="margin-top:20px"><button class="btn primary" id="go2" type="button" lang="es">Empezar</button></div>
+  </section>
+
+  <!-- A ROUND (and its reveal) -->
+  <section id="s-round" hidden aria-labelledby="t-round">
+    <h1 id="t-round" class="sr" tabindex="-1" lang="es">Ronda</h1>
+    <div class="prog" id="prog"></div>
+    <div class="stage">
+      <figure class="pic"><img id="pic" src="" alt="" width="300" height="200">
+        <figcaption class="pista"><button type="button" id="pistaBtn" aria-expanded="false" aria-controls="pistaTxt" lang="es">Pista</button><span id="pistaTxt" hidden></span></figcaption>
+      </figure>
+      <div>
+        <p class="ctx" id="ctx" lang="es" hidden></p>
+        <p class="sentence" id="sent" lang="es"></p>
+        <div class="dominoes" id="doms" role="group" aria-label="¿Es o está? Elige un dominó." lang="es"></div>
+        <div id="rev" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE END: TU MESA -->
+  <section id="s-end" hidden class="end" aria-labelledby="t-end">
+    <p class="kicker" lang="es">Tu mesa de dominó</p>
+    <h1 id="t-end" tabindex="-1" lang="es">¡Buen juego!</h1>
+    <p class="count" id="count" lang="es"></p>
+    <p style="margin:0;color:var(--soft)">Tap a domino to hear what you said.</p>
+    <ul class="mesa" id="mesa"></ul>
+    <div class="row">
+      <a class="btn primary" id="historia" href="/espanol/la-habana/?src=ser-o-estar"><span lang="es">¿Quieres la historia? La Habana →</span></a>
+      <button class="btn" id="again" type="button" lang="es">Otra ronda</button>
+    </div>
+    <p class="teach"><b>For teachers:</b> use it as a bell-ringer. Project it, switch on <span lang="es">Modo clase</span>, and let the room vote with hands. Play it again next week: same pairs, new order. A “match” means the student chose the verb that says what the picture means.</p>
+    <p class="credit">Rules based on the Real Academia Española, <i lang="es">Nueva gramática básica de la lengua española</i> (2011). Voices: AI (ElevenLabs), from the story <i lang="es">La Habana</i>.</p>
+  </section>
+</main>
+<script type="module">
+/* ¿Ser o estar? (AA-66). The rounds come from ./items.json (the approved 24 sentences, never
+   reworded here) and are dealt by ./deal.js (tests/ser-o-estar.test.mjs deals 1,000 games).
+
+   AUDIO: every sentence and reaction is a pre-rendered La Habana clip, looked up in that
+   story's manifest by its exact text (curly quotes stripped, spaces collapsed, as on the
+   story). The manifest is fetched as the page opens; the one Audio element is unlocked on the
+   first tap. There is NO browser voice here: if a clip is missing or fails, the text is
+   already on screen. The domino clack is synthesized with WebAudio, and off with the sound.
+
+   TELEMETRY: module 'ser-o-estar' on the 'espanol' stream. Only item ids, es/esta picks,
+   0/1 matches and the class-mode flag are sent: nothing is typed on this page and no name is
+   asked for. A student who joined a class also gets one users/{uid}/game_scores record per
+   finished game, which Mission Control reads (docs/mission-control.md). #debug logs every
+   call to the console. */
+import { dealGame, isMatch, pairsBoth, ROUNDS } from './deal.js';
+
+const $ = (id) => document.getElementById(id);
+const DBG = location.hash === '#debug';
+const dlog = (k, o) => { if (DBG) try { console.log('[ser-o-estar]', k, o || {}); } catch (e) { /* ignore */ } };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PIC = (name) => `/assets/espanol/ser-o-estar/${name}-v1.svg`;
+const params = new URLSearchParams(location.search);
+
+let ITEMS = [];
+const itemsReady = fetch('/espanol/ser-o-estar/items.json').then((r) => r.json()).then((d) => { ITEMS = d; });
+const S = { order: [], i: 0, res: [], clase: false, sound: true, picked: false, timer: null, finished: false, games: 0 };
+
+/* ---------- telemetry (best effort: the game plays the same if Firebase is blocked) ---------- */
+const TM = { on: false };
+function initTelemetry(tries) {
+    if (window.Telemetry && window.AuthCore) {
+        if (TM.on) return;
+        TM.on = true;
+        try { if (window.AuthCore.startSession) window.AuthCore.startSession(); } catch (e) { /* ignore */ }
+        window.Telemetry.init({ module: 'ser-o-estar', gameName: '¿Ser o estar?', stepsTotal: 10, stream: 'espanol' });
+        return;
+    }
+    if ((tries || 0) > 300) return;
+    setTimeout(() => initTelemetry((tries || 0) + 1), 50);
+}
+initTelemetry(0);
+const T = () => (TM.on && window.Telemetry) ? window.Telemetry : null;
+function track(e, meta) { dlog(e, meta); const t = T(); if (t) try { t.track(e, { v: 1, ...meta }); } catch (x) { /* ignore */ } }
+
+// The first day this device played, to count devices that come back (no id, just a date).
+function firstPlay() {
+    const today = new Date().toISOString().slice(0, 10);
+    let first = null;
+    try { first = localStorage.getItem('soe_first_play'); if (!first) { localStorage.setItem('soe_first_play', today); first = today; } } catch (e) { first = null; }
+    const days = first ? Math.max(0, Math.round((Date.parse(today) - Date.parse(first)) / 86400000)) : null;
+    return { firstPlay: first, daysSinceFirst: days };
+}
+
+/* game_scores, for a student in a class (their teacher reads it) or a real account. A session
+   that joined no class gets telemetry only, as in Take the Bait. */
+async function saveGameScore(rec) {
+    try {
+        const c = window.AuthCore, u = c && c.auth && c.auth.currentUser;
+        if (!u) return;
+        const acct = c.getAccount ? await c.getAccount(u.uid) : null;
+        if (!acct || !(!u.isAnonymous || acct.classroomCode)) return;
+        const { doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+        const id = (T() && T().sessionId) || `soe_${Date.now()}_${Math.floor(Math.random() * 1e4)}`;
+        await setDoc(doc(c.db, 'artifacts', c.appId, 'users', u.uid, 'game_scores', id), { ...rec, sessionId: id, lastUpdated: serverTimestamp() }, { merge: true });
+        dlog('game_scores', rec);
+    } catch (e) { console.warn('[ser-o-estar] game_scores write skipped', e); }
+}
+
+/* ---------- audio: La Habana's recorded voices only ---------- */
+const AUD = { m: null, p: null, el: null, q: 0, unlocked: false };
+const key = (t) => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim();
+function manifest() { return AUD.p || (AUD.p = fetch('/assets/audio/espanol/la-habana/manifest.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((m) => (AUD.m = m || {}))); }
+manifest();
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let AC = null;
+// Called from the first tap: an Audio element that has played once inside a user gesture
+// may play later without one (iOS), and the WebAudio context needs the same.
+function unlock() {
+    if (AUD.unlocked) return;
+    AUD.unlocked = true;
+    try { const a = AUD.el || (AUD.el = new Audio()); a.src = SILENT; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
+}
+function stopAudio() { AUD.q++; try { if (AUD.el) AUD.el.pause(); } catch (e) { /* ignore */ } }
+// Plays the clips for these texts one after another. A text with no clip is skipped: it is on screen.
+function playSeq(texts) {
+    stopAudio();
+    const my = AUD.q;
+    if (!S.sound) return;
+    const a = AUD.el || (AUD.el = new Audio());
+    const step = (k) => {
+        if (my !== AUD.q || k >= texts.length) return;
+        const src = AUD.m && AUD.m[key(texts[k])];
+        if (!src) { step(k + 1); return; }
+        a.onended = () => setTimeout(() => step(k + 1), 250);
+        a.onerror = () => step(k + 1);
+        a.src = src;
+        const p = a.play();
+        if (p && p.catch) p.catch(() => step(k + 1));
+    };
+    (AUD.m ? Promise.resolve() : manifest()).then(() => step(0));
+}
+// The domino clack: a short filtered noise burst plus a low knock. No file.
+function clack() {
+    if (!S.sound) return;
+    try {
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        const t = AC.currentTime;
+        const n = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.06), AC.sampleRate), d = n.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+        const src = AC.createBufferSource(); src.buffer = n;
+        const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.2;
+        const g = AC.createGain(); g.gain.value = 0.9;
+        src.connect(bp).connect(g).connect(AC.destination); src.start(t);
+        const o = AC.createOscillator(), og = AC.createGain();
+        o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+        og.gain.setValueAtTime(0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+        o.connect(og).connect(AC.destination); o.start(t); o.stop(t + 0.12);
+    } catch (e) { /* no WebAudio: no clack */ }
+}
+
+/* ---------- screens ---------- */
+function show(id, focusId) {
+    ['s-start', 's-rep', 's-round', 's-end'].forEach((s) => { $(s).hidden = s !== id; });
+    $('salir').hidden = id === 's-start';
+    window.scrollTo(0, 0);
+    if (focusId) { const f = $(focusId); if (f) f.focus({ preventScroll: true }); }
+}
+async function start() {
+    unlock();
+    await itemsReady;
+    if (S.finished) { const t = T(); if (t) try { t.restart(); } catch (e) { /* ignore */ } }
+    S.finished = false;
+    S.order = dealGame(ITEMS);
+    S.i = 0; S.res = []; S.clase = $('clase').checked;
+    document.body.classList.toggle('clase', S.clase);
+    track('soe_start', { classMode: S.clase, items: S.order.map((x) => x.id), game: S.games + 1, src: params.get('src') || null, ...firstPlay() });
+    show('s-round');
+    round();
+}
+
+const forms = (it, k) => it[k].split(' · ');
+const cap = (it, s) => (it.cap ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+function sentenceHTML(it, k) {
+    const f = k ? forms(it, k) : null;
+    const slot = (n) => `<span class="slot${k ? ` filled ${isMatch(it, k) ? 'ok' : 'no'}` : ''}">${k ? esc(cap(it, f[n])) : '<span class="sr">(blank)</span>'}</span>`;
+    if (it.two) return `${slot(0)} de Georgia. Kate ${slot(1)} de Inglaterra.`;
+    return `${esc(it.open || '')}${it.pre ? esc(it.pre) + ' ' : ''}${slot(0)} ${esc(it.post)}`;
+}
+const pips = (n) => {
+    const p = [[0, 0, 0, 0], [1], [1, 0, 0, 1], [1, 1, 1], [1, 1, 1, 1]][n] || [1, 1];
+    return '<span class="pips" aria-hidden="true">' + Array.from({ length: 4 }, (_, i) => `<i${(p[i] ?? 0) ? '' : ' class="off"'}></i>`).join('') + '</span>';
+};
+
+function round() {
+    const it = S.order[S.i];
+    S.picked = false;
+    clearInterval(S.timer);
+    $('prog').innerHTML = S.order.map((x, n) => `<i aria-hidden="true" class="${n < S.i ? (S.res[n].match ? 'done' : 'miss') : n === S.i ? 'now' : ''}"></i>`).join('')
+        + `<b lang="es">${S.i + 1} de ${S.order.length}</b>`;
+    $('t-round').textContent = `Ronda ${S.i + 1} de ${S.order.length}`;
+    $('pic').src = PIC(it.pic);
+    $('pic').alt = it.alt;
+    $('pistaTxt').innerHTML = `Means: <b>${esc(it.hint)}</b>`;
+    $('pistaTxt').hidden = true;
+    $('pistaBtn').setAttribute('aria-expanded', 'false');
+    $('ctx').hidden = !it.ctx; $('ctx').textContent = it.ctx || '';
+    $('sent').innerHTML = sentenceHTML(it, null);
+    // The two dominoes swap sides at random every round.
+    const keys = Math.random() < 0.5 ? ['esta', 'es'] : ['es', 'esta'];
+    $('doms').innerHTML = keys.map((k, n) => {
+        const lab = cap(it, it[k]);
+        return `<button class="domino" type="button" data-k="${k}" aria-keyshortcuts="${n + 1}">${pips(n ? 3 : 2)}<span class="lbl${it.two ? ' sm' : ''}">${esc(lab)}</span><span class="key" aria-hidden="true">${n + 1}</span></button>`;
+    }).join('');
+    $('rev').innerHTML = '';
+    $('doms').hidden = false;
+    $('doms').querySelectorAll('.domino').forEach((b) => { b.onclick = () => pick(b.dataset.k); });
+    if (S.clase) vote();
+    else $('t-round').focus({ preventScroll: true });
+}
+// Modo clase: a 5-second hands-up count before the dominoes unlock.
+function vote() {
+    const d = $('doms');
+    d.querySelectorAll('.domino').forEach((b) => { b.disabled = true; });
+    let n = 5;
+    const it = S.order[S.i];
+    const ov = document.createElement('div');
+    ov.className = 'vote';
+    const lab = () => `<span>✋ Manos arriba: ¿${esc(cap(it, it.es).toUpperCase())} o ${esc(cap(it, it.esta).toUpperCase())}?</span><span class="n" aria-hidden="true">${n}</span>`;
+    ov.innerHTML = lab();
+    d.appendChild(ov);
+    $('t-round').focus({ preventScroll: true });
+    S.timer = setInterval(() => {
+        n--;
+        if (n <= 0) {
+            clearInterval(S.timer);
+            ov.remove();
+            d.querySelectorAll('.domino').forEach((b) => { b.disabled = false; });
+            d.querySelector('.domino').focus({ preventScroll: true });
+            return;
+        }
+        ov.innerHTML = lab();
+    }, 1000);
+}
+
+function pick(k) {
+    if (S.picked) return;
+    S.picked = true;
+    unlock();
+    clack();
+    const it = S.order[S.i];
+    const m = isMatch(it, k);
+    S.res.push({ id: it.id, pair: it.pair || null, pick: k, match: m, it });
+    const t = T();
+    if (t) try { t.step(S.i + 1); } catch (e) { /* ignore */ }
+    track('soe_round', { round: S.i + 1, item: it.id, pick: k, match: m, classMode: S.clase, pair: it.pair || null });
+    $('doms').hidden = true;
+    $('sent').innerHTML = sentenceHTML(it, k);
+    const said = it.say[k];
+    const right = it.match === 'both' ? null : it.say[it.match];
+    const react = it.react && it.react[k];
+    const check = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+    const playBtn = (text) => `<button class="play" type="button" data-say="${esc(text)}"><span aria-hidden="true">▶</span> <span lang="es">${esc(text)}</span></button>`;
+    const quote = react ? `<p class="quote"><b>${esc(it.reactWho)}:</b> <i lang="es">${esc(react)}</i></p>` : '';
+    let h = '';
+    if (m) {
+        h = `<div class="reveal ok"><h2>${check}<span lang="es">${it.match === 'both' ? '¡Las dos funcionan!' : '¡Eso es!'}</span></h2>
+            <p>${it.match === 'both' ? it.why.both : it.why[k]}</p>${quote}${playBtn(said)}</div>`;
+    } else {
+        const op = it.other && it.other[k];
+        h = `<div class="reveal no"><h2 lang="es">Dijiste…</h2>
+            ${op ? `<div class="said"><img src="${PIC(op)}" alt="${esc(it.mean[k])}" width="120" height="80"><p><i lang="es">${esc(said)}</i><br>= ${esc(it.mean[k])}</p></div>` : `<p><i lang="es">${esc(said)}</i></p>`}
+            ${quote}<p>${it.why[k]}</p><p>For <b>${esc(it.hint)}</b>: <b lang="es">${esc(right)}</b></p>${playBtn(right)}</div>`;
+    }
+    h += `<div class="row next"><button class="btn primary" id="sig" type="button" lang="es">${S.i + 1 < S.order.length ? 'Siguiente' : 'Ver tu mesa'} →</button></div>`;
+    $('rev').innerHTML = h;
+    $('rev').querySelectorAll('.play').forEach((b) => { b.onclick = () => playSeq([b.dataset.say]); });
+    $('sig').onclick = next;
+    $('sig').focus({ preventScroll: true });
+    setTimeout(() => playSeq(react ? [said, react] : [said]), 180);
+}
+function next() { S.i++; if (S.i < S.order.length) round(); else end(); }
+
+function end() {
+    stopAudio();
+    const n = S.res.filter((r) => r.match).length;
+    const both = pairsBoth(S.res);
+    S.finished = true;
+    S.games += 1;
+    $('count').innerHTML = `Dijiste lo que querías decir en <b>${n} de ${S.res.length}</b>.`;
+    $('mesa').innerHTML = S.res.map((r) => {
+        const said = r.it.say[r.pick];
+        return `<li><button class="tile ${r.match ? 'ok' : 'no'}" type="button" data-say="${esc(said)}"><span class="pips" aria-hidden="true"><i></i><i></i></span><span class="t"><small>${r.match ? '✓ Match' : '<span lang="es">Dijiste otra cosa</span>'}</small><span lang="es">${esc(said)}</span><span class="sr"> (play)</span></span></button></li>`;
+    }).join('');
+    $('mesa').querySelectorAll('.tile').forEach((b) => { b.onclick = () => playSeq([b.dataset.say]); });
+    const soe = {
+        v: 1,
+        items: S.res.map((r) => r.id),
+        picks: S.res.map((r) => r.pick),
+        matched: S.res.map((r) => (r.match ? 1 : 0)),
+        pairsShown: [...new Set(S.res.map((r) => r.pair).filter(Boolean))].sort(),
+        pairsBoth: both,
+        classMode: S.clase,
+    };
+    track('soe_finish', { matches: n, rounds: S.res.length, pairsBoth: both.length, classMode: S.clase });
+    const t = T();
+    if (t) try { t.complete({ matches: n, rounds: S.res.length, summary: { scenariosPlayed: S.res.length, correct: n, soe } }); } catch (e) { /* ignore */ }
+    saveGameScore({
+        gameName: '¿Ser o estar?', completed: true, score: n, maxScore: S.res.length,
+        percentage: Math.round((n / S.res.length) * 100), ...soe,
+    });
+    show('s-end', 't-end');
+}
+
+/* ---------- wiring ---------- */
+$('go').onclick = start;
+$('go2').onclick = start;
+$('again').onclick = () => { track('soe_again', { game: S.games + 1 }); start(); };
+$('rep').onclick = () => { unlock(); track('soe_repaso', {}); show('s-rep', 't-rep'); };
+$('historia').onclick = () => {
+    track('soe_story_click', { destination: '/espanol/la-habana/' });
+    const t = T();
+    if (t) try { t.summary({ clickedDeeperLink: true }); } catch (e) { /* ignore */ }
+};
+$('salir').onclick = () => { stopAudio(); clearInterval(S.timer); show('s-start', 'go'); };
+$('snd').onclick = () => {
+    S.sound = !S.sound;
+    $('snd').setAttribute('aria-pressed', String(S.sound));
+    if (!S.sound) stopAudio();
+};
+$('pistaBtn').onclick = () => {
+    const tx = $('pistaTxt');
+    tx.hidden = !tx.hidden;
+    $('pistaBtn').setAttribute('aria-expanded', String(!tx.hidden));
+    if (!tx.hidden) track('soe_pista', { item: S.order[S.i] && S.order[S.i].id });
+};
+// ?clase=1 (Show on screen from the teacher dashboard) starts with Modo clase switched on.
+if (params.get('clase') === '1') $('clase').checked = true;
+document.addEventListener('keydown', (e) => {
+    if ($('s-round').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ((e.key === '1' || e.key === '2') && !S.picked) {
+        const b = $('doms').querySelectorAll('.domino')[+e.key - 1];
+        if (b && !b.disabled) { e.preventDefault(); b.click(); }
+    } else if (e.key === 'Enter' && S.picked && $('sig') && !(e.target && e.target.closest && e.target.closest('button,a,input'))) {
+        e.preventDefault();
+        $('sig').click();
+    }
+});
+</script>
+</body>
+</html>

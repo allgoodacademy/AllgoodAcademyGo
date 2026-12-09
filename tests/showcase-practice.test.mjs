@@ -7,7 +7,7 @@
 //     written to the registry) shows in the Español tab's "Práctica" row, in the Games tab and
 //     in Home's Quick games, and its product page says "Una práctica de La Habana" with a link
 //     to that story;
-//   - with no such game the Práctica row is not drawn at all.
+//   - the Práctica row holds only the registry's real practiceFor games (¿Ser o estar?, AA-66).
 //
 // Needs Playwright with Chromium (pre-installed in Claude Code cloud sessions; elsewhere
 // `npx playwright install chromium`); skipped without it. Outside hosts are blocked, so nothing
@@ -114,8 +114,8 @@ test('every card in every tab draws its thumb file, never the fallback', { skip 
         await page.waitForFunction(() => [...document.querySelectorAll('.sc-art > img')].every((i) => i.complete), null, { timeout: 15000 });
         const broken = await page.$$eval('.sc-art > img', (is) => is.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')));
         assert.deepEqual(broken, [], 'every thumb file loads');
-        // The Práctica row is not drawn with no practiceFor game.
-        assert.equal(await page.$eval('#sc-es-practice', (e) => e.innerHTML.trim()), '');
+        // The Práctica row holds the real practiceFor games (¿Ser o estar?, AA-66) and nothing else.
+        assert.deepEqual(await page.$$eval('#sc-es-practice .sc-card', (cs) => cs.map((c) => c.dataset.id)), ['ser-o-estar']);
         assert.deepEqual(errors, []);
         await ctx.close();
     } finally { await browser.close(); srv.close(); }

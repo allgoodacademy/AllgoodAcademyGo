@@ -34,18 +34,22 @@ test('every story with recorded voices is checked', () => {
 // Lines recorded ahead of the page that will say them. Each one is exempt only from the
 // "source lines the page no longer says" check, and must still be in the source with a clip.
 // When the page ships, give it an extractor (or extend the story's) and empty its entry here.
-//   la-habana: the "¿Ser o estar?" practice game (AA-64). Some lines are wrong on purpose.
-const HELD = {
-  'la-habana': [
-    'Yoel es guapo.', 'Yoel está guapo.', 'Yoel es de Cuba.', 'Yoel está de Cuba.',
-    'Kate es cansada.', 'Kate está cansada.', 'Kate es en la playa.', 'Kate está en la playa.',
-    'El carro es de 1930.', 'El carro está de 1930.', 'La comida es fría.', 'La comida está fría.',
-    'Yoel es el sobrino de Doña Caridad.', 'Yoel está el sobrino de Doña Caridad.',
-    'Son las ocho.', 'Están las ocho.',
-    'Doña Caridad es en la cocina.', 'Doña Caridad está en la cocina.',
-    'El Malecón es muy largo.', 'El Malecón está muy largo.',
-    'La maleta es abierta.', 'La maleta está abierta.',
-  ],
+// Empty since ¿Ser o estar? shipped (AA-66): its 22 lines are now said by the game page.
+const HELD = {};
+
+// Practice games that speak a story's lines from that story's manifest (registry
+// `practiceFor`). Their sentences count as lines "the page says": every one must have a clip,
+// and a source line only the game says is not stale.
+const PRACTICE = {
+  'la-habana': () => {
+    const items = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/espanol/ser-o-estar/items.json'), 'utf8'));
+    const out = new Set();
+    for (const it of items) {
+      for (const k of ['es', 'esta']) out.add(norm(it.say[k]));
+      for (const r of Object.values(it.react || {})) out.add(norm(r));
+    }
+    return out;
+  },
 };
 
 for (const story of STORIES) {
@@ -84,6 +88,10 @@ for (const story of STORIES) {
     assert.ok(lines.size >= Math.min(60, S.src.lines.length), `only found ${lines.size} lines; the extractor is probably broken`);
     const missing = [...lines].filter(t => !(S.manifest || {})[t]);
     assert.deepEqual(missing, [], 'the page says these with no recorded clip');
+    // A practice game's lines: each needs a clip too, and they count as said.
+    const game = PRACTICE[story] ? PRACTICE[story]() : new Set();
+    assert.deepEqual([...game].filter(t => !(S.manifest || {})[t]), [], 'the practice game says these with no recorded clip');
+    for (const t of game) lines.add(t);
     const stale = S.src.lines.map(l => norm(l.text)).filter(t => !lines.has(t) && !held.has(t));
     assert.deepEqual(stale, [], 'source lines the page no longer says');
   });
@@ -91,6 +99,7 @@ for (const story of STORIES) {
   test(`${story}: every held line is still in the source and not yet on the page`, () => {
     const src = new Set(S.src.lines.map(l => norm(l.text)));
     const lines = EXTRACT[story] ? EXTRACT[story](S) : new Set();
+    if (PRACTICE[story]) for (const t of PRACTICE[story]()) lines.add(t);
     assert.deepEqual([...held].filter(t => !src.has(t)), [], 'held lines missing from the source');
     assert.deepEqual([...held].filter(t => lines.has(t)), [], 'the page says these now: take them out of HELD');
   });
@@ -298,4 +307,12 @@ test('La Habana: one shared Audio element, stop-before-play, browser speech as t
   assert.match(js, /const u=m\[k\];if\(!u\)\{tts\(\);return\}/, 'a line missing from the manifest falls back to the browser voice');
   assert.equal((js.match(/speechSynthesis\.speak\(/g) || []).length, 1, 'only sayTTS() may use the browser voice');
   assert.match(js, /\naudManifest\(\);\n/, 'the manifest is fetched as the page loads, so the first tap plays at once');
+});
+
+test('¿Ser o estar? (La Habana práctica): looks clips up in La Habana\'s manifest, never the browser voice', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'public/espanol/ser-o-estar/index.html'), 'utf8');
+  assert.ok(html.includes('/assets/audio/espanol/la-habana/manifest.json'), 'the game does not read La Habana\'s manifest');
+  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(html), 'the game must never use the browser voice');
+  assert.ok(!/elevenlabs\.io/i.test(html), 'the game must not call ElevenLabs');
+  assert.ok(PRACTICE['la-habana']().size >= 45, 'the game\'s sentences and reactions were not all read');
 });
