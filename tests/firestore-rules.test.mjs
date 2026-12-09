@@ -403,6 +403,32 @@ await it('an unbounded module list is DENIED', async () => {
   await assertFails(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'),
     extrasDoc('KM7QPD', 'student_1', Array.from({ length: 101 }, (_, i) => `m${i}`))));
 });
+// Due dates (AA-58): an optional `due` map on the extras doc, item id -> 'YYYY-MM-DD'.
+await it('a teacher CAN give one student\'s extra a due date (due map)', async () => {
+  await assertSucceeds(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'),
+    { ...extrasDoc('KM7QPD', 'student_1'), due: { 'money-as-a-skill': '2026-12-12' } }));
+});
+await it('...and an extras doc with no due map still saves (older docs keep validating)', async () => {
+  await assertSucceeds(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'), extrasDoc('KM7QPD', 'student_1')));
+});
+await it('due must be a map, not a list or a string', async () => {
+  await assertFails(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'), { ...extrasDoc('KM7QPD', 'student_1'), due: ['2026-12-12'] }));
+  await assertFails(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'), { ...extrasDoc('KM7QPD', 'student_1'), due: '2026-12-12' }));
+});
+await it('an unbounded due map is DENIED', async () => {
+  await assertFails(setDoc(ASSIGN(teacher, 'KM7QPD', 'student_1'),
+    { ...extrasDoc('KM7QPD', 'student_1'), due: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`m${i}`, '2026-12-12'])) }));
+});
+await it('a student CANNOT give themselves (or move) a due date', async () => {
+  await assertFails(setDoc(ASSIGN(student, 'KM7QPD', 'student_1'),
+    { ...extrasDoc('KM7QPD', 'student_1'), due: { 'money-as-a-skill': '2027-06-01' } }));
+});
+await it('the class doc\'s assignedDue map: the teacher CAN set and clear it, a student CANNOT', async () => {
+  const CLS = (db) => doc(db, 'artifacts', APP, 'classrooms', 'KM7QPD');
+  await assertSucceeds(setDoc(CLS(teacher), { assignedDue: { 'money-as-a-skill': '2026-12-12' } }, { merge: true }));
+  await assertSucceeds(setDoc(CLS(teacher), { assignedDue: { 'money-as-a-skill': deleteField() } }, { merge: true }));
+  await assertFails(setDoc(CLS(student), { assignedDue: { 'money-as-a-skill': '2027-06-01' } }, { merge: true }));
+});
 await it('a teacher CAN clear a student\'s extras by deleting the row', async () => {
   await assertSucceeds(deleteDoc(ASSIGN(teacher, 'KM7QPD', 'member_1')));
 });

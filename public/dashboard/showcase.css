@@ -316,7 +316,8 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
     background:rgba(15,25,35,.97);border:0;border-top:1px solid var(--sc-line)}
   .sc-tab{flex:1;min-width:0;flex-direction:column;gap:3px;padding:6px 2px;font-size:11.5px;border-radius:10px}
   .sc-tab svg{display:block}
-  .sc-tab .lf{display:none}.sc-tab .ls{display:inline}
+  /* The long name stays the link's accessible name (axe link-name); the short one is shown. */
+  .sc-tab .lf{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sc-tab .ls{display:inline}
   .sc-tab[aria-current="page"]{background:none;color:#fff}
   .sc-tab[aria-current="page"] svg{color:var(--color-orange-light)}
   .sc-savepill{display:none}
@@ -348,3 +349,180 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
 }
 #sc h1[tabindex="-1"]:focus,#sc-main:focus{outline:none}
 .sc-medals:focus-visible{outline:3px solid #fff;outline-offset:-3px;border-radius:14px}
+
+/* ======================================================================================
+   THE TEACHER FACE (AA-58, storyboard v1.3). html.ag-sc-teacher: a signed-in teacher or a
+   teacher preview. /dashboard/showcase-teacher.js draws Home, the class pill, the Assign
+   sheet and the banner; /mission-control/teacher.js mounts the Class tab (.sc-mcx) and its
+   overlays (#mc-overlays), which go night here through teacher.css's own variables.
+   ====================================================================================== */
+html:not(.ag-sc-teacher) .sc-tonly{display:none!important}
+html.ag-sc-teacher .sc-sonly{display:none!important}
+.sc-tab svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* the class pill */
+.sc-clsw[hidden]{display:none}
+.sc-clsbtn{display:flex;align-items:center;gap:8px;max-width:340px;border:1px solid var(--sc-line);background:rgba(255,255,255,.08);border-radius:999px;padding:7px 12px 7px 12px;cursor:pointer;font-weight:700;font-size:13.5px}
+.sc-clsbtn:hover{background:rgba(255,255,255,.16)}
+.sc-clsbtn .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-clsbtn .cc{font-family:'Courier New',monospace;letter-spacing:.08em;color:var(--sc-soft);white-space:nowrap}
+.sc-clsbtn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sc-dotg{flex:none;width:8px;height:8px;border-radius:50%;background:#6FD39B;display:inline-block}
+.sc-dotg.off{background:rgba(255,255,255,.3)}
+.sc-clsmenu{right:auto;left:auto;right:calc(var(--sc-pad) + 56px)}
+.sc-clsmenu .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.sc-clsmenu .grow small{font-weight:400;color:var(--sc-faint)}
+.sc-clsmenu .sc-ai em{color:var(--sc-faint);font-family:'Courier New',monospace;letter-spacing:.06em}
+.sc-clsmenu .sc-ai em.sc-pro,.sc-ai em.sc-pro{font-family:var(--font-ui);letter-spacing:0}
+.sc-clsmenu .sc-ai[aria-current="true"]{background:rgba(255,255,255,.08)}
+.sc-ico{width:19px;flex:none}
+.sc-cmcode{border-top:1px solid var(--sc-line);margin-top:6px;padding-top:12px}
+.sc-cmcode b{color:#fff;letter-spacing:.08em;font-family:'Courier New',monospace;font-size:16px}
+.sc-pro{display:inline-block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;background:var(--color-orange);color:#fff;border-radius:6px;padding:2px 7px}
+.sc-mini{border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.08);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sc-mini:hover{background:rgba(255,255,255,.18)}
+.sc-mini[disabled]{opacity:.5;cursor:not-allowed}
+.sc-linkbtn{background:none;border:0;padding:0;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sc-faint{color:var(--sc-faint)}
+
+/* Home: the class hero */
+.sc-tslide{grid-template-columns:minmax(0,1fr) minmax(0,480px)}
+.sc-wfm{color:#FFD9CA}
+.sc-hero-stat{justify-self:end;width:100%;max-width:480px;background:rgba(11,20,32,.74);backdrop-filter:blur(10px);border:1px solid var(--sc-line);border-radius:18px;padding:16px 18px}
+.sc-hero-stat h2{margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sc-faint)}
+.sc-arow{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px;border-radius:12px;text-align:left;cursor:pointer}
+.sc-arow:hover{background:rgba(255,255,255,.07)}
+.sc-arow .grow{flex:1;min-width:0}
+.sc-arow b{display:block;font-size:14.5px;overflow-wrap:anywhere}
+.sc-arow small{display:block;font-size:12.5px;color:var(--sc-soft)}
+.sc-arow .sc-bar{display:block;margin-top:6px}
+.sc-arow .n{color:var(--sc-faint);font-size:20px}
+.sc-th{flex:none;position:relative;width:76px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--sc-card)}
+.sc-th>svg{position:absolute;inset:0;width:100%;height:100%}
+.sc-people{display:flex;gap:14px;overflow-x:auto;padding:16px var(--sc-pad);scrollbar-width:none}
+.sc-pcard{flex:0 0 260px;display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--sc-line);background:rgba(255,255,255,.05);border-radius:16px;padding:14px;cursor:pointer}
+.sc-pcard:hover{background:rgba(255,255,255,.1)}
+.sc-pcard b{display:block;font-size:15px;overflow-wrap:anywhere}
+.sc-pcard small{display:block;font-size:13px;color:#FFD9CA;margin-top:2px}
+.sc-tent{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#1E3A4A;border:1px solid rgba(255,255,255,.18);font-weight:800;font-size:14px;letter-spacing:.02em;color:#fff}
+
+/* the product page: teacher bits */
+.sc-btn.go.on{background:#DFF3E6;color:#1F5E3C}
+.sc-tclass{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06)}
+.sc-tclass .grow{flex:1;min-width:180px}
+.sc-tclass small{display:block;font-size:13.5px;color:var(--sc-soft)}
+.sc-tclass .sc-bar{display:block;margin-top:6px}
+.sc-d-head .sc-tnote{font-size:14px;color:var(--sc-soft);margin:12px 0 0}
+.sc-d-head .sc-tnote a{color:#fff;font-weight:700}
+
+/* the yellow banner: assigning to chosen students */
+.sc-asbanner{position:sticky;top:70px;z-index:29;margin:8px var(--sc-pad) 0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#FFE7A8;color:#3D2A00;font-weight:700;border-radius:12px;padding:10px 12px 10px 16px}
+.sc-asbanner[hidden]{display:none}
+.sc-asbanner span:focus{outline:none}
+.sc-asbanner .sc-mini{border-color:rgba(61,42,0,.45);color:#3D2A00;background:rgba(255,255,255,.5)}
+.sc-asbanner .sc-mini:focus-visible{outline:3px solid #3D2A00}
+
+/* the Assign sheet */
+dialog.sc-sheet{border:0;padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);border-radius:20px;background:var(--sc-night-2);color:var(--sc-text);
+  box-shadow:0 40px 100px -20px rgba(0,0,0,.9),0 0 0 1px var(--sc-line);font-family:var(--font-ui);flex-direction:column;overflow:hidden}
+dialog.sc-sheet[open]{display:flex}
+dialog.sc-sheet::backdrop{background:rgba(3,7,12,.74);backdrop-filter:blur(8px)}
+.sc-sheet *{box-sizing:border-box}
+.sc-sheet button{font:inherit;color:inherit}
+.sc-sheet .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sc-sheet :focus{outline:none}
+.sc-sheet :focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:10px}
+.sc-sheet-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 6px}
+.sc-sheet-h h2{font-family:var(--font-display);font-weight:400;font-size:28px;margin:0}
+.sc-sheet-b{padding:8px 22px 12px;overflow:auto;flex:1}
+.sc-sheet-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px 18px;border-top:1px solid var(--sc-line)}
+.sc-sheet-f .sc-btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.sc-asitem{display:flex;align-items:center;gap:12px;padding:0 0 14px}
+.sc-asitem .sc-th{width:96px}
+.sc-asitem b{display:block;font-size:16px}
+.sc-asitem small{display:block;font-size:13px;color:var(--sc-soft)}
+.sc-sheet fieldset{border:0;padding:0;margin:0 0 18px;min-width:0}
+.sc-sheet legend{font-weight:700;font-size:14.5px;margin-bottom:8px;padding:0}
+.sc-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc-opt{text-align:left;border:1px solid var(--sc-line);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px;cursor:pointer}
+.sc-opt b{display:block;font-size:15px}
+.sc-opt small{display:block;font-size:13px;color:var(--sc-soft);margin-top:2px}
+.sc-opt[aria-pressed="true"]{border-color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px #fff}
+.sc-pickbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 8px;font-size:13px;color:var(--sc-faint)}
+.sc-plist{display:grid;gap:2px;max-height:260px;overflow:auto;border:1px solid var(--sc-line);border-radius:12px;padding:6px}
+.sc-pl{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer}
+.sc-pl:hover{background:rgba(255,255,255,.06)}
+.sc-pl input{width:18px;height:18px;accent-color:var(--color-orange);flex:none}
+.sc-pl .sc-tent{width:30px;height:30px;font-size:11px;border-radius:8px}
+.sc-pl b{display:block;font-size:14px}
+.sc-pl small{display:block;font-size:12.5px;color:#FFD9CA}
+.sc-duechips{padding:0}
+.sc-datepick{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--sc-soft)}
+.sc-datepick input{font:inherit;font-size:14px;padding:6px 10px;border-radius:10px;border:1px solid var(--sc-line);background:rgba(255,255,255,.06);color:#fff;color-scheme:dark}
+.sc-asnote{font-size:13.5px;margin:0}
+.sc-aserr{margin:10px 0 0;color:#FFB59B;font-weight:700}
+
+/* the Class tab: Mission Control's panes, night */
+.sc-tempty{margin:20px var(--sc-pad);padding:22px;border-radius:16px;background:rgba(255,255,255,.05);max-width:640px;color:var(--sc-soft)}
+.sc-tempty h2{font-family:var(--font-display);font-weight:400;font-size:26px;color:var(--sc-text);margin:0 0 6px}
+.sc-tempty p{margin:0 0 14px}
+.sc-code-inline{font-family:'Courier New',monospace;letter-spacing:.08em;color:#fff}
+#sc-class-host{padding:8px var(--sc-pad) 0}
+html.ag-showcase .mcx{
+  --surface:#16263A; --canvas:#0F1923; --screen:#0F1923;
+  --ink:#F4F1EA; --ink-soft:#C3CED5; --soft:#C3CED5; --faint:#A3B1BA;
+  --line:rgba(255,255,255,.14); --hairline:rgba(255,255,255,.2);
+  --teal:#5FB3C4; --teal-deep:#9AD6E2; --teal-wash:rgba(95,179,196,.16);
+  --orange:#CF4616; --orange-deep:#F0A07F; --orange-wash:rgba(235,141,105,.16);
+  --sage:#6FD39B; --sage-wash:rgba(46,125,82,.26); --gold:#E5C07B; --gold-wash:rgba(212,175,106,.18);
+  --plum:#C3B5F0; --plum-wash:rgba(91,75,138,.34);
+  --shadow:0 18px 40px -20px rgba(0,0,0,.9);
+  color:var(--ink);
+}
+html.ag-showcase .mcx .btn{background:#fff;color:var(--color-ink)}
+html.ag-showcase .mcx .btn:hover{background:#FFE9E0}
+html.ag-showcase .mcx .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
+html.ag-showcase .mcx .btn.ghost:hover{background:rgba(255,255,255,.2)}
+html.ag-showcase .mcx .btn.danger{background:#E0705A;color:#1A0A05;border-color:#E0705A}
+html.ag-showcase .mcx .link{color:#fff}
+html.ag-showcase .mcx .linkbtn{color:#9FDCE8}
+html.ag-showcase .mcx .mk.b{color:#8FE0B0;background:rgba(143,224,176,.14)}
+html.ag-showcase .mcx .plan.pro,html.ag-showcase .mcx .bbest{background:var(--color-orange)!important;color:#fff!important}
+html.ag-showcase .mcx input:not([type="checkbox"]),html.ag-showcase .mcx select{color:var(--ink);background:rgba(255,255,255,.06)}
+html.ag-showcase .mcx input[type="checkbox"]{accent-color:var(--color-orange)}
+html.ag-showcase .mcx .cacts .btn.assign.on{background:#DFF3E6;color:#1F5E3C}
+.sc-mcx .sc-ctabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+.sc-mcx .sc-ctabs .sc-chip{text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.sc-mcx .sc-ctabs .sc-chip[aria-current="page"]{background:#fff;color:var(--color-ink);border-color:#fff}
+.sc-mcx .sc-ctabs .n:empty{display:none}
+.sc-mcx .sc-ctabs .n{font-size:12px;opacity:.8}
+.sc-mcx .sc-cpane>.sub{font-size:14px;margin:0 0 14px}
+.sc-mcx .sc-emails{margin-top:22px}
+.sc-mcx .emailpref{font-size:14px;color:var(--soft);margin:8px 0}
+/* Overlays: the student panel, the Pro panel, the class dialogs, the loading note. */
+html.ag-showcase #mc-overlays .drawer,html.ag-showcase #mc-overlays .modal .mcard{background:var(--sc-night-2);color:var(--ink);border-color:var(--sc-line)}
+html.ag-showcase #mc-overlays .x{color:#fff;background:rgba(255,255,255,.08);border-color:var(--sc-line)}
+html.ag-showcase #mc-overlays .toast{background:#fff;color:var(--color-ink);font-weight:700;font-size:14px;padding:12px 18px;border-radius:12px;box-shadow:0 20px 40px -12px rgba(0,0,0,.8)}
+html.ag-showcase #mc-overlays .toast.err{background:#FFB59B;color:#3A0E00}
+/* Show on screen: the orbit, the address and the code. Never a student name. */
+html.ag-showcase .mcx .wall{background:#0B1420 url(/assets/dashboard/orbit.jpg) center/cover no-repeat}
+html.ag-showcase .mcx .wall-in{background:rgba(11,20,32,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:48px 64px;max-width:min(980px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:center}
+html.ag-showcase .mcx .wall .wall-k{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#FFD9CA;margin-bottom:10px}
+html.ag-showcase .mcx .wall .btn{background:#fff;color:var(--color-ink)}
+.mcx .wall-in{display:flex;flex-direction:column;align-items:center}
+.mcx .wall .wall-k{display:none}
+html.ag-showcase .mcx .wall .wall-k{display:block}
+
+@media (max-width:1180px){.sc-tslide{grid-template-columns:minmax(0,1fr) minmax(0,400px)}}
+@media (max-width:900px){.sc-tslide{grid-template-columns:1fr}.sc-hero-stat{display:none}.sc-clsbtn .cn{max-width:150px}}
+@media (max-width:640px){
+  .sc-clsbtn .cn,.sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .sc-clsbtn{padding:9px}
+  .sc-clsmenu{left:12px;right:12px}
+  .sc-opts{grid-template-columns:1fr}
+  .sc-asbanner{margin:8px 12px 0;top:62px}
+  dialog.sc-sheet{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+  .sc-tab{padding:6px 0}
+  #sc-class-host{padding:8px 12px 0}
+  html.ag-showcase .mcx .wall-in{padding:28px 20px}
+}

@@ -1,0 +1,458 @@
+// THE SHOWCASE'S TEACHER FACE (AA-58, storyboard v1.3). Loaded by /dashboard/showcase.js
+// when the visitor is a teacher: a signed-in teacher (Mission Control's class) or a teacher
+// preview (picked "I'm a teacher", nothing saved yet). It draws, and only draws:
+//   - Home: the class hero ("Worth five minutes tomorrow", Open the report, Show join code,
+//     Assigned this week), then Assigned to <class>, Could use a check-in, Ready to project
+//     and the catalog rows.
+//   - The class switcher pill in the top bar and the teacher's avatar menu.
+//   - The teacher's product page buttons: Assign… / ✓ Assigned · Edit, Present, Try it, the
+//     class progress line and the guide line.
+//   - The Assign sheet (one item: whole class or chosen students, optional due date) and the
+//     yellow "Assigning to …" banner for starting from students.
+// Everything it shows comes from window.agTeacher, which /mission-control/teacher.js
+// publishes, and every write goes through it (teacher.js owns the class, the roster and
+// Firestore). The Class tab itself (Overview, Students, Reports, Teacher guides) is
+// teacher.js's own markup, mounted in #sc-class-host.
+//
+// Never here: a student's face or photo (initials only), a way for an adult to type text that
+// reaches a student, or anything about students on Show on screen.
+
+import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
+import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
+
+let C = null;                  // showcase.js's toolkit, from init()
+const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const SIGN_IN = '/mission-control/';
+const isPreview = () => !window.agTeacher && C.D() && C.D().teacherMode === 'preview';
+const ICON = {
+    screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+
+export function init(ctx) { C = ctx; }
+
+// ---------------------------------------------------------------- small helpers -------------
+const tent = (initials) => `<span class="sc-tent" aria-hidden="true">${esc(initials)}</span>`;
+const dueDayLong = (ymd) => { const d = dayOf(ymd); return d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
+function whoLine(w) {
+    if (!w || !w.assigned) return '';
+    const who = w.whole ? 'Whole class' : plural(w.uids.length, 'student');
+    return `${who}${w.due ? ` · ${dueLabel(w.due).replace(/^Due/, 'due')}` : ''}`;
+}
+function guideOf(i) {
+    const gid = GUIDE_FOR_ITEM[i.id] || ((i.type === 'lab' || i.type === 'challenge') ? i.pack : i.id);
+    return GUIDES.find((g) => g.id === gid && (g.storagePath || g.tptUrl)) || null;
+}
+function presentHref(i) {
+    if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
+    if (i.type !== 'story') return '';
+    const t = T();
+    const u = t && t.presentUrl(i.id);
+    return u || `${i.url}?mode=presentar`;
+}
+const presentable = (i) => !!presentHref(i);
+
+// ---------------------------------------------------------------- the top bar ---------------
+// The class switcher pill: class name and code; opens Your classes, New class (Pro), the code
+// with Copy, Show the code on screen and Print the join poster.
+export function renderTop() {
+    const host = $('sc-clsw');
+    if (!host) return;
+    const t = T();
+    if (!t) { host.hidden = true; return; }
+    host.hidden = false;
+    const btn = $('sc-cls-btn');
+    btn.querySelector('.cn').textContent = t.className;
+    btn.querySelector('.cc').textContent = t.code;
+        if (!$('sc-clsmenu').hidden) $('sc-clsmenu').innerHTML = clsMenuHTML();
+}
+function clsMenuHTML() {
+    const t = T();
+    const rows = t.classes.map((c) => `<button class="sc-ai" type="button" data-t="switch" data-code="${esc(c.code)}"${c.code === t.code ? ' aria-current="true"' : ''}>
+        <span class="sc-dotg${c.code === t.code ? '' : ' off'}" aria-hidden="true"></span><span class="grow">${esc(c.name)}${c.readOnly ? ' <small>· read-only</small>' : ''}</span><em>${esc(c.code)}</em></button>`).join('');
+    return `<div class="sc-acct-h"><div><b id="sc-clsmenu-h">Your classes</b><small>Switching changes what you see here</small></div></div>
+        ${rows}
+        <button class="sc-ai" type="button" data-t="newclass">${ICON.plus}New class${t.pro ? '' : '<em class="sc-pro">Pro</em>'}</button>
+        ${t.readOnly ? '' : '<button class="sc-ai" type="button" data-t="rename"><span class="sc-ico" aria-hidden="true"></span>Rename this class</button><button class="sc-ai" type="button" data-t="delete"><span class="sc-ico" aria-hidden="true"></span>Delete this class</button>'}
+        <div class="sc-aset sc-cmcode"><span>Class code <b>${esc(t.code)}</b></span><button class="sc-mini" type="button" data-t="copy">Copy<span class="sr"> the class code</span></button></div>
+        <button class="sc-ai" type="button" data-t="wall">${ICON.screen}Show the code on screen</button>
+        <button class="sc-ai" type="button" data-t="print">${ICON.print}Print the join poster</button>`;
+}
+function openClsMenu() {
+    const m = $('sc-clsmenu');
+    m.innerHTML = clsMenuHTML();
+    m.hidden = false;
+    $('sc-cls-btn').setAttribute('aria-expanded', 'true');
+    const cur = m.querySelector('[aria-current]') || m.querySelector('.sc-ai');
+    if (cur) cur.focus();
+}
+export function closeClsMenu(focusBtn) {
+    const m = $('sc-clsmenu');
+    if (!m || m.hidden) return false;
+    m.hidden = true;
+    $('sc-cls-btn').setAttribute('aria-expanded', 'false');
+    if (focusBtn) $('sc-cls-btn').focus();
+    return true;
+}
+
+// The avatar menu: Teacher guides, Plan & billing, Help Center, Motion, Sign out. No Comms:
+// teachers have none.
+export function acctHTML(seg, motion) {
+    const t = T();
+    const d = C.D();
+    const name = (t && t.teacherName) || d.name || (isPreview() ? 'Teacher preview' : 'Teacher');
+    const sub = t ? `${t.className} · ${t.pro ? 'Pro' : 'Free plan'}` : (isPreview() ? 'Not signed in' : 'Loading your class…');
+    const initial = esc(name.charAt(0).toUpperCase());
+    const plan = isPreview()
+        ? `<a class="sc-ai" href="${SIGN_IN}">${ICON.card}Make my free class</a>`
+        : (t && t.pro
+            ? `<a class="sc-ai" href="${esc(t.billingUrl())}" target="_blank" rel="noopener">${ICON.card}Plan &amp; billing<em>Pro</em></a>`
+            : `<button class="sc-ai" type="button" data-t="plan">${ICON.card}Plan &amp; billing<em>Free</em></button>`);
+    return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(sub)}</small></div></div>
+        ${isPreview() ? '' : `<button class="sc-ai" type="button" data-t="guides">${ICON.book}Teacher guides</button>`}
+        ${plan}
+        <a class="sc-ai" href="/help/">${ICON.help}Help Center</a>
+        ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
+        <button class="sc-ai out" type="button" data-acct="signout">${C.UI.out}Sign out on this device</button>`;
+}
+export const avatarLetter = () => {
+    const t = T();
+    const n = (t && t.teacherName) || C.D().name || 'T';
+    return esc(n.charAt(0).toUpperCase());
+};
+
+// ---------------------------------------------------------------- Home ----------------------
+export function renderHero() {
+    const inEl = $('sc-hero-in');
+    $('sc-hero-nav').innerHTML = '';
+    const t = T();
+    if (isPreview()) {
+        inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
+            <p class="sc-eyebrow"><i aria-hidden="true"></i>Teacher preview</p>
+            <h1 id="sc-hero-title" tabindex="-1">You're looking around as a teacher.</h1>
+            <p class="sc-blurb">Nothing here is saved to a class yet. Make a free class to get a code for the board, assign lessons and see who finished.</p>
+            <div class="sc-btns"><a class="sc-btn go" href="${SIGN_IN}">Make my free class</a><a class="sc-btn ghost" href="${SIGN_IN}">I have an account</a></div>
+        </div></div>`;
+        return;
+    }
+    if (!t) {
+        inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt"><p class="sc-eyebrow"><i aria-hidden="true"></i>Your class</p>
+            <h1 id="sc-hero-title" tabindex="-1">Loading your class…</h1></div></div>`;
+        return;
+    }
+    const { n, active } = t.activeThisWeek();
+    const ids = t.assignedIds();
+    const checks = t.checkIns();
+    const r = t.reteach();
+    const reportId = (r && r.id) || ids[0] || '';
+    const h1 = n ? `${active} of ${n} active this week` : 'Nobody has joined yet';
+    const blurb = r
+        ? `<b class="sc-wfm">Worth five minutes tomorrow:</b> <span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.text)}</span> <span class="sc-faint">(<span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.name)}</span>)</span>`
+        : (n ? 'Once students answer, the choice most of them missed shows here, ready to talk through.'
+            : 'Put the code on the board. Students go to allgoodacademy.com/join and type it. No accounts.');
+    const rows = ids.slice(0, 4).map((id) => {
+        const i = C.BY().get(id);
+        if (!i) return '';
+        const p = t.progress(id);
+        const w = t.whoFor(id);
+        const pct = p.n ? Math.round((p.done / p.n) * 100) : 0;
+        return `<button class="sc-arow" type="button" data-t="report" data-tid="${esc(id)}"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span>
+            <span class="grow"><b${i.type === 'story' ? ' lang="es"' : ''}>${esc(i.name)}</b><small>${p.done} of ${p.n} ${p.verb}${w && w.due ? ` · ${esc(dueLabel(w.due))}` : ''}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="n" aria-hidden="true">›</span></button>`;
+    }).join('');
+    inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
+        <p class="sc-eyebrow"><i aria-hidden="true"></i>${esc(t.className)} · ${plural(n, 'student')}</p>
+        <h1 id="sc-hero-title" tabindex="-1">${esc(h1)}</h1>
+        <p class="sc-meta"><span>${plural(ids.length, 'thing')} assigned</span><span>${checks.length} could use a check-in</span></p>
+        <p class="sc-blurb">${blurb}</p>
+        <div class="sc-btns">${reportId ? `<button class="sc-btn go" type="button" data-t="report" data-tid="${esc(reportId)}">Open the report</button>` : `<button class="sc-btn go" type="button" data-t="class">Open my class</button>`}
+            <button class="sc-btn ghost" type="button" data-t="wall">${ICON.screen}Show join code</button></div>
+    </div>
+    <div class="sc-hero-stat"><h2>Assigned this week</h2>${rows || '<p class="sc-faint">Nothing yet. Open anything below and press Assign.</p>'}</div></div>`;
+}
+
+export function homeRows() {
+    const t = T();
+    const d = C.D();
+    let out = '';
+    if (t) {
+        const opts = {};
+        const assigned = t.assignedIds().map((id) => C.BY().get(id)).filter(Boolean);
+        assigned.forEach((i) => { const w = t.whoFor(i.id); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
+        out += C.row(`Assigned to ${t.className}`, assigned, { note: 'Tap one for class progress', opts });
+        const ck = t.checkIns();
+        if (ck.length) {
+            out += `<section class="sc-shelf" aria-labelledby="sc-ck-h"><div class="sc-shelf-h"><h2 id="sc-ck-h">Could use a check-in</h2><span class="note">Most useful first. Not grades, just where to look.</span>
+                <a class="all" href="#students" data-sc-view="students">All students</a></div>
+                <div class="sc-people">${ck.slice(0, 12).map((s) => `<button class="sc-pcard" type="button" data-t="student" data-uid="${esc(s.uid)}">${tent(s.initials)}<span><b>${esc(s.name)}</b><small>${esc(s.reason)}</small></span></button>`).join('')}</div></section>`;
+        }
+    }
+    out += C.row('Ready to project', C.ITEMS().filter(presentable), { note: 'Present mode for the whole class', wide: true });
+    for (const p of d.packs) out += C.row(p.name, C.packItems(p.id), { note: 'Lab Pack', all: 'labs' });
+    out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
+    out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
+    out += C.row('Historias en español', C.of('story'), { all: 'espanol', wide: true });
+    return out;
+}
+// Cards elsewhere (Labs, Games…) carry the same "Assigned" badge.
+export function cardOpts(i) {
+    const t = T();
+    const w = t && t.whoFor(i.id);
+    if (!w || !w.assigned) return {};
+    return { assigned: w.due ? dueLabel(w.due) : 'Assigned' };
+}
+
+// The Class tab before teacher.js is in (a preview, or still loading).
+export function classPlaceholder() {
+    if (isPreview()) {
+        return `<div class="sc-tempty"><h2>Your class lives here</h2><p>Make a free class to get a code for the board. Then this tab shows who joined, what they finished and what to reteach tomorrow.</p>
+            <a class="sc-btn go" href="${SIGN_IN}">Make my free class</a></div>`;
+    }
+    return '<p class="sc-tempty" role="status">Loading your class…</p>';
+}
+
+// ---------------------------------------------------------------- the product page ----------
+export function detailButtons(i) {
+    const t = T();
+    const pres = presentHref(i);
+    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(i.name)}">${ICON.screen}<span${i.type === 'story' ? '' : ''}>Present</span><span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
+    const tryIt = `<a class="sc-btn ghost" href="${esc(i.url)}" data-name="${esc(i.name)}">${C.UI.play}<span>Try it</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    let assign = '';
+    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_IN}">Assign…<span class="sr"> ${esc(i.name)}: make a free class first</span></a>`;
+    else if (!t) assign = '<button class="sc-btn go" type="button" disabled>Assign…</button>';
+    else if (t.readOnly) assign = '';
+    else {
+        const w = t.whoFor(i.id);
+        if (w && w.assigned) assign = `<button class="sc-btn go on" type="button" data-t="assign" data-tid="${esc(i.id)}">✓ Assigned · ${esc(whoLine(w))} · Edit<span class="sr">: ${esc(i.name)}</span></button>`;
+        else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">Assign to ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
+        else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">Assign…<span class="sr"> ${esc(i.name)}</span></button>`;
+    }
+    return assign + present + tryIt;
+}
+export function detailAfter(i) {
+    const t = T();
+    let out = '';
+    const w = t && t.whoFor(i.id);
+    if (w && w.assigned) {
+        const p = t.progress(i.id);
+        const pct = p.n ? Math.round((p.done / p.n) * 100) : 0;
+        out += `<div class="sc-tclass"><div class="grow"><small>${esc(t.className)} · ${p.done} of ${p.n} ${p.verb}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></div>
+            <button class="sc-mini" type="button" data-t="report" data-tid="${esc(i.id)}">Open report<span class="sr">: ${esc(i.name)}</span></button></div>`;
+    }
+    if (t && t.readOnly) out += '<p class="sc-tnote">This class is read-only, so its assignments can\'t change until you renew Pro.</p>';
+    // The guide line only when this item has a guide (AA-58).
+    const g = guideOf(i);
+    if (g) {
+        const paid = g.tpt && g.tpt !== 'FREE';
+        const pro = !!(t && t.pro);
+        let line;
+        if (!paid) line = `free on TPT. <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">Get it<span class="sr">: ${esc(g.title)} guide (opens TPT)</span></a>`;
+        else if (pro && g.storagePath) line = `included with Pro. <button class="sc-linkbtn" type="button" data-guide-path="${esc(g.storagePath)}" data-guide-id="${esc(g.id)}" data-guide-name="${esc(`Allgood Academy - ${g.title} facilitator guide.pdf`)}">Download PDF<span class="sr">: ${esc(g.title)}</span></button>`;
+        else line = `included with Pro · or <a href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">${esc(g.tpt)} on TPT</a>`;
+        out += `<p class="sc-tnote">Facilitator guide: ${line}</p>`;
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- start from students -------
+let FOR = null;   // [uid, …] while the yellow banner is up
+const nameOf = (uid) => ((T() && T().students.find((s) => s.uid === uid)) || {}).name || 'a student';
+const forName = () => (FOR.length === 1 ? nameOf(FOR[0]) : plural(FOR.length, 'student'));
+export function startAssignFor(uids) {
+    if (!uids || !uids.length) return;
+    FOR = uids.slice();
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    const b = $('sc-asbanner');
+    b.querySelector('span').textContent = `Assigning to ${forName()}. Pick something below.`;
+    b.hidden = false;
+    history.replaceState(null, '', '#home');
+    C.show('home');
+    window.scrollTo({ top: 0 });
+    C.live(`Assigning to ${forName()}. Pick something, then press Assign.`);
+    b.querySelector('span').focus();
+    C.render();
+}
+function cancelFor() {
+    FOR = null;
+    $('sc-asbanner').hidden = true;
+    C.render();
+}
+
+// ---------------------------------------------------------------- the Assign sheet ----------
+let AS = null;          // { id, mode: 'class' | 'some', picks: Set, due, err }
+let sheetOpener = null;
+function openSheet(id, opener) {
+    const t = T();
+    if (!t || t.readOnly) return;
+    const w = t.whoFor(id);
+    if (!w) return;
+    // From the banner, the picked students are added to whoever already has it; an item the
+    // whole class has stays whole-class (it already reaches them).
+    const some = w.assigned ? !w.whole : !!FOR;
+    const had = w.assigned && !w.whole ? w.uids : [];
+    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', err: '', busy: false };
+    sheetOpener = opener || document.activeElement;
+    const dlg = $('sc-assign');
+    drawSheet();
+    dlg.showModal();
+    const first = dlg.querySelector('.sc-opt[aria-pressed="true"]');
+    if (first) first.focus();
+}
+function drawSheet(focusSel) {
+    const t = T();
+    const i = C.BY().get(AS.id);
+    const w = t.whoFor(AS.id);
+    const dlg = $('sc-assign');
+    const students = t.students;
+    const n = AS.mode === 'class' ? students.length : AS.picks.size;
+    const ck = t.checkIns();
+    const ckReason = new Map(ck.map((s) => [s.uid, s.reason]));
+    const notStarted = t.notStarted(AS.id);
+    const choices = dueChoices();
+    if (AS.due && !choices.includes(AS.due)) choices.push(AS.due);
+    const target = AS.mode === 'class' ? 'the whole class' : plural(n, 'student');
+    const es = i.type === 'story' ? ' lang="es"' : '';
+    dlg.innerHTML = `<div class="sc-sheet-h"><h2 id="sc-as-t">Assign</h2><button class="sc-round" type="button" data-asclose aria-label="Close">${C.UI.close}</button></div>
+    <div class="sc-sheet-b">
+      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(C.KIND[i.type])}${i.minutes ? ` · ${esc(i.minutes)}` : ''}</small></span></div>
+      <fieldset><legend>Who</legend>
+        <div class="sc-opts">
+          <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'class'}" data-asmode="class"><b>Whole class</b><small>All ${students.length} in ${esc(t.className)}, and anyone who joins later</small></button>
+          <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'some'}" data-asmode="some"><b>Choose students</b><small>${AS.picks.size ? `${AS.picks.size} picked` : 'Just the ones who need it'}</small></button>
+        </div>
+        ${AS.mode === 'some' ? `<div class="sc-pickbar" role="group" aria-label="Quick pick"><span aria-hidden="true">Quick pick:</span>
+            <button class="sc-mini" type="button" data-aspick="check"${ck.length ? '' : ' disabled'}>Could use a check-in (${ck.length})</button>
+            <button class="sc-mini" type="button" data-aspick="new"${notStarted.length ? '' : ' disabled'}>Haven't started (${notStarted.length})</button>
+            <button class="sc-mini" type="button" data-aspick="clear">Clear</button></div>
+          ${students.length ? `<div class="sc-plist" role="group" aria-label="Students">${students.map((s) => `<label class="sc-pl"><input type="checkbox" data-asp="${esc(s.uid)}"${AS.picks.has(s.uid) ? ' checked' : ''}>${tent(s.initials)}<span><b>${esc(s.name)}</b>${ckReason.has(s.uid) ? `<small>${esc(ckReason.get(s.uid))}</small>` : ''}</span></label>`).join('')}</div>`
+            : '<p class="sc-faint">Nobody has joined yet. Whole class covers everyone who joins later.</p>'}` : ''}
+      </fieldset>
+      <fieldset><legend>Due <span class="sc-faint">(optional)</span></legend>
+        <div class="sc-chips sc-duechips">
+          <button class="sc-chip" type="button" data-asdue="" aria-pressed="${!AS.due}">No due date</button>
+          ${choices.map((c) => `<button class="sc-chip" type="button" data-asdue="${c}" aria-pressed="${AS.due === c}">${esc(dueDayLong(c))}</button>`).join('')}
+          <label class="sc-datepick"><span>Another day</span><input type="date" id="sc-as-date" min="${ymdOf(new Date())}" value="${esc(AS.due)}"></label>
+        </div>
+      </fieldset>
+      <p class="sc-faint sc-asnote">It shows on their Home under "From ${esc(t.teacherName || 'your teacher')}." Students only see their own assignments.</p>
+      ${AS.err ? `<p class="sc-aserr" role="alert">${esc(AS.err)}</p>` : ''}
+    </div>
+    <div class="sc-sheet-f">${w.assigned ? `<button class="sc-btn ghost" type="button" data-asremove${AS.busy ? ' disabled' : ''}>Remove assignment</button>` : '<span></span>'}
+      <button class="sc-btn go" type="button" data-asdone${n && !AS.busy ? '' : ' disabled'}>${w.assigned ? 'Save' : 'Assign'} to ${esc(target)}</button></div>`;
+    if (focusSel) { const el = dlg.querySelector(focusSel); if (el) el.focus(); }
+}
+async function saveSheet(remove) {
+    const t = T();
+    const i = C.BY().get(AS.id);
+    const whole = !remove && AS.mode === 'class';
+    const uids = remove || whole ? [] : [...AS.picks];
+    if (!remove && !whole && !uids.length) return;
+    AS.busy = true; AS.err = '';
+    drawSheet();
+    try {
+        await t.assign(AS.id, { whole, uids, due: remove ? '' : AS.due });
+        const due = !remove && isDueDay(AS.due) ? ` · ${dueLabel(AS.due).replace(/^Due/, 'due')}` : '';
+        const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'))}${due}.`;
+        FOR = null;
+        $('sc-asbanner').hidden = true;
+        AS = null;
+        $('sc-assign').close();
+        t.toast(msg);
+        C.live(msg);
+    } catch (e) {
+        console.warn('[Showcase] assigning failed', e);
+        AS.busy = false;
+        AS.err = 'That did not save. Nothing changed. Check your connection and try again.';
+        drawSheet('[data-asdone]');
+    }
+}
+
+// ---------------------------------------------------------------- events --------------------
+// Called first by showcase.js for every click inside the Showcase; true = handled.
+export function onClick(e) {
+    const t = e.target.closest('[data-t], [data-asmode], [data-aspick], [data-asdue], [data-asdone], [data-asremove], [data-asclose], [data-ascancel], #sc-cls-btn');
+    if (!t) {
+        if (!e.target.closest('#sc-clsmenu, #sc-cls-btn')) closeClsMenu(false);
+        return false;
+    }
+    if (t.id === 'sc-cls-btn') { if ($('sc-clsmenu').hidden) openClsMenu(); else closeClsMenu(true); return true; }
+    if (t.dataset.ascancel !== undefined) { cancelFor(); return true; }
+    if (t.closest('#sc-assign')) return sheetClick(t);
+    const a = t.dataset.t;
+    if (!a) return false;
+    const api = T();
+    if (a === 'plan') { C.closeAcct(false); if (api) api.openPro('upgrade'); return true; }
+    if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
+    if (a === 'class') { if (api) api.setTab('overview'); return true; }
+    if (!api) return true;
+    if (['switch', 'newclass', 'rename', 'delete', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
+    if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }
+    if (a === 'newclass') { api.newClass(); return true; }
+    if (a === 'rename') { api.rename(); return true; }
+    if (a === 'delete') { api.remove(); return true; }
+    if (a === 'copy') { api.copyCode(); return true; }
+    if (a === 'wall') { api.showWall(true); return true; }
+    if (a === 'print') { api.print(); return true; }
+    if (a === 'report') { const dlg = $('sc-detail'); if (dlg.open) dlg.close(); api.openReport(t.dataset.tid); return true; }
+    if (a === 'student') { api.openPanel(t.dataset.uid); return true; }
+    if (a === 'assign') { openSheet(t.dataset.tid, t); return true; }
+    return false;
+}
+function sheetClick(t) {
+    if (!AS) return true;
+    const T_ = T();
+    if (t.dataset.asclose !== undefined) { $('sc-assign').close(); return true; }
+    if (t.dataset.asmode) { AS.mode = t.dataset.asmode; AS.err = ''; drawSheet(`[data-asmode="${AS.mode}"]`); return true; }
+    if (t.dataset.aspick !== undefined) {
+        const k = t.dataset.aspick;
+        if (k === 'clear') AS.picks.clear();
+        else if (k === 'check') T_.checkIns().forEach((s) => AS.picks.add(s.uid));
+        else if (k === 'new') T_.notStarted(AS.id).forEach((uid) => AS.picks.add(uid));
+        drawSheet(`[data-aspick="${k}"]`);
+        C.live(`${AS.picks.size} picked`);
+        return true;
+    }
+    if (t.dataset.asdue !== undefined) { AS.due = t.dataset.asdue; drawSheet(`[data-asdue="${AS.due}"]`); return true; }
+    if (t.dataset.asdone !== undefined) { saveSheet(false); return true; }
+    if (t.dataset.asremove !== undefined) { saveSheet(true); return true; }
+    return true;
+}
+export function wire() {
+    const dlg = $('sc-assign');
+    dlg.addEventListener('change', (e) => {
+        if (!AS) return;
+        const c = e.target.closest('[data-asp]');
+        if (c) {
+            if (c.checked) AS.picks.add(c.dataset.asp); else AS.picks.delete(c.dataset.asp);
+            drawSheet(`[data-asp="${CSS.escape(c.dataset.asp)}"]`);
+            return;
+        }
+        if (e.target.id === 'sc-as-date') { AS.due = isDueDay(e.target.value) ? e.target.value : ''; drawSheet('#sc-as-date'); }
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => {
+        AS = null;
+        if (sheetOpener && document.contains(sheetOpener)) sheetOpener.focus();
+        else { const d = $('sc-detail'); const b = d && d.open && d.querySelector('[data-t="assign"]'); if (b) b.focus(); }
+        sheetOpener = null;
+    });
+    $('sc-clsmenu').addEventListener('focusout', (e) => {
+        if (e.relatedTarget && !$('sc-clsmenu').contains(e.relatedTarget) && e.relatedTarget !== $('sc-cls-btn')) closeClsMenu(false);
+    });
+}
+export function onEscape() {
+    if (closeClsMenu(true)) return true;
+    if (FOR && !document.querySelector('dialog[open]')) { cancelFor(); return true; }
+    return false;
+}
+// Re-draw an open product page's teacher bits when the class changes underneath it.
+export const sheetOpen = () => !!AS;
+export { GUIDE_BUNDLE };

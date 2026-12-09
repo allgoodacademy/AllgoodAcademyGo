@@ -420,3 +420,17 @@ body.is-teacher #badges-title{font-size:18px}
 @media (max-width:640px){ .mcx .gr{grid-template-columns:110px minmax(0,1fr) 70px} }
 /* "Show all history" / "Show this term only" under the class overview. */
 .mcx .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--teal-ink,#2b616f);text-decoration:underline;cursor:pointer}
+
+/* Reports, in reading order (AA-58): the reteach card first, the student table, the CSV. */
+.mcx .rteach{border-left:4px solid var(--orange)}
+.mcx .rteach .rprompt{font-family:var(--font-display);font-size:22px;line-height:1.3;margin:8px 0 4px;color:var(--ink)}
+.mcx .rteach .rtext{font-size:15px;font-weight:700;margin:4px 0 10px;color:var(--ink)}
+.mcx .rteach .row{display:flex;gap:8px;flex-wrap:wrap}
+.mcx .rh{font-size:19px;margin:22px 0 10px}
+.mcx .rtable{width:100%;border-collapse:collapse;font-size:13.5px}
+.mcx .rtable th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);padding:9px 10px;border-bottom:1px solid var(--line)}
+.mcx .rtable td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.mcx .rtable tr:last-child td{border-bottom:0}
+.mcx .fast{display:inline-block;font-size:11.5px;font-weight:700;background:var(--gold-wash);color:var(--ink);border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+.mcx details.jff{margin-top:16px}
+@media (max-width:640px){.mcx .rtable{font-size:12.5px}.mcx .rtable th,.mcx .rtable td{padding:8px 6px}}

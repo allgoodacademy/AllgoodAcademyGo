@@ -2,7 +2,7 @@
 
 **Work item:** AA-55 (planning). **Source:** storyboard v1.1 (`student-dashboard-showcase-storyboard-v1.1.md`) and mockup (`student-dashboard-showcase-v1.1.html`), approved by William on 2026-12-08: full screen, the tablet frame retired, the orbit photo in the hero.
 **Written:** 2026-12-09 by Claude Code as repo steward. A plan, not code. Read `docs/architecture.md` first.
-**Status (2026-12-09):** (a)–(c) shipped as SC1 (#154). **(f, part 1) shipped as SC2 (AA-57): the Showcase is now the student default** at `/` with no query string; `?showcase=0` opts out for the tab's visit; teachers and Teacher preview keep the old dashboard until (e). Next: (g) Help and Playbook, then (e), then (h) retire the old dashboard.
+**Status (2026-12-09):** (a)–(c) shipped as SC1 (#154). **(f, part 1) shipped as SC2 (AA-57): the Showcase is now the student default** at `/` with no query string; `?showcase=0` opts out for the tab's visit; **(e) shipped as SC3 (AA-58): teachers and Teacher preview get the Showcase** (storyboard v1.3: class pill, Home hero, the Assign sheet with due dates, the Class tab with Overview / Students / Reports / Teacher guides); `?showcase=0` still opts anyone out. Next: (g) Help and Playbook (for both faces), then (h) retire the old dashboard.
 **Was in flight:** Prompt SC1 (a parallel session) is building steps **(a)–(c)**: thumbnails and registry fields, the Showcase dashboard behind `?showcase=1`, and the Comms drawer, account menu and Profile. Section 3 lists what each of those must satisfy, so SC1's PR(s) can be reviewed against it whatever file layout SC1 chose.
 
 ---

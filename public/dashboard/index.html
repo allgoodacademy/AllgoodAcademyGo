@@ -35,11 +35,13 @@
      /dashboard/ with no query string, a fresh device too (it sits behind the welcome screen,
      and "I'm a student" lands in it). /?showcase=0 opts out for the rest of this tab's visit
      (sessionStorage ag_showcase = '0'), the escape hatch back to the old student layout;
-     /?showcase=1 opts back in. A signed-in teacher (ag_account) or a teacher preview
-     (ag_role teacher, including "I'm a teacher" on the welcome screen) keeps today's
-     dashboard: the teacher view is v1.2. Showcase is a new face on this page's own code:
+     /?showcase=1 opts back in. TEACHERS TOO since AA-58 (SC3, 2026-12-09): a signed-in
+     teacher (ag_account) or a teacher preview (ag_role teacher) gets the Showcase with its
+     teacher face (/dashboard/showcase-teacher.js: Class tab, Assign sheet, reports), and
+     html.ag-sc-teacher is set here so the first paint already has the Class tab; ?showcase=0
+     is their way back to today's teacher dashboard too. Showcase is a new face on this page's own code:
      /dashboard/showcase.js draws it from window.agDash (set by the module below) and calls
-     the same save, class, sign-out and Comms code. The old student layout stays in this file
+     the same save, class, sign-out and Comms code. The old layout stays in this file
      until the retire-old PR; with the class unset, none of the html.ag-showcase rules apply
      and /dashboard/showcase.* never load. -->
 <script>
@@ -48,8 +50,9 @@
   try { q = new URLSearchParams(location.search).get('showcase'); } catch (e) { /* old browser: the default */ }
   // Storage blocked: the Showcase still loads (it's the default); ?showcase=0 still opts out for this load.
   try { var ss = sessionStorage; if (q === '1' || q === '0') ss.setItem('ag_showcase', q); off = ss.getItem('ag_showcase') === '0'; } catch (e) { off = q === '0'; }
-  try { var ls = localStorage; teacher = ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher'; } catch (e) { /* unknown: showcase.js steps aside once the profile says teacher */ }
-  if (off || teacher) return;
+  try { var ls = localStorage; teacher = ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher'; } catch (e) { /* unknown: showcase.js switches to the teacher face once the profile says teacher */ }
+  if (off) return;
+  if (teacher) document.documentElement.classList.add('ag-sc-teacher');
   try {
     document.documentElement.classList.add('ag-showcase');
     var l = document.createElement('link');
@@ -1629,6 +1632,7 @@ async function renderClass(uid, profile) {
     try {
         const { loadAssignedItems } = await classroomJoin();
         const assigned = await loadAssignedItems(code, uid);
+        const dueLabel = await import('/js/due-date.js').then((m) => m.dueLabel, () => () => '');
         // The class is gone (its teacher deleted it): show the join form again.
         if (!assigned) { bindJoin(); return; }
         const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
@@ -1647,7 +1651,7 @@ async function renderClass(uid, profile) {
                     || (it.type === 'sim' ? SIMS.find((x) => x.url === it.url) : null)
                     || (it.type === 'story' ? STORIES.find((x) => x.id === it.id) : null)
                     || { ...it, type: it.type };
-                return card({ ...m, url: it.url, name: it.name }, { where: it.extra ? 'just for you' : '' });
+                return card({ ...m, url: it.url, name: it.name }, { where: [it.extra ? 'just for you' : '', it.due ? dueLabel(it.due) : ''].filter(Boolean).join(' · ') });
             }).join('');
             $('assigned').hidden = false;
             icons();
@@ -2039,13 +2043,23 @@ function enableTeacherFunnelGA() {
     window.gtag('config', MARKETING_GA, { send_page_view: false, groups: 'teacher_funnel' });
     window.agTeacherFunnelGA = MARKETING_GA;
 }
+// The Showcase publishes window.agShowcase once its frame is drawn (showcase.js start()).
+function showcaseReady() {
+    if (window.agShowcase) return Promise.resolve(window.agShowcase);
+    return new Promise((resolve) => window.addEventListener('ag:showcase', () => resolve(window.agShowcase), { once: true }));
+}
 async function startTeacher() {
     if (TEACHER) return;
     TEACHER = 'loading';
     enableTeacherFunnelGA();
     try {
+        // Showcase (AA-58): the teacher module mounts inside the Showcase's Class tab, so the
+        // Showcase frame must exist first; it hands over its own view hooks.
+        const sc = SHOWCASE ? await showcaseReady() : null;
         const mod = await import('/mission-control/teacher.js');
         TEACHER = mod;
+        publish();
+        if (sc) { await mod.start(sc.teacherHooks()); return; }
         await mod.start({
             addViews(names, onShow) {
                 names.forEach((n) => VIEWS.add(n));
@@ -2131,6 +2145,8 @@ function publish() {
             get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
             get classInfo() { return CLASS_INFO; },
             get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
+            // 'signed-in' (Mission Control's class is here) or 'preview' (picked "I'm a teacher").
+            get teacherMode() { return PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },
             get signedIn() { return !!auth.currentUser; },
             isDone, minutesOf, badges: () => badgeList(),
             openSave: (step) => openSave(step),

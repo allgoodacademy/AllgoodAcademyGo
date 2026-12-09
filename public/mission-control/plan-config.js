@@ -60,7 +60,7 @@ export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
 
 /* THE TEACHER GUIDES TAB. One line per guide.
- *   kind         'Lab Pack' | 'Simulation' — the small label above the title
+ *   kind         'Lab Pack' | 'Simulation' | 'Historia' — the small label above the title
  *   tpt          'FREE', a price like '$4.95', or null when the guide is not on TPT yet
  *   tptUrl       its Teachers Pay Teachers listing (opens in a new tab)
  *   storagePath  for a PAID guide: the PDF in Firebase Storage. storage.rules lets only an
@@ -93,7 +93,21 @@ export const GUIDES = [
     { id: 'wolves-and-deer', kind: 'Simulation', title: 'Wolves & Deer', sub: 'Predator and prey · MS-LS2-2',
       tpt: '$2.99', tptUrl: 'https://www.teacherspayteachers.com/Product/Predator-Prey-Simulation-Lesson-Plan-Wolves-Deer-MS-LS2-2-Guide-18500493',
       storagePath: 'facilitator-guides/wolves-and-deer.pdf' },
+    // The three historias with a Class Playbook (AA-58). Free on TPT for every plan. El Viaje
+    // has no guide yet: it is left out, not shown as "coming soon".
+    { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Preterite-vs-Imperfect-Story-Lesson-El-Mundial-Class-Playbook-18577879',
+      storagePath: null },
+    { id: 'la-selva', kind: 'Historia', title: 'La selva', sub: 'Singular vs. plural · colors and numbers',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Singular-vs-Plural-Colors-Numbers-Story-La-selva-Class-Playbook-18577989',
+      storagePath: null },
+    { id: 'la-habana', kind: 'Historia', title: 'La Habana', sub: 'Ser vs. estar',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Spanish-Ser-vs-Estar-Story-Lesson-La-Habana-Class-Playbook-Student-Sheet-18577569',
+      storagePath: null },
 ];
+// Which guide goes with a dashboard item (AA-58): a Lab's or Challenge's pack id, a
+// simulation's registry id or a story's id. Only where the ids differ.
+export const GUIDE_FOR_ITEM = { 'reasons-for-the-seasons': 'seasons' };
 
 // Shown under the grid on the free plan only.
 export const GUIDE_BUNDLE = {

@@ -15,8 +15,14 @@
 // too: every Start button is an <a data-name>, which it records.
 //
 // Not here, on purpose: the welcome screen (unchanged, it still runs once per device, moved
-// out of the hidden tablet by index.html) and anything for teachers. A signed-in teacher or
-// a teacher preview gets today's dashboard: this file switches itself off (deactivate()).
+// out of the hidden tablet by index.html).
+//
+// TEACHERS (AA-58, SC3): a signed-in teacher or a teacher preview gets this Showcase too, with
+// its teacher face (html.ag-sc-teacher): a Class tab second, the class switcher pill, no Comms,
+// a teacher Home, Assign on the product page. That face is /dashboard/showcase-teacher.js,
+// loaded only for teachers; Mission Control's code (/mission-control/teacher.js) mounts its
+// Class panes in #sc-class-host and publishes window.agTeacher. window.agShowcase (set in
+// start()) is how the dashboard hands teacher.js the Showcase's view hooks.
 //
 // Thumbnails are inline SVG (showcase-art.js, generated): no image requests for a school
 // filter to break. Each card's art family comes from its type, its color from its pack, and
@@ -24,8 +30,13 @@
 // espanol.json card picture.
 
 import { ICONS, STORY_ART, JODI } from '/dashboard/showcase-art.js';
+import { dueLabel } from '/js/due-date.js';
 
 const html = document.documentElement;
+let TCH = null;                         // /dashboard/showcase-teacher.js, once loaded
+const isT = () => html.classList.contains('ag-sc-teacher');
+const CLASS_VIEWS = ['class', 'students', 'reports', 'guides'];
+let classOnShow = null;                 // teacher.js's renderView, via teacherHooks().addViews
 const D = () => window.agDash;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,6 +120,8 @@ const artHTML = (i) => ({ lab: sceneLab, challenge: sceneChallenge, game: sceneG
 const UI = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15l13-7.5z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    class: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
     left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>',
     right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>',
     comms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
@@ -178,19 +191,21 @@ function sub(i) {
 
 // ---------------------------------------------------------------- cards and rows -----------
 function card(i, opts = {}) {
-    const p = progressOf(i);
+    if (TCH && isT() && !opts.assigned) opts = { ...opts, ...TCH.cardOpts(i) };
+    const p = isT() ? null : progressOf(i);
     let badge = '';
     let said = p ? (p.state === 'done' ? 'done' : (p.pct != null ? `${p.pct} percent done` : 'in progress')) : 'not started';
     if (p && p.state === 'done') badge = '<span class="sc-badge done">✓ Done</span>';
     else if (opts.assigned) { badge = `<span class="sc-badge due">${esc(opts.assigned)}</span>`; said += `, ${opts.assigned.toLowerCase()}`; }
     else if (!p && isNew(i)) { badge = '<span class="sc-badge new">New</span>'; said += ', new'; }
+    if (isT() && !opts.assigned) said = '';
     const bar = p && p.state === 'go' && p.pct != null ? `<span class="sc-pbar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, p.pct))}%"></i></span>` : '';
     const es = i.type === 'story' ? ' lang="es"' : '';
     // The accessible name starts with the visible title (axe label-content-name-mismatch); the
     // art and its badges are decoration, re-said once in the hidden tail.
     return `<button class="sc-card" type="button" data-id="${esc(i.id)}">
         <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND[i.type]}</span>${badge}${bar}</span>
-        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span><span class="sr">, ${KIND[i.type]}, ${esc(said)}</span></span>
+        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span><span class="sr">, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
 }
 let rowN = 0;
@@ -208,8 +223,8 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
 const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${items.map((x) => card(x)).join('')}</div>`;
 
 // ---------------------------------------------------------------- the frame ----------------
-const VIEWS = ['home', 'labs', 'games', 'sims', 'espanol', 'profile'];
-const TABS = [['home', 'Home', 'Home'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español']];
+const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'profile'];
+const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español']];
 let VIEW = 'home';
 let root = null;
 
@@ -222,21 +237,29 @@ function frame() {
     <header class="sc-top" id="sc-top">
         <a class="sc-brand" href="#home" data-sc-view="home"><img src="/assets/brand/allgood-lightbulb.svg" alt="" width="26" height="26"><span>Allgood Academy</span></a>
         <nav class="sc-tabs" aria-label="Dashboard">
-            ${TABS.map(([v, long, short]) => `<a class="sc-tab" href="#${v}" data-sc-view="${v}"${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
+            ${TABS.map(([v, long, short]) => `<a class="sc-tab${v === 'class' ? ' sc-tonly' : ''}" href="#${v}" data-sc-view="${v}"${v === 'espanol' ? ' lang="es"' : ''}>${UI[v]}<span class="lf">${long}</span><span class="ls" aria-hidden="true">${short}</span></a>`).join('')}
         </nav>
         <div class="sc-me">
-            <button class="sc-savepill" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
-            <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
+            <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
+            <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
+            <button class="sc-iconbtn sc-sonly" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
         </div>
         <div class="sc-acct" id="sc-acct" role="group" aria-labelledby="sc-acct-name" hidden></div>
+        <div class="sc-acct sc-clsmenu" id="sc-clsmenu" role="group" aria-labelledby="sc-clsmenu-h" hidden></div>
     </header>
+    <div class="sc-asbanner" id="sc-asbanner" hidden><span tabindex="-1"></span><button class="sc-mini" type="button" data-ascancel>Cancel<span class="sr"> assigning</span></button></div>
+    <dialog class="sc-sheet" id="sc-assign" aria-labelledby="sc-as-t"></dialog>
     <dialog class="sc-drawer" id="comms-drawer" aria-labelledby="comms-title"></dialog>
     <dialog class="sc-detail" id="sc-detail" aria-labelledby="sc-d-title"></dialog>
     <main id="sc-main" tabindex="-1">
         <section class="sc-view" data-v="home" aria-labelledby="sc-hero-title">
             <div class="sc-hero" id="sc-hero"><div class="sc-hero-bg"></div><div class="sc-hero-in" id="sc-hero-in"><h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1></div><div class="sc-hero-nav" id="sc-hero-nav"></div></div>
             <div id="sc-home-rows"></div>
+        </section>
+        <section class="sc-view" data-v="class" aria-labelledby="sc-class-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-class-t" tabindex="-1">Class</h1><p id="sc-class-p"></p></div>
+            <div id="sc-class-host"></div>
         </section>
         <section class="sc-view" data-v="labs" aria-labelledby="sc-labs-t" hidden>
             <div class="sc-page-h"><h1 id="sc-labs-t" tabindex="-1">Labs</h1><p>Short lessons with Jodi. Each Lab Pack ends in a Challenge. Nothing is locked: start anywhere.</p></div>
@@ -268,12 +291,17 @@ function frame() {
 
 // ---------------------------------------------------------------- views --------------------
 function show(v, { focus = false, scroll = true } = {}) {
-    VIEW = VIEWS.includes(v) ? v : 'home';
+    // The Class tab's sections are hashes of their own (#class, #students, #reports,
+    // #guides), as they were in Mission Control; for a student they are just Home.
+    let sub = null;
+    if (CLASS_VIEWS.includes(v)) { if (isT()) { sub = v; v = 'class'; } else v = 'home'; }
+    VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) ? v : 'home';
     root.querySelectorAll('.sc-view').forEach((s) => { s.hidden = s.dataset.v !== VIEW; });
     root.querySelectorAll('.sc-tab').forEach((t) => {
         if (t.dataset.scView === VIEW) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     if (scroll) window.scrollTo({ top: 0 });
+    if (sub && classOnShow) classOnShow(sub);
     if (focus) {
         const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
         if (h) h.focus({ preventScroll: true });
@@ -361,6 +389,7 @@ function keepGoing() {
     return ITEMS.map((i) => ({ i, p: progressOf(i) })).filter((x) => x.p && x.p.state === 'go').sort((a, b) => (b.p.at || 0) - (a.p.at || 0)).map((x) => x.i);
 }
 function renderHome() {
+    if (TCH && isT()) { TCH.renderHero(); $('sc-home-rows').innerHTML = TCH.homeRows(); return; }
     renderHero();
     const d = D();
     const ci = d.classInfo;
@@ -372,7 +401,8 @@ function renderHome() {
             const i = BY.get(it.id) || ITEMS.find((x) => x.url === it.url);
             if (!i || items.includes(i)) continue;
             items.push(i);
-            opts[i.id] = { assigned: it.extra ? 'Just for you' : 'Assigned' };
+            // A due date (AA-58) says when; otherwise who it is for.
+            opts[i.id] = { assigned: it.due ? dueLabel(it.due) : (it.extra ? 'Just for you' : 'Assigned') };
         }
         out += row(ci.teacher ? `From ${ci.teacher}` : 'From your teacher', items, { note: `Your class: ${ci.name}`, opts });
     }
@@ -438,7 +468,7 @@ function renderEs() {
 
 // ---------------------------------------------------------------- the product page ---------
 let detailOpener = null;
-function openDetail(id, opener) {
+function openDetail(id, opener, keepFocus = false) {
     const i = BY.get(id);
     if (!i) return;
     const dlg = $('sc-detail');
@@ -453,7 +483,7 @@ function openDetail(id, opener) {
     if (i.type === 'sim') facts.push(['Subject', i.subject], ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
-    facts.push(['Your progress', p ? p.line : 'Not started']);
+    if (!isT()) facts.push(['Your progress', p ? p.line : 'Not started']);
     const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
@@ -462,7 +492,8 @@ function openDetail(id, opener) {
                 <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
                 <h2 id="sc-d-title"${es ? ' lang="es"' : ''}>${esc(i.name)}</h2>
                 <p>${esc(i.blurb)}</p>
-                <div class="sc-btns">${startLink(i, ctaFor(i))}</div>
+                <div class="sc-btns">${TCH && isT() ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
+                ${TCH && isT() ? TCH.detailAfter(i) : ''}
                 ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>Jodi teaches this one. Listen or read: your choice.</span></p>` : ''}
             </div>
             <div class="sc-art" aria-hidden="true">${artHTML(i)}</div>
@@ -472,16 +503,19 @@ function openDetail(id, opener) {
             <dl class="sc-facts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${es && (a === 'Level' || a === 'Focus') ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>
         </div>
         <div class="sc-d-more">${row(moreTitle, more, { lang: es ? 'es' : '' })}</div>`;
+    dlg.dataset.id = id;
     if (!dlg.open) dlg.showModal();
-    dlg.scrollTop = 0;
-    const go = dlg.querySelector('.sc-btn.go');
-    if (go) go.focus();
+    if (!keepFocus) dlg.scrollTop = 0;
+    if (!keepFocus) { const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
     wireRows(dlg);
 }
 
 // ---------------------------------------------------------------- account menu -------------
 function acctHTML() {
     const d = D();
+    const motion0 = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
+    const seg0 = (key, label, vals, cur) => `<div class="sc-aset"><span id="sc-l-${key}">${label}</span><div class="sc-seg" role="group" aria-labelledby="sc-l-${key}">${vals.map(([v, t]) => `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
+    if (TCH && isT()) return TCH.acctHTML(seg0, motion0);
     const name = d.name || 'Welcome';
     const ci = d.classInfo;
     const cls = ci ? ci.name : (d.profile.classroomCode ? 'In a class' : 'Not in a class yet');
@@ -514,7 +548,7 @@ function closeAcct(focusAv) {
 const readLS = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const writeLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
 // The avatar: the first letter of the student's name, or a person when there is no name yet.
-const initial = () => { const n = D().name; return n ? esc(n.charAt(0).toUpperCase()) : `<span class="sc-noname">${UI.user}</span>`; };
+const initial = () => { if (TCH && isT()) return TCH.avatarLetter(); const n = D().name; return n ? esc(n.charAt(0).toUpperCase()) : `<span class="sc-noname">${UI.user}</span>`; };
 
 // ---------------------------------------------------------------- profile ------------------
 // Badge medals use the same 24 icons as the thumbnails.
@@ -586,6 +620,7 @@ function renderTop() {
     av.setAttribute('aria-label', `${d.name || 'You'}: account menu`);
     // The save pill: only once there is something worth keeping (today's AA-44 rule).
     $('sc-savepill').hidden = !!d.saveState || d.teacher || !d.status.size;
+    if (TCH && isT()) TCH.renderTop();
 }
 
 // ---------------------------------------------------------------- rows: scroll buttons -----
@@ -615,7 +650,8 @@ function render() {
         pending = false;
         const d = D();
         if (!d) return;
-        if (d.teacher) { deactivate(); return; }
+        if (d.teacher && !isT()) html.classList.add('ag-sc-teacher');
+        if (isT() && !TCH) { loadTeacher(); return; }
         const a = document.activeElement;
         const key = a && root.contains(a) && !$('sc-detail').contains(a)
             ? { id: a.dataset && a.dataset.id, row: a.closest('[id^="sc-r"], .sc-grid') && [...root.querySelectorAll('.sc-row, .sc-grid')].indexOf(a.closest('.sc-row, .sc-grid')), sel: a.id ? `#${a.id}` : '' }
@@ -628,7 +664,17 @@ function render() {
         $('sc-games-grid').innerHTML = grid(of('game'));
         renderSims();
         renderEs();
-        if (!profileBusy()) renderProfile();
+        if (!isT() && !profileBusy()) renderProfile();
+        if (isT()) renderClassHead();
+        // An open product page keeps up with the class (Assigned ✓, progress).
+        const det = $('sc-detail');
+        if (isT() && det.open && det.dataset.id) {
+            const f = det.contains(document.activeElement) ? document.activeElement : null;
+            const sel = f && (f.dataset.t ? `[data-t="${f.dataset.t}"]` : (f.dataset.id ? `[data-id="${CSS.escape(f.dataset.id)}"]` : ''));
+            openDetail(det.dataset.id, null, true);
+            const again = sel && det.querySelector(sel);
+            if (again) again.focus({ preventScroll: true });
+        }
         if (!$('sc-acct').hidden) { $('sc-acct').innerHTML = acctHTML(); }
         wireRows();
         if (key) {
@@ -664,6 +710,10 @@ function wire() {
     document.addEventListener('click', (e) => {
         if (!root || !root.isConnected) return;
         if (e.target.closest('[data-skip]')) { e.preventDefault(); $('sc-main').focus(); return; }
+        if (TCH && isT() && (root.contains(e.target) || $('sc-detail').contains(e.target)) && TCH.onClick(e)) { closeAcct(false); return; }
+        // Mission Control's own markup (the Class tab) has its own clicks; only its section
+        // links (data-sc-view) are ours.
+        if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;
         const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-comms, #sc-savepill');
         if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
             if (!e.target.closest('#sc-acct, #sc-av')) closeAcct(false);
@@ -694,6 +744,7 @@ function wire() {
     document.addEventListener('keydown', (e) => {
         if (!root || !root.isConnected) return;
         if (e.key === 'Escape' && !$('sc-acct').hidden) { e.preventDefault(); closeAcct(true); return; }
+        if (e.key === 'Escape' && TCH && isT() && TCH.onEscape()) { e.preventDefault(); return; }
         // ← → move along a row, like the remote.
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         const c = document.activeElement && document.activeElement.closest && document.activeElement.closest('.sc-card');
@@ -726,13 +777,18 @@ function wire() {
         const h = $('sc-badges-t');
         if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     });
-    window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v)) show(v, { focus: true }); });
+    window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v) || CLASS_VIEWS.includes(v)) show(v, { focus: true }); });
     window.addEventListener('resize', () => wireRows());
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('ag:dash', render);
-    // A teacher picked on the welcome screen: the teacher preview is today's dashboard.
-    window.addEventListener('ag:role', (e) => { if ((e.detail || {}).role === 'teacher') deactivate(); else rolePicked = true; });
+    // A teacher picked on the welcome screen: the Showcase's teacher face (a preview).
+    window.addEventListener('ag:role', (e) => {
+        const teacher = (e.detail || {}).role === 'teacher';
+        html.classList.toggle('ag-sc-teacher', teacher);
+        rolePicked = true;
+        render();
+    });
     // The welcome screen: Showcase sits behind it, inert, until it goes; then focus lands on Home.
     new MutationObserver(() => {
         if (!root || html.classList.contains('ag-welcome')) return;
@@ -822,20 +878,57 @@ function wireForms() {
     });
 }
 
-// ---------------------------------------------------------------- off for teachers ---------
-// The teacher view is v1.2. A teacher (signed in, or a preview picked on the welcome screen)
-// gets today's dashboard: take the Showcase away and put the welcome screen back in its tablet.
-function deactivate() {
-    if (!root) return;
-    if (window.Comms) window.Comms.useDrawer(null);
-    root.remove();
-    root = null;
-    html.classList.remove('ag-showcase');
-    const pu = $('welcome');
-    const rail = document.querySelector('.scr > .rail');
-    if (pu && rail && pu.parentElement !== rail.parentElement) rail.parentElement.insertBefore(pu, rail);
-    const css = document.querySelector('link[href="/dashboard/showcase.css"]');
-    if (css) css.remove();
+// ---------------------------------------------------------------- teachers -----------------
+// The teacher face loads once we know this is a teacher (the <head> script's guess, or the
+// profile), then everything redraws with it.
+let teacherLoading = null;
+function loadTeacher() {
+    if (!teacherLoading) {
+        teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
+            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, packItems, KIND, UI, show, render, closeAcct,
+                live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
+            m.wire();
+            TCH = m;
+            if (window.Comms) window.Comms.useDrawer(null);
+            render();
+        }).catch((e) => console.error('[Showcase] teacher face', e));
+    }
+    return teacherLoading;
+}
+// The Class tab's heading: the class name and code (teacher.js keeps the details below it).
+function renderClassHead() {
+    const t = window.agTeacher;
+    const h = $('sc-class-t');
+    const p = $('sc-class-p');
+    if (!h) return;
+    const host = $('sc-class-host');
+    if (t && t.ready) {
+        h.textContent = t.className;
+        p.innerHTML = `${t.students.length} ${t.students.length === 1 ? 'student' : 'students'} · Code <b class="sc-code-inline">${esc(t.code)}</b> · ${t.pro ? '<span class="sc-pro">Pro</span>' : 'Free plan'}`;
+    } else {
+        h.textContent = 'Class';
+        p.textContent = '';
+    }
+    if (TCH && !window.agTeacher && !host.querySelector('.mcx')) host.innerHTML = TCH.classPlaceholder();
+}
+// What /mission-control/teacher.js gets from the dashboard (index.html startTeacher()) when
+// the Showcase is on: the same four hooks it has always had, plus startAssignFor.
+function teacherHooks() {
+    return {
+        addViews(names, onShow) {
+            classOnShow = onShow;
+            const v = viewFromHash();
+            if (CLASS_VIEWS.includes(v)) show(v, { scroll: false });
+        },
+        showView(view, { focus = false } = {}) {
+            if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
+            const dlg = $('sc-detail'); if (dlg && dlg.open) dlg.close();
+            show(view, { focus });
+        },
+        setCardActions() { /* the Showcase draws its own product page buttons */ },
+        renderCatalog() { render(); },
+        startAssignFor(uids) { loadTeacher().then(() => TCH && TCH.startAssignFor(uids)); },
+    };
 }
 
 // ---------------------------------------------------------------- start --------------------
@@ -844,7 +937,10 @@ function start() {
     frame();
     wire();
     wireForms();
-    if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
+    window.agShowcase = { teacherHooks };
+    window.dispatchEvent(new CustomEvent('ag:showcase'));
+    if (isT()) loadTeacher();
+    else if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
     if (window.Comms) setUnread(window.Comms.unread());
     show(viewFromHash(), { scroll: false });
     if (D()) render();
