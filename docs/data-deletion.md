@@ -8,8 +8,8 @@ confirmation.
 
 | Tool (Insider → Tools) | Function | What it deletes |
 |---|---|---|
-| **Delete a user's data** (also Users → profile drawer, and Users → Manage users for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code. Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
-| **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, and the class code on every profile that points at it. With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
+| **Delete a user's data** (also Users → profile drawer, and Users → Manage users for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code, and a teacher's notices from Allgood Academy (`teacher_notices`, AA-75). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
+| **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, the class code on every profile that points at it, and the code wherever the stored Insider summaries (`insider_summary/*`) and daily history (`insider_daily/*`) name it (those documents are edited, not deleted; AA-75). With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
 
 Always run the preview first and read the counts. The real run deletes what the preview
 counted, as long as nobody changed anything in between.
@@ -123,8 +123,10 @@ Say these plainly when you confirm a deletion:
   may call it, `includeStudents` is always false, it refuses the teacher's only class and their
   free class, and the real run needs the class code typed in. Each call writes an
   `admin_audit` row (action `teacherDeleteClass`, `by` the teacher's email), a refused other
-  teacher's included. The audit row and the hourly rollup's summaries (rewritten each hour)
-  are the only things that still name the code afterwards.
+  teacher's included. The audit row is the only thing that still names the code afterwards:
+  both delete paths take the code out of the stored Insider summaries and daily history
+  (`insider_summary/*`, `insider_daily/*`, old days included), and the next hourly rollup
+  rebuilds from memberships and profiles that no longer name it (tested).
 - A profile whose `classroomCode` named the deleted class is pointed at another class the
   person is in or teaches, or has the field removed.
 - Tests: `functions/test/admin-users.test.js` (`npm run test:functions`).

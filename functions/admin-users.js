@@ -53,6 +53,40 @@ class AdminError extends Error {
 }
 const bad = (msg) => new AdminError('invalid-argument', msg);
 
+// "Leave no data behind" (AA-75): the stored Insider summaries outlive a deleted class, and
+// insider_daily days older than 35 are never rewritten by the hourly rollup, so a class delete
+// takes the code out of them itself. scrubCode returns { value, changed }: array items that ARE
+// the code, or a plain object with a field equal to it (a per-class row), are dropped; so are
+// object keys and fields equal to it. Timestamps and other non-plain values are left as they are.
+const isPlain = (v) => v !== null && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+function scrubCode(v, code) {
+    if (Array.isArray(v)) {
+        let changed = false;
+        const out = [];
+        for (const x of v) {
+            if (x === code || (isPlain(x) && Object.values(x).includes(code))) { changed = true; continue; }
+            const r = scrubCode(x, code);
+            changed = changed || r.changed;
+            out.push(r.value);
+        }
+        return { value: out, changed };
+    }
+    if (isPlain(v)) {
+        let changed = false;
+        const out = {};
+        for (const [k, x] of Object.entries(v)) {
+            if (k === code || x === code) { changed = true; continue; }
+            const r = scrubCode(x, code);
+            changed = changed || r.changed;
+            out[k] = r.value;
+        }
+        return { value: out, changed };
+    }
+    return { value: v, changed: false };
+}
+// The rollup's stored documents that can name a class code (functions/rollups.js).
+const SUMMARY_COLLECTIONS = ['insider_summary', 'insider_daily'];
+
 function isAdmin(auth) {
     const t = auth && auth.token;
     return !!t && typeof t.email === 'string' && ADMIN_EMAILS.includes(t.email.toLowerCase()) && t.email_verified === true;
@@ -284,6 +318,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const where = async (col, field) => (await whereDocs(col, field)).map((x) => x.ref);
         const memberships = await whereDocs('classroom_members', 'uid');
         const extras = await whereDocs('classroom_assignments', 'uid');
+        // A teacher's notices from Allgood Academy (AA-75, Message teachers) go with the account.
+        refs.push(...await where('teacher_notices', 'toUid'));
         refs.push(...await where('messages', 'senderUid'), ...await where('course_feedback', 'uid'), ...await where('topic_selections', 'uid'),
             ...await where('sessions', 'uid'), ...await where('events', 'uid'), ...memberships.map((x) => x.ref), ...extras.map((x) => x.ref));
         const profile = await users.doc(uid).get();
@@ -457,6 +493,15 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));
         const profilesToClear = pointing.filter((x) => !purged.has(x.id));
         counts.profilesCleared = profilesToClear.length;
+        // Stored Insider summaries (and daily history) that still name the code: edited, not deleted.
+        const scrubbed = [];
+        for (const col of SUMMARY_COLLECTIONS) {
+            for (const d of (await root.collection(col).get()).docs) {
+                const r = scrubCode(d.data(), code);
+                if (r.changed) scrubbed.push({ ref: d.ref, data: r.value });
+            }
+        }
+        counts.summariesScrubbed = scrubbed.length;
 
         // Each purged student's own records, less any already counted at class level.
         const classPaths = new Set(Object.values(classRefs).flat().map((r) => r.path));
@@ -467,7 +512,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         const students = { purged: purge.length, accounts: purge.filter((p) => p.account).length, documents: studentRefs.length, skippedOtherClass: skipped.otherClass, skippedTeacher: skipped.teacher };
         const documents = Object.values(classRefs).reduce((a, v) => a + v.length, 0) + studentRefs.length;
-        const found = documents > 0 || profilesToClear.length > 0;
+        const found = documents > 0 || profilesToClear.length > 0 || scrubbed.length > 0;
 
         if (!dryRun && found) {
             const writer = db.bulkWriter();
@@ -476,6 +521,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
                 const next = (otherClasses.get(x.id) || [])[0];
                 writer.update(x.ref, { classroomCode: next || FieldValue.delete() });
             }
+            for (const x of scrubbed) writer.set(x.ref, x.data);
             await writer.close();
             for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
         }
@@ -491,4 +537,4 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, purgeUser, auditFor };
 }
 
-module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };
+module.exports = { createAdminUsers, scrubCode, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

@@ -11,7 +11,8 @@ const path = require('node:path');
 const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
-const { createAdminUsers, isAdmin, generateSaveCode, saveEmail, MAX_DELETE } = require('../admin-users');
+const { createAdminUsers, isAdmin, generateSaveCode, saveEmail, MAX_DELETE, scrubCode } = require('../admin-users');
+const { createRollups } = require('../rollups');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
     console.error('Run through scripts/run-functions-tests.sh (needs the Firestore and Auth emulators).');
@@ -281,7 +282,7 @@ test('adminDeleteClass: a preview counts exactly and deletes nothing; a real run
     assert.equal(out.dryRun, true, 'a preview unless dryRun is false');
     assert.equal(out.code, CODE);
     assert.equal(out.members, 2);
-    assert.deepEqual(out.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 2, class_summary: 1, teacher_free_class: 1, profilesCleared: 3 });
+    assert.deepEqual(out.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 2, class_summary: 1, teacher_free_class: 1, profilesCleared: 3, summariesScrubbed: 0 });
     assert.equal(out.documents, 9);
     assert.equal(out.freeClassMarker, true);
     assert.deepEqual(out.students, { purged: 0, accounts: 0, documents: 0, skippedOtherClass: 0, skippedTeacher: 0 });
@@ -304,7 +305,9 @@ test('adminDeleteClass: a preview counts exactly and deletes nothing; a real run
 test('adminDeleteClass with includeStudents: no document names the code, only the single-class student is purged, both audit rows', async () => {
     const CODE = 'DELCLS2', KEEP = 'KEEPCLS2';
     const { t, keepT, only, both } = await seedClass(CODE, KEEP);
+    await root.collection('insider_daily').doc('2025-03-01').set({ date: '2025-03-01', byClass: { [CODE]: 2 } });
     const preview = await call('deleteClass', { code: CODE, includeStudents: true });
+    assert.equal(preview.counts.summariesScrubbed, 1, 'the admin path cleans the stored summaries too');
     const done = await call('deleteClass', { code: CODE, includeStudents: true, dryRun: false, confirm: `DELETE ${CODE}` });
     assert.equal(done.documents, preview.documents, 'the real run deletes what the preview counted');
     assert.equal(done.dryRun, false);
@@ -334,7 +337,7 @@ test('adminDeleteClass finds what Mission Control\'s delete leaves behind', asyn
     await root.collection('classrooms').doc('GHOST1').delete();   // what the teacher's "Delete class" does
     const out = await call('deleteClass', { code: 'GHOST1' });
     assert.equal(out.classExists, false); assert.equal(out.found, true);
-    assert.deepEqual(out.counts, { classrooms: 0, presented_sessions: 1, rubric_scores: 0, classroom_members: 1, classroom_assignments: 0, class_summary: 0, teacher_free_class: 1, profilesCleared: 2 });
+    assert.deepEqual(out.counts, { classrooms: 0, presented_sessions: 1, rubric_scores: 0, classroom_members: 1, classroom_assignments: 0, class_summary: 0, teacher_free_class: 1, profilesCleared: 2, summariesScrubbed: 0 });
     await call('deleteClass', { code: 'GHOST1', dryRun: false, confirm: 'DELETE GHOST1' });
     assert.deepEqual(await docsNaming('GHOST1'), []);
     assert.ok((await root.collection('users').doc(s.uid).get()).exists, 'without includeStudents the student stays');
@@ -363,6 +366,14 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     await root.collection('users').doc(only.uid).collection('launches').doc('l1').set({ courseName: 'x' });
     await root.collection('sessions').doc(`ses_${only.uid}`).set({ uid: only.uid, module: 'privacy-security' });
     await root.collection('messages').doc(`msg_${only.uid}`).set({ senderUid: only.uid, message: 'hi' });
+    // What the hourly rollup stored about the class (AA-75 review: leave no data behind). An
+    // insider_daily day older than 35 is never rewritten by the rollup, so the delete must clean it.
+    const S = root.collection('insider_summary'), D = root.collection('insider_daily');
+    const asOf = Timestamp.fromMillis(Date.parse('2026-01-05T00:00:00Z'));
+    await S.doc('espanol').set({ classes: [{ code: CODE, students: 3, embAvg: 1.5 }, { code: KEEP, students: 4, embAvg: 2 }], presentedClasses: 2, asOf });
+    await S.doc('test_espanol').set({ classes: [{ code: CODE, students: 3 }], asOf });
+    await D.doc('2025-02-01').set({ date: '2025-02-01', sessions: 4, byClass: { [CODE]: 3, [KEEP]: 1 }, codes: [CODE, KEEP], asOf });
+    await D.doc('2025-02-02').set({ date: '2025-02-02', sessions: 1, byClass: { [KEEP]: 1 }, asOf });
 
     // Who may not.
     await assert.rejects(teacherCall(other.uid, otherEmail, { code: CODE }), (e) => e.code === 'permission-denied', 'another teacher');
@@ -379,7 +390,7 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     const preview = await teacherCall(t.uid, tEmail, { code: CODE.toLowerCase() });
     assert.equal(preview.dryRun, true);
     assert.equal(preview.includeStudents, false);
-    assert.deepEqual(preview.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 1, class_summary: 1, teacher_free_class: 0, profilesCleared: 3 });
+    assert.deepEqual(preview.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 1, class_summary: 1, teacher_free_class: 0, profilesCleared: 3, summariesScrubbed: 3 });
     assert.equal(preview.members, 2);
     assert.ok((await cls.get()).exists, 'a preview deletes nothing');
     await assert.rejects(teacherCall(t.uid, tEmail, { code: CODE, dryRun: false }), (e) => e.code === 'failed-precondition', 'no typed code');
@@ -388,7 +399,22 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     assert.equal(done.dryRun, false);
     assert.equal(done.documents, preview.documents);
 
-    assert.deepEqual(await docsNaming(CODE), [], 'nothing under the app names the class code');
+    assert.deepEqual(await docsNaming(CODE), [], 'nothing under the app names the class code, the stored summaries and old daily history included');
+    const esp = (await S.doc('espanol').get()).data();
+    assert.deepEqual(esp.classes, [{ code: KEEP, students: 4, embAvg: 2 }], "another class's row stays");
+    assert.equal(esp.presentedClasses, 2, 'counts are left as they are');
+    assert.equal(esp.asOf.toMillis(), asOf.toMillis(), 'a Timestamp survives the edit');
+    assert.deepEqual((await S.doc('test_espanol').get()).data().classes, []);
+    const oldDay = (await D.doc('2025-02-01').get()).data();
+    assert.deepEqual(oldDay.byClass, { [KEEP]: 1 });
+    assert.deepEqual(oldDay.codes, [KEEP]);
+    assert.equal(oldDay.sessions, 4);
+    assert.deepEqual((await D.doc('2025-02-02').get()).data().byClass, { [KEEP]: 1 }, 'a day that never named it is untouched');
+    // And the next hourly rollup does not bring it back: it rebuilds from memberships and
+    // profiles, which no longer name the code.
+    const loadCatalog = async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json'));
+    await createRollups({ db, appId: APP, FieldValue, loadCatalog, loadArticles: async () => [], log: quiet }).run({ full: true, by: 'test' });
+    assert.deepEqual(await docsNaming(CODE), [], 'a full rollup after the delete writes nothing that names the code');
     const onlyAfter = (await root.collection('users').doc(only.uid).get()).data();
     assert.ok(onlyAfter && !('classroomCode' in onlyAfter), 'the student keeps their account, pointing at no class');
     assert.ok(await auth.getUser(only.uid));
@@ -401,4 +427,33 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     assert.ok((await root.collection('classrooms').doc(KEEP).get()).exists);
     const rows = (await audits('teacherDeleteClass')).filter((r) => r.code === CODE && !r.failed);
     assert.ok(rows.some((r) => r.dryRun === true) && rows.some((r) => r.dryRun === false && r.documents === done.documents && r.teacherUid === t.uid && r.by === tEmail.toLowerCase() && r.targetUids.length === 0));
+});
+
+test('scrubCode: drops the code as an item, a row, a key or a value; leaves everything else, Timestamps included', () => {
+    const ts = Timestamp.fromMillis(1);
+    const r = scrubCode({ a: ['X1', 'Y2'], rows: [{ code: 'X1', n: 1 }, { code: 'Y2', n: 2 }], by: { X1: 3, Y2: 4 }, top: 'X1', n: 5, at: ts, deep: { list: [{ k: { code: 'X1' } }] } }, 'X1');
+    assert.equal(r.changed, true);
+    assert.deepEqual(Object.keys(r.value).sort(), ['a', 'at', 'by', 'deep', 'n', 'rows']);
+    assert.deepEqual(r.value.a, ['Y2']);
+    assert.deepEqual(r.value.rows, [{ code: 'Y2', n: 2 }]);
+    assert.deepEqual(r.value.by, { Y2: 4 });
+    assert.equal(r.value.at, ts);
+    assert.deepEqual(r.value.deep, { list: [{ k: {} }] });
+    assert.equal(scrubCode({ a: ['Y2'], n: 1 }, 'X1').changed, false);
+});
+
+test("deleting a teacher's account deletes their notices from Allgood Academy (Message teachers), and no one else's", async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'NOTE1' });
+    const other = await call('createUser', { type: 'teacher', email: mail(), classCode: 'NOTE2' });
+    const N = root.collection('teacher_notices');
+    await N.doc('n1').set({ toUid: t.uid, sendId: 's1', subject: 'Hello', body: 'One', sentAt: FieldValue.serverTimestamp() });
+    await N.doc('n2').set({ toUid: t.uid, sendId: 's2', subject: 'Again', body: 'Two', sentAt: FieldValue.serverTimestamp() });
+    await N.doc('n3').set({ toUid: other.uid, sendId: 's1', subject: 'Hello', body: 'One', sentAt: FieldValue.serverTimestamp() });
+    const preview = await call('deleteUsers', { uids: [t.uid], dryRun: true });
+    const done = await call('deleteUsers', { uids: [t.uid] });
+    assert.equal(done.documents, preview.documents);
+    assert.equal((await N.doc('n1').get()).exists, false);
+    assert.equal((await N.doc('n2').get()).exists, false);
+    assert.ok((await N.doc('n3').get()).exists, "another teacher's notice stays");
+    assert.equal((await N.where('toUid', '==', t.uid).get()).size, 0, 'no notice names the deleted teacher');
 });
