@@ -64,18 +64,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         // verdicts. One document each under insider/, admin-only (firestore.rules, rule 19).
         playbook: { run: () => oneDoc('insider', 'playbook'), map: plain },
         playbook_signals: { run: () => oneDoc('insider', 'playbook_signals'), map: plain },
-        // Blog (How I build, AA-41), the live fallback when the rollup has not run or test data
-        // is shown. The article list is the site's own generated file; the rest are small:
-        // anonymous counters, page views under /how-i-build/, sessions tagged src=blog, and the
-        // teachers whose profile carries an article signupSource.
-        blog_articles: { noCache: true, run: async () => { const r = await fetch('/data/how-i-build-articles.json', { cache: 'no-cache' }); return { docs: r.ok ? ((await r.json()).articles || []) : [] }; }, map: (x) => x },
-        article_daily: { run: () => getDocs(col('article_daily')), map: (d) => d.data() },
-        pageviews_blog: { run: () => getDocs(query(col('pageviews_daily'), where('path', '>=', '/how-i-build/'), where('path', '<', '/how-i-build0'))), map: (d) => d.data() },
         // Sources (AA-45): the welcome screen at allgoodacademy.com, counted as the virtual path
         // /welcome/ when it shows, and its role picks, /welcome/student/ and /welcome/teacher/.
         pageviews_welcome: { run: () => getDocs(query(col('pageviews_daily'), where('path', 'in', ['/welcome/', '/welcome/student/', '/welcome/teacher/']))), map: (d) => d.data() },
-        sessions_blog: { limit: 5000, run: (n) => getDocs(query(col('sessions'), where('source.src', '==', 'blog'), limit(n))), map: plain },
-        users_signup: { run: () => getDocs(query(col('users'), where('signupSource', '>=', 'article:'), where('signupSource', '<', 'article;'))), map: (d) => ({ uid: d.id, ...d.data() }) },
     };
     async function oneDoc(...p) { const snap = await getDoc(doc(db, 'artifacts', appId, ...p)); return { docs: snap.exists() ? [snap] : [] }; }
     function attemptRow(d) { return { uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() }; }
@@ -96,9 +87,10 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
                 fallback: (n) => getDocs(query(col(name), where(field, '==', value), limit(n))),
             };
         }
-        // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview.
-        // Read as a one-row source, or no rows when the rollup has never run.
-        const sm = /^summary@([a-z]+)$/.exec(key);
+        // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,
+        // 'summary@test_overview' its with-test-data variant (AA-77). Read as a one-row source, or
+        // no rows when the rollup has never written it.
+        const sm = /^summary@([a-z_]+)$/.exec(key);
         if (sm) {
             return { map: (d) => d.data(), run: async () => { const snap = await getDoc(doc(db, 'artifacts', appId, 'insider_summary', sm[1])); return { docs: snap.exists() ? [snap] : [] }; } };
         }

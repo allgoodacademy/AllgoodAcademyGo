@@ -1,0 +1,239 @@
+// The metric definitions (public/js/metrics.js, AA-77), and the proof that Insider's rollup,
+// Mission Control and the Friday email agree on them.
+// Run: node --test tests/metrics.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import * as M from '../public/js/metrics.js';
+import * as MC from '../public/mission-control/derive.js';
+import { MODULE_DATA } from '../public/mission-control/module-data.js';
+import { buildCatalog } from '../public/insider/registry.js';
+
+const require = createRequire(import.meta.url);
+const F = require('./fixtures/metrics/class.cjs');
+const { compute } = require('../functions/rollups.js');
+const { createWeeklyReport } = require('../functions/weekly-report.js');
+const registry = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8'));
+const { NOW, DAY } = F;
+const ago = (d) => NOW - d * DAY;
+
+/* ── the functions, one by one ─────────────────────────────────────────────── */
+
+test('toMs reads every shape a timestamp arrives in', () => {
+    assert.equal(M.toMs(5), 5);
+    assert.equal(M.toMs({ toMillis: () => 7 }), 7);
+    assert.equal(M.toMs({ seconds: 2 }), 2000);
+    assert.equal(M.toMs(new Date(9)), 9);
+    assert.equal(M.toMs('1970-01-01T00:00:01Z'), 1000);
+    assert.equal(M.toMs(null), 0);
+    assert.equal(M.toMs('not a date'), 0);
+    assert.equal(M.toMs(NaN), 0);
+});
+
+test('isLearner: not a teacher, not a test account', () => {
+    assert.equal(M.isLearner({ role: 'student' }), true);
+    assert.equal(M.isLearner({}), true, 'a guest with no role is a learner');
+    assert.equal(M.isLearner({ role: 'teacher' }), false);
+    assert.equal(M.isLearner({ role: 'student', isTest: true }), false);
+    assert.equal(M.isLearner(null), false);
+});
+
+test('lastActionMs / firstActionMs: sessions and scores, never lastLogin or launches', () => {
+    const rec = { sessions: [{ startedAt: ago(5), lastSeenAt: ago(4) }, { startedAt: ago(2) }], scores: [{ lastUpdated: ago(9) }], lastLogin: ago(0), launches: [{ timestamp: ago(0) }] };
+    assert.equal(M.lastActionMs(rec), ago(2));
+    assert.equal(M.firstActionMs(rec), ago(9));
+    assert.equal(M.lastActionMs({}), 0);
+    assert.equal(M.firstActionMs({ sessions: [] }), 0);
+});
+
+test('isActive: a learning action in the window (default 7 days; 0 is all time)', () => {
+    const rec = (d) => ({ sessions: [{ startedAt: ago(d), lastSeenAt: ago(d) }] });
+    assert.equal(M.isActive(rec(6), NOW), true);
+    assert.equal(M.isActive(rec(7), NOW), true, 'exactly 7 days ago is still in the window');
+    assert.equal(M.isActive(rec(7.01), NOW), false);
+    assert.equal(M.isActive(rec(0.5), NOW, 1), true);
+    assert.equal(M.isActive(rec(400), NOW, 0), true);
+    assert.equal(M.isActive({ sessions: [] }, NOW, 0), false, 'no action at all is never active');
+});
+
+test('isNew: the FIRST learning action falls in the window, so a returning student is not new', () => {
+    const returning = { sessions: [{ startedAt: ago(40) }, { startedAt: ago(1) }], lastLogin: ago(0) };
+    assert.equal(M.isNew(returning, NOW, 7), false);
+    assert.equal(M.isNew(returning, NOW, 90), true);
+    assert.equal(M.isNew({ scores: [{ lastUpdated: ago(3) }] }, NOW, 7), true);
+    assert.equal(M.isNew({ sessions: [] }, NOW, 0), false, 'never acted is never new, even all time');
+});
+
+test('isFinished: completed === true, whatever the score; complete is the retired spelling', () => {
+    assert.equal(M.isFinished({ completed: true, finalScore: 1 }), true);
+    assert.equal(M.isFinished([{ completed: false }, { completed: true }]), true);
+    assert.equal(M.isFinished({ finalScore: 100 }), false, 'a score alone is not a finish');
+    assert.equal(M.isFinished({ completed: 'yes' }), false);
+    assert.equal(M.isFinished({ complete: true }), true);
+    assert.equal(M.isFinished([]), false);
+});
+
+test('masteryRule: a Challenge badge threshold, an explicit rule, or null', () => {
+    const ddc = registry.modules.find((m) => m.id === 'ddc');
+    assert.deepEqual(M.masteryRule(ddc), { field: 'finalScore', atLeast: ddc.badgeThreshold });
+    assert.deepEqual(M.masteryRule({ type: 'lab', mastery: { field: 'score', atLeast: 3 } }), { field: 'score', atLeast: 3 });
+    assert.equal(M.masteryRule(registry.modules.find((m) => m.id === 'social-intelligence')), null);
+    assert.equal(M.masteryRule({ type: 'challenge' }), null, 'a Challenge with no threshold is not measured');
+});
+
+test('isMastered: the first full attempt meets the rule; null where there is no rule', () => {
+    const ddc = registry.modules.find((m) => m.id === 'ddc');   // badge at 68
+    const play = (d, finalScore, completed = true) => ({ lastUpdated: ago(d), finalScore, completed });
+    assert.equal(M.isMastered(ddc, [play(1, 55)]), false, 'all 28 answered at 55: finished, not mastered');
+    assert.equal(M.isMastered(ddc, [play(1, 68)]), true, 'exactly the threshold masters');
+    assert.equal(M.isMastered(ddc, [play(1, 67)]), false);
+    assert.equal(M.isMastered(ddc, [play(1, 90), play(5, 60)]), false, 'a later replay does not make it mastered');
+    assert.equal(M.isMastered(ddc, [play(1, 60), play(5, 90)]), true, 'order is by time, not by array position');
+    assert.equal(M.isMastered(ddc, [play(1, 90, false)]), false, 'an unfinished play is not an attempt');
+    assert.equal(M.isMastered(ddc, []), false);
+    assert.equal(M.isMastered(registry.modules.find((m) => m.id === 'social-intelligence'), [play(1, 100)]), null);
+    // A catalog course carries the rule itself.
+    assert.equal(M.isMastered(buildCatalog(registry).COURSES.find((c) => c.id === 'digital-decisions'), [play(1, 70)]), true);
+});
+
+test('isStruggling: fewer than half right on graded first tries, after at least 3', () => {
+    assert.equal(M.isStruggling([false, false]), false, 'two tries are too few to say');
+    assert.equal(M.isStruggling([false, false, false]), true, 'exactly 3 first tries is enough');
+    assert.equal(M.isStruggling([true, false, false]), true);
+    assert.equal(M.isStruggling([true, true, false, false]), false, 'exactly 50% is not struggling');
+    assert.equal(M.isStruggling([true, false, false, false]), true);
+    assert.equal(M.isStruggling([{ correct: true }, { correct: false }, { correct: false }]), true);
+    assert.equal(M.isStruggling([]), false);
+});
+
+test('isQuiet: no learning action for 4 or more days', () => {
+    const rec = (ms) => ({ sessions: [{ startedAt: ms, lastSeenAt: ms }] });
+    assert.equal(M.isQuiet(rec(NOW - 4 * DAY + 1), NOW), false, 'day 4 of silence not yet reached');
+    assert.equal(M.isQuiet(rec(NOW - 4 * DAY), NOW), true, 'day 4 of silence is quiet');
+    assert.equal(M.isQuiet(rec(ago(1)), NOW), false);
+    assert.equal(M.isQuiet({}, NOW), true, 'nothing ever is quiet');
+});
+
+test('timeOnScreen: the sum of activeMs, ignoring missing or bad values', () => {
+    assert.equal(M.timeOnScreen([{ activeMs: 1000 }, { activeMs: 500 }, {}, { activeMs: -3 }, { activeMs: '9' }, null]), 1500);
+    assert.equal(M.timeOnScreen({ activeMs: 42 }), 42);
+    assert.equal(M.timeOnScreen([]), 0);
+});
+
+/* ── one fixture, three readers ─────────────────────────────────────────────── */
+
+const catalog = buildCatalog(registry);
+const rollup = compute(F.rollupRaw(), catalog, NOW);
+
+const mine = MC.assignmentForStudent(F.classroom, null, MODULE_DATA);
+const mcRaw = (uid) => { const r = F.mcRaw(uid); return { ...r, gameSessions: MC.gameSessionsFromTelemetry(r.sessions) }; };   // as teacher.js and weekly-report.js build it
+const mcStudents = F.UIDS.map((uid) => MC.studentFromRaw(mcRaw(uid), mine, MODULE_DATA, NOW));
+const item = (id) => MC.itemFromRegistry(registry.modules.find((m) => m.id === id), id, MODULE_DATA);
+const mcWho = (pred) => mcStudents.filter(pred).map((s) => s.uid).sort();
+
+// The Friday email, run as functions/index.js runs it: weekly-report.js with the synced copy
+// of derive.js (functions/shared/mc-derive.mjs), reading the fixture through a small in-memory
+// Firestore that answers the queries loadClassStudents() makes.
+function fakeDb() {
+    const C = {
+        users: Object.fromEntries(F.users.map((u) => [u.uid, u])),
+        classrooms: { [F.CODE]: F.classroom },
+        classroom_members: Object.fromEntries(F.members.map((m) => [`${m.classroomCode}_${m.uid}`, m])),
+        classroom_assignments: {}, teacher_plans: {}, events: {},
+        sessions: Object.fromEntries(F.UIDS.flatMap((u) => F.S[u]).map((s) => [s.id, s])),
+    };
+    const snap = (docs) => ({ docs, size: docs.length, empty: !docs.length });
+    const docOf = (path, id, data) => ({ id, exists: data !== undefined, data: () => data, ref: docRef(path, id) });
+    const sub = (path, id, name) => {
+        if (path === 'users' && name === 'game_scores') return Object.fromEntries((F.SCORES[id] || []).map((s) => [s.sessionId, s]));
+        return {};
+    };
+    function colRef(path, store, filters = []) {
+        return {
+            where: (f, op, v) => colRef(path, store, [...filters, [f, v]]),
+            doc: (id) => docRef(path, id, store),
+            get: async () => snap(Object.entries(store).filter(([, d]) => filters.every(([f, v]) => d[f] === v)).map(([id, d]) => docOf(path, id, d))),
+        };
+    }
+    function docRef(path, id, store) {
+        return { get: async () => docOf(path, id, (store || {})[id]), collection: (name) => colRef(`${path}/${id}/${name}`, sub(path, id, name)) };
+    }
+    const root = { collection: (name) => colRef(name, C[name] || {}) };
+    return { collection: () => ({ doc: () => root }) };
+}
+async function email() {
+    const shared = {
+        mc: { ...(await import('../functions/shared/mc-derive.mjs')), MODULE_DATA: (await import('../functions/shared/module-data.mjs')).MODULE_DATA },
+        registry: registry.modules, FREE_STUDENT_LIMIT: 30,
+    };
+    const wr = createWeeklyReport({ db: fakeDb(), appId: 'x', send: async () => {}, loadShared: async () => shared, offUrl: '', getLinkKey: () => 'k', now: () => NOW, log: { info() {}, warn() {}, error() {} } });
+    const classes = await wr.reportFor('t1', F.users[0], shared, NOW);
+    assert.equal(classes.length, 1);
+    return classes[0].week;
+}
+
+test('active (7 days): rollup, Mission Control and the email agree', async () => {
+    const want = F.EXPECT.active7.length;
+    assert.equal(rollup.overview.users.active7, want, 'Insider overview');
+    assert.equal(rollup.classSummaries[F.CODE].active7, want, 'class_summary (Mission Control first paint)');
+    assert.equal(MC.countActiveThisWeek(mcStudents, NOW), want, 'Mission Control');
+    assert.deepEqual(mcWho((s) => M.isActive(MC.learnerRecord(s), NOW, 7)), F.EXPECT.active7);
+    const w = await email();
+    assert.equal(w.active, want, 'the Friday email');
+    assert.equal(w.n, F.UIDS.length);
+});
+
+test('new learners: first action in the range, never a returning sign-in', () => {
+    assert.equal(rollup.overview.ranges['7'].newLearners, F.EXPECT.new7.length);
+    assert.equal(rollup.overview.ranges['30'].newLearners, F.EXPECT.new30.length);
+    assert.deepEqual(mcWho((s) => M.isNew(MC.learnerRecord(s), NOW, 7)), F.EXPECT.new7);
+    assert.deepEqual(mcWho((s) => M.isNew(MC.learnerRecord(s), NOW, 30)), F.EXPECT.new30);
+    assert.equal(rollup.overview.ranges['0'].newLearners, F.UIDS.length - 1, 'all time: everyone who ever acted (not eli)');
+    assert.ok(!('newUsers' in rollup.overview.ranges['7']), 'the lastLogin count is gone');
+});
+
+test('finished and mastered: the 28-scenario student who scored 55 is Finished: yes, Mastered: no everywhere', async () => {
+    // Insider (rollup)
+    const ddc = rollup.overview.courses['digital-decisions'];
+    assert.equal(ddc.completed, F.EXPECT.ddcFinished.length);
+    assert.equal(ddc.mastered, F.EXPECT.ddcMastered.length);
+    assert.equal(rollup.overview.courses['social-intelligence'].completed, F.EXPECT.siFinished.length);
+    assert.equal(rollup.overview.courses['social-intelligence'].mastered, null, 'a lab: not measured yet');
+    assert.equal(rollup.classSummaries[F.CODE].items.ddc.completed, F.EXPECT.ddcFinished.length);
+    assert.equal(rollup.classSummaries[F.CODE].items['social-intelligence'].completed, F.EXPECT.siFinished.length);
+    const game = rollup.games.ranges['0'].games['digital-decisions'];
+    assert.deepEqual([game.playersFinished, game.mastered], [F.EXPECT.ddcFinished.length, F.EXPECT.ddcMastered.length]);
+    // Mission Control
+    const it = item('ddc');
+    assert.deepEqual(mcWho((s) => MC.itemStatus(s, it).done), F.EXPECT.ddcFinished);
+    assert.deepEqual(mcWho((s) => MC.itemStatus(s, it).mastered === true), F.EXPECT.ddcMastered);
+    const ana = mcStudents.find((s) => s.uid === 'ana');
+    assert.deepEqual([MC.itemStatus(ana, it).done, MC.itemStatus(ana, it).mastered], [true, false]);
+    assert.equal(ana.modules.ddc.completed, true);
+    assert.equal(MC.itemStatus(ana, item('social-intelligence')).mastered, undefined, 'no rule: no mastered field');
+    assert.deepEqual(mcWho((s) => MC.itemStatus(s, item('social-intelligence')).done), F.EXPECT.siFinished);
+    // The email (what was played this week, and how many of the class finished it)
+    const w = await email();
+    assert.equal(w.played.find((p) => p.id === 'ddc').finished, F.EXPECT.ddcFinished.length);
+    assert.equal(w.played.find((p) => p.id === 'social-intelligence').finished, F.EXPECT.siFinished.length);
+});
+
+test('time on screen: the sum of activeMs, the same in the rollup and Mission Control', () => {
+    assert.equal(rollup.classSummaries[F.CODE].activeMs, F.EXPECT.timeMs);
+    assert.equal(rollup.overview.ranges['0'].activeMs, F.EXPECT.timeMs);
+    assert.equal(mcStudents.reduce((a, s) => a + M.timeOnScreen(s.raw.sessions), 0), F.EXPECT.timeMs);
+    // Mission Control's own per-module figure is the same sum, module by module.
+    assert.equal(mcStudents.reduce((a, s) => a + s.activeMs, 0), F.EXPECT.timeMs);
+});
+
+test('the with-test-data variant counts a test account as a learner; the plain one does not', () => {
+    const raw = F.rollupRaw();
+    raw.users.push({ uid: 'qa', role: 'student', isTest: true, displayName: 'QA' });
+    raw.sessions.push({ id: 'qa1', sessionId: 'qa1', uid: 'qa', module: 'digital-decisions', stream: 'core', startedAt: ago(1), lastSeenAt: ago(1), activeMs: 1000, completed: true });
+    const plain = compute(raw, catalog, NOW), withTest = compute(raw, catalog, NOW, { withTest: true });
+    assert.equal(plain.overview.users.active7, F.EXPECT.active7.length);
+    assert.equal(withTest.overview.users.active7, F.EXPECT.active7.length + 1);
+    assert.equal(withTest.overview.ranges['7'].newLearners, F.EXPECT.new7.length + 1);
+    assert.equal(withTest.overview.ranges['0'].activeMs, F.EXPECT.timeMs + 1000);
+});

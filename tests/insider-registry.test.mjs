@@ -17,34 +17,41 @@ test('every lab, Challenge and visible game is a course; streamed games stay off
   assert.ok(!course('pattern-lab'), 'a hidden module has no course');
 });
 
-test('a Challenge is complete at its registry badge threshold', () => {
+test('a Challenge: finishing is metrics.js isFinished; its badge threshold is its mastery rule (AA-77)', () => {
   const ddc = course('digital-decisions');
   assert.equal(ddc.name, 'Digital Decisions Challenge');
   assert.deepEqual(ddc.launchNames, ['Digital Decisions']);
   const t = registry.modules.find((m) => m.id === 'ddc').badgeThreshold;
-  assert.equal(ddc.isComplete({ finalScore: t }), true);
-  assert.equal(ddc.isComplete({ finalScore: t - 1 }), false);
-  assert.equal(ddc.isComplete({ completed: true }), false, 'a live Challenge needs the score');
+  assert.deepEqual(ddc.mastery, { field: 'finalScore', atLeast: t });
+  assert.equal(ddc.isComplete, undefined, 'no per-course finish rule: finished is completed === true everywhere');
+  assert.equal(cat.metrics.isFinished({ completed: true, finalScore: t - 13 }), true, 'all scenarios answered at 55 is finished');
+  assert.equal(cat.metrics.isMastered(ddc, [{ completed: true, finalScore: t, lastUpdated: 1 }]), true);
+  assert.equal(cat.metrics.isMastered(ddc, [{ completed: true, finalScore: t - 1, lastUpdated: 1 }]), false);
   assert.equal(ddc.progressStep({ answeredScenarioScores: { a: 1, b: 2 } }), 2);
 });
 
-test('the retired Challenge keeps its old completion rules', () => {
+test('the retired Challenge: its old complete flag still reads as finished; 800 points is mastery', () => {
   const j = course('jolenes-lemonade');
-  assert.equal(j.isComplete({ complete: true }), true);
-  assert.equal(j.isComplete({ finalScore: 800 }), true);
-  assert.equal(j.isComplete({ finalScore: 799 }), false);
+  assert.equal(cat.metrics.isFinished({ complete: true }), true);
+  assert.deepEqual(j.mastery, { field: 'finalScore', atLeast: 800 });
+  assert.equal(cat.metrics.isMastered(j, [{ complete: true, finalScore: 800 }]), true);
+  assert.equal(cat.metrics.isMastered(j, [{ complete: true, finalScore: 799 }]), false);
   assert.ok(j.launchNames.includes('Jolenes Lemonade'));
 });
 
-test('labs and games', () => {
+test('labs and games: no mastery rule yet ("not measured yet")', () => {
   const lab = course('privacy-security');
   assert.equal(lab.stepsTotal, 7);
   assert.equal(lab.scoreOf({ percentage: 90 }), null);
   assert.equal(lab.progressStep({ highestUnlocked: 2 }), 3);
-  assert.equal(lab.isComplete({ completed: true }), true);
+  assert.equal(lab.mastery, null);
+  assert.equal(cat.metrics.isMastered(lab, [{ completed: true }]), null);
   const game = course('read-the-signal');
   assert.equal(game.progressStep({ completed: true }), 10);
   assert.equal(game.scoreOf({ percentage: 70 }), 70);
+  assert.equal(game.mastery, null);
+  assert.deepEqual(cat.GAMES.find((g) => g.module === 'digital-decisions').mastery, { field: 'finalScore', atLeast: registry.modules.find((m) => m.id === 'ddc').badgeThreshold });
+  assert.equal(cat.GAMES.find((g) => g.module === 'read-the-signal').mastery, null);
 });
 
 test('simulations, stories and the Games list', () => {

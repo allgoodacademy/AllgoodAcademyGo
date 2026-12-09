@@ -18,9 +18,18 @@
 // RANGES. Insider's range picker (7d / 30d / 90d / All) cannot be applied to a stored total,
 // so every range-dependent figure is stored four times, keyed '7', '30', '90' and '0' (all).
 //
-// TEST DATA NEVER COUNTS. Test accounts (users/{uid}.isTest), rows carrying isTest: true and
-// ?src=test visits are left out of every figure here. Insider's "Show test data" toggle
-// switches its pages back to the live queries.
+// TEST DATA NEVER COUNTS in the documents above. Test accounts (users/{uid}.isTest), rows
+// carrying isTest: true and ?src=test visits are left out of every figure. A SECOND VARIANT
+// WITH TEST DATA (AA-77) is written beside them as insider_summary/test_<name> (test_overview,
+// test_games, ..., test_meta), from the same compute() with withTest on; Insider's "Show test
+// data" toggle switches its list pages to that variant. insider_daily and class_summary are
+// only ever written without test data. The rollup is the only producer of list-page figures:
+// Insider no longer recomputes them in the browser.
+//
+// THE DEFINITIONS ARE metrics.js's (AA-77). Active, new, finished, mastered and time on screen
+// come from public/js/metrics.js (functions/shared/metrics.mjs), passed in as catalog.metrics
+// by buildCatalog(). Nothing here defines them again; Mission Control's derive.js and the
+// Friday email call the same functions.
 //
 // NOR DOES TEACHER ACTIVITY (AA-68). A row whose uid is a teacher's profile, or that says
 // role: 'teacher', is left out of every learner figure (sessions of every stream, scores,
@@ -69,16 +78,21 @@ function termStart(ms) {
 // ---------------------------------------------------------------------------------------
 // compute(): pure. Everything read from Firestore goes in, every document to write comes out.
 // ---------------------------------------------------------------------------------------
-function compute(raw, catalog, now) {
+// withTest: the "Show test data" variant. Test accounts and visits count like any other.
+function compute(raw, catalog, now, { withTest = false } = {}) {
     const { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES } = catalog;
+    const M = catalog.metrics;
     const since = (r) => (r ? now - r * DAY : 0);
 
-    // ---- test data out, once ----
-    const testUids = new Set(raw.users.filter((u) => u.isTest === true).map((u) => u.uid));
+    // ---- test data out, once (unless this is the with-test variant) ----
+    const testUids = new Set(withTest ? [] : raw.users.filter((u) => u.isTest === true).map((u) => u.uid));
     const testSessions = new Set();
-    raw.sessions.forEach((s) => { if (s.isTest === true || testUids.has(s.uid) || isTestVisit(s)) testSessions.add(s.sessionId || s.id); });
-    const real = (x) => !(x.isTest === true || testUids.has(x.uid) || isTestVisit(x) || (x.sessionId && testSessions.has(x.sessionId)));
+    if (!withTest) raw.sessions.forEach((s) => { if (s.isTest === true || testUids.has(s.uid) || isTestVisit(s)) testSessions.add(s.sessionId || s.id); });
+    const real = withTest ? () => true : (x) => !(x.isTest === true || testUids.has(x.uid) || isTestVisit(x) || (x.sessionId && testSessions.has(x.sessionId)));
     const users = raw.users.filter((u) => !testUids.has(u.uid));
+    // A learner (metrics.js): not a teacher, not a test account; in the with-test variant a
+    // test account is a learner like any other.
+    const isLearner = (u) => M.isLearner(withTest ? { role: u.role } : u);
 
     // ---- teacher activity out, once (AA-68): the shared rule in insider-registry.mjs ----
     // A teacher previewing a Lab or presenting a story is not a learner. Their rows leave
@@ -107,39 +121,45 @@ function compute(raw, catalog, now) {
     feedback.forEach((f) => { f.course = byGameName[f.gameName] || null; });
 
     // ---- per-user status per course (the same rules as Insider's buildUserIndex) ----
+    // rec: the learner's record for metrics.js (every stream's sessions and every score).
     const U = new Map();
-    const ensure = (uid) => { if (!U.has(uid)) U.set(uid, { uid, orphan: true, lastActiveMs: 0, st: {} }); return U.get(uid); };
-    users.forEach((u) => U.set(u.uid, { ...u, orphan: false, lastLoginMs: toMs(u.lastLogin), lastActiveMs: toMs(u.lastLogin), st: {} }));
-    const st = (u, c) => (u.st[c.id] || (u.st[c.id] = { status: 'not_started', best: null, step: 0, lastMs: 0 }));
-    launches.forEach((l) => { const u = ensure(l.uid); u.lastActiveMs = Math.max(u.lastActiveMs, l.ms); if (l.course) { const x = st(u, l.course); x.lastMs = Math.max(x.lastMs, l.ms); } });
+    const ensure = (uid) => { if (!U.has(uid)) U.set(uid, { uid, orphan: true, rec: { sessions: [], scores: [] }, st: {} }); return U.get(uid); };
+    users.forEach((u) => U.set(u.uid, { ...u, orphan: false, lastLoginMs: toMs(u.lastLogin), rec: { sessions: [], scores: [] }, st: {} }));
+    sessionsAll.forEach((s) => ensure(s.uid).rec.sessions.push(s));
+    scoresAll.forEach((s) => ensure(s.uid).rec.scores.push(s));
+    const st = (u, c) => (u.st[c.id] || (u.st[c.id] = { status: 'not_started', best: null, step: 0, lastMs: 0, scores: [] }));
+    launches.forEach((l) => { const u = ensure(l.uid); if (l.course) { const x = st(u, l.course); x.lastMs = Math.max(x.lastMs, l.ms); } });
     scores.forEach((s) => {
-        const u = ensure(s.uid); u.lastActiveMs = Math.max(u.lastActiveMs, s.ms);
+        const u = ensure(s.uid);
         const c = s.course; if (!c) return;
         const x = st(u, c);
         if (x.status !== 'completed') x.status = 'in_progress';
-        if (c.isComplete(s)) x.status = 'completed';
+        if (M.isFinished(s)) x.status = 'completed';
+        x.scores.push(s);
         const sc = c.scoreOf(s); if (sc !== null) x.best = x.best === null ? sc : Math.max(x.best, sc);
         x.lastMs = Math.max(x.lastMs, s.ms);
     });
     progress.forEach((p) => {
-        const u = ensure(p.uid); u.lastActiveMs = Math.max(u.lastActiveMs, p.ms);
+        const u = ensure(p.uid);
         const c = p.course; if (!c) return;
         const x = st(u, c);
         if (x.status === 'not_started') x.status = 'in_progress';
         x.step = Math.max(x.step, c.progressStep(p)); x.lastMs = Math.max(x.lastMs, p.ms);
     });
     sessions.forEach((s) => {
-        const u = ensure(s.uid); u.lastActiveMs = Math.max(u.lastActiveMs, s.lastMs, s.startMs);
+        const u = ensure(s.uid);
         const c = s.course; if (!c) return;
         const x = st(u, c);
         if (x.status === 'not_started') x.status = 'in_progress';
-        if (s.completed) x.status = 'completed';
+        if (M.isFinished(s)) x.status = 'completed';
         x.step = Math.max(x.step, s.maxStep || 0); x.lastMs = Math.max(x.lastMs, s.lastMs, s.startMs);
     });
-    U.forEach((u) => Object.entries(u.st).forEach(([id, x]) => { if (x.status === 'completed') x.step = bySlug[id].stepsTotal; }));
+    // Mastered: true / false for a course with a mastery rule (Challenges), else null.
+    U.forEach((u) => Object.entries(u.st).forEach(([id, x]) => { if (x.status === 'completed') x.step = bySlug[id].stepsTotal; x.mastered = M.isMastered(bySlug[id], x.scores); }));
 
     // ---- OVERVIEW ----
     const people = [...U.values()].filter((u) => !u.orphan);
+    const learners = people.filter(isLearner);
     const byType = {}; people.forEach((u) => bump(byType, userType(u)));
     const scoreIds = new Set(scores.map((s) => s.sessionId));
     const gameModules = new Set(GAMES.map((g) => g.module)), gameNames = new Set(GAMES.flatMap((g) => g.gameNames));
@@ -156,10 +176,12 @@ function compute(raw, catalog, now) {
         const rated = feedback.filter((f) => typeof f.rating === 'number' && f.ms >= a);
         const allIn = sessionsAll.filter((s) => s.startMs >= a);
         ranges[r] = {
-            sessions: sr.length, launches: lr.length, activeMs: sr.reduce((x, s) => x + (s.activeMs || 0), 0),
-            completions: scores.filter((s) => s.course && s.course.isComplete(s) && s.ms >= a).length + sr.filter((s) => s.completed && !scoreIds.has(s.sessionId)).length,
+            sessions: sr.length, launches: lr.length, activeMs: M.timeOnScreen(sr),
+            completions: scores.filter((s) => s.course && M.isFinished(s) && s.ms >= a).length + sr.filter((s) => M.isFinished(s) && !scoreIds.has(s.sessionId)).length,
             ratingAvg: rated.length ? Number(mean(rated.map((f) => f.rating)).toFixed(1)) : null, ratingCount: rated.length,
-            newUsers: people.filter((u) => u.lastLoginMs >= a).length,
+            // New learners (AA-77): first learning action ever in the range. Before AA-77 this
+            // was newUsers, users.lastLogin in range, which counted returning students.
+            newLearners: learners.filter((u) => M.isNew(u.rec, now, r)).length,
             uniqueGame: new Set([...allIn.filter((s) => gameModules.has(s.module)).map((s) => s.uid), ...scoresAll.filter((s) => gameNames.has(s.gameName) && s.ms >= a).map((s) => s.uid)].filter(Boolean)).size,
             uniqueSim: new Set(allIn.filter((s) => simStreams.has(s.stream)).map((s) => s.uid).filter(Boolean)).size,
             uniqueLesson: new Set([...sr.filter((s) => isLesson(s.course)).map((s) => s.uid), ...lr.filter((l) => isLesson(l.course)).map((l) => l.uid)].filter(Boolean)).size,
@@ -173,7 +195,7 @@ function compute(raw, catalog, now) {
         const learners = [...U.values()].filter((u) => u.st[c.id] && u.st[c.id].status !== 'not_started');
         const cs = sessions.filter((s) => s.course === c), cl = launches.filter((l) => l.course === c), csc = scores.filter((s) => s.course === c), cf = feedback.filter((f) => f.course === c);
         const timed = cs.filter((s) => (s.activeMs || 0) > 0).map((s) => s.activeMs);
-        const timedDone = cs.filter((s) => s.completed && (s.activeMs || 0) > 0).map((s) => s.activeMs);
+        const timedDone = cs.filter((s) => M.isFinished(s) && (s.activeMs || 0) > 0).map((s) => s.activeMs);
         const best = learners.map((u) => u.st[c.id].best).filter((v) => v !== null);
         const steps = []; for (let s = c.stepBucket; s <= c.stepsTotal; s += c.stepBucket) steps.push(s);
         if (steps[steps.length - 1] !== c.stepsTotal) steps.push(c.stepsTotal);
@@ -194,6 +216,9 @@ function compute(raw, catalog, now) {
         const done = learners.filter((u) => u.st[c.id].status === 'completed').length;
         courses[c.id] = {
             learners: learners.length, completed: done, completionRate: pct(done, learners.length),
+            // Mastered (metrics.js): learners whose first full attempt met the module's mastery
+            // rule; null for a module with no rule ("not measured yet").
+            mastered: c.mastery ? learners.filter((u) => u.st[c.id].mastered === true).length : null,
             avgScore: best.length ? Math.round(mean(best)) : null, scoredCount: best.length,
             timedCount: timed.length, medianTime: median(timed), medianTimeCompleted: median(timedDone),
             funnel: steps.map((s) => ({ step: s, count: learners.filter((u) => u.st[c.id].step >= s).length })),
@@ -201,7 +226,7 @@ function compute(raw, catalog, now) {
         };
     }
     const overview = {
-        users: { total: people.length, realNames: people.filter((u) => u.displayName && !GENERIC_NAMES.includes(u.displayName)).length, byType, active24: people.filter((u) => now - u.lastActiveMs < DAY).length, active7: people.filter((u) => now - u.lastActiveMs < 7 * DAY).length },
+        users: { total: people.length, realNames: people.filter((u) => u.displayName && !GENERIC_NAMES.includes(u.displayName)).length, byType, active24: learners.filter((u) => M.isActive(u.rec, now, 1)).length, active7: learners.filter((u) => M.isActive(u.rec, now, 7)).length },
         classrooms: raw.classrooms.length, ranges, courses,
         daily: Array.from({ length: 30 }, (_, i) => { const d = dayKey(now - (29 - i) * DAY); return { d, n: dailyVisits[d] || 0 }; }),
     };
@@ -217,9 +242,15 @@ function compute(raw, catalog, now) {
             const gsc = scoresAll.filter((s) => names.has(s.gameName) && s.ms >= a);
             const legacy = gsc.filter((s) => !sids.has(s.sessionId));
             const players = new Set([...gs.map((s) => s.uid), ...gsc.map((s) => s.uid)].filter(Boolean));
-            const finished = new Set([...gs.filter((s) => s.completed || (g.module === 'take-the-bait' && ttbEnded.has(s.sessionId))).map((s) => s.sessionId), ...gsc.filter((s) => s.completed || s.complete).map((s) => s.sessionId)].filter(Boolean)).size;
+            const finished = new Set([...gs.filter((s) => M.isFinished(s) || (g.module === 'take-the-bait' && ttbEnded.has(s.sessionId))).map((s) => s.sessionId), ...gsc.filter((s) => M.isFinished(s)).map((s) => s.sessionId)].filter(Boolean)).size;
             const times = gs.map((s) => s.activeMs).filter((x) => typeof x === 'number' && x > 0), pcts = gsc.map((s) => s.percentage).filter((x) => typeof x === 'number');
-            out[g.module] = { players: players.size, plays: gs.length + legacy.length, finished, medTime: times.length ? median(times) : null, avgScore: pcts.length ? Math.round(mean(pcts)) : null, last: Math.max(0, ...gs.map((s) => s.lastMs || s.startMs || 0), ...gsc.map((s) => s.ms || 0)) };
+            // A Challenge (it has a mastery rule): how many of these players finished it and how
+            // many mastered it, from each player's every score (a first attempt may predate the
+            // range). Null for a game: "not measured yet".
+            const mine = (uid) => ((U.get(uid) || { rec: { scores: [] } }).rec.scores).filter((s) => names.has(s.gameName));
+            const playersFinished = g.mastery ? [...players].filter((uid) => M.isFinished(mine(uid))).length : null;
+            const mastered = g.mastery ? [...players].filter((uid) => M.isMastered(g, mine(uid)) === true).length : null;
+            out[g.module] = { players: players.size, plays: gs.length + legacy.length, finished, playersFinished, mastered, medTime: times.length ? median(times) : null, avgScore: pcts.length ? Math.round(mean(pcts)) : null, last: Math.max(0, ...gs.map((s) => s.lastMs || s.startMs || 0), ...gsc.map((s) => s.ms || 0)) };
             players.forEach((p) => everyone.add(p)); plays += out[g.module].plays;
         }
         games.ranges[r] = { everyone: everyone.size, plays, games: out };
@@ -231,7 +262,7 @@ function compute(raw, catalog, now) {
         for (const r of RANGES) {
             const a = since(r), out = {}, everyone = new Set(); let total = 0, completed = 0, classN = 0;
             for (const it of list) {
-                const ss = sessionsAll.filter((s) => pick(s, it) && s.startMs >= a), done = ss.filter((s) => s.completed);
+                const ss = sessionsAll.filter((s) => pick(s, it) && s.startMs >= a), done = ss.filter((s) => M.isFinished(s));
                 const act = done.map((s) => s.activeMs).filter((x) => typeof x === 'number' && x > 0);
                 const row = { sessions: ss.length, learners: new Set(ss.map((s) => s.uid)).size, completed: done.length, medActive: act.length ? median(act) : null, ...it.extra(ss, a) };
                 out[it.key] = row; total += row.sessions; completed += row.completed; classN += row.classN || 0; ss.forEach((s) => everyone.add(s.uid));
@@ -269,8 +300,8 @@ function compute(raw, catalog, now) {
             views: [...views.values()].reduce((x, y) => x + y, 0),
             rows: [...groups.entries()].sort((x, y) => (y[1].length - x[1].length) || ((views.get(y[0]) || 0) - (views.get(x[0]) || 0))).slice(0, 200).map(([key, list]) => {
                 const top = new Map(), camp = new Map();
-                list.forEach((s) => { bump2(top, s.gameName || s.module || '—'); const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!camp.has(c)) camp.set(c, { sessions: 0, finished: 0 }); camp.get(c).sessions++; if (s.completed) camp.get(c).finished++; });
-                return { key, views: views.get(key) || 0, sessions: list.length, finished: list.filter((s) => s.completed).length, top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, n]) => ({ name, n })), campaigns: [...camp.entries()].sort((x, y) => y[1].sessions - x[1].sessions).slice(0, 20).map(([name, v]) => ({ name, ...v })) };
+                list.forEach((s) => { bump2(top, s.gameName || s.module || '—'); const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!camp.has(c)) camp.set(c, { sessions: 0, finished: 0 }); camp.get(c).sessions++; if (M.isFinished(s)) camp.get(c).finished++; });
+                return { key, views: views.get(key) || 0, sessions: list.length, finished: list.filter((s) => M.isFinished(s)).length, top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, n]) => ({ name, n })), campaigns: [...camp.entries()].sort((x, y) => y[1].sessions - x[1].sessions).slice(0, 20).map(([name, v]) => ({ name, ...v })) };
             }),
         };
     }
@@ -281,9 +312,9 @@ function compute(raw, catalog, now) {
     raw.members.forEach((m) => addMember(m.classroomCode, m.uid));
     raw.users.forEach((u) => { if (u.role !== 'teacher' && u.classroomCode) addMember(u.classroomCode, u.uid); });
     const offDone = new Map();   // uid|module -> completed? for simulations, stories, off-funnel games
-    sessionsAll.filter((s) => (s.stream || 'core') !== 'core').forEach((s) => { const k = `${s.uid}|${s.module}`; offDone.set(k, offDone.get(k) || !!s.completed); });
+    sessionsAll.filter((s) => (s.stream || 'core') !== 'core').forEach((s) => { const k = `${s.uid}|${s.module}`; offDone.set(k, offDone.get(k) || M.isFinished(s)); });
     const storyByName = {}; ESPANOL.forEach((s) => s.gameNames.forEach((n) => { storyByName[n] = s.module; }));
-    scoresAll.forEach((s) => { const m = storyByName[s.gameName]; if (m && (s.completed || s.complete)) offDone.set(`${s.uid}|${m}`, true); });
+    scoresAll.forEach((s) => { const m = storyByName[s.gameName]; if (m && M.isFinished(s)) offDone.set(`${s.uid}|${m}`, true); });
     const courseByRegId = {}; COURSES.forEach((c) => { courseByRegId[c.registryId] = c; });
     const extrasByClass = new Map();
     raw.assignments.forEach((x) => { if (!extrasByClass.has(x.classroomCode)) extrasByClass.set(x.classroomCode, 0); if ((x.modules || []).length + (x.games || []).length + (x.sims || []).length) extrasByClass.set(x.classroomCode, extrasByClass.get(x.classroomCode) + 1); });
@@ -302,9 +333,9 @@ function compute(raw, catalog, now) {
         }
         classSummaries[cl.code] = {
             code: cl.code, teacherUid: cl.teacherUid || null, students: uids.length,
-            active7: uids.filter((uid) => U.get(uid) && now - U.get(uid).lastActiveMs < 7 * DAY).length,
+            active7: uids.filter((uid) => U.get(uid) && M.isActive(U.get(uid).rec, now, 7)).length,
             assigned: assigned.length, assignedSlots: assigned.length * uids.length, started, completed: done, items,
-            activeMs: (() => { const set = new Set(uids); return sessionsAll.filter((s) => set.has(s.uid)).reduce((a, s) => a + (s.activeMs || 0), 0); })(),
+            activeMs: (() => { const set = new Set(uids); return M.timeOnScreen(sessionsAll.filter((s) => set.has(s.uid))); })(),
         };
     }
     const planByUid = new Map(raw.plans.map((p) => [p.uid, p]));
@@ -384,24 +415,26 @@ function compute(raw, catalog, now) {
             adRows.filter((d) => d.slug === slug && d.day >= fromDay).forEach((d) => AD_FIELDS.forEach((f) => { c[f] += n(d[f]); }));
             const ss = sessionsAll.filter((x) => x.startMs >= a && x.source && x.source.src === 'blog' && x.source.utmCampaign === slug);
             const signups = users.filter((u) => u.signupSource === `article:${slug}` && signupMs(u) >= a).length;
-            rows[slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: ss.length, finished: ss.filter((x) => x.completed).length, signups };
+            rows[slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: ss.length, finished: ss.filter((x) => M.isFinished(x)).length, signups };
         }
         blog.ranges[r] = { hubViews, rows };
     }
 
     // ---- DAILY (one document per UTC day) ----
     const days = {};
-    const day = (ms) => { const k = dayKey(ms); return days[k] || (days[k] = { date: k, sessions: 0, coreSessions: 0, launches: 0, completions: 0, activeMs: 0, newUsers: 0, uids: new Set(), byModule: {}, bySource: {}, device: {}, entry: {} }); };
+    const day = (ms) => { const k = dayKey(ms); return days[k] || (days[k] = { date: k, sessions: 0, coreSessions: 0, launches: 0, completions: 0, activeMs: 0, newLearners: 0, uids: new Set(), byModule: {}, bySource: {}, device: {}, entry: {} }); };
     sessionsAll.forEach((s) => {
         if (!s.startMs) return; const d = day(s.startMs);
-        d.sessions++; if ((s.stream || 'core') === 'core') d.coreSessions++; d.activeMs += s.activeMs || 0; if (s.completed) d.completions++; if (s.uid) d.uids.add(s.uid);
-        const m = safeKey(s.module || 'unknown'); (d.byModule[m] || (d.byModule[m] = { sessions: 0, completed: 0 })).sessions++; if (s.completed) d.byModule[m].completed++;
+        const fin = M.isFinished(s);
+        d.sessions++; if ((s.stream || 'core') === 'core') d.coreSessions++; d.activeMs += M.timeOnScreen(s); if (fin) d.completions++; if (s.uid) d.uids.add(s.uid);
+        const m = safeKey(s.module || 'unknown'); (d.byModule[m] || (d.byModule[m] = { sessions: 0, completed: 0 })).sessions++; if (fin) d.byModule[m].completed++;
         bump(d.bySource, safeKey(sourceKey(s))); bump(d.device, safeKey(s.device || 'unknown')); bump(d.entry, safeKey(s.entry || 'unknown'));
     });
     launches.forEach((l) => { if (l.ms) day(l.ms).launches++; });
     // Welcome-screen picks (/welcome/student/, /welcome/teacher/, AA-45) are clicks, not page views.
     pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day) && !/^\/welcome\/(student|teacher)\/$/.test(String(p.path || ''))) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
-    people.forEach((u) => { if (u.lastLoginMs) day(u.lastLoginMs).newUsers++; });
+    // New learners by the day of their first learning action ever (AA-77; was newUsers by lastLogin).
+    learners.forEach((u) => { const first = M.firstActionMs(u.rec); if (first) day(first).newLearners++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
 
     return { overview, games, simulations, espanol, sources, teachers, learning, blog, classSummaries, daily, teacherHidden };
@@ -414,6 +447,9 @@ function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 // loadArticles: the How I build articles in hub order (generated by scripts/build-how-i-build.js,
 // copied into functions/shared/ by scripts/sync-functions-shared.js).
 const defaultArticles = async () => require('./shared/how-i-build-articles.json').articles;
+const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog'];
+// The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
+const TEST_PREFIX = 'test_';
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, now = Date.now, log = console }) {
     const root = db.collection('artifacts').doc(appId);
     async function all(query, map) {
@@ -460,9 +496,12 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         raw.events = [...raw.events, ...await readSimEvents(catalog)];
         const docsRead = Object.values(raw).reduce((a, l) => a + l.length, 0);
         const out = compute(raw, catalog, t0);
+        // The "Show test data" variant (AA-77): the same figures with test accounts and visits in.
+        const outTest = compute(raw, catalog, t0, { withTest: true });
         // teacherRowsDropped (AA-68): how many teacher rows were left out; Insider's strip
         // shows the sessions among them as "N teacher visits left out".
         const meta = { asOf: t0, docsRead, by, teacherRowsDropped: out.teacherHidden.rows, teacherSessionsDropped: out.teacherHidden.sessions, updatedAt: FieldValue.serverTimestamp() };
+        const metaTest = { ...meta, withTest: true, teacherRowsDropped: outTest.teacherHidden.rows, teacherSessionsDropped: outTest.teacherHidden.sessions };
         const w = db.bulkWriter();
         // A bulk writer does not stop for a write that fails (too large a document, say): it
         // only rejects that one write's promise. Each is kept and checked below, so a run
@@ -470,7 +509,8 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const lost = [];
         const put = (ref, data) => { w.set(ref, data).catch((e) => lost.push(`${ref.path}: ${e.message}`)); };
         const S = root.collection('insider_summary');
-        for (const k of ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog']) put(S.doc(k), { ...out[k], ...meta });
+        for (const k of SUMMARY_DOCS) put(S.doc(k), { ...out[k], ...meta });
+        for (const k of SUMMARY_DOCS) put(S.doc(TEST_PREFIX + k), { ...outTest[k], ...metaTest });
         // Every day on the first run (or when asked); afterwards the last 35, which are the only
         // days whose sessions can still change.
         const first = full || !(await S.doc('meta').get()).exists;
@@ -482,6 +522,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         await w.close();
         if (lost.length) throw new Error(`insiderRollup: ${lost.length} document(s) were not written. ${lost.slice(0, 5).join(' | ')}`);
         // Last, and only when everything else is in: meta is what tells Insider a rollup exists.
+        await S.doc(TEST_PREFIX + 'meta').set({ ...metaTest, tookMs });
         await S.doc('meta').set({ ...meta, tookMs, days: days.length, classes: Object.keys(out.classSummaries).length });
         log.info(`insiderRollup: ${docsRead} docs read, ${days.length} day(s), ${Object.keys(out.classSummaries).length} class(es), ${tookMs} ms (${by})`);
         return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, tookMs };
@@ -489,4 +530,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS };
+module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX };

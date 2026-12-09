@@ -136,6 +136,8 @@
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
         import { teacherActivity } from './registry.js';
+        // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
+        import { isActive, isFinished, isMastered, timeOnScreen } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
@@ -285,11 +287,11 @@
             });
             derivedFor = '';
             if (USE_EMULATORS) window.__insiderStore = store;   // local testing only
-            // One small read: has the rollup ever run? (insider_summary/meta)
-            await store.hydrate(['summary@meta']);
+            // One small read: has the rollup ever run? (insider_summary/meta, or test_meta)
+            await store.hydrate([S('meta')]);
             // A saved "yes" is trusted (and re-checked behind the page); a saved "no" is re-read
             // first, since the rollup may have run since.
-            if (store.rows('summary@meta').length) store.load(['summary@meta'], { force: true }); else await store.load(['summary@meta'], { force: true });
+            if (store.rows(S('meta')).length) store.load([S('meta')], { force: true }); else await store.load([S('meta')], { force: true });
             route();
         }
         // Signing out removes the saved copy from this browser.
@@ -352,8 +354,17 @@
             'Guest': 'bg-slate-100 text-slate-500',
         };
         function typeBadge(t) { return `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap ${TYPE_STYLE[t] || TYPE_STYLE.Guest}">${esc(t)}</span>`; }
+        // Mastered (metrics.js): a count or yes/no where the module has a mastery rule (the
+        // Challenges); "not measured yet" everywhere else.
+        const NOT_MEASURED = '<span class="text-slate-400 italic whitespace-nowrap">not measured yet</span>';
+        function masteredCell(v) {
+            if (v === null || v === undefined) return NOT_MEASURED;
+            if (v === true) return '<span class="font-bold text-emerald-700">Yes</span>';
+            if (v === false) return '<span class="text-slate-600">No</span>';
+            return String(v);
+        }
         function statusChip(status) {
-            if (status === 'completed') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap bg-emerald-100 text-emerald-700"><i data-lucide="check-circle-2" class="w-3 h-3"></i>Completed</span>';
+            if (status === 'completed') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap bg-emerald-100 text-emerald-700"><i data-lucide="check-circle-2" class="w-3 h-3"></i>Finished</span>';
             if (status === 'in_progress') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap bg-amber-100 text-amber-700"><i data-lucide="clock" class="w-3 h-3"></i>In progress</span>';
             return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap bg-slate-100 text-slate-400"><i data-lucide="circle" class="w-3 h-3"></i>Not started</span>';
         }
@@ -454,13 +465,17 @@
         // What each page reads. Overview loads only what it shows: no per-game or
         // per-simulation queries (its three "students who…" tiles come from the shared
         // sessions window), twelve events, and never scenario_attempts.
-        /* ROLLUPS (2026-11-28). The list pages read the hourly rollup (functions/rollups.js:
-           every document, no caps) instead of the collections. They fall back to the live
-           queries, as before, when the rollup has never run or "Show test data" is on (the
-           rollup never includes test data). Drill-downs (one course, one game, one user, the
-           selected simulation or story) always query live. */
-        const sumDoc = (name) => (store ? store.rows(`summary@${name}`)[0] : null) || null;
-        const rollupOn = () => !showTest && !!sumDoc('meta');
+        /* ROLLUPS (2026-11-28; one producer since AA-77, 2026-12-09). The list pages read the
+           hourly rollup (functions/rollups.js: every document, no caps) and nothing else: the
+           browser no longer recomputes their figures. The rollup writes two variants, without
+           test data (insider_summary/<name>) and with it (insider_summary/test_<name>); "Show
+           test data" switches between them. Until a variant has been written, a list page says
+           so. Drill-downs (one course, one game, one user, one class, the selected simulation
+           or story) query live. */
+        const sumName = (name) => (showTest ? 'test_' : '') + name;
+        const S = (name) => `summary@${sumName(name)}`;   // the store key of one rollup document
+        const sumDoc = (name) => (store ? store.rows(S(name))[0] : null) || null;
+        const rollupOn = () => !!sumDoc('meta');
         // The stored figures for the selected range, or null to use the live queries.
         const rollupFor = (name) => { if (!rollupOn()) return null; const d = sumDoc(name); return d && d.ranges ? d.ranges[String(rangeDays)] || null : null; };
         // Which simulation / story the page details: the one in the URL, else the busiest.
@@ -473,23 +488,23 @@
             return ESPANOL.find(x => x.module === arg) || (r ? ESPANOL.slice().sort((a, b) => ((r.items[b.module] || {}).sessions || 0) - ((r.items[a.module] || {}).sessions || 0))[0] : null);
         }
         function pageNeeds(page, arg) {
-            const roll = rollupOn();
+            const M = S('meta');
             switch (page) {
-                case 'overview': return roll ? ['summary@overview', 'messages', 'events_recent'] : [...CORE, 'classrooms', 'messages', 'events_recent'];
+                case 'overview': return [M, S('overview'), 'messages', 'events_recent'];
                 case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use'];
-                case 'courses': return roll && !arg ? ['summary@overview'] : CORE;
+                case 'courses': return arg ? CORE : [M, S('overview')];
                 case 'classrooms': return [...CORE, 'classrooms'];
-                case 'games': return roll && !arg ? ['summary@games'] : ['game_scores', ...GAMES.map(g => ssOf('module', g.module)), evOf('module', 'take-the-bait')];
+                case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
                 case 'takethebait': return TTB_KEYS;
-                case 'simulations': { if (!roll) return SIMS.flatMap(sim => [ssOf('stream', sim.stream), evOf('stream', sim.stream)]); const sim = pickedSim(arg); return ['summary@simulations', ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
-                case 'espanol': return [...(roll ? ['summary@espanol'] : []), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
+                case 'simulations': { const sim = pickedSim(arg); return [M, S('simulations'), ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
+                case 'espanol': return [M, S('espanol'), ssOf('stream', 'espanol'), evOf('stream', 'espanol'), 'game_scores'];
                 case 'help': return [evOf('module', 'help')];
                 case 'playbook': return ['playbook', 'playbook_signals', evOf('module', 'help')];
-                case 'sources': return roll ? ['summary@sources', 'pageviews_welcome'] : ['sessions', 'pageviews_welcome'];
-                case 'blog': return roll ? ['summary@blog'] : BLOG_LIVE;
+                case 'sources': return [M, S('sources'), 'pageviews_welcome'];
+                case 'blog': return [M, S('blog')];
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
-                case 'teachers': return ['summary@teachers'];
-                case 'learning': return ['summary@learning'];
+                case 'teachers': return [M, S('teachers')];
+                case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
                 case 'feedback': return ['course_feedback'];
                 case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched', 'admin_audit'];
@@ -499,23 +514,20 @@
         // "12 teacher visits left out" (AA-68): teacher previews and presentations, never learners.
         const teacherNote = (n) => (n ? `<span title="Sessions by teacher accounts (previews, Presentar). They are in the teacher's own profile, never in a learner figure.">${n.toLocaleString()} teacher visit${n === 1 ? '' : 's'} left out</span>` : '');
         // "as of 14:00 · Refresh now": on every page that is showing rollup figures.
+        // Which variant a page shows, in words.
+        const testWords = () => (showTest ? 'test data included (Show test data is on)' : 'test data left out');
         function rollupStrip(name) {
-            const d = rollupOn() ? sumDoc(name) : null;
+            const d = sumDoc(name);
             // The rollup has run but this page's document is not there: say so instead of nothing.
-            if (!d && rollupOn() && store.fresh(`summary@${name}`)) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${name}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
-            if (!d) {
-                if (rollupOn()) return '';
-                const live = teacherNote(D.teacherHidden && D.teacherHidden.sessions);
-                if (showTest) return `<p class="text-[11px] text-slate-500 mb-3" id="rollup-strip">Showing live queries because <strong>Show test data</strong> is on (the hourly rollup never includes test data)${live ? ` · ${live}` : ''}.</p>`;
-                return live ? `<p class="text-[11px] text-slate-500 mb-3" id="rollup-strip">Live queries · ${live}.</p>` : '';
-            }
+            if (!d && rollupOn() && store.fresh(S(name))) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${sumName(name)}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
+            if (!d) return '';
             const tn = teacherNote(d.teacherSessionsDropped);
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
         }
         async function refreshRollupNow() {
             const b = $('btn-rollup-now'), st = $('rollup-status');
             if (b) b.disabled = true; if (st) st.textContent = 'Re-running the rollup (this reads everything, up to a minute)…';
-            try { const out = await callFn('adminRefreshRollup', {}); if (st) st.textContent = `Done: ${out.docsRead.toLocaleString()} documents in ${(out.tookMs / 1000).toFixed(1)} s.`; store.invalidate(); await store.load(['summary@meta'], { force: true }); route(); }
+            try { const out = await callFn('adminRefreshRollup', {}); if (st) st.textContent = `Done: ${out.docsRead.toLocaleString()} documents in ${(out.tookMs / 1000).toFixed(1)} s.`; store.invalidate(); await store.load([S('meta')], { force: true }); route(); }
             catch (e) { if (st) { st.textContent = `Not refreshed: ${fnError(e)}`; st.className = 'text-red-600'; } if (b) b.disabled = false; }
         }
 
@@ -663,7 +675,8 @@
             const scores = raw.scores.filter(x => x.module === st.module);
             const prog = raw.progress[st.module] || null;
             if (!sessions.length && !scores.length && !prog) return null;
-            const done = scores.some(x => x.completed || x.complete) || sessions.some(x => x.completed) || !!(prog && prog.finished === true);
+            // Finished (metrics.js), or the story's own saved "finished" flag (Mission Control's rule).
+            const done = isFinished([...scores, ...sessions]) || !!(prog && prog.finished === true);
             const begun = done || scores.length > 0 || sessions.some(x => (x.maxStep || 0) >= 2 || (x.summary && x.summary.gates && Object.keys(x.summary.gates).length))
                 || !!(prog && ((prog.step || 0) >= 2 || prog.state));
             const sMs = (x) => Math.max(x.lastMs || 0, x.startMs || 0);
@@ -684,9 +697,9 @@
             if (!path && prog && prog.state) { try { path = JSON.parse(prog.state).path || null; } catch (e) { path = null; } }
             const lastMs = Math.max(0, ...sessions.map(sMs), ...scores.map(x => x.ms || 0), prog ? (prog.ms || 0) : 0);
             return { st, status: done ? 'completed' : begun ? 'in_progress' : 'not_started', gates, path: forkPath(st, path),
-                activeMs: sessions.reduce((a, x) => a + (x.activeMs || 0), 0), lastMs };
+                activeMs: timeOnScreen(sessions), lastMs };
         }
-        const storyChip = (status) => statusChip(status).replace('>Completed<', '>Done<');
+        const storyChip = (status) => statusChip(status).replace('>Finished<', '>Done<');
         function espanolTable(u) {
             const rows = ESPANOL.map(st => storyRow(u.uid, st)).filter(Boolean);
             if (!rows.length) return '';
@@ -728,28 +741,36 @@
                 userIndex[u.uid] = {
                     ...u, type: userType(u),
                     launches: [], scores: [], sessions: [], progress: [], messages: [], feedback: [],
+                    // lastActiveMs: the last sign of life of any kind (sign-in included), for sorting
+                    // and the guest clean-up. It is NOT "active": that is metrics.js isActive on rec.
                     courseStatus: {}, totalActiveMs: 0, completedCount: 0, startedCount: 0, lastActiveMs: u.lastLoginMs || 0,
+                    rec: { sessions: [], scores: [] },
                 };
             });
             const ensure = (uid) => {
-                if (!userIndex[uid]) userIndex[uid] = { uid, name: '(deleted or unknown user)', email: '—', role: 'student', type: 'Guest', isGeneric: true, orphan: true, launches: [], scores: [], sessions: [], progress: [], messages: [], feedback: [], courseStatus: {}, totalActiveMs: 0, completedCount: 0, startedCount: 0, lastActiveMs: 0, lastLoginMs: 0 };
+                if (!userIndex[uid]) userIndex[uid] = { uid, name: '(deleted or unknown user)', email: '—', role: 'student', type: 'Guest', isGeneric: true, orphan: true, launches: [], scores: [], sessions: [], progress: [], messages: [], feedback: [], courseStatus: {}, totalActiveMs: 0, completedCount: 0, startedCount: 0, lastActiveMs: 0, lastLoginMs: 0, rec: { sessions: [], scores: [] } };
                 return userIndex[uid];
             };
             D.launches.forEach(l => { const u = ensure(l.uid); u.launches.push(l); u.lastActiveMs = Math.max(u.lastActiveMs, l.ms); });
             D.scores.forEach(s => { const u = ensure(s.uid); u.scores.push(s); u.lastActiveMs = Math.max(u.lastActiveMs, s.ms); });
             D.progress.forEach(p => { const u = ensure(p.uid); u.progress.push(p); u.lastActiveMs = Math.max(u.lastActiveMs, p.ms); });
-            D.sessions.forEach(s => { const u = ensure(s.uid); u.sessions.push(s); u.totalActiveMs += (s.activeMs || 0); u.lastActiveMs = Math.max(u.lastActiveMs, s.lastMs, s.startMs); });
+            D.sessions.forEach(s => { const u = ensure(s.uid); u.sessions.push(s); u.totalActiveMs += timeOnScreen(s); u.lastActiveMs = Math.max(u.lastActiveMs, s.lastMs, s.startMs); });
+            // Each learner's record for metrics.js: sessions and scores of every stream.
+            [...D.sessions, ...D.offFunnel.sessions].forEach(s => { if (s.uid) ensure(s.uid).rec.sessions.push(s); });
+            [...D.scores, ...D.offFunnel.scores].forEach(s => { if (s.uid) ensure(s.uid).rec.scores.push(s); });
             D.messages.forEach(m => { if (m.senderUid) ensure(m.senderUid).messages.push(m); });
             D.feedback.forEach(f => { if (f.uid) ensure(f.uid).feedback.push(f); });
 
             Object.values(userIndex).forEach(u => {
                 COURSES.forEach(c => {
-                    const st = { status: 'not_started', bestScore: null, furthestStep: 0, sessions: 0, activeMs: 0, lastMs: 0, launches: 0 };
+                    const st = { status: 'not_started', bestScore: null, furthestStep: 0, sessions: 0, activeMs: 0, lastMs: 0, launches: 0, mastered: null };
+                    const mine = [];
                     u.launches.forEach(l => { if (l.course === c) { st.launches++; st.lastMs = Math.max(st.lastMs, l.ms); } });
                     u.scores.forEach(s => {
                         if (s.course !== c) return;
                         st.status = st.status === 'completed' ? 'completed' : 'in_progress';
-                        if (c.isComplete(s)) st.status = 'completed';
+                        if (isFinished(s)) st.status = 'completed';
+                        mine.push(s);
                         const sc = c.scoreOf(s); if (sc !== null) st.bestScore = st.bestScore === null ? sc : Math.max(st.bestScore, sc);
                         st.lastMs = Math.max(st.lastMs, s.ms);
                     });
@@ -761,13 +782,15 @@
                     });
                     u.sessions.forEach(s => {
                         if (s.course !== c) return;
-                        st.sessions++; st.activeMs += (s.activeMs || 0);
+                        st.sessions++; st.activeMs += timeOnScreen(s);
                         if (st.status === 'not_started') st.status = 'in_progress';
-                        if (s.completed) st.status = 'completed';
+                        if (isFinished(s)) st.status = 'completed';
                         st.furthestStep = Math.max(st.furthestStep, s.maxStep || 0);
                         st.lastMs = Math.max(st.lastMs, s.lastMs, s.startMs);
                     });
                     if (st.status === 'completed') st.furthestStep = c.stepsTotal;
+                    // Mastered (metrics.js): true / false where the course has a mastery rule, else null.
+                    st.mastered = isMastered(c, mine);
                     u.courseStatus[c.id] = st;
                     if (st.status === 'completed') u.completedCount++;
                     if (st.status !== 'not_started') u.startedCount++;
@@ -791,6 +814,7 @@
             const activeUids = new Set([...launches.map(l => l.uid), ...sessions.map(s => s.uid), ...scores.map(s => s.uid)]);
             const learnersInRange = learnersAll.filter(u => activeUids.has(u.uid) || (u.courseStatus[c.id].lastMs >= start));
             const completed = learnersAll.filter(u => u.courseStatus[c.id].status === 'completed');
+            const mastered = c.mastery ? learnersAll.filter(u => u.courseStatus[c.id].mastered === true).length : null;
             const completedInRange = learnersInRange.filter(u => u.courseStatus[c.id].status === 'completed');
 
             // Visits: telemetry sessions (new) ∪ legacy per-visit game_scores docs not covered by a session.
@@ -799,7 +823,7 @@
             const visits = sessions.length + legacyVisits.length;
 
             const timed = sessions.filter(s => (s.activeMs || 0) > 0).map(s => s.activeMs);
-            const timedCompleted = sessions.filter(s => s.completed && (s.activeMs || 0) > 0).map(s => s.activeMs);
+            const timedCompleted = sessions.filter(s => isFinished(s) && (s.activeMs || 0) > 0).map(s => s.activeMs);
 
             const bestScores = learnersAll.map(u => u.courseStatus[c.id].bestScore).filter(v => v !== null);
             const rated = feedback.filter(f => typeof f.rating === 'number');
@@ -823,7 +847,7 @@
             return {
                 launches: launches.length, sessions: sessions.length, visits, legacyVisits: legacyVisits.length,
                 learnersAll: learnersAll.length, learnersInRange: learnersInRange.length,
-                completed: completed.length, completedInRange: completedInRange.length,
+                completed: completed.length, completedInRange: completedInRange.length, mastered,
                 completionRate: pct(completed.length, learnersAll.length),
                 avgScore: bestScores.length ? Math.round(mean(bestScores)) : null, scoredCount: bestScores.length,
                 medianTime: median(timed), meanTime: mean(timed), medianTimeCompleted: median(timedCompleted), timedCount: timed.length,
@@ -861,22 +885,6 @@
             series.forEach((v, i) => tips.push(`Week of ${labels[i]}: ${v}`));
             return { series, labels, tips };
         }
-        function dailySeries(msList, days = 30) {
-            const now = Date.now();
-            const series = new Array(days).fill(0), labels = [], tips = [];
-            for (let i = 0; i < days; i++) {
-                const d = new Date(now - (days - 1 - i) * DAY);
-                labels.push(d.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' }));
-            }
-            msList.forEach(ms => {
-                if (!ms) return;
-                const idx = days - 1 - Math.floor((now - ms) / DAY);
-                if (idx >= 0 && idx < days) series[idx]++;
-            });
-            series.forEach((v, i) => tips.push(`${labels[i]}: ${v}`));
-            return { series, labels, tips };
-        }
-
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
@@ -889,7 +897,7 @@
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
             derive();
-            const ownKeys = (page === 'games' && arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : pageNeeds(page, arg)).filter(k => !k.startsWith('summary@'));
+            const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
             const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
@@ -943,7 +951,7 @@
         // Refresh also asks again whether a rollup exists. Until 2026-11-28 that was only read when
         // the page opened, so an Insider tab opened before the first rollup kept showing live
         // queries however often Refresh was pressed.
-        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); setLoading('Refreshing…'); await store.load(['summary@meta'], { force: true }); route(); };
+        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); setLoading('Refreshing…'); await store.load([S('meta')], { force: true }); route(); };
         $('show-test').checked = showTest;
         $('show-test').onchange = (e) => { showTest = e.target.checked; try { localStorage.setItem('insider_show_test', showTest ? '1' : '0'); } catch (err) { /* storage blocked */ } route(); };
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal') && !$('cred-done')) closeModal(); });
@@ -963,39 +971,9 @@
         // ------------------------------------------------------------------
         // PAGE: OVERVIEW
         // ------------------------------------------------------------------
-        /* The Overview is drawn from a MODEL with one shape and two builders: overviewLive()
-           computes it from the collections (as Insider always has), overviewRollup() reads it
-           from insider_summary/overview. The drawing code cannot tell which it got. */
-        function overviewLive() {
-            const now = Date.now(), start = rangeStart();
-            const users = people();
-            const sessionsInRange = D.sessions.filter(s => s.startMs >= start);
-            const launchesInRange = D.launches.filter(l => l.ms >= start);
-            const rated = D.feedback.filter(f => typeof f.rating === 'number' && f.ms >= start);
-            const all = [...D.sessions, ...D.offFunnel.sessions].filter(s => (s.startMs || 0) >= start);
-            const gameModules = new Set(GAMES.map(g => g.module)), gameNames = new Set(GAMES.flatMap(g => g.gameNames)), simStreams = new Set(SIMS.map(sim => sim.stream));
-            const isLesson = c => c && /lab/i.test(c.category);
-            const days = rangeDays && rangeDays <= 30 ? rangeDays : 30;
-            const cS = cap('sessions'), cF = cap('course_feedback');
-            return {
-                total: users.length, realNames: users.filter(u => !u.isGeneric).length,
-                active24: users.filter(u => now - u.lastActiveMs < DAY).length, active7: users.filter(u => now - u.lastActiveMs < 7 * DAY).length,
-                visits: sessionsInRange.length + launchesInRange.length, activeMs: sessionsInRange.reduce((a, s) => a + (s.activeMs || 0), 0),
-                completions: D.scores.filter(s => s.course && s.course.isComplete(s) && s.ms >= start).length + D.sessions.filter(s => s.completed && s.startMs >= start && !D.scores.some(sc => sc.sessionId === s.sessionId)).length,
-                ratingAvg: rated.length ? mean(rated.map(f => f.rating)).toFixed(1) : null,
-                daily: dailySeries([...sessionsInRange.map(s => s.startMs), ...D.launches.filter(l => l.ms >= start && !sessionsInRange.some(s => s.uid === l.uid && Math.abs(s.startMs - l.ms) < 5 * 60e3)).map(l => l.ms)], days),
-                mix: Object.fromEntries(['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => [t, users.filter(u => u.type === t).length])),
-                newInRange: users.filter(u => u.lastLoginMs >= start).length, classrooms: D.classrooms.length,
-                unique: {
-                    // Games and simulations from the shared sessions window (every stream).
-                    game: new Set([...all.filter(s => gameModules.has(s.module)).map(s => s.uid), ...D.gameScores.filter(s => gameNames.has(s.gameName) && s.ms >= start).map(s => s.uid)].filter(Boolean)).size,
-                    sim: new Set(all.filter(s => simStreams.has(s.stream)).map(s => s.uid).filter(Boolean)).size,
-                    lesson: new Set([...D.sessions.filter(s => isLesson(s.course) && (s.startMs || 0) >= start).map(s => s.uid), ...D.launches.filter(l => isLesson(l.course) && l.ms >= start).map(l => l.uid)].filter(Boolean)).size,
-                },
-                courseRows: COURSES.map(c => { const s = courseStats(c); return { c, learnersAll: s.learnersAll, completed: s.completed, completionRate: s.completionRate, avgScore: s.avgScore, timedCount: s.timedCount, medianTime: s.medianTime, rating: s.rating, ratingCount: s.ratingCount, visits: s.visits + s.launches }; }),
-                cS, cF,
-            };
-        }
+        /* The Overview is drawn from insider_summary/overview (or test_overview), the hourly
+           rollup. Until AA-77 a second builder recomputed it in the browser from the
+           collections; the rollup is now the only producer of these figures. */
         function overviewRollup() {
             const d = sumDoc('overview'), r = d.ranges[String(rangeDays)];
             const days = rangeDays && rangeDays <= 30 ? rangeDays : 30;
@@ -1006,14 +984,17 @@
                 visits: r.sessions + r.launches, activeMs: r.activeMs, completions: r.completions, ratingAvg: r.ratingAvg == null ? null : Number(r.ratingAvg).toFixed(1),
                 daily: { series: tail.map(x => x.n), labels, tips: tail.map((x, i) => `${labels[i]}: ${x.n}`) },
                 mix: Object.fromEntries(['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => [t, (d.users.byType || {})[t] || 0])),
-                newInRange: r.newUsers, classrooms: d.classrooms,
+                // New learners (AA-77): first learning action in the range. A rollup written before
+                // AA-77 has only newUsers (a lastLogin count), which is not shown as this.
+                newInRange: typeof r.newLearners === 'number' ? r.newLearners : null, classrooms: d.classrooms,
                 unique: { game: r.uniqueGame, sim: r.uniqueSim, lesson: r.uniqueLesson },
-                courseRows: COURSES.map(c => { const s = d.courses[c.id] || {}, pr = (s.ranges || {})[String(rangeDays)] || {}; return { c, learnersAll: s.learners || 0, completed: s.completed || 0, completionRate: s.completionRate || 0, avgScore: s.avgScore == null ? null : s.avgScore, timedCount: s.timedCount || 0, medianTime: s.medianTime || 0, rating: pr.rating || null, ratingCount: pr.ratingCount || 0, visits: (pr.visits || 0) + (pr.launches || 0) }; }),
+                courseRows: COURSES.map(c => { const s = d.courses[c.id] || {}, pr = (s.ranges || {})[String(rangeDays)] || {}; return { c, learnersAll: s.learners || 0, completed: s.completed || 0, mastered: typeof s.mastered === 'number' ? s.mastered : null, completionRate: s.completionRate || 0, avgScore: s.avgScore == null ? null : s.avgScore, timedCount: s.timedCount || 0, medianTime: s.medianTime || 0, rating: pr.rating || null, ratingCount: pr.ratingCount || 0, visits: (pr.visits || 0) + (pr.launches || 0) }; }),
                 cS: '', cF: '',
             };
         }
         function renderOverview() {
-            const m = rollupOn() && sumDoc('overview') ? overviewRollup() : overviewLive();
+            if (!sumDoc('overview')) return rollupStrip('overview') || noRollup('Overview');
+            const m = overviewRollup();
             const { cS, cF } = m;
             const latestMessages = D.messages.slice(0, 5);
             const note = `different students · ${rangeLabel()}`;
@@ -1022,7 +1003,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     ${tile('Total accounts', m.total, `${m.realNames} with a real name`)}
                     ${tile('Active (7d)', m.active7, `${m.active24} in the last 24h`, cS)}
-                    ${tile('Module visits', m.visits, `${rangeLabel()} · ${fmtDuration(m.activeMs)} of active learning`, cS)}
+                    ${tile('Module visits', m.visits, `${rangeLabel()} · ${fmtDuration(m.activeMs)} on screen`, cS)}
                     ${tile('Completions', m.completions, `${rangeLabel()} · avg rating ${m.ratingAvg ? m.ratingAvg + '★' : '—'}`, cS + cF)}
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -1032,13 +1013,14 @@
                 </div>
                 <div class="grid lg:grid-cols-3 gap-4 mb-6">
                     <div class="lg:col-span-2">${card(`Activity by day · ${rangeDays && rangeDays <= 30 ? rangeLabel() : 'last 30 days'}`, barChart({ ...m.daily, height: 110, yLabel: 'Module visits per day (telemetry sessions + dashboard launches)' }), '', cS)}</div>
-                    ${card('Who is here', `<div class="space-y-2 text-xs">${['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => { const n = m.mix[t]; return `<div class="flex items-center justify-between"><span>${typeBadge(t)}</span><span class="font-bold text-slate-700">${n} <span class="text-slate-400 font-normal">(${pct(n, m.total)}%)</span></span></div>`; }).join('')}<div class="flex items-center justify-between pt-2 border-t border-slate-100"><span class="text-slate-500">New sign-ins ${rangeLabel()}</span><span class="font-bold text-slate-700">${m.newInRange}</span></div><div class="flex items-center justify-between"><span class="text-slate-500">Classrooms</span><span class="font-bold text-slate-700">${m.classrooms}</span></div></div>`)}
+                    ${card('Who is here', `<div class="space-y-2 text-xs">${['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => { const n = m.mix[t]; return `<div class="flex items-center justify-between"><span>${typeBadge(t)}</span><span class="font-bold text-slate-700">${n} <span class="text-slate-400 font-normal">(${pct(n, m.total)}%)</span></span></div>`; }).join('')}<div class="flex items-center justify-between pt-2 border-t border-slate-100"><span class="text-slate-500" title="Students whose first learning action ever falls in this range. Teachers and returning students are not counted.">New learners ${rangeLabel()}</span><span class="font-bold text-slate-700">${m.newInRange === null ? '—' : m.newInRange}</span></div><div class="flex items-center justify-between"><span class="text-slate-500">Classrooms</span><span class="font-bold text-slate-700">${m.classrooms}</span></div></div>`)}
                 </div>
-                ${card('Courses at a glance', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-2 pr-4">Course</th><th class="text-right font-bold py-2 px-2">Learners</th><th class="text-right font-bold py-2 px-2">Completed</th><th class="text-right font-bold py-2 px-2">Rate</th><th class="text-right font-bold py-2 px-2">Avg score</th><th class="text-right font-bold py-2 px-2">Median time</th><th class="text-right font-bold py-2 px-2">Rating</th><th class="text-right font-bold py-2 pl-2">Visits (${rangeLabel()})</th></tr></thead><tbody>${m.courseRows.map(s => `
+                ${card('Courses at a glance', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-2 pr-4">Course</th><th class="text-right font-bold py-2 px-2">Learners</th><th class="text-right font-bold py-2 px-2">Finished</th><th class="text-right font-bold py-2 px-2">Mastered</th><th class="text-right font-bold py-2 px-2">Rate</th><th class="text-right font-bold py-2 px-2">Avg score</th><th class="text-right font-bold py-2 px-2">Median time</th><th class="text-right font-bold py-2 px-2">Rating</th><th class="text-right font-bold py-2 pl-2">Visits (${rangeLabel()})</th></tr></thead><tbody>${m.courseRows.map(s => `
                     <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/courses/${s.c.id}'">
                         <td class="py-2 pr-4 font-bold text-slate-700">${esc(s.c.name)}<span class="block text-[10px] text-slate-400 font-normal">${esc(s.c.category)}</span></td>
                         <td class="py-2 px-2 text-right">${s.learnersAll}</td>
                         <td class="py-2 px-2 text-right">${s.completed}</td>
+                        <td class="py-2 px-2 text-right">${masteredCell(s.mastered)}</td>
                         <td class="py-2 px-2 text-right font-bold">${s.completionRate}%</td>
                         <td class="py-2 px-2 text-right">${s.avgScore !== null ? s.avgScore + '%' : '<span class="text-slate-300">n/a</span>'}</td>
                         <td class="py-2 px-2 text-right">${s.timedCount ? fmtDuration(s.medianTime) : '<span class="text-slate-300">—</span>'}</td>
@@ -1079,8 +1061,8 @@
             // finished is one with a level_end event (the same rule as its own page).
             const ttbEnded = g.module === 'take-the-bait' ? new Set(D.ttb.events.filter(e => e.event === 'level_end').map(e => e.sessionId)) : null;
             const finished = new Set([
-                ...sessions.filter(s => s.completed || (ttbEnded && ttbEnded.has(s.sessionId))).map(s => s.sessionId),
-                ...scores.filter(s => s.completed || s.complete).map(s => s.sessionId),
+                ...sessions.filter(s => isFinished(s) || (ttbEnded && ttbEnded.has(s.sessionId))).map(s => s.sessionId),
+                ...scores.filter(s => isFinished(s)).map(s => s.sessionId),
             ].filter(Boolean)).size;
             const times = sessions.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
             const pcts = scores.map(s => s.percentage).filter(x => typeof x === 'number');
@@ -1095,13 +1077,17 @@
         function renderGames(arg) {
             if (arg) return renderGameDetail(arg);
             const roll = rollupFor('games');
-            const all = roll ? GAMES.map(g => ({ g, nPlayers: 0, plays: 0, finished: 0, medTime: null, avgScore: null, last: 0, ...(roll.games[g.module] ? { ...roll.games[g.module], nPlayers: roll.games[g.module].players } : {}) }))
-                : GAMES.map(gameStats).map(x => ({ ...x, nPlayers: x.players.size }));
+            if (!roll) return rollupStrip('games') || noRollup('Games');
+            const all = GAMES.map(g => ({ g, nPlayers: 0, plays: 0, finished: 0, playersFinished: null, mastered: null, medTime: null, avgScore: null, last: 0, ...(roll.games[g.module] ? { ...roll.games[g.module], nPlayers: roll.games[g.module].players } : {}) }));
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
-            const everyone = { size: roll ? roll.everyone : new Set(all.flatMap(x => [...x.players])).size };
-            const plays = roll ? roll.plays : all.reduce((a, x) => a + x.plays, 0);
-            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Game</th><th class="${th}">Players</th><th class="${th}">Plays</th><th class="${th}">Finished</th><th class="${th}">Median time</th><th class="${th}">Avg score</th><th class="${th}">Last played</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='${x.g.detail || '#/games/' + x.g.module}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(x.g.name)}</span></td><td class="text-right px-2 font-bold">${x.nPlayers}</td><td class="text-right px-2">${x.plays}</td><td class="text-right px-2">${x.plays ? `${x.finished} <span class="text-slate-400">(${pct(x.finished, x.plays)}%)</span>` : dash}</td><td class="text-right px-2">${x.medTime ? fmtDuration(x.medTime) : dash}</td><td class="text-right px-2">${x.avgScore !== null ? x.avgScore + '%' : dash}</td><td class="text-right px-2 text-slate-500">${x.last ? fmtAgo(x.last) : dash}</td></tr>`).join('')}</tbody></table></div>
-                <p class="text-[10px] text-slate-400 mt-2">Players = different students. A student who plays on two devices without a save code counts twice. Plays = sessions (a session opens at a player's first interaction), plus older plays recorded only as a score. Take the Bait and Pattern Lab stay out of the lesson figures on the other pages; the four funnel games and the three Challenges also appear under Courses.</p>`;
+            const everyone = { size: roll.everyone };
+            const plays = roll.plays;
+            // A Challenge row (it has a mastery rule) says how many players finished it and how
+            // many mastered it; every other game: "not measured yet" (AA-77).
+            const masteredOf = (x) => (x.g.mastery && typeof x.mastered === 'number' ? `${x.mastered} <span class="text-slate-400">of ${x.nPlayers}</span>` : (x.g.mastery ? dash : NOT_MEASURED));
+            const playersDone = (x) => (x.g.mastery && typeof x.playersFinished === 'number' ? ` <span class="block text-[10px] text-slate-400">${x.playersFinished} of ${x.nPlayers} players</span>` : '');
+            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Game</th><th class="${th}">Players</th><th class="${th}">Plays</th><th class="${th}">Finished</th><th class="${th}">Mastered</th><th class="${th}">Median time</th><th class="${th}">Avg score</th><th class="${th}">Last played</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='${x.g.detail || '#/games/' + x.g.module}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(x.g.name)}</span></td><td class="text-right px-2 font-bold">${x.nPlayers}</td><td class="text-right px-2">${x.plays}</td><td class="text-right px-2">${x.plays ? `${x.finished} <span class="text-slate-400">(${pct(x.finished, x.plays)}%)</span>${playersDone(x)}` : dash}</td><td class="text-right px-2">${masteredOf(x)}</td><td class="text-right px-2">${x.medTime ? fmtDuration(x.medTime) : dash}</td><td class="text-right px-2">${x.avgScore !== null ? x.avgScore + '%' : dash}</td><td class="text-right px-2 text-slate-500">${x.last ? fmtAgo(x.last) : dash}</td></tr>`).join('')}</tbody></table></div>
+                <p class="text-[10px] text-slate-400 mt-2">Players = different students. A student who plays on two devices without a save code counts twice. Plays = sessions (a session opens at a player's first interaction), plus older plays recorded only as a score. Finished = plays that reached the last screen, whatever the score. Mastered (Challenges only) = players whose first full attempt reached the badge score; other games have no mastery rule yet. Take the Bait and Pattern Lab stay out of the lesson figures on the other pages; the four funnel games and the three Challenges also appear under Courses.</p>`;
             return `${errorStrip()}${rollupStrip('games')}
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
                     ${tile('Students who played a game', everyone.size, `different students · ${rangeLabel()}`)}
@@ -1468,7 +1454,7 @@
             const sessions = showTest ? inRange : inRange.filter(x => !isTestVisit(x));
             const ids = new Set(sessions.map(x => x.sessionId || x.id));
             const events = D.espanol.events.filter(e => e.module === st.module && e.ms >= start && ids.has(e.sessionId));
-            const completed = sessions.filter(x => x.completed);
+            const completed = sessions.filter(x => isFinished(x));
             const act = completed.map(x => x.activeMs).filter(v => typeof v === 'number' && v > 0);
             // First answer per session per Puerta / fork. Every Puerta locks after one answer,
             // so this is the first try; a replay in a new session counts on its own.
@@ -1482,13 +1468,13 @@
         }
         function renderEspanol(arg) {
             const roll = rollupFor('espanol');
-            const all = roll ? ESPANOL.map(st => { const it = roll.items[st.module] || {}; return { st, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0 }; })
-                : ESPANOL.map(storyStats).map(x => ({ ...x, nS: x.sessions.length, nC: x.completed.length }));
+            if (!roll) return rollupStrip('espanol') || noRollup('Español');
+            const all = ESPANOL.map(st => { const it = roll.items[st.module] || {}; return { st, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0 }; });
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
             const tot = all.reduce((a, x) => ({ s: a.s + x.nS, c: a.c + x.nC }), { s: 0, c: 0 });
             const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Story</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Played as a class</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/espanol/${x.st.module}" class="font-bold text-slate-700 hover:underline" lang="es">${esc(x.st.name)}</a></td><td class="text-right px-2">${x.nS}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.nC} <span class="text-slate-400 font-normal">${x.nS ? '(' + pct(x.nC, x.nS) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.nS ? pct(x.classN, x.nS) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached la carta. Played as a class = the class vote was opened at least once (the hand counts themselves are never recorded).</p>`;
             const picked = all.find(a => a.st.module === arg) || all.slice().sort((a, b) => b.nS - a.nS)[0];
-            const x = roll ? storyStats(picked.st) : picked;
+            const x = storyStats(picked.st);   // the one story picked: live
             const st = x.st, n = x.sessions.length;
             const chips = ESPANOL.map(s => `<a href="#/espanol/${s.module}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${s === st ? 'active' : ''}" lang="es">${esc(s.name)}</a>`).join('');
             const reach = Array.from({ length: st.stepsTotal }, (_, i) => i + 1).map(k => { const c = x.sessions.filter(s => (s.maxStep || 0) >= k).length; return { label: `Step ${k}`, pct: pct(c, n), n: c, tip: `${c} of ${n} sessions reached step ${k}` }; });
@@ -1500,7 +1486,7 @@
                     ${tile('Story sessions', tot.s, `${ESPANOL.length} stories`)}
                     ${tile('Completed', tot.c, tot.s ? pct(tot.c, tot.s) + '% of sessions' : '')}
                     ${tile('Played as a class', all.reduce((a, y) => a + y.classN, 0), 'sessions that opened the class vote')}
-                    ${tile('Unique learners', roll ? roll.learners : new Set(all.flatMap(y => y.sessions.map(s => s.uid))).size, 'across every story')}
+                    ${tile('Unique learners', roll.learners, 'across every story')}
                 </div>
                 <div class="mb-6">${card('All stories', table)}</div>
                 <div class="flex flex-wrap gap-1 mb-4">${chips}</div>
@@ -1528,7 +1514,7 @@
             const sessions = raw.sessions.filter(s => (s.startMs || 0) >= start);
             const events = raw.events.filter(e => e.ms >= start);
             const ev = n => events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
-            const completed = sessions.filter(s => s.completed);
+            const completed = sessions.filter(s => isFinished(s));
             const act = completed.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
             const classSessions = new Set([...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class').map(e => e.sessionId));
             const reveals = ev('reveal');
@@ -1547,16 +1533,16 @@
             return card('The Dig · before vs. after', done.length ? `<div class="space-y-2 text-xs">${row('Red Mesa checks', done.length)}${row('Case 1 first guess: different layers, different times', r(before, withFirst.length))}${row('Red Mesa: picked the layer-based reason', r(after, withFirst.length))}${row('Missed Case 1, then got Red Mesa', r(flipped, firstWrong))}${row('Passed the check (order, 2 of 3 places, the reason)', r(done.filter(e => e.meta.pass).length, done.length))}</div><p class="text-[10px] text-slate-400 pt-2 border-t border-slate-100 mt-2">Each Red Mesa check carries that visit's first answer to Case 1, so this is the same learner before and after. A check retried in one visit counts each time.</p>` : emptyMsg('No Red Mesa checks in this range yet.'));
         }
         function renderSimulations(arg) {
-            // The "All simulations" table and the tiles come from the rollup when there is one;
-            // the detail below is always the live queries for the one simulation picked.
+            // The "All simulations" table and the tiles come from the rollup (the only producer);
+            // the detail below is the live queries for the one simulation picked.
             const roll = rollupFor('simulations');
-            const all = roll ? SIMS.map(sim => { const it = roll.items[sim.stream] || {}; return { sim, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0, reveals: it.reveals || 0, matched: it.matched || 0 }; })
-                : SIMS.map(simStats).map(x => ({ ...x, nS: x.sessions.length, nC: x.completed.length }));
+            if (!roll) return rollupStrip('simulations') || noRollup('Simulations');
+            const all = SIMS.map(sim => { const it = roll.items[sim.stream] || {}; return { sim, nS: it.sessions || 0, nC: it.completed || 0, learners: it.learners || 0, medActive: it.medActive || null, classN: it.classN || 0, reveals: it.reveals || 0, matched: it.matched || 0 }; });
             const th = 'text-right font-bold py-1 px-2', dash = '<span class="text-slate-300">—</span>';
             const tot = all.reduce((a, x) => ({ s: a.s + x.nS, c: a.c + x.nC }), { s: 0, c: 0 });
             const table = `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Simulation</th><th class="${th}">Sessions</th><th class="${th}">Unique learners</th><th class="${th}">Completed</th><th class="${th}">Median time</th><th class="${th}">Presented</th><th class="${th}">Guess matched</th></tr></thead><tbody>${all.map(x => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/simulations/${x.sim.stream}" class="font-bold text-slate-700 hover:underline">${esc(x.sim.name)}</a> <span class="text-[10px] text-slate-400 font-mono">${x.sim.stream}</span></td><td class="text-right px-2">${x.nS}</td><td class="text-right px-2">${x.learners}</td><td class="text-right px-2 font-bold">${x.nC} <span class="text-slate-400 font-normal">${x.nS ? '(' + pct(x.nC, x.nS) + '%)' : ''}</span></td><td class="text-right px-2">${x.medActive ? fmtDuration(x.medActive) : dash}</td><td class="text-right px-2">${x.nS ? pct(x.classN, x.nS) + '%' : dash}</td><td class="text-right px-2">${x.reveals ? pct(x.matched, x.reveals) + '%' : dash}</td></tr>`).join('')}</tbody></table><p class="text-[10px] text-slate-400 mt-2">A session opens at a learner's first interaction, not on page load. Completed = reached the last step. Presented = the session used Present mode (a class on a projector) at least once. Guess matched = predictions that matched what the model then showed.</p>`;
             const picked = all.find(a => a.sim.stream === arg) || all.slice().sort((a, b) => b.nS - a.nS)[0];
-            const x = roll ? simStats(picked.sim) : picked;
+            const x = simStats(picked.sim);   // the one simulation picked: live
             const sim = x.sim, n = x.sessions.length;
             const chips = SIMS.map(s => `<a href="#/simulations/${s.stream}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${s === sim ? 'active' : ''}">${esc(s.name)}</a>`).join('');
             // How far they got
@@ -1583,7 +1569,7 @@
             const dev = {}; x.sessions.forEach(s => { const d = s.device || 'unknown'; dev[d] = (dev[d] || 0) + 1; });
             const row = (l, v) => `<div class="flex justify-between"><span class="text-slate-500">${l}</span><span class="font-bold">${v}</span></div>`;
             return `${errorStrip()}${rollupStrip('simulations')}
-                <p class="text-[11px] text-slate-500 mb-4">Each simulation reports on its own telemetry stream and is in none of the core figures on the other pages. ${rangeLabel()} · test accounts and visits tagged <span class="font-mono">?src=test</span> are left out.</p>
+                <p class="text-[11px] text-slate-500 mb-4">Each simulation reports on its own telemetry stream and is in none of the core figures on the other pages. ${rangeLabel()} · ${showTest ? 'test data is shown.' : 'test accounts and visits tagged <span class="font-mono">?src=test</span> are left out.'}</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                     ${tile('Simulation sessions', tot.s, `${SIMS.length} simulations`)}
                     ${tile('Completed', tot.c, tot.s ? pct(tot.c, tot.s) + '% of sessions' : '')}
@@ -1620,8 +1606,9 @@
         const TEACHER_STAGES = { signed_up: 'Signed up', consent: 'Accepted the teacher terms', class_created: 'Created a class', first_student: 'First student joined', first_assignment: 'First assignment', pro: 'Pro' };
         const STOPPED_AT = { consent: 'Has not accepted the teacher terms', class_created: 'Has not created a class', first_student: 'No student has joined', first_assignment: 'Has not assigned anything', pro: 'On the free plan', done: 'Pro, all steps done' };
         let teacherFilter = 'all';
+        // A list page before the rollup has written its variant: there are no live figures to fall back to (AA-77).
         function noRollup(what) {
-            return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the hourly rollup, which has not run yet${showTest ? ' (and it never includes test data: turn <strong>Show test data</strong> off)' : ''}.</p><button class="${BTN_PRIMARY} mt-3" id="btn-rollup-now">Run the rollup now</button> <span id="rollup-status" class="text-[11px] text-slate-500 ml-2"></span>`)}`;
+            return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the hourly rollup, which has not written ${showTest ? 'its with-test-data figures (<span class="font-mono">insider_summary/test_*</span>)' : 'its figures'} yet.</p><button class="${BTN_PRIMARY} mt-3" id="btn-rollup-now">Run the rollup now</button> <span id="rollup-status" class="text-[11px] text-slate-500 ml-2"></span>`)}`;
         }
         function renderTeachers() {
             const d = sumDoc('teachers');
@@ -1641,7 +1628,7 @@
         }
         // The as-of strip for a page that only ever shows the rollup.
         function sumStrip(d) {
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · test data left out</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
         }
 
         // ------------------------------------------------------------------
@@ -1912,7 +1899,7 @@
             if (f === 'test') list = list.filter(u => u.isTest);
             else if (f === 'disabled') list = list.filter(u => u.disabled);
             else if (f === 'classroom') list = list.filter(u => !!u.classroomCode);
-            else if (f === 'active7') list = list.filter(u => now - u.lastActiveMs < 7 * DAY);
+            else if (f === 'active7') list = list.filter(u => isActive(u.rec, now, 7));
             else if (f === 'completed') list = list.filter(u => u.completedCount > 0);
             else if (f !== 'all') list = list.filter(u => u.type === f);
             const term = usersView.search.trim().toLowerCase();
@@ -1926,34 +1913,20 @@
         // Every session (core and off-funnel, so simulations and games count) by the source
         // /js/telemetry.js recorded: ?src=, else utm_source, else the referring site, else
         // "direct". Sessions from before 2026-11-25 have no source and show as "not recorded".
+        // Grouped by the hourly rollup (functions/rollups.js sourceKey), the only producer.
         // ------------------------------------------------------------------
-        function sourceKey(s) {
-            const o = s.source;
-            if (!o || typeof o !== 'object') return 'not recorded';
-            return o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
-        }
         function renderSources(arg) {
             const roll = rollupFor('sources');
-            const label = (s) => s.gameName || s.module || '—';
-            // One shape for both: [{ key, sessions, finished, top: [{name, n}], campaigns: [{name, sessions, finished}] }]
-            let rows;
-            if (roll) rows = roll.rows;
-            else {
-                const groups = new Map();
-                [...D.sessions, ...D.offFunnel.sessions].filter(s => inRange(s.startMs)).forEach(s => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
-                const top3 = (list) => { const c = new Map(); list.forEach(s => c.set(label(s), (c.get(label(s)) || 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => ({ name, n })); };
-                rows = [...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([key, list]) => {
-                    const camp = new Map(); list.forEach(s => { const c = (s.source && s.source.utmCampaign) || '(no campaign)'; if (!camp.has(c)) camp.set(c, []); camp.get(c).push(s); });
-                    return { key, sessions: list.length, finished: list.filter(s => s.completed).length, top: top3(list), campaigns: [...camp.entries()].sort((a, b) => b[1].length - a[1].length).map(([name, l]) => ({ name, sessions: l.length, finished: l.filter(s => s.completed).length })) };
-                });
-            }
+            if (!roll) return rollupStrip('sources') || noRollup('Where visits come from');
+            // [{ key, views, sessions, finished, top: [{name, n}], campaigns: [{name, sessions, finished}] }]
+            const rows = roll.rows;
             const top = (r) => (r.top || []).map(t => `${esc(t.name)} <span class="text-slate-400">${t.n}</span>`).join(' · ');
             const th = 'text-right font-bold py-1 px-2';
-            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Page views</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(r.key)}" class="font-bold text-slate-700 hover:underline">${esc(r.key)}</a></td><td class="text-right px-2">${roll ? (r.views || 0).toLocaleString() : '<span class="text-slate-300">—</span>'}</td><td class="text-right px-2">${r.sessions}${roll && r.views >= r.sessions && r.views ? ` <span class="text-slate-400">(${pct(r.sessions, r.views)}%)</span>` : ''}</td><td class="text-right px-2">${r.finished}</td><td class="text-right px-2 font-bold">${r.sessions ? pct(r.finished, r.sessions) + '%' : '—'}</td><td class="px-2">${top(r)}</td></tr>`).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
+            const table = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Source</th><th class="${th}">Page views</th><th class="${th}">Sessions</th><th class="${th}">Finished</th><th class="${th}">Finish rate</th><th class="text-left font-bold py-1 px-2">Top things played</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5"><a href="#/sources/${encodeURIComponent(r.key)}" class="font-bold text-slate-700 hover:underline">${esc(r.key)}</a></td><td class="text-right px-2">${(r.views || 0).toLocaleString()}</td><td class="text-right px-2">${r.sessions}${r.views >= r.sessions && r.views ? ` <span class="text-slate-400">(${pct(r.sessions, r.views)}%)</span>` : ''}</td><td class="text-right px-2">${r.finished}</td><td class="text-right px-2 font-bold">${r.sessions ? pct(r.finished, r.sessions) + '%' : '—'}</td><td class="px-2">${top(r)}</td></tr>`).join('')}</tbody></table>` : emptyMsg(`No sessions in the ${rangeLabel()}.`);
             let detail = '';
             const pick = arg ? decodeURIComponent(arg) : '', hit = rows.find(r => r.key === pick);
             if (hit) detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th></tr></thead><tbody>${(hit.campaigns || []).map(c => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c.name)}</td><td class="text-right px-2">${c.sessions}</td><td class="text-right px-2">${c.finished}</td></tr>`).join('')}</tbody></table>`);
-            const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A page view is one load of a hub or module page (a cookie-free counter with no user id, counted since 2026-11-28, on allgoodacademy.com only${roll ? '' : '; shown once the hourly rollup has run'}). A session opens at a learner's first interaction, so sessions ÷ views is how many loads turned into someone actually starting. Finished = reached the last step. Only the tag and the referring site's name are kept.</p>`;
+            const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A page view is one load of a hub or module page (a cookie-free counter with no user id, counted since 2026-11-28, on allgoodacademy.com only). A session opens at a learner's first interaction, so sessions ÷ views is how many loads turned into someone actually starting. Finished = reached the last step. Only the tag and the referring site's name are kept.</p>`;
             return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${welcomeCard()}${detail}</div>`;
         }
         // AA-45: allgoodacademy.com opens to the dashboard, with a welcome screen (student /
@@ -1978,41 +1951,23 @@
         // PAGE: BLOG (How I build articles, AA-41). Anonymous, aggregate counts only: page
         // views (pageviews_daily), reads and votes (article_daily: +1 counters, no uid), the
         // sessions an article's "Try it in class" link started (src=blog, campaign = slug) and
-        // teacher sign-ups by signupSource. Reads insider_summary/blog (hourly rollup); falls
-        // back to live queries like every other list page. One table per article, hub order.
+        // teacher sign-ups by signupSource. Reads insider_summary/blog (hourly rollup), the only
+        // producer of these figures. One table per article, hub order.
         // ------------------------------------------------------------------
-        const BLOG_LIVE = ['blog_articles', 'article_daily', 'pageviews_blog', 'sessions_blog', 'users_signup'];
-        const BLOG_FIELDS = ['reads', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks'];
-        // The figures for the selected range, from the rollup or computed live (same shape).
+        // The figures for the selected range, from the rollup (the only producer since AA-77), or null.
         function blogData() {
             const roll = rollupFor('blog');
-            if (roll) return { articles: sumDoc('blog').articles || [], hubViews: roll.hubViews || 0, rows: roll.rows || {} };
-            const fromDay = rangeDays ? new Date(rangeStart()).toISOString().slice(0, 10) : '';
-            const testUid = new Set(store.rows('users_signup').filter(u => u.isTest === true).map(u => u.uid));
-            const articles = store.rows('blog_articles').map(a => ({ slug: a.slug, title: a.title, label: a.label }));
-            const ad = store.rows('article_daily').filter(d => d.day >= fromDay);
-            ad.forEach(d => { if (d.slug && !articles.some(a => a.slug === d.slug)) articles.push({ slug: d.slug, title: d.slug, label: '' }); });
-            const pv = store.rows('pageviews_blog').filter(p => p.day >= fromDay && (showTest || !String(p.src || '').startsWith('test')));
-            // Teacher sessions are not learner sessions (AA-68), as in the rollup. Sign-ups below still count teachers.
-            const tBlog = teacherActivity([...store.rows('users_signup'), ...store.rows('users')], store.rows('sessions_blog'));
-            const ss = store.rows('sessions_blog').map(x => ({ ...x, startMs: toMs(x.startedAt) })).filter(x => inRange(x.startMs) && (showTest || !x.isTest) && !tBlog.isTeacherRow(x));
-            const rows = {};
-            for (const a of articles) {
-                const views = pv.filter(p => p.path === `/how-i-build/${a.slug}/`).reduce((t, p) => t + (p.count || 0), 0);
-                const c = Object.fromEntries(BLOG_FIELDS.map(f => [f, ad.filter(d => d.slug === a.slug).reduce((t, d) => t + (typeof d[f] === 'number' ? d[f] : 0), 0)]));
-                const mine = ss.filter(x => x.source && x.source.utmCampaign === a.slug);
-                const signups = store.rows('users_signup').filter(u => u.signupSource === `article:${a.slug}` && (showTest || !testUid.has(u.uid)) && inRange(toMs(u.teacherConsent && u.teacherConsent.acceptedAt) || toMs(u.lastLogin))).length;
-                rows[a.slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: mine.length, finished: mine.filter(x => x.completed).length, signups };
-            }
-            return { articles, hubViews: pv.filter(p => p.path === '/how-i-build/').reduce((t, p) => t + (p.count || 0), 0), rows };
+            return roll ? { articles: sumDoc('blog').articles || [], hubViews: roll.hubViews || 0, rows: roll.rows || {} } : null;
         }
         // One flat row per article: the Blog CSV in Tools, and the tables below.
         function blogCSVRows() {
             const d = blogData();
+            if (!d) return [];
             return d.articles.map(a => ({ range: rangeLabel(), slug: a.slug, title: a.title, ...(d.rows[a.slug] || {}) }));
         }
         function renderBlog() {
-            const d = blogData(), roll = !!rollupFor('blog');
+            const d = blogData();
+            if (!d) return rollupStrip('blog') || noRollup('Blog');
             if (!d.articles.length) return `${errorStrip()}${rollupStrip('blog')}${card('Blog', emptyMsg('No articles yet.'))}`;
             const num = (v) => (v == null ? '<span class="text-slate-300">—</span>' : Number(v).toLocaleString());
             const tables = d.articles.map(a => {
@@ -2034,7 +1989,7 @@
                 </tbody></table>`;
                 return card(`${esc(a.title)} <span class="font-normal normal-case text-slate-400">· ${esc(a.label || '')} · <a class="hover:underline" href="/how-i-build/${encodeURIComponent(a.slug)}/" target="_blank" rel="noopener">/how-i-build/${esc(a.slug)}/</a></span>`, body);
             }).join('');
-            const how = `<p class="text-[10px] text-slate-400">Counted on allgoodacademy.com only, since 2026-11-30. Every figure is an anonymous count: no uid, session id, IP, cookie or text is stored with any of them. Hub page views (/how-i-build/) in the ${rangeLabel()}: <strong>${num(d.hubViews)}</strong>.${roll ? '' : ' Live queries (the hourly rollup has not run yet, or Show test data is on).'}</p>`;
+            const how = `<p class="text-[10px] text-slate-400">Counted on allgoodacademy.com only, since 2026-11-30. Every figure is an anonymous count: no uid, session id, IP, cookie or text is stored with any of them. Hub page views (/how-i-build/) in the ${rangeLabel()}: <strong>${num(d.hubViews)}</strong>.</p>`;
             return `${errorStrip()}${rollupStrip('blog')}<div class="space-y-4"><div class="grid lg:grid-cols-2 gap-4">${tables}</div>${how}</div>`;
         }
 
@@ -2092,8 +2047,8 @@
         }
 
         function courseStatusTable(u) {
-            return `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Course</th><th class="text-left font-bold py-1">Status</th><th class="text-right font-bold py-1">Progress</th><th class="text-right font-bold py-1">Best</th><th class="text-right font-bold py-1">Time</th><th class="text-right font-bold py-1">Last</th></tr></thead><tbody>${COURSES.map(c => { const st = u.courseStatus[c.id]; return `
-                <tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(c.name)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 text-right text-slate-600">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 text-right text-slate-600">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 text-right text-slate-600">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table>`;
+            return `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Course</th><th class="text-left font-bold py-1">Status</th><th class="text-right font-bold py-1 pr-2">Mastered</th><th class="text-right font-bold py-1">Progress</th><th class="text-right font-bold py-1">Best</th><th class="text-right font-bold py-1">Time</th><th class="text-right font-bold py-1">Last</th></tr></thead><tbody>${COURSES.map(c => { const st = u.courseStatus[c.id]; return `
+                <tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(c.name)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 pr-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 text-right text-slate-600">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 text-right text-slate-600">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 text-right text-slate-600">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table>`;
         }
 
         function openUserDrawer(uid) {
@@ -2105,7 +2060,7 @@
                 // figure, still listed here.
                 const tOwn = (D.teacherOwn || {})[u.uid] || { sessions: [], scores: [], launches: [] };
                 const allSessions = [...u.sessions, ...tOwn.sessions], allScores = [...u.scores, ...tOwn.scores];
-                const ownMs = tOwn.sessions.reduce((a, s) => a + (s.activeMs || 0), 0);
+                const ownMs = timeOnScreen(tOwn.sessions);
                 const sessions = allSessions.sort((a, b) => b.startMs - a.startMs).slice(0, 10);
                 const scores = allScores.sort((a, b) => b.ms - a.ms).slice(0, 10);
                 drawer.innerHTML = `
@@ -2129,8 +2084,8 @@
                         </div>
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Course progress</h3>${courseStatusTable(u)}</div>
                         ${espanolTable(u)}
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-400">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${s.completed ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', (s.completed || s.complete) ? 'completed ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
+                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-400">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${isFinished(s) ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
+                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', isFinished(s) ? 'finished ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
                         ${u.messages.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : ''}
                         ${u.feedback.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Feedback given (${u.feedback.length})</h3>${u.feedback.slice(0, 5).map(f => feedbackRow(f)).join('')}</div>` : ''}
                         ${u.role === 'teacher' ? planControl(u) : ''}
@@ -2307,17 +2262,18 @@
             return { series: counts, labels, tips: counts.map((v, i) => `Week of ${labels[i]}: ${v}`) };
         }
         function renderCourses() {
-            const d = rollupOn() ? sumDoc('overview') : null;
+            const d = sumDoc('overview');
+            if (!d) return rollupStrip('overview') || noRollup('Courses');
             const rows = COURSES.map(c => {
-                if (d) { const x = d.courses[c.id] || {}, pr = (x.ranges || {})[String(rangeDays)] || {}; return { c, s: { learnersAll: x.learners || 0, completionRate: x.completionRate || 0, timedCount: x.timedCount || 0, medianTime: x.medianTime || 0, rating: pr.rating || null }, trend: weeklyFromCounts(x.weekly || new Array(12).fill(0)) }; }
-                return { c, s: courseStats(c), trend: weeklySeries([...D.sessions.filter(x => x.course === c).map(x => x.startMs), ...D.launches.filter(l => l.course === c).map(l => l.ms)], 12) };
+                const x = d.courses[c.id] || {}, pr = (x.ranges || {})[String(rangeDays)] || {};
+                return { c, s: { learnersAll: x.learners || 0, completionRate: x.completionRate || 0, timedCount: x.timedCount || 0, medianTime: x.medianTime || 0, rating: pr.rating || null }, trend: weeklyFromCounts(x.weekly || new Array(12).fill(0)) };
             });
             return `${errorStrip()}${rollupStrip('overview')}<div class="grid md:grid-cols-2 gap-4">${rows.map(({ c, s, trend }) => {
                 return `<a href="#/courses/${c.id}" class="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow block">
-                    <div class="flex items-start justify-between gap-2"><div><h2 class="font-bold text-slate-800 text-sm">${esc(c.name)}</h2><p class="text-[10px] text-slate-400 uppercase tracking-wide">${esc(c.category)}${d ? '' : cap('sessions', 'course_feedback')}</p></div><span class="text-[10px] font-bold uppercase tracking-wide text-[#357889]">Details →</span></div>
+                    <div class="flex items-start justify-between gap-2"><div><h2 class="font-bold text-slate-800 text-sm">${esc(c.name)}</h2><p class="text-[10px] text-slate-400 uppercase tracking-wide">${esc(c.category)}</p></div><span class="text-[10px] font-bold uppercase tracking-wide text-[#357889]">Details →</span></div>
                     <div class="grid grid-cols-4 gap-2 mt-3 text-center">
                         <div><p class="text-lg font-bold text-slate-800">${s.learnersAll}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Learners</p></div>
-                        <div><p class="text-lg font-bold text-slate-800">${s.completionRate}%</p><p class="text-[9px] uppercase text-slate-400 font-bold">Complete</p></div>
+                        <div><p class="text-lg font-bold text-slate-800">${s.completionRate}%</p><p class="text-[9px] uppercase text-slate-400 font-bold">Finished</p></div>
                         <div><p class="text-lg font-bold text-slate-800">${s.timedCount ? fmtDuration(s.medianTime) : '—'}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Median time</p></div>
                         <div><p class="text-lg font-bold text-slate-800">${s.rating ? s.rating + '★' : '—'}</p><p class="text-[9px] uppercase text-slate-400 font-bold">Rating</p></div>
                     </div>
@@ -2356,7 +2312,7 @@
                 <div class="flex items-end justify-between gap-3 flex-wrap mt-1 mb-4"><div><h2 class="font-bold text-slate-800 text-xl">${esc(c.name)}</h2><p class="text-[10px] text-slate-400 uppercase tracking-wide">${esc(c.category)} · ${c.stepsTotal} ${esc(c.stepLabel.replace(' reached', '').replace(' answered', ''))}</p></div><button id="btn-export-course" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 hover:border-[#357889] hover:text-[#357889]">Export learners CSV</button></div>
                 <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-6">
                     ${tile('Learners', s.learnersAll, 'all time, any activity', cS)}
-                    ${tile('Completed', s.completed, `${s.completionRate}% completion rate`, cS)}
+                    ${tile('Finished', s.completed, `${s.completionRate}% of learners${c.mastery ? ` · ${s.mastered} mastered` : ' · mastery not measured yet'}`, cS)}
                     ${tile('Visits', s.visits + s.launches, `${rangeLabel()}`, cS)}
                     ${tile('Active in range', s.learnersInRange, `${s.completedInRange} finished`, cS)}
                     ${tile('Avg best score', s.avgScore !== null ? s.avgScore + '%' : 'n/a', c.scored ? `${s.scoredCount} scored learners` : 'not a scored module')}
@@ -2376,7 +2332,7 @@
                     <summary class="p-4 cursor-pointer font-bold text-slate-800 text-xs uppercase tracking-wide">Hardest scenarios · lowest average score <span class="font-normal normal-case text-slate-400">· open to load the scenario attempts</span></summary>
                     <div id="hardest-body" class="p-4 border-t border-slate-100">${emptyMsg('Loading scenario attempts…')}</div>
                 </details>` : ''}
-                ${card(`Learners · ${learners.length}`, learners.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Learner</th><th class="text-left font-bold py-1 pr-2">Status</th><th class="text-right font-bold py-1 px-2">Progress</th><th class="text-right font-bold py-1 px-2">Best</th><th class="text-right font-bold py-1 px-2">Time</th><th class="text-right font-bold py-1 pl-2">Last</th></tr></thead><tbody>${learners.slice(0, 100).map(u => { const st = u.courseStatus[c.id]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(u.name)}</span> ${typeBadge(u.type)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 px-2 text-right">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 px-2 text-right">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 px-2 text-right">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyMsg('Nobody has opened this module yet.'))}
+                ${card(`Learners · ${learners.length}`, learners.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Learner</th><th class="text-left font-bold py-1 pr-2">Status</th><th class="text-right font-bold py-1 px-2">Mastered</th><th class="text-right font-bold py-1 px-2">Progress</th><th class="text-right font-bold py-1 px-2">Best</th><th class="text-right font-bold py-1 px-2">Time</th><th class="text-right font-bold py-1 pl-2">Last</th></tr></thead><tbody>${learners.slice(0, 100).map(u => { const st = u.courseStatus[c.id]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(u.name)}</span> ${typeBadge(u.type)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 px-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 px-2 text-right">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 px-2 text-right">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 px-2 text-right">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyMsg('Nobody has opened this module yet.'))}
                 <div class="mt-4">${card('Written feedback', s.feedback.filter(f => f.feedback).length ? s.feedback.filter(f => f.feedback).slice(0, 20).map(f => feedbackRow(f)).join('') : emptyMsg('No written feedback in this range.'))}</div>`;
         }
 
@@ -2392,9 +2348,9 @@
                in assignedSims. */
             const off = {};   // uid|module -> 'in_progress' | 'completed'
             const mark = (uid, mod, done) => { const k = uid + '|' + mod; if (done || !off[k]) off[k] = done ? 'completed' : 'in_progress'; };
-            D.offFunnel.sessions.forEach(x => mark(x.uid, x.module, !!x.completed));
+            D.offFunnel.sessions.forEach(x => mark(x.uid, x.module, isFinished(x)));
             const storyByGameName = {}; ESPANOL.forEach(st => st.gameNames.forEach(n => storyByGameName[n] = st.module));
-            D.offFunnel.scores.forEach(x => { const m = storyByGameName[x.gameName]; if (m && (x.completed || x.complete)) mark(x.uid, m, true); });
+            D.offFunnel.scores.forEach(x => { const m = storyByGameName[x.gameName]; if (m && isFinished(x)) mark(x.uid, m, true); });
             // A story's own module_progress counts too (Mission Control's rule): finished, or begun.
             const storyIdSet = new Set(ESPANOL.map(x => x.module));
             D.progress.forEach(p => { if (storyIdSet.has(p.slug)) mark(p.uid, p.slug, p.finished === true); });

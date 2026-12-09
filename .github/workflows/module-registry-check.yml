@@ -26,6 +26,8 @@
 # docs/playbook/ has its sections, a real Help article id, and only bold labels that are on screen.
 # And the story-tracking test (AA-23): step progress writes must never overwrite a story's resume state.
 # And the telemetry visibility test (AA-67): a hidden tab must not write the session doc.
+# And the metrics test (AA-77): the rollup, Mission Control and the Friday email agree on
+# active, new, finished, mastered and time for one fixture class (public/js/metrics.js).
 name: Module registry check
 
 on:
@@ -52,4 +54,4 @@ jobs:
       - run: node scripts/check-playbook.js
       # A refused Playbook publish must fail its job (tests/publish-playbook.test.mjs).
       - run: node --test tests/publish-playbook.test.mjs
-      - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/deploy-verdict.test.mjs
+      - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/deploy-verdict.test.mjs tests/metrics.test.mjs

@@ -1857,7 +1857,10 @@ function renderPanel(uid) {
     const items = ids.map((id) => {
         const it = itemOf(id);
         const st = statusFor(s, id);
-        const pill = st.done ? '<span class="tag ok">Finished</span>' : (st.started ? '<span class="tag new">In progress</span>' : '<span class="tag grey">Not started</span>');
+        const pill = (st.done ? '<span class="tag ok">Finished</span>' : (st.started ? '<span class="tag new">In progress</span>' : '<span class="tag grey">Not started</span>'))
+            // Mastered (metrics.js, AA-77): only an item with a mastery rule (a Challenge's badge
+            // score on the first full attempt). Finished and mastered are separate facts.
+            + (st.done && st.mastered === true ? ' <span class="tag ok">Mastered</span>' : st.done && st.mastered === false ? ' <span class="tag grey">Not mastered</span>' : '');
         return `<details class="as"><summary><span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
             <span><b style="font-size:13.5px">${esc(it.name)}</b><div class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'}${extraSet.has(id) ? ' · just for them' : ''}</div></span>${pill}</summary>
             <div class="body">${panelItemBody(s, id)}</div></details>`;
