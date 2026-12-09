@@ -55,7 +55,7 @@ public/
                                                     # cogat-verbal-practice, digital-asset-defense,
                                                     # testing, your-digital-identity
   jsh/                                             # finding-yourself, rage-revenue
-  simulations/                                     # Simulations hub (cards from data/simulations.json) + watercycle/, seasons/, wolves-and-deer/, snowball/
+  simulations/                                     # Simulations hub (cards from data/simulations.json) + watercycle/, seasons/, wolves-and-deer/, snowball/, the-dig/
   404.html, privacy.html, terms.html, favicon.png
 ```
 

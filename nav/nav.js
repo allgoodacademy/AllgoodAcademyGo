@@ -231,6 +231,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/seasons/index.html',
     'public/simulations/wolves-and-deer/index.html',
     'public/simulations/snowball/index.html',
+    'public/simulations/the-dig/index.html',
     'public/jsh/digital-decisions-lab/digital-citizenship/index.html',
     'public/jsh/digital-decisions-lab/privacy-security/index.html',
     'public/jsh/digital-decisions-lab/professional-brand/index.html',

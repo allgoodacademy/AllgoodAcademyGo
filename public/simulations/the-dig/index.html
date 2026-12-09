@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="start">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dig · Allgood Academy</title>
+<meta name="description" content="A fossils and rock layers simulation for grades 3 to 8. Read a striped desert cliff like a scientist: guess first, then check the rock, then read a cliff you have never seen.">
+<meta name="standards" content="NGSS MS-LS4-1; MS-ESS1-4; 4-ESS1-1; 3-LS4-1">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* VOICE: a dig site at golden hour. Dry air, quiet, a wall of stripes waiting to be read.
+   IDEA: one cliff is one book. You never leave the wall; every case is a new way of reading the same stripes.
+   PICTURE: a badlands cliff seen straight on, six flat bands with fossils set in them, a surveyor's staff down the left edge.
+   COLOUR: Painted Desert rock (tan, pale shale, dusk purple, rust, slate, limestone) on schoolhouse cream. Orange is only for actions and the lesson layer.
+   LAYOUT: wall on the left, one card on the right, one action at a time, the main button always in the same place. */
+:root{
+  --teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--teal-wash:var(--color-teal-wash);--orange:var(--color-orange);--orange-deep:var(--color-orange-deep);
+  --cream:var(--color-cream);--cream-border:var(--color-cream-border);--surface:var(--color-surface);--ink:var(--color-ink);--ink-soft:var(--color-ink-soft);--hairline:var(--color-hairline);
+  --ok:#2A6A3C;--ok-wash:#E3F1E6;--kraft:#EADBC0;
+  /* The Dig's own palette (docs/brand-locker.md, sim-dig-*), from William's Petrified Forest photos. */
+  --sim-dig-tan:#C79A62;--sim-dig-shale:#B9C2C4;--sim-dig-dusk:#857189;--sim-dig-rust:#A84E33;
+  --sim-dig-slate:#56606A;--sim-dig-limestone:#DAD3C2;--sim-dig-sand:#D9C4A0;--sim-dig-dike:#23272E;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:clamp(15px,2.4vh,17px)}
+html.present{font-size:clamp(16px,min(1.45vw,2.6vh),24px)}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--cream);color:var(--ink);font-family:var(--font-ui);line-height:1.45;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal-deep);outline-offset:3px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+
+/* sim bar */
+.simbar{flex:none;display:flex;align-items:center;gap:.9rem;padding:.3rem 1.1rem .45rem}
+.simbar h1{font-family:var(--font-display);font-size:1.45rem;line-height:1;margin:0;font-weight:700}
+.simbar .sub{font-size:.82rem;color:var(--ink-soft);white-space:nowrap}
+.prog{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft)}
+.dots{display:flex;gap:.3rem}
+.dots i{width:.6rem;height:.6rem;border-radius:50%;background:var(--cream-border);display:block}
+.dots i.done{background:var(--teal)}
+.dots i.now{background:var(--orange);outline:2px solid var(--surface);box-shadow:0 0 0 3.5px var(--orange)}
+.ghost{background:var(--surface);border:1.5px solid var(--cream-border);border-radius:999px;padding:.38rem .9rem;font-size:.82rem;font-weight:600;color:var(--ink);white-space:nowrap}
+.ghost:hover{border-color:var(--teal);color:var(--teal-deep)}
+.ghost[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+html[data-mode="start"] .prog .txt,html[data-mode="start"] .dots,html[data-mode="film"] .prog .txt,html[data-mode="film"] .dots{visibility:hidden}
+
+/* stage */
+#stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(21rem,36vw,29rem);gap:1rem;padding:0 1rem .75rem}
+html.present #stage{grid-template-columns:minmax(0,1fr) clamp(22rem,42vw,34rem)}
+html[data-mode="film"] #stage{grid-template-columns:minmax(0,1fr)}
+html[data-mode="film"] .panel{display:none}
+html[data-mode="wrap"] #stage{grid-template-columns:minmax(0,1fr)}
+html[data-mode="wrap"] .scenecol{display:none}
+.scenecol{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.6rem}
+.scenebox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.scenefit{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px -6px rgba(74,53,32,.35);background:var(--sim-dig-sand)}
+#scene{display:block;width:100%;height:100%}
+#scene text{font-family:var(--font-ui);font-weight:700;font-size:17px;fill:var(--ink)}
+#scene .num text{font-size:19px}
+#scene .ring{fill:none;stroke:var(--orange);stroke-width:3.5;stroke-dasharray:8 7}
+#cam{transition:transform 1.6s cubic-bezier(.4,0,.2,1)}
+.layer{transition:opacity .5s ease,transform .6s ease}
+.layer.dim{opacity:.36}
+.layer.unbuilt{opacity:0;transform:translateY(-34px)}
+.fossils{transition:opacity .9s ease}
+#scene.nofossils .fossils{opacity:0}
+.co,#nums .num,#dike,#ptr,#mesa{display:none}
+.co.on{display:block}
+html.numbered #nums .num{display:block}
+#nums .num.hide{display:none!important}
+#scene.dike #dike{display:block}
+#scene.ptr #ptr{display:block;transition:transform .35s ease}
+#scene.mesa #ridge{display:none}
+#scene.mesa #mesa{display:block}
+.mlayer{cursor:pointer}
+.mlayer .mnum{display:none}
+.mlayer.picked .mnum{display:block}
+.mlayer .mnum text{font-size:24px}
+.mlayer:hover .band,.mlayer:focus-visible .band{filter:brightness(1.08)}
+.mlayer:focus-visible{outline:none}
+.mlayer:focus-visible .band{stroke:var(--teal-deep);stroke-width:5}
+#scene.mesa.locked .mlayer{cursor:default;pointer-events:none}
+.sitetag{position:absolute;left:.7rem;top:.6rem;background:rgba(255,255,255,.92);border-radius:999px;padding:.2rem .75rem;font-size:.78rem;font-weight:700;color:var(--ink)}
+
+/* intro film */
+.hook{position:absolute;inset:0;background:var(--cream);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6%;clip-path:circle(150% at 50% 42%);transition:clip-path 1.1s cubic-bezier(.6,0,.3,1)}
+html[data-mode="film"] .hook{display:flex}
+.hook.open{clip-path:circle(0% at 50% 42%)}
+.hook img{height:22%;min-height:56px;margin-bottom:4%}
+.hook p{font-family:var(--font-display);font-weight:700;font-size:clamp(1.5rem,4.2vw,3rem);line-height:1.15;margin:0;max-width:16em}
+.hook small{margin-top:1rem;font-size:.95rem;color:var(--ink-soft)}
+.filmbar{display:none;flex:none;align-items:center;gap:1rem;background:var(--surface);border:1px solid var(--cream-border);border-radius:16px;padding:.7rem 1rem;min-height:4.6rem}
+html[data-mode="film"] .filmbar{display:flex}
+.filmbar .cap{flex:1;font-family:var(--font-display);font-size:1.3rem;line-height:1.25;margin:0}
+.filmbar .segs{display:flex;gap:4px;width:7rem;flex:none}
+.filmbar .segs i{flex:1;height:5px;border-radius:3px;background:var(--cream-border)}
+.filmbar .segs i.on{background:var(--teal)}
+
+/* panel */
+.panel{min-height:0;background:var(--surface);border:1px solid var(--cream-border);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 6px 18px -8px rgba(74,53,32,.25)}
+.pbody{flex:1;min-height:0;overflow-y:auto;padding:.85rem 1.1rem .7rem}
+.more{position:sticky;bottom:-.7rem;display:none;justify-content:center;align-items:flex-end;pointer-events:none;height:3.4rem;margin:-3.4rem -1.1rem -.7rem;padding-bottom:.45rem;background:linear-gradient(rgba(255,255,255,0),#fff 62%)}
+.more span{background:var(--ink);color:#fff;font-size:.78rem;font-weight:700;border-radius:999px;padding:.2rem .8rem}
+.pbody.hasmore .more{display:flex}
+.pfoot{flex:none;display:flex;gap:.6rem;align-items:center;padding:.55rem 1.1rem;border-top:1px solid var(--cream-border);background:var(--cream)}
+.pfoot .cta{margin-left:auto}
+.cta{background:var(--orange);border:0;color:#fff;font-weight:700;font-size:1rem;border-radius:999px;padding:.72rem 1.5rem;min-height:2.75rem}
+.cta:hover{background:var(--orange-deep)}
+.cta[disabled]{background:#E9E2D6;color:#6A6258;cursor:not-allowed}
+.tag{display:inline-flex;align-items:center;gap:.4rem;background:var(--kraft);border-radius:6px;padding:.16rem .6rem;font-size:.76rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#4A3520}
+.tag.chal{background:var(--teal-deep);color:#fff}
+.panel h2{font-family:var(--font-display);font-size:1.5rem;line-height:1.15;margin:.4rem 0 .35rem}
+.panel p{margin:0 0 .6rem}
+.q{font-weight:700;font-size:1.04rem;margin:.55rem 0 .45rem;padding:0}
+.hint{font-size:.84rem;color:var(--ink-soft)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.opts{display:grid;gap:.38rem}
+.opt{position:relative;display:flex;align-items:center;gap:.7rem;border:2px solid var(--cream-border);border-radius:12px;padding:.4rem .65rem;cursor:pointer;background:var(--surface);min-height:2.7rem;line-height:1.3}
+.opt:hover{border-color:var(--teal)}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt .ltr{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--teal-wash);color:var(--teal-deep);font-weight:700;display:grid;place-items:center;font-size:.9rem}
+.opt:has(input:checked){border-color:var(--teal-deep);background:var(--teal-wash)}
+.opt:has(input:checked) .ltr{background:var(--teal-deep);color:#fff}
+.opt:has(input:focus-visible){outline:3px solid var(--teal-deep);outline-offset:2px}
+.guess{display:grid;gap:.35rem;margin:.1rem 0 .7rem;font-size:.9rem}
+.guess div{display:flex;gap:.5rem;align-items:baseline;border-radius:10px;padding:.4rem .6rem;background:var(--cream)}
+.guess b{flex:none;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);width:6.6rem}
+.guess .rock{background:var(--ok-wash)}
+.guess .rock b{color:var(--ok)}
+.rhead{font-family:var(--font-display);font-size:1.4rem;line-height:1.15;margin:.2rem 0 .45rem}
+.jodi{display:flex;gap:.7rem;align-items:flex-start;background:var(--cream);border:1px solid var(--cream-border);border-radius:14px;padding:.65rem .8rem;margin:.75rem 0 .6rem}
+.jodi img{flex:none;width:3.4rem;height:3.4rem;border-radius:50%;background:#F5E6D3}
+.jodi b{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;color:var(--teal-deep)}
+.jodi p{margin:0}
+details.deep{border-top:1px solid var(--cream-border);padding-top:.55rem;margin-top:.3rem}
+details.deep summary{cursor:pointer;font-weight:700;color:var(--teal-deep)}
+details.deep p{margin:.45rem 0 0;font-size:.93rem}
+.src{font-size:.8rem;color:var(--ink-soft)}
+.src a,.digwrap a{color:var(--teal-deep)}
+.honest{border-left:4px solid var(--teal);padding:.1rem 0 .1rem .7rem;font-size:.93rem}
+/* Present mode: the optional class vote tally (counts only), as in the other sims */
+.vote{border:1px dashed var(--cream-border);border-radius:12px;padding:.25rem .65rem;margin:.4rem 0 0;background:var(--cream)}
+.vote summary{cursor:pointer;font-weight:700;font-size:.85rem;color:var(--teal-deep)}
+.vote .vrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;margin-top:.4rem}
+.vote label{display:flex;align-items:center;gap:.3rem;font-weight:700}
+.vote input{width:100%;min-width:0;min-height:2.4rem;border:1px solid var(--ink-soft);border-radius:8px;background:var(--surface);padding:.15rem .4rem;font:inherit}
+
+/* widgets */
+.digbars{display:grid;gap:.55rem;margin:.6rem 0}
+.digbars .lab{display:flex;justify-content:space-between;gap:.6rem;font-size:.88rem;font-weight:600}
+.digbars .track{height:1.05rem;border-radius:6px;background:var(--cream);overflow:hidden}
+.digbars .fill{height:100%;width:0;border-radius:6px;transition:width 1.4s cubic-bezier(.3,0,.2,1)}
+.photo{margin:.6rem 0;border-radius:12px;overflow:hidden;border:1px solid var(--cream-border)}
+.photo img{display:block;width:100%;height:auto;max-height:11.5rem;object-fit:cover}
+.photo figcaption{font-size:.78rem;color:var(--ink-soft);padding:.35rem .6rem;background:var(--cream)}
+.tt{border:1px solid var(--cream-border);border-radius:14px;padding:.6rem;margin:.6rem 0;background:var(--cream)}
+.tt .pc{border-radius:10px;overflow:hidden;line-height:0}
+.tt .pc svg{width:100%;height:auto;display:block}
+.tt .pclab{margin:.45rem 0 0;font-size:1.02rem}
+.tt .found{margin:0;font-size:.84rem;color:var(--ink-soft)}
+.tt .row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
+.tt .row input{flex:1;min-width:0;accent-color:var(--orange);height:1.6rem}
+.step{background:var(--surface);border:1.5px solid var(--teal-deep);color:var(--teal-deep);border-radius:999px;font-weight:700;font-size:.88rem;padding:.42rem .8rem;white-space:nowrap}
+.step[disabled]{opacity:.4;cursor:not-allowed}
+table.rng{border-collapse:separate;border-spacing:3px;width:100%;margin:.5rem 0;font-size:.86rem}
+table.rng th{font-weight:600;text-align:left;padding:.15rem .2rem}
+table.rng thead th{text-align:center;color:var(--ink-soft);font-size:.78rem}
+table.rng td{height:1.5rem;border-radius:5px;background:var(--cream);text-align:center;color:var(--ink-soft);width:11%}
+table.rng td.y{background:var(--teal-deep)}
+table.rng tr.hi td.y{background:var(--orange-deep)}
+table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
+
+/* start + check + wrap */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.4rem 0 .35rem}
+.seg label{position:relative;border:2px solid var(--cream-border);border-radius:12px;padding:.5rem .3rem;text-align:center;font-weight:700;font-size:.9rem;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:checked){border-color:var(--teal-deep);background:var(--teal-wash);color:var(--teal-deep)}
+.seg label:has(input:focus-visible){outline:3px solid var(--teal-deep);outline-offset:2px}
+.fine{font-size:.8rem;color:var(--ink-soft);border-top:1px solid var(--cream-border);padding-top:.6rem;margin-top:.8rem}
+.ord{display:grid;gap:.45rem}
+.ord button{display:flex;align-items:center;gap:.7rem;text-align:left;border:2px solid var(--cream-border);background:var(--surface);border-radius:12px;padding:.5rem .7rem;min-height:2.9rem}
+.ord button:hover{border-color:var(--teal)}
+.ord .sw{flex:none;width:1.5rem;height:1.5rem;border-radius:5px;border:1px solid rgba(0,0,0,.2)}
+.ord .n{margin-left:auto;flex:none;width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--cream);color:var(--ink-soft)}
+.ord button.on{border-color:var(--teal-deep);background:var(--teal-wash)}
+.ord button.on .n{background:var(--teal-deep);color:#fff}
+.env{display:grid;gap:.55rem}
+.env .r{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center}
+.env .pair{display:flex;gap:.3rem}
+.env .pair button{border:2px solid var(--cream-border);background:var(--surface);border-radius:999px;padding:.4rem .8rem;font-weight:700;font-size:.86rem;min-height:2.5rem}
+.env .pair button[aria-pressed="true"]{border-color:var(--teal-deep);background:var(--teal-deep);color:#fff}
+.rep{display:grid;gap:.5rem;margin:.5rem 0}
+.rep div{border-radius:12px;padding:.55rem .7rem;background:var(--cream)}
+.rep div.m{background:var(--ok-wash)}
+.rep b{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft)}
+.rep div.m b{color:var(--ok)}
+.digwrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;max-width:74rem;margin:0 auto}
+.digwrap h2{grid-column:1/-1;font-size:1.9rem;margin:.2rem 0 0}
+.digwrap h3{font-family:var(--font-display);font-size:1.2rem;margin:0 0 .4rem}
+.digwrap section{border:1px solid var(--cream-border);border-radius:14px;padding:.9rem 1rem;background:var(--cream)}
+.digwrap ol,.digwrap ul{margin:0;padding-left:1.2rem}
+.digwrap li{margin-bottom:.4rem}
+.lvl{display:grid;gap:.5rem}
+.lvl div{background:var(--surface);border-radius:10px;padding:.55rem .7rem;border-left:6px solid var(--teal)}
+.lvl div.b{border-color:var(--orange)}
+.lvl div.x{border-color:#2B5FA8}
+.lvl b{display:block}
+.digwrap .wide{grid-column:span 2}
+.digwrap figure{margin:0 0 .5rem}
+
+@media(max-width:820px){
+  body{height:auto;min-height:100vh;overflow:auto}
+  #stage,html.present #stage{display:block;padding:0 .6rem .8rem}
+  .scenecol{position:sticky;top:0;z-index:5;background:var(--cream);padding-bottom:.5rem}
+  .scenebox{height:40vh;flex:none}
+  html[data-mode="film"] .scenebox{height:52vh}
+  .panel{overflow:visible}
+  .pbody{overflow:visible}
+  .pfoot{position:sticky;bottom:0}
+  .simbar .sub,.prog .txt,#replay{display:none}
+  .simbar{padding:.5rem .7rem;gap:.5rem}
+  .filmbar{flex-wrap:wrap}
+  .filmbar .cap{flex:1 0 100%;font-size:1.1rem}
+  .filmbar .segs{margin-right:auto}
+  .digwrap{grid-template-columns:1fr}
+  .digwrap .wide{grid-column:auto}
+}
+/* Short screens (a phone on its side, 200% zoom on a laptop): the wall scrolls away instead of
+   sticking, so the card keeps room, and the page keeps a focused control clear of the sticky footer
+   (WCAG 2.2 Focus Not Obscured). */
+@media(max-width:820px){html{scroll-padding-bottom:5.5rem}}
+@media(max-width:820px) and (max-height:560px){
+  .scenecol{position:static}
+  .scenebox{height:62vh}
+}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<header class="simbar">
+  <h1>The Dig</h1><span class="sub">Fossils and rock layers</span>
+  <div class="prog"><span class="txt" id="progtxt"></span><span class="dots" id="dots" aria-hidden="true"></span>
+    <button class="ghost" id="replay" type="button">Replay intro</button>
+    <button class="ghost" id="present" type="button" aria-pressed="false">Present mode</button>
+  </div>
+</header>
+
+<main id="stage">
+  <div class="scenecol">
+    <div class="scenebox" id="scenebox">
+      <div class="scenefit" id="scenefit">
+        <svg id="scene" viewBox="0 0 900 640" role="img" aria-labelledby="scenedesc">
+          <desc id="scenedesc"></desc>
+          <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFE0E6"/><stop offset="1" stop-color="#F6E9D6"/></linearGradient>
+          <clipPath id="dikeclip"><rect id="dikerect" x="700" y="0" width="200" height="640"/></clipPath></defs>
+          <g id="cam"><g id="ridge"><rect width="900" height="150" fill="url(#sky)"/><circle cx="800" cy="52" r="24" fill="#CF4616"/><path d="M0,128 L0,96 L70,96 L84,84 L190,84 L204,100 L300,100 L300,128 Z M520,128 L536,90 L640,90 L652,104 L720,104 L728,128 Z" fill="#DDBE9C"/><g class="layer" id="L1" data-n="1"><path class="band" d="M0,492.6 L25,491.9 L50,491.0 L75,490.1 L100,489.3 L125,488.8 L150,488.7 L175,489.0 L200,489.8 L225,491.0 L250,492.3 L275,493.7 L300,494.9 L325,495.8 L350,496.3 L375,496.5 L400,496.4 L425,496.2 L450,496.1 L475,496.1 L500,496.3 L525,496.7 L550,497.3 L575,497.9 L600,498.4 L625,498.6 L650,498.4 L675,497.8 L700,496.8 L725,495.5 L750,494.0 L775,492.6 L800,491.4 L825,490.6 L850,490.2 L875,490.1 L900,490.4 L900,572.0 L875,572.0 L850,572.0 L825,572.0 L800,572.0 L775,572.0 L750,572.0 L725,572.0 L700,572.0 L675,572.0 L650,572.0 L625,572.0 L600,572.0 L575,572.0 L550,572.0 L525,572.0 L500,572.0 L475,572.0 L450,572.0 L425,572.0 L400,572.0 L375,572.0 L350,572.0 L325,572.0 L300,572.0 L275,572.0 L250,572.0 L225,572.0 L200,572.0 L175,572.0 L150,572.0 L125,572.0 L100,572.0 L75,572.0 L50,572.0 L25,572.0 L0,572.0 Z" fill="#DAD3C2"/><polyline points="0,516.4 25,515.9 50,515.3 75,514.7 100,514.1 125,513.7 150,513.7 175,513.9 200,514.5 225,515.3 250,516.2 275,517.2 300,518.0 325,518.6 350,519.0 375,519.1 400,519.1 425,519.0 450,518.9 475,518.8 500,519.0 525,519.3 550,519.7 575,520.1 600,520.5 625,520.6 650,520.5 675,520.1 700,519.3 725,518.4 750,517.4 775,516.4 800,515.6 825,515.0 850,514.7 875,514.7 900,514.9" fill="none" stroke="#C2BAA6" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="50 27 20 23" stroke-dashoffset="9" opacity=".7"/><polyline points="0,541.8 25,541.5 50,541.2 75,540.9 100,540.6 125,540.4 150,540.3 175,540.5 200,540.8 225,541.2 250,541.7 275,542.2 300,542.7 325,543.0 350,543.2 375,543.3 400,543.3 425,543.2 450,543.2 475,543.1 500,543.2 525,543.4 550,543.6 575,543.8 600,544.0 625,544.1 650,544.0 675,543.8 700,543.4 725,542.9 750,542.4 775,541.8 800,541.4 825,541.1 850,540.9 875,540.9 900,541.0" fill="none" stroke="#C2BAA6" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="64 24 19 57" stroke-dashoffset="7" opacity=".7"/><polyline points="0,560.9 25,560.8 50,560.7 75,560.5 100,560.4 125,560.3 150,560.3 175,560.4 200,560.5 225,560.7 250,560.8 275,561.0 300,561.2 325,561.3 350,561.4 375,561.4 400,561.4 425,561.4 450,561.4 475,561.4 500,561.4 525,561.5 550,561.5 575,561.6 600,561.7 625,561.7 650,561.7 675,561.6 700,561.5 725,561.3 750,561.1 775,560.9 800,560.7 825,560.6 850,560.5 875,560.5 900,560.6" fill="none" stroke="#C2BAA6" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="62 31 9 25" stroke-dashoffset="55" opacity=".7"/><circle cx="518" cy="509.7" r="1.5" fill="#C2BAA6" opacity=".75"/><circle cx="524" cy="509.2" r="2.1" fill="#C2BAA6" opacity=".75"/><circle cx="318" cy="542.3" r="2.1" fill="#C2BAA6" opacity=".75"/><circle cx="153" cy="536.2" r="1.9" fill="#C2BAA6" opacity=".75"/><circle cx="316" cy="507.4" r="2.4" fill="#C2BAA6" opacity=".75"/><circle cx="386" cy="530.2" r="2.0" fill="#C2BAA6" opacity=".75"/><circle cx="674" cy="524.6" r="2.4" fill="#C2BAA6" opacity=".75"/><circle cx="275" cy="509.4" r="2.1" fill="#C2BAA6" opacity=".75"/><circle cx="282" cy="526.0" r="2.1" fill="#C2BAA6" opacity=".75"/><circle cx="154" cy="535.4" r="2.1" fill="#C2BAA6" opacity=".75"/><circle cx="598" cy="546.3" r="1.9" fill="#C2BAA6" opacity=".75"/><circle cx="411" cy="532.9" r="2.5" fill="#C2BAA6" opacity=".75"/><circle cx="460" cy="522.9" r="2.4" fill="#C2BAA6" opacity=".75"/><circle cx="805" cy="550.1" r="1.5" fill="#C2BAA6" opacity=".75"/><circle cx="397" cy="536.5" r="2.5" fill="#C2BAA6" opacity=".75"/><circle cx="836" cy="528.7" r="2.1" fill="#C2BAA6" opacity=".75"/><g class="fossils"><g class="fossil " transform="translate(170 530.4645625218398) rotate(10) scale(0.95)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#4E4039"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#DAD3C2" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil f-tri" transform="translate(340 534.0590498957349) rotate(84) scale(1.0)"><ellipse rx="17" ry="24" fill="#4E4039"/><path d="M-17,-7 A17,17 0 0 1 17,-7 L15,-3 L-15,-3 Z" fill="#4E4039"/><g stroke="#DAD3C2" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M-15,-3 H15 M-6,-3 V21 M6,-3 V21 M-15,3 H15 M-16,8 H16 M-15,13 H15 M-13,18 H13"/><circle cx="-8" cy="-11" r="1.6" fill="#DAD3C2"/><circle cx="8" cy="-11" r="1.6" fill="#DAD3C2"/></g></g><g class="fossil " transform="translate(480 535.5597432952512) rotate(-16) scale(0.9)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#4E4039"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#DAD3C2" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil f-tri" transform="translate(630 535.285775835006) rotate(98) scale(0.92)"><ellipse rx="17" ry="24" fill="#4E4039"/><path d="M-17,-7 A17,17 0 0 1 17,-7 L15,-3 L-15,-3 Z" fill="#4E4039"/><g stroke="#DAD3C2" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M-15,-3 H15 M-6,-3 V21 M6,-3 V21 M-15,3 H15 M-16,8 H16 M-15,13 H15 M-13,18 H13"/><circle cx="-8" cy="-11" r="1.6" fill="#DAD3C2"/><circle cx="8" cy="-11" r="1.6" fill="#DAD3C2"/></g></g></g></g><g class="layer" id="L2" data-n="2"><path class="band" d="M0,425.1 L25,424.8 L50,424.7 L75,424.7 L100,424.7 L125,424.6 L150,424.3 L175,423.6 L200,422.7 L225,421.5 L250,420.4 L275,419.4 L300,418.7 L325,418.4 L350,418.6 L375,419.2 L400,420.2 L425,421.4 L450,422.6 L475,423.6 L500,424.4 L525,424.8 L550,425.0 L575,425.0 L600,424.9 L625,425.0 L650,425.2 L675,425.7 L700,426.4 L725,427.3 L750,428.1 L775,428.9 L800,429.2 L825,429.2 L850,428.7 L875,427.8 L900,426.6 L900,490.4 L875,490.1 L850,490.2 L825,490.6 L800,491.4 L775,492.6 L750,494.0 L725,495.5 L700,496.8 L675,497.8 L650,498.4 L625,498.6 L600,498.4 L575,497.9 L550,497.3 L525,496.7 L500,496.3 L475,496.1 L450,496.1 L425,496.2 L400,496.4 L375,496.5 L350,496.3 L325,495.8 L300,494.9 L275,493.7 L250,492.3 L225,491.0 L200,489.8 L175,489.0 L150,488.7 L125,488.8 L100,489.3 L75,490.1 L50,491.0 L25,491.9 L0,492.6 Z" fill="#56606A"/><polyline points="0,445.3 25,444.9 50,444.6 75,444.3 100,444.1 125,443.9 150,443.6 175,443.2 200,442.8 225,442.4 250,442.0 275,441.7 300,441.5 325,441.6 350,441.9 375,442.4 400,443.1 425,443.9 450,444.6 475,445.3 500,445.9 525,446.4 550,446.7 575,446.8 600,447.0 625,447.0 650,447.2 675,447.3 700,447.5 725,447.7 750,447.9 775,448.0 800,447.9 825,447.6 850,447.2 875,446.5 900,445.7" fill="none" stroke="#454E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="34 25 24 46" stroke-dashoffset="21" opacity=".7"/><polyline points="0,466.9 25,466.4 50,465.8 75,465.2 100,464.8 125,464.4 150,464.2 175,464.2 200,464.3 225,464.6 250,465.0 275,465.4 300,465.9 325,466.4 350,466.8 375,467.1 400,467.5 425,467.8 450,468.2 475,468.5 500,468.9 525,469.4 550,469.8 575,470.2 600,470.5 625,470.6 650,470.6 675,470.4 700,470.0 725,469.6 750,469.0 775,468.4 800,467.8 825,467.3 850,466.8 875,466.4 900,466.1" fill="none" stroke="#454E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="78 39 12 51" stroke-dashoffset="53" opacity=".7"/><polyline points="0,483.1 25,482.5 50,481.7 75,480.9 100,480.2 125,479.8 150,479.7 175,479.9 200,480.4 225,481.3 250,482.3 275,483.3 300,484.2 325,484.9 350,485.4 375,485.7 400,485.8 425,485.8 450,485.8 475,485.9 500,486.2 525,486.6 550,487.1 575,487.7 600,488.1 625,488.3 650,488.2 675,487.7 700,486.9 725,485.9 750,484.8 775,483.7 800,482.7 825,482.0 850,481.6 875,481.4 900,481.5" fill="none" stroke="#454E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="32 22 25 56" stroke-dashoffset="40" opacity=".7"/><circle cx="438" cy="471.1" r="2.1" fill="#454E57" opacity=".75"/><circle cx="683" cy="479.0" r="1.5" fill="#454E57" opacity=".75"/><circle cx="185" cy="479.9" r="2.0" fill="#454E57" opacity=".75"/><circle cx="770" cy="439.7" r="2.3" fill="#454E57" opacity=".75"/><circle cx="407" cy="467.9" r="2.6" fill="#454E57" opacity=".75"/><circle cx="546" cy="449.7" r="1.9" fill="#454E57" opacity=".75"/><circle cx="774" cy="453.8" r="2.5" fill="#454E57" opacity=".75"/><circle cx="453" cy="441.1" r="1.5" fill="#454E57" opacity=".75"/><circle cx="150" cy="443.0" r="1.7" fill="#454E57" opacity=".75"/><circle cx="846" cy="448.1" r="1.9" fill="#454E57" opacity=".75"/><circle cx="598" cy="438.3" r="1.9" fill="#454E57" opacity=".75"/><circle cx="652" cy="449.9" r="1.6" fill="#454E57" opacity=".75"/><circle cx="530" cy="482.0" r="1.7" fill="#454E57" opacity=".75"/><circle cx="515" cy="488.6" r="2.2" fill="#454E57" opacity=".75"/><circle cx="479" cy="486.5" r="1.6" fill="#454E57" opacity=".75"/><circle cx="270" cy="437.1" r="2.2" fill="#454E57" opacity=".75"/><g class="fossils"><g class="fossil f-tri" transform="translate(210 457.61176412170124) rotate(72) scale(0.98)"><ellipse rx="17" ry="24" fill="#F6EEDF"/><path d="M-17,-7 A17,17 0 0 1 17,-7 L15,-3 L-15,-3 Z" fill="#F6EEDF"/><g stroke="#454E57" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M-15,-3 H15 M-6,-3 V21 M6,-3 V21 M-15,3 H15 M-16,8 H16 M-15,13 H15 M-13,18 H13"/><circle cx="-8" cy="-11" r="1.6" fill="#454E57"/><circle cx="8" cy="-11" r="1.6" fill="#454E57"/></g></g><g class="fossil " transform="translate(390 459.6731488199187) rotate(-10) scale(0.9)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#F6EEDF"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#454E57" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil f-tri" transform="translate(570 462.82876050799723) rotate(104) scale(0.9)"><ellipse rx="17" ry="24" fill="#F6EEDF"/><path d="M-17,-7 A17,17 0 0 1 17,-7 L15,-3 L-15,-3 Z" fill="#F6EEDF"/><g stroke="#454E57" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M-15,-3 H15 M-6,-3 V21 M6,-3 V21 M-15,3 H15 M-16,8 H16 M-15,13 H15 M-13,18 H13"/><circle cx="-8" cy="-11" r="1.6" fill="#454E57"/><circle cx="8" cy="-11" r="1.6" fill="#454E57"/></g></g></g></g><g class="layer" id="L3" data-n="3"><path class="band" d="M0,350.7 L25,350.7 L50,350.4 L75,349.8 L100,349.2 L125,348.5 L150,348.1 L175,347.9 L200,347.9 L225,348.0 L250,348.1 L275,348.1 L300,347.9 L325,347.3 L350,346.3 L375,345.1 L400,343.8 L425,342.5 L450,341.5 L475,340.8 L500,340.6 L525,340.8 L550,341.4 L575,342.3 L600,343.3 L625,344.2 L650,344.9 L675,345.3 L700,345.5 L725,345.6 L750,345.5 L775,345.6 L800,345.8 L825,346.4 L850,347.2 L875,348.2 L900,349.4 L900,426.6 L875,427.8 L850,428.7 L825,429.2 L800,429.2 L775,428.9 L750,428.1 L725,427.3 L700,426.4 L675,425.7 L650,425.2 L625,425.0 L600,424.9 L575,425.0 L550,425.0 L525,424.8 L500,424.4 L475,423.6 L450,422.6 L425,421.4 L400,420.2 L375,419.2 L350,418.6 L325,418.4 L300,418.7 L275,419.4 L250,420.4 L225,421.5 L200,422.7 L175,423.6 L150,424.3 L125,424.6 L100,424.7 L75,424.7 L50,424.7 L25,424.8 L0,425.1 Z" fill="#A84E33"/><polyline points="0,373.0 25,373.0 50,372.7 75,372.3 100,371.8 125,371.4 150,370.9 175,370.6 200,370.3 225,370.1 250,369.8 275,369.5 300,369.1 325,368.6 350,368.0 375,367.4 400,366.7 425,366.2 450,365.8 475,365.6 500,365.7 525,366.0 550,366.5 575,367.1 600,367.8 625,368.4 650,369.0 675,369.4 700,369.8 725,370.1 750,370.3 775,370.5 800,370.8 825,371.2 850,371.6 875,372.1 900,372.5" fill="none" stroke="#8F3F27" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="30 49 26 31" stroke-dashoffset="33" opacity=".7"/><polyline points="0,396.8 25,396.6 50,396.5 75,396.3 100,396.0 125,395.7 150,395.3 175,394.8 200,394.2 225,393.6 250,392.9 275,392.3 300,391.8 325,391.4 350,391.1 375,391.1 400,391.2 425,391.4 450,391.8 475,392.1 500,392.5 525,392.9 550,393.2 575,393.6 600,393.9 625,394.3 650,394.7 675,395.2 700,395.7 725,396.2 750,396.7 775,397.2 800,397.5 825,397.7 850,397.7 875,397.6 900,397.2" fill="none" stroke="#8F3F27" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="48 18 12 46" stroke-dashoffset="68" opacity=".7"/><polyline points="0,414.7 25,414.4 50,414.3 75,414.2 100,414.2 125,414.0 150,413.6 175,413.0 200,412.2 225,411.2 250,410.3 275,409.4 300,408.8 325,408.4 350,408.5 375,408.9 400,409.5 425,410.4 450,411.2 475,412.0 500,412.6 525,413.1 550,413.3 575,413.4 600,413.5 625,413.7 650,414.0 675,414.4 700,415.1 725,415.8 750,416.6 775,417.2 800,417.6 825,417.6 850,417.3 875,416.7 900,415.8" fill="none" stroke="#8F3F27" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="53 38 12 52" stroke-dashoffset="79" opacity=".7"/><circle cx="760" cy="399.2" r="1.5" fill="#8F3F27" opacity=".75"/><circle cx="786" cy="407.6" r="1.9" fill="#8F3F27" opacity=".75"/><circle cx="498" cy="376.4" r="2.0" fill="#8F3F27" opacity=".75"/><circle cx="500" cy="354.7" r="1.5" fill="#8F3F27" opacity=".75"/><circle cx="303" cy="380.7" r="1.5" fill="#8F3F27" opacity=".75"/><circle cx="705" cy="358.6" r="1.4" fill="#8F3F27" opacity=".75"/><circle cx="244" cy="387.2" r="2.5" fill="#8F3F27" opacity=".75"/><circle cx="718" cy="357.0" r="2.4" fill="#8F3F27" opacity=".75"/><circle cx="718" cy="379.2" r="2.2" fill="#8F3F27" opacity=".75"/><circle cx="445" cy="389.3" r="2.0" fill="#8F3F27" opacity=".75"/><circle cx="208" cy="406.1" r="2.6" fill="#8F3F27" opacity=".75"/><circle cx="567" cy="383.1" r="1.8" fill="#8F3F27" opacity=".75"/><circle cx="237" cy="362.6" r="1.8" fill="#8F3F27" opacity=".75"/><circle cx="361" cy="381.9" r="2.2" fill="#8F3F27" opacity=".75"/><circle cx="618" cy="355.1" r="2.5" fill="#8F3F27" opacity=".75"/><circle cx="630" cy="376.8" r="2.2" fill="#8F3F27" opacity=".75"/><g class="fossils"><g class="fossil f-log" transform="translate(240 385.9220179969041) rotate(-4) scale(1.0)"><rect x="-62" y="-16" width="118" height="32" rx="12" fill="#E3D3BA"/><path d="M-52,-7 H24 M-46,1 H36 M-54,8 H14 M-20,-11 H30" stroke="#A8927A" stroke-width="2" stroke-linecap="round" opacity=".8"/><ellipse cx="54" cy="0" rx="10" ry="16" fill="#E2B04A"/><ellipse cx="54" cy="0" rx="6.5" ry="11" fill="#7C8F9E"/><ellipse cx="54" cy="0" rx="3" ry="5.5" fill="#B5432A"/></g><g class="fossil " transform="translate(500 387.4914849487449) rotate(5) scale(0.86)"><rect x="-62" y="-16" width="118" height="32" rx="12" fill="#E3D3BA"/><path d="M-52,-7 H24 M-46,1 H36 M-54,8 H14 M-20,-11 H30" stroke="#A8927A" stroke-width="2" stroke-linecap="round" opacity=".8"/><ellipse cx="54" cy="0" rx="10" ry="16" fill="#E2B04A"/><ellipse cx="54" cy="0" rx="6.5" ry="11" fill="#7C8F9E"/><ellipse cx="54" cy="0" rx="3" ry="5.5" fill="#B5432A"/></g><g class="fossil " transform="translate(640 384.8563097052371) rotate(-70) scale(0.9)"><path d="M0,22 C2,8 2,-8 -2,-24" stroke="#F6EEDF" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="-8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 16)"/><ellipse cx="8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 16)"/><ellipse cx="-7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 9)"/><ellipse cx="7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 9)"/><ellipse cx="-6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 2)"/><ellipse cx="6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 2)"/><ellipse cx="-6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -5)"/><ellipse cx="6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -5)"/><ellipse cx="-5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -12)"/><ellipse cx="5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -12)"/><ellipse cx="-4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -19)"/><ellipse cx="4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -19)"/></g></g></g><g class="layer" id="L4" data-n="4"><path class="band" d="M0,268.0 L25,268.1 L50,268.0 L75,267.7 L100,267.1 L125,266.2 L150,265.2 L175,264.1 L200,263.2 L225,262.6 L250,262.5 L275,262.8 L300,263.5 L325,264.6 L350,265.9 L375,267.1 L400,268.2 L425,269.0 L450,269.5 L475,269.7 L500,269.6 L525,269.5 L550,269.5 L575,269.6 L600,270.0 L625,270.6 L650,271.4 L675,272.1 L700,272.7 L725,273.0 L750,272.9 L775,272.3 L800,271.3 L825,270.0 L850,268.6 L875,267.2 L900,266.1 L900,349.4 L875,348.2 L850,347.2 L825,346.4 L800,345.8 L775,345.6 L750,345.5 L725,345.6 L700,345.5 L675,345.3 L650,344.9 L625,344.2 L600,343.3 L575,342.3 L550,341.4 L525,340.8 L500,340.6 L475,340.8 L450,341.5 L425,342.5 L400,343.8 L375,345.1 L350,346.3 L325,347.3 L300,347.9 L275,348.1 L250,348.1 L225,348.0 L200,347.9 L175,347.9 L150,348.1 L125,348.5 L100,349.2 L75,349.8 L50,350.4 L25,350.7 L0,350.7 Z" fill="#857189"/><polyline points="0,292.8 25,292.9 50,292.7 75,292.3 100,291.7 125,290.9 150,290.1 175,289.3 200,288.6 225,288.2 250,288.2 275,288.4 300,288.8 325,289.4 350,290.0 375,290.5 400,290.9 425,291.1 450,291.1 475,291.0 500,290.9 525,290.9 550,291.1 575,291.4 600,292.0 625,292.7 650,293.4 675,294.1 700,294.6 725,294.8 750,294.7 775,294.3 800,293.7 825,292.9 850,292.2 875,291.5 900,291.1" fill="none" stroke="#705D74" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="31 37 28 25" stroke-dashoffset="89" opacity=".7"/><polyline points="0,319.3 25,319.3 50,319.1 75,318.6 100,318.0 125,317.3 150,316.6 175,316.0 200,315.7 225,315.6 250,315.6 275,315.7 300,315.8 325,315.9 350,315.8 375,315.5 400,315.1 425,314.6 450,314.1 475,313.8 500,313.6 525,313.7 550,314.1 575,314.7 600,315.4 625,316.2 650,317.0 675,317.5 700,317.9 725,318.0 750,317.9 775,317.7 800,317.5 825,317.4 850,317.3 875,317.5 900,317.7" fill="none" stroke="#705D74" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="46 41 13 42" stroke-dashoffset="28" opacity=".7"/><polyline points="0,339.1 25,339.2 50,338.9 75,338.3 100,337.7 125,337.0 150,336.5 175,336.1 200,336.0 225,336.0 250,336.1 275,336.2 300,336.1 325,335.7 350,335.1 375,334.2 400,333.2 425,332.2 450,331.4 475,330.8 500,330.6 525,330.8 550,331.4 575,332.1 600,333.0 625,333.9 650,334.6 675,335.1 700,335.3 725,335.4 750,335.3 775,335.3 800,335.4 825,335.7 850,336.2 875,336.9 900,337.7" fill="none" stroke="#705D74" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="64 50 18 60" stroke-dashoffset="28" opacity=".7"/><circle cx="717" cy="327.6" r="2.6" fill="#705D74" opacity=".75"/><circle cx="289" cy="326.7" r="2.4" fill="#705D74" opacity=".75"/><circle cx="847" cy="327.2" r="1.6" fill="#705D74" opacity=".75"/><circle cx="594" cy="299.0" r="1.4" fill="#705D74" opacity=".75"/><circle cx="118" cy="327.0" r="2.0" fill="#705D74" opacity=".75"/><circle cx="288" cy="319.2" r="2.5" fill="#705D74" opacity=".75"/><circle cx="547" cy="323.4" r="2.3" fill="#705D74" opacity=".75"/><circle cx="447" cy="331.8" r="1.8" fill="#705D74" opacity=".75"/><circle cx="315" cy="280.8" r="2.0" fill="#705D74" opacity=".75"/><circle cx="435" cy="289.6" r="2.1" fill="#705D74" opacity=".75"/><circle cx="714" cy="329.3" r="2.0" fill="#705D74" opacity=".75"/><circle cx="758" cy="301.0" r="2.2" fill="#705D74" opacity=".75"/><circle cx="766" cy="288.1" r="1.9" fill="#705D74" opacity=".75"/><circle cx="818" cy="323.8" r="2.0" fill="#705D74" opacity=".75"/><circle cx="272" cy="301.9" r="2.2" fill="#705D74" opacity=".75"/><circle cx="178" cy="326.4" r="2.6" fill="#705D74" opacity=".75"/><g class="fossils"><g class="fossil f-stego" transform="translate(300 305.69180393489773) rotate(0) scale(0.82)"><path d="M-54,-7 L-46,-20 L-38,-7 L-46,-2 Z" fill="#F6EEDF"/><path d="M-37,-13 L-29,-32 L-21,-13 L-29,-8 Z" fill="#F6EEDF"/><path d="M-18,-17 L-10,-41 L-2,-17 L-10,-12 Z" fill="#F6EEDF"/><path d="M2,-17 L10,-42 L18,-17 L10,-12 Z" fill="#F6EEDF"/><path d="M22,-13 L30,-34 L38,-13 L30,-8 Z" fill="#F6EEDF"/><path d="M40,-6 L48,-21 L56,-6 L48,-1 Z" fill="#F6EEDF"/><path d="M55,1 L63,-9 L71,1 L63,6 Z" fill="#F6EEDF"/><path d="M-92,22 C-90,14 -78,10 -66,6 C-52,-4 -30,-12 -4,-14 C24,-16 48,-8 66,4 C80,10 94,10 106,6 L107,10 C94,18 78,20 64,17 L58,20 L55,42 L45,42 L44,22 C28,27 4,28 -18,24 L-22,42 L-32,42 L-33,21 C-46,22 -58,24 -70,27 C-80,30 -92,30 -92,22 Z" fill="#F6EEDF"/><path d="M98,6 l5,-11 M104,5 l8,-9" stroke="#F6EEDF" stroke-width="3.2" stroke-linecap="round"/><circle cx="-84" cy="20" r="1.8" fill="#705D74"/><path d="M-50,8 C-20,-2 30,-2 62,12" stroke="#705D74" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/></g><g class="fossil " transform="translate(607 305.63670638322697) rotate(62) scale(1.0)"><path d="M0,22 C2,8 2,-8 -2,-24" stroke="#F6EEDF" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="-8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 16)"/><ellipse cx="8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 16)"/><ellipse cx="-7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 9)"/><ellipse cx="7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 9)"/><ellipse cx="-6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 2)"/><ellipse cx="6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 2)"/><ellipse cx="-6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -5)"/><ellipse cx="6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -5)"/><ellipse cx="-5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -12)"/><ellipse cx="5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -12)"/><ellipse cx="-4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -19)"/><ellipse cx="4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -19)"/></g></g></g><g class="layer" id="L5" data-n="5"><path class="band" d="M0,202.8 L25,202.0 L50,201.5 L75,201.2 L100,201.1 L125,201.2 L150,201.2 L175,201.1 L200,200.8 L225,200.1 L250,199.2 L275,198.0 L300,196.8 L325,195.7 L350,194.9 L375,194.4 L400,194.5 L425,195.0 L450,195.9 L475,197.0 L500,198.1 L525,199.1 L550,199.8 L575,200.3 L600,200.5 L625,200.5 L650,200.5 L675,200.5 L700,200.8 L725,201.3 L750,202.1 L775,203.0 L800,204.0 L825,204.8 L850,205.3 L875,205.4 L900,205.1 L900,266.1 L875,267.2 L850,268.6 L825,270.0 L800,271.3 L775,272.3 L750,272.9 L725,273.0 L700,272.7 L675,272.1 L650,271.4 L625,270.6 L600,270.0 L575,269.6 L550,269.5 L525,269.5 L500,269.6 L475,269.7 L450,269.5 L425,269.0 L400,268.2 L375,267.1 L350,265.9 L325,264.6 L300,263.5 L275,262.8 L250,262.5 L225,262.6 L200,263.2 L175,264.1 L150,265.2 L125,266.2 L100,267.1 L75,267.7 L50,268.0 L25,268.1 L0,268.0 Z" fill="#B9C2C4"/><polyline points="0,222.4 25,221.9 50,221.4 75,221.1 100,220.9 125,220.7 150,220.4 175,220.0 200,219.5 225,218.9 250,218.2 275,217.5 300,216.8 325,216.4 350,216.2 375,216.2 400,216.6 425,217.2 450,218.0 475,218.8 500,219.6 525,220.2 550,220.7 575,221.1 600,221.4 625,221.5 650,221.7 675,222.0 700,222.4 725,222.8 750,223.3 775,223.8 800,224.2 825,224.4 850,224.3 875,224.0 900,223.4" fill="none" stroke="#9FAAAD" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="55 47 20 25" stroke-dashoffset="20" opacity=".7"/><polyline points="0,243.2 25,243.0 50,242.7 75,242.4 100,242.0 125,241.5 150,240.9 175,240.2 200,239.5 225,238.9 250,238.4 275,238.2 300,238.2 325,238.4 350,238.9 375,239.5 400,240.2 425,240.9 450,241.5 475,242.0 500,242.4 525,242.8 550,243.0 575,243.3 600,243.6 625,244.0 650,244.4 675,244.9 700,245.4 725,245.8 750,246.0 775,246.0 800,245.7 825,245.2 850,244.6 875,243.8 900,242.9" fill="none" stroke="#9FAAAD" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="40 26 8 29" stroke-dashoffset="75" opacity=".7"/><polyline points="0,258.9 25,258.8 50,258.7 75,258.4 100,257.8 125,257.1 150,256.2 175,255.3 200,254.5 225,253.9 250,253.6 275,253.7 300,254.2 325,254.9 350,255.9 375,256.9 400,257.9 425,258.6 450,259.2 475,259.5 500,259.6 525,259.7 550,259.7 575,259.9 600,260.3 625,260.8 650,261.4 675,262.1 700,262.7 725,263.0 750,263.0 775,262.6 800,261.9 825,260.9 850,259.7 875,258.6 900,257.6" fill="none" stroke="#9FAAAD" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="59 27 27 58" stroke-dashoffset="60" opacity=".7"/><circle cx="763" cy="262.2" r="1.6" fill="#9FAAAD" opacity=".75"/><circle cx="651" cy="216.2" r="1.4" fill="#9FAAAD" opacity=".75"/><circle cx="833" cy="245.5" r="2.0" fill="#9FAAAD" opacity=".75"/><circle cx="232" cy="228.6" r="2.4" fill="#9FAAAD" opacity=".75"/><circle cx="306" cy="206.1" r="1.7" fill="#9FAAAD" opacity=".75"/><circle cx="603" cy="221.9" r="2.1" fill="#9FAAAD" opacity=".75"/><circle cx="355" cy="233.6" r="2.4" fill="#9FAAAD" opacity=".75"/><circle cx="152" cy="254.2" r="1.8" fill="#9FAAAD" opacity=".75"/><circle cx="559" cy="244.3" r="2.4" fill="#9FAAAD" opacity=".75"/><circle cx="619" cy="231.9" r="2.5" fill="#9FAAAD" opacity=".75"/><circle cx="603" cy="216.0" r="1.6" fill="#9FAAAD" opacity=".75"/><circle cx="612" cy="209.9" r="1.9" fill="#9FAAAD" opacity=".75"/><circle cx="277" cy="236.5" r="2.3" fill="#9FAAAD" opacity=".75"/><circle cx="243" cy="215.5" r="2.0" fill="#9FAAAD" opacity=".75"/><circle cx="832" cy="218.8" r="1.5" fill="#9FAAAD" opacity=".75"/><circle cx="788" cy="239.3" r="2.1" fill="#9FAAAD" opacity=".75"/><g class="fossils"><g class="fossil " transform="translate(330 231.5554709061263) rotate(0) scale(1.0)"><circle r="21" fill="#37434A"/><path d="M3,1 a4,4 0 1 1 -6,-4 a9,9 0 1 1 12,10 a14,14 0 1 1 -20,-18" fill="none" stroke="#B9C2C4" stroke-width="2.4" stroke-linecap="round"/><path d="M12,-17 l-3,5 M19,-8 l-5,2 M20,4 l-5,-1 M14,15 l-3,-4 M2,20 l0,-5 M-11,17 l3,-4 M-19,7 l5,-2" stroke="#B9C2C4" stroke-width="1.6" stroke-linecap="round"/></g><g class="fossil " transform="translate(470 234.65267209493584) rotate(12) scale(0.95)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#37434A"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9C2C4" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(575 234.9693548719524) rotate(40) scale(0.82)"><circle r="21" fill="#37434A"/><path d="M3,1 a4,4 0 1 1 -6,-4 a9,9 0 1 1 12,10 a14,14 0 1 1 -20,-18" fill="none" stroke="#B9C2C4" stroke-width="2.4" stroke-linecap="round"/><path d="M12,-17 l-3,5 M19,-8 l-5,2 M20,4 l-5,-1 M14,15 l-3,-4 M2,20 l0,-5 M-11,17 l3,-4 M-19,7 l5,-2" stroke="#B9C2C4" stroke-width="1.6" stroke-linecap="round"/></g><g class="fossil " transform="translate(190 233.51788046776946) rotate(-14) scale(0.9)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#37434A"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9C2C4" stroke-width="1.6" stroke-linecap="round" fill="none"/></g></g></g><g class="layer" id="L6" data-n="6"><path class="band" d="M0,129.9 L25,131.4 L50,132.4 L75,132.9 L100,133.0 L125,132.7 L150,132.2 L175,131.7 L200,131.2 L225,130.8 L250,130.6 L275,130.4 L300,130.2 L325,129.8 L350,129.1 L375,128.0 L400,126.6 L425,124.9 L450,123.0 L475,121.2 L500,119.7 L525,118.5 L550,117.9 L575,117.9 L600,118.3 L625,119.1 L650,120.1 L675,121.2 L700,122.2 L725,123.0 L750,123.6 L775,124.1 L800,124.5 L825,125.1 L850,125.9 L875,126.9 L900,128.2 L900,205.1 L875,205.4 L850,205.3 L825,204.8 L800,204.0 L775,203.0 L750,202.1 L725,201.3 L700,200.8 L675,200.5 L650,200.5 L625,200.5 L600,200.5 L575,200.3 L550,199.8 L525,199.1 L500,198.1 L475,197.0 L450,195.9 L425,195.0 L400,194.5 L375,194.4 L350,194.9 L325,195.7 L300,196.8 L275,198.0 L250,199.2 L225,200.1 L200,200.8 L175,201.1 L150,201.2 L125,201.2 L100,201.1 L75,201.2 L50,201.5 L25,202.0 L0,202.8 Z" fill="#C79A62"/><polyline points="0,151.8 25,152.6 50,153.1 75,153.4 100,153.4 125,153.2 150,152.9 175,152.5 200,152.1 225,151.6 250,151.2 275,150.7 300,150.2 325,149.6 350,148.8 375,148.0 400,147.0 425,145.9 450,144.9 475,143.9 500,143.2 525,142.7 550,142.5 575,142.6 600,143.0 625,143.5 650,144.2 675,145.0 700,145.8 725,146.5 750,147.1 775,147.7 800,148.4 825,149.0 850,149.7 875,150.5 900,151.3" fill="none" stroke="#AE8350" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="80 24 25 23" stroke-dashoffset="31" opacity=".7"/><polyline points="0,175.1 25,175.2 50,175.2 75,175.2 100,175.2 125,175.2 150,175.0 175,174.7 200,174.3 225,173.8 250,173.1 275,172.3 300,171.5 325,170.7 350,169.9 375,169.2 400,168.7 425,168.4 450,168.2 475,168.2 500,168.3 525,168.5 550,168.7 575,169.0 600,169.3 625,169.6 650,169.9 675,170.4 700,170.9 725,171.5 750,172.2 775,173.0 800,173.8 825,174.5 850,175.1 875,175.6 900,175.9" fill="none" stroke="#AE8350" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="42 35 9 26" stroke-dashoffset="64" opacity=".7"/><polyline points="0,192.6 25,192.2 50,191.8 75,191.6 100,191.6 125,191.6 150,191.6 175,191.4 200,191.0 225,190.4 250,189.6 275,188.6 300,187.5 325,186.5 350,185.7 375,185.2 400,185.0 425,185.2 450,185.7 475,186.4 500,187.1 525,187.8 550,188.4 575,188.8 600,189.0 625,189.1 650,189.2 675,189.4 700,189.8 725,190.3 750,191.1 775,191.9 800,192.8 825,193.6 850,194.2 875,194.4 900,194.3" fill="none" stroke="#AE8350" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="58 19 10 48" stroke-dashoffset="41" opacity=".7"/><circle cx="717" cy="191.6" r="2.1" fill="#AE8350" opacity=".75"/><circle cx="294" cy="174.4" r="1.9" fill="#AE8350" opacity=".75"/><circle cx="636" cy="180.2" r="2.0" fill="#AE8350" opacity=".75"/><circle cx="343" cy="173.1" r="2.5" fill="#AE8350" opacity=".75"/><circle cx="355" cy="184.2" r="2.5" fill="#AE8350" opacity=".75"/><circle cx="297" cy="182.0" r="1.6" fill="#AE8350" opacity=".75"/><circle cx="214" cy="160.6" r="1.8" fill="#AE8350" opacity=".75"/><circle cx="777" cy="148.4" r="1.5" fill="#AE8350" opacity=".75"/><circle cx="775" cy="152.2" r="1.5" fill="#AE8350" opacity=".75"/><circle cx="248" cy="189.2" r="2.2" fill="#AE8350" opacity=".75"/><circle cx="464" cy="139.2" r="2.5" fill="#AE8350" opacity=".75"/><circle cx="568" cy="141.8" r="2.5" fill="#AE8350" opacity=".75"/><circle cx="497" cy="183.1" r="1.6" fill="#AE8350" opacity=".75"/><circle cx="773" cy="184.7" r="1.6" fill="#AE8350" opacity=".75"/><circle cx="531" cy="190.8" r="1.9" fill="#AE8350" opacity=".75"/><circle cx="521" cy="140.6" r="1.8" fill="#AE8350" opacity=".75"/><g class="fossils"><g class="fossil f-trex" transform="translate(520 158.81759274796138) rotate(0) scale(0.92)"><path d="M-46,-8 C-44,-24 -22,-31 2,-30 C12,-34 22,-30 26,-25 C38,-22 48,-14 50,-2 L49,8 L-18,9 C-24,14 -34,14 -40,9 C-46,5 -47,-2 -46,-8 Z" fill="#4A3524"/><path d="M-14,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M-6,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M2,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M10,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M18,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M26,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M34,7 l3.2,9 l3.2,-9 Z" fill="#4A3524"/><path d="M-40,15 C-30,20 -20,21 -8,21 L36,21 C42,21 45,25 43,30 L-14,33 C-30,33 -42,26 -40,15 Z" fill="#4A3524"/><path d="M-6,21 l3,-7 l3,7 Z" fill="#4A3524"/><path d="M2,21 l3,-7 l3,7 Z" fill="#4A3524"/><path d="M10,21 l3,-7 l3,7 Z" fill="#4A3524"/><path d="M18,21 l3,-7 l3,7 Z" fill="#4A3524"/><path d="M26,21 l3,-7 l3,7 Z" fill="#4A3524"/><ellipse cx="-12" cy="-13" rx="8" ry="7" fill="#C79A62"/><ellipse cx="-31" cy="-4" rx="5" ry="6" fill="#C79A62"/><ellipse cx="38" cy="-9" rx="3" ry="2.4" fill="#C79A62"/></g><g class="fossil " transform="translate(250 166.2709762554398) rotate(-12) scale(0.95)"><path d="M-22,0 C-10,-15 12,-15 24,0 C12,15 -10,15 -22,0 Z" fill="#4A3524"/><path d="M-28,0 H22 M-8,0 l6,-7 M-8,0 l6,7 M4,0 l6,-6 M4,0 l6,6" stroke="#C79A62" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(826 168.94766694375926) rotate(14) scale(0.8)"><path d="M-22,0 C-10,-15 12,-15 24,0 C12,15 -10,15 -22,0 Z" fill="#4A3524"/><path d="M-28,0 H22 M-8,0 l6,-7 M-8,0 l6,7 M4,0 l6,-6 M4,0 l6,6" stroke="#C79A62" stroke-width="1.6" stroke-linecap="round" fill="none"/></g></g></g><path d="M138,133 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/><path d="M368,129 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/><path d="M418,126 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/><path d="M598,120 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/><path d="M848,127 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/><g id="dike" clip-path="url(#dikeclip)"><path d="M736,572 C744,500 762,420 782,340 C788,312 794,290 800,271.3 L832,269.6 C826,300 818,330 810,362 C794,430 780,500 774,572 Z" fill="#23272E"/><path d="M752,560 C758,500 772,430 792,350" stroke="#3A404A" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="26 22"/></g><rect y="572" width="900" height="68" fill="#D9C4A0"/><rect y="572" width="900" height="7" fill="#C2AA83"/><circle cx="210" cy="612" r="4" fill="#BFA67E"/><circle cx="260" cy="598" r="3" fill="#BFA67E"/><circle cx="420" cy="618" r="5" fill="#BFA67E"/><circle cx="470" cy="600" r="3" fill="#BFA67E"/><circle cx="580" cy="610" r="4" fill="#BFA67E"/><circle cx="690" cy="620" r="3" fill="#BFA67E"/><circle cx="840" cy="604" r="5" fill="#BFA67E"/><circle cx="330" cy="626" r="3" fill="#BFA67E"/><g transform="translate(118 610) rotate(-18)"><rect x="-34" y="-5" width="34" height="10" rx="5" fill="#8B6A46"/><path d="M0,-9 L30,-6 L40,0 L30,6 L0,9 Z" fill="#9AA5AC"/></g><g transform="translate(540 618) rotate(8)"><rect x="-40" y="-4.5" width="46" height="9" rx="4.5" fill="#8B6A46"/><rect x="6" y="-9" width="22" height="18" rx="3" fill="#E8D9B8"/><path d="M28,-9 h10 M28,-3 h12 M28,3 h12 M28,9 h10" stroke="#C9B58E" stroke-width="3" stroke-linecap="round"/></g><g id="staff"><rect x="29" y="118" width="16" height="462" rx="4" fill="#4C3A2A"/><rect x="32" y="496" width="10" height="74" rx="2" fill="#B23A0F"/><rect x="32" y="426" width="10" height="66" rx="2" fill="#FBF6EE"/><rect x="32" y="348" width="10" height="74" rx="2" fill="#B23A0F"/><rect x="32" y="270" width="10" height="74" rx="2" fill="#FBF6EE"/><rect x="32" y="202" width="10" height="64" rx="2" fill="#B23A0F"/><rect x="32" y="128" width="10" height="70" rx="2" fill="#FBF6EE"/></g><g id="nums"><g class="num" data-n="1"><circle cx="72" cy="533.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="540.0" text-anchor="middle">1</text></g><g class="num" data-n="2"><circle cx="72" cy="459.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="466.0" text-anchor="middle">2</text></g><g class="num" data-n="3"><circle cx="72" cy="385.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="392.0" text-anchor="middle">3</text></g><g class="num" data-n="4"><circle cx="72" cy="307.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="314.0" text-anchor="middle">4</text></g><g class="num" data-n="5"><circle cx="72" cy="234.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="241.0" text-anchor="middle">5</text></g><g class="num" data-n="6"><circle cx="72" cy="163.0" r="17" fill="#FBF6EE" stroke="#17272C" stroke-width="1.5"/><text x="72" y="170.0" text-anchor="middle">6</text></g></g><path id="ptr" d="M0,-13 L22,0 L0,13 Z" fill="#CF4616" stroke="#FFFFFF" stroke-width="2" transform="translate(96 234)"/><g class="co" id="co-meet"><ellipse class="ring" cx="302" cy="309.0" rx="108" ry="40"/><ellipse class="ring" cx="521" cy="165.0" rx="62" ry="36"/><g class="pill "><rect x="424" y="294.0" width="132" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="490" y="317.0" text-anchor="middle">Stegosaurus</text></g><g class="pill "><rect x="596" y="148.0" width="84" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="638" y="171.0" text-anchor="middle">T. rex</text></g></g><g class="co" id="co-meet-r"><path d="M770,163 V307 M758,163 H782 M758,307 H782" stroke="#17272C" stroke-width="3" stroke-linecap="round" fill="none"/><g class="pill "><rect x="651" y="218.0" width="237" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="770" y="241.0" text-anchor="middle">about 80 million years</text></g></g><g class="co" id="co-log"><ellipse class="ring" cx="238" cy="387.0" rx="84" ry="32"/><g class="pill "><rect x="334" y="370.0" width="93" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="381" y="393.0" text-anchor="middle">the log</text></g></g><g class="co" id="co-sea"><g class="pill "><rect x="754" y="217.0" width="112" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="810" y="240.0" text-anchor="middle">seashells</text></g><g class="pill "><rect x="424" y="294.0" width="151" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="499" y="317.0" text-anchor="middle">land dinosaur</text></g><g class="pill "><rect x="596" y="148.0" width="151" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="671" y="171.0" text-anchor="middle">land dinosaur</text></g></g><g class="co" id="co-tri"><ellipse class="ring" cx="210" cy="461.0" rx="40" ry="30"/><ellipse class="ring" cx="570" cy="460.0" rx="38" ry="29"/><ellipse class="ring" cx="340" cy="534.0" rx="40" ry="30"/><ellipse class="ring" cx="630" cy="533.0" rx="38" ry="29"/><g class="pill "><rect x="655" y="443.0" width="122" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="716" y="466.0" text-anchor="middle">trilobites</text></g><g class="pill "><rect x="610" y="215.0" width="256" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="738" y="238.0" text-anchor="middle">sea layer, no trilobites</text></g></g><g class="co" id="co-dike"><g class="pill "><rect x="694" y="591" width="132" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="760" y="614" text-anchor="middle">dark stripe</text></g></g><g class="co" id="co-dike-r"><g class="pill "><rect x="640" y="228.31992145998925" width="199" height="34" rx="17" fill="#FFFFFF" stroke="#17272C" stroke-width="1.5"/><text x="739" y="251.31992145998925" text-anchor="middle">layer 5 is not cut</text></g></g></g><g id="mesa"><rect width="900" height="170" fill="url(#sky)"/><circle cx="110" cy="60" r="24" fill="#CF4616"/><path d="M560,152 L574,112 L700,112 L712,126 L900,126 L900,152 Z" fill="#DDBE9C"/><g class="mlayer" id="M1" data-n="1" role="button" tabindex="0"><path class="band" d="M0,467.5 L25,467.5 L50,467.7 L75,468.2 L100,469.0 L125,470.2 L150,471.4 L175,472.5 L200,473.2 L225,473.5 L250,473.1 L275,472.2 L300,471.0 L325,469.6 L350,468.3 L375,467.3 L400,466.7 L425,466.4 L450,466.4 L475,466.4 L500,466.3 L525,466.0 L550,465.5 L575,464.7 L600,463.9 L625,463.4 L650,463.2 L675,463.5 L700,464.4 L725,465.7 L750,467.3 L775,468.9 L800,470.2 L825,471.1 L850,471.5 L875,471.5 L900,471.2 L900,572.0 L875,572.0 L850,572.0 L825,572.0 L800,572.0 L775,572.0 L750,572.0 L725,572.0 L700,572.0 L675,572.0 L650,572.0 L625,572.0 L600,572.0 L575,572.0 L550,572.0 L525,572.0 L500,572.0 L475,572.0 L450,572.0 L425,572.0 L400,572.0 L375,572.0 L350,572.0 L325,572.0 L300,572.0 L275,572.0 L250,572.0 L225,572.0 L200,572.0 L175,572.0 L150,572.0 L125,572.0 L100,572.0 L75,572.0 L50,572.0 L25,572.0 L0,572.0 Z" fill="#7E8FA0"/><polyline points="0,498.8 25,498.9 50,499.0 75,499.4 100,499.9 125,500.7 150,501.6 175,502.3 200,502.9 225,503.0 250,502.8 275,502.2 300,501.3 325,500.3 350,499.4 375,498.7 400,498.3 425,498.1 450,498.1 475,498.1 500,498.0 525,497.8 550,497.4 575,496.9 600,496.4 625,496.0 650,495.8 675,496.1 700,496.7 725,497.6 750,498.7 775,499.8 800,500.7 825,501.4 850,501.6 875,501.6 900,501.4" fill="none" stroke="#69798A" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="45 38" opacity=".7"/><polyline points="0,540.6 25,540.7 50,540.7 75,540.9 100,541.1 125,541.4 150,541.8 175,542.1 200,542.4 225,542.4 250,542.3 275,542.1 300,541.7 325,541.3 350,540.9 375,540.6 400,540.4 425,540.3 450,540.3 475,540.3 500,540.3 525,540.2 550,540.0 575,539.8 600,539.6 625,539.4 650,539.4 675,539.5 700,539.7 725,540.1 750,540.6 775,541.1 800,541.5 825,541.7 850,541.8 875,541.8 900,541.8" fill="none" stroke="#69798A" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="64 24" opacity=".7"/><g class="fossil " transform="translate(300 520.0) rotate(-6) scale(1.15)"><path d="M-30,0 C-16,-15 12,-14 24,0 C12,14 -16,15 -30,0 Z" fill="#F6EEDF"/><path d="M20,0 L40,-13 L36,0 L40,13 Z" fill="#F6EEDF"/><circle cx="-18" cy="-2" r="2.2" fill="#69798A"/><path d="M-8,-8 V8 M0,-10 V10 M8,-9 V9 M-24,0 H22" stroke="#69798A" stroke-width="1.5" stroke-linecap="round"/></g><g class="fossil " transform="translate(610 526.0) rotate(8) scale(0.95)"><path d="M-30,0 C-16,-15 12,-14 24,0 C12,14 -16,15 -30,0 Z" fill="#F6EEDF"/><path d="M20,0 L40,-13 L36,0 L40,13 Z" fill="#F6EEDF"/><circle cx="-18" cy="-2" r="2.2" fill="#69798A"/><path d="M-8,-8 V8 M0,-10 V10 M8,-9 V9 M-24,0 H22" stroke="#69798A" stroke-width="1.5" stroke-linecap="round"/></g><g class="mnum"><circle cx="72" cy="520.0" r="22" fill="#FBF6EE" stroke="#17272C" stroke-width="2"/><text x="72" y="528.0" text-anchor="middle"></text></g></g><g class="mlayer" id="M2" data-n="2" role="button" tabindex="0"><path class="band" d="M0,359.6 L25,358.9 L50,358.1 L75,357.5 L100,357.3 L125,357.5 L150,358.3 L175,359.6 L200,361.1 L225,362.7 L250,364.1 L275,365.1 L300,365.6 L325,365.7 L350,365.4 L375,365.0 L400,364.6 L425,364.5 L450,364.6 L475,364.8 L500,365.1 L525,365.3 L550,365.1 L575,364.4 L600,363.3 L625,361.9 L650,360.3 L675,358.8 L700,357.7 L725,357.1 L750,357.1 L775,357.5 L800,358.3 L825,359.1 L850,359.9 L875,360.4 L900,360.6 L900,471.2 L875,471.5 L850,471.5 L825,471.1 L800,470.2 L775,468.9 L750,467.3 L725,465.7 L700,464.4 L675,463.5 L650,463.2 L625,463.4 L600,463.9 L575,464.7 L550,465.5 L525,466.0 L500,466.3 L475,466.4 L450,466.4 L425,466.4 L400,466.7 L375,467.3 L350,468.3 L325,469.6 L300,471.0 L275,472.2 L250,473.1 L225,473.5 L200,473.2 L175,472.5 L150,471.4 L125,470.2 L100,469.0 L75,468.2 L50,467.7 L25,467.5 L0,467.5 Z" fill="#6B4A3A"/><polyline points="0,391.9 25,391.5 50,391.0 75,390.7 100,390.8 125,391.3 150,392.2 175,393.4 200,394.7 225,395.9 250,396.8 275,397.2 300,397.2 325,396.9 350,396.3 375,395.7 400,395.2 425,395.1 450,395.1 475,395.3 500,395.5 525,395.5 550,395.2 575,394.5 600,393.5 625,392.3 650,391.2 675,390.2 700,389.7 725,389.7 750,390.1 775,390.9 800,391.8 825,392.7 850,393.4 875,393.7 900,393.8" fill="none" stroke="#573A2C" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="53 49" opacity=".7"/><polyline points="0,435.1 25,434.9 50,434.9 75,435.0 100,435.5 125,436.4 150,437.4 175,438.6 200,439.6 225,440.2 250,440.4 275,440.1 300,439.4 325,438.4 350,437.4 375,436.6 400,436.1 425,435.8 450,435.8 475,435.9 500,436.0 525,435.8 550,435.3 575,434.6 600,433.7 625,432.9 650,432.3 675,432.1 700,432.4 725,433.1 750,434.2 775,435.5 800,436.6 825,437.5 850,438.0 875,438.2 900,438.0" fill="none" stroke="#573A2C" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="68 35" opacity=".7"/><g class="fossil " transform="translate(280 415.0) rotate(-14) scale(1.2)"><path d="M-22,0 C-10,-15 12,-15 24,0 C12,15 -10,15 -22,0 Z" fill="#F6EEDF"/><path d="M-28,0 H22 M-8,0 l6,-7 M-8,0 l6,7 M4,0 l6,-6 M4,0 l6,6" stroke="#573A2C" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(470 415.0) rotate(70) scale(1.15)"><path d="M0,22 C2,8 2,-8 -2,-24" stroke="#F6EEDF" stroke-width="3" stroke-linecap="round" fill="none"/><ellipse cx="-8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 16)"/><ellipse cx="8.5" cy="13" rx="7.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 16)"/><ellipse cx="-7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 9)"/><ellipse cx="7.7" cy="6" rx="6.7" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 9)"/><ellipse cx="-6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 2)"/><ellipse cx="6.9" cy="-1" rx="5.9" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 2)"/><ellipse cx="-6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -5)"/><ellipse cx="6.1" cy="-8" rx="5.1" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -5)"/><ellipse cx="-5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -12)"/><ellipse cx="5.3" cy="-15" rx="4.3" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -12)"/><ellipse cx="-4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(24 -1 -19)"/><ellipse cx="4.5" cy="-22" rx="3.5" ry="2.8" fill="#F6EEDF" transform="rotate(-24 1 -19)"/></g><g class="fossil " transform="translate(660 419.0) rotate(10) scale(1.05)"><path d="M-22,0 C-10,-15 12,-15 24,0 C12,15 -10,15 -22,0 Z" fill="#F6EEDF"/><path d="M-28,0 H22 M-8,0 l6,-7 M-8,0 l6,7 M4,0 l6,-6 M4,0 l6,6" stroke="#573A2C" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="mnum"><circle cx="72" cy="415.0" r="22" fill="#FBF6EE" stroke="#17272C" stroke-width="2"/><text x="72" y="423.0" text-anchor="middle"></text></g></g><g class="mlayer" id="M3" data-n="3" role="button" tabindex="0"><path class="band" d="M0,259.0 L25,258.4 L50,257.4 L75,256.0 L100,254.5 L125,253.0 L150,251.8 L175,251.1 L200,251.0 L225,251.3 L250,252.1 L275,253.0 L300,253.8 L325,254.4 L350,254.8 L375,254.9 L400,254.9 L425,255.0 L450,255.3 L475,256.0 L500,257.0 L525,258.3 L550,259.6 L575,260.7 L600,261.4 L625,261.5 L650,261.0 L675,260.1 L700,258.8 L725,257.5 L750,256.4 L775,255.6 L800,255.1 L825,255.0 L850,254.9 L875,254.9 L900,254.6 L900,360.6 L875,360.4 L850,359.9 L825,359.1 L800,358.3 L775,357.5 L750,357.1 L725,357.1 L700,357.7 L675,358.8 L650,360.3 L625,361.9 L600,363.3 L575,364.4 L550,365.1 L525,365.3 L500,365.1 L475,364.8 L450,364.6 L425,364.5 L400,364.6 L375,365.0 L350,365.4 L325,365.7 L300,365.6 L275,365.1 L250,364.1 L225,362.7 L200,361.1 L175,359.6 L150,358.3 L125,357.5 L100,357.3 L75,357.5 L50,358.1 L25,358.9 L0,359.6 Z" fill="#E2D6BC"/><polyline points="0,289.1 25,288.6 50,287.6 75,286.5 100,285.3 125,284.4 150,283.8 175,283.6 200,284.0 225,284.7 250,285.7 275,286.6 300,287.3 325,287.8 350,288.0 375,287.9 400,287.8 425,287.8 450,288.1 475,288.6 500,289.4 525,290.4 550,291.2 575,291.8 600,291.9 625,291.6 650,290.8 675,289.7 700,288.5 725,287.4 750,286.6 775,286.2 800,286.1 825,286.2 850,286.4 875,286.5 900,286.4" fill="none" stroke="#C9BC9F" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="70 38" opacity=".7"/><polyline points="0,329.4 25,328.7 50,327.9 75,327.1 100,326.4 125,326.2 150,326.4 175,327.0 200,328.1 225,329.3 250,330.5 275,331.5 300,332.1 325,332.3 350,332.2 375,332.0 400,331.7 425,331.6 450,331.8 475,332.2 500,332.7 525,333.2 550,333.4 575,333.3 600,332.7 625,331.7 650,330.5 675,329.2 700,328.1 725,327.2 750,326.9 775,326.9 800,327.3 825,327.9 850,328.4 875,328.7 900,328.8" fill="none" stroke="#C9BC9F" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="34 39" opacity=".7"/><g class="fossil " transform="translate(250 309.0) rotate(8) scale(1.15)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#4E4039"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#E2D6BC" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(450 309.0) rotate(0) scale(1.1)"><circle r="21" fill="#4E4039"/><path d="M3,1 a4,4 0 1 1 -6,-4 a9,9 0 1 1 12,10 a14,14 0 1 1 -20,-18" fill="none" stroke="#E2D6BC" stroke-width="2.4" stroke-linecap="round"/><path d="M12,-17 l-3,5 M19,-8 l-5,2 M20,4 l-5,-1 M14,15 l-3,-4 M2,20 l0,-5 M-11,17 l3,-4 M-19,7 l5,-2" stroke="#E2D6BC" stroke-width="1.6" stroke-linecap="round"/></g><g class="fossil " transform="translate(650 311.0) rotate(-12) scale(1.05)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#4E4039"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#E2D6BC" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="mnum"><circle cx="72" cy="309.0" r="22" fill="#FBF6EE" stroke="#17272C" stroke-width="2"/><text x="72" y="317.0" text-anchor="middle"></text></g></g><g class="mlayer" id="M4" data-n="4" role="button" tabindex="0"><path class="band" d="M0,155.0 L25,156.4 L50,157.2 L75,157.5 L100,157.1 L125,156.0 L150,154.6 L175,153.0 L200,151.4 L225,150.1 L250,149.1 L275,148.5 L300,148.0 L325,147.7 L350,147.2 L375,146.5 L400,145.6 L425,144.6 L450,143.8 L475,143.2 L500,143.2 L525,143.8 L550,145.0 L575,146.7 L600,148.6 L625,150.6 L650,152.2 L675,153.5 L700,154.2 L725,154.5 L750,154.6 L775,154.5 L800,154.4 L825,154.6 L850,154.8 L875,155.1 L900,155.2 L900,254.6 L875,254.9 L850,254.9 L825,255.0 L800,255.1 L775,255.6 L750,256.4 L725,257.5 L700,258.8 L675,260.1 L650,261.0 L625,261.5 L600,261.4 L575,260.7 L550,259.6 L525,258.3 L500,257.0 L475,256.0 L450,255.3 L425,255.0 L400,254.9 L375,254.9 L350,254.8 L325,254.4 L300,253.8 L275,253.0 L250,252.1 L225,251.3 L200,251.0 L175,251.1 L150,251.8 L125,253.0 L100,254.5 L75,256.0 L50,257.4 L25,258.4 L0,259.0 Z" fill="#B86A45"/><polyline points="0,186.2 25,187.0 50,187.3 75,187.1 100,186.3 125,185.1 150,183.8 175,182.4 200,181.3 225,180.5 250,180.0 275,179.8 300,179.8 325,179.7 350,179.5 375,179.0 400,178.4 425,177.7 450,177.2 475,177.1 500,177.3 525,178.1 550,179.4 575,180.9 600,182.4 625,183.8 650,184.9 675,185.5 700,185.6 725,185.4 750,185.1 775,184.8 800,184.6 825,184.7 850,184.8 875,185.0 900,185.1" fill="none" stroke="#9C5535" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="30 49" opacity=".7"/><polyline points="0,227.8 25,227.8 50,227.4 75,226.5 100,225.3 125,223.9 150,222.6 175,221.7 200,221.1 225,221.0 250,221.2 275,221.6 300,222.1 325,222.4 350,222.5 375,222.4 400,222.1 425,221.9 450,221.8 475,222.2 500,222.9 525,223.9 550,225.2 575,226.5 600,227.5 625,228.2 650,228.4 675,228.1 700,227.5 725,226.6 750,225.9 775,225.3 800,224.9 825,224.8 850,224.9 875,225.0 900,224.8" fill="none" stroke="#9C5535" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="60 28" opacity=".7"/><g class="fossil " transform="translate(330 205.0) rotate(-18) scale(1.0)"><ellipse cx="0" cy="-12" rx="6" ry="18" fill="#FBF1E2"/><ellipse cx="-17" cy="-5" rx="5.5" ry="15" fill="#FBF1E2" transform="rotate(-32 -17 -5)"/><ellipse cx="17" cy="-5" rx="5.5" ry="15" fill="#FBF1E2" transform="rotate(32 17 -5)"/><ellipse cx="0" cy="12" rx="11" ry="9" fill="#FBF1E2"/></g><g class="fossil " transform="translate(520 201.0) rotate(-10) scale(1.0)"><ellipse cx="0" cy="-12" rx="6" ry="18" fill="#FBF1E2"/><ellipse cx="-17" cy="-5" rx="5.5" ry="15" fill="#FBF1E2" transform="rotate(-32 -17 -5)"/><ellipse cx="17" cy="-5" rx="5.5" ry="15" fill="#FBF1E2" transform="rotate(32 17 -5)"/><ellipse cx="0" cy="12" rx="11" ry="9" fill="#FBF1E2"/></g><g class="mnum"><circle cx="72" cy="203.0" r="22" fill="#FBF6EE" stroke="#17272C" stroke-width="2"/><text x="72" y="211.0" text-anchor="middle"></text></g></g><rect y="572" width="900" height="68" fill="#D9C4A0"/><rect y="572" width="900" height="7" fill="#C2AA83"/><circle cx="210" cy="612" r="4" fill="#BFA67E"/><circle cx="420" cy="618" r="5" fill="#BFA67E"/><circle cx="580" cy="610" r="4" fill="#BFA67E"/><circle cx="760" cy="620" r="3" fill="#BFA67E"/><path d="M700,150 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#5E7F6B"/></g></g>
+        </svg>
+        <span class="sitetag" id="sitetag">Painted Ridge</span>
+        <div class="hook" id="hook"><img alt="" src="/assets/brand/allgood-lightbulb.svg"><p>Could a T. rex have fought a Stegosaurus?</p><small>The Dig · a fossil simulation</small></div>
+      </div>
+    </div>
+    <div class="filmbar" id="filmbar">
+      <p class="cap" id="cap" aria-live="polite"></p>
+      <span class="segs" id="segs" aria-hidden="true"></span>
+      <button class="ghost" id="pause" type="button">Pause</button>
+      <button class="cta" id="filmgo" type="button">Skip intro</button>
+    </div>
+  </div>
+  <section class="panel" aria-label="Case card">
+    <div class="pbody" id="pbody" tabindex="-1"></div>
+    <div class="pfoot" id="pfoot"></div>
+  </section>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<script>
+(function(){
+"use strict";
+/* Jodi, from the repo at assets/jodi/. Never redraw her. */
+var JODI={happy:"/assets/jodi/jodi-happy.svg",enc:"/assets/jodi/jodi-encouraging.svg",proud:"/assets/jodi/jodi-proud.svg"};
+/* William's own photo, self-hosted (760x476, EXIF stripped). */
+var PHOTO="/assets/simulations/the-dig/petrified-log.jpg";
+var PC={sea:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="44" width="320" height="76" fill="#4E8DA1"/><rect y="74" width="320" height="46" fill="#3C7286"/><rect y="104" width="320" height="16" fill="#D9C4A0"/><path d="M20,56 q10,-6 20,0 t20,0 M110,62 q10,-6 20,0 t20,0 M210,54 q10,-6 20,0 t20,0" stroke="#D4E3E8" stroke-width="2.5" fill="none" stroke-linecap="round"/><g class="fossil " transform="translate(70 104) rotate(6) scale(0.55)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#F6EEDF"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round" fill="none"/></g><g class="fossil " transform="translate(170 84) rotate(0) scale(0.6)"><circle r="21" fill="#F6EEDF"/><path d="M3,1 a4,4 0 1 1 -6,-4 a9,9 0 1 1 12,10 a14,14 0 1 1 -20,-18" fill="none" stroke="#B9A78A" stroke-width="2.4" stroke-linecap="round"/><path d="M12,-17 l-3,5 M19,-8 l-5,2 M20,4 l-5,-1 M14,15 l-3,-4 M2,20 l0,-5 M-11,17 l3,-4 M-19,7 l5,-2" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round"/></g><g class="fossil " transform="translate(250 106) rotate(-8) scale(0.5)"><path d="M0,15 C-24,12 -26,-12 0,-16 C26,-12 24,12 0,15 Z" fill="#F6EEDF"/><path d="M0,13 L0,-14 M0,13 L-9,-12 M0,13 L9,-12 M0,13 L-16,-7 M0,13 L16,-7 M0,13 L-20,1 M0,13 L20,1" stroke="#B9A78A" stroke-width="1.6" stroke-linecap="round" fill="none"/></g>',forest:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="70" width="320" height="50" fill="#7D8C58"/><path d="M0,104 C80,92 160,112 320,96 L320,120 L0,120 Z" fill="#5C96A8"/><rect x="28" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M17,74 L30,40 L43,74 Z M20,56 L30,28 L40,56 Z" fill="#3F6B4E"/><rect x="62" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M51,74 L64,40 L77,74 Z M54,56 L64,28 L74,56 Z" fill="#3F6B4E"/><rect x="96" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M85,74 L98,40 L111,74 Z M88,56 L98,28 L108,56 Z" fill="#3F6B4E"/><rect x="148" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M137,74 L150,40 L163,74 Z M140,56 L150,28 L160,56 Z" fill="#3F6B4E"/><rect x="184" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M173,74 L186,40 L199,74 Z M176,56 L186,28 L196,56 Z" fill="#3F6B4E"/><rect x="234" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M223,74 L236,40 L249,74 Z M226,56 L236,28 L246,56 Z" fill="#3F6B4E"/><rect x="290" y="72" width="4" height="14" fill="#6B4A3A"/><path d="M279,74 L292,40 L305,74 Z M282,56 L292,28 L302,56 Z" fill="#3F6B4E"/><rect x="118" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M107,86 L120,52 L133,86 Z M110,68 L120,40 L130,68 Z" fill="#3F6B4E"/><rect x="212" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M201,86 L214,52 L227,86 Z M204,68 L214,40 L224,68 Z" fill="#3F6B4E"/><rect x="260" y="84" width="4" height="14" fill="#6B4A3A"/><path d="M249,86 L262,52 L275,86 Z M252,68 L262,40 L272,68 Z" fill="#3F6B4E"/>',plain:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy="26" r="12" fill="#CF4616"/><rect y="66" width="320" height="54" fill="#B8A56A"/><path d="M0,86 C70,76 120,104 200,92 C250,84 290,96 320,90 L320,108 C280,112 240,102 200,108 C130,118 70,96 0,104 Z" fill="#5C96A8"/><rect x="38" y="68" width="4" height="14" fill="#6B4A3A"/><path d="M27,70 L40,36 L53,70 Z M30,52 L40,24 L50,52 Z" fill="#3F6B4E"/><rect x="284" y="68" width="4" height="14" fill="#6B4A3A"/><path d="M273,70 L286,36 L299,70 Z M276,52 L286,24 L296,52 Z" fill="#3F6B4E"/><path d="M80,80 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M140,76 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M220,82 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M110,116 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/><path d="M240,118 q4,-16 8,-2 q3,-20 8,0 q5,-14 8,2 Z" fill="#4F7A52"/>'};
+var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var root=document.documentElement,scene=$('#scene'),pbody=$('#pbody'),pfoot=$('#pfoot');
+var REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var S={level:'mixed',i:0,picks:{},order:{},check:{step:0,order:[],env:{},meet:null},events:[]};
+var PRESENT=false;
+
+/* ---------- telemetry (first-party only, anonymous, stream 'dig') ----------
+   The same pipeline as the other simulations: /js/telemetry.js writes one session doc per
+   visit plus events, on an anonymous session. No sign-in, no name, and no typed text: this
+   sim has none and must never gain any. The events are the storyboard's section 7
+   (docs/plans/the-dig-storyboard-v1.0.md): dig_start, dig_intro_end, dig_prediction,
+   dig_reveal, dig_time_step, dig_deep_open, dig_skip_challenge, dig_check_done, dig_mode,
+   dig_finish. dig_prediction, dig_reveal and dig_mode use the names and meta shapes every sim
+   shares (step, choiceId, prediction, matched, mode), which Insider and the nightly rollup
+   (functions/rollups.js) read; The Dig's own fields ride along beside them.
+   Steps: Case n is step n by its place in CASES (so Grades 3 to 5 jumps from 5 to 7), Red Mesa
+   is step 7. tests/the-dig.test.mjs checks the event list. */
+var VERSION='1.0';
+var TEL={ready:false,queue:[]};
+function telInit(tries){
+  if(window.Telemetry&&window.AuthCore){
+    if(TEL.ready)return;TEL.ready=true;
+    try{window.Telemetry.init({ module:'the-dig', gameName:'The Dig', stepsTotal:7, stream:'dig' });
+      var c=window.AuthCore;if(c.anonymousSessionOnly)c.anonymousSessionOnly().catch(function(){})}catch(e){}
+    var q=TEL.queue;TEL.queue=[];q.forEach(dispatch);return}
+  if((tries||0)>200)return;setTimeout(function(){telInit((tries||0)+1)},50)}
+['/js/auth-core.js','/js/telemetry.js'].forEach(function(u){var sc=document.createElement('script');sc.type='module';sc.src=u;sc.async=false;document.head.appendChild(sc)});telInit(0);
+function dispatch(e){var T=TEL.ready?window.Telemetry:null;if(!T)return;
+  try{if(e.kind==='track'&&T.track)T.track(e.name,e.meta);else if(e.kind==='step'&&T.step)T.step(e.meta.step);
+    else if(e.kind==='complete'&&T.complete)T.complete(e.meta);else if(e.kind==='restart'&&T.restart)T.restart()}catch(err){}}
+function send(kind,name,meta){var e={kind:kind,name:name,meta:meta||{}};if(TEL.ready)dispatch(e);else TEL.queue.push(e)}
+function log(ev,d){var m={v:VERSION};for(var k in (d||{}))m[k]=d[k];S.events.push({ev:'dig_'+ev,meta:m});send('track','dig_'+ev,m)}
+/* The step the learner is on, as telStep counts it: Case n is its place in CASES, Red Mesa is 7, before Case 1 is 0. */
+function curStep(){var m=root.dataset.mode;return m==='case'?CASES.indexOf(list()[S.i])+1:(m==='check'||m==='wrap')?7:0}
+function telStep(n){send('step',null,{step:n})}
+
+/* ---------- Present mode: the optional A–D class vote tally (counts only, like the other sims) ---------- */
+function voteBlock(n){if(!PRESENT)return '';var v=S.votes||{};
+  return '<details class="vote"><summary>Record the class vote (optional)</summary><div class="vrow">'+'ABCD'.slice(0,n).split('').map(function(l){return '<label>'+l+' <input type="number" min="0" max="99" inputmode="numeric" data-vote="'+l+'" value="'+(v[l]!=null?v[l]:'')+'" aria-label="Votes for '+l+'"></label>'}).join('')+'</div></details>'}
+function voteCounts(){if(!PRESENT||!S.votes)return null;var c={},any=false;'ABCD'.split('').forEach(function(l){var x=Math.round(+S.votes[l]);if(x>0){c[l]=Math.min(99,x);any=true}});return any?c:null}
+document.addEventListener('input',function(e){var l=e.target.getAttribute&&e.target.getAttribute('data-vote');if(l){S.votes=S.votes||{};S.votes[l]=e.target.value}});
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function src(name,url){return '<p class="src">Source: <a href="'+url+'" target="_blank" rel="noopener">'+name+'</a></p>'}
+
+/* ---------- the six cases ---------- */
+var CASES=[
+{id:'meet',title:'Could they have met?',
+ setup:'Two dinosaurs are buried in this wall. A <b>Stegosaurus</b> sits low, in the purple rock. A <b>T. rex</b> sits high, in the tan rock. Movies love to put these two in the same fight.',
+ q:'When they were alive, could these two have met?',
+ opts:[['same','Yes. They are both dinosaurs, so they lived at the same time.'],['no','No. They are in different layers, so they lived at different times.',1],['cliff','Yes. They are in the same cliff, so they lived in the same place and time.'],['cant','Rock can\'t tell you that.']],
+ head:'The rock says: no. Not even close.',
+ body:'<p>Stegosaurus had been gone for about <b>80 million years</b> before the first T. rex showed up. That is a bigger gap than the one between T. rex and you.</p><div class="digbars"><div><div class="lab"><span>Stegosaurus to T. rex</span><span>about 80 million years</span></div><div class="track"><div class="fill" data-w="100" style="background:#857189"></div></div></div><div><div class="lab"><span>T. rex to you</span><span>about 66 million years</span></div><div class="track"><div class="fill" data-w="82.5" style="background:#C79A62"></div></div></div></div>',
+ hit:'You went straight to the layers. That\'s the move a geologist makes. Now let\'s find out why layers mean time.',
+ miss:'Most folks guess that one, and the movies are to blame. "Long ago" isn\'t one time. It\'s a tall stack of different times, and this wall keeps them in order.',
+ deep:'<p>The <b>order</b> comes from the layers. The <b>numbers</b> come from a lab. Some rocks hold atoms that break down at a steady rate, like a clock that never stops. Scientists measure them to get an age in years.</p>'+src('U.S. Geological Survey, "Did all dinosaurs live together?"','https://www.usgs.gov/faqs/did-all-dinosaurs-live-together-and-same-time'),
+ desc:'Painted Ridge, a cliff of six rock layers. A Stegosaurus fossil is circled in the fourth layer from the bottom. A T. rex skull is circled in the top layer.',
+ pre:function(){co('meet');dim([4,6])},post:function(){co('meet','meet-r');dim([4,6]);fillBars()}},
+
+{id:'first',title:'Which layer formed first?',
+ setup:'Every stripe in this wall started out loose: mud, sand or broken shells that settled flat. Much later it hardened into rock.',
+ q:'Which layer formed first?',
+ opts:[['bottom','The bottom layer',1],['top','The top layer'],['all','They all formed at the same time'],['thick','The thickest layer']],
+ head:'The rock says: the bottom one.',
+ body:'<p>A new layer can only settle <b>on top of</b> what is already there. So in a stack that hasn\'t been disturbed, the bottom is the oldest and the top is the youngest. Geologists call this the <b>law of superposition</b>.</p><p><button class="step" id="rebuild" type="button">Build the wall again</button></p><p>The staff on the left now counts the layers. <b>Layer 1 is the oldest.</b></p>',
+ hit:'Bottom first. Same as a laundry pile: the shirt at the bottom got there before all the rest.',
+ miss:'Picture a laundry pile. Whatever\'s at the bottom got tossed there first. Rock stacks up the very same way.',
+ deep:'<p>Nicolaus Steno worked this out in 1669, from rocks in Italy. The rule holds only if nothing has flipped, folded or broken the stack since. Hold that thought.</p>'+src('U.S. Geological Survey, "Rocks and Layers"','https://pubs.usgs.gov/gip/fossils/rocks-layers.html'),
+ desc:'Painted Ridge. Six layers, stacked. After the reveal the layers are numbered 1 at the bottom to 6 at the top.',
+ pre:function(){co();dim(null)},post:function(first){co();dim(null);root.classList.add('numbered');if(first)buildWall();var b=$('#rebuild');if(b)b.onclick=buildWall}},
+
+{id:'log',title:'Wood or stone?',
+ setup:'Layer 3 is full of logs. You can see bark lines, knots and tree rings. You brush one off and pick it up.',
+ q:'What is this log made of now?',
+ opts:[['wood','Wood. It is just very old and dried out.'],['stone','Stone. Minerals took the place of the wood.',1],['crust','Wood on the inside, with a crust of rock.'],['coal','Burned wood, like charcoal.']],
+ head:'The rock says: solid stone.',
+ body:'<figure class="photo"><img alt="A petrified log lying on gravel. The outside looks like brown bark. The broken end is glassy stone in rust red, yellow, white and blue gray." src="'+PHOTO+'" width="760" height="476" decoding="async"><figcaption>A real log at Petrified Forest National Park, Arizona. Photo: William Allgood.</figcaption></figure><p>After the tree was buried, water carrying minerals soaked into it. Bit by bit, crystals filled the wood and replaced it, and kept the shape of the bark and rings. Logs like this one are almost solid <b>quartz</b>, and more than 200 million years old.</p><p>It is still evidence. A stone log tells you a forest once stood where there is desert now.</p>',
+ hit:'Stone it is. And look how it kept every bark line. A fossil is a rock that remembers a shape.',
+ miss:'It sure looks like wood, and that\'s the trick of it. A fossil keeps the shape and trades out the stuff it\'s made of.',
+ deep:'<p>The colors are the clue. Pure quartz is clear. Traces of iron, carbon and manganese stain it red, yellow, black and blue. Most dinosaur bones in museums formed in a similar way: minerals filled in the bone.</p>'+src('National Park Service, Petrified Forest: "Petrified Wood"','https://www.nps.gov/pefo/learn/nature/petrified-wood.htm'),
+ desc:'Painted Ridge. A fossil log is circled in layer 3, the rust red layer.',
+ pre:function(){co('log');dim([3])},post:function(){co('log');dim([3])}},
+
+{id:'sea',title:'Seashells in the desert',
+ setup:'Layer 5 is packed with <b>seashells</b>. But this ridge is desert, a mile above the sea. And look what is around it: a land dinosaur in the layer below, and a land dinosaur in the layer above.',
+ q:'What is the best explanation?',
+ opts:[['sea','A sea covered this land for a while, then drained away.',1],['fell','The shells slid down from a higher layer.'],['swim','Those dinosaurs lived underwater.'],['carry','Animals carried the shells up here.']],
+ head:'The rock says: the sea came, and went.',
+ body:'<p>Each layer is a snapshot of this same spot at a different time. <b>Step through the layers</b> and watch the place change.</p><div class="tt"><div class="pc" id="pc"></div><p class="pclab" id="pclab" aria-live="polite"></p><p class="found" id="pcfound"></p><div class="row"><button class="step" id="older" type="button">&larr; Older</button><input id="ttr" type="range" min="1" max="6" step="1" value="5" aria-label="Layer. 1 is the oldest, 6 is the youngest."><button class="step" id="younger" type="button">Younger &rarr;</button></div></div><p>This really happened. While dinosaurs were alive, a shallow sea covered the middle of North America.</p>',
+ hit:'You let the fossils tell you about the place. Shells mean sea, even when the sea is long gone.',
+ miss:'Here\'s a rule of thumb worth keeping: a fossil tells you what the place was like when that layer formed. Shells mean sea, even in a desert.',
+ deep:'<p>They compare fossils with living relatives. Clams and their cousins live in water today, so their fossils point to water back then. Science assumes nature followed the same rules then as it does now.</p>'+src('National Park Service, "Cretaceous Period"','https://home.nps.gov/articles/000/cretaceous-period.htm'),
+ desc:'Painted Ridge. Layer 5 is labelled seashells. Layer 4 below it and layer 6 above it are each labelled land dinosaur.',
+ pre:function(){co('sea');dim([4,5,6])},post:function(){co();timeTravel()}},
+
+{id:'gone',title:'Who is missing?',
+ setup:'<b>Trilobites</b> were sea animals with armor, a little like a pill bug. This wall has them in layers 1 and 2. Layer 5 was a sea too, with plenty of shells. But there is not one trilobite in it.',
+ q:'What is the best reading of that?',
+ opts:[['ext','Trilobites died out. They are extinct.',1],['moved','Trilobites moved to a different sea.'],['hide','Trilobites are still hiding somewhere in layer 5.'],['turn','Trilobites turned into the seashells.']],
+ head:'The rock says: they died out.',
+ body:'<p>Read each row from left (oldest) to right (youngest). Who shows up? Who never comes back?</p>'+rangeTable()+'<p>Scientists have checked sea rocks all over the world. Trilobites are in them for about 270 million years. Then, about 252 million years ago, they stop. No younger rock has one.</p><p class="honest"><b>One honest thing:</b> one wall can\'t prove that by itself. It takes the same gap showing up in rocks everywhere.</p>',
+ hit:'Gone for good. When a fossil stops showing up everywhere at once, that\'s what extinction looks like in rock.',
+ miss:'That was a fair guess for one wall. What settles it is the very same gap turning up in rocks all over the world.',
+ deep:'<p>The fossil record is every fossil ever found, placed in order by its layer. Patterns in it show when groups of living things first appear, how they change, and when they disappear.</p>'+src('American Museum of Natural History, "The Demise of the Trilobites"','https://www.amnh.org/our-research/paleontology/paleontology-faq/trilobite-website/trilobite-localities/end-of-the-line-the-demise-of-the-trilobites'),
+ desc:'Painted Ridge. Trilobite fossils are circled in layers 1 and 2. Layer 5 is labelled sea layer, no trilobites.',
+ pre:function(){co('tri');dim([1,2,5])},post:function(){co('tri');dim([1,2,5])}},
+
+{id:'cut',title:'The cut',challenge:1,
+ setup:'At the far end of the wall, a stripe of <b>dark rock</b> slices up through layers 1 to 4. It started out as melted rock from deep underground.',
+ q:'Is the dark stripe older or younger than the layers it cuts through?',
+ opts:[['older','Older. It reaches deeper, and deeper means older.'],['younger','Younger. The layers had to be there first to get cut.',1],['same','The same age. It formed along with them.']],
+ head:'The rock says: younger.',
+ body:'<p>You can\'t slice a cake that hasn\'t been baked. Melted rock pushed up through layers that were <b>already there</b>, then cooled. Geologists call this the rule of <b>cross-cutting</b>: a cut is always younger than what it cuts.</p><p><button class="step" id="recut" type="button">Watch it cut again</button></p><p><b>One more clue:</b> layer 5 lies right across the top of the stripe, and is not cut. So the stripe is younger than layer 4 and older than layer 5.</p>',
+ hit:'That\'s the sharp one. Deeper usually means older, but a cut is always younger than whatever it cuts.',
+ miss:'"Deeper means older" works for layers that settle. This rock didn\'t settle. It pushed in later, like a nail through a stack of boards.',
+ deep:'<p>Geologists use a short list of rules like these two to put events in order, without needing a single date. Layers settle from the bottom up. Anything that cuts across them came later.</p>'+src('U.S. Geological Survey, "Fossils, Rocks, and Time"','https://pubs.usgs.gov/gip/fossils/laws.html'),
+ desc:'Painted Ridge. A dark stripe of rock cuts at a slant through layers 1 to 4 at the right end of the wall and stops under layer 5.',
+ pre:function(){scene.classList.add('dike');setDike(1);co('dike');dim(null)},post:function(first){scene.classList.add('dike');co('dike','dike-r');dim(null);if(first)cutAnim();else setDike(1);var b=$('#recut');if(b)b.onclick=cutAnim}}
+];
+deal();
+/* Answer positions: dealt, not just shuffled. Over the run the matching answer never sits at the
+   same letter twice in a row, no letter is used more than twice, and no three Cases in a row step
+   A-B-C or C-B-A (the mockup only ruled out a whole run in order; AA-63 reads it as any three).
+   Grades 3 to 5 plays the first five, which keeps every rule. tests/the-dig.test.mjs runs it. */
+function deal(){var pos,ok,tries=0;do{pos=CASES.map(function(c){return Math.floor(Math.random()*c.opts.length)});ok=true;var cnt={};
+    for(var k=0;k<pos.length;k++){cnt[pos[k]]=(cnt[pos[k]]||0)+1;if(cnt[pos[k]]>2||(k&&pos[k]===pos[k-1]))ok=false;
+      if(k>1&&pos[k]-pos[k-1]===pos[k-1]-pos[k-2]&&Math.abs(pos[k]-pos[k-1])===1)ok=false}}while(!ok&&++tries<5000);
+  CASES.forEach(function(c,k){var right=c.opts.filter(function(x){return x[2]})[0],rest=shuffle(c.opts.filter(function(x){return !x[2]}));rest.splice(pos[k],0,right);S.order[c.id]=rest})}
+function list(){return S.level==='explorer'?CASES.filter(function(c){return !c.challenge}):CASES}
+
+/* ---------- scene helpers ---------- */
+function co(){var on=Array.prototype.slice.call(arguments);$$('.co').forEach(function(g){g.classList.toggle('on',on.indexOf(g.id.replace('co-',''))>-1)})}
+function dim(keep){$$('.layer').forEach(function(l){l.classList.toggle('dim',!!keep&&keep.indexOf(+l.dataset.n)<0)})}
+function resetScene(){scene.classList.remove('dike','ptr','mesa','locked','nofossils');scene.setAttribute('role','img');clearTimers();$$('.layer').forEach(function(l){l.classList.remove('unbuilt','dim')});$$('#nums .num').forEach(function(n){n.classList.remove('hide')});co();setCam(null);$('#sitetag').textContent='Painted Ridge'}
+var timers=[];function later(f,ms){timers.push(setTimeout(f,REDUCED?0:ms))}function clearTimers(){timers.forEach(clearTimeout);timers=[];if(raf)cancelAnimationFrame(raf)}
+function setCam(t){$('#cam').style.transform=t||'none'}
+function fillBars(){later(function(){$$('.digbars .fill').forEach(function(f){f.style.width=f.dataset.w+'%'})},80)}
+function buildWall(){clearTimers();var ls=$$('.layer').sort(function(a,b){return a.dataset.n-b.dataset.n});ls.forEach(function(l){l.classList.add('unbuilt')});$$('#nums .num').forEach(function(n){n.classList.add('hide')});
+  ls.forEach(function(l,k){later(function(){l.classList.remove('unbuilt');var n=$('#nums .num[data-n="'+l.dataset.n+'"]');if(n)n.classList.remove('hide');$('#live').textContent='Layer '+l.dataset.n+' settles.'},500+k*650)})}
+$$('.mlayer').forEach(function(g){g.removeAttribute('role');g.removeAttribute('tabindex');var m=$('.mnum',g);if(m)m.setAttribute('aria-hidden','true')});
+var raf=0;function setDike(p){var y=572-(572-200)*p;var r=$('#dikerect');r.setAttribute('y',y);r.setAttribute('height',640-y)}
+function cutAnim(){clearTimers();if(REDUCED){setDike(1);return}setDike(0);var t0=null;later(function(){(function tick(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/1900);setDike(p);if(p<1)raf=requestAnimationFrame(tick)})(performance.now())},500)}
+var TT=[null,['sea','a shallow sea','seashells and trilobites'],['sea','a muddy sea','seashells and trilobites'],['forest','a forest by a river','logs and ferns'],['plain','a river plain','a Stegosaurus and ferns'],['sea','a shallow sea, again','seashells'],['plain','dry land, again','a T. rex and leaves']];
+var LY=[0,533,459,385,307,234,163];
+function timeTravel(){scene.classList.add('ptr');var r=$('#ttr');function set(v,user){v=Math.max(1,Math.min(6,+v));r.value=v;var d=TT[v];$('#pc').innerHTML='<svg viewBox="0 0 320 120" role="img" aria-label="'+d[1]+'">'+PC[d[0]]+'</svg>';$('#pclab').innerHTML='<b>Layer '+v+':</b> '+d[1];$('#pcfound').textContent='Fossils found here: '+d[2];
+  $('#ptr').setAttribute('transform','translate(96 '+LY[v]+')');dim([v]);$('#older').disabled=v===1;$('#younger').disabled=v===6;if(user)log('time_step',{layer:v})}
+  r.oninput=function(){set(r.value,1)};$('#older').onclick=function(){set(+r.value-1,1)};$('#younger').onclick=function(){set(+r.value+1,1)};set(5)}
+function rangeTable(){var rows=[['Trilobites',[1,2],1],['Seashells',[1,2,5]],['Land plants',[3,4,6]],['Stegosaurus',[4]],['T. rex',[6]]];
+  var h='<table class="rng"><caption class="sr">Which fossils are found in which layer</caption><thead><tr><th scope="col">Layer</th>';for(var i=1;i<=6;i++)h+='<th scope="col">'+i+'</th>';h+='</tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr'+(r[2]?' class="hi"':'')+'><th scope="row">'+r[0]+'</th>';for(var i=1;i<=6;i++){var y=r[1].indexOf(i)>-1;h+='<td'+(y?' class="y"':'')+'><span class="sr">'+(y?'found':'not found')+'</span></td>'}h+='</tr>'});return h+'</tbody></table>'}
+
+/* ---------- fit the scene ---------- */
+function fit(){var b=$('#scenebox'),w=b.clientWidth,h=b.clientHeight,k=Math.min(w/900,h/640);var f=$('#scenefit');f.style.width=Math.floor(900*k)+'px';f.style.height=Math.floor(640*k)+'px'}
+window.addEventListener('resize',fit);
+function moreCue(){var m=$('.more',pbody);if(!m){m=document.createElement('div');m.className='more';m.setAttribute('aria-hidden','true');m.innerHTML='<span>More below \u2193</span>';pbody.appendChild(m)}
+  pbody.classList.toggle('hasmore',pbody.scrollHeight-pbody.clientHeight-pbody.scrollTop>24);pbody.setAttribute('tabindex',pbody.scrollHeight-pbody.clientHeight>2?'0':'-1')}
+pbody.addEventListener('scroll',moreCue);window.addEventListener('resize',moreCue);new MutationObserver(function(){setTimeout(moreCue,60)}).observe(pbody,{childList:true});
+document.addEventListener('toggle',function(){setTimeout(moreCue,30)},true);
+
+/* ---------- header ---------- */
+function progress(){var L=list(),d='';if(root.dataset.mode==='case'){$('#progtxt').textContent='Case '+(S.i+1)+' of '+L.length}else if(root.dataset.mode==='check'){$('#progtxt').textContent='Your turn'}else if(root.dataset.mode==='wrap'){$('#progtxt').textContent='Dig complete'}
+  L.forEach(function(c,k){var st=root.dataset.mode==='case'?(k<S.i?'done':k===S.i?'now':''):(root.dataset.mode==='start'?'':'done');d+='<i class="'+st+'"></i>'});d+='<i class="'+(root.dataset.mode==='check'?'now':root.dataset.mode==='wrap'?'done':'')+'"></i>';$('#dots').innerHTML=d}
+function mode(m){root.dataset.mode=m;progress();fit();requestAnimationFrame(fit)}
+/* Present mode: hides the site nav (body.present, the generated nav's own rule), scales the type
+   and adds the class vote tally to every guess. A teacher's Present button opens #present. */
+function setPresent(on,quiet){if(PRESENT===on)return;PRESENT=on;root.classList.toggle('present',on);document.body.classList.toggle('present',on);
+  $('#present').setAttribute('aria-pressed',String(on));if(!quiet)log('mode',{mode:on?'class':'solo',step:curStep()});
+  if(root.dataset.mode==='case'&&!S.picks[(list()[S.i]||{}).id])show(S.i);else if(root.dataset.mode==='check'&&S.check.step===2)cstep();
+  fit();requestAnimationFrame(fit);$('#live').textContent=on?'Present mode on.':'Present mode off.'}
+$('#present').onclick=function(){setPresent(!PRESENT)};
+$('#replay').onclick=function(){film()};
+
+/* ---------- start ---------- */
+var LV={explorer:'5 cases.',builder:'6 cases, including the Challenge.',mixed:'6 cases. Younger diggers can sit out the Challenge.'};
+function start(){resetScene();mode('start');$('#scenedesc').textContent='Painted Ridge: a desert cliff with six striped rock layers and fossils set in each one.';
+  pbody.innerHTML='<span class="tag">Simulation · Grades 3 to 8 · about 20 minutes</span><h2>Read the wall</h2><p>Every stripe in this cliff is a page. Read them like a scientist: <b>guess first, then check the rock.</b></p>'+
+  '<fieldset><legend class="q">Who is digging today?</legend><div class="seg">'+[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']].map(function(o){return '<label><input type="radio" name="lv" value="'+o[0]+'"'+(o[0]===S.level?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset><p class="hint" id="lvnote">'+LV[S.level]+'</p>'+
+  '<p class="fine">Painted Ridge is a made-up cliff. Its layers, fossils and ages are modeled on real rock in the American West. Ages are the ones scientists measure, in millions of years.</p>';
+  pfoot.innerHTML='<button class="ghost" id="skip" type="button">Skip to Case 1</button><button class="cta" id="go" type="button">Watch the intro</button>';
+  $$('input[name=lv]').forEach(function(r){r.onchange=function(){S.level=r.value;$('#lvnote').textContent=LV[S.level];progress()}});
+  $('#go').onclick=function(){log('start',{level:S.level,intro:true,mode:PRESENT?'class':'solo'});film()};$('#skip').onclick=function(){log('start',{level:S.level,intro:false,mode:PRESENT?'class':'solo'});show(0)}}
+
+/* ---------- intro film ---------- */
+var SHOTS=[
+ {cap:'',ms:3800,fn:function(){$('#hook').classList.remove('open');scene.classList.add('nofossils')}},
+ {cap:'This is Painted Ridge. Today it is dry desert, a mile above the sea.',ms:6000,fn:function(){$('#hook').classList.add('open');setCam(null)}},
+ {cap:'See the stripes? Each one was loose mud or sand that settled here long ago, then hardened into rock.',ms:7000,fn:function(){setCam('translate(-90px,-330px) scale(1.55)')}},
+ {cap:'Plants and animals got buried in those layers. Their fossils are still in there.',ms:6500,fn:function(){setCam('translate(-250px,-90px) scale(1.45)');scene.classList.remove('nofossils')}},
+ {cap:'Your job: read the wall like a scientist. Guess first. Then check the rock.',ms:6000,fn:function(){setCam(null)}}];
+var F={k:0,t:null,paused:false};
+function film(){resetScene();mode('film');F.paused=false;$('#pause').textContent='Pause';$('#pause').hidden=false;$('#filmgo').textContent='Skip intro';$('#segs').innerHTML=SHOTS.map(function(){return '<i></i>'}).join('');$('#scenedesc').textContent='Intro film for The Dig.';shot(0)}
+function shot(k){clearTimeout(F.t);F.k=k;var s=SHOTS[k];s.fn();$('#cap').textContent=s.cap||'Could a T. rex have fought a Stegosaurus?';$$('#segs i').forEach(function(e,j){e.classList.toggle('on',j<=k)});
+  if(k===SHOTS.length-1){$('#filmgo').textContent='Start Case 1';$('#pause').hidden=true;return}
+  if(!F.paused)F.t=setTimeout(function(){shot(k+1)},s.ms)}
+$('#pause').onclick=function(){F.paused=!F.paused;this.textContent=F.paused?'Play':'Pause';if(F.paused)clearTimeout(F.t);else shot(Math.min(F.k+1,SHOTS.length-1))};
+$('#filmgo').onclick=function(){clearTimeout(F.t);log('intro_end',{shot:F.k});show(S.i||0)};
+
+/* ---------- a case ---------- */
+function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');var pick=S.picks[c.id];telStep(CASES.indexOf(c)+1);if(!fresh)S.votes={};
+  var tag='<span class="tag">Case '+(i+1)+' of '+L.length+'</span>'+(c.challenge?' <span class="tag chal">Challenge</span>':'');
+  if(!pick){
+    c.pre();$('#scenedesc').textContent=c.desc;
+    var o=S.order[c.id];
+    pbody.innerHTML=tag+'<h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
+    pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+(c.challenge&&S.level==='mixed'?'<button class="ghost" id="sit" type="button">Skip the Challenge</button>':'')+'<button class="cta" id="lock" type="button" disabled>Lock in my guess</button>';
+    $$('input[name=g]').forEach(function(r){r.onchange=function(){$('#lock').disabled=false}});
+    $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var st=CASES.indexOf(c)+1,pm={step:st,choiceId:v,mode:PRESENT?'class':'solo',case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)]},vc=voteCounts();if(vc)pm.votes=vc;log('prediction',pm);log('reveal',{step:st,prediction:v,matched:ok,case:c.id});show(i,true)};
+    if($('#sit'))$('#sit').onclick=function(){log('skip_challenge');check()};
+  }else{
+    var ok=c.opts.filter(function(x){return x[2]})[0],mine=c.opts.filter(function(x){return x[0]===pick})[0],hit=ok[0]===pick;
+    pbody.innerHTML=tag+'<div class="guess" style="margin-top:.6rem"><div'+(hit?' class="rock"':'')+'><b>'+(hit?'You and the rock':'Your guess')+'</b><span>'+mine[1]+'</span></div>'+(hit?'':'<div class="rock"><b>The rock says</b><span>'+ok[1]+'</span></div>')+'</div>'+
+      '<h2 class="rhead">'+c.head+'</h2>'+c.body+'<div class="jodi"><img alt="" src="'+(hit?JODI.happy:JODI.enc)+'"><div><b>Jodi\'s take</b><p>'+(hit?c.hit:c.miss)+'</p></div></div><details class="deep"><summary>How do scientists know?</summary>'+c.deep+'</details>';
+    var last=i===L.length-1;
+    pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+'<button class="cta" id="next" type="button">'+(last?'Your turn: a new cliff':'Next case')+'</button>';
+    $('#next').onclick=function(){last?check():show(i+1)};
+    $('#scenedesc').textContent=c.desc+' '+c.head;
+    c.post(!!fresh);
+    $$('details.deep').forEach(function(d){d.ontoggle=function(){if(d.open)log('deep_open',{case:c.id})}});
+    if(fresh)$('#live').textContent=c.head;
+  }
+  if($('#back'))$('#back').onclick=function(){show(i-1)};
+  if(i>1||(i===1&&pick))root.classList.add('numbered');else root.classList.remove('numbered');
+  pbody.scrollTop=0;if(fresh){pbody.focus({preventScroll:true})}
+}
+document.addEventListener('keydown',function(e){if((root.dataset.mode!=='case'&&root.dataset.mode!=='check')||e.metaKey||e.ctrlKey||e.altKey)return;var k='abcd'.indexOf(e.key.toLowerCase());var rs=$$('input[name=g]');if(k>-1&&rs[k]&&!/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))||(k>-1&&rs[k]&&e.target.type==='radio')){rs[k].checked=true;rs[k].focus();rs[k].onchange()}});
+
+/* ---------- transfer check: Red Mesa ---------- */
+var ML={1:['#7E8FA0','Blue rock with the fish','fish','water'],2:['#6B4A3A','Brown rock with the leaves','leaves','land'],3:['#E2D6BC','Pale rock with the seashells','seashells','water'],4:['#B86A45','Rust rock with the dinosaur tracks','tracks','land']};
+var MORDER=shuffle([1,2,3,4]),MEET=shuffle([['layers','No. The fish layer is far below the track layer, so the fish lived long before.',1],['cliff','Yes. They are in the same cliff, so they lived at the same time.'],['habitat','No, but only because fish live in water and dinosaurs live on land.']]);
+function check(){resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa');$('#sitetag').textContent='Red Mesa';S.check={step:0,order:[],env:{},meet:null};S.votes={};telStep(7);cstep()}
+function mesaNums(){$$('.mlayer').forEach(function(g){var k=S.check.order.indexOf(+g.dataset.n);g.classList.toggle('picked',k>-1);$('text',g).textContent=k>-1?k+1:''})}
+function pickLayer(n){var o=S.check.order;if(S.check.step!==0||o.indexOf(n)>-1)return;o.push(n);cstep()}
+$$('.mlayer').forEach(function(g){g.addEventListener('click',function(){pickLayer(+g.dataset.n)});g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pickLayer(+g.dataset.n)}})});
+function cstep(){var c=S.check,t='<span class="tag">Your turn · step '+(Math.min(c.step,2)+1)+' of 3</span>';mesaNums();scene.classList.toggle('locked',c.step!==0);scene.setAttribute('role',c.step===0?'group':'img');
+  $$('.mlayer').forEach(function(g){var k=c.order.indexOf(+g.dataset.n);if(c.step===0){g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-pressed',String(k>-1));g.setAttribute('aria-label',ML[g.dataset.n][1]+(k>-1?', number '+(k+1):''))}else{['role','tabindex','aria-pressed','aria-label'].forEach(function(a){g.removeAttribute(a)})}});
+  $('#scenedesc').textContent='Red Mesa, a new cliff with four layers. From the bottom: blue rock with fish, brown rock with leaves, pale rock with seashells, rust rock with dinosaur tracks.';
+  if(c.step===0){
+    pbody.innerHTML=t+'<h2>Red Mesa</h2><p>A cliff you have never seen. No hints this time.</p><p class="q">Tap the layers in order, <u>oldest first</u>.</p><p class="hint">Tap them here, or right on the cliff.</p><div class="ord">'+MORDER.map(function(n){var k=c.order.indexOf(n);return '<button type="button" data-n="'+n+'" class="'+(k>-1?'on':'')+'" aria-pressed="'+(k>-1)+'"><span class="sw" style="background:'+ML[n][0]+'"></span><span>'+ML[n][1]+'</span><span class="n">'+(k>-1?k+1:'')+'</span></button>'}).join('')+'</div>';
+    pfoot.innerHTML='<button class="ghost" id="undo" type="button"'+(c.order.length?'':' disabled')+'>Start over</button><button class="cta" id="cn" type="button"'+(c.order.length===4?'':' disabled')+'>Lock in my order</button>';
+    $$('.ord button').forEach(function(b){b.onclick=function(){pickLayer(+b.dataset.n)}});$('#undo').onclick=function(){c.order=[];cstep()};$('#cn').onclick=function(){c.step=1;cstep()};
+  }else if(c.step===1){
+    pbody.innerHTML=t+'<h2>What was this place?</h2><p class="q">When each layer formed, was this spot under water or dry land?</p><div class="env">'+[1,2,3].map(function(n){return '<div class="r"><span><span class="sw" style="display:inline-block;width:.9rem;height:.9rem;border-radius:3px;background:'+ML[n][0]+';margin-right:.4rem"></span>The '+ML[n][2]+' layer</span><span class="pair" role="group" aria-label="The '+ML[n][2]+' layer">'+[['water','Under water'],['land','Dry land']].map(function(o){return '<button type="button" data-n="'+n+'" data-v="'+o[0]+'" aria-pressed="'+(c.env[n]===o[0])+'">'+o[1]+'</button>'}).join('')+'</span></div>'}).join('')+'</div>';
+    pfoot.innerHTML='<button class="cta" id="cn" type="button"'+(Object.keys(c.env).length===3?'':' disabled')+'>Lock in my answers</button>';
+    $$('.env button').forEach(function(b){b.onclick=function(){c.env[b.dataset.n]=b.dataset.v;cstep()}});$('#cn').onclick=function(){c.step=2;cstep()};
+  }else if(c.step===2){
+    pbody.innerHTML=t+'<h2>Could they have met?</h2><p>A fish is buried in the bottom layer. A dinosaur left its tracks in the top layer.</p><fieldset><legend class="q">Could that fish and that dinosaur have met? Pick the best reason.</legend><div class="opts">'+MEET.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"'+(c.meet===x[0]?' checked':'')+'><span class="ltr" aria-hidden="true">'+'ABC'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(3);
+    pfoot.innerHTML='<button class="cta" id="cn" type="button"'+(c.meet?'':' disabled')+'>See my dig report</button>';
+    $$('input[name=g]').forEach(function(r){r.onchange=function(){c.meet=r.value;$('#cn').disabled=false}});$('#cn').onclick=function(){c.step=3;cstep()};
+  }else{report()}
+  pbody.scrollTop=0}
+function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter(function(n){return c.env[n]===ML[n][3]}).length,o3=c.meet==='layers',all=o1&&envN>=2&&o3;
+  var cm={order:c.order.join(''),order_match:o1,env:envN,meet:c.meet,meet_match:o3,pass:all,case1_first:S.picks.meet||null,case1_match:S.picks.meet?S.picks.meet==='no':null,mode:PRESENT?'class':'solo'},vc=voteCounts();if(vc)cm.votes=vc;log('check_done',cm);
+  /* The dig report is the finish line for tracking (a teacher's report says Completed); Finish the dig only moves on to the wrap. */
+  var L=list(),hits=L.filter(function(x){var r=x.opts.filter(function(o){return o[2]})[0];return S.picks[x.id]===r[0]}).length;
+  send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});
+  S.check.order=[1,2,3,4];mesaNums();
+  var envTxt=[1,2,3].map(function(n){return 'The '+ML[n][2]+' layer: '+(ML[n][3]==='water'?'under water':'dry land')}).join('. ')+'.';
+  pbody.innerHTML='<span class="tag">Your dig report</span><h2>Red Mesa, read</h2><div class="rep">'+
+   '<div class="'+(o1?'m':'')+'"><b>'+(o1?'Order: you and the rock agree':'Order: take another look')+'</b>'+(o1?'Bottom to top: fish, leaves, seashells, tracks.':'The rock\'s order is bottom to top: fish, leaves, seashells, tracks. Remember the laundry pile: what is on the bottom got there first.')+'</div>'+
+   '<div class="'+(envN===3?'m':'')+'"><b>'+(envN===3?'Places: you and the rock agree':'Places: '+envN+' of 3 match the rock')+'</b>'+envTxt+(envN<3?' Let the fossil tell you: fish and shells mean water, leaves mean land.':'')+'</div>'+
+   '<div class="'+(o3?'m':'')+'"><b>'+(o3?'Could they meet: you and the rock agree':'Could they meet: take another look')+'</b>'+(o3?'Different layers, different times. Three whole layers settled between that fish and those tracks.':'The strongest reason is in the layers. Three whole layers settled between that fish and those tracks, so the fish lived long before.')+'</div></div>'+
+   '<div class="jodi"><img alt="" src="'+(all?JODI.proud:JODI.enc)+'"><div><b>Jodi\'s take</b><p>'+(all?'You read a cliff you\'d never seen, top to bottom, with no help from me. That is exactly what a geologist does.':'You\'re reading rock now, and that takes practice. Have another go at the mesa, or head on. Either way, you won\'t look at a striped hillside the same again.')+'</p></div></div>';
+  pfoot.innerHTML='<button class="ghost" id="again" type="button">Try Red Mesa again</button><button class="cta" id="fin" type="button">Finish the dig</button>';
+  $('#again').onclick=check;$('#fin').onclick=wrap;$('#live').textContent='Your dig report is ready.'}
+
+/* ---------- wrap ---------- */
+function wrap(){mode('wrap');log('finish',{level:S.level});
+  pbody.innerHTML='<div class="digwrap"><h2>You read the wall.</h2>'+
+  '<section><h3>Three things the rock taught</h3><ol><li><b>Layers are time.</b> In a stack nobody has disturbed, lower is older.</li><li><b>A fossil is a clue to a place.</b> It tells you who lived here and what here was like.</li><li><b>"Long ago" is many different times.</b> Living things show up, change and disappear.</li></ol></section>'+
+  '<section><h3>Talk about it</h3><ol><li>At the start, did you think a T. rex and a Stegosaurus could meet? What would you tell a friend who thinks so?</li><li>Painted Ridge was a sea, twice. What could you look for near home to find out what your town used to be?</li><li>Deeper usually means older. When is that not true?</li></ol></section>'+
+  '<section><h3>Go see it</h3><figure class="photo"><img alt="A petrified log at Petrified Forest National Park." src="'+PHOTO+'" width="760" height="476" loading="lazy" decoding="async"></figure><p>The log from Case 3 is real. It lies in <b>Petrified Forest National Park</b> in Arizona. Closer to home, try a natural history museum, or a striped road cut.</p><p><b>Extension question:</b> what was your state like when dinosaurs were alive?</p></section>'+
+  '<section class="wide"><h3>Level up: three levels for your class</h3><div class="lvl"><div><b>Explorer · about grades 3 to 5</b>Color a four-layer wall and draw one fossil in each layer. Number the layers, oldest first. Finish the sentence: "I know layer 1 is the oldest because..."</div><div class="b"><b>Builder · grades 6 to 8</b>A new cliff with five layers and one dark stripe. Put six events in order, mark where one group goes extinct, and explain in two sentences how you placed the stripe.</div><div class="x"><b>Expert · grades 9 to 12 (optional)</b>Two cliffs fifty miles apart share one fossil layer. Match them up, then argue in a paragraph which cliff holds the longer record and what evidence would change your mind.</div></div><p class="hint" style="margin-top:.6rem">The free teacher guide has all three sheets.</p></section>'+
+  '<section><h3>Come back in 3 weeks</h3><p>Three quick questions bring the big ideas back, so they stick. Nothing is graded and nothing is saved.</p><p class="src">Grounded in guidance from the U.S. Geological Survey, the National Park Service and the American Museum of Natural History. Standards: NGSS 3-LS4-1, 4-ESS1-1, MS-LS4-1, MS-ESS1-4.</p></section></div>';
+  pfoot.innerHTML='<button class="ghost" id="rv" type="button">Back to the wall</button><button class="cta" id="re" type="button">Dig again</button>';
+  $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');S.picks={};S.i=0;deal();root.classList.remove('numbered');start()};pbody.scrollTop=0}
+
+start();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+if(location.hash==='#present')setPresent(true);
+window.__dig=S;
+})();
+</script>
+</body>
+</html>

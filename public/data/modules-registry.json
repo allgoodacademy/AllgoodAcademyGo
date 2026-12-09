@@ -997,6 +997,21 @@
       "status": "reviewed"
     },
     {
+      "id": "the-dig",
+      "name": "The Dig",
+      "type": "sim",
+      "icon": "dig",
+      "pack": null,
+      "url": "/simulations/the-dig/",
+      "simulationId": "the-dig",
+      "stream": "dig",
+      "eventPrefix": "dig",
+      "stepsTotal": 7,
+      "durationMinutes": 20,
+      "skillTags": [],
+      "status": "reviewed"
+    },
+    {
       "id": "el-viaje",
       "name": "El Viaje",
       "gates": 5,

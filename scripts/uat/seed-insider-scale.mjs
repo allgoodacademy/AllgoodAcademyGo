@@ -31,7 +31,7 @@ const USERS = Math.round(1891 / SCALE), SCORES = Math.round(3953 / SCALE), ATTEM
 const CHALLENGES = [['Digital Decisions Challenge', 'digital-decisions', 28, 84], ['Real World Ready Challenge', 'rwr-challenge', 24, 72], ['Room to Think Challenge', 'rtt-challenge', 24, 72]];
 const LABS = [['Social Intelligence', 'social-intelligence', 7], ['Privacy & Security', 'privacy-security', 6], ['Money as a Skill', 'money-as-a-skill', 7], ['Where You Say It', 'where-you-say-it', 6]];
 const GAMES = [['Read the Signal', 'read-the-signal'], ['Before You Send', 'before-you-send'], ['The Rumor Mill', 'the-rumor-mill'], ['Money Moves', 'money-moves']];
-const OFF = [['Where rain comes from', 'water-cycle', 'water-cycle', 6], ['Wolves & Deer', 'wolves-and-deer', 'wolves-and-deer', 6], ['El Viaje', 'el-viaje', 'espanol', 12], ['La selva', 'la-selva', 'espanol', 11], ['Take the Bait', 'take-the-bait', 'take-the-bait', 3], ['Pattern Lab', 'pattern-lab', 'pattern-lab', 9]];
+const OFF = [['Where rain comes from', 'water-cycle', 'water-cycle', 6], ['Wolves & Deer', 'wolves-and-deer', 'wolves-and-deer', 6], ['The Dig', 'the-dig', 'dig', 7], ['El Viaje', 'el-viaje', 'espanol', 12], ['La selva', 'la-selva', 'espanol', 11], ['Take the Bait', 'take-the-bait', 'take-the-bait', 3], ['Pattern Lab', 'pattern-lab', 'pattern-lab', 9]];
 const NAMES = ['Maya', 'Jordan', 'Sam', 'Alex', 'Priya', 'Diego', 'Ava', 'Noah', 'Zoe', 'Eli', 'Lena', 'Marcus', 'Ivy', 'Theo', 'Nia', 'Owen', 'Ruby', 'Kai'];
 const SOURCES = [{}, {}, { src: 'email', utmCampaign: 'outreach-2026-11' }, { src: 'facebook' }, { src: 'tpt' }, { refHost: 'google.com' }, { src: 'test' }];
 
@@ -99,6 +99,7 @@ for (let i = 0; i < EVENTS; i++) {
   const s = pick(sess), t = s.at + int(600000);
   const ev = s.stream === 'espanol' ? { event: 'choice', meta: { scenarioIndex: 1 + int(4), choiceIndex: int(3), score: int(2), category: 'gate' } }
     : s.stream === 'water-cycle' || s.stream === 'wolves-and-deer' ? { event: `${s.stream === 'water-cycle' ? 'wc' : 'wd'}_${pick(['prediction', 'reveal', 'attempt'])}`, meta: { step: 1 + int(5), matched: rnd() < 0.5, mode: 'solo' } }
+      : s.stream === 'dig' ? { event: pick(['dig_prediction', 'dig_reveal', 'dig_check_done', 'dig_mode']), meta: { v: '1.0', step: 1 + int(6), choiceId: 'no', prediction: 'no', matched: rnd() < 0.5, case: pick(['meet', 'first', 'log', 'sea', 'gone', 'cut']), pick: 'no', match: rnd() < 0.5, pos: pick(['A', 'B', 'C', 'D']), mode: 'solo' } }
       : s.stream === 'pattern-lab' ? { event: 'choice', meta: { subtest: 'figure-matrices', level: 11 + int(3), correct: rnd() < 0.6, itemId: `fm_${int(99)}` } }
         : { event: pick(['module_open', 'step', 'choice', 'module_complete']), meta: { step: 1 + int(6) } };
   w.set(root.collection('events').doc(`scale_e${i}`), { uid: s.u, role: 'student', isGuest: true, module: s.module, gameName: s.gameName, stream: s.stream, sessionId: s.id, step: 1, device: 'desktop', entry: 'direct', ts: ts(t), clientTs: t, ...ev });

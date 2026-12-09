@@ -108,6 +108,18 @@ const SIM_SCENES = {
         <circle cx="44" cy="62" r="6" fill="#fff" stroke="#C7D6DE"/><circle cx="110" cy="84" r="11" fill="#fff" stroke="#C7D6DE"/><circle cx="246" cy="118" r="30" fill="#fff" stroke="#BFD0D8" stroke-width="2"/>
         <path d="M232 110 q8 -6 18 0" stroke="#DCE6EB" stroke-width="3" fill="none" stroke-linecap="round"/>
         <g fill="#2F5D50"><path d="M280 40 l-12 26 h24z"/><path d="M300 48 l-10 22 h20z"/></g>`,
+    // The Dig (AA-63): Painted Ridge at golden hour, its six bands in the sim-dig palette, one
+    // fossil shell, and the red-and-white surveyor's staff down the left.
+    'the-dig': `<rect width="320" height="180" fill="#CFE0E6"/><circle cx="272" cy="30" r="13" fill="var(--color-orange)"/>
+        <path d="M0 54 L56 54 L68 44 L196 44 L210 56 L320 56 L320 180 L0 180Z" fill="#C79A62"/>
+        <path d="M0 78 Q80 72 160 78 T320 76 L320 180 L0 180Z" fill="#B9C2C4"/>
+        <path d="M0 100 Q80 94 160 100 T320 98 L320 180 L0 180Z" fill="#857189"/>
+        <path d="M0 122 Q80 116 160 122 T320 120 L320 180 L0 180Z" fill="#A84E33"/>
+        <path d="M0 144 Q80 138 160 144 T320 142 L320 180 L0 180Z" fill="#56606A"/>
+        <path d="M0 163 Q80 158 160 163 T320 162 L320 180 L0 180Z" fill="#DAD3C2"/>
+        <circle cx="196" cy="111" r="9" fill="#FBF6EE"/><path d="M197 111.5 a2 2 0 1 1 -2.8 -2.1 a4.3 4.3 0 1 1 6.2 4.5 a6.7 6.7 0 1 1 -10.5 -7.4" fill="none" stroke="#857189" stroke-width="2" stroke-linecap="round"/>
+        <path d="M108 66 q10 -8 20 0" stroke="#8C6A43" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g><rect x="24" y="58" width="9" height="118" fill="#FFFFFF"/>${[0, 2, 4, 6].map((k) => `<rect x="24" y="${58 + k * 15}" width="9" height="15" fill="#C2402A"/>`).join('')}</g>`,
 };
 function sceneSim(i) {
     if (SIM_SCENES[i.id]) return svg(SIM_SCENES[i.id]);
@@ -160,7 +172,7 @@ function buildItems() {
     const sims = d.sims.map((s) => {
         const r = regSim(s);
         return { id: r.id || s.id, statusId: r.id || s.id, type: 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', learn: s.learn || [],
-            subject: s.subject || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
+            subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
     });
     const stories = d.stories.map((s) => ({
         id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', place: s.place || '',
@@ -189,7 +201,7 @@ function progressOf(i) {
 function sub(i) {
     if (i.type === 'lab' || i.type === 'challenge') return [packName(i.pack), i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
-    if (i.type === 'sim') return [i.subject, i.minutes].filter(Boolean).join(' · ');
+    if (i.type === 'sim') return [i.topic || i.subject, i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
 
@@ -485,7 +497,7 @@ function openDetail(id, opener, keepFocus = false) {
     const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : `More ${KIND[i.type].toLowerCase()}s`;
     const facts = [['Type', KIND[i.type]], ['Time', i.minutes || '']];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
-    if (i.type === 'sim') facts.push(['Subject', i.subject], ['Grades', i.grades], ['Standard', i.standard]);
+    if (i.type === 'sim') facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
     if (!isT()) facts.push(['Your progress', p ? p.line : 'Not started']);

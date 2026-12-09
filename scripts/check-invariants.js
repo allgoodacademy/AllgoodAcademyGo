@@ -80,6 +80,7 @@ const LEARNER_SURFACES = [
   'public/simulations/seasons/index.html',
   'public/simulations/wolves-and-deer/index.html',
   'public/simulations/snowball/index.html',
+  'public/simulations/the-dig/index.html',
   // The Español hub and stories (2026-11-27). Tracked on their own first-party stream
   // ('espanol'); no Google Analytics, no cookies, no third-party script.
   'public/espanol/index.html',

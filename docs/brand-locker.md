@@ -69,7 +69,7 @@ Two icon sets, with separate jobs:
 - **Content icons: the Allgood Academy set** (24 icons, v1.0, approved 2026-11-25; in this locker's Icons folder, queued for the repo at `public/assets/icons/`; reference canvas: https://claude.ai/artifact/TyuPqBw1CfiabmkLwEMRBu). Drawn in the flat house style on a 64-unit grid, brand colors only. Use them for content, never for UI: Lab Pack and simulation cards, Case headers, facilitator guides, badges, slides and social posts.
   - Sizes: 96, 64 or 48px. Never below 32px; use a Lucide icon there instead.
   - Next to their words they're decorative (`alt=""` / `aria-hidden="true"`). Standing alone they keep their label (each file has `role="img"` and an `aria-label`).
-  - Names: `aa-icon-<name>.svg`. Lessons and class: lesson, case, challenge, vote, hint, class-period, teacher-guide, badge, plan, goal, data. Topics: messages, privacy, citizenship, professional-brand, money, conflict, perspective, think, travel. Simulations: water-cycle, snowball, seasons, wildlife.
+  - Names: `aa-icon-<name>.svg`. Lessons and class: lesson, case, challenge, vote, hint, class-period, teacher-guide, badge, plan, goal, data. Topics: messages, privacy, citizenship, professional-brand, money, conflict, perspective, think, travel. Simulations: water-cycle, snowball, seasons, wildlife, dig (AA-63: three rock layers with a fossil shell in the middle one).
   - New icons follow the same grid and style; the Art Director approves them before they're added.
 
 ## Logo
@@ -417,6 +417,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | **The Snowball** | Savings as a snowball rolling down a hill, day | Canvas and white, teal growth, orange action | The snowball that grows as it rolls (compound growth) |
 | **Reasons for the Seasons** | A night desk with a copper orrery over a window on a city at noon | `night`, `sim-seasons-copper`, orange Sun, teal Earth | The copper orrery you drag Earth around |
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
+| **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike | The red-and-white surveyor's staff that counts the layers |
 | *Next sim* | *Name it here first* | | |
 
 ## Marketing and social
@@ -515,6 +516,14 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | `sim-wolves-browsed` | #A6876A |  | Wolves & Deer: browsed saplings. From the sim's own :root. |
 | `sim-wolves-deer` | #8A4B2A |  | Wolves & Deer: deer. From the sim's own :root. |
 | `sim-wolves-wolf` | #3E4A55 |  | Wolves & Deer: wolves. From the sim's own :root. |
+| `sim-dig-tan` | #C79A62 |  | The Dig: tan sandstone (layer 6, the T. rex layer). From William's Petrified Forest photos; the sim's own :root. |
+| `sim-dig-shale` | #B9C2C4 |  | The Dig: pale shale. The sim's own :root. |
+| `sim-dig-dusk` | #857189 |  | The Dig: dusk purple (the Stegosaurus layer). The sim's own :root. |
+| `sim-dig-rust` | #A84E33 |  | The Dig: rust red (layer 3, the petrified logs). The sim's own :root. |
+| `sim-dig-slate` | #56606A |  | The Dig: slate. The sim's own :root. |
+| `sim-dig-limestone` | #DAD3C2 |  | The Dig: limestone (layer 1, the oldest). The sim's own :root. |
+| `sim-dig-sand` | #D9C4A0 |  | The Dig: desert sand, behind the scene. The sim's own :root. |
+| `sim-dig-dike` | #23272E |  | The Dig: the dark dike in Case 6. The sim's own :root. |
 | `skin-1` | #F2C9A0 |  | People — Lightest skin tone for people (same as Jodi's face). Approved 2026-11-25; see the Art Style Sheet People board. |
 | `skin-1-shade` | #CE9A6C |  | People — Neck shadow and nose stroke on skin-1. Approved 2026-11-25; see the Art Style Sheet People board. |
 | `skin-2` | #E8B98F |  | People — Light-medium skin tone for people. Approved 2026-11-25; see the Art Style Sheet People board. |
