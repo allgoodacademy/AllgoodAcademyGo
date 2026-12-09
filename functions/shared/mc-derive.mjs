@@ -1114,7 +1114,6 @@ export function choicesFor(student, meta) {
                 classMode: e.meta.mode === 'class',
                 key: e.meta.attemptKey || null,
                 version: meta.labVersion ? (Number(e.meta.labVersion) || 1) : null,
-                classMode: e.meta.mode === 'class',
                 ms: evMs(e),
             }))
             .filter((c) => c.step >= 0 && c.step < meta.stepsTotal)
@@ -1171,7 +1170,7 @@ const nameOf = (s) => s.name || 'A student';
    with each option's count on the FIRST try and over ALL tries.
 
      first try   firstPass() per student, per step and per lab version: the same first-try
-                 rule as drillLesson, drillChallenge and the Pro CSV (and X4's firstTriesOf,
+                 rule as drillLesson, drillChallenge and the Pro CSV (and firstTriesOf above,
                  which is built on firstPass too). Right when every graded choice in it scored
                  3 (the best answer).
      all tries   every choice, replays included.
