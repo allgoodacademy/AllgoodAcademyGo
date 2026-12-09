@@ -276,6 +276,8 @@ const PAGES = [
     { file: 'public/espanol/el-mundial/index.html', slug: 'espanol-story', skin: 'light' },
     { file: 'public/espanol/la-selva/index.html',   slug: 'espanol-story', skin: 'light' },
     { file: 'public/espanol/la-habana/index.html',  slug: 'espanol-story', skin: 'light' },
+    // ¿Ser o estar? (AA-66): a La Habana práctica game, in the Español family like the stories.
+    { file: 'public/espanol/ser-o-estar/index.html', slug: 'espanol-story', skin: 'light' },
     // Hubs.
     // Jodi's Schoolhouse Labs (AA-42): the landing page for the three Lab Packs, the
     // "Labs" link in the bar. Built to docs/mockups/jsh-labs-v1.1.html.

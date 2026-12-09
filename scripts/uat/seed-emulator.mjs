@@ -14,6 +14,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { MODULE_DATA } from '../../public/mission-control/module-data.js';
+import fs from 'node:fs';
+import { dealGame, isMatch, pairsBoth } from '../../public/espanol/ser-o-estar/deal.js';
 
 process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
@@ -128,6 +130,31 @@ async function viaje(uid, i) {
   await session(uid, 'el-viaje', 'espanol', { maxStep: 12, stepsTotal: 12, completed: true, activeMs: 31 * 60000, at: t + 60000, gameName: 'El Viaje',
     summary: { gates, path: { f1: ['tienda', 'recepcion', 'valeria'][f1], f2: ['dia', 'proyecto', 'ciudad'][f2], f3: 'cabrito' }, mode: 'solo', score } });
   await A('users', uid, 'game_scores', sid).set({ gameName: 'El Viaje', completed: true, score, finalScore: score, maxScore: 5, lastUpdated: ts(t) });
+}
+
+/* ¿Ser o estar? (AA-66), played but not assigned: `plays` finished games, each a real deal
+   from deal.js. The class misses the sick dog (p1b, está malo) most, so "Reteach this one"
+   names it once five have played. Shapes match the page: the session summary (scenariosPlayed,
+   correct, soe) and the game_scores record a student in a class gets. */
+const SOE_ITEMS = JSON.parse(fs.readFileSync(new URL('../../public/espanol/ser-o-estar/items.json', import.meta.url), 'utf8'));
+async function serOEstar(uid, i, plays) {
+  for (let g = 0; g < plays; g++) {
+    const seq = dealGame(SOE_ITEMS, rnd);
+    const res = seq.map((it) => {
+      const pRight = it.id === 'p1b' ? 0.3 : (it.pair ? 0.7 + 0.1 * g : 0.85);
+      const pick = it.match === 'both' ? (rnd() < 0.5 ? 'es' : 'esta') : (rnd() < pRight ? it.match : (it.match === 'es' ? 'esta' : 'es'));
+      return { id: it.id, pair: it.pair || null, pick, match: isMatch(it, pick) };
+    });
+    const soe = { v: 1, items: res.map((r) => r.id), picks: res.map((r) => r.pick), matched: res.map((r) => (r.match ? 1 : 0)),
+      pairsShown: [...new Set(res.map((r) => r.pair).filter(Boolean))].sort(), pairsBoth: pairsBoth(res), classMode: g === 0 && i % 4 === 0 };
+    const n = soe.matched.reduce((a, b) => a + b, 0);
+    const at = NOW - (3 - g) * DAY - i * 900000;
+    const sid = `s_${uid}_ser-o-estar_${g}`;
+    await A('sessions', `uat_${uid}_ser-o-estar_${g}`).set({ uid, role: 'student', isGuest: true, module: 'ser-o-estar', gameName: '¿Ser o estar?', stream: 'espanol', sessionId: sid,
+      stepsTotal: 10, startedAt: ts(at - 5 * 60000), lastSeenAt: ts(at), activeMs: 4 * 60000 + i * 7000, maxStep: 10, completed: true, device: 'chromebook', entry: 'dashboard',
+      summary: { scenariosPlayed: 10, correct: n, soe } });
+    await A('users', uid, 'game_scores', sid).set({ gameName: '¿Ser o estar?', completed: true, score: n, maxScore: 10, percentage: n * 10, ...soe, sessionId: sid, lastUpdated: ts(at) });
+  }
 }
 
 async function student(code, uid, name, i, { legacyOnly = false } = {}) {
@@ -254,7 +281,7 @@ async function main() {
   for (let i = 0; i < 3; i++) { await student('UATLG1', `uat_l_${i}`, NAMES[i + 5], i, { legacyOnly: true }); await activity(`uat_l_${i}`, i, 0.5); }
 
   // ── UAT-Español (2026-11-27): 22 students on El Mundial (assigned), some on El Viaje (played,
-  //    not assigned), and a 3-student class, which shows counts instead of percentages ──
+  //    not assigned), eight on ¿Ser o estar? (played, not assigned; AA-66), and a 3-student class, which shows counts instead of percentages ──
   await teacher('uat_t_es', 'uat-es@example.com', 'UAT Sra Ruiz', { classroomCode: 'UATES1' });
   await A('teacher_plans', 'uat_t_es').set({ plan: 'pro', proUntil: ts(NOW + 300 * DAY), grantedBy: 'uat-seed', note: 'UAT', updatedAt: ts(NOW) });
   await classroom('UATES1', 'uat_t_es', 'UAT Sra Ruiz', 'UAT Español 3', { assignedModules: ['privacy-security'], assignedGames: [], assignedSims: ['el-mundial'] });
@@ -265,6 +292,7 @@ async function main() {
     await student('UATES1', uid, NAMES[i], i);
     await mundial(uid, i, { finished: i < 18, reached: i < 18 ? 5 : (i < 21 ? 4 : 0) });
     if (i % 3 === 0) await viaje(uid, i);
+    if (i < 8) await serOEstar(uid, i, i % 3 === 0 ? 2 : 1);
   }
   for (let i = 0; i < 3; i++) { const uid = `uat_es3_${i}`; await student('UATES2', uid, NAMES[i + 24], i); await mundial(uid, i, { finished: i < 2, reached: i < 2 ? 5 : 2 }); }
 

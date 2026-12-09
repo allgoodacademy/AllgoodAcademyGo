@@ -30,7 +30,7 @@ import { isDueDay, dueLabel } from '/js/due-date.js';
 import { MODULE_DATA } from './module-data.js';
 import {
     toMillis, relativeTime, initialsOf,
-    gameSessionsFromTelemetry,
+    gameSessionsFromTelemetry, soeSessionsFromScores, drillSoe, SOE_RETEACH_MIN_PLAYERS,
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming,
     unionAssigned, extrasFromDoc,
@@ -303,6 +303,7 @@ const state = {
     reportTab: null,         // Reports: lessons | challenges | games | sims | espanol
     presented: [],           // this class's presented sessions (Presentar en clase), newest first
     storyCfg: {},
+    soeItems: undefined,   // ¿Ser o estar?'s items.json: undefined (not asked), false (loading), [] or the items
     storyChecks: {},         // story id → its checks.json (flag on only; false loading, null failed)
     rubrics: {},             // `${uid}_${story}` → the teacher's postcard rubric taps (flag on only)            // story id → its report.json (false while loading, null if it failed)
     filter: 'all',           // Students tab: all | check | done
@@ -712,7 +713,10 @@ async function loadStudent(row) {
     }
     const progress = {};
     if (progressSnap) progressSnap.docs.forEach((d) => { progress[d.id] = d.data(); });
-    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions: gameSessionsFromTelemetry(sess) };
+    const fromSessions = gameSessionsFromTelemetry(sess);
+    // ¿Ser o estar? also writes game_scores: count those the sessions do not already hold.
+    const gameSessions = fromSessions.concat(soeSessionsFromScores(scores, fromSessions));
+    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions };
     const s = build(raw);
     s.events = events;   // null when unreadable: everything below falls back to attempts
     return s;
@@ -1316,6 +1320,7 @@ function lessonForGame(it) {
     return dest || null;
 }
 function drillGameHtml(it, who) {
+    if (it.id === 'ser-o-estar') return drillSoeHtml(it, who);
     const d = drillGame(it.id, who);
     const lesson = lessonForGame(it);
     const rows = d.buckets.map((b) => funnelRow(esc(b.label), b.n, d.played, 'f-gm')).join('');
@@ -1328,6 +1333,42 @@ function drillGameHtml(it, who) {
       + `<div class="box"><h3>Best scores</h3><p class="sub">${d.played} of ${d.n} students played.</p>
       ${d.played ? `<div class="fun">${rows}</div>` : '<p class="empty">Nobody in this class has played it yet from a device that joined.</p>'}
       ${low}</div>` + studentsHtml(it, who);
+}
+
+/* ¿SER O ESTAR? (AA-66): per student, plays, best out of 10, "Both meanings" (pairs where
+   both halves matched in one game) and last played; for the class, one "Reteach this one"
+   line once SOE_RETEACH_MIN_PLAYERS students have played. The sentence text comes from the
+   game's own items.json, fetched once. */
+function soeItems(it) {
+    if (state.soeItems !== undefined) return state.soeItems || [];
+    state.soeItems = false;
+    fetch(`${it.url}items.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
+        state.soeItems = Array.isArray(items) ? items : [];
+        if (state.tab === 'reports' && state.drillId === it.id) renderReports();
+    });
+    return [];
+}
+function drillSoeHtml(it, who) {
+    const d = drillSoe(who, soeItems(it));
+    const r = d.reteach;
+    let teach;
+    if (r && r.sentence) {
+        const verb = r.want ? r.want.split(' · ').pop() : '';
+        teach = `<div class="box rteach"><div class="eyebrow">Reteach this one</div>
+            <p class="rtext"><i lang="es">${esc(r.sentence.replace(/\.$/, ''))}</i>${r.hint ? ` = ${esc(r.hint.replace(/\.$/, ''))}` : ''}. Only ${r.matched} of ${r.answered} students picked <i lang="es">${esc(verb)}</i> on their first try.${r.saidOther ? ` ${r.saidOther.n === r.answered - r.matched ? 'The rest' : `${r.saidOther.n}`} said <i lang="es">${esc(r.saidOther.sentence.replace(/\.$/, ''))}</i>${r.saidOther.mean ? ` = ${esc(r.saidOther.mean.replace(/\.$/, ''))}` : ''}.` : ''}</p>
+            <p class="note">From the sentence with the lowest first-try match, among students who joined this class. Nothing here is written by AI.</p></div>`;
+    } else {
+        teach = `<div class="box rteach"><div class="eyebrow">Reteach this one</div>
+            <p class="sub" style="margin:6px 0 0">${d.played < SOE_RETEACH_MIN_PLAYERS ? `Shows once ${SOE_RETEACH_MIN_PLAYERS} students have played (${d.played} so far).` : 'Nothing stands out yet: every sentence matched for most students.'}</p></div>`;
+    }
+    const rows = d.rows.map((x) => `<tr><td><button class="link" type="button" data-open="${esc(x.uid)}">${esc(x.name)}</button></td>
+        <td>${x.plays || '—'}</td>
+        <td>${x.best != null ? `${x.best} / ${x.rounds || 10}` : '—'}</td>
+        <td>${x.both != null ? `${x.both} of ${x.bothOf || 3} pairs` : '—'}</td>
+        <td>${x.lastPlayed ? esc(relativeTime(x.lastPlayed)) : 'Not yet'}</td></tr>`).join('');
+    return teach + `<div class="box"><h3>Each student</h3><p class="sub">${d.played} of ${d.n} students played. "Both meanings" counts the pairs where a student matched <b>both</b> halves in one game (the mean dog and the sick dog): the real sign they get it, not luck.</p>
+      <div class="tablewrap"><table class="rtable"><thead><tr><th scope="col">Student</th><th scope="col">Plays</th><th scope="col">Best</th><th scope="col">Both meanings</th><th scope="col">Last played</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="note">A match means the student chose the verb that says what the picture means. It is practice, not a grade.</p></div>`;
 }
 
 const simStepName = (it, n) => {
@@ -2345,6 +2386,8 @@ function presentUrl(id) {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};
         return sim.present || it.present ? `${it.url}#present` : '';
     }
+    // A practice game with `present: true` (AA-66): Modo clase on.
+    if (it.type === 'game') { const m = state.registryById.get(id); return m && m.present ? `${it.url}?clase=1` : ''; }
     return '';
 }
 function guideFor(id) {

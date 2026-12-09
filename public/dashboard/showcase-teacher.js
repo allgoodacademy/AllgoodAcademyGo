@@ -54,6 +54,8 @@ function guideOf(i) {
 }
 function presentHref(i) {
     if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
+    // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Modo clase on.
+    if (i.type === 'game') return i.src && i.src.present ? `${i.url}?clase=1` : '';
     if (i.type !== 'story') return '';
     const t = T();
     const u = t && t.presentUrl(i.id);
@@ -223,7 +225,7 @@ export function classPlaceholder() {
 export function detailButtons(i) {
     const t = T();
     const pres = presentHref(i);
-    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(i.name)}">${ICON.screen}<span${i.type === 'story' ? '' : ''}>Present</span><span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
+    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(i.name)}">${ICON.screen}<span>${i.type === 'game' ? 'Show on screen' : 'Present'}</span><span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
     const tryIt = `<a class="sc-btn ghost" href="${esc(i.url)}" data-name="${esc(i.name)}">${C.UI.play}<span>Try it</span><span class="sr"> ${esc(i.name)}</span></a>`;
     let assign = '';
     if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_IN}">Assign…<span class="sr"> ${esc(i.name)}: make a free class first</span></a>`;

@@ -238,7 +238,11 @@ export const GAME_REGISTRY = {
     // summary uses the same scenariosPlayed/correct/categories shape — messages answered and
     // Real or Bait answers, and bait seen/spotted per scam technique — plus a `ttb` block read below.
     'take-the-bait':    { name: 'Take the Bait', icon: '🎣', url: '/educational-games/takethebait/', scoreLabel: 'Real or Bait', categoryNoun: 'technique', noDeeperLink: true },
+    // ¿Ser o estar? (AA-66): an Español práctica on the 'espanol' stream. Its summary carries
+    // scenariosPlayed/correct (rounds and matches) plus a `soe` block read below.
+    'ser-o-estar':      { name: '¿Ser o estar?', icon: '🁫', url: '/espanol/ser-o-estar/', scoreLabel: 'matches', soe: true },
 };
+export const SOE_GAME_NAME = '¿Ser o estar?';
 
 /* Pull the four standalone games out of a student's telemetry session documents.
  *
@@ -272,6 +276,37 @@ export function gameSessionsFromTelemetry(sessions = []) {
             categories: summary.categories || null,
             clickedDeeperLink: summary.clickedDeeperLink === true,
             ttb: summary.ttb && typeof summary.ttb === 'object' ? summary.ttb : null,
+            soe: soeBlock(summary.soe),
+        });
+    }
+    return out;
+}
+
+/* ¿SER O ESTAR? (AA-66). One finished game is { items, picks, matched, pairsShown, pairsBoth,
+   classMode }: item ids in play order, 'es' / 'esta' per round, 1 / 0 per round, the pair
+   ids it dealt and the ones whose BOTH halves matched. It rides on the session summary (like
+   every game) AND on a game_scores record the page writes for a student in a class, so a
+   teacher sees it even where sessions cannot be read. Nothing typed, no names. */
+function soeBlock(x) {
+    if (!x || typeof x !== 'object' || !Array.isArray(x.items)) return null;
+    const arr = (v) => (Array.isArray(v) ? v : []);
+    return {
+        items: arr(x.items).map(String), picks: arr(x.picks).map(String), matched: arr(x.matched).map((m) => (m ? 1 : 0)),
+        pairsShown: arr(x.pairsShown).map(String), pairsBoth: arr(x.pairsBoth).map(String), classMode: x.classMode === true,
+    };
+}
+// game_scores records the session list does not already hold (matched by session id).
+export function soeSessionsFromScores(scores = [], known = []) {
+    const ids = new Set(known.filter((g) => g && g.game === 'ser-o-estar' && g.id).map((g) => g.id));
+    const out = [];
+    for (const r of scores) {
+        if (!r || r.gameName !== SOE_GAME_NAME) continue;
+        const soe = soeBlock(r);
+        if (!soe || (r.sessionId && ids.has(r.sessionId))) continue;
+        out.push({
+            id: r.sessionId || r.id || null, game: 'ser-o-estar', playedAt: r.lastUpdated || null,
+            scenariosPlayed: Number(r.maxScore) || soe.items.length, correct: Number(r.score) || soe.matched.reduce((a, b) => a + b, 0),
+            categories: null, clickedDeeperLink: false, ttb: null, soe,
         });
     }
     return out;
@@ -351,6 +386,17 @@ export function summarizeGameSessions(sessions) {
             for (const k of (Array.isArray(s.ttb.baitTechniques) ? s.ttb.baitTechniques : [])) if (!t.baitTechniques.includes(k)) t.baitTechniques.push(k);
             t.levelsWon.sort((a, b) => a - b);
         }
+        // ¿Ser o estar?: best matches out of the rounds, and best "Both meanings" (pairs where
+        // both halves matched in one game).
+        if (s.soe) {
+            const t = g.soe || (g.soe = { bestMatches: null, rounds: 0, bothBest: 0, bothOf: 0, classPlays: 0 });
+            const m = s.soe.matched.reduce((a, b) => a + b, 0);
+            if (t.bestMatches == null || m > t.bestMatches) { t.bestMatches = m; t.rounds = s.soe.items.length; }
+            if (s.soe.pairsBoth.length > t.bothBest || (s.soe.pairsBoth.length === t.bothBest && s.soe.pairsShown.length > t.bothOf)) {
+                t.bothBest = s.soe.pairsBoth.length; t.bothOf = s.soe.pairsShown.length;
+            }
+            if (s.soe.classMode) t.classPlays += 1;
+        }
         g.plays += 1;
         if (pct != null) g.bestPct = g.bestPct == null ? pct : Math.max(g.bestPct, pct);
         if (playedAtMs > g.lastPlayed) g.lastPlayed = playedAtMs;
@@ -363,6 +409,7 @@ export function summarizeGameSessions(sessions) {
             categories: cats || null,
             clickedDeeperLink: s.clickedDeeperLink === true,
             ttb: s.ttb || null,
+            soe: s.soe || null,
         });
         byGame[s.game] = g;
     }
@@ -1120,6 +1167,58 @@ export function drillGame(gameId, students = []) {
     return { kind: 'game', n, played: played.length, buckets, low, avg };
 }
 
+/* ¿SER O ESTAR? (AA-66): one row per student (plays, best out of 10, Both meanings, last
+   played) and, once SOE_RETEACH_MIN_PLAYERS students have played, the ONE sentence to
+   reteach: the item with the lowest share of students whose FIRST try matched (each student
+   counts once per item, like the Español report's first tries). `items` is the game's own
+   items.json; an item whose both picks match (the casa round) is never named. */
+export const SOE_RETEACH_MIN_PLAYERS = 5;
+export const SOE_RETEACH_MIN_ANSWERS = 3;
+export function drillSoe(students = [], items = []) {
+    const byId = new Map(items.map((x) => [x.id, x]));
+    const rows = [];
+    const first = new Map();   // item id -> { answered, matched, picks: { es, esta } }
+    for (const s of students) {
+        const g = (s.games || []).find((x) => x.id === 'ser-o-estar');
+        if (!g) { rows.push({ uid: s.uid, name: nameOf(s), plays: 0, best: null, rounds: 0, both: null, bothOf: 0, lastPlayed: 0 }); continue; }
+        const t = g.soe || {};
+        rows.push({ uid: s.uid, name: nameOf(s), plays: g.plays, best: t.bestMatches ?? null, rounds: t.rounds || 0, both: t.bothBest ?? null, bothOf: t.bothOf || 0, lastPlayed: g.lastPlayed || 0 });
+        const seen = new Set();
+        for (const ses of [...(g.sessions || [])].sort((a, b) => a.playedAt - b.playedAt)) {
+            const x = ses.soe;
+            if (!x) continue;
+            x.items.forEach((id, i) => {
+                if (seen.has(id)) return;
+                seen.add(id);
+                const f = first.get(id) || { id, answered: 0, matched: 0, picks: { es: 0, esta: 0 } };
+                f.answered += 1;
+                if (x.matched[i]) f.matched += 1;
+                if (x.picks[i] === 'es' || x.picks[i] === 'esta') f.picks[x.picks[i]] += 1;
+                first.set(id, f);
+            });
+        }
+    }
+    const played = rows.filter((r) => r.plays > 0).length;
+    let reteach = null;
+    if (played >= SOE_RETEACH_MIN_PLAYERS) {
+        const pool = [...first.values()].filter((f) => f.answered >= SOE_RETEACH_MIN_ANSWERS && (!byId.has(f.id) || byId.get(f.id).match !== 'both'));
+        pool.sort((a, b) => a.matched / a.answered - b.matched / b.answered || b.answered - a.answered || a.id.localeCompare(b.id));
+        const f = pool[0];
+        if (f && f.matched < f.answered) {
+            const it = byId.get(f.id) || null;
+            const want = it ? it.match : null;
+            const other = want === 'es' ? 'esta' : want === 'esta' ? 'es' : null;
+            reteach = {
+                id: f.id, answered: f.answered, matched: f.matched,
+                sentence: it ? it.say[want] : null, hint: it ? it.hint : null,
+                want: it ? it[want] : null, saidOther: other && f.picks[other] ? { form: it[other], sentence: it.say[other], mean: (it.mean && it.mean[other]) || null, n: f.picks[other] } : null,
+            };
+        }
+    }
+    rows.sort((a, b) => (b.plays > 0) - (a.plays > 0) || String(a.name).localeCompare(String(b.name)));
+    return { kind: 'soe', n: students.length, played, rows, reteach };
+}
+
 /* SIMULATIONS: steps reached, how often a prediction matched what the model then showed,
    and whether Present mode (a class on a projector) was used. Read from the simulation's
    OWN telemetry stream — its sessions (rule #10b) and its `<prefix>_*` events (#11b) — not
@@ -1307,6 +1406,7 @@ export function itemStatus(s, it) {
     }
     if (it.type === 'game') {
         const g = (s.games || []).find((x) => x.id === it.id);
+        if (g && g.soe && g.soe.bestMatches != null) return { done: true, started: true, label: `Best ${g.soe.bestMatches} of ${g.soe.rounds}` };
         return { done: !!g, started: !!g, label: g ? (g.bestPct != null ? `Best ${g.bestPct}%` : 'Played') : 'Not played' };
     }
     const m = s.modules && s.modules[it.id];

@@ -196,6 +196,7 @@ the moments that matter. Steps per module:
 | The Rumor Mill | rounds played | 10 |
 | Money Moves | rounds played | 10 |
 | Take the Bait | Real or Bait answers | 3 |
+| ¿Ser o estar? | rounds played | 10 |
 | El Viaje | sections reached | 12 |
 | El Mundial | sections reached | 10 |
 | La selva | sections reached | 11 |

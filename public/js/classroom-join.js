@@ -203,8 +203,9 @@ export async function loadAssignedItems(rawCode, uid) {
             type: m.type,
             typeLabel: TYPE_LABEL[m.type] || 'Activity',
             url: m.url,
-            minutes: m.type === 'game' ? GAME_MINUTES
-                : (Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : (m.type === 'sim' ? SIM_MINUTES : null)),
+            // A row's own durationMinutes wins (¿Ser o estar? is 5); else the type's default.
+            minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes)
+                : (m.type === 'game' ? GAME_MINUTES : (m.type === 'sim' ? SIM_MINUTES : null)),
             extra: extraIds.has(m.id),
             // Optional due date (AA-58), 'YYYY-MM-DD': the student's own one, else the class's.
             due: (extraIds.has(m.id) ? extraDue[m.id] : classDue[m.id]) || '',

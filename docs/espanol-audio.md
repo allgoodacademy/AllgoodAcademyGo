@@ -46,9 +46,17 @@ manifest doesn't have, or if the source has lines the page no longer says. Each 
 page extractor in the test (what its say() can be handed); La selva's also fails if a say() call
 passes an expression it does not know, so a new kind of spoken line can't slip past it.
 
-Lines recorded before the page that says them exists (La Habana's "¿Ser o estar?" game, AA-64)
-are listed in `HELD` in the test. They skip only the "page no longer says" check, and the test
-fails if a held line leaves the source or turns up on the page; then take it out of `HELD`.
+Lines recorded before the page that says them exists go in `HELD` in the test. They skip only
+the "page no longer says" check, and the test fails if a held line leaves the source or turns up
+on the page; then take it out of `HELD`. It is empty since ¿Ser o estar? shipped (AA-66).
+
+**A practice game uses its story's clips.** ¿Ser o estar? (`/espanol/ser-o-estar/`) has no
+lines.json and no folder of its own: every sentence and reaction it plays is a La Habana clip,
+found in `public/assets/audio/espanol/la-habana/manifest.json` by exact text. The test's
+`PRACTICE['la-habana']` reads the game's `items.json` (`say.es`, `say.esta`, the reactions),
+fails if any of those lines is missing from the manifest, and counts them as said, so they never
+look stale. To change a game sentence, change it in La Habana's lines.json too and re-render La
+Habana. The game never uses the browser voice.
 
 ### A new story
 

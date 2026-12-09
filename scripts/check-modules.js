@@ -105,7 +105,10 @@ for (const m of REGISTRY) {
   // A game routes ACROSS packs depending on which skill a student is weak in, so it belongs
   // to none. This is load-bearing, not cosmetic: skill-routing.js uses the calling game's
   // default destination for its pack tie-break precisely because the game has no pack.
-  if (m.type === 'game' && m.pack !== null) fail(`registry: game "${m.id}" must have pack: null (got ${JSON.stringify(m.pack)})`);
+  // The one exception: an Español PRACTICE game (practiceFor + its own stream, AA-66) never
+  // routes, so it may sit in the 'espanol' pack beside the story it practises.
+  const practiceGame = m.type === 'game' && m.practiceFor && m.stream && m.pack === 'espanol';
+  if (m.type === 'game' && m.pack !== null && !practiceGame) fail(`registry: game "${m.id}" must have pack: null (got ${JSON.stringify(m.pack)})${m.pack === 'espanol' ? ' — only a practiceFor game with a stream may be in the espanol pack' : ''}`);
   // A hidden module is an exemption someone decided on, so it must say when and why — the
   // same standard `orphanedSkills` and `evidence` are held to. A bare `hidden: true` would
   // be an ignore flag, and the next person would have no way to tell a deliberate omission
@@ -131,7 +134,7 @@ for (const m of REGISTRY) {
   // An Español story (2026-11-27) belongs to the 'espanol' pack, which is not a Lab Pack: it
   // has no hub prefix or planned list in PACKS. Checked against espanol.json further down.
   if (m.type === 'story' && m.pack !== 'espanol') fail(`registry: story "${m.id}" must have pack: "espanol" (got ${JSON.stringify(m.pack)})`);
-  if (m.pack && m.type !== 'story' && !PACKS[m.pack]) fail(`registry: "${m.id}" has unknown pack "${m.pack}"`);
+  if (m.pack && m.type !== 'story' && !practiceGame && !PACKS[m.pack]) fail(`registry: "${m.id}" has unknown pack "${m.pack}"`);
   if (m.retired) {
     if (m.url) fail(`registry: retired "${m.id}" should have url: null — it has no live page`);
     continue;
@@ -333,8 +336,16 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
       if (st.art && !hub.includes(`src="${st.art}"`)) fail(`public/espanol/index.html: the "${st.id}" postcard does not use ${st.art} (the hub and the dashboard share one card picture)`);
     }
   }
+  // A folder under /espanol/ is a story (espanol.json) or a registry practice game
+  // (practiceFor, AA-66): the dashboard draws the game from the registry, in Práctica.
+  const practice = REGISTRY.filter((m) => m.type === 'game' && m.practiceFor && !m.hidden && !m.retired);
   for (const e of fs.readdirSync(path.join(root, 'public/espanol'), { withFileTypes: true })) {
-    if (e.isDirectory() && !stories.some((st) => st.url === `/espanol/${e.name}/`)) fail(`public/espanol/${e.name}/ is not in ${ES_FILE}, so no student can find it from the dashboard`);
+    if (e.isDirectory() && !stories.some((st) => st.url === `/espanol/${e.name}/`) && !practice.some((g) => g.url === `/espanol/${e.name}/`)) fail(`public/espanol/${e.name}/ is not in ${ES_FILE} or a practiceFor game in the registry, so no student can find it from the dashboard`);
+  }
+  // A practice game has a card in the hub's Práctica row, next to the stories.
+  {
+    const hub = read('public/espanol/index.html');
+    for (const g of practice) if (!hub.includes(`href="${g.url}"`)) fail(`public/espanol/index.html: practice game "${g.id}" has no card in the hub's Práctica row (href="${g.url}")`);
   }
 }
 // Every lab the pack will hold, shipped or not — the hub shows a Coming Soon placeholder

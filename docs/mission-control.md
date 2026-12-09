@@ -271,6 +271,7 @@ which is indistinguishable from a failed write.
 | `users` where `classroomCode == code, role == 'student'` | the roster's legacy half (rule #4 `list`) |
 | `users/{uid}/game_scores/{id}` | completion flag, `finalScore` / `percentage` (rule #6) |
 | `…/game_scores/{id}/scenario_attempts/{n}` | the per-step choice drill-down (rule #6) |
+| `users/{uid}/game_scores/{sessionId}` with `soe` fields | ¿Ser o estar?: item ids, `es`/`esta` picks, 0/1 matches, `pairsShown`, `pairsBoth`, `classMode` (see below) |
 | `users/{uid}/module_progress/{slug}` | in-progress position — the only such signal for a lab |
 | `sessions` where `uid == studentUid` | `activeMs` (time on task), most accurate `maxStep`, simulation progress |
 | `events` where `uid == studentUid` | the drill-down's choices and simulation predictions (rule 11b) |
@@ -449,3 +450,23 @@ admin lists the same.
 list), so student saves are verified in the emulators: `firebase emulators:start --only
 auth,firestore,storage --project allgood-academy`, then `node scripts/uat/seed-emulator.mjs`
 (the `uat-es@example.com` teacher has a 22-student El Mundial class and a 3-student one).
+
+## ¿Ser o estar? report (AA-66, 2026-12-09)
+
+Reports → Games → **¿Ser o estar?** has its own drill-down (`drillSoe` in `derive.js`,
+`drillSoeHtml` in `teacher.js`).
+- **Where the data comes from.** A finished game sends `summary.soe` = `{ v, items, picks,
+  matched, pairsShown, pairsBoth, classMode }` on its session, and a signed-in class member
+  also writes `users/{uid}/game_scores/{sessionId}` with the same fields (no name, nothing
+  typed). `soeSessionsFromScores` turns those docs into sessions and drops any whose
+  `sessionId` the session list already has, so one game is never counted twice.
+- **Each student:** Plays, Best (of 10), **Both meanings** (the most pairs, of the 3 a game
+  shows, where the student matched both halves in one game: the mean dog *and* the sick dog),
+  Last played.
+- **Reteach this one:** one line, only once `SOE_RETEACH_MIN_PLAYERS` (5) students played.
+  It names the sentence with the lowest first-try match (each student's first answer to it;
+  at least `SOE_RETEACH_MIN_ANSWERS` answers), what it means, and the other sentence most of
+  the rest said. The "both work" casa round is never named.
+- Wording rule as the rest: "match", "picked", never score or wrong.
+- The sentence text, meanings and pictures come from `public/espanol/ser-o-estar/items.json`
+  (fetched once per teacher session), so they are not copied into Mission Control.
