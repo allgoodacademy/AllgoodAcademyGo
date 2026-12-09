@@ -139,7 +139,7 @@ details.deep{border-top:1px solid var(--cream-border);padding-top:.55rem;margin-
 details.deep summary{cursor:pointer;font-weight:700;color:var(--teal-deep)}
 details.deep p{margin:.45rem 0 0;font-size:.93rem}
 .src{font-size:.8rem;color:var(--ink-soft)}
-.src a,.wrap a{color:var(--teal-deep)}
+.src a,.digwrap a{color:var(--teal-deep)}
 .honest{border-left:4px solid var(--teal);padding:.1rem 0 .1rem .7rem;font-size:.93rem}
 /* Present mode: the optional class vote tally (counts only), as in the other sims */
 .vote{border:1px dashed var(--cream-border);border-radius:12px;padding:.25rem .65rem;margin:.4rem 0 0;background:var(--cream)}
@@ -149,10 +149,10 @@ details.deep p{margin:.45rem 0 0;font-size:.93rem}
 .vote input{width:100%;min-width:0;min-height:2.4rem;border:1px solid var(--ink-soft);border-radius:8px;background:var(--surface);padding:.15rem .4rem;font:inherit}
 
 /* widgets */
-.bars{display:grid;gap:.55rem;margin:.6rem 0}
-.bars .lab{display:flex;justify-content:space-between;gap:.6rem;font-size:.88rem;font-weight:600}
-.bars .track{height:1.05rem;border-radius:6px;background:var(--cream);overflow:hidden}
-.bars .fill{height:100%;width:0;border-radius:6px;transition:width 1.4s cubic-bezier(.3,0,.2,1)}
+.digbars{display:grid;gap:.55rem;margin:.6rem 0}
+.digbars .lab{display:flex;justify-content:space-between;gap:.6rem;font-size:.88rem;font-weight:600}
+.digbars .track{height:1.05rem;border-radius:6px;background:var(--cream);overflow:hidden}
+.digbars .fill{height:100%;width:0;border-radius:6px;transition:width 1.4s cubic-bezier(.3,0,.2,1)}
 .photo{margin:.6rem 0;border-radius:12px;overflow:hidden;border:1px solid var(--cream-border)}
 .photo img{display:block;width:100%;height:auto;max-height:11.5rem;object-fit:cover}
 .photo figcaption{font-size:.78rem;color:var(--ink-soft);padding:.35rem .6rem;background:var(--cream)}
@@ -197,19 +197,19 @@ table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
 .rep div.m{background:var(--ok-wash)}
 .rep b{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft)}
 .rep div.m b{color:var(--ok)}
-.wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;max-width:74rem;margin:0 auto}
-.wrap h2{grid-column:1/-1;font-size:1.9rem;margin:.2rem 0 0}
-.wrap h3{font-family:var(--font-display);font-size:1.2rem;margin:0 0 .4rem}
-.wrap section{border:1px solid var(--cream-border);border-radius:14px;padding:.9rem 1rem;background:var(--cream)}
-.wrap ol,.wrap ul{margin:0;padding-left:1.2rem}
-.wrap li{margin-bottom:.4rem}
+.digwrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem;max-width:74rem;margin:0 auto}
+.digwrap h2{grid-column:1/-1;font-size:1.9rem;margin:.2rem 0 0}
+.digwrap h3{font-family:var(--font-display);font-size:1.2rem;margin:0 0 .4rem}
+.digwrap section{border:1px solid var(--cream-border);border-radius:14px;padding:.9rem 1rem;background:var(--cream)}
+.digwrap ol,.digwrap ul{margin:0;padding-left:1.2rem}
+.digwrap li{margin-bottom:.4rem}
 .lvl{display:grid;gap:.5rem}
 .lvl div{background:var(--surface);border-radius:10px;padding:.55rem .7rem;border-left:6px solid var(--teal)}
 .lvl div.b{border-color:var(--orange)}
 .lvl div.x{border-color:#2B5FA8}
 .lvl b{display:block}
-.wrap .wide{grid-column:span 2}
-.wrap figure{margin:0 0 .5rem}
+.digwrap .wide{grid-column:span 2}
+.digwrap figure{margin:0 0 .5rem}
 
 @media(max-width:820px){
   body{height:auto;min-height:100vh;overflow:auto}
@@ -225,8 +225,8 @@ table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
   .filmbar{flex-wrap:wrap}
   .filmbar .cap{flex:1 0 100%;font-size:1.1rem}
   .filmbar .segs{margin-right:auto}
-  .wrap{grid-template-columns:1fr}
-  .wrap .wide{grid-column:auto}
+  .digwrap{grid-template-columns:1fr}
+  .digwrap .wide{grid-column:auto}
 }
 /* Short screens (a phone on its side, 200% zoom on a laptop): the wall scrolls away instead of
    sticking, so the card keeps room, and the page keeps a focused control clear of the sticky footer
@@ -396,9 +396,12 @@ var PRESENT=false;
 /* ---------- telemetry (first-party only, anonymous, stream 'dig') ----------
    The same pipeline as the other simulations: /js/telemetry.js writes one session doc per
    visit plus events, on an anonymous session. No sign-in, no name, and no typed text: this
-   sim has none and must never gain any. The events are exactly the storyboard's section 7
-   (docs/plans/the-dig-storyboard-v1.0.md): dig_start, dig_intro_end, dig_predict,
-   dig_time_step, dig_deep_open, dig_skip_challenge, dig_check_done, dig_present, dig_finish.
+   sim has none and must never gain any. The events are the storyboard's section 7
+   (docs/plans/the-dig-storyboard-v1.0.md): dig_start, dig_intro_end, dig_prediction,
+   dig_reveal, dig_time_step, dig_deep_open, dig_skip_challenge, dig_check_done, dig_mode,
+   dig_finish. dig_prediction, dig_reveal and dig_mode use the names and meta shapes every sim
+   shares (step, choiceId, prediction, matched, mode), which Insider and the nightly rollup
+   (functions/rollups.js) read; The Dig's own fields ride along beside them.
    Steps: Case n is step n by its place in CASES (so Grades 3 to 5 jumps from 5 to 7), Red Mesa
    is step 7. tests/the-dig.test.mjs checks the event list. */
 var VERSION='1.0';
@@ -416,6 +419,8 @@ function dispatch(e){var T=TEL.ready?window.Telemetry:null;if(!T)return;
     else if(e.kind==='complete'&&T.complete)T.complete(e.meta);else if(e.kind==='restart'&&T.restart)T.restart()}catch(err){}}
 function send(kind,name,meta){var e={kind:kind,name:name,meta:meta||{}};if(TEL.ready)dispatch(e);else TEL.queue.push(e)}
 function log(ev,d){var m={v:VERSION};for(var k in (d||{}))m[k]=d[k];S.events.push({ev:'dig_'+ev,meta:m});send('track','dig_'+ev,m)}
+/* The step the learner is on, as telStep counts it: Case n is its place in CASES, Red Mesa is 7, before Case 1 is 0. */
+function curStep(){var m=root.dataset.mode;return m==='case'?CASES.indexOf(list()[S.i])+1:(m==='check'||m==='wrap')?7:0}
 function telStep(n){send('step',null,{step:n})}
 
 /* ---------- Present mode: the optional A–D class vote tally (counts only, like the other sims) ---------- */
@@ -433,7 +438,7 @@ var CASES=[
  q:'When they were alive, could these two have met?',
  opts:[['same','Yes. They are both dinosaurs, so they lived at the same time.'],['no','No. They are in different layers, so they lived at different times.',1],['cliff','Yes. They are in the same cliff, so they lived in the same place and time.'],['cant','Rock can\'t tell you that.']],
  head:'The rock says: no. Not even close.',
- body:'<p>Stegosaurus had been gone for about <b>80 million years</b> before the first T. rex showed up. That is a bigger gap than the one between T. rex and you.</p><div class="bars"><div><div class="lab"><span>Stegosaurus to T. rex</span><span>about 80 million years</span></div><div class="track"><div class="fill" data-w="100" style="background:#857189"></div></div></div><div><div class="lab"><span>T. rex to you</span><span>about 66 million years</span></div><div class="track"><div class="fill" data-w="82.5" style="background:#C79A62"></div></div></div></div>',
+ body:'<p>Stegosaurus had been gone for about <b>80 million years</b> before the first T. rex showed up. That is a bigger gap than the one between T. rex and you.</p><div class="digbars"><div><div class="lab"><span>Stegosaurus to T. rex</span><span>about 80 million years</span></div><div class="track"><div class="fill" data-w="100" style="background:#857189"></div></div></div><div><div class="lab"><span>T. rex to you</span><span>about 66 million years</span></div><div class="track"><div class="fill" data-w="82.5" style="background:#C79A62"></div></div></div></div>',
  hit:'You went straight to the layers. That\'s the move a geologist makes. Now let\'s find out why layers mean time.',
  miss:'Most folks guess that one, and the movies are to blame. "Long ago" isn\'t one time. It\'s a tall stack of different times, and this wall keeps them in order.',
  deep:'<p>The <b>order</b> comes from the layers. The <b>numbers</b> come from a lab. Some rocks hold atoms that break down at a steady rate, like a clock that never stops. Scientists measure them to get an age in years.</p>'+src('U.S. Geological Survey, "Did all dinosaurs live together?"','https://www.usgs.gov/faqs/did-all-dinosaurs-live-together-and-same-time'),
@@ -517,7 +522,7 @@ function dim(keep){$$('.layer').forEach(function(l){l.classList.toggle('dim',!!k
 function resetScene(){scene.classList.remove('dike','ptr','mesa','locked','nofossils');scene.setAttribute('role','img');clearTimers();$$('.layer').forEach(function(l){l.classList.remove('unbuilt','dim')});$$('#nums .num').forEach(function(n){n.classList.remove('hide')});co();setCam(null);$('#sitetag').textContent='Painted Ridge'}
 var timers=[];function later(f,ms){timers.push(setTimeout(f,REDUCED?0:ms))}function clearTimers(){timers.forEach(clearTimeout);timers=[];if(raf)cancelAnimationFrame(raf)}
 function setCam(t){$('#cam').style.transform=t||'none'}
-function fillBars(){later(function(){$$('.bars .fill').forEach(function(f){f.style.width=f.dataset.w+'%'})},80)}
+function fillBars(){later(function(){$$('.digbars .fill').forEach(function(f){f.style.width=f.dataset.w+'%'})},80)}
 function buildWall(){clearTimers();var ls=$$('.layer').sort(function(a,b){return a.dataset.n-b.dataset.n});ls.forEach(function(l){l.classList.add('unbuilt')});$$('#nums .num').forEach(function(n){n.classList.add('hide')});
   ls.forEach(function(l,k){later(function(){l.classList.remove('unbuilt');var n=$('#nums .num[data-n="'+l.dataset.n+'"]');if(n)n.classList.remove('hide');$('#live').textContent='Layer '+l.dataset.n+' settles.'},500+k*650)})}
 $$('.mlayer').forEach(function(g){g.removeAttribute('role');g.removeAttribute('tabindex');var m=$('.mnum',g);if(m)m.setAttribute('aria-hidden','true')});
@@ -547,7 +552,7 @@ function mode(m){root.dataset.mode=m;progress();fit();requestAnimationFrame(fit)
 /* Present mode: hides the site nav (body.present, the generated nav's own rule), scales the type
    and adds the class vote tally to every guess. A teacher's Present button opens #present. */
 function setPresent(on,quiet){if(PRESENT===on)return;PRESENT=on;root.classList.toggle('present',on);document.body.classList.toggle('present',on);
-  $('#present').setAttribute('aria-pressed',String(on));if(!quiet)log('present',{on:on});
+  $('#present').setAttribute('aria-pressed',String(on));if(!quiet)log('mode',{mode:on?'class':'solo',step:curStep()});
   if(root.dataset.mode==='case'&&!S.picks[(list()[S.i]||{}).id])show(S.i);else if(root.dataset.mode==='check'&&S.check.step===2)cstep();
   fit();requestAnimationFrame(fit);$('#live').textContent=on?'Present mode on.':'Present mode off.'}
 $('#present').onclick=function(){setPresent(!PRESENT)};
@@ -587,7 +592,7 @@ function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');v
     pbody.innerHTML=tag+'<h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
     pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+(c.challenge&&S.level==='mixed'?'<button class="ghost" id="sit" type="button">Skip the Challenge</button>':'')+'<button class="cta" id="lock" type="button" disabled>Lock in my guess</button>';
     $$('input[name=g]').forEach(function(r){r.onchange=function(){$('#lock').disabled=false}});
-    $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var pm={case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)],mode:PRESENT?'class':'solo'},vc=voteCounts();if(vc)pm.votes=vc;log('predict',pm);show(i,true)};
+    $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var st=CASES.indexOf(c)+1,pm={step:st,choiceId:v,mode:PRESENT?'class':'solo',case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)]},vc=voteCounts();if(vc)pm.votes=vc;log('prediction',pm);log('reveal',{step:st,prediction:v,matched:ok,case:c.id});show(i,true)};
     if($('#sit'))$('#sit').onclick=function(){log('skip_challenge');check()};
   }else{
     var ok=c.opts.filter(function(x){return x[2]})[0],mine=c.opts.filter(function(x){return x[0]===pick})[0],hit=ok[0]===pick;
@@ -648,7 +653,7 @@ function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter
 
 /* ---------- wrap ---------- */
 function wrap(){mode('wrap');log('finish',{level:S.level});
-  pbody.innerHTML='<div class="wrap"><h2>You read the wall.</h2>'+
+  pbody.innerHTML='<div class="digwrap"><h2>You read the wall.</h2>'+
   '<section><h3>Three things the rock taught</h3><ol><li><b>Layers are time.</b> In a stack nobody has disturbed, lower is older.</li><li><b>A fossil is a clue to a place.</b> It tells you who lived here and what here was like.</li><li><b>"Long ago" is many different times.</b> Living things show up, change and disappear.</li></ol></section>'+
   '<section><h3>Talk about it</h3><ol><li>At the start, did you think a T. rex and a Stegosaurus could meet? What would you tell a friend who thinks so?</li><li>Painted Ridge was a sea, twice. What could you look for near home to find out what your town used to be?</li><li>Deeper usually means older. When is that not true?</li></ol></section>'+
   '<section><h3>Go see it</h3><figure class="photo"><img alt="A petrified log at Petrified Forest National Park." src="'+PHOTO+'" width="760" height="476" loading="lazy" decoding="async"></figure><p>The log from Case 3 is real. It lies in <b>Petrified Forest National Park</b> in Arizona. Closer to home, try a natural history museum, or a striped road cut.</p><p><b>Extension question:</b> what was your state like when dinosaurs were alive?</p></section>'+

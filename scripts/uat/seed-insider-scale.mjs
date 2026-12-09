@@ -99,7 +99,7 @@ for (let i = 0; i < EVENTS; i++) {
   const s = pick(sess), t = s.at + int(600000);
   const ev = s.stream === 'espanol' ? { event: 'choice', meta: { scenarioIndex: 1 + int(4), choiceIndex: int(3), score: int(2), category: 'gate' } }
     : s.stream === 'water-cycle' || s.stream === 'wolves-and-deer' ? { event: `${s.stream === 'water-cycle' ? 'wc' : 'wd'}_${pick(['prediction', 'reveal', 'attempt'])}`, meta: { step: 1 + int(5), matched: rnd() < 0.5, mode: 'solo' } }
-      : s.stream === 'dig' ? { event: pick(['dig_predict', 'dig_check_done', 'dig_present']), meta: { v: '1.0', case: pick(['meet', 'first', 'log', 'sea', 'gone', 'cut']), pick: 'no', match: rnd() < 0.5, pos: pick(['A', 'B', 'C', 'D']), mode: 'solo' } }
+      : s.stream === 'dig' ? { event: pick(['dig_prediction', 'dig_reveal', 'dig_check_done', 'dig_mode']), meta: { v: '1.0', step: 1 + int(6), choiceId: 'no', prediction: 'no', matched: rnd() < 0.5, case: pick(['meet', 'first', 'log', 'sea', 'gone', 'cut']), pick: 'no', match: rnd() < 0.5, pos: pick(['A', 'B', 'C', 'D']), mode: 'solo' } }
       : s.stream === 'pattern-lab' ? { event: 'choice', meta: { subtest: 'figure-matrices', level: 11 + int(3), correct: rnd() < 0.6, itemId: `fm_${int(99)}` } }
         : { event: pick(['module_open', 'step', 'choice', 'module_complete']), meta: { step: 1 + int(6) } };
   w.set(root.collection('events').doc(`scale_e${i}`), { uid: s.u, role: 'student', isGuest: true, module: s.module, gameName: s.gameName, stream: s.stream, sessionId: s.id, step: 1, device: 'desktop', entry: 'direct', ts: ts(t), clientTs: t, ...ev });

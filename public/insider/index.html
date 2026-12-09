@@ -1494,7 +1494,7 @@
             const start = rangeStart(), raw = D.sims[sim.stream] || { sessions: [], events: [] };
             const sessions = raw.sessions.filter(s => (s.startMs || 0) >= start);
             const events = raw.events.filter(e => e.ms >= start);
-            const ev = n => sim.prefix === 'dig' ? digEv(events, n) : events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
+            const ev = n => events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
             const completed = sessions.filter(s => s.completed);
             const act = completed.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
             const classSessions = new Set([...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class').map(e => e.sessionId));
@@ -1503,19 +1503,6 @@
             return { sim, sessions, events, ev, completed, learners: new Set(sessions.map(s => s.uid)).size,
                 medActive: act.length ? median(act) : null, classN: sessions.filter(s => classSessions.has(s.sessionId)).length,
                 reveals: reveals.length, matched };
-        }
-        // The Dig (AA-63) names its events by its storyboard (dig_predict, dig_present, dig_check_done)
-        // rather than the other sims' prediction / reveal / mode. Read here as the same shapes, so its
-        // Predictions table and Presented count work like the rest. (The nightly rollup in
-        // functions/rollups.js still looks only for <prefix>_prediction / _reveal / _mode, so the
-        // "All simulations" table shows The Dig's Presented and Guess matched as 0 until it learns these.)
-        const DIG_STEP = { meet: 1, first: 2, log: 3, sea: 4, gone: 5, cut: 6 };
-        function digEv(events, n) {
-            const of = name => events.filter(e => e.event === name && e.meta);
-            if (n === 'prediction') return of('dig_predict').map(e => ({ ...e, meta: { ...e.meta, step: DIG_STEP[e.meta.case], choiceId: e.meta.pick } }));
-            if (n === 'reveal') return of('dig_predict').map(e => ({ ...e, meta: { ...e.meta, step: DIG_STEP[e.meta.case], matched: !!e.meta.match } }));
-            if (n === 'mode') return of('dig_present').map(e => ({ ...e, meta: { ...e.meta, mode: e.meta.on ? 'class' : 'solo' } }));
-            return of('dig_' + n);
         }
         // Before vs. after: the Case 1 guess ("could they have met?") against the same idea on a new cliff.
         function digBeforeAfter(x) {

@@ -147,12 +147,15 @@ All three print clean in black and white (line art, no tints) and also work on s
 |---|---|
 | `dig_start` (level, watched intro or skipped) | Who uses it and whether the intro earns its 30 seconds |
 | `dig_intro_end` (shot reached) | Where people bail on the intro |
-| `dig_predict` (case, pick, match, letter position) | Which misconceptions are live; whether position bias shows up |
+| `dig_prediction` (step, choiceId, mode, plus case, pick, match, letter position) | Which misconceptions are live; whether position bias shows up |
+| `dig_reveal` (step, prediction, matched, plus case) | Guess matched, the same way as the other sims |
 | `dig_time_step` (layer) | Whether kids actually use the time stepper |
 | `dig_deep_open` (case) | Whether "How do scientists know?" gets opened |
 | `dig_skip_challenge` | How often mixed groups skip Case 6 |
 | `dig_check_done` (order, places, reason, pass, plus the first answer to Case 1) | **The evidence:** Case 1 guess before vs. the same idea on a new cliff after |
-| `dig_present`, `dig_finish` | Classroom use and completion |
+| `dig_mode` (mode class/solo, step), `dig_finish` | Classroom use and completion |
+
+*Built (AA-63):* the guess, reveal and Present events use the names and meta shapes every sim shares (`<prefix>_prediction`, `_reveal`, `_mode`), so Insider and the nightly rollup read The Dig like the other four. The table above shows the final names.
 
 No efficacy claims until this data exists.
 

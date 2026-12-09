@@ -3,8 +3,10 @@
 //   - deal(): the matching answer's letter never repeats back to back, no letter is used more
 //     than twice, and no three Cases in a row step A-B-C or C-B-A (also for Grades 3 to 5, which
 //     plays the first five Cases).
-//   - Telemetry: exactly the storyboard's section 7 events, and dig_check_done carries the first
-//     answer to Case 1.
+//   - Telemetry: exactly the storyboard's section 7 events, the shared prediction / reveal / mode
+//     shapes, and dig_check_done carries the first answer to Case 1.
+//   - The page's own CSS never styles the generated nav's classes (a bare .wrap once squeezed
+//     the nav pill to 366px at 1366 wide).
 //   - No typed text anywhere (the vote tally is number boxes, counts only).
 //   - William's copy decisions on the wrap screen.
 import { test } from 'node:test';
@@ -58,8 +60,13 @@ test('deal(): no repeat, no letter more than twice, no A-B-C or C-B-A run, in 5,
 
 test('telemetry: exactly the storyboard events, on stream dig, version 1.0', () => {
     const logged = new Set([...PAGE.matchAll(/\blog\('([a-z_]+)'/g)].map((m) => `dig_${m[1]}`));
-    assert.deepEqual([...logged].sort(), ['dig_check_done', 'dig_deep_open', 'dig_finish', 'dig_intro_end', 'dig_predict',
-        'dig_present', 'dig_skip_challenge', 'dig_start', 'dig_time_step'].sort());
+    assert.deepEqual([...logged].sort(), ['dig_check_done', 'dig_deep_open', 'dig_finish', 'dig_intro_end', 'dig_mode',
+        'dig_prediction', 'dig_reveal', 'dig_skip_challenge', 'dig_start', 'dig_time_step'].sort());
+    // The shared names carry the shared meta shapes Insider and functions/rollups.js read.
+    assert.match(PAGE, /log\('prediction',pm\)/);
+    assert.match(PAGE, /pm=\{step:st,choiceId:v,mode:PRESENT\?'class':'solo',case:c\.id,pick:v,match:ok,pos:/);
+    assert.match(PAGE, /log\('reveal',\{step:st,prediction:v,matched:ok,case:c\.id\}\)/);
+    assert.match(PAGE, /log\('mode',\{mode:on\?'class':'solo',step:curStep\(\)\}\)/);
     assert.match(PAGE, /Telemetry\.init\(\{ module:'the-dig', gameName:'The Dig', stepsTotal:7, stream:'dig' \}\)/);
     assert.match(PAGE, /var VERSION='1\.0';/);
     assert.match(fnSource('report'), /case1_first:S\.picks\.meet/, 'dig_check_done carries the first answer to Case 1');
@@ -88,4 +95,26 @@ test("William's wrap-screen copy (AA-63)", () => {
     assert.ok(PAGE.includes('A real log at Petrified Forest National Park, Arizona. Photo: William Allgood.'));
     assert.doesNotMatch(PAGE, /Family (question|Unit)|one sheet for each learner|Mockup note/);
     assert.doesNotMatch(PAGE, /\b(wrong|incorrect)\b/i, 'no "wrong" anywhere: the rock says, it never grades');
+});
+
+test('the page\'s own CSS leaves the generated nav alone', () => {
+    const begin = PAGE.indexOf('<!-- BEGIN GENERATED NAV -->'), end = PAGE.indexOf('<!-- END GENERATED NAV -->');
+    assert.ok(begin > -1 && end > begin, 'the generated nav block is there');
+    const outside = PAGE.slice(0, begin) + PAGE.slice(end);
+    const css = [...outside.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    // Every class the nav's own CSS styles: .wrap, .nav, .nav-shell, .bars and the rest.
+    const navCss = [...PAGE.slice(begin, end).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+    const navClasses = new Set([...navCss.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+    for (const c of ['wrap', 'nav', 'nav-shell']) assert.ok(navClasses.has(c), `the nav styles .${c}`);
+    const selectors = css.split('}').map((r) => r.split('{')[0]).flatMap((x) => x.split(',')).map((x) => x.trim()).filter((x) => x && !x.startsWith('@'));
+    assert.ok(selectors.length > 100, 'read the page\'s CSS');
+    for (const sel of selectors) {
+        // No .wrap, .nav or .nav-shell anywhere in the page's own CSS.
+        const bad = sel.match(/\.(wrap|nav|nav-shell)(?![\w-])/);
+        assert.ok(!bad, `the page's CSS uses the nav's class .${bad && bad[1]} (selector: ${sel}); rename the page's own class`);
+        // And no rule that starts from any class the nav styles (.bars, .x, .open...), which would
+        // reach into the nav. html.present / body.present is the nav's own Present-mode hook.
+        const lead = sel.match(/^\.([a-zA-Z][\w-]*)/);
+        assert.ok(!lead || !navClasses.has(lead[1]), `the page's CSS starts a rule from the nav's class .${lead && lead[1]} (selector: ${sel})`);
+    }
 });
