@@ -2,7 +2,7 @@
   "name": "allgoodacademygo",
   "private": true,
   "scripts": {
-    "test": "node --test tests/story-tracking.test.mjs tests/story-rating.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/digital-citizenship.test.mjs tests/professional-brand.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs tests/how-i-build.test.mjs tests/save-offer.test.mjs tests/the-dig.test.mjs tests/showcase-practice.test.mjs tests/ser-o-estar.test.mjs tests/data-dictionary.test.mjs tests/retired-writers.test.mjs && node scripts/check-modules.js && node scripts/build-how-i-build.js --check && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
+    "test": "node --test tests/story-tracking.test.mjs tests/story-rating.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/digital-citizenship.test.mjs tests/professional-brand.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs tests/how-i-build.test.mjs tests/save-offer.test.mjs tests/the-dig.test.mjs tests/showcase-practice.test.mjs tests/ser-o-estar.test.mjs tests/data-dictionary.test.mjs tests/retired-writers.test.mjs tests/external-links.test.mjs && node scripts/check-modules.js && node scripts/build-how-i-build.js --check && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
     "test:story-tracking": "node --test tests/story-tracking.test.mjs",
     "test:telemetry": "node --test tests/telemetry-visibility.test.mjs",
     "test:showcase": "node --test tests/showcase-practice.test.mjs",
@@ -46,7 +46,8 @@
     "test:dc-walk": "node --test tests/digital-citizenship-walk.test.mjs",
     "test:pb-walk": "node --test tests/professional-brand-walk.test.mjs",
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs",
-    "audio:the-dig": "node scripts/render-dig-audio.mjs"
+    "audio:the-dig": "node scripts/render-dig-audio.mjs",
+    "check:links": "node scripts/check-external-links.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

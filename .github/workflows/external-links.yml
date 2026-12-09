@@ -1,0 +1,74 @@
+# Weekly source-link check (AA-85). REPORT ONLY: never blocks a PR or a deploy.
+#
+# Opens every external link in the student folders (simulations, Lab Packs, games, Español)
+# the way a browser does and flags dead ones: a final status of 400+, or a "soft 404" (a 200
+# whose title or first heading says "not found", "oops", "page not found" or "404").
+# 403 / 429 (sites that turn robots away) and timeouts are listed as "couldn't check".
+#
+# On dead links it opens, or updates, ONE issue titled "External links to check". When a later
+# run finds none, it comments on that issue and closes it. Nothing here runs on pull_request.
+name: External links (weekly, report only)
+
+on:
+  schedule:
+    # 07:23 UTC every Monday (off the hour, away from the retention report at 07:00).
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: external-links
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The script uses only Node built-ins: no npm ci needed.
+      - name: Check external links
+        run: |
+          node scripts/check-external-links.mjs --report=links.md --json=links.json
+          cat links.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open, update or close the "External links to check" issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const TITLE = 'External links to check';
+            const summary = JSON.parse(fs.readFileSync('links.json', 'utf8'));
+            const report = fs.readFileSync('links.md', 'utf8');
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              ...context.repo, state: 'open', per_page: 100,
+            });
+            const existing = open.find((i) => !i.pull_request && i.title === TITLE);
+
+            if (summary.dead > 0) {
+              const body = `${report}\nFrom [this run](${runUrl}). This issue is rewritten by each weekly run while dead links remain, and closed when a run finds none.\n`;
+              if (existing) {
+                await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+                core.notice(`Updated issue #${existing.number}: ${summary.dead} dead link(s).`);
+              } else {
+                const { data } = await github.rest.issues.create({ ...context.repo, title: TITLE, body });
+                core.notice(`Opened issue #${data.number}: ${summary.dead} dead link(s).`);
+              }
+            } else if (existing) {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: existing.number,
+                body: `No dead links on [this run](${runUrl}). Closing.\n\n${report}` });
+              await github.rest.issues.update({ ...context.repo, issue_number: existing.number, state: 'closed' });
+              core.notice(`No dead links. Closed issue #${existing.number}.`);
+            } else {
+              core.notice('No dead links.');
+            }

@@ -168,13 +168,13 @@ No efficacy claims until this data exists.
 
 ## 9. Sources (credited lightly in the sim, one per Case)
 
-- USGS, "Did all dinosaurs live together and at the same time?" (Stegosaurus gone about 80 million years before T. rex)
+- USGS, "Did All the Dinosaurs Live Together, and At the Same Time?" (Stegosaurus gone about 80 million years before T. rex): https://pubs.usgs.gov/gip/dinosaurs/together.html
 - Smithsonian magazine, "On Dinosaur Time" (about 66 million years from T. rex to us)
 - USGS, *Fossils, Rocks, and Time*: "Rocks and Layers" (superposition) and the laws page (cross-cutting)
 - National Park Service, "Geologic Principles: Superposition and Original Horizontality" (Steno, 1669)
 - National Park Service, Petrified Forest: "Petrified Wood" and the Geology booklet (quartz; iron, carbon, manganese colors; Late Triassic, 205–227 million years)
 - National Park Service, "Cretaceous Period" (the interior seaway); The Canadian Encyclopedia, "Western Interior Seaway" (Arctic to Gulf of Mexico)
-- American Museum of Natural History, "End of the Line: the demise of the trilobites" (about 270 million years; gone 252 million years ago)
+- Smithsonian Institution, "Trilobite" (appeared 521 million years ago, lasted about 270 million years, gone 252 million years ago): https://www.si.edu/object/trilobite:nmnheducation_10020194. *Replaced the American Museum of Natural History page, which went dead (AA-85).*
 - NGSS performance expectations and the California item specifications (misconception list)
 
 ## 10. Notes for the eventual Claude Code prompt (not queued)
