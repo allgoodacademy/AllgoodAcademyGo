@@ -2160,8 +2160,8 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
    - A guide with no file yet (Room to Think) isn't shown at all.
    ═════════════════════════════════════════════════════════════════════════════ */
 // Each tile shows its item's thumbnail (TH1): a simulation's or story's own, a Lab Pack's
-// Challenge (the pack's summit), and a sub plan the game it pairs with. Decorative: alt="".
-const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait' };
+// Challenge (the pack's summit), and a sub plan or escape room the game it pairs with. Decorative: alt="".
+const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait', 'escape-the-scam-unplugged': 'take-the-bait' };
 function guideThumb(g) {
     const reg = state.registryById;
     const id = GUIDE_ART_ITEM[g.id]
