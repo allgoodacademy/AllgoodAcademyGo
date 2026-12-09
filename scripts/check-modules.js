@@ -938,6 +938,76 @@ try {
   }
 }
 
+// --- THE REPORTING CONTRACT v1 (AA-80, 2026-12-09) ---------------------------------------
+// Every module reports the same way, so a new lab or historia shows up in Insider, Mission
+// Control and the Friday email with no reporting code of its own:
+//   - its registry row lists `events` (what it sends), `mastery` and `evidence`;
+//   - every event its page sends is in `events`, and `events` names nothing it does not send
+//     (scripts/lib/module-events.js reads the page and its shared /js/ scripts);
+//   - every `meta` key any page under public/ sends is on the one allowlist,
+//     public/js/event-meta.js (scripts/lib/meta-keys.js), and firestore.rules #11 lists the
+//     same keys in its metaKeyPattern() (the `// META KEYS` marker).
+{
+  const { moduleSources, sentEvents } = require('./lib/module-events.js');
+  const { loadAllowlist, rulesKeys, rulesShape, unknownMetaKeys, SOURCE: META_SOURCE } = require('./lib/meta-keys.js');
+  const row = (m) => `public/data/modules-registry.json row "${m.id}"`;
+  for (const m of REGISTRY) {
+    if (!Array.isArray(m.events) || m.events.some((e) => typeof e !== 'string')) { fail(`${row(m)}: \`events\` must be a list of event names (the contract, AA-80)`); continue; }
+    if (new Set(m.events).size !== m.events.length) fail(`${row(m)}: \`events\` lists a name twice`);
+    if (!('mastery' in m)) fail(`${row(m)}: needs \`mastery\` ({ field, atLeast } or null)`);
+    else if (m.mastery !== null && !(m.mastery && typeof m.mastery.field === 'string' && typeof m.mastery.atLeast === 'number' && Object.keys(m.mastery).length === 2)) fail(`${row(m)}: \`mastery\` must be { field, atLeast } or null, got ${JSON.stringify(m.mastery)}`);
+    if (m.type === 'challenge' && typeof m.badgeThreshold === 'number' && !(m.mastery && m.mastery.field === 'finalScore' && m.mastery.atLeast === m.badgeThreshold)) fail(`${row(m)}: a Challenge's \`mastery\` is { field: 'finalScore', atLeast: ${m.badgeThreshold} } (its badgeThreshold)`);
+    if (!Array.isArray(m.evidence)) fail(`${row(m)}: needs \`evidence\`, a list of { claim, event } (empty is fine for now)`);
+    else for (const ev of m.evidence) {
+      if (!ev || typeof ev.claim !== 'string' || !ev.claim.trim() || typeof ev.event !== 'string') fail(`${row(m)}: every \`evidence\` entry is { claim, event }`);
+      else if (!m.events.includes(ev.event)) fail(`${row(m)}: \`evidence\` cites the event "${ev.event}", which is not in its \`events\``);
+    }
+    const sent = sentEvents(moduleSources(root, m));
+    for (const [event, file] of sent) {
+      if (!m.events.includes(event)) fail(`${file}: sends the event "${event}", which is not in ${row(m)} \`events\`. List it there (and give it a row in docs/data-dictionary.md).`);
+    }
+    for (const event of m.events) {
+      if (!sent.has(event)) fail(`${row(m)}: \`events\` lists "${event}", but ${m.url ? `public${m.url} no longer sends it` : 'the module has no page'}. Take it off the list.`);
+    }
+  }
+  let allow = null;
+  try { allow = loadAllowlist(root); } catch (e) { fail(`${META_SOURCE}: ${e.message}`); }
+  if (allow) {
+    const files = [];
+    const walkAll = (dir) => {
+      for (const f of fs.readdirSync(path.join(root, dir))) {
+        const rel = path.join(dir, f);
+        if (fs.statSync(path.join(root, rel)).isDirectory()) { if (f !== 'assets') walkAll(rel); }
+        else if (/\.(html|js|mjs)$/.test(f)) files.push({ file: rel, src: read(rel) });
+      }
+    };
+    walkAll('public');
+    const owner = (file) => REGISTRY.find((m) => m.url && file.startsWith(path.join('public', m.url)));
+    for (const { file, event, key, line } of unknownMetaKeys(files, allow)) {
+      const m = owner(file);
+      fail(`${file}:${line}: the event "${event || '(a name built at run time)'}" sends the meta key "${key}", which is not on the allowlist in ${META_SOURCE}${m ? ` (${row(m)})` : ''}. Add it there and to metaKeyPattern() in firestore.rules #11 (META KEYS), with a row in docs/data-dictionary.md, or rename it to a listed key.`);
+    }
+    const inRules = rulesKeys(read('firestore.rules'));
+    if (!inRules) fail('firestore.rules: the events rule (#11) has no metaKeyPattern() after a `// META KEYS` marker');
+    else {
+      const want = [...allow.keys].sort(), have = [...inRules].sort();
+      for (const k of want) if (!have.includes(k)) fail(`firestore.rules: metaKeyPattern() is missing "${k}", which ${META_SOURCE} allows. The rule would refuse every event that carries it.`);
+      for (const k of have) if (!want.includes(k)) fail(`firestore.rules: metaKeyPattern() allows "${k}", which ${META_SOURCE} does not. Keep the two lists the same.`);
+      const shape = rulesShape(read('firestore.rules'));
+      const same = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+      if (!shape) fail('firestore.rules: metaValueOk / metaOk (rule #11) are missing');
+      else {
+        for (const k of ['maxString', 'maxList', 'maxMap', 'maxKeys']) {
+          if (shape[k] !== allow[k]) fail(`firestore.rules: metaOk/metaValueOk use ${k} ${shape[k]}, ${META_SOURCE} says ${allow[k]}`);
+        }
+        if (shape.positions !== allow.maxKeys) fail(`firestore.rules: metaOk checks ${shape.positions} key positions; it needs one per key up to maxKeys (${allow.maxKeys})`);
+        if (!same(shape.listKeys, allow.listKeys)) fail(`firestore.rules: the list keys in metaValueOk differ from ${META_SOURCE} listKeys`);
+        if (!same(shape.mapKeys, allow.mapKeys)) fail(`firestore.rules: the map keys in metaValueOk differ from ${META_SOURCE} mapKeys`);
+      }
+    }
+  }
+}
+
 // Printed BEFORE the pass/fail verdict and to stderr, so a warning cannot scroll off behind
 // a green OK line or be swallowed by a CI step that only echoes the last line.
 if (warnings.length) {

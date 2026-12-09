@@ -7,7 +7,7 @@
 //
 // ACTIVE, FINISHED, MASTERED and TIME ON SCREEN are not defined here: they come from
 // /js/metrics.js (AA-77), the one file Insider's rollup and the Friday email also use.
-import { isActive, isFinished, isMastered, isQuiet, isStruggling, lastActionMs, masteryRule, timeOnScreen, QUIET_DAYS } from './metrics.mjs';
+import { isActive, isFinished, isMastered, isQuiet, isStruggling, lastActionMs, masteryRule, timeOnScreen, QUIET_DAYS, sessionActionMs, firstTries, firstTryFigures } from './metrics.mjs';
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -225,7 +225,7 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
 
         const seen = Math.max(
             0,
-            ...mSessions.map((s) => toMillis(s.lastSeenAt)),
+            ...mSessions.map((s) => sessionActionMs(s)),   // lastActionAt under the contract (AA-80)
             ...mScores.map((s) => toMillis(s.lastUpdated)),
             toMillis(mProgress && mProgress.lastUpdated),
         );
@@ -1464,6 +1464,24 @@ export function choiceLevelRows(students = [], metas = []) {
     return rows;
 }
 
+/* FIRST TRIES, ONE ITEM, THE CLASS (AA-80): metrics.js firstTries() over each student's
+   telemetry `choice` events for the item's module, whatever the module (it needs no
+   module-data.js entry, only meta.scenarioIndex and meta.correct or meta.score).
+   { learners, tries, right }: learners with at least one graded first try, and the totals.
+   null when no student's events could be read (a teacher without the drill-down grant). */
+export function firstTryForItem(students = [], it) {
+    if (!it) return null;
+    const known = students.filter((s) => s && Array.isArray(s.events));
+    if (!known.length) return null;
+    let learners = 0, tries = 0, right = 0;
+    for (const s of known) {
+        const f = firstTryFigures(firstTries(s.events, it.module || it.id));
+        if (!f.tries) continue;
+        learners += 1; tries += f.tries; right += f.right;
+    }
+    return { learners, tries, right };
+}
+
 /* ═════════════════════════════════════════════════════════════════════════════
    ONE ITEM, ONE STUDENT (moved here from teacher.js, AA-40, 2026-11-30)
 
@@ -1481,6 +1499,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
     const story = entry.type === 'story';
     return {
         id, name: entry.name, type: story ? 'sim' : entry.type, kind: story ? 'story' : entry.type, url: entry.url,
+        // The telemetry module its sessions and events carry (registry telemetryModule, else id).
+        module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
         stream: story ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
@@ -1510,10 +1530,13 @@ function itemStatusOnly(s, it) {
     }
     const m = s.modules && s.modules[it.id];
     if (m) return { done: m.completed, started: m.maxStep > 0, label: m.completed ? 'Finished' : (m.maxStep ? `Step ${m.maxStep} of ${m.meta.stepsTotal}` : 'Not started') };
-    // A lesson Mission Control has no step data for: completion still comes from game_scores.
+    // A lesson Mission Control has no step data for: completion comes from game_scores, or,
+    // for a module that reports only through telemetry (the contract, AA-80: init, step,
+    // choice, complete and its registry row), from its own sessions.
     const scores = (s.raw && s.raw.scores) || [];
-    const done = isFinished(scores.filter((x) => it.gameNames.includes(x.gameName)));
-    const started = done || scores.some((x) => it.gameNames.includes(x.gameName));
+    const sessions = ((s.raw && s.raw.sessions) || []).filter((x) => x && x.module === (it.module || it.id));
+    const done = isFinished(scores.filter((x) => it.gameNames.includes(x.gameName))) || isFinished(sessions);
+    const started = done || scores.some((x) => it.gameNames.includes(x.gameName)) || sessions.some((x) => (Number(x.maxStep) || 0) > 0 || x.completed === true);
     return { done, started, label: done ? 'Finished' : (started ? 'In progress' : 'Not started') };
 }
 
@@ -1582,7 +1605,7 @@ export function weekForClass({ students = [], items = {}, moduleData = {}, pro =
         for (const x of weekSessions(s)) {
             for (const [id, it] of Object.entries(items)) {
                 const meta = moduleData[id];
-                if (x.module === id || (meta && x.module === meta.slug) || (it.kind !== 'story' && it.stream && x.stream === it.stream && it.type === 'sim')) ids.add(id);
+                if (x.module === id || x.module === it.module || (meta && x.module === meta.slug) || (it.kind !== 'story' && it.stream && x.stream === it.stream && it.type === 'sim')) ids.add(id);
             }
         }
         for (const [id, it] of Object.entries(items)) {
@@ -1613,6 +1636,9 @@ export function weekForClass({ students = [], items = {}, moduleData = {}, pro =
                 finished: st.filter((x) => x.done).length,
                 started: st.filter((x) => x.started).length,
                 n: shown.length,
+                // Graded first tries across the class, from the events read for the email
+                // (null when none could be read). Data only: the email does not print it yet.
+                firstTry: firstTryForItem(shown, it),
             };
         });
 

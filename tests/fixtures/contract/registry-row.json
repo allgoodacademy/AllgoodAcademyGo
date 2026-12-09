@@ -1,0 +1,16 @@
+{
+  "id": "x2-test-lab",
+  "name": "X2 Test Lab",
+  "stepsTotal": 3,
+  "stepLabel": "items answered",
+  "type": "lab",
+  "pack": "digital-decisions",
+  "url": null,
+  "gameNames": ["X2 Test Lab"],
+  "durationMinutes": 10,
+  "events": ["choice", "module_complete", "module_open", "step"],
+  "mastery": null,
+  "evidence": [],
+  "skillTags": [],
+  "status": "draft"
+}

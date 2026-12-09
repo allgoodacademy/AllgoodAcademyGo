@@ -19,8 +19,12 @@
 //   scores    users/{uid}/game_scores rows (lastUpdated, completed, finalScore)
 // A session is written at a visit's FIRST INTERACTION, never on page load, and a game_scores
 // row only when something was answered or finished, so both are learning actions. Launches,
-// sign-ins (users.lastLogin) and page views are not. Until sessions carry a `lastActionAt`
-// field (X2) a session's last action is its `lastSeenAt`, as the dictionary says.
+// sign-ins (users.lastLogin) and page views are not. Since the reporting contract (AA-80,
+// 2026-12-09) a session written under it (`schema` 1 or more) carries `lastActionAt`, the
+// server time of its last learning action (a step past the first, an answer, a prediction,
+// finishing), and that is its last action. One with no `lastActionAt` was opened by a tap and
+// nothing more: no learning action at all. An older session (no `schema`) falls back to
+// `lastSeenAt`, as before.
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const ACTIVE_DAYS = 7;            // "active" with no window given
@@ -48,10 +52,19 @@ export function isLearner(user) {
     return !!user && user.role !== 'teacher' && user.isTest !== true;
 }
 
+/* A session's last learning action, or 0: `lastActionAt` under the contract (schema 1+),
+   else (an older session) `lastSeenAt`, else `startedAt`. */
+const contract = (s) => !!s && typeof s.schema === 'number' && s.schema >= 1;
+export function sessionActionMs(s) {
+    if (!s) return 0;
+    if (contract(s)) return toMs(s.lastActionAt);
+    return toMs(s.lastSeenAt) || toMs(s.startedAt);
+}
+
 /* LAST LEARNING ACTION: the latest moment the record shows a learning action, or 0. */
 export function lastActionMs(rec) {
     let last = 0;
-    for (const s of list(rec && rec.sessions)) last = Math.max(last, toMs(s && s.lastSeenAt) || toMs(s && s.startedAt));
+    for (const s of list(rec && rec.sessions)) last = Math.max(last, sessionActionMs(s));
     for (const s of list(rec && rec.scores)) last = Math.max(last, toMs(s && s.lastUpdated));
     return last;
 }
@@ -59,7 +72,12 @@ export function lastActionMs(rec) {
 /* FIRST LEARNING ACTION EVER: the earliest, or 0 when there is none. */
 export function firstActionMs(rec) {
     let first = Infinity;
-    for (const s of list(rec && rec.sessions)) { const t = toMs(s && s.startedAt) || toMs(s && s.lastSeenAt); if (t) first = Math.min(first, t); }
+    for (const s of list(rec && rec.sessions)) {
+        // A contract session with no learning action is no first action either.
+        if (contract(s) && !toMs(s.lastActionAt)) continue;
+        const t = toMs(s && s.startedAt) || toMs(s && s.lastSeenAt);
+        if (t) first = Math.min(first, t);
+    }
     for (const s of list(rec && rec.scores)) { const t = toMs(s && s.lastUpdated); if (t) first = Math.min(first, t); }
     return first === Infinity ? 0 : first;
 }
@@ -129,6 +147,41 @@ export function isStruggling(firstTries) {
     const tries = list(firstTries).map((t) => (t && typeof t === 'object' ? t.correct === true : t === true));
     if (tries.length < STRUGGLE_MIN_TRIES) return false;
     return tries.filter(Boolean).length / tries.length < STRUGGLE_BELOW;
+}
+
+/* FIRST TRIES (AA-80): one learner's graded first tries in one module, from its telemetry
+   `choice` events. One entry per item (meta.scenarioIndex): the earliest choice that is not a
+   replay (or the earliest of all, if every one is), as { item, correct }. An item is graded by
+   `correct` (true/false) when the choice carries it, else by `score` (3 is the best choice:
+   right; lower is not). A choice with neither is not graded and not counted. `module` is the
+   telemetry module id (registry telemetryModule, else id). An answer given in Present mode
+   (meta.mode 'class') is the class's, not the learner's, and is skipped, as in Mission
+   Control's firstTriesOf. isStruggling() takes the result. */
+export function firstTries(events, module) {
+    const byItem = new Map();
+    const choices = list(events)
+        .filter((e) => e && e.event === 'choice' && (!module || e.module === module) && e.meta && e.meta.scenarioIndex != null && e.meta.mode !== 'class')
+        .map((e, i) => ({ e, i, ms: toMs(e.ts) || Number(e.clientTs) || 0 }))
+        .sort((a, b) => (a.ms - b.ms) || (a.i - b.i));
+    for (const { e } of choices) {
+        const k = String(e.meta.scenarioIndex);
+        const prev = byItem.get(k);
+        // The first non-replay try wins; a replay holds the place only until one arrives.
+        if (!prev || (prev.meta.replay === true && e.meta.replay !== true)) byItem.set(k, e);
+    }
+    const out = [];
+    for (const [item, e] of byItem) {
+        const m = e.meta;
+        const correct = typeof m.correct === 'boolean' ? m.correct : (typeof m.score === 'number' ? m.score >= 3 : null);
+        if (correct !== null) out.push({ item, correct });
+    }
+    return out.sort((a, b) => a.item.localeCompare(b.item, 'en', { numeric: true }));
+}
+
+/* FIRST-TRY RATE: of the graded first tries, how many were right. { tries, right }. */
+export function firstTryFigures(tries) {
+    const t = list(tries);
+    return { tries: t.length, right: t.filter((x) => x && x.correct === true).length };
 }
 
 /* QUIET: no learning action for QUIET_DAYS (4) days or more. Silence, not difficulty.

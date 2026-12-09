@@ -83,10 +83,12 @@ Written by `telemetry.js` at the **first interaction** of a visit (not on page l
 
 | Field | Meaning | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
+| `schema` | The reporting contract the doc was written under: `1` since AA-80 (2026-12-09); absent on older docs. | Which fields a reader can rely on (`lastActionAt`). | Admin · Teacher | 2 years |
 | `uid`, `role`, `isGuest`, `isTest` | Who, copied from the account. `isTest` only when true. | Segmenting; dropping teachers and test accounts. | Admin · Teacher | 2 years |
 | `module`, `gameName`, `stream` | What was played; `stream` is the reporting population (`core` funnel, or `pattern-lab`, `espanol`, `help`, a sim's or Take the Bait's own). | Per-module figures; keeping off-funnel products out of the funnel. | Admin · Teacher | 2 years |
 | `sessionId` | The visit (same as the doc id; matches `game_scores/{sessionId}` for the same visit). | Joining a visit to its score. | Admin · Teacher | 2 years |
 | `startedAt`, `lastSeenAt` | First interaction; the last moment the page was on screen (server time). Since AA-67 (2026-12-09) an open background tab does not move it; since AA-78 (2026-12-09) neither does an idle visible one (the doc is rewritten only when `activeMs` or progress changed). | "Last active"; Mission Control's **Quiet** label. | Admin · Teacher | 2 years |
+| `lastActionAt` | The visit's last **learning action** (server time): a step past the first, a `choice`, finishing, or a custom event named as one (a `_prediction`, `_attempt`, `_explanation`, `_transfer`, `soe_round`, `ev_gate_lock`, `real_or_bait`; the list is `ACTION_EVENT` in `telemetry.js`). Never set by load, a sign-in or an open tab. Rides on the next session write, so up to 45 s late. Since AA-80 (2026-12-09); absent on older docs and on a contract doc with no learning action. | **Last learning action** (`metrics.js` `lastActionMs`): active, quiet, new. | Admin · Teacher | 2 years |
 | `activeMs` | Visible, attended time on the page: visible **and** within 2 minutes of an interaction, or while audio plays (the idle rule under *Time on screen*). Before 2026-12-09 (AA-78) it included idle visible time. | **Time on screen** (see definitions). | Admin · Teacher | 2 years |
 | `stepsTotal`, `maxStep` | Steps in the module; furthest step reached. | Drop-off ("Stopped at"); progress. | Admin · Teacher | 2 years |
 | `completed` | The visit reached the module's end (`Telemetry.complete()`). | **Finished**. | Admin · Teacher | 2 years |
@@ -97,9 +99,9 @@ Written by `telemetry.js` at the **first interaction** of a visit (not on page l
 
 ## 4. `events/{autoId}`: the event stream
 
-Append-only, written by `telemetry.js`. Every event carries `uid`, `role`, `isGuest`, `isTest` (only when true), `module`, `gameName`, `stream`, `sessionId`, `event` (the name below), `step` (the visit's `maxStep` when queued), `meta` (the event's own fields), `device`, `entry`, `ts` (server time) and `clientTs`.
+Append-only, written by `telemetry.js`. Every event carries `schema` (`1` since AA-80, 2026-12-09), `uid`, `role`, `isGuest`, `isTest` (only when true), `module`, `gameName`, `stream`, `sessionId`, `event` (the name below), `step` (the visit's `maxStep` when queued), `meta` (the event's own fields), `device`, `entry`, `ts` (server time) and `clientTs`.
 **Who sees it:** Admin · Teacher (one student at a time, rule #11b, Mission Control drill-down) · Student (writes only). **Retention:** 2 years from `ts`.
-⚠ **The rules check the top-level keys but not `meta`**: any key, any size, any type gets through. Nothing but code review keeps a name or typed text out of `meta`.
+**`meta` is allowlisted (AA-80, 2026-12-09).** Its keys must be on the list in `public/js/event-meta.js` (the rules' #11 copy, `metaKeyPattern()`, must match; `npm run check:modules` fails when a page sends a key that is not on it, or the copies differ), and each value is a string of at most 120 characters, a number, a boolean or null. A few keys that readers depend on may carry a short list or a flat map (`listKeys` / `mapKeys` there). `telemetry.js` cleans `meta` to this shape before writing, so a stray field is dropped, not the whole event. The one free-text key is `q` (a teacher's Help search, below). Events before the cutover were not checked.
 Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a page that loaded gtag; never for a student.
 
 ### Core (every module, from `telemetry.js`)
@@ -117,6 +119,7 @@ Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a pa
 |---|---|---|---|---|
 | `audio_mode` | A lab or simulation switched Jodi's voice to Listen or Read (`mode`). | Whether the recorded voice is worth extending to other labs and simulations. | Admin · Teacher | 2 years |
 | `deeper_link_click` | A funnel game's "go deeper" link to its lesson was followed (`destination`). | Game → GoodBlock conversion. | Admin · Teacher | 2 years |
+| `pattern_lab_start` | A Pattern Lab practice session began (`grade`, `startLevel`, `items`). Stream `pattern-lab`, off the funnel. | Which grades and starting levels learners pick; calibration of the adaptive start. | Admin | 2 years |
 | `level_start` | Take the Bait level started (`level`, `speedSetting`). | Where players stop. | Admin · Teacher | 2 years |
 | `real_or_bait` | A Real or Bait? answer (`level`, `itemId`, `answeredReal`, correct). | Which scam messages fool students. | Admin · Teacher | 2 years |
 | `level_end` | Take the Bait level ended (`level`, `won`, `heartsLeft`, `baseHpLeft`). | Difficulty per level (`functions/rollups.js`). | Admin · Teacher | 2 years |
@@ -281,5 +284,7 @@ Changelog, AA-81 (2026-12-09): Mission Control's old "needs attention" (4–7 da
 1. **Name the decision it serves and who sees it.** If you can't name a decision someone will make with it, don't record it.
 2. **Add the row here in the same PR**: field or event, meaning (and its `meta`), decision, who sees it, retention. For an event family that shares a prefix, list every name, or write the family as `prefix_*` and say what is in it.
 3. **Never store text a student types.** No free text, names or answers typed by a student in a field, an event's `meta` or a summary. (`course_feedback.feedback` is the existing exception, marked above.)
-4. Keep event names **literal** at the call site (`Telemetry.track('my_event', …)`, or a wrapper called with a literal), so `npm run check:invariants` can see them. A name built at run time is invisible to the check.
-5. A new collection that holds student activity also goes in the retention lists (`scripts/prune-telemetry.js`, `functions/upkeep.js`) and is an ask-first change (`firestore.rules`).
+4. **A new `meta` key goes on the allowlist** in `public/js/event-meta.js` and in `metaKeyPattern()` in `firestore.rules` #11, in the same PR. Values stay simple: a short string, a number, a boolean. A key that is not on the list fails `npm run check:modules`, and in production it is dropped from the event.
+5. **A new module lists what it sends** in its registry row's `events` (`npm run check:modules` holds it to the page). That is all the reporting code it needs: see the contract in `docs/insider-analytics.md` §0.
+6. Keep event names **literal** at the call site (`Telemetry.track('my_event', …)`, or a wrapper called with a literal), so `npm run check:invariants` can see them. A name built at run time is invisible to the check.
+7. A new collection that holds student activity also goes in the retention lists (`scripts/prune-telemetry.js`, `functions/upkeep.js`) and is an ask-first change (`firestore.rules`).
