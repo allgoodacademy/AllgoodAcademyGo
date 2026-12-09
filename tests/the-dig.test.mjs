@@ -94,7 +94,7 @@ test('ported, not previewed: no preview-only pieces left', () => {
 test("William's wrap-screen copy (AA-63)", () => {
     assert.ok(PAGE.includes('Level up: three levels for your class'));
     assert.ok(PAGE.includes('<b>Extension question:</b>'));
-    assert.ok(PAGE.includes('The free teacher guide has all three sheets.'));
+    assert.ok(PAGE.includes('The <a href="https://www.teacherspayteachers.com/Product/The-Dig-Rock-Layers-and-Fossils-Simulation-Lesson-Free-Earth-Science-5-8-18705976" target="_blank" rel="noopener">free teacher guide</a> has all three sheets, answer keys and a three-week check.'));
     assert.ok(PAGE.includes('A real log at Petrified Forest National Park, Arizona. Photo: William Allgood.'));
     assert.doesNotMatch(PAGE, /Family (question|Unit)|one sheet for each learner|Mockup note/);
     assert.doesNotMatch(PAGE, /\b(wrong|incorrect)\b/i, 'no "wrong" anywhere: the rock says, it never grades');

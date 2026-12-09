@@ -60,7 +60,7 @@ export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
 
 /* THE TEACHER GUIDES TAB. One line per guide.
- *   kind         'Lab Pack' | 'Simulation' | 'Historia' | 'Sub plan' — the small label above the title
+ *   kind         'Lab Pack' | 'Simulation' | 'Historia' | 'Sub plan' | 'Escape room' — the small label above the title
  *   tpt          'FREE', a price like '$4.95', or null when the guide is not on TPT yet
  *   tptUrl       its Teachers Pay Teachers listing (opens in a new tab)
  *   storagePath  for a PAID guide: the PDF in Firebase Storage. storage.rules lets only an
@@ -77,6 +77,9 @@ export const GUIDES = [
       storagePath: null, teacherSheet: '/for-teachers/digital-decisions-teacher-sheet/' },
     { id: 'real-or-bait-unplugged', kind: 'Sub plan', title: 'Real or Bait? Unplugged', sub: 'No-tech scam-spotting sub plan · pairs with Take the Bait',
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Real-or-Bait-Unplugged-Online-Scams-No-Tech-Sub-Plan-Digital-Citizenship-6-8-18695522',
+      storagePath: null },
+    { id: 'escape-the-scam-unplugged', kind: 'Escape room', title: 'Escape the Scam: Unplugged', sub: 'No-tech scam escape room · pairs with Take the Bait',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Escape-the-Scam-No-Tech-Escape-Room-Online-Scams-Digital-Citizenship-6-8-18704297',
       storagePath: null },
     { id: 'real-world-ready', kind: 'Lab Pack', title: 'Real World Ready', sub: '3 lessons + the Challenge',
       tpt: '$4.95', tptUrl: 'https://www.teacherspayteachers.com/Product/Real-World-Ready-Facilitation-Guide-SEL-Money-Conflict-Perspective-Grades-17667976',
@@ -96,6 +99,9 @@ export const GUIDES = [
     { id: 'wolves-and-deer', kind: 'Simulation', title: 'Wolves & Deer', sub: 'Predator and prey · MS-LS2-2',
       tpt: '$2.99', tptUrl: 'https://www.teacherspayteachers.com/Product/Predator-Prey-Simulation-Lesson-Plan-Wolves-Deer-MS-LS2-2-Guide-18500493',
       storagePath: 'facilitator-guides/wolves-and-deer.pdf' },
+    { id: 'the-dig', kind: 'Simulation', title: 'The Dig', sub: 'Rock layers and fossils · MS-ESS1-4',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/The-Dig-Rock-Layers-and-Fossils-Simulation-Lesson-Free-Earth-Science-5-8-18705976',
+      storagePath: null },
     // The three historias with a Class Playbook (AA-58). Free on TPT for every plan. El Viaje
     // has no guide yet: it is left out, not shown as "coming soon".
     { id: 'el-mundial', kind: 'Historia', title: 'El Mundial', sub: 'Preterite vs. imperfect',
