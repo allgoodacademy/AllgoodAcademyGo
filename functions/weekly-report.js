@@ -31,15 +31,32 @@ const toMs = (t) => (!t ? 0 : typeof t === 'number' ? t : typeof t.toMillis === 
 const termStart = (ms) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() >= 7 ? 7 : 0, 1); };
 
 // ---- the one-click off link ---------------------------------------------------------------
-// ?u=<uid>&s=<HMAC-SHA256(key, "weekly-off:" + uid), base64url, 32 chars>. No sign-in: the
-// signature is the proof. It can only ever turn the Friday report off for that one teacher.
-const sign = (key, uid) => crypto.createHmac('sha256', String(key)).update(`weekly-off:${uid}`).digest('base64url').slice(0, 32);
-function offLink(base, key, uid) {
-    return `${base}?u=${encodeURIComponent(uid)}&s=${sign(key, uid)}`;
+// ?u=<uid>&s=<HMAC-SHA256(key, "<kind>-off:" + uid), base64url, 32 chars>. No sign-in: the
+// signature is the proof. It can only ever turn ONE email kind off for that one teacher.
+// Two kinds share this endpoint (weeklyReportOff), so no new public function is needed:
+//   weekly   (default, no k=) the Friday report          → users.weeklyReport = false
+//   updates  (k=updates, AA-75) Insider's Message teachers  → users.productUpdates.optedIn = false
+// A link signed for one kind never verifies as the other.
+const OFF_KINDS = {
+    weekly: {
+        title: 'weekly reports',
+        done: '<h1 style="font-size:22px;">Weekly reports are off.</h1><p>You won\'t get the Friday report any more. Your class and Mission Control are unchanged.</p><p>Changed your mind? Turn it back on in <a href="https://allgoodacademy.com/dashboard/#profile">Mission Control</a>, under your profile.</p>',
+        patch: () => ({ weeklyReport: false, weeklyReportOffAt: new Date() }),
+    },
+    updates: {
+        title: 'product update emails',
+        done: '<h1 style="font-size:22px;">You\'re unsubscribed.</h1><p>You won\'t get product update emails from Allgood Academy any more. Your class, Mission Control and any notes in Comms are unchanged.</p><p>Changed your mind? Turn product updates back on in <a href="https://allgoodacademy.com/dashboard/#profile">Mission Control</a>, under your profile.</p>',
+        patch: () => ({ productUpdates: { optedIn: false, source: 'unsubscribe', updatedAt: new Date() } }),
+    },
+};
+const kindOf = (k) => (k === 'updates' ? 'updates' : 'weekly');
+const sign = (key, uid, kind = 'weekly') => crypto.createHmac('sha256', String(key)).update(`${kindOf(kind)}-off:${uid}`).digest('base64url').slice(0, 32);
+function offLink(base, key, uid, kind = 'weekly') {
+    return `${base}?${kindOf(kind) === 'weekly' ? '' : `k=${kindOf(kind)}&`}u=${encodeURIComponent(uid)}&s=${sign(key, uid, kind)}`;
 }
-function verifyOff(key, uid, sig) {
+function verifyOff(key, uid, sig, kind = 'weekly') {
     if (!key || key === 'unset' || typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) || typeof sig !== 'string') return false;
-    const want = Buffer.from(sign(key, uid));
+    const want = Buffer.from(sign(key, uid, kind));
     const got = Buffer.from(sig);
     return want.length === got.length && crypto.timingSafeEqual(want, got);
 }
@@ -50,23 +67,25 @@ const PAGE = (title, body) => `<!DOCTYPE html><html lang="en"><head><meta charse
 
 /* weeklyReportOff (HTTPS, no sign-in). GET shows a page that submits itself (a link
    scanner fetching the URL turns nothing off); POST, from that page or from a mail client's
-   List-Unsubscribe-Post one-click, sets weeklyReport: false on that teacher's own profile. */
+   List-Unsubscribe-Post one-click, turns that one email kind off on that teacher's own profile. */
 function createWeeklyReportOff({ db, appId, getKey, log = console }) {
     return async (req, res) => {
         const q = { ...(req.query || {}), ...(req.body && typeof req.body === 'object' ? req.body : {}) };
         const uid = String(q.u || '');
         const sig = String(q.s || '');
+        const kind = kindOf(String(q.k || ''));
+        const K = OFF_KINDS[kind];
         res.set('Cache-Control', 'no-store');
         res.set('X-Robots-Tag', 'noindex');
-        if (!verifyOff(getKey(), uid, sig)) {
-            res.status(400).send(PAGE('Link not recognised', '<h1 style="font-size:22px;">This link didn\'t work.</h1><p>Turn the weekly report off in Mission Control instead: <a href="https://allgoodacademy.com/dashboard/#profile">allgoodacademy.com/dashboard</a>, under your profile.</p>'));
+        if (!verifyOff(getKey(), uid, sig, kind)) {
+            res.status(400).send(PAGE('Link not recognised', `<h1 style="font-size:22px;">This link didn't work.</h1><p>Turn ${K.title} off in Mission Control instead: <a href="https://allgoodacademy.com/dashboard/#profile">allgoodacademy.com/dashboard</a>, under your profile.</p>`));
             return;
         }
         if (req.method === 'GET') {
             const u = uid.replace(/"/g, '');
-            res.status(200).send(PAGE('Turn off weekly reports', `<h1 style="font-size:22px;">Turning off your weekly reports…</h1>
-<form id="f" method="post"><input type="hidden" name="u" value="${u}"><input type="hidden" name="s" value="${sig.replace(/"/g, '')}">
-<button type="submit" style="font-size:16px;padding:10px 16px;border-radius:6px;border:0;background:#1d5f6e;color:#fff;">Turn off weekly reports</button></form>
+            res.status(200).send(PAGE(`Turn off ${K.title}`, `<h1 style="font-size:22px;">Turning off your ${K.title}…</h1>
+<form id="f" method="post">${kind === 'weekly' ? '' : `<input type="hidden" name="k" value="${kind}">`}<input type="hidden" name="u" value="${u}"><input type="hidden" name="s" value="${sig.replace(/"/g, '')}">
+<button type="submit" style="font-size:16px;padding:10px 16px;border-radius:6px;border:0;background:#1d5f6e;color:#fff;">Turn off ${K.title}</button></form>
 <script>document.getElementById('f').submit();</script>`));
             return;
         }
@@ -74,10 +93,10 @@ function createWeeklyReportOff({ db, appId, getKey, log = console }) {
         const ref = db.collection('artifacts').doc(appId).collection('users').doc(uid);
         const snap = await ref.get();
         if (snap.exists && snap.data().role === 'teacher') {
-            await ref.set({ weeklyReport: false, weeklyReportOffAt: new Date() }, { merge: true });
-            log.info(`weeklyReportOff: turned off for ${uid}`);
+            await ref.set(K.patch(), { merge: true });
+            log.info(`weeklyReportOff: ${kind} turned off for ${uid}`);
         }
-        res.status(200).send(PAGE('Weekly reports are off', '<h1 style="font-size:22px;">Weekly reports are off.</h1><p>You won\'t get the Friday report any more. Your class and Mission Control are unchanged.</p><p>Changed your mind? Turn it back on in <a href="https://allgoodacademy.com/dashboard/#profile">Mission Control</a>, under your profile.</p>'));
+        res.status(200).send(PAGE(`${K.title[0].toUpperCase()}${K.title.slice(1)} are off`, K.done));
     };
 }
 

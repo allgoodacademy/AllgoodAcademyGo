@@ -609,6 +609,24 @@ service cloud.firestore {
       allow delete: if isAllowlistedAdmin();
     }
 
+    // 7b. TEACHER NOTICES (AA-75, 2026-12-09) — Insider's "Message teachers": one document per
+    //     teacher per send, { toUid, sendId, subject, body, sentAt }, written ONLY by the
+    //     adminMessageTeachers callable (functions/teacher-messages.js, Admin SDK), which
+    //     refuses any recipient whose profile is not a teacher. The body is adult free text,
+    //     so it is readable by the one teacher it names, and only while they are signed in AS
+    //     a teacher (a teacher sign-in, role 'teacher' on their own profile). A student never
+    //     can, even one whose uid a notice somehow named. The admin may read them; nobody
+    //     writes or deletes one from a browser.
+    function isSignedInTeacher(appId) {
+      return request.auth != null && hasTeacherSignIn()
+        && get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)).data.get('role', NONE()) == 'teacher';
+    }
+    match /artifacts/{appId}/teacher_notices/{noticeId} {
+      allow read: if isAllowlistedAdmin()
+        || (request.auth != null && resource.data.toUid == request.auth.uid && isSignedInTeacher(appId));
+      allow write: if false;
+    }
+
     // 8. NEW — Course feedback (end-of-module rating + comment), also flat and top-level,
     //    kept separate from game_scores so that collection stays focused on progress/completion.
     match /artifacts/{appId}/course_feedback/{feedbackId} {

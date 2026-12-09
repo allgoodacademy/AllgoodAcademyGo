@@ -25,6 +25,12 @@ const sent = [];
 const deps = { db: getFirestore(), auth: getAuth(), appId: 'allgood-academy', FieldValue, Timestamp, log: console };
 const admin = createAdminUsers({ ...deps, from: 'Allgood Academy <learning@allgoodacademy.com>', sendMail: async (o) => { sent.push(o); console.log('[mail not sent, local]', o.to, o.subject); } });
 const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.updateUser, adminSetPassword: admin.setPassword, adminSendPasswordReset: admin.sendPasswordReset, adminDeleteUsers: admin.deleteUsers, adminDeleteClass: admin.deleteClass };
+// AA-75: Mission Control's teacher delete, and Insider's Inbox actions and Message teachers.
+// Email is not sent locally: each one is logged and kept in `sent`.
+HANDLERS.teacherDeleteClass = admin.teacherDeleteClass;
+const { createTeacherMessages } = require(path.join(fnDir, 'teacher-messages.js'));
+const msgs = createTeacherMessages({ ...deps, send: async (m) => { sent.push(m); console.log('[email not sent, local]', m.to, m.subject, m.stream); }, offUrl: 'https://us-central1-allgood-academy.cloudfunctions.net/weeklyReportOff', getLinkKey: () => 'local-uat-key' });
+Object.assign(HANDLERS, { adminUpdateMessages: msgs.updateMessages, adminMessageTeachers: msgs.messageTeachers });
 try { Object.assign(HANDLERS, require('./serve-more-functions.cjs')(deps, req)); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
 const STATUS = { 'invalid-argument': 400, 'failed-precondition': 400, 'permission-denied': 403, 'not-found': 404, 'already-exists': 409, unauthenticated: 401, internal: 500 };
 

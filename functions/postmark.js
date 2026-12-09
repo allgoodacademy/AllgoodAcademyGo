@@ -15,6 +15,10 @@
 const API = 'https://api.postmarkapp.com/email';
 const MAILBOX = 'learning@allgoodacademy.com';
 const STREAM = 'outbound';   // Postmark's default transactional stream
+// Product updates (AA-75, Insider's Message teachers) are a broadcast, not a service email,
+// so they go on Postmark's broadcast stream: Postmark requires it, and it keeps the
+// transactional stream's reputation for the welcome and Friday emails.
+const BROADCAST = 'broadcast';
 
 const oneLine = (s) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').trim();
 
@@ -25,7 +29,7 @@ class NotConfigured extends Error {}
 
 // getToken: () => string. fetchImpl: the global fetch (Node 22) unless a test passes its own.
 function createPostmarkSender({ getToken, fetchImpl = (...a) => fetch(...a), log = console }) {
-    return async function send({ to, fromName, subject, html, text, headers = {}, tag }) {
+    return async function send({ to, fromName, subject, html, text, headers = {}, tag, stream }) {
         const token = oneLine(getToken && getToken());
         if (!token || token === 'unset') throw new NotConfigured('POSTMARK_SERVER_TOKEN is not set up yet; nothing was sent.');
         const body = {
@@ -35,7 +39,7 @@ function createPostmarkSender({ getToken, fetchImpl = (...a) => fetch(...a), log
             Subject: oneLine(subject),
             HtmlBody: html,
             TextBody: text,
-            MessageStream: STREAM,
+            MessageStream: stream === BROADCAST ? BROADCAST : STREAM,
             TrackOpens: false,
             TrackLinks: 'None',
             ...(tag ? { Tag: oneLine(tag).slice(0, 1000) } : {}),
@@ -56,4 +60,4 @@ function createPostmarkSender({ getToken, fetchImpl = (...a) => fetch(...a), log
     };
 }
 
-module.exports = { createPostmarkSender, NotConfigured, MAILBOX, fromHeader };
+module.exports = { createPostmarkSender, NotConfigured, MAILBOX, fromHeader, BROADCAST };

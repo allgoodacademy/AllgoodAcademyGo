@@ -22,6 +22,15 @@
 //                      in with window.Comms.setBadges(); its button takes the student to
 //                      their badges. Templated like everything else here.
 //
+//   teacher notice  — (AA-75) TEACHERS ONLY. A note William sent from Insider's "Message
+//                      teachers": a fixed header ("A note from Allgood Academy") with his
+//                      subject and text as the body. Adult to adult. Loaded only when the
+//                      signed-in account is a teacher (role 'teacher', not anonymous), from
+//                      teacher_notices, which firestore.rules (#7b) lets only that teacher read,
+//                      signed in as a teacher, and which the callable writes only for
+//                      teachers. A student's Comms never asks for it and could not read it.
+//                      This is NOT a reply path to a student: see the rule below.
+//
 // Compose is not an item because it is not news. If it counted toward the unread dot,
 // the dot would be permanently lit and would mean nothing.
 //
@@ -82,7 +91,11 @@
         loaded: false,
         badges: [],     // earned badges the host page passed in: [{ id, name }]
         drawer: null,   // a host <dialog> to render into instead of the centered modal (AA-56)
+        notices: [],    // a TEACHER's notes from HQ (AA-75); always empty for anyone else
     };
+
+    // The fixed header of a teacher notice (functions/teacher-messages.js NOTICE_HEADER).
+    var NOTICE_HEADER = 'A note from Allgood Academy';
 
     // ---------------------------------------------------------------- item construction
 
@@ -124,6 +137,19 @@
                 icon: 'award',
             });
         }
+        // Teacher notices (AA-75), newest first. state.notices is only ever filled for a
+        // signed-in teacher (loadTeacherNotices), so for a student this adds nothing.
+        state.notices.forEach(function (n) {
+            items.push({
+                id: 'notice-' + n.id,
+                type: 'notice',
+                title: NOTICE_HEADER,
+                body: n.subject || '',
+                text: n.body || '',
+                sentAt: n.sentAt,
+                icon: 'mail',
+            });
+        });
         (receipts || []).forEach(function (r) {
             items.push({
                 id: 'receipt-' + r.id,
@@ -283,12 +309,50 @@
             });
             return;
         }
+        if (it.type === 'notice') {
+            var when = noticeDate(it.sentAt);
+            showPanel(
+                '<p class="text-xs text-ink-soft uppercase tracking-widest font-bold mb-2">' + esc(it.title) + '</p>' +
+                '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.body) + '</p>' +
+                '<p class="text-sm text-gray-700 leading-relaxed break-words" style="white-space:pre-wrap">' + esc(it.text) + '</p>' +
+                '<p class="text-xs text-gray-500 mt-3">' + (when ? 'Sent ' + esc(when) + '. ' : '') + 'To answer, use Write to the team below, or reply to the email if you got one.</p>',
+                footHtml()
+            );
+            return;
+        }
         showPanel(
             '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.title) + '</p>' +
             '<p class="text-xs text-gray-500 leading-relaxed">' + esc(it.body) + '</p>' +
             (it.excerpt ? '<p class="text-xs text-ink-soft mt-3 italic break-words">“' + esc(it.excerpt) + '”</p>' : '')
         );
     }
+
+    function noticeDate(ts) {
+        var ms = msOfTs(ts);
+        return ms ? new Date(ms).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+    }
+
+    // A TEACHER's notices (AA-75). Asked for only when the signed-in account is a teacher with
+    // a real sign-in; firestore.rules (#7b) refuses everyone else anyway. Never throws: a
+    // failed read just shows no notices.
+    async function loadTeacherNotices(u) {
+        if (!u || u.isAnonymous || !state.account || state.account.role !== 'teacher') return [];
+        if (!window.AuthCore || !window.AuthCore.db) return [];
+        try {
+            var fs = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+            var snap = await fs.getDocs(fs.query(
+                fs.collection(window.AuthCore.db, 'artifacts', window.AuthCore.appId, 'teacher_notices'),
+                fs.where('toUid', '==', u.uid)));
+            var rows = [];
+            snap.forEach(function (d) { rows.push(Object.assign({ id: d.id }, d.data())); });
+            rows.sort(function (a, b) { return msOfTs(b.sentAt) - msOfTs(a.sentAt); });
+            return rows.slice(0, 20);
+        } catch (e) {
+            console.warn('[Comms] teacher notices did not load', e);
+            return [];
+        }
+    }
+    function msOfTs(ts) { return !ts ? 0 : typeof ts.toMillis === 'function' ? ts.toMillis() : typeof ts.seconds === 'number' ? ts.seconds * 1000 : 0; }
 
     function openTopics() {
         var labs = labModules();
@@ -450,6 +514,7 @@
                 remote.forEach(function (id) { if (state.readIds.indexOf(id) === -1) state.readIds.push(id); });
             }
         }
+        state.notices = await loadTeacherNotices(u);
         state.receipts = receipts;
         state.items = buildItems(receipts);
         state.loaded = true;
@@ -485,7 +550,10 @@
         }
         document.dispatchEvent(new CustomEvent('messagehq:opened', { detail: { source: source } }));
         injectModal();
-        if (!state.loaded) { try { await refresh(); } catch (e) { /* render what we have */ } }
+        // Reload when the signed-in account changed since the last load (a sign-in after the
+        // page opened), so a teacher's notices and receipts belong to who is signed in now.
+        var cur = window.AuthCore && window.AuthCore.auth && window.AuthCore.auth.currentUser;
+        if (!state.loaded || (cur ? cur.uid : null) !== state.uid) { try { await refresh(); } catch (e) { /* render what we have */ } }
         // Close any other open modal so only one shows at a time — the shared
         // 'visible-modal' convention every page that ships this already uses.
         document.querySelectorAll('.visible-modal').forEach(function (el) {

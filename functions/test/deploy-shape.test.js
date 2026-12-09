@@ -24,7 +24,7 @@ test('an HTTPS function never asks the deploy to grant allUsers (the org policy 
 test('the post-deploy step opens exactly the browser-called functions, never a scheduled or event one', () => {
     const fns = load(undefined);
     const names = browserCalled(fns).map((f) => f.name);
-    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass', 'adminRetention', 'teacherDeleteClass']) assert.ok(names.includes(n), n);
+    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass', 'adminRetention', 'teacherDeleteClass', 'adminUpdateMessages', 'adminMessageTeachers']) assert.ok(names.includes(n), n);
     for (const [name, fn] of Object.entries(fns)) {
         const ep = fn.__endpoint || {};
         if (ep.scheduleTrigger || ep.eventTrigger) assert.ok(!names.includes(name), `${name} is not called from a browser and must stay closed`);

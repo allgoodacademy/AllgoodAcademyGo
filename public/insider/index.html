@@ -288,7 +288,7 @@
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
         try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
-        let inboxView = { source: 'all', search: '' };
+        let inboxView = { source: 'all', search: '', selected: new Set(), open: new Set() };   // AA-75: ticked rows, expanded rows
         let feedbackView = { course: 'all', group: 'all' };   // group: 'all' | 'espanol'
 
         const $ = id => document.getElementById(id);
@@ -1043,7 +1043,6 @@
             $('page').innerHTML = typeof out === 'function' ? out() : out;
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
-            if (page === 'inbox') markInboxSeen();
             updateOpsBadge();
             if (page === 'users' && arg) openUserDrawer(arg); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
@@ -1143,16 +1142,15 @@
         // ---- what needs the owner (Today's list and the Ops badge) ----
         const DELETION_DAYS = 30;   // the promise: a deletion request is answered within 30 days
         const ROLLUP_LATE_MS = 2 * 3600e3;   // hourly, so two hours without a run is late
-        // Unread: messages that arrived since the Inbox was last opened in this browser (the
-        // first time, the last 7 days). Read state per message comes with I2b.
-        function inboxSeenAt() { try { const v = Number(localStorage.getItem('insider_inbox_seen')); if (v > 0) return v; } catch (e) { /* storage blocked */ } return Date.now() - 7 * DAY; }
-        function markInboxSeen() { try { localStorage.setItem('insider_inbox_seen', String(Date.now())); } catch (e) { /* storage blocked */ } }
+        // Unread (AA-75): a message with no readAt. readAt is set on the message itself, by the
+        // audited adminUpdateMessages callable, when an admin opens it in the Inbox, so it is the
+        // same on every browser. A message marked as test is never counted.
+        const isUnread = (m) => !m.readAt && m.isTest !== true;
         function daysLeft(ms) { return DELETION_DAYS - Math.floor((Date.now() - ms) / DAY); }
         function needsYou() {
             const out = { unread: 0, deletions: [], jobs: [], health: [] };
             if (!store) return out;
-            const seen = inboxSeenAt();
-            out.unread = store.rows('messages').filter(m => toMs(m.timestamp) > seen).length;
+            out.unread = store.rows('messages').filter(isUnread).length;
             out.deletions = store.rows('deletion_requests').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, at: toMs(u.deletionRequestedAt) }))
                 .filter(x => x.at).map(x => ({ ...x, left: daysLeft(x.at) })).sort((a, b) => a.left - b.left);
             const meta = sumDoc('meta');
@@ -1181,7 +1179,7 @@
         }
         function needsCard() {
             const n = needsYou(), rows = [];
-            if (n.unread) rows.push(needsRow('inbox', `${n.unread} new message${n.unread === 1 ? '' : 's'} since you last opened the Inbox.`, '#/inbox', 'Open Inbox'));
+            if (n.unread) rows.push(needsRow('inbox', `${n.unread} unread message${n.unread === 1 ? '' : 's'} in the Inbox.`, '#/inbox', 'Open Inbox'));
             n.deletions.forEach(x => rows.push(needsRow('user-x', `Deletion requested for <strong>${esc(x.name)}</strong> on ${fmtDate(x.at)}: ${x.left > 0 ? `${x.left} day${x.left === 1 ? '' : 's'} left of ${DELETION_DAYS}` : x.left === 0 ? 'due today' : `${-x.left} day${x.left === -1 ? '' : 's'} overdue`}.`, `#/people/${encodeURIComponent(x.uid)}`, 'Open profile')));
             n.jobs.forEach(j => rows.push(needsRow('clock', esc(j.text), j.href, j.act)));
             n.health.forEach(h => rows.push(needsRow('triangle-alert', esc(h.text), h.href, h.act)));
@@ -3083,12 +3081,222 @@
                 <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
             </div>`;
         }
+        /* INBOX ACTIONS (AA-75). Tick rows for the batch bar (Mark read, Mark as test, Delete…);
+           Read opens a message and sets its readAt through the audited adminUpdateMessages
+           callable, which is what the Ops badge and Today's "Needs you" count. A message marked
+           as test leaves every count, as a test user does (D.messages drops it unless Show test
+           data is on). "Message teachers" opens the composer (adminMessageTeachers). */
+        const inboxExcerpt = (m, n = 140) => { const t = String(m.message || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+        function inboxList() {
+            const term = inboxView.search.trim().toLowerCase();
+            return D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
+        }
+        function inboxRow(m) {
+            const unread = isUnread(m), open = inboxView.open.has(m.id), checked = inboxView.selected.has(m.id);
+            const id = `ik-${String(m.id).replace(/[^A-Za-z0-9_-]/g, '_')}`, who = m.senderName || 'Anonymous';
+            return `<li class="border ${unread ? 'border-[#357889]' : 'border-slate-100'} rounded p-3 mb-2">
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" id="${id}" class="i-check mt-1 w-4 h-4 shrink-0" data-id="${esc(m.id)}" ${checked ? 'checked' : ''} aria-label="Select the message from ${esc(who)}, ${esc(fmtDateTime(m.ms))}">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between mb-1 gap-2">
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap"><a href="#/users/${esc(m.senderUid || '')}" class="font-bold text-slate-700 text-xs truncate hover:underline">${esc(who)}</a><span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
+                            <span class="text-[10px] text-slate-500 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
+                        </div>
+                        ${open ? `<div id="im-${esc(m.id)}">
+                            ${m.senderEmail ? `<p class="text-[10px] text-slate-500 mb-1">${esc(m.senderEmail)}</p>` : ''}
+                            ${m.replyTo ? `<p class="text-[10px] text-slate-500 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> (typed by the sender, not verified)</p>` : ''}
+                            ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
+                            <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
+                            ${m.readAt ? `<p class="text-[10px] text-slate-500 mt-2">Read ${fmtAgo(toMs(m.readAt))}${m.readBy ? ` by ${esc(m.readBy)}` : ''}</p>` : ''}</div>`
+                        : `<p class="text-sm ${unread ? 'text-slate-800 font-bold' : 'text-slate-600'} truncate">${esc(inboxExcerpt(m))}</p>`}
+                        <button type="button" class="${BTN} mt-2" data-open="${esc(m.id)}" aria-expanded="${open}" ${open ? `aria-controls="im-${esc(m.id)}"` : ''}>${open ? 'Close' : unread ? 'Read' : 'Open'}</button>
+                    </div>
+                </div>
+            </li>`;
+        }
+        function inboxBatchBar(list) {
+            const sel = list.filter(m => inboxView.selected.has(m.id));
+            if (!sel.length) return '';
+            const b = (act, label, cls, on, why = '') => `<button type="button" class="pill ${cls}" data-iact="${act}" ${on ? '' : `disabled${why ? ` title="${esc(why)}"` : ''}`}>${label}</button>`;
+            return `<div class="batch-bar v2-card p-3 mb-3 flex flex-wrap items-center gap-2" role="region" aria-label="Batch actions for messages">
+                <span class="text-sm font-bold v2-ink mr-1">${sel.length} selected</span>
+                ${b('markRead', 'Mark read', 'pill-quiet', sel.some(isUnread), 'All of them are read')}
+                ${b('markTest', 'Mark as test', 'pill-quiet', sel.some(m => m.isTest !== true), 'All of them are test messages')}
+                ${showTest ? b('unmarkTest', 'Unmark as test', 'pill-quiet', sel.some(m => m.isTest === true), 'None of them is a test message') : ''}
+                ${b('delete', 'Delete…', 'pill-danger text-red-700 border-red-700 hover:bg-red-50', sel.length <= 100, 'At most 100 at a time')}
+                <button type="button" class="pill pill-quiet ml-auto" data-iact="clear">Clear selection</button>
+                <span id="inbox-status" class="text-sm v2-ink w-full" role="status"></span>
+            </div>`;
+        }
         function renderInbox() {
             const sources = [...new Set(D.messages.map(m => m.source || 'Unknown portal'))].sort();
-            const term = inboxView.search.trim().toLowerCase();
-            const list = D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
-            return errorStrip() + card(`Message Inbox · ${list.length}${cap('messages')}`, list.length ? list.map(messageRow).join('') : emptyMsg('No messages match.'), `
-                <div class="flex gap-2 flex-wrap"><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"></div>`);
+            const list = inboxList();
+            const ids = new Set(list.map(m => m.id));
+            inboxView.selected.forEach(id => { if (!ids.has(id)) inboxView.selected.delete(id); });
+            const unread = list.filter(isUnread).length;
+            const allTicked = list.length > 0 && list.every(m => inboxView.selected.has(m.id));
+            const body = list.length ? `<div class="flex items-center gap-2 mb-3"><input type="checkbox" id="ik-all" class="w-4 h-4" ${allTicked ? 'checked' : ''}><label for="ik-all" class="text-xs text-slate-600">Select all ${list.length} shown</label></div><ul aria-label="Messages">${list.map(inboxRow).join('')}</ul>
+                <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count.</p>` : emptyMsg('No messages match.');
+            return errorStrip() + inboxBatchBar(list) + card(`Message Inbox · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
+                <div class="flex gap-2 flex-wrap items-center"><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
+        }
+        // Change the stored rows in place after a callable succeeded, so the page and the Ops
+        // badge update at once (the next Refresh reads the server's copy).
+        function patchMessages(ids, fn) {
+            const set = new Set(ids);
+            store.set('messages', store.rows('messages').flatMap(m => (set.has(m.id) ? (fn(m) || []) : [m])));
+        }
+        async function messagesAction(action, ids) {
+            let changed = 0;
+            for (const part of chunk(ids, 100)) changed += (await callFn('adminUpdateMessages', { ids: part, action })).changed;
+            return changed;
+        }
+        async function openMessage(id) {
+            const m = store.rows('messages').find(x => x.id === id);
+            if (inboxView.open.has(id)) { inboxView.open.delete(id); route(); return; }
+            inboxView.open.add(id);
+            route();
+            const btn = document.querySelector(`[data-open="${CSS.escape(id)}"]`); if (btn) btn.focus();
+            if (!m || !isUnread(m)) return;
+            try {
+                await messagesAction('markRead', [id]);
+                patchMessages([id], (x) => ({ ...x, readAt: Date.now(), readBy: (auth.currentUser && auth.currentUser.email) || '' }));
+                route();
+                const again = document.querySelector(`[data-open="${CSS.escape(id)}"]`); if (again) again.focus();
+            } catch (e) { $('sr-live').textContent = `Could not mark it read: ${fnError(e)}`; }
+        }
+        async function inboxBatch(action) {
+            const ids = inboxList().filter(m => inboxView.selected.has(m.id)).map(m => m.id);
+            if (!ids.length) return;
+            const label = { markRead: 'Mark read', markTest: 'Mark as test', unmarkTest: 'Unmark as test' }[action];
+            if (action === 'delete') return inboxDelete(ids);
+            if (action === 'markTest' && !await askConfirm({ title: `Mark ${ids.length} message${ids.length === 1 ? '' : 's'} as test?`, body: 'They leave the Inbox count, the Ops badge and Today at once. Turn on Show test data to see them again.\n\nWritten to the audit log.', confirmLabel: 'Mark as test' })) return;
+            const st = $('inbox-status'); if (st) st.textContent = `${label}…`;
+            try {
+                const changed = await messagesAction(action, ids);
+                const who = (auth.currentUser && auth.currentUser.email) || '';
+                patchMessages(ids, (m) => action === 'markRead' ? (m.readAt ? m : { ...m, readAt: Date.now(), readBy: who }) : { ...m, isTest: action === 'markTest' });
+                inboxView.selected.clear();
+                route();
+                $('sr-live').textContent = `${label}: ${changed} changed.`;
+            } catch (e) { const s2 = $('inbox-status'); if (s2) s2.textContent = `Not done: ${fnError(e)}`; }
+        }
+        // Delete: a preview of exactly what goes, then one confirm. Audited by the callable.
+        async function inboxDelete(ids) {
+            const rows = ids.map(id => store.rows('messages').find(m => m.id === id)).filter(Boolean);
+            const list = rows.slice(0, 12).map(m => `<li class="py-1 border-t border-slate-100"><span class="font-bold">${esc(m.senderName || 'Anonymous')}</span> <span class="text-slate-500">· ${esc(m.source || 'Unknown portal')} · ${fmtDate(m.ms)}</span><span class="block text-slate-600">${esc(inboxExcerpt(m, 90))}</span></li>`).join('');
+            const ok = await dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 text-red-600">Delete ${rows.length} message${rows.length === 1 ? '' : 's'}?</h2>
+                <p class="text-xs text-slate-600 leading-relaxed mb-2">These go for good. The senders' accounts and everything else stay. Written to the audit log.</p>
+                <ul class="text-xs mb-1">${list}</ul>${rows.length > 12 ? `<p class="text-xs text-slate-500">and ${rows.length - 12} more</p>` : ''}
+                <div class="flex justify-end gap-2 mt-4"><button class="${BTN}" data-close>Cancel</button><button id="dlg-ok" class="${BTN_DANGER}">Delete ${rows.length} message${rows.length === 1 ? '' : 's'}</button></div>`,
+                (finish) => { $('dlg-ok').onclick = () => finish(true); $('dlg-ok').focus(); });
+            if (ok !== true) return;
+            const st = $('inbox-status'); if (st) st.textContent = 'Deleting…';
+            try {
+                const changed = await messagesAction('delete', ids);
+                patchMessages(ids, () => null);
+                ids.forEach(id => { inboxView.selected.delete(id); inboxView.open.delete(id); });
+                route();
+                $('sr-live').textContent = `${changed} message${changed === 1 ? '' : 's'} deleted.`;
+            } catch (e) { const s2 = $('inbox-status'); if (s2) s2.textContent = `Not deleted: ${fnError(e)}`; store.invalidate(); }
+        }
+        function bindInbox() {
+            const p = $('page');
+            p.querySelector('#inbox-source').addEventListener('change', (e) => { inboxView.source = e.target.value; route(); });
+            let t; p.querySelector('#inbox-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { inboxView.search = e.target.value; const pos = e.target.selectionStart; route(); const inp = $('inbox-search'); inp.focus(); inp.setSelectionRange(pos, pos); }, 250); });
+            p.querySelectorAll('.i-check').forEach(c => c.onchange = () => { if (c.checked) inboxView.selected.add(c.dataset.id); else inboxView.selected.delete(c.dataset.id); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $(c.id); if (again) again.focus(); });
+            const all = $('ik-all'); if (all) all.onchange = (e) => { inboxList().forEach(m => { if (e.target.checked) inboxView.selected.add(m.id); else inboxView.selected.delete(m.id); }); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $('ik-all'); if (again) again.focus(); };
+            p.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openMessage(b.dataset.open));
+            p.querySelectorAll('[data-iact]').forEach(b => b.onclick = () => { if (b.dataset.iact === 'clear') { inboxView.selected.clear(); $('sr-live').textContent = 'Selection cleared'; route(); } else inboxBatch(b.dataset.iact); });
+            $('btn-message-teachers').onclick = openMessageTeachers;
+        }
+
+        /* MESSAGE TEACHERS (AA-75). William's subject and text to all teachers, one class's
+           teacher or one teacher: an in-app notice in each teacher's Comms, and email to the
+           teachers who opted in to product updates. adminMessageTeachers re-checks every
+           recipient is a teacher; there is no way to pick a student here or anywhere. A preview
+           (counts per channel, the notice and the email as sent) comes before any send. */
+        let composer = { kind: 'all', code: '', uid: '', includeTest: false, subject: '', body: '' };
+        async function openMessageTeachers() {
+            openModal('<p class="text-xs text-slate-500" role="status">Loading teachers and classes…</p>');
+            $('modal-body').style.maxWidth = '40rem';
+            try { await store.load(['users', 'classrooms']); } catch (e) { /* the selects say what is missing */ }
+            renderComposer();
+        }
+        function composerTeachers() {
+            return store.rows('users').filter(u => u.role === 'teacher').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, email: u.email || '', test: u.isTest === true }))
+                .sort((a, b) => a.name.localeCompare(b.name));
+        }
+        function renderComposer(note = '') {
+            const teachers = composerTeachers();
+            const tName = Object.fromEntries(teachers.map(t => [t.uid, t.name]));
+            const classes = store.rows('classrooms').filter(c => c.teacherUid && tName[c.teacherUid]).sort((a, b) => a.code.localeCompare(b.code));
+            const c = composer, radio = (k, label) => `<label class="flex items-center gap-2 text-xs"><input type="radio" name="mt-kind" value="${k}" ${c.kind === k ? 'checked' : ''}> ${label}</label>`;
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-1">Message teachers</h2>
+                <p class="text-xs text-slate-600 mb-3">Teachers only. A note shows in each teacher's Comms; teachers who opted in to product updates also get it by email, with an unsubscribe link. It can never reach a student: the server checks every recipient.</p>
+                <form id="mt-form" class="flex flex-col gap-3" novalidate>
+                    <fieldset class="flex flex-col gap-1"><legend class="text-[10px] uppercase text-slate-500 font-bold mb-1">Send to</legend>
+                        ${radio('all', `All teachers (${teachers.filter(t => !t.test).length})`)}
+                        <label class="flex items-center gap-2 text-xs ml-6"><input type="checkbox" id="mt-test" ${c.includeTest ? 'checked' : ''} ${c.kind === 'all' ? '' : 'disabled'}> Include test accounts (${teachers.filter(t => t.test).length})</label>
+                        ${radio('class', "One class's teacher")}
+                        <label for="mt-class" class="sr-only">Class</label><select id="mt-class" class="${INPUT} ml-6" ${c.kind === 'class' ? '' : 'disabled'}><option value="">Choose a class</option>${classes.map(x => `<option value="${esc(x.code)}" ${c.code === x.code ? 'selected' : ''}>${esc(x.code)}${x.name ? ` · ${esc(x.name)}` : ''} · ${esc(tName[x.teacherUid])}</option>`).join('')}</select>
+                        ${radio('teacher', 'One teacher')}
+                        <label for="mt-teacher" class="sr-only">Teacher</label><select id="mt-teacher" class="${INPUT} ml-6" ${c.kind === 'teacher' ? '' : 'disabled'}><option value="">Choose a teacher</option>${teachers.map(t => `<option value="${esc(t.uid)}" ${c.uid === t.uid ? 'selected' : ''}>${esc(t.name)}${t.email && t.email !== t.name ? ` · ${esc(t.email)}` : ''}${t.test ? ' (test)' : ''}</option>`).join('')}</select>
+                    </fieldset>
+                    ${field('Subject', `<input id="mt-subject" type="text" maxlength="120" autocomplete="off" value="${esc(c.subject)}" class="${INPUT}">`)}
+                    ${field('Message', `<textarea id="mt-body" rows="7" maxlength="4000" class="${INPUT}">${esc(c.body)}</textarea>`, 'Plain text. A blank line starts a new paragraph. The greeting, your name and the unsubscribe line are added.')}
+                    <p id="mt-error" class="text-xs text-red-700" role="alert">${esc(note)}</p>
+                    <div class="flex justify-end gap-2"><button type="button" class="${BTN}" data-close>Cancel</button><button type="submit" id="mt-preview" class="${BTN_PRIMARY}">Preview (sends nothing)</button></div>
+                </form>`);
+            $('modal-body').style.maxWidth = '40rem';
+            const sync = () => {
+                composer.kind = ($('modal-body').querySelector('input[name="mt-kind"]:checked') || {}).value || 'all';
+                $('mt-test').disabled = composer.kind !== 'all'; $('mt-class').disabled = composer.kind !== 'class'; $('mt-teacher').disabled = composer.kind !== 'teacher';
+            };
+            $('modal-body').querySelectorAll('input[name="mt-kind"]').forEach(r => r.onchange = sync);
+            $('mt-form').onsubmit = (e) => { e.preventDefault(); previewMessageTeachers(); };
+            $('mt-subject').focus();
+        }
+        function composerRequest() {
+            composer.includeTest = $('mt-test').checked; composer.code = $('mt-class').value; composer.uid = $('mt-teacher').value;
+            composer.subject = $('mt-subject').value; composer.body = $('mt-body').value;
+            const to = composer.kind === 'class' ? { kind: 'class', code: composer.code } : composer.kind === 'teacher' ? { kind: 'teacher', uid: composer.uid } : { kind: 'all' };
+            return { to, subject: composer.subject, body: composer.body, includeTest: composer.kind === 'all' && composer.includeTest };
+        }
+        async function previewMessageTeachers() {
+            const req = composerRequest();
+            if (req.to.kind === 'class' && !req.to.code) { $('mt-error').textContent = 'Choose a class.'; $('mt-class').focus(); return; }
+            if (req.to.kind === 'teacher' && !req.to.uid) { $('mt-error').textContent = 'Choose a teacher.'; $('mt-teacher').focus(); return; }
+            if (!req.subject.trim()) { $('mt-error').textContent = 'Add a subject.'; $('mt-subject').focus(); return; }
+            if (!req.body.trim()) { $('mt-error').textContent = 'Write the message.'; $('mt-body').focus(); return; }
+            $('mt-error').textContent = ''; $('mt-preview').disabled = true; $('mt-preview').textContent = 'Counting…';
+            let r;
+            try { r = await callFn('adminMessageTeachers', { ...req, dryRun: true }); } catch (e) { renderComposer(fnError(e)); return; }
+            const who = req.to.kind === 'all' ? `all teachers${req.includeTest ? ', test accounts included' : ''}` : req.to.kind === 'class' ? `the teacher of class ${r.code}` : esc((r.recipients[0] || {}).name || 'one teacher');
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Preview: nothing sent yet</h2>
+                <p class="text-xs text-slate-600 mb-3">To ${who}.</p>
+                <dl class="grid grid-cols-2 gap-2 mb-3">
+                    <div class="border border-slate-200 rounded p-3"><dt class="text-[10px] uppercase text-slate-500 font-bold">In-app notice (Comms)</dt><dd class="text-2xl font-bold text-slate-800" id="mt-n-inapp">${r.inApp}</dd><dd class="text-[10px] text-slate-500">teacher${r.inApp === 1 ? '' : 's'}</dd></div>
+                    <div class="border border-slate-200 rounded p-3"><dt class="text-[10px] uppercase text-slate-500 font-bold">Email</dt><dd class="text-2xl font-bold text-slate-800" id="mt-n-email">${r.email}</dd><dd class="text-[10px] text-slate-500">opted in to product updates${r.notOptedIn ? ` · ${r.notOptedIn} not opted in` : ''}${r.noAddress ? ` · ${r.noAddress} with no mailbox` : ''}</dd></div>
+                </dl>
+                <h3 class="text-[10px] uppercase text-slate-500 font-bold mb-1">The notice in Comms</h3>
+                <div class="border-l-4 border-[#357889] bg-slate-50 rounded-r p-3 mb-3"><p class="text-[10px] uppercase tracking-wide text-slate-500 font-bold">${esc(r.sample.notice.header)}</p><p class="text-sm font-bold text-slate-800">${esc(r.sample.notice.subject)}</p><p class="text-xs text-slate-700 whitespace-pre-wrap mt-1">${esc(r.sample.notice.body)}</p></div>
+                <details class="mb-3"><summary class="text-[10px] uppercase text-slate-500 font-bold cursor-pointer">The email (${esc(r.sample.email.subject)})</summary><pre class="text-[11px] text-slate-700 whitespace-pre-wrap border border-slate-200 rounded p-3 mt-1">${esc(r.sample.email.text)}</pre></details>
+                <p class="text-[10px] text-slate-500 mb-3">Every send is written to the audit log.</p>
+                <div class="flex justify-end gap-2"><button type="button" class="${BTN}" id="mt-edit">Edit</button><button type="button" class="${BTN_PRIMARY}" id="mt-send" ${r.inApp ? '' : 'disabled'}>Send to ${r.inApp} teacher${r.inApp === 1 ? '' : 's'}</button></div>
+                <p id="mt-out" class="text-xs mt-3" role="status"></p>`);
+            $('modal-body').style.maxWidth = '40rem';
+            $('mt-edit').onclick = () => renderComposer();
+            $('mt-send').onclick = async () => {
+                $('mt-send').disabled = true; $('mt-edit').disabled = true; $('mt-out').textContent = 'Sending…';
+                try {
+                    const d = await callFn('adminMessageTeachers', { ...req, dryRun: false });
+                    $('mt-out').innerHTML = `<strong>Sent.</strong> ${d.inApp} notice${d.inApp === 1 ? '' : 's'} in Comms; ${d.emailed} email${d.emailed === 1 ? '' : 's'} sent${d.emailFailed ? `, ${d.emailFailed} failed` : ''}${d.emailSkipped ? `, ${d.emailSkipped} not sent (${esc(d.skippedWhy)})` : ''}. Written to the audit log.`;
+                    composer = { kind: 'all', code: '', uid: '', includeTest: false, subject: '', body: '' };
+                    $('mt-edit').textContent = 'Close'; $('mt-edit').disabled = false; $('mt-edit').onclick = closeModal; $('mt-edit').focus();
+                } catch (e) { $('mt-out').textContent = `Not sent: ${fnError(e)}`; $('mt-send').disabled = false; $('mt-edit').disabled = false; }
+            };
+            $('mt-send').focus();
         }
 
         // ------------------------------------------------------------------
@@ -3347,10 +3555,7 @@
                 const b = p.querySelector('#btn-export-course');
                 if (b) b.onclick = () => { const c = courseBySlug[arg]; const rows = usersCSVRows(Object.values(userIndex).filter(u => u.courseStatus[c.id].status !== 'not_started')); download(`insider-${c.id}-learners-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); };
             }
-            if (page === 'inbox') {
-                p.querySelector('#inbox-source').addEventListener('change', (e) => { inboxView.source = e.target.value; route(); });
-                let t; p.querySelector('#inbox-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { inboxView.search = e.target.value; const pos = e.target.selectionStart; route(); const inp = $('inbox-search'); inp.focus(); inp.setSelectionRange(pos, pos); }, 250); });
-            }
+            if (page === 'inbox') bindInbox();
             if (page === 'feedback') {
                 p.querySelector('#feedback-course').addEventListener('change', (e) => { feedbackView.course = e.target.value; route(); });
                 p.querySelectorAll('[data-fb-group]').forEach(b => b.onclick = () => { feedbackView.group = b.dataset.fbGroup; feedbackView.course = 'all'; route(); });
@@ -3380,7 +3585,7 @@
                 try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Select and copy by hand'; }
             });
         }
-        function closeModal() { $('modal').classList.add('hidden'); $('modal-body').innerHTML = ''; if (modalSettle) { const done = modalSettle; modalSettle = null; done(null); } }
+        function closeModal() { $('modal').classList.add('hidden'); $('modal-body').innerHTML = ''; $('modal-body').style.maxWidth = ''; if (modalSettle) { const done = modalSettle; modalSettle = null; done(null); } }
 
         /* IN-PAGE DIALOGS. Insider never uses the browser's own alert / confirm / prompt: they
            block the page (and any automation driving it) and look like something else's
@@ -3425,7 +3630,7 @@
         }
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').classList.contains('hidden') && !$('cred-done')) closeModal(); });
         const afterChange = () => { store.invalidate(); route(); };
-        const field = (label, inner, hint = '') => `<label class="flex flex-col gap-1 text-xs"><span class="text-[10px] uppercase text-slate-400 font-bold">${label}</span>${inner}${hint ? `<span class="text-[10px] text-slate-400">${hint}</span>` : ''}</label>`;
+        const field = (label, inner, hint = '') => `<label class="flex flex-col gap-1 text-xs"><span class="text-[10px] uppercase text-slate-600 font-bold">${label}</span>${inner}${hint ? `<span class="text-[10px] text-slate-600">${hint}</span>` : ''}</label>`;
         const INPUT = 'border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]';
         const BTN = 'text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 hover:border-[#357889] hover:text-[#357889] whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed';
         const BTN_PRIMARY = 'bg-[#357889] hover:bg-[#2D6473] text-white font-bold py-1.5 px-3 rounded text-[10px] uppercase tracking-wide disabled:opacity-40';

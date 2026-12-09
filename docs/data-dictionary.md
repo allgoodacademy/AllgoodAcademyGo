@@ -34,7 +34,7 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 | `lastLogin` | ⚠ **Last visit, not last sign-in.** Rewritten (server time) at the **first tap of every page load** for an anonymous student, and at teacher sign-in, class join and save. A student who saved with a code or Google is no longer anonymous, so their visits stop moving it. | Upkeep's "idle for 2 years"; Insider's "Last login", "new users in range" and user list. | Admin · Teacher | With the account |
 | `classroomCode` | The class the student joined most recently (legacy single-class pointer); for a teacher, the class they are looking at. Not cleared when a class is deleted. | Roster query fallback; which class a teacher's views open on. | Admin · Teacher · Student | With the account |
 | `teacherConsent {acceptedAt, version}` | When a teacher accepted the teacher terms, and which version. | Proof of consent; Insider's teacher funnel ("Terms"). | Admin · Teacher (own) | With the account |
-| `productUpdates {optedIn, source, updatedAt}` | A teacher's opt-in to product emails. No field means not asked (not opted in). | Who may get product email. | Admin · Teacher (own) | With the account |
+| `productUpdates {optedIn, source, updatedAt}` | A teacher's opt-in to product emails. No field means not asked (not opted in). `source: 'unsubscribe'` means they used the unsubscribe link in a product-update email (AA-75). | Who may get product email. | Admin · Teacher (own) | With the account |
 | `weeklyReport`, `weeklyReportOffAt` | A teacher's weekly-report email setting, and when they turned it off. | Whether `functions/weekly-report.js` sends. | Admin · Teacher (own) | With the account |
 | `signupSource` | `article:<slug>` when a teacher signed up from a How I Build article. Set once. | Which articles bring teachers. | Admin | With the account |
 | `welcomeSentAt`, `classCodeEmailSentAt` | When a Cloud Function sent each teacher email. Clients cannot write them. | Never send the same email twice. | Admin · Teacher (own) | With the account |
@@ -197,7 +197,7 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 |---|---|---|---|---|
 | `course_feedback/{autoId}` `{uid, name, gameName, rating, feedback, source, timestamp}` | An end-of-module star rating, and an optional comment (`feedback`). `name` is the nickname or "Anonymous". ⚠ `feedback` is **free text a student typed**, the one place it is stored. | Which modules students like; what to fix. | Admin only (rule #8) | 2 years from `timestamp` |
 | `topic_selections/{autoId}` `{uid, category, moduleId, moduleName, source, timestamp}` | **Retired 2026-12-09, no reader** (AA-79): Comms no longer writes it (`AuthCore.recordTopicSelection` is kept, not called). Was what a student picked in Comms as something to get better at. Existing documents are still deleted on request (`functions/admin-users.js`) and at 2 years (`functions/upkeep.js`). | None. | Admin only | 2 years from `timestamp` |
-| `messages/{autoId}` `{senderUid, senderName, senderEmail, message, source, timestamp, isGuest, replyTo?, teaches?, pilot?}` (+ `page`, `referrer` from `/allgoodos/`) | Notes to HQ from Comms and the contact form. | The Insider inbox; Español idea emails. | Admin only (rule #7) | Kept until deleted by hand (not in the prune) |
+| `messages/{autoId}` `{senderUid, senderName, senderEmail, message, source, timestamp, isGuest, replyTo?, teaches?, pilot?}` (+ `page`, `referrer` from `/allgoodos/`; since AA-75 the admin-only `readAt`, `readBy` (set when an admin opens it in the Inbox) and `isTest` (marked as test: out of every count), all written only by `adminUpdateMessages`) | Notes to HQ from Comms and the contact form. | The Insider inbox; Español idea emails. | Admin only (rule #7) | Kept until deleted by hand (not in the prune) |
 
 ## 6. Classes
 
@@ -222,6 +222,7 @@ All Admin-readable; a teacher reads their own document. No student data. Kept un
 | `teacher_pro_use/{uid}` `{lastMissionControlAt, lastProClassAt, lastGuideAt}` | When a Pro teacher last used Pro features. | Refund eligibility. | Admin · Teacher (own) |
 | `teacher_free_class/{uid}` `{firstClassCode, createdAt}` | The teacher's free class. | Free-plan limit. | Admin · Teacher (own) |
 | `stripe_events`, `stripe_unmatched`, `stripe_customers` | Stripe webhook log, payments with no matching teacher, customer → uid map. Written only by `stripeWebhook`. | Billing. | Admin (`stripe_customers`: nobody client-side) |
+| `teacher_notices/{autoId}` `{toUid, sendId, subject, body, sentAt}` | A note from Allgood Academy to one teacher, shown in that teacher's Comms (AA-75). Written only by `adminMessageTeachers`, which refuses any uid that is not a teacher; no browser can write one. | Product news reaches teachers who don't read email. | Admin · Teacher (own, signed in with Google or email; rule 7b) |
 | `admin_audit/{autoId}` `{action, targetUids, fieldsChanged, by, at}` | Every admin change to accounts. | Accountability. | Admin |
 
 ## 8. Aggregates (no uid)
