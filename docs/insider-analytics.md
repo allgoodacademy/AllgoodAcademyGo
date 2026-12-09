@@ -35,6 +35,18 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 - **GA4 is stricter.** `telemetry.js` forwards to GA only for a non-anonymous (teacher)
   session; it used to skip only `ageTier == 'under13'`.
 
+Later cutovers, newest first:
+
+- **2026-12-09 (AA-67): an open tab is not activity.** Before this change, a session's
+  `lastSeenAt` kept advancing while its tab was hidden (`telemetry.js` rewrote the session
+  doc roughly once a minute, from the browser's throttled background timer, even when nothing
+  had changed), so "active" and "last active" figures before this date are overstated:
+  Insider's users and live views, Mission Control's status and "active this week", and the
+  Friday email's "played this week". Time on task (`activeMs`) was not affected. From this
+  date the session doc is written only when something changed, at most every 45 s while the
+  tab is visible, once when it is hidden, and not again until it is visible. (Dated the day
+  the PR opened; the change reaches students on the day it merges.)
+
 ## 1. What every module records
 
 All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of records exist:
