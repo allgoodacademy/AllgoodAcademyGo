@@ -552,12 +552,19 @@ service cloud.firestore {
       //  `sims` (2026-11-25) holds assigned simulations, for the same reasons the classroom
       //  keeps them in assignedSims beside assignedGames. Optional, so every extras document
       //  written before it existed still validates on its next save.
+      //
+      //  `due` (AA-58, 2026-12-09) is an optional map of item id -> due date ('YYYY-MM-DD'),
+      //  one entry per item in this document at most. Optional, so every extras document
+      //  written before due dates existed still validates. The values are a teacher's
+      //  calendar days, not student data; the map is capped like the lists.
       allow create, update: if request.auth != null
         && classroomOwnedBy(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
         && classWritable(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
-        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'modules', 'games', 'sims', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'modules', 'games', 'sims', 'due', 'updatedAt'])
         && (!('sims' in request.resource.data)
             || (request.resource.data.sims is list && request.resource.data.sims.size() <= 100))
+        && (!('due' in request.resource.data)
+            || (request.resource.data.due is map && request.resource.data.due.size() <= 100))
         && request.resource.data.classroomCode is string
         && request.resource.data.classroomCode.matches('^[A-Za-z0-9_-]{1,64}$')
         && request.resource.data.uid is string

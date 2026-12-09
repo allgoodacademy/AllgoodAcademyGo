@@ -26,8 +26,9 @@
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
    gate set up, and does nothing when there is none. */
 import {
-    doc, getDoc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp, Timestamp,
+    doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { isDueDay, dueLabel } from '/js/due-date.js';
 import { MODULE_DATA } from './module-data.js';
 import {
     toMillis, relativeTime, initialsOf,
@@ -43,7 +44,7 @@ import {
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
     PRO_PLANS, PRO_DEFAULT_PLAN, PRO_PROMISE, PRO_REFUND_POLICY_URL, STRIPE_PORTAL_LOGIN_URL,
-    GUIDES, GUIDE_BUNDLE,
+    GUIDES, GUIDE_BUNDLE, GUIDE_FOR_ITEM,
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
@@ -66,6 +67,50 @@ const { db, appId, auth, waitForAuthReady } = window.AuthCore;
    attached, so every $('…') the moved code reaches for already exists. Every element added
    carries data-teacher. The ids are Mission Control's own, so the moved code is unchanged. */
 const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+/* THE SHOWCASE FACE (AA-58, storyboard v1.3). When the dashboard is showing the Showcase
+   (html.ag-showcase; /?showcase=0 opts a tab out), there is no rail to insert into. The
+   Showcase's teacher module (/dashboard/showcase-teacher.js) draws the class pill, Home, the
+   product pages and the Assign sheet from this module's API (window.agTeacher, below), and
+   gives this module one host, #sc-class-host, for the Class tab: the four panes (Overview,
+   Students, Reports, Teacher guides) are the same panes, with the same ids, rendered by the
+   same functions as on the old face. The overlays (student panel, Pro panel, class dialogs,
+   poster, Show on screen) are shared by both faces. */
+const SC = document.documentElement.classList.contains('ag-showcase');
+const MAIN = () => document.getElementById(SC ? 'sc-main' : 'main');
+function mountShowcase() {
+    const host = document.getElementById('sc-class-host');
+    if (!host) throw new Error('The Showcase has no class host');
+    const sub = [['class', 'Overview'], ['students', 'Students'], ['reports', 'Reports'], ['guides', 'Teacher guides']];
+    host.innerHTML = `<div class="mcx sc-mcx" data-teacher>
+        <div id="class-banner"></div>
+        <nav class="sc-ctabs" aria-label="Class sections">${sub.map(([v, l]) => `<a class="sc-chip" href="#${v}" data-sc-view="${v}">${l}${v === 'students' ? '<span class="n" id="cnt-students"></span>' : ''}</a>`).join('')}</nav>
+        <section class="sc-cpane" data-pane="class" aria-labelledby="cls-title">
+          <h2 class="sr" id="cls-title" tabindex="-1">Overview</h2>
+          <p class="sub" id="cls-sub"></p>
+          <div class="row t-acts"><button class="btn" type="button" data-goto="assign" id="btn-assign-several">Assign several</button><button class="btn ghost" id="btn-print-code" type="button">Print poster</button><button class="btn ghost" type="button" data-wall>Show on screen</button></div>
+          <div id="pane-overview"></div>
+          <div id="pane-assign" hidden></div>
+          <div class="box sc-emails"><h2>Emails from us</h2>
+            <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>
+            <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p></div>
+        </section>
+        <section class="sc-cpane" data-pane="students" aria-labelledby="stu-title" hidden>
+          <h2 class="sr" id="stu-title" tabindex="-1">Students</h2>
+          <p class="sub">Tap a student to see their work. Tick students to give them extra work.</p>
+          <div id="pane-students"></div>
+        </section>
+        <section class="sc-cpane" data-pane="reports" aria-labelledby="rep-title" hidden>
+          <h2 class="sr" id="rep-title" tabindex="-1">Reports</h2>
+          <p class="sub">What to reteach first, then the evidence, then each student. Practice, not grades.</p>
+          <div id="pane-reports"></div>
+        </section>
+        <section class="sc-cpane" data-pane="guides" aria-labelledby="gd-title" hidden>
+          <h2 class="sr" id="gd-title" tabindex="-1">Teacher guides</h2>
+          <p class="sub">Facilitator guides for the Lab Packs, simulations and historias.</p>
+          <div id="pane-guides"></div>
+        </section>
+      </div>`;
+}
 function mountMarkup() {
     if (document.getElementById('mc-overlays')) return;
     if (!document.querySelector('link[href="/mission-control/teacher.css"]')) {
@@ -75,6 +120,7 @@ function mountMarkup() {
         document.head.appendChild(css);
     }
     document.body.classList.add('is-teacher');
+    if (SC) { mountShowcase(); mountOverlays(); return; }
     const rail = document.querySelector('.rail');
     const tabs = rail.querySelector('.tabs');
     // The class card: on every teacher page, at the top of the rail.
@@ -136,6 +182,9 @@ function mountMarkup() {
         <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>
         <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p>`;
 
+    mountOverlays();
+}
+function mountOverlays() {
     // Overlays: the student panel, Show on screen, the Pro panel, the class dialogs, the
     // poster and a loading note. Outside .stage, so they cover the whole window.
     document.body.insertAdjacentHTML('beforeend', `<div class="mcx" id="mc-overlays" data-teacher>
@@ -148,10 +197,13 @@ function mountMarkup() {
 <!-- SHOW ON SCREEN: the code and the join address, full screen, for a projector. No student
      names may ever appear here. -->
 <div class="wall" id="wall" role="dialog" aria-modal="true" aria-label="Class code on screen" hidden>
+  <div class="wall-in">
+  <p class="wall-k">Join our class</p>
   <p>Go to <b>allgoodacademy.com/join</b> and type</p>
   <div class="big" id="wall-code">—</div>
-  <p>No account needed.</p>
+  <p><span id="wall-class"></span>No account needed.</p>
   <button class="btn" id="btn-hide-wall" type="button">Back to the dashboard</button>
+  </div>
 </div>
 
 <!-- THE PRO PANEL. Opened from "+ New class", the student limit, a guide, or the choice-level CSV. -->
@@ -337,7 +389,7 @@ mountMarkup();
 function showOnly(id) {
     const loading = id === 'screen-loading';
     $('screen-loading').hidden = !loading;
-    $('main').setAttribute('aria-busy', loading ? 'true' : 'false');
+    MAIN().setAttribute('aria-busy', loading ? 'true' : 'false');
 }
 // A load that failed: say so where the class banner goes, with a way to try again.
 function showGate(title, body, linkText, linkHref) {
@@ -467,6 +519,7 @@ const isFreeClass = (code) => !state.marker || state.marker.firstClassCode === c
    denial instead of failing the page.
    ═════════════════════════════════════════════════════════════════════════════ */
 async function load() {
+    state.loaded = false;
     const user = await waitForAuthReady();
     state.user = user;
     CHECKS_ON = !!(window.AG_CONFIG && typeof window.AG_CONFIG.espanolChecksFor === 'function' && window.AG_CONFIG.espanolChecksFor(user));
@@ -531,6 +584,15 @@ async function load() {
     });
     state.registryById = new Map(registry.map((m) => [m.id, m]));
     state.catalog = buildCatalog(registry);
+    // Each simulation's step names (simulations.json `steps`, AA-58), so a report says how far
+    // a student got by name. Best-effort: without it a step reads "Step 3 of 6".
+    if (!state.simSteps) {
+        state.simSteps = {};
+        try {
+            const sj = await fetch('/data/simulations.json').then((r) => (r.ok ? r.json() : null));
+            (sj && sj.simulations || []).forEach((r) => { if (Array.isArray(r.steps)) state.simSteps[r.id] = r.steps; });
+        } catch (e) { /* the numbers stand in */ }
+    }
 
     // Roster: the UNION of the join table and the legacy single-field query. Each is read on
     // its own; losing one costs only the members it alone can see.
@@ -556,7 +618,7 @@ async function load() {
         extraSnap.docs.forEach((d) => {
             const data = d.data() || {};
             const parsed = extrasFromDoc(data);
-            if (parsed && data.uid) state.extrasByUid[data.uid] = parsed;
+            if (parsed && data.uid) state.extrasByUid[data.uid] = { ...parsed, due: dueMapOf(data.due) };
         });
     } catch (e) {
         console.warn('[Mission Control] per-student extras unavailable — showing the class set only', e && e.code);
@@ -613,6 +675,7 @@ async function load() {
     resetDraft();
     paintHeader();
     showOnly('app');
+    state.loaded = true;
     renderAll();
 }
 
@@ -754,29 +817,36 @@ const allAssignedIds = (mine) => [...mine.modules, ...mine.games, ...mine.sims];
    ═════════════════════════════════════════════════════════════════════════════ */
 function paintHeader() {
     const name = className({ ...state.classroom, code: state.code });
-    $('cls-name').textContent = name;
-    $('code-value').textContent = state.code;
-    $('wall-code').textContent = state.code;
-    $('p-code').textContent = state.code;
-    $('p-class').textContent = name;
+    const put = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    put('cls-name', name);
+    put('code-value', state.code);
+    put('wall-code', state.code);
+    put('wall-class', SC ? `${name} · ` : '');
+    put('p-code', state.code);
+    put('p-class', name);
     renderJoinQr(state.code);
     // Class overview's heading, and the rail's line under the teacher's name.
-    $('cls-title').textContent = name;
-    $('cls-sub').innerHTML = `Code <b class="tcode-inline">${esc(state.code)}</b> · students go to <strong>allgoodacademy.com/join</strong> and type it.`;
-    $('me-class').textContent = `Teacher · ${state.plan.pro ? 'Pro' : 'Free'}`;
+    if (!SC) put('cls-title', name);
+    const cs = $('cls-sub');
+    if (cs) cs.innerHTML = `Code <b class="tcode-inline">${esc(state.code)}</b> · students go to <strong>allgoodacademy.com/join</strong> and type it.`;
+    put('me-class', `Teacher · ${state.plan.pro ? 'Pro' : 'Free'}`);
     const chip = $('plan-chip');
-    // Free: the chip is the always-visible way in to Pro. Pro: a plain label.
-    chip.textContent = state.plan.pro ? 'PRO' : `FREE · Upgrade ${PRO_PRICE_LABEL.replace('/year', '/yr')}`;
-    chip.classList.toggle('pro', state.plan.pro);
-    chip.classList.toggle('up', !state.plan.pro);
-    chip.disabled = !!state.plan.pro;
-    if (state.plan.pro) chip.removeAttribute('data-pro'); else chip.dataset.pro = 'upgrade';
+    if (chip) {
+        // Free: the chip is the always-visible way in to Pro. Pro: a plain label.
+        chip.textContent = state.plan.pro ? 'PRO' : `FREE · Upgrade ${PRO_PRICE_LABEL.replace('/year', '/yr')}`;
+        chip.classList.toggle('pro', state.plan.pro);
+        chip.classList.toggle('up', !state.plan.pro);
+        chip.disabled = !!state.plan.pro;
+        if (state.plan.pro) chip.removeAttribute('data-pro'); else chip.dataset.pro = 'upgrade';
+    }
     // Manage billing (AA-34): Pro teachers only. Stripe's customer portal is where they cancel
     // or switch monthly <-> yearly; until its login link is in plan-config.js, an email to us.
     const mb = $('btn-manage-billing');
-    mb.hidden = !state.plan.pro;
-    mb.href = billingUrl();
-    if (STRIPE_PORTAL_LOGIN_URL) { mb.target = '_blank'; mb.rel = 'noopener'; } else mb.removeAttribute('target');
+    if (mb) {
+        mb.hidden = !state.plan.pro;
+        mb.href = billingUrl();
+        if (STRIPE_PORTAL_LOGIN_URL) { mb.target = '_blank'; mb.rel = 'noopener'; } else mb.removeAttribute('target');
+    }
     document.title = `${name} — My dashboard`;
     // A signed-in teacher: the nav drops "Teacher sign in" from now on, since "My dashboard"
     // is where their class is (the same flag the nav's session script reads on every page).
@@ -817,11 +887,11 @@ function toggleMenu(open) {
     $('cls-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) { const first = menu.querySelector('button'); if (first) first.focus(); }
 }
-$('cls-btn').addEventListener('click', () => toggleMenu());
+$('cls-btn')?.addEventListener('click', () => toggleMenu());
 document.addEventListener('click', (e) => {
-    if (!e.target.closest('.clsel')) { const m = $('cls-menu'); if (!m.hidden) toggleMenu(false); }
+    if (!e.target.closest('.clsel')) { const m = $('cls-menu'); if (m && !m.hidden) toggleMenu(false); }
 });
-$('cls-menu').addEventListener('click', async (e) => {
+$('cls-menu')?.addEventListener('click', async (e) => {
     const sw = e.target.closest('[data-switch]');
     if (sw) {
         toggleMenu(false);
@@ -1047,7 +1117,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* ── code: copy, poster, show on screen ────────────────────────────────────── */
-$('btn-copy-code').addEventListener('click', async () => {
+$('btn-copy-code')?.addEventListener('click', async () => {
     try {
         await navigator.clipboard.writeText(state.code);
         toast(`Class code ${state.code} copied.`);
@@ -1080,7 +1150,7 @@ function showWall(on) {
     if (on) { lastFocus = document.activeElement; $('btn-hide-wall').focus(); }
     else if (lastFocus) lastFocus.focus();
 }
-$('btn-show-screen').addEventListener('click', () => showWall(true));
+$('btn-show-screen')?.addEventListener('click', () => showWall(true));
 $('btn-hide-wall').addEventListener('click', () => showWall(false));
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -1109,6 +1179,7 @@ function setTab(tab, { focus = false } = {}) {
 function renderView(view) {
     if (view === 'home') { renderHomeClass(); return; }
     if (!DEFAULT_TAB[view]) return;
+    if (SC) showPane(view);
     let tab = navigatingTo && VIEW_OF_TAB[navigatingTo] === view ? navigatingTo : DEFAULT_TAB[view];
     if (!navigatingTo && view === 'reports') state.drillId = null;
     state.tab = tab;
@@ -1116,8 +1187,16 @@ function renderView(view) {
     renderTab(tab);
     scrollTop();
 }
+// Showcase (AA-58): the four Class panes sit side by side in the Class tab; show one and
+// mark its chip.
+function showPane(view) {
+    document.querySelectorAll('.sc-cpane').forEach((p) => { p.hidden = p.dataset.pane !== view; });
+    document.querySelectorAll('.sc-ctabs [data-sc-view]').forEach((a) => {
+        if (a.dataset.scView === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+}
 function scrollTop() {
-    const main = $('main');
+    const main = MAIN();
     if (main) main.scrollTop = 0;
     window.scrollTo({ top: 0 });
 }
@@ -1133,7 +1212,7 @@ function renderTab(tab) {
     const assigning = tab === 'assign';
     $('pane-overview').hidden = assigning;
     $('pane-assign').hidden = !assigning;
-    document.querySelector('.t-acts').hidden = assigning;
+    { const ta = document.querySelector('.t-acts'); if (ta) ta.hidden = assigning; }
     if (tab === 'overview') renderOverview();
     else if (assigning) renderAssign();
     else if (tab === 'students') renderStudents();
@@ -1180,9 +1259,11 @@ function workRow(id, justFor) {
     const hint = it.kind === 'story' ? `see where the class split${np ? ` · ${plural(np, 'presented session')}` : ''}` : 'see where they got stuck';
     const pct = who.length ? Math.round(done / who.length * 100) : 0;
     const verb = it.type === 'game' ? 'played' : 'finished';
+    const w = whoFor(id);
+    const due = w && w.due ? ` · ${dueLabel(w.due).toLowerCase()}` : '';
     return `<button class="wi" type="button" data-drill="${esc(id)}">
         <span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
-        <span><b>${esc(it.name)}</b><span class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'} · ${it.minutes} min${justFor ? ` · just for ${plural(who.length, 'student')}` : ''} · ${hint}</span></span>
+        <span><b>${esc(it.name)}</b><span class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'} · ${it.minutes} min${justFor ? ` · just for ${plural(who.length, 'student')}` : ' · whole class'}${due} · ${hint}</span></span>
         <span class="prog">${done} of ${who.length} ${verb}<span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
         <span class="chev" aria-hidden="true">›</span></button>`;
 }
@@ -1335,31 +1416,32 @@ function renderDrill(id) {
     else if (it.kind === 'story') body = drillStoryHtml(it, who);
     else if (it.type === 'sim') body = drillSimHtml(it, who);
     else if (it.type === 'game') body = drillGameHtml(it, who);
-    else if (MODULE_DATA[id] && it.type === 'challenge') body = drillChallengeHtml(MODULE_DATA[id], who);
-    else if (MODULE_DATA[id]) body = drillLessonHtml(MODULE_DATA[id], who);
+    else if (MODULE_DATA[id] && it.type === 'challenge') body = drillChallengeHtml(MODULE_DATA[id], who, it);
+    else if (MODULE_DATA[id]) body = drillLessonHtml(MODULE_DATA[id], who, it);
     else {
         const done = who.filter((s) => statusFor(s, id).done).length;
         const started = who.filter((s) => statusFor(s, id).started).length;
         body = `<div class="box"><h3>How far the class got</h3><p class="sub">Step-by-step detail for this one isn't available yet. Finished and started still are.</p>
-          <div class="fun">${funnelRow('Started', started, n)}${funnelRow('Finished', done, n)}</div></div>`;
+          <div class="fun">${funnelRow('Started', started, n)}${funnelRow('Finished', done, n)}</div></div>` + studentsHtml(it, who);
     }
     return head + body;
 }
 
-function drillLessonHtml(meta, who) {
+function drillLessonHtml(meta, who, it = null) {
     const d = drillLesson(meta, who);
     const steps = d.steps.map((st) => funnelRow(`<span>${st.index + 1}</span>${esc(st.title)}`, st.reached, d.n)
-        + (st.stopped.length ? `<div class="stuck names">Stopped here: ${nameLinks(st.stopped)}</div>` : '')).join('');
-    const ns = d.notStarted.length ? `<p class="note names">Not started yet: ${nameLinks(d.notStarted)}</p>` : '';
+        + (st.stopped.length ? `<div class="stuck names">Stopped here: ${nameLinks(st.stopped)} ${assignThese(st.stopped)}</div>` : '')).join('');
+    const ns = d.notStarted.length ? `<p class="note names">Not started yet: ${nameLinks(d.notStarted)} ${assignThese(d.notStarted)}</p>` : '';
     const checks = d.checks.length
         ? d.checks.map((c) => rateRow(`<b>${esc(c.title)}</b> — ${esc(c.label)} <span class="muted">(${c.attempted} answered)</span>`, c.rate)).join('')
         : '<p class="empty">No answers recorded yet.</p>';
-    return `<div class="box"><h3>How far the class got</h3><p class="sub">Furthest step each student reached. ${d.finished} of ${d.n} finished.</p><div class="fun">${steps}</div>${ns}</div>
+    return reteachHtml(it, worthFiveMinutes(d))
+      + `<div class="box"><h3>How far the class got</h3><p class="sub">Furthest step each student reached. ${d.finished} of ${d.n} finished.</p><div class="fun">${steps}</div>${ns}</div>
       <div class="box"><h3>How they did on each check</h3><p class="sub">Share of students who reached the step and got it on the first try.</p>${checks}
-      ${talk(worthFiveMinutes(d))}${eventsNote()}</div>`;
+      ${eventsNote()}</div>` + (it ? studentsHtml(it, who) : '');
 }
 
-function drillChallengeHtml(meta, who) {
+function drillChallengeHtml(meta, who, it = null) {
     const d = drillChallenge(meta, who);
     const groups = d.groups.map((g) => funnelRow(`Scenarios ${g.start}–${g.end}`, g.through, d.n, 'f-ch')).join('');
     const split = d.hardest.length ? d.hardest.map((x) => `<div class="scn">
@@ -1367,11 +1449,12 @@ function drillChallengeHtml(meta, who) {
         <p class="q">${esc(x.title)}</p>
         ${x.options.map((o) => `<div class="ch"><div class="t${o.tag === 'BEST' ? ' best' : ''}">${tagHtml(o.tag)}${esc(o.text)}</div>
             <div class="split" aria-hidden="true"><i style="width:${o.share}%;background:${o.tag === 'BEST' ? 'var(--sage)' : (o.tag === 'OK' ? 'var(--gold)' : 'var(--orange)')}"></i></div><div class="p">${o.share}%</div></div>`).join('')}
-        ${x.riskyNames.length ? `<p class="note names" style="margin-top:6px">Picked the risky answer: ${nameLinks(x.riskyNames)}</p>` : ''}</div>`).join('')
+        ${x.riskyNames.length ? `<p class="note names" style="margin-top:6px">Picked the risky answer: ${nameLinks(x.riskyNames)} ${assignThese(x.riskyNames)}</p>` : ''}</div>`).join('')
         : `<p class="empty">${d.answeredAny ? 'Nobody picked a risky answer yet.' : 'No answers recorded yet.'}</p>`;
-    return `<div class="box"><h3>How far the class got</h3><p class="sub">${meta.stepsTotal} scenarios, in groups of seven. ${d.finished} of ${d.n} finished.</p><div class="fun">${groups}</div></div>
+    return reteachHtml(it, worthFiveMinutes(d))
+      + `<div class="box"><h3>How far the class got</h3><p class="sub">${meta.stepsTotal} scenarios, in groups of seven. ${d.finished} of ${d.n} finished.</p><div class="fun">${groups}</div></div>
       <div class="box"><h3>Where the class split</h3><p class="sub">The scenarios where the most students picked the risky answer, hardest first. These are judgment calls, not grades.</p>${split}
-      ${talk(worthFiveMinutes(d))}${eventsNote()}</div>`;
+      ${eventsNote()}</div>` + (it ? studentsHtml(it, who) : '');
 }
 
 function lessonForGame(it) {
@@ -1386,22 +1469,123 @@ function drillGameHtml(it, who) {
         ? `<div class="talk"><b>Scored under 50%:</b> <span class="names">${nameLinks(d.low)}</span>.${lesson ? ` The game already pointed them to ${esc(lesson.name)}.` : ''}
             ${lesson && !state.readOnly ? ` <button class="link" type="button" data-assign-lesson="${esc(lesson.id)}" data-uids="${esc(d.low.map((x) => x.uid).join(','))}">Assign ${esc(lesson.name)} to ${d.low.length === 1 ? 'them' : `these ${d.low.length}`}</button>` : ''}</div>`
         : '';
-    return `<div class="box"><h3>Best scores</h3><p class="sub">${d.played} of ${d.n} students played${d.avg != null ? ` · class average ${d.avg}%` : ''}.</p>
+    // No class average (AA-58): the spread and who to help, not one number for the class.
+    return reteachHtml(it, d.low.length ? '' : worthFiveMinutes(d, { name: it.name, lessonName: lesson && lesson.name }))
+      + `<div class="box"><h3>Best scores</h3><p class="sub">${d.played} of ${d.n} students played.</p>
       ${d.played ? `<div class="fun">${rows}</div>` : '<p class="empty">Nobody in this class has played it yet from a device that joined.</p>'}
-      ${low}${d.low.length ? '' : talk(worthFiveMinutes(d, { name: it.name, lessonName: lesson && lesson.name }))}</div>`;
+      ${low}</div>` + studentsHtml(it, who);
 }
 
+const simStepName = (it, n) => {
+    const names = (state.simSteps || {})[it.simulationId || it.id];
+    return names && names[n - 1] ? names[n - 1] : `Step ${n} of ${it.stepsTotal || '?'}`;
+};
 function drillSimHtml(it, who) {
     const d = drillSim(it, who);
-    const steps = d.steps.map((x) => funnelRow(`Step ${x.step}`, x.reached, d.n, 'f-sm')).join('');
+    // How far each student got, by the step's name (AA-58): who stopped there, and a way to
+    // give them something.
+    const prog = who.map((s) => ({ s, p: simProgress(s, it) }));
+    const steps = d.steps.map((x) => {
+        const stopped = prog.filter(({ p }) => p.maxStep === x.step && !p.completed).map(({ s }) => ({ uid: s.uid, name: s.name }));
+        return funnelRow(`<span>${x.step}</span>${esc(simStepName(it, x.step))}`, x.reached, d.n, 'f-sm')
+            + (stopped.length ? `<div class="stuck names">Stopped here: ${nameLinks(stopped)} ${assignThese(stopped)}</div>` : '');
+    }).join('');
     const present = !d.eventsKnown ? ''
         : (d.presentSessions ? ` Present mode was used in ${plural(d.presentSessions, 'session')}.` : ' Present mode has not been used by this class yet.');
     const preds = d.predictions.length
-        ? d.predictions.map((p) => rateRow(`<b>Step ${p.step}</b> — guess matched what the model then showed <span class="muted">(${p.revealed} answered)</span>`, p.rate)).join('')
+        ? d.predictions.map((p) => rateRow(`<b>${esc(simStepName(it, p.step))}</b> — guess matched what the model then showed <span class="muted">(${p.revealed} answered)</span>`, p.rate)).join('')
         : `<p class="empty">${d.eventsKnown ? 'No predictions recorded yet.' : 'Prediction detail appears once the teacher read grant for activity events is live.'}</p>`;
-    return `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
-      <div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}
-      ${talk(worthFiveMinutes(d))}</div>`;
+    return reteachHtml(it, worthFiveMinutes(d))
+      + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
+      <div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>` + studentsHtml(it, who);
+}
+
+/* REPORTS, IN THE ORDER A TEACHER READS THEM (AA-58): what to reteach first (with a
+   Present button), then the evidence, then the item, then each student, then the gradebook
+   CSV. These helpers are shared by every kind of report. No class average anywhere. */
+// "Assign something to these N": wherever a report names students. In the Showcase it puts up
+// the yellow banner (pick something, the sheet opens with them ticked); otherwise the
+// "Assign several" catalog, scoped to them.
+function assignThese(list) {
+    if (state.readOnly || !list || !list.length) return '';
+    const uids = list.map((x) => x.uid).filter(Boolean);
+    return `<button class="link" type="button" data-assign-uids="${esc(uids.join(','))}">Assign something to ${uids.length === 1 ? esc(String(list[0].name || 'them').split(' ')[0]) : `these ${uids.length}`}</button>`;
+}
+function reteachHtml(it, text, { prompt = '', lang = '', puerta = '' } = {}) {
+    const present = it ? presentUrl(it.id) : '';
+    if (!text) {
+        return `<div class="box rteach"><div class="eyebrow">Worth five minutes tomorrow</div>
+            <p class="sub" style="margin:6px 0 0">Nothing stands out yet. It fills in as students answer.</p></div>`;
+    }
+    return `<div class="box rteach"><div class="eyebrow">Worth five minutes tomorrow${puerta ? ` · <span lang="es">${esc(puerta)}</span>` : ''}</div>
+        ${prompt ? `<p class="rprompt"${lang ? ` lang="${lang}"` : ''}>${esc(prompt)}</p>` : ''}
+        <p class="rtext"${lang ? ` lang="${lang}"` : ''}>${esc(text)}</p>
+        ${present ? `<div class="row"><a class="btn sm" href="${esc(present)}" data-name="${esc(it.name)}">Present it<span class="sr"> (${esc(it.name)}) to the class</span></a></div>` : ''}
+        <p class="note">From what the class picked. Nothing here is written by AI.</p></div>`;
+}
+// One student's row for an item: finished, how far / how they did, before → after (stories
+// with Embarque → Aduana), time, and a neutral "fast finish" when it took under a third of
+// the class's median finishing time.
+function timeOn(s, it) {
+    if (it.type === 'sim' && it.kind !== 'story') return simProgress(s, it).activeMs;
+    const ss = ((s.raw && s.raw.sessions) || []).filter((x) => x && (x.module === it.id || x.game === it.id));
+    const t = ss.reduce((n, x) => n + (Number(x.activeMs) || 0), 0);
+    return t || ((s.modules && s.modules[it.id] && s.modules[it.id].activeMs) || 0);
+}
+function studentRowsFor(it, who, cfg = null) {
+    const checks = it.kind === 'story' ? storyChecks(it) : null;
+    const rows = who.map((s) => {
+        const st = statusFor(s, it.id);
+        let result = st.label;
+        let before = '';
+        let after = '';
+        if (it.kind === 'story' && cfg) {
+            const r = studentStory(it, cfg, s);
+            const answered = r.puertas.filter((p) => p.answered).length;
+            result = answered ? `${r.puertas.filter((p) => p.right).length} of ${r.puertas.length} Puertas on the first try` : (r.opened ? 'Opened' : 'Not started');
+            const c = s.raw && s.raw.progress && s.raw.progress[it.id] && s.raw.progress[it.id].checks;
+            const need = (checks && checks.slots && checks.slots.length) || 5;
+            if (c && Array.isArray(c.emb) && c.emb.length >= need) before = `${c.emb.filter((x) => Number(x) > 0).length} of ${need}`;
+            if (c && Array.isArray(c.adu) && c.adu.length >= need && c.aduDone !== false) after = `${c.adu.filter((x) => Number(x) > 0).length} of ${need}`;
+        } else if (it.type === 'sim') {
+            const p = simProgress(s, it);
+            result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
+        }
+        return { uid: s.uid, name: s.name, done: st.done, started: st.started, result, before, after, ms: timeOn(s, it) };
+    });
+    const times = rows.filter((r) => r.done && r.ms > 0).map((r) => r.ms).sort((a, b) => a - b);
+    const median = times.length >= 3 ? times[Math.floor((times.length - 1) / 2)] : 0;
+    rows.forEach((r) => { r.fast = !!median && r.done && r.ms > 0 && r.ms < median / 3; });
+    return rows.sort((a, b) => a.name.localeCompare(b.name));
+}
+function studentsHtml(it, who, cfg = null) {
+    if (!who.length) return '';
+    const rows = studentRowsFor(it, who, cfg);
+    const ba = rows.some((r) => r.before || r.after);
+    const open = rows.filter((r) => !r.done);
+    const body = rows.map((r) => `<tr><td><button class="link" type="button" data-open="${esc(r.uid)}">${esc(r.name)}</button></td>
+        <td>${r.done ? 'Yes' : (r.started ? 'Not yet' : 'Not started')}</td>
+        <td>${esc(r.result)}</td>
+        ${ba ? `<td>${r.before || r.after ? `${esc(r.before || '—')} → ${esc(r.after || '—')}` : '—'}</td>` : ''}
+        <td>${state.sessionsReadable && r.ms ? esc(fmtMins(r.ms)) : '—'}${r.fast ? ' <span class="fast">fast finish</span>' : ''}</td></tr>`).join('');
+    return `<div class="box"><h3>Each student</h3><p class="sub">Tap a name to see their work. "Fast finish" means under a third of the class's usual time: worth a look, not a judgment.</p>
+      <div class="tablewrap"><table class="rtable"><thead><tr><th>Student</th><th>Finished</th><th>How far</th>${ba ? '<th>Before → after</th>' : ''}<th>Time</th></tr></thead><tbody>${body}</tbody></table></div>
+      ${open.length ? `<p class="sub" style="margin-top:10px">${plural(open.length, 'student')} ${open.length === 1 ? "hasn't" : "haven't"} finished: ${esc(open.map((r) => String(r.name).split(' ')[0]).join(', '))}. ${assignThese(open)}</p>` : ''}
+      <div class="row" style="margin-top:12px;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" type="button" data-gradebook="${esc(it.id)}">Download gradebook CSV</button>
+      <span class="note" style="margin:0">Only what this report shows. Never what students type.</span></div></div>`;
+}
+// The gradebook CSV: the same fields as the table above, nothing more.
+function exportGradebook(id) {
+    const it = itemOf(id);
+    const who = state.students.filter((s) => allAssignedIds(s.mine).includes(id));
+    if (!it || !who.length) { toast('Nobody has this yet, so there is nothing to export.', true); return; }
+    const cfg = it.kind === 'story' ? storyCfg(it) || null : null;
+    const rows = studentRowsFor(it, who, cfg);
+    const head = ['Student', 'Activity', 'Finished', 'How far', 'Before (Embarque)', 'After (Aduana)', 'Minutes', 'Fast finish'];
+    const body = rows.map((r) => [r.name, it.name, r.done ? 'yes' : 'no', r.result, r.before, r.after, r.ms ? Math.max(1, Math.round(r.ms / 60000)) : '', r.fast ? 'yes' : '']
+        .map(q).join(','));
+    download(`class-${state.code}-${id}-gradebook.csv`, [head.map(q).join(','), ...body].join('\n') + '\n');
+    toast(`Exported ${plural(rows.length, 'student')}.`);
 }
 
 /* ESPAÑOL STORIES (2026-11-27): where the class split at each Puerta, with the real Spanish.
@@ -1416,6 +1600,7 @@ function storyCfg(it) {
         state.storyCfg[it.id] = cfg && Array.isArray(cfg.puertas) ? cfg : null;
         if (state.tab === 'reports' && state.drillId === it.id) renderReports();
         if (state.panelUid) renderPanel(state.panelUid);
+        if (SC && api) api.renderCatalog();   // the Showcase's reteach line may use it
     });
     return false;
 }
@@ -1554,19 +1739,25 @@ function drillStoryHtml(it, who) {
     if (cfg === false) return '<div class="box"><p class="empty">Loading this story\'s report…</p></div>';
     if (!cfg) return '<div class="box"><p class="empty">This story\'s report could not load. Reload the page to try again.</p></div>';
     const d = storyReport(it, cfg, who);
-    const head = `<div class="box"><h3><span lang="es">${esc(it.name)}</span> · ${d.finished} of ${d.n} finished${presentedFor(it.id).length ? ` · ${plural(presentedFor(it.id).length, 'presented session')}` : ''}</h3>
-        <p class="sub">${d.played} of ${d.n} opened it. What you see below is each student's first try at each Puerta. First tries are practice.</p>
-        ${d.worth ? `<div class="talk"><b>Worth five minutes tomorrow:</b> <span lang="es">${esc(d.worth.text)}</span></div>` : ''}
-        ${d.forks.map((f) => `<p class="efork"><b>Paths picked <span class="muted">(<span lang="es">${esc(f.label)}</span>, no right answer here)</span>:</b> <span lang="es">${f.options.map((o) => `${esc(o.text)} ${o.count}`).join(' · ')}</span></p>`).join('')}
-        ${eventsNote()}</div>`;
-    const shown = growthHtml(it, who) + presentedHtml(it, cfg);
-    if (!d.played) return `${head}<div class="box"><p class="empty">Nobody in this class has opened it on their own yet from a device that joined.</p></div>${shown}`;
+    const np = presentedFor(it.id).length;
+    // AA-58 order: what to reteach (the real Puerta and the not-right option most picked),
+    // then the evidence (Embarque → Aduana), then each Puerta hardest first, then each
+    // student and the CSV; the forks are folded away, just for fun.
+    const wp = d.worth ? d.puertas.find((p) => p.n === d.worth.n) : null;
+    const head = `<div class="box"><h3><span lang="es">${esc(it.name)}</span> · ${d.finished} of ${d.n} finished${np ? ` · ${plural(np, 'presented session')}` : ''}</h3>
+        <p class="sub">${d.played} of ${d.n} opened it. Below is each student's first try at each Puerta. First tries are practice.</p>${eventsNote()}</div>`;
+    const reteach = reteachHtml(it, d.worth ? d.worth.text : '', wp ? { prompt: wp.prompt, lang: 'es', puerta: `Puerta ${wp.n} · ${wp.label}` } : {});
+    const forks = d.forks.length ? `<details class="as jff"><summary><span><b>Just for fun: the paths they picked</b><div class="meta">No right answer here.</div></span></summary><div class="body">
+        ${d.forks.map((f) => `<p class="efork"><b lang="es">${esc(f.label)}:</b> <span lang="es">${f.options.map((o) => `${esc(o.text)} ${o.count}`).join(' · ')}</span></p>`).join('')}</div></details>` : '';
+    const growth = growthHtml(it, who);
+    const presented = presentedHtml(it, cfg);
+    if (!d.played) return `${head}<div class="box"><p class="empty">Nobody in this class has opened it on their own yet from a device that joined.</p></div>${growth}${presented}`;
     const cards = d.puertas.map((p) => `<div class="box epu"><div class="eyebrow">Puerta ${p.n} · ${esc(p.label)}</div>
         <p class="eprompt" lang="es">${esc(p.prompt)}</p>${p.ask ? `<p class="sub" lang="es">${esc(p.ask)}</p>` : ''}
         ${p.answered
             ? `<p class="sub">${p.right} of ${p.answered} got it on the first try${p.showPercent ? ` (${p.rate}%)` : ''}.${p.blanks.length > 1 ? ' Each blank is shown on its own.' : ''}</p>${p.blanks.map((b) => blankHtml(b, p.showPercent)).join('')}`
             : '<p class="empty">Nobody has reached this Puerta yet.</p>'}</div>`).join('');
-    return head + cards + shown;
+    return head + reteach + growth + `<h3 class="rh">Each Puerta, hardest first</h3>` + cards + studentsHtml(it, who, cfg) + forks + presented;
 }
 
 /* One tap from a game's drill-down: give the lesson the game points to to the students who
@@ -1576,7 +1767,7 @@ async function assignLessonTo(lessonId, uids) {
         await Promise.all(uids.map((uid) => {
             const cur = state.extrasByUid[uid] || { modules: [], games: [], sims: [] };
             const modules = cur.modules.includes(lessonId) ? cur.modules : [...cur.modules, lessonId];
-            return writeExtras(uid, { modules, games: cur.games || [], sims: cur.sims || [] });
+            return writeExtras(uid, { modules, games: cur.games || [], sims: cur.sims || [], due: cur.due });
         }));
         rebuildAll();
         renderAll();
@@ -1641,7 +1832,7 @@ function renderStudents() {
       </table></div>
       ${state.selected.size ? `<div class="bulk" role="region" aria-label="Selected students"><span><strong>${state.selected.size}</strong> selected</span>
         <button class="btn ghost sm go" type="button" id="btn-clear-sel">Clear</button>
-        ${state.readOnly ? '' : `<button class="btn sm" type="button" id="btn-assign-sel">Assign to ${state.selected.size === 1 ? 'this student' : `these ${state.selected.size}`}</button>`}</div>` : ''}`;
+        ${state.readOnly ? '' : `<button class="btn sm" type="button" id="btn-assign-sel">${SC ? 'Assign something to' : 'Assign to'} ${state.selected.size === 1 ? 'this student' : `these ${state.selected.size}`}</button>`}</div>` : ''}`;
     if (prevFocus) { const el = $('stu-search'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 $('pane-students').addEventListener('input', (e) => {
@@ -1776,7 +1967,7 @@ function renderPanel(uid) {
       <p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>
       <div class="sec">Assigned work · tap to open</div>
       ${items || '<p class="empty">Nothing assigned yet.</p>'}
-      ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">Assign something just for ${esc(first)}</button>`}
+      ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">${SC ? 'Assign something to' : 'Assign something just for'} ${esc(first)}</button>`}
       <div class="sec">Recent sessions</div>
       ${sessions || `<p class="empty">${state.sessionsReadable ? 'No sessions yet.' : 'Session times are not available right now.'}</p>`}
       <p class="note">Time counts only while the tab is in use. Students choose their own nickname. Nothing here is a grade.</p>`;
@@ -1825,6 +2016,9 @@ function changeCount() {
     return n;
 }
 function openAssignFor(uids) {
+    // Showcase (AA-58): start from the students, then pick something; the Assign sheet opens
+    // with them ticked. "Assign several" stays on the Class tab for a whole unit at once.
+    if (SC && api && api.startAssignFor) { api.startAssignFor(uids.slice()); return; }
     state.scope = uids.slice();
     resetDraft();
     setTab('assign');
@@ -1881,10 +2075,10 @@ $('pane-assign').addEventListener('click', (e) => {
         if (set.has(card.dataset.item)) set.delete(card.dataset.item); else set.add(card.dataset.item);
         // Keep the place: the window scrolls on a phone, the dashboard's screen on a laptop.
         const y = window.scrollY;
-        const my = $('main').scrollTop;
+        const my = MAIN().scrollTop;
         renderAssign();
         window.scrollTo({ top: y });
-        $('main').scrollTop = my;
+        MAIN().scrollTop = my;
         const again = $('pane-assign').querySelector(`[data-item="${CSS.escape(card.dataset.item)}"]`);
         if (again) again.focus();
         return;
@@ -1920,7 +2114,7 @@ async function saveAssignments() {
             }
             await Promise.all(state.scope.map((uid) => {
                 const cur = state.extrasByUid[uid] || { modules: [], games: [], sims: [] };
-                const next = {};
+                const next = { due: cur.due };
                 for (const k of KINDS) {
                     const base = (cur[k] || []).filter((id) => !removed[k].includes(id));
                     next[k] = [...base, ...added[k].filter((id) => !base.includes(id))];
@@ -1939,8 +2133,13 @@ async function saveAssignments() {
             toast(`Saved — extra work for ${count === 1 ? who : `${count} students`}. Everyone else's list is unchanged.`);
         } else {
             const next = { assignedModules: [...state.draft.modules], assignedGames: [...state.draft.games], assignedSims: [...state.draft.sims] };
-            await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), next, { merge: true });
-            state.classroom = { ...state.classroom, ...next };
+            // A due date goes with its item: unassigned here, its date goes too (AA-58).
+            const dropped = KINDS.flatMap((k) => [...state.draftBase[k]].filter((id) => !state.draft[k].has(id)));
+            const write = dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next;
+            await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
+            const assignedDue = dueMapOf(state.classroom.assignedDue);
+            dropped.forEach((id) => { delete assignedDue[id]; });
+            state.classroom = { ...state.classroom, ...next, assignedDue };
             rebuildAll();
             resetDraft();
             setTab('overview');
@@ -1957,15 +2156,74 @@ async function saveAssignments() {
 
 /* One student's extras doc. Only the delta, never the merged set; empty deletes the doc so
    "no extras" has one representation. */
-async function writeExtras(uid, { modules, games, sims }) {
+async function writeExtras(uid, { modules, games, sims, due }) {
     const ref = doc(db, 'artifacts', appId, 'classroom_assignments', `${state.code}_${uid}`);
     if (!modules.length && !games.length && !sims.length) {
         await deleteDoc(ref).catch((e) => { if (!e || e.code !== 'not-found') throw e; });
         delete state.extrasByUid[uid];
         return;
     }
-    await setDoc(ref, { classroomCode: state.code, uid, modules, games, sims, updatedAt: Date.now() });
-    state.extrasByUid[uid] = { modules, games, sims };
+    // Due dates (AA-58, optional): only for items still in the doc; none means no field.
+    const keep = new Set([...modules, ...games, ...sims]);
+    const dueNext = Object.fromEntries(Object.entries(due || {}).filter(([id, v]) => keep.has(id) && isDueDay(v)));
+    const data = { classroomCode: state.code, uid, modules, games, sims, updatedAt: Date.now() };
+    if (Object.keys(dueNext).length) data.due = dueNext;
+    await setDoc(ref, data);
+    state.extrasByUid[uid] = { modules, games, sims, due: dueNext };
+}
+const dueMapOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([, v]) => isDueDay(v)));
+
+/* ONE ITEM, ONE SHEET (Showcase, AA-58). The Assign sheet assigns one thing to the whole
+   class or to chosen students, with an optional due date, using the same fields as above:
+   - Whole class: the id in the class field (assignedModules / assignedGames / assignedSims)
+     and its due date in the class doc's assignedDue map; nobody keeps it as an extra.
+   - Chosen students: the id in each one's classroom_assignments extras (with `due`), and
+     not in the class field. Anyone not chosen any more loses it.
+   - Remove: gone from the class field, assignedDue and every extras doc. */
+function whoFor(id) {
+    const it = state.registryById.get(id);
+    if (!it || !state.code) return null;
+    const k = kindOf(it.type);
+    const c = state.classroom || {};
+    const whole = (c[CLASS_FIELD[k]] || []).includes(id);
+    const uids = Object.keys(state.extrasByUid).filter((uid) => ((state.extrasByUid[uid] || {})[k] || []).includes(id));
+    const due = whole ? (dueMapOf(c.assignedDue)[id] || '')
+        : (uids.map((uid) => (state.extrasByUid[uid].due || {})[id]).find(Boolean) || '');
+    return { whole, uids, due, assigned: whole || uids.length > 0 };
+}
+async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}) {
+    if (state.readOnly || !state.code) throw new Error('read-only');
+    const it = state.registryById.get(id);
+    if (!it) throw new Error(`unknown item ${id}`);
+    const k = kindOf(it.type);
+    const field = CLASS_FIELD[k];
+    const cur = (state.classroom && state.classroom[field]) || [];
+    const remove = !whole && !uids.length;
+    const nextField = whole ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id);
+    const dueVal = whole && isDueDay(due) ? due : null;
+    await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code),
+        { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() } }, { merge: true });
+    const assignedDue = { ...dueMapOf(state.classroom.assignedDue) };
+    if (dueVal) assignedDue[id] = dueVal; else delete assignedDue[id];
+    state.classroom = { ...state.classroom, [field]: nextField, assignedDue };
+    // Extras: the chosen students get it (with the due date); everyone else loses it.
+    const chosen = new Set(whole ? [] : uids);
+    const touch = new Set([...chosen, ...Object.keys(state.extrasByUid)]);
+    await Promise.all([...touch].map((uid) => {
+        const x = state.extrasByUid[uid] || { modules: [], games: [], sims: [], due: {} };
+        const has = (x[k] || []).includes(id);
+        const want = chosen.has(uid);
+        const dueNow = (x.due || {})[id] || '';
+        if (has === want && (!want || dueNow === (isDueDay(due) ? due : ''))) return null;
+        const next = { modules: [...(x.modules || [])], games: [...(x.games || [])], sims: [...(x.sims || [])], due: { ...(x.due || {}) } };
+        next[k] = want ? (has ? next[k] : [...next[k], id]) : next[k].filter((y) => y !== id);
+        if (want && isDueDay(due)) next.due[id] = due; else delete next.due[id];
+        return writeExtras(uid, next);
+    }));
+    rebuildAll();
+    resetDraft();
+    renderAll();
+    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students' });
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -2082,7 +2340,7 @@ function exportChoiceCsv() {
 }
 
 /* ── shared clicks (drill-down, open a student, go to a tab) ──────────────── */
-$('main').addEventListener('click', (e) => {
+MAIN().addEventListener('click', (e) => {
     const drill = e.target.closest('[data-drill]');
     if (drill) { state.drillId = drill.dataset.drill; setTab('reports'); return; }
     if (e.target.closest('[data-back]')) { state.drillId = null; renderReports(); return; }
@@ -2091,6 +2349,10 @@ $('main').addEventListener('click', (e) => {
     const open = e.target.closest('[data-open]');
     if (open) { openPanel(open.dataset.open); return; }
     if (e.target.closest('[data-wall]')) { showWall(true); return; }
+    const au = e.target.closest('[data-assign-uids]');
+    if (au) { openAssignFor(au.dataset.assignUids.split(',').filter(Boolean)); return; }
+    const gb = e.target.closest('[data-gradebook]');
+    if (gb) { exportGradebook(gb.dataset.gradebook); return; }
     const al = e.target.closest('[data-assign-lesson]');
     if (al) { assignLessonTo(al.dataset.assignLesson, al.dataset.uids.split(',').filter(Boolean)); return; }
     const go = e.target.closest('[data-goto]');
@@ -2119,7 +2381,7 @@ document.addEventListener('keydown', (e) => {
     if (!$('pro-panel').hidden) { closeModal('pro-panel'); return; }
     if (!$('name-dlg').hidden) { closeModal('name-dlg'); return; }
     if (!$('del-dlg').hidden) { closeModal('del-dlg'); return; }
-    if (!$('cls-menu').hidden) { toggleMenu(false); $('cls-btn').focus(); return; }
+    if ($('cls-menu') && !$('cls-menu').hidden) { toggleMenu(false); $('cls-btn').focus(); return; }
     if (state.panelUid) closePanel();
 });
 
@@ -2207,8 +2469,10 @@ async function toggleCardAssign(btn) {
     const next = on ? cur.filter((x) => x !== id) : [...cur, id];
     btn.disabled = true;
     try {
-        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { [field]: next }, { merge: true });
-        state.classroom = { ...state.classroom, [field]: next };
+        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), on ? { [field]: next, assignedDue: { [id]: deleteField() } } : { [field]: next }, { merge: true });
+        const assignedDue = dueMapOf(state.classroom.assignedDue);
+        if (on) delete assignedDue[id];
+        state.classroom = { ...state.classroom, [field]: next, assignedDue };
         rebuildAll();
         if (state.tab !== 'assign') resetDraft();
         renderAll();
@@ -2223,16 +2487,130 @@ async function toggleCardAssign(btn) {
         btn.disabled = false;
     }
 }
-$('main').addEventListener('click', (e) => {
+MAIN().addEventListener('click', (e) => {
     const b = e.target.closest('[data-assign-card]');
     if (b && !b.disabled) toggleCardAssign(b);
 });
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   THE SHOWCASE'S WAY IN (AA-58). window.agTeacher: what the Showcase's teacher face
+   (/dashboard/showcase-teacher.js) reads and calls. Everything here is this module's own
+   state and code; the Showcase draws, this module writes. Published once at start and
+   kept live (getters); api.renderCatalog() is the "something changed" signal.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const hasItem = (s, id) => allAssignedIds(s.mine).includes(id);
+function reteachFor(id) {
+    const it = itemOf(id);
+    const who = state.students.filter((s) => hasItem(s, id));
+    if (!it || !who.length) return null;
+    try {
+        if (it.kind === 'story') {
+            const cfg = storyCfg(it);
+            if (!cfg) return null;
+            const d = storyReport(it, cfg, who);
+            return d.worth ? { id, name: it.name, text: d.worth.text, lang: 'es' } : null;
+        }
+        let d = null;
+        let extra;
+        if (it.type === 'sim') d = drillSim(it, who);
+        else if (it.type === 'game') { d = drillGame(it.id, who); const l = lessonForGame(it); extra = { name: it.name, lessonName: l && l.name }; }
+        else if (MODULE_DATA[id]) d = it.type === 'challenge' ? drillChallenge(MODULE_DATA[id], who) : drillLesson(MODULE_DATA[id], who);
+        const text = d && worthFiveMinutes(d, extra);
+        return text ? { id, name: it.name, text } : null;
+    } catch (e) { return null; }
+}
+function assignedIds() {
+    const items = classItems();
+    return [...items, ...unionAll().filter((id) => !items.includes(id))];
+}
+function presentUrl(id) {
+    const it = itemOf(id);
+    if (!it || !it.url) return '';
+    if (it.kind === 'story') return state.code ? `${it.url}?mode=presentar&class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&checks=preview' : ''}` : '';
+    if (it.type === 'sim') {
+        const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};
+        return sim.present || it.present ? `${it.url}#present` : '';
+    }
+    return '';
+}
+function guideFor(id) {
+    const it = itemOf(id);
+    const gid = GUIDE_FOR_ITEM[id] || (it && (it.type === 'lab' || it.type === 'challenge') ? it.pack : id);
+    const g = GUIDES.find((x) => x.id === gid && (x.storagePath || x.tptUrl));
+    return g || null;
+}
+function publishApi() {
+    const T = {
+        get ready() { return !!state.loaded && !!state.code; },
+        get code() { return state.code || ''; },
+        get className() { return state.code ? className(state.classroom) : ''; },
+        get teacherName() { return (state.classroom && state.classroom.teacherName) || ''; },
+        get classes() {
+            return state.classes.map((c) => ({ code: c.code, name: className(c), readOnly: !state.plan.pro && !!state.marker && state.marker.firstClassCode !== c.code }));
+        },
+        get pro() { return !!state.plan.pro; },
+        get readOnly() { return !!state.readOnly; },
+        get hiddenCount() { return state.hiddenCount || 0; },
+        // Students as the Showcase shows them: a name and initials, never a face.
+        get students() { return state.students.map((s) => ({ uid: s.uid, name: s.name, initials: initialsOf(s.name) })); },
+        checkIns() {
+            // attentionList reads module progress only, so a student who played a story or a sim
+            // this week would read "hasn't opened anything": anyone seen this week is not quiet.
+            const ids = assignedIds();
+            const seen = new Set(state.students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).map((s) => s.uid));
+            const began = new Set(state.students.filter((s) => ids.some((id) => statusFor(s, id).started)).map((s) => s.uid));
+            return attentionList(state.students, unionModules()).filter((r) => r.severity !== 'all-done')
+                .filter((r) => !(r.fact && ((r.fact.kind === 'never-started' && began.has(r.uid)) || (r.fact.kind === 'silent' && seen.has(r.uid)))))
+                .map((r) => ({ uid: r.uid, name: r.name, initials: initialsOf(r.name), reason: checkInReason(r), never: !!(r.fact && r.fact.kind === 'never-started') }));
+        },
+        activeThisWeek() {
+            const n = state.students.length;
+            return { n, active: state.students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).length };
+        },
+        assignedIds,
+        whoFor,
+        progress(id) {
+            const who = state.students.filter((s) => hasItem(s, id));
+            const it = itemOf(id);
+            return { n: who.length, done: who.filter((s) => statusFor(s, id).done).length, started: who.filter((s) => statusFor(s, id).started).length, verb: it && it.type === 'game' ? 'played' : 'finished' };
+        },
+        notStarted(id) { return state.students.filter((s) => !statusFor(s, id).started).map((s) => s.uid); },
+        reteach(id) {
+            if (id) return reteachFor(id);
+            for (const x of assignedIds()) { const r = reteachFor(x); if (r) return r; }
+            return null;
+        },
+        presentUrl,
+        guideFor,
+        dueLabel,
+        assign: (id, opts) => setItemAssignment(id, opts),
+        openReport(id) { state.drillId = id || null; setTab('reports', { focus: true }); },
+        setTab: (tab) => setTab(tab, { focus: true }),
+        openPanel,
+        switchClass,
+        newClass() { return state.plan.pro ? openNameDialog('new') : openPro('class'); },
+        rename: () => openNameDialog('rename'),
+        remove: () => openDeleteDialog(),
+        openPro,
+        showWall,
+        print: () => window.print(),
+        async copyCode() {
+            try { await navigator.clipboard.writeText(state.code); toast(`Class code ${state.code} copied.`); }
+            catch (e) { toast(`Couldn't copy automatically. Your code is ${state.code}.`, true); }
+        },
+        billingUrl,
+        toast,
+    };
+    window.agTeacher = T;
+    try { window.dispatchEvent(new CustomEvent('ag:teacher')); } catch (e) { /* old browser */ }
+}
 
 /* ── start: called by the dashboard (/) once it has confirmed a teacher with a class ──
    `dashboard` is the page's small API: addViews(names, onShow), showView(name, opts),
    setCardActions(fn) and renderCatalog(). */
 export async function start(dashboard) {
     api = dashboard;
+    if (SC) publishApi();
     api.setCardActions(cardActions);
     api.addViews(Object.keys(DEFAULT_TAB), renderView);
     showOnly('screen-loading');

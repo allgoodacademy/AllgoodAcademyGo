@@ -10,7 +10,10 @@
     "fails the build if a folder under public/simulations/ is missing from this list, or a row",
     "here has no registry entry.",
     "present: true means the simulation has a projector mode at its URL + #present; teachers",
-    "get a Present button on its dashboard card."
+    "get a Present button on its dashboard card.",
+    "steps (AA-58): each step's name in order, step 1 first (the intro is step 0 and has none),",
+    "so Mission Control's reports say how far a student got by name, never a bare \"Step 3\".",
+    "Keep them in step with the simulation's own step titles."
   ],
   "simulations": [
     {
@@ -18,6 +21,7 @@
       "name": "Where rain comes from",
       "url": "/simulations/watercycle/",
       "present": true,
+      "steps": ["Warm up the ocean", "Add wind and a mountain", "Get rain to the valley", "Why is the valley dry?", "An island you've never seen", "What you figured out"],
       "subject": "Science",
       "grades": "Grades 6–8",
       "minutes": "10–15 min",
@@ -35,6 +39,7 @@
       "name": "Reasons for the Seasons",
       "url": "/simulations/seasons/",
       "present": true,
+      "steps": ["The closest day", "The leaning rod", "Same light, different ground", "Make Chicago's seasons wilder", "Closest to the Sun, and freezing", "Two cities you haven't visited", "What you figured out"],
       "subject": "Science",
       "grades": "Grades 6–8",
       "minutes": "12–15 min",
@@ -49,6 +54,7 @@
       "name": "Wolves & Deer",
       "url": "/simulations/wolves-and-deer/",
       "present": true,
+      "steps": ["Take the wolves away", "Bring the wolves back", "Your call", "Read the log", "Isle Royale, for real", "All done"],
       "subject": "Science",
       "grades": "Grades 6–8",
       "minutes": "10–15 min",
@@ -63,6 +69,7 @@
       "name": "The Snowball",
       "url": "/simulations/snowball/",
       "present": true,
+      "steps": ["Pack it", "Two hills", "Your run", "Cut it open", "Avalanche", "Back at the lodge"],
       "subject": "Life skills: money",
       "grades": "Grades 7–9",
       "minutes": "About 12 min",

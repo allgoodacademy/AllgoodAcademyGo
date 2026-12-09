@@ -149,6 +149,15 @@ const TYPE_LABEL = { game: 'Game', lab: 'Lesson', challenge: 'Challenge', sim: '
  * or null when the class does not exist. An id the registry no longer lists, or one with
  * no live page, is left out rather than rendered as a link to nowhere.
  */
+/* A due-date map ({ itemId: 'YYYY-MM-DD' }) from the class doc's assignedDue or a student's
+   extras doc's due (AA-58). Anything else in it is ignored. */
+function dueMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw)) if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) out[k] = v;
+    return out;
+}
+
 export async function loadAssignedItems(rawCode, uid) {
     const code = normalizeClassCode(rawCode);
     if (!code) return null;
@@ -157,6 +166,7 @@ export async function loadAssignedItems(rawCode, uid) {
     const classroom = classroomSnap.data();
 
     let extras = null;
+    let extraDue = {};
     if (uid) {
         try {
             // A query, not a get: rule #6c is written against resource.data, and a get of a
@@ -166,7 +176,10 @@ export async function loadAssignedItems(rawCode, uid) {
                 where('uid', '==', uid),
                 where('classroomCode', '==', code),
             ));
-            if (!snap.empty) extras = extrasFromDoc(snap.docs[0].data());
+            if (!snap.empty) {
+                extras = extrasFromDoc(snap.docs[0].data());
+                extraDue = dueMap(snap.docs[0].data().due);
+            }
         } catch (e) {
             console.warn('[ClassroomJoin] per-student extras unavailable — showing the class set', e);
         }
@@ -177,6 +190,7 @@ export async function loadAssignedItems(rawCode, uid) {
     const classSims = Array.isArray(classroom.assignedSims) ? classroom.assignedSims : [];
     const merged = effectiveAssignment({ classModules, classGames, classSims, extras });
     const extraIds = new Set([...merged.extraModules, ...merged.extraGames, ...merged.extraSims]);
+    const classDue = dueMap(classroom.assignedDue);
 
     const registry = await loadRegistry();
     const byId = new Map(registry.map((m) => [m.id, m]));
@@ -192,6 +206,8 @@ export async function loadAssignedItems(rawCode, uid) {
             minutes: m.type === 'game' ? GAME_MINUTES
                 : (Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : (m.type === 'sim' ? SIM_MINUTES : null)),
             extra: extraIds.has(m.id),
+            // Optional due date (AA-58), 'YYYY-MM-DD': the student's own one, else the class's.
+            due: (extraIds.has(m.id) ? extraDue[m.id] : classDue[m.id]) || '',
         }))
         .sort((a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9));
 
