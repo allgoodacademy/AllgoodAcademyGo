@@ -82,3 +82,40 @@ test('forkPath: a student\'s saved path as the Español page\'s words (Prompt HF
   assert.deepEqual(forkPath(st('la-habana'), null), []);
   for (const s of cat.ESPANOL) for (const f of s.forks) if (!f.count) assert.equal(f.keys.length, f.opts.length, `${s.module} ${f.id}: one key per option`);
 });
+
+// AA-68: the teacher rule Insider's derive() and the hourly rollup both run.
+import { createRequire } from 'node:module';
+import { teacherActivity } from '../public/insider/registry.js';
+const F = createRequire(import.meta.url)('./fixtures/teacher-activity.cjs');
+
+test('teacher activity: the rule removes exactly the teacher rows from every learner source', () => {
+  const all = F.withTeacher(), only = F.learners();
+  const T = teacherActivity(all.users, all.sessions);
+  assert.deepEqual([...T.uids].sort(), ['t1', 't2']);
+  let dropped = 0;
+  for (const k of ['sessions', 'scores', 'launches', 'progress', 'feedback', 'events']) {
+    const kept = all[k].filter((x) => !T.isTeacherRow(x));
+    dropped += all[k].length - kept.length;
+    assert.deepEqual(kept, only[k], `${k}: only the learners' rows are left`);
+  }
+  assert.equal(dropped, F.TEACHER_ROWS);
+  assert.equal(T.sessionIds.size, F.TEACHER_SESSIONS);
+  // A row linked only by its session id (a game_scores doc's id is its session id).
+  assert.equal(T.isTeacherRow({ uid: 'someone', sessionId: 'tp2' }), true);
+  assert.equal(T.isTeacherRow({ uid: 'k1', sessionId: 'ks1' }), false);
+  assert.equal(teacherActivity([], []).isTeacherRow({ role: 'teacher' }), true, 'with no profiles loaded, the row\'s own role still decides');
+});
+
+test('teacher activity: derive() runs the rule on every learner source, and the rollup uses the same function', () => {
+  const html = readFileSync(new URL('../public/insider/index.html', import.meta.url), 'utf8');
+  const derive = html.slice(html.indexOf('function derive()'), html.indexOf('function buildStoryIndex()'));
+  assert.ok(/teacherActivity\(store\.rows\('users'\)/.test(derive), 'derive() builds the rule from the profiles');
+  // Every learner source goes through L(); only Messages and Help may still use R().
+  const rCalls = [...derive.matchAll(/\bR\(([^)]*\)?)\)/g)].map((m) => m[1]).filter((a) => a && a !== 'k');   // not R's own definition, L()'s body or prose
+  assert.deepEqual(rCalls.filter((a) => !/^'messages'$|evOf\('module', 'help'\)/.test(a)), [], `R() left on a learner source: ${rCalls.join(', ')}`);
+  for (const src of ["L('sessions')", "L('game_scores')", "L('launches')", "L('module_progress')", "L('course_feedback')", "L('events')", 'L(TTB_KEYS[0])', 'L(TTB_KEYS[1])']) assert.ok(derive.includes(src), `derive() reads ${src}`);
+  const rollups = readFileSync(new URL('../functions/rollups.js', import.meta.url), 'utf8');
+  assert.ok(rollups.includes('catalog.teacherActivity('), 'compute() runs the shared rule');
+  const shared = readFileSync(new URL('../functions/shared/insider-registry.mjs', import.meta.url), 'utf8');
+  assert.ok(shared.includes('export function teacherActivity('), 'functions/shared has the same rule (sync-functions-shared.js)');
+});
