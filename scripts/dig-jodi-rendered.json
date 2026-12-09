@@ -1,0 +1,132 @@
+{
+ "intro.1": {
+  "key": "5f744608f305",
+  "model": "eleven_v4",
+  "file": "intro-1-ad7f80c2.mp3"
+ },
+ "intro.2": {
+  "key": "f2b81f53a8ee",
+  "model": "eleven_v4",
+  "file": "intro-2-6b868ab4.mp3"
+ },
+ "intro.3": {
+  "key": "715b8a31f27b",
+  "model": "eleven_v4",
+  "file": "intro-3-916a8e95.mp3"
+ },
+ "intro.4": {
+  "key": "7b27149d5168",
+  "model": "eleven_v4",
+  "file": "intro-4-1501b411.mp3"
+ },
+ "intro.5": {
+  "key": "eb0c9d70ba6c",
+  "model": "eleven_v4",
+  "file": "intro-5-c764ffd4.mp3"
+ },
+ "c1.setup": {
+  "key": "d53e5efeaab9",
+  "model": "eleven_v4",
+  "file": "c1-setup-49b78050.mp3"
+ },
+ "c2.setup": {
+  "key": "214d9198058f",
+  "model": "eleven_v4",
+  "file": "c2-setup-4d3dfe14.mp3"
+ },
+ "c3.setup": {
+  "key": "63fcdcdd37cb",
+  "model": "eleven_v4",
+  "file": "c3-setup-efa7ceee.mp3"
+ },
+ "c4.setup": {
+  "key": "0d640dffc1db",
+  "model": "eleven_v4",
+  "file": "c4-setup-8075c970.mp3"
+ },
+ "c5.setup": {
+  "key": "aa596ca38284",
+  "model": "eleven_v4",
+  "file": "c5-setup-eae2ec10.mp3"
+ },
+ "c6.setup": {
+  "key": "297b95c63471",
+  "model": "eleven_v4",
+  "file": "c6-setup-b8109bbe.mp3"
+ },
+ "c1.hit": {
+  "key": "81923d27645d",
+  "model": "eleven_v4",
+  "file": "c1-hit-31cc984a.mp3"
+ },
+ "c1.miss": {
+  "key": "8675757ca91f",
+  "model": "eleven_v4",
+  "file": "c1-miss-75355679.mp3"
+ },
+ "c2.hit": {
+  "key": "c5bba5d822de",
+  "model": "eleven_v4",
+  "file": "c2-hit-19babe76.mp3"
+ },
+ "c2.miss": {
+  "key": "f63665121ed8",
+  "model": "eleven_v4",
+  "file": "c2-miss-f1bb2fd1.mp3"
+ },
+ "c3.hit": {
+  "key": "999cb404fa66",
+  "model": "eleven_v4",
+  "file": "c3-hit-cf9b4fca.mp3"
+ },
+ "c3.miss": {
+  "key": "f1a679abe20d",
+  "model": "eleven_v4",
+  "file": "c3-miss-7cc24106.mp3"
+ },
+ "c4.hit": {
+  "key": "a89e07e52a7b",
+  "model": "eleven_v4",
+  "file": "c4-hit-998155fb.mp3"
+ },
+ "c4.miss": {
+  "key": "93a41b843a8b",
+  "model": "eleven_v4",
+  "file": "c4-miss-445d4ce9.mp3"
+ },
+ "c5.hit": {
+  "key": "63e194125c00",
+  "model": "eleven_v4",
+  "file": "c5-hit-a0049f07.mp3"
+ },
+ "c5.miss": {
+  "key": "cf71fdeff68b",
+  "model": "eleven_v4",
+  "file": "c5-miss-ff6d8ca8.mp3"
+ },
+ "c6.hit": {
+  "key": "6be80e5f1533",
+  "model": "eleven_v4",
+  "file": "c6-hit-6e353001.mp3"
+ },
+ "c6.miss": {
+  "key": "055877b707b6",
+  "model": "eleven_v4",
+  "file": "c6-miss-23b8273f.mp3"
+ },
+ "mesa.all": {
+  "key": "88b6d817b3d6",
+  "model": "eleven_v4",
+  "file": "mesa-all-c7e06117.mp3"
+ },
+ "mesa.some": {
+  "key": "5dfaa22cdbae",
+  "model": "eleven_v4",
+  "file": "mesa-some-c298073f.mp3"
+ },
+ "wrap.send": {
+  "key": "78320c1f77ad",
+  "model": "eleven_v4",
+  "file": "wrap-send-e3c6cce6.mp3"
+ }
+}

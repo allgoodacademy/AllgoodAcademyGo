@@ -9,9 +9,12 @@
 //     the nav pill to 366px at 1366 wide).
 //   - No typed text anywhere (the vote tally is number boxes, counts only).
 //   - William's copy decisions on the wrap screen.
+//   - Jodi's voice (AA-83): every line in scripts/dig-jodi-lines.json is on the page word for word,
+//     has a hashed clip, was rendered from its current text, and plays for the right groups.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const PAGE = fs.readFileSync(new URL('../public/simulations/the-dig/index.html', import.meta.url), 'utf8');
 
@@ -116,5 +119,128 @@ test('the page\'s own CSS leaves the generated nav alone', () => {
         // reach into the nav. html.present / body.present is the nav's own Present-mode hook.
         const lead = sel.match(/^\.([a-zA-Z][\w-]*)/);
         assert.ok(!lead || !navClasses.has(lead[1]), `the page's CSS starts a rule from the nav's class .${lead && lead[1]} (selector: ${sel})`);
+    }
+});
+
+// ── Jodi's voice (AA-83) ─────────────────────────────────────────────────────────────────────
+// scripts/dig-jodi-lines.json is the source of the 26 lines. Every line's text must be on the
+// page word for word (HTML tags stripped), every id must have a hashed clip in the manifest, and
+// the groups that hear a Case setup on their own must match the lines file.
+const LINES = JSON.parse(fs.readFileSync(new URL('../scripts/dig-jodi-lines.json', import.meta.url), 'utf8'));
+const RECORD = JSON.parse(fs.readFileSync(new URL('../scripts/dig-jodi-rendered.json', import.meta.url), 'utf8'));
+const AUDIO_DIR = new URL('../public/assets/audio/the-dig/', import.meta.url);
+const strip = (h) => String(h).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+
+// A var's value as the page defines it, evaluated with stubs for what it only refers to.
+const varSource = (name) => {
+    const at = PAGE.indexOf(`var ${name}=`);
+    assert.ok(at > -1, `the page defines ${name}`);
+    let depth = 0, i = at + `var ${name}=`.length, q = null;
+    for (; i < PAGE.length; i++) {
+        const ch = PAGE[i];
+        if (q) { if (ch === '\\') i++; else if (ch === q) q = null; continue; }
+        if (ch === "'" || ch === '"') q = ch;
+        else if ('[{('.includes(ch)) depth++;
+        else if (']})'.includes(ch)) depth--;
+        else if ((ch === ';' || ch === ',') && depth === 0) break;
+    }
+    return PAGE.slice(at + `var ${name}=`.length, i);
+};
+const pageValue = (name) => new Function('PHOTO', 'src', 'rangeTable', '$', `return (${varSource(name)});`)('', () => '', () => '', () => null);
+
+const SHOTS = pageValue('SHOTS'), CASES = pageValue('CASES'), MESA = pageValue('MESA');
+const WRAP_HEAD = pageValue('WRAP_HEAD'), WRAP_SEND = pageValue('WRAP_SEND'), VOICE_GROUPS = pageValue('VOICE_GROUPS');
+const onPage = {};
+SHOTS.forEach((s) => { onPage[s.line] = s.cap; });
+CASES.forEach((c, k) => {
+    onPage[`c${k + 1}.setup`] = `${strip(c.setup)} ${strip(c.q)}`;
+    onPage[`c${k + 1}.hit`] = strip(c.hit);
+    onPage[`c${k + 1}.miss`] = strip(c.miss);
+});
+onPage['mesa.all'] = MESA.all; onPage['mesa.some'] = MESA.some;
+onPage['wrap.send'] = `${WRAP_HEAD} ${WRAP_SEND}`;
+
+test('voice: the lines file is Jodi v1.0, 26 lines, each with a tag and groups', () => {
+    assert.equal(LINES.voice_id, 'aB4U67FJfwoHDsRCcI1A');
+    assert.equal(LINES.model_id, 'eleven_v4');
+    assert.equal(LINES.lines.length, 26);
+    for (const l of LINES.lines) {
+        assert.match(l.tag, /^\[[a-z ]+\]$/, `${l.id}: a delivery tag`);
+        assert.ok(l.groups.length && l.groups.every((g) => ['explorer', 'builder', 'mixed'].includes(g)), `${l.id}: groups`);
+    }
+});
+
+test('voice: every line\'s text is on the page word for word', () => {
+    assert.deepEqual(Object.keys(onPage).sort(), LINES.lines.map((l) => l.id).sort(), 'the page voices exactly the lines file\'s ids');
+    for (const l of LINES.lines) assert.equal(onPage[l.id], l.text, `${l.id} on the page`);
+    // The hook card keeps its question; the intro film's first caption is intro.1.
+    assert.ok(PAGE.includes('<p>Could a T. rex have fought a Stegosaurus?</p>'));
+    assert.equal(SHOTS[0].line, 'intro.1');
+    // The page's own id list (what it accepts from the manifest) is the same 26.
+    const ids = new Function('SHOTS', 'CASES', `${fnSource('voiceIds')}\nreturn voiceIds();`)(SHOTS, CASES);
+    assert.deepEqual([...ids].sort(), LINES.lines.map((l) => l.id).sort());
+});
+
+test('voice: group rules (who hears a Case setup on their own in Listen mode)', () => {
+    // The page's VOICE_GROUPS lists exactly the lines that are not for everyone, as the lines file says.
+    for (const l of LINES.lines) {
+        const all = ['explorer', 'builder', 'mixed'].every((g) => l.groups.includes(g));
+        if (all) assert.equal(VOICE_GROUPS[l.id], undefined, `${l.id} plays for everyone`);
+        else assert.deepEqual(VOICE_GROUPS[l.id], l.groups, `${l.id}: the page's groups match the lines file`);
+    }
+    // What each group hears, over the Cases it plays (Grades 3 to 5 plays the first five).
+    const auto = (level) => CASES.map((c, k) => ({ c, id: `c${k + 1}.setup` }))
+        .filter(({ c }) => level !== 'explorer' || !c.challenge)
+        .filter(({ id }) => !VOICE_GROUPS[id] || VOICE_GROUPS[id].includes(level))
+        .map(({ id }) => id);
+    assert.deepEqual(auto('builder'), [], 'Grades 6 to 8 auto-plays no setup');
+    assert.deepEqual(auto('explorer'), ['c1.setup', 'c2.setup', 'c3.setup', 'c4.setup', 'c5.setup'], 'Grades 3 to 5 auto-plays setups 1-5');
+    assert.deepEqual(auto('mixed'), ['c1.setup', 'c2.setup', 'c3.setup', 'c4.setup', 'c5.setup', 'c6.setup'], 'Mixed ages auto-plays all six');
+    // Jodi's takes, the intro, the dig report and the send-off are for everyone.
+    for (const id of Object.keys(onPage).filter((x) => !/\.setup$/.test(x))) assert.equal(VOICE_GROUPS[id], undefined, id);
+});
+
+test('voice: every line has a clip, hashed names match their bytes, no stray mp3s', () => {
+    const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', AUDIO_DIR), 'utf8'));
+    assert.deepEqual(Object.keys(manifest).sort(), LINES.lines.map((l) => l.id).sort(), 'one clip per line id');
+    const files = new Set(fs.readdirSync(AUDIO_DIR).filter((f) => f.endsWith('.mp3')));
+    for (const [id, p] of Object.entries(manifest)) {
+        const m = p.match(/^\/assets\/audio\/the-dig\/([a-z0-9-]+)-([0-9a-f]{8})\.mp3$/);
+        assert.ok(m, `${id}: ${p} is a self-hosted, hashed mp3 path`);
+        assert.equal(m[1], id.replace(/\./g, '-'), `${id}: the file is named for its id`);
+        const bytes = fs.readFileSync(new URL(`${m[1]}-${m[2]}.mp3`, AUDIO_DIR));
+        assert.ok(bytes.length > 10000, `${id}: a real clip`);
+        assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0, 8), m[2], `${id}: hash in the name matches the file`);
+        files.delete(`${m[1]}-${m[2]}.mp3`);
+    }
+    assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
+});
+
+test('voice: every clip was rendered from the line as it reads now', () => {
+    // scripts/render-dig-audio.mjs records voice|model|tag|text for each clip: a line edited
+    // without a re-render (npm run audio:the-dig) fails here.
+    for (const l of LINES.lines) {
+        const r = RECORD[l.id];
+        assert.ok(r, `${l.id} was rendered`);
+        const key = createHash('sha256').update(`${LINES.voice_id}|${r.model}|${l.tag || ''}|${l.text}`).digest('hex').slice(0, 12);
+        assert.equal(r.key, key, `${l.id}: its clip is out of date; run npm run audio:the-dig`);
+        assert.equal(r.model, LINES.model_id, `${l.id}: rendered with ${LINES.model_id}`);
+    }
+});
+
+test('voice: the setting is aa_jodi_voice everywhere, and nothing calls ElevenLabs at runtime', () => {
+    assert.match(PAGE, /VOICE_KEY='aa_jodi_voice'/);
+    assert.match(PAGE, /MANIFEST_URL='\/assets\/audio\/the-dig\/manifest\.json'/);
+    assert.doesNotMatch(PAGE, /ag_jodi_voice|api\.elevenlabs|xi-api-key/i);
+    assert.match(PAGE, /send\('track','audio_mode',\{mode:V\.on\?'listen':'read'\}\)/, 'the shared audio_mode event, nothing new');
+    assert.equal((PAGE.match(/<audio [a-z]/g) || []).length, 1, 'one <audio> element plays everything');
+    const SC = fs.readFileSync(new URL('../public/dashboard/showcase.js', import.meta.url), 'utf8');
+    assert.match(SC, /const VOICE_KEY = 'aa_jodi_voice';/);
+    assert.match(SC, /seg\('voice', "Jodi's voice", /, 'the dashboard label covers Labs and The Dig');
+    assert.match(SC, /localStorage\.removeItem\('ag_jodi_voice'\)/, 'the old key is copied over once, then removed');
+    assert.equal((SC.match(/ag_jodi_voice/g) || []).length, 3, 'ag_jodi_voice only in the one-time copy');
+    for (const lab of ['privacy-security', 'social-intelligence', 'digital-citizenship', 'professional-brand']) {
+        const L = fs.readFileSync(new URL(`../public/jsh/digital-decisions-lab/${lab}/index.html`, import.meta.url), 'utf8');
+        assert.match(L, /'aa_jodi_voice'/, `${lab} reads the same key`);
     }
 });

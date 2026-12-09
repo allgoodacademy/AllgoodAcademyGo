@@ -114,7 +114,7 @@ Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a pa
 
 | Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
-| `audio_mode` | A Digital Decisions lab switched Jodi's voice to Listen or Read (`mode`). | Whether the recorded voice is worth extending to other labs. | Admin · Teacher | 2 years |
+| `audio_mode` | A lab or simulation switched Jodi's voice to Listen or Read (`mode`). | Whether the recorded voice is worth extending to other labs and simulations. | Admin · Teacher | 2 years |
 | `deeper_link_click` | A funnel game's "go deeper" link to its lesson was followed (`destination`). | Game → GoodBlock conversion. | Admin · Teacher | 2 years |
 | `level_start` | Take the Bait level started (`level`, `speedSetting`). | Where players stop. | Admin · Teacher | 2 years |
 | `real_or_bait` | A Real or Bait? answer (`level`, `itemId`, `answeredReal`, correct). | Which scam messages fool students. | Admin · Teacher | 2 years |
@@ -169,7 +169,7 @@ Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `r
 | Wolves and Deer | `wd_step_start`, `wd_step_end`, `wd_prediction`, `wd_reveal`, `wd_attempt`, `wd_hint`, `wd_mode`, `wd_class_vote`, `wd_explanation`, `wd_transfer`, `wd_play` (the model played or paused), `wd_control` (food or a harsh winter changed, `control`, `value`) |
 | Snowball | `sb_step_start`, `sb_step_end`, `sb_prediction`, `sb_reveal`, `sb_attempt`, `sb_hint`, `sb_mode`, `sb_class_vote`, `sb_explanation`, `sb_transfer`, `sb_play` (the roll played), `sb_bumpy` (the bumpy-lane toggle, `on`), `sb_flag_drag` (the flag dragged, `startAge`) |
 
-**The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_mode`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years.
+**The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_mode`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years. Jodi's voice (AA-83) sends the shared `audio_mode` unprefixed, as the Labs do.
 
 ### Help Center (`help_*`, stream `help`)
 

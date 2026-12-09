@@ -92,7 +92,7 @@ Follows the reel house style: cream hook card with the lightbulb, circle reveal 
 | 4 | Drift across; fossils fade in | Plants and animals got buried in those layers. Their fossils are still in there. |
 | 5 | Pull back to the full wall | Your job: read the wall like a scientist. Guess first. Then check the rock. |
 
-*Voice:* none in v1.0. Jodi's voice ("Jodi v1.0") is the natural narrator; per the standing rule the script gets approved from this preview before any audio is made.
+*Voice:* none in v1.0. Jodi's voice ("Jodi v1.0") is the natural narrator; per the standing rule the script gets approved from this preview before any audio is made. *Built (AA-83, 2026-12-09):* William approved the script; Jodi now narrates the intro (the captions are her five lines), reads the Case setups for Grades 3 to 5 and Mixed ages, and voices her takes, the dig report take and a new send-off on the wrap screen, with Listen / Read like the Labs. See `docs/the-dig-audio.md`.
 
 ### The six Cases
 Every Case: setup, one question, lock in a guess, reveal, Jodi's take, "How do scientists know?" (closed by default; this is the older kid's layer).
@@ -154,6 +154,8 @@ All three print clean in black and white (line art, no tints) and also work on s
 | `dig_skip_challenge` | How often mixed groups skip Case 6 |
 | `dig_check_done` (order, places, reason, pass, plus the first answer to Case 1) | **The evidence:** Case 1 guess before vs. the same idea on a new cliff after |
 | `dig_mode` (mode class/solo, step), `dig_finish` | Classroom use and completion |
+
+*Audio (AA-83):* Jodi's voice sends the shared `audio_mode` event (`mode: listen | read`) when the student picks on the start card or flips the speaker toggle, unprefixed, as the Labs do. No new event and no new field.
 
 *Built (AA-63):* the guess, reveal and Present events use the names and meta shapes every sim shares (`<prefix>_prediction`, `_reveal`, `_mode`), so Insider and the nightly rollup read The Dig like the other four. The table above shows the final names.
 
