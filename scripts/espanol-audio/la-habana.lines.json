@@ -354,6 +354,116 @@
       "text": "Hoy el patio está mojado.",
       "speaker": "voz",
       "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel es guapo.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel está guapo.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel es de Cuba.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel está de Cuba.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Kate es cansada.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Kate está cansada.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Kate es en la playa.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Kate está en la playa.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "El carro es de 1930.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "El carro está de 1930.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "La comida es fría.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "La comida está fría.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel es el sobrino de Doña Caridad.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Yoel está el sobrino de Doña Caridad.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Son las ocho.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Están las ocho.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Doña Caridad es en la cocina.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Doña Caridad está en la cocina.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "El Malecón es muy largo.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "El Malecón está muy largo.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "La maleta es abierta.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "La maleta está abierta.",
+      "speaker": "voz",
+      "tag": "[clearly]"
     }
   ]
 }

@@ -46,6 +46,10 @@ manifest doesn't have, or if the source has lines the page no longer says. Each 
 page extractor in the test (what its say() can be handed); La selva's also fails if a say() call
 passes an expression it does not know, so a new kind of spoken line can't slip past it.
 
+Lines recorded before the page that says them exists (La Habana's "¿Ser o estar?" game, AA-64)
+are listed in `HELD` in the test. They skip only the "page no longer says" check, and the test
+fails if a held line leaves the source or turns up on the page; then take it out of `HELD`.
+
 ### A new story
 
 1. Add `scripts/espanol-audio/<story>.lines.json` and an `audio:<story>` script in package.json.

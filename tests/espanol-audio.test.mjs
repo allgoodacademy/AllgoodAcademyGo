@@ -31,8 +31,26 @@ test('every story with recorded voices is checked', () => {
   assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
+// Lines recorded ahead of the page that will say them. Each one is exempt only from the
+// "source lines the page no longer says" check, and must still be in the source with a clip.
+// When the page ships, give it an extractor (or extend the story's) and empty its entry here.
+//   la-habana: the "¿Ser o estar?" practice game (AA-64). Some lines are wrong on purpose.
+const HELD = {
+  'la-habana': [
+    'Yoel es guapo.', 'Yoel está guapo.', 'Yoel es de Cuba.', 'Yoel está de Cuba.',
+    'Kate es cansada.', 'Kate está cansada.', 'Kate es en la playa.', 'Kate está en la playa.',
+    'El carro es de 1930.', 'El carro está de 1930.', 'La comida es fría.', 'La comida está fría.',
+    'Yoel es el sobrino de Doña Caridad.', 'Yoel está el sobrino de Doña Caridad.',
+    'Son las ocho.', 'Están las ocho.',
+    'Doña Caridad es en la cocina.', 'Doña Caridad está en la cocina.',
+    'El Malecón es muy largo.', 'El Malecón está muy largo.',
+    'La maleta es abierta.', 'La maleta está abierta.',
+  ],
+};
+
 for (const story of STORIES) {
   const S = load(story);
+  const held = new Set((HELD[story] || []).map(norm));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
   test(`${story}: every source line has a manifest entry and an MP3 on disk`, () => {
@@ -66,8 +84,15 @@ for (const story of STORIES) {
     assert.ok(lines.size >= Math.min(60, S.src.lines.length), `only found ${lines.size} lines; the extractor is probably broken`);
     const missing = [...lines].filter(t => !(S.manifest || {})[t]);
     assert.deepEqual(missing, [], 'the page says these with no recorded clip');
-    const stale = S.src.lines.map(l => norm(l.text)).filter(t => !lines.has(t));
+    const stale = S.src.lines.map(l => norm(l.text)).filter(t => !lines.has(t) && !held.has(t));
     assert.deepEqual(stale, [], 'source lines the page no longer says');
+  });
+
+  test(`${story}: every held line is still in the source and not yet on the page`, () => {
+    const src = new Set(S.src.lines.map(l => norm(l.text)));
+    const lines = EXTRACT[story] ? EXTRACT[story](S) : new Set();
+    assert.deepEqual([...held].filter(t => !src.has(t)), [], 'held lines missing from the source');
+    assert.deepEqual([...held].filter(t => lines.has(t)), [], 'the page says these now: take them out of HELD');
   });
 
   test(`${story}: the page never calls ElevenLabs`, () => {
