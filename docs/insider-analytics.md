@@ -566,7 +566,7 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 
 ### Manage users, test data and the audit log (2026-11-28)
 
-**Users → + New user / Manage users** run on the server, through five callable Cloud Functions
+**Users → + New user / Manage users** (and Tools → **Delete a class**) run on the server, through callable Cloud Functions
 (`functions/admin-users.js`). Each one first checks that the caller's sign-in email is on the
 admin allowlist **and** verified, the same test `firestore.rules` uses.
 
@@ -577,6 +577,7 @@ admin allowlist **and** verified, the same test `firestore.rules` uses.
 | `adminSetPassword` | **Test accounts only.** A real account is refused and offered the reset email. |
 | `adminSendPasswordReset` | Emails Firebase's reset link from learning@ (the existing Gmail SMTP secret). |
 | `adminDeleteUsers` | Up to 100 users per call: the sign-in account and every record tied to the uid (profile and everything under it, sessions, events, messages, ratings, topic selections, class memberships and extras, plan, recruit code). `dryRun` returns the counts without deleting; Insider shows that preview and asks for `DELETE <n>` to be typed. Classes a deleted teacher owns are left in place. |
+| `adminDeleteClass` | One class code (Tools → **Delete a class**, AA-69): the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names the class, and the code on every profile that points at it. `includeStudents` also deletes each member in no other class. A preview by default; a real run needs `DELETE <code>` typed (checked by the function). Runbook: [`docs/data-deletion.md`](data-deletion.md). |
 
 - **Audit log.** Every call writes `admin_audit/{id}`: `{ action, targetUids, fieldsChanged, by,
   at }` (never a password). Admin read-only; nobody can create, edit or delete a row from a

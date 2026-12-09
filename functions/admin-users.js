@@ -9,6 +9,10 @@
 //                          adminSendPasswordReset instead
 //   adminSendPasswordReset emails Firebase's own reset link from learning@
 //   adminDeleteUsers       up to 100 uids: the Auth account and every record tied to the uid
+//   adminDeleteClass       one class code: every document naming the class (AA-69), and with
+//                          includeStudents, the data of members who are in no other class.
+//                          A preview (dryRun) unless the caller sends dryRun: false AND
+//                          confirm: 'DELETE <code>'. Runbook: docs/data-deletion.md
 //
 // WHO MAY CALL. The same test firestore.rules uses (isAllowlistedAdmin): the caller's
 // verified sign-in email is on the allowlist AND email_verified is true. Checked first, in
@@ -25,6 +29,11 @@
 
 const crypto = require('node:crypto');
 const SAVE_WORDS = require('./save-words.json');
+const REGISTRY = require('./shared/modules-registry.json');
+
+// The Español stories' ids (registry type 'story'): a teacher's rubric taps on a student live
+// at classrooms/{code}/rubric_scores/{uid}_{story}, one per story (firestore.rules #6e).
+const STORY_IDS = REGISTRY.modules.filter((m) => m.type === 'story').map((m) => m.id);
 
 const ADMIN_EMAILS = ['balgood93@gmail.com', 'learning@allgoodacademy.com'];
 const SAVE_DOMAIN = 'save.allgoodacademy.com';
@@ -68,7 +77,7 @@ function saveEmail(code) {
     return `s${crypto.createHash('sha256').update(`allgood-save-v1:${code}`).digest('hex').slice(0, 40)}@${SAVE_DOMAIN}`;
 }
 
-function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, from, now = Date.now, log = console }) {
+function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, from, now = Date.now, log = console, storyIds = STORY_IDS }) {
     const root = db.collection('artifacts').doc(appId);
     const users = root.collection('users');
     const ts = (ms) => Timestamp.fromMillis(ms);
@@ -258,10 +267,24 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
                 refs.push(d);
             }
         }
-        const where = async (col, field) => (await root.collection(col).where(field, '==', uid).get()).docs.map((x) => x.ref);
+        const whereDocs = async (col, field) => (await root.collection(col).where(field, '==', uid).get()).docs;
+        const where = async (col, field) => (await whereDocs(col, field)).map((x) => x.ref);
+        const memberships = await whereDocs('classroom_members', 'uid');
+        const extras = await whereDocs('classroom_assignments', 'uid');
         refs.push(...await where('messages', 'senderUid'), ...await where('course_feedback', 'uid'), ...await where('topic_selections', 'uid'),
-            ...await where('sessions', 'uid'), ...await where('events', 'uid'), ...await where('classroom_members', 'uid'), ...await where('classroom_assignments', 'uid'));
+            ...await where('sessions', 'uid'), ...await where('events', 'uid'), ...memberships.map((x) => x.ref), ...extras.map((x) => x.ref));
         const profile = await users.doc(uid).get();
+        // The teacher's rubric taps on this student (AA-69): one per class they are or were in
+        // (memberships and extras, read before they are deleted, plus the profile's legacy
+        // classroomCode) and per Español story. Read by id, so no index is needed.
+        const codes = new Set([...memberships, ...extras].map((x) => x.data().classroomCode));
+        if (profile.exists && profile.data().classroomCode) codes.add(profile.data().classroomCode);
+        const rubricRefs = [];
+        for (const code of codes) {
+            if (typeof code !== 'string' || !CODE_RE.test(code)) continue;
+            for (const story of storyIds) rubricRefs.push(root.collection('classrooms').doc(code).collection('rubric_scores').doc(`${uid}_${story}`));
+        }
+        if (rubricRefs.length) refs.push(...(await db.getAll(...rubricRefs)).filter((x) => x.exists).map((x) => x.ref));
         const recruit = profile.exists ? profile.data().recruitCode : null;
         if (typeof recruit === 'string' && recruit && !recruit.includes('/')) refs.push(root.collection('recruit_codes').doc(recruit));
         for (const col of ['teacher_plans', 'teacher_free_class', 'teacher_pro_use']) { const s = await root.collection(col).doc(uid).get(); if (s.exists) refs.push(s.ref); }
@@ -310,10 +333,111 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         return { uid, documents: refs.length };
     }
+    // ---- adminDeleteClass (AA-69) -------------------------------------------------------
+    // Everything that names one class code. Mission Control's teacher-facing "Delete class"
+    // removes only the class document and its extras (a teacher may not delete a student's
+    // membership, rule #6b), so this also clears what that leaves behind: run it on a code
+    // whose class document is already gone and it finds the rest.
+    //   class level   classrooms/{code}, its presented_sessions and rubric_scores, every
+    //                 classroom_members and classroom_assignments doc for the code,
+    //                 class_summary/{code}, teacher_free_class/{uid} only where it names this
+    //                 code, and classroomCode cleared on every profile that points at it (moved
+    //                 to another class the person is in or teaches, where there is one).
+    //   includeStudents  also purgeUser() for each member in no other class. A member in
+    //                 another class, a teacher and an admin are skipped and counted.
+    // A preview unless dryRun === false AND confirm === 'DELETE <code>'. Both write an audit row.
+    async function deleteClass(request) {
+        const d = guard(request);
+        const code = String(d.code || '').trim().toUpperCase();
+        if (!CODE_RE.test(code)) throw bad('That class code does not look right.');
+        const includeStudents = d.includeStudents === true;
+        const dryRun = d.dryRun !== false;
+        if (!dryRun && d.confirm !== `DELETE ${code}`) throw new AdminError('failed-precondition', `Type DELETE ${code} to run this for real.`);
+
+        const classRef = root.collection('classrooms').doc(code);
+        const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
+        const [classSnap, presented, rubrics, members, extras, summary, freeMarkers, pointing] = await Promise.all([
+            classRef.get(), classRef.collection('presented_sessions').get(), classRef.collection('rubric_scores').get(),
+            byCode('classroom_members'), byCode('classroom_assignments'), root.collection('class_summary').doc(code).get(),
+            byCode('teacher_free_class', 'firstClassCode'), byCode('users'),
+        ]);
+        const teacherUid = classSnap.exists ? (classSnap.data().teacherUid || null) : null;
+
+        // Who is in the class: memberships, plus legacy students whose profile names the code.
+        const memberUids = new Set(members.map((x) => x.data().uid).filter((u) => typeof u === 'string' && UID_RE.test(u)));
+        pointing.forEach((x) => { if (x.data().role !== 'teacher') memberUids.add(x.id); });
+        if (teacherUid) memberUids.delete(teacherUid);
+
+        // Their other classes: memberships elsewhere (the "in another class" test and where to
+        // point a profile that named this code).
+        const otherClasses = new Map();   // uid -> [code, ...]
+        for (const uid of new Set([...memberUids, ...pointing.map((x) => x.id)])) {
+            const elsewhere = (await root.collection('classroom_members').where('uid', '==', uid).get()).docs.map((x) => x.data().classroomCode).filter((c) => c && c !== code);
+            const taught = (await root.collection('classrooms').where('teacherUid', '==', uid).get()).docs.map((x) => x.id).filter((c) => c !== code);
+            const prof = await users.doc(uid).get();
+            const legacy = prof.exists && typeof prof.data().classroomCode === 'string' && prof.data().classroomCode !== code ? [prof.data().classroomCode] : [];
+            otherClasses.set(uid, [...new Set([...elsewhere, ...taught, ...legacy])]);
+        }
+
+        // Which members' own data goes too (includeStudents).
+        const purge = [], skipped = { otherClass: 0, teacher: 0 };
+        if (includeStudents) {
+            for (const uid of memberUids) {
+                const prof = await users.doc(uid).get();
+                const rec = await auth.getUser(uid).catch(() => null);
+                const isAdminAcct = !!(rec && rec.email && ADMIN_EMAILS.includes(rec.email.toLowerCase()));
+                if (isAdminAcct || (prof.exists && prof.data().role === 'teacher')) skipped.teacher++;
+                else if ((otherClasses.get(uid) || []).length) skipped.otherClass++;
+                else purge.push({ uid, account: !!rec });
+            }
+        }
+        const purged = new Set(purge.map((p) => p.uid));
+
+        // The class-level documents, by collection.
+        const classRefs = {
+            classrooms: classSnap.exists ? [classRef] : [],
+            presented_sessions: presented.docs.map((x) => x.ref),
+            rubric_scores: rubrics.docs.map((x) => x.ref),
+            classroom_members: members.map((x) => x.ref),
+            classroom_assignments: extras.map((x) => x.ref),
+            class_summary: summary.exists ? [summary.ref] : [],
+            teacher_free_class: freeMarkers.map((x) => x.ref),
+        };
+        const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));
+        const profilesToClear = pointing.filter((x) => !purged.has(x.id));
+        counts.profilesCleared = profilesToClear.length;
+
+        // Each purged student's own records, less any already counted at class level.
+        const classPaths = new Set(Object.values(classRefs).flat().map((r) => r.path));
+        const studentRefs = [];
+        for (const p of purge) {
+            const { refs } = await recordsFor(p.uid);
+            studentRefs.push(...refs.filter((r) => !classPaths.has(r.path)));
+        }
+        const students = { purged: purge.length, accounts: purge.filter((p) => p.account).length, documents: studentRefs.length, skippedOtherClass: skipped.otherClass, skippedTeacher: skipped.teacher };
+        const documents = Object.values(classRefs).reduce((a, v) => a + v.length, 0) + studentRefs.length;
+        const found = documents > 0 || profilesToClear.length > 0;
+
+        if (!dryRun && found) {
+            const writer = db.bulkWriter();
+            [...Object.values(classRefs).flat(), ...studentRefs].forEach((r) => writer.delete(r));
+            for (const x of profilesToClear) {
+                const next = (otherClasses.get(x.id) || [])[0];
+                writer.update(x.ref, { classroomCode: next || FieldValue.delete() });
+            }
+            await writer.close();
+            for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
+        }
+        await audit(request, 'adminDeleteClass', [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
+            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size });
+        if (!dryRun) log.info(`adminDeleteClass: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
+        return { dryRun, code, found, classExists: classSnap.exists, teacherUid, includeStudents, members: memberUids.size, counts, students, documents, freeClassMarker: freeMarkers.length > 0 };
+    }
+
     // Writes one audit row for an admin action that lives outside this file.
     const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, purgeUser, auditFor };
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, purgeUser, auditFor };
 }
 
-module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE };
+module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

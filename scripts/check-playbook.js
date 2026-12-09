@@ -43,6 +43,7 @@ const OTHER_SURFACES = {
     Classrooms: 'public/insider/index.html',
     Inbox: 'public/insider/index.html',
     Feedback: 'public/insider/index.html',
+    'Delete a class': 'public/insider/index.html',
     Tools: 'public/insider/index.html',
     Playbook: 'public/insider/index.html',
     'Help signals': 'public/insider/index.html',
