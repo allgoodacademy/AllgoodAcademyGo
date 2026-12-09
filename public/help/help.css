@@ -9,11 +9,7 @@
 .agh-btn svg{width:16px;height:16px}
 .agh-link{border:0;background:none;padding:0;font:inherit;color:var(--color-teal-deep);text-decoration:underline;cursor:pointer;min-height:32px}
 
-/* ---- the ? button on the dashboard (sits next to Comms) ---- */
-.agh-q{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--color-hairline);background:var(--color-surface);color:var(--color-ink);cursor:pointer;padding:0;font:700 17px/1 var(--font-ui)}
-.agh-pair{flex:none;display:flex;flex-direction:column;gap:6px}
-@media (max-width:820px){.agh-pair{flex-direction:row}}
-.agh-q:hover{border-color:var(--color-teal-deep)}
+/* The ? button itself is the Showcase's (#sc-help, /dashboard/showcase.css .sc-iconbtn). */
 
 /* ---- the panel ---- */
 .agh-scrim{position:fixed;inset:0;z-index:2000;background:rgba(23,39,44,.25)}
@@ -63,6 +59,8 @@
 @media (prefers-reduced-motion:no-preference){.agh-ring{animation:agh-pulse 1.3s ease-in-out infinite}}
 @keyframes agh-pulse{50%{box-shadow:0 0 0 9999px rgba(23,39,44,.32),0 0 0 12px rgba(242,169,0,.14)}}
 .agh-tcard{position:fixed;z-index:2101;left:16px;bottom:16px;width:min(360px,calc(100vw - 32px));box-sizing:border-box;background:var(--color-surface);border-radius:16px;box-shadow:0 18px 40px -14px rgba(23,39,44,.55);padding:14px 16px;font-family:var(--font-ui);color:var(--color-ink);font-size:14.5px;line-height:1.5;display:flex;flex-direction:column;gap:10px;border:2px solid #F2A900}
+.agh-tcard[hidden]{display:none}
+.agh-tcard.agh-up{bottom:auto;top:16px}
 .agh-tcard .agh-tk{font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--color-teal-deep);text-transform:uppercase}
 .agh-tcard .agh-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .agh-tcard .agh-tr .sp{flex:1}

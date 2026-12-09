@@ -1,8 +1,8 @@
 {
   "_comment": [
     "Embarque → Aduana item bank for this story (v1.1, 2026-11-27), read by /js/espanol-checks.js and",
-    "Mission Control. DRAFT: awaiting native-speaker review, so it only shows where ESPANOL_CHECKS_ON",
-    "is true (/js/site-config.js: staging, never production, until the founder flips it).",
+    "Mission Control. On for everyone since 2026-11-27: PRODUCTION_ESPANOL_CHECKS in",
+    "/js/site-config.js turns on ESPANOL_CHECKS_ON in production as well as staging.",
     "Swapping reviewed wording is a change to this file only. Five skill slots, one per Puerta.",
     "Forms A and B are parallel: same slot, same skill, a new situation. In every item the right",
     "option is index 0 (`a`); the page shuffles the order it shows. `why` is Jodi’s one-line rule.",

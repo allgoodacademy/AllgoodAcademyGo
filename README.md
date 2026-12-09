@@ -43,7 +43,7 @@ public/
   index.html                                     # Marketing landing page — zero third-party requests on the render path
   for-teachers/index.html                        # Marketing: teacher-facing page
   about/index.html                               # Marketing: about + contact
-  dashboard/index.html                           # The student dashboard (the Tablet): every lesson, Challenge, game and simulation, with progress; optional save + join a class
+  dashboard/index.html                           # The dashboard at / (the Showcase, drawn by dashboard/showcase.js; teachers: showcase-teacher.js + Mission Control in the Class tab): every lesson, Challenge, game, simulation and story, with progress; optional save + join a class
   join/index.html                                # Join a class: class code + nickname
   mission-control/index.html                     # Teacher sign in (Google) and the teacher's class view
   insider/index.html                             # Insider (owner BI dashboard: users, courses, classrooms, inbox, tools)

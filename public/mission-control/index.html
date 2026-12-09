@@ -12,7 +12,7 @@
 <!-- /mission-control/ (2026-11-27, one dashboard, storyboard v2.0): teacher SIGN-IN, SIGN-UP,
      the CONSENT screen and the FIRST CLASS, unchanged — and nothing else. Mission Control
      itself (the class, Students, Reports, Teacher guides, the Pro panel, assigning) now lives
-     inside the dashboard, as the teacher section of its rail: its code is
+     inside the dashboard, as the Showcase's Class tab and class pill: its code is
      /mission-control/teacher.js, loaded by the dashboard (/, the site root since AA-45) for a teacher only. Once a teacher is
      signed in with a class, this page sends them to /#class, keeping any query
      string (Stripe's ?pro=welcome return lands here and is finished there). Old links,
@@ -194,7 +194,7 @@ body.present .nav-shell.activity{display:none}
 <div class="screen" id="screen-signin" hidden>
   <div class="eyebrow">Mission Control</div>
   <div class="screen-title">Teacher sign in</div>
-  <div class="screen-body">Sign in to see your classes and what you've assigned. Students don't sign in. They join your class with your class code at allgoodacademy.com/join.</div>
+  <div class="screen-body">Sign in to Mission Control, your teacher dashboard: your classes and what you've assigned. Students don't sign in. They join your class with your class code at allgoodacademy.com/join.</div>
   <button class="screen-link" id="btn-teacher-google" type="button">Continue with Google</button>
   <div class="signin-or">or</div>
   <form class="email-form" id="email-form" novalidate>

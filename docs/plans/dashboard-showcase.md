@@ -2,7 +2,7 @@
 
 **Work item:** AA-55 (planning). **Source:** storyboard v1.1 (`student-dashboard-showcase-storyboard-v1.1.md`) and mockup (`student-dashboard-showcase-v1.1.html`), approved by William on 2026-12-08: full screen, the tablet frame retired, the orbit photo in the hero.
 **Written:** 2026-12-09 by Claude Code as repo steward. A plan, not code. Read `docs/architecture.md` first.
-**Status (2026-12-09):** (a)–(c) shipped as SC1 (#154). **(f, part 1) shipped as SC2 (AA-57): the Showcase is now the student default** at `/` with no query string; `?showcase=0` opts out for the tab's visit; **(e) shipped as SC3 (AA-58): teachers and Teacher preview get the Showcase** (storyboard v1.3: class pill, Home hero, the Assign sheet with due dates, the Class tab with Overview / Students / Reports / Teacher guides); `?showcase=0` still opts anyone out. Next: (g) Help and Playbook (for both faces), then (h) retire the old dashboard.
+**Status (2026-12-09):** (a)–(c) shipped as SC1 (#154). **(f, part 1) shipped as SC2 (AA-57): the Showcase is now the student default** at `/` with no query string; `?showcase=0` opts out for the tab's visit; **(e) shipped as SC3 (AA-58): teachers and Teacher preview get the Showcase** (storyboard v1.3: class pill, Home hero, the Assign sheet with due dates, the Class tab with Overview / Students / Reports / Teacher guides); `?showcase=0` still opts anyone out. **(g) and (h) shipped together as SC4 (AA-61, 2026-12-09): the old dashboard is deleted, `?showcase=0` / `?showcase=1` no longer do anything, and Help and the Playbook describe the Showcase** (help-and-playbook-redesign-v1.4.md: the ? button in the top bar for everyone, teacher Comms, the three tours re-plotted, the new `assigning` Playbook page; Mission Control keeps its name). The plan is complete; what's left is the games' copied chassis (section 5), any time.
 **Was in flight:** Prompt SC1 (a parallel session) is building steps **(a)–(c)**: thumbnails and registry fields, the Showcase dashboard behind `?showcase=1`, and the Comms drawer, account menu and Profile. Section 3 lists what each of those must satisfy, so SC1's PR(s) can be reviewed against it whatever file layout SC1 chose.
 
 ---
@@ -178,11 +178,11 @@ Help and Playbook land **in the same PR as the label change** (`CONTRIBUTING.md`
 - A signed-in teacher and Teacher preview ("I'm a teacher", not signed in) still get the old dashboard, unchanged, until (e).
 - The old student layout's code **stays**; it goes in (h). Help and Playbook were **not** updated here (William accepted): a few student articles describe the old layout until (g).
 
-### (g) Help and Playbook for the student Showcase: the next PR
+### (g) Help and Playbook for the Showcase ✓ done in SC4 (AA-61)
 - The student articles listed in section 1 (`join`, `find-assigned`, `save`, `other-device`, `sign-out`, `badges`, `message-us`) and the student Playbook entries, rewritten for the Showcase. Teacher Help moves with (e).
 - `check-help` is still blind while both faces live (section 1, `ui-source.js`): check each bold label against `showcase.js` by hand.
 
-### (h) The old dashboard is deleted: after (e)
+### (h) The old dashboard is deleted ✓ done in SC4 (AA-61), in the same PR as (g)
 - **Goal:** one dashboard.
 - **Removals:** the old view, its CSS (`.dev`, the bezel, the rail), the flag code, and the `localStorage` flag (read once and dropped).
 - `assets/css/tablet-chassis.css` **stays** while the four games use it (section 5).
@@ -190,6 +190,7 @@ Help and Playbook land **in the same PR as the label change** (`CONTRIBUTING.md`
 - Update `README.md`'s dashboard lines and the page comment at the top of the dashboard, which still says "The Tablet".
 - **Deleting content** is on the ask-first list. The deletion is the old dashboard's code, which William approved by approving the redesign, but say so in the PR.
 - Screenshot the default view at the sizes in risk 1, and put them in `docs/pr-assets/`.
+- **How it went (SC4):** `index.html` went from ~2,100 lines to ~1,100: the rail, the tablet `.dev`, the old views, the guest callout and the flag script are gone; the page's module keeps data, save, class, sign-out, the launch log and `window.agDash`. `teacher.js` lost its rail mount, class card and card actions (it mounts only into `#sc-class-host`); `teacher.css` lost the rail rules. `ui-source.js` now reads `showcase.js` and `showcase-teacher.js`, `check-help` checks `ON_VIEW` against Showcase tabs and Class sections and the ? / Comms buttons, and `check-modules` checks the Español tab in the Showcase's `TABS`. Run against the new source, the old Help content failed 13 checks (tour targets, shortcuts, views), which is the check biting again as planned. `tablet-chassis.css` stays (the four games).
 
 
 

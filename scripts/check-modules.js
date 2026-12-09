@@ -269,27 +269,30 @@ for (const s of sims) {
 for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFileTypes: true })) {
   if (e.isDirectory() && !sims.some((s) => s.url === `/simulations/${e.name}/`)) fail(`public/simulations/${e.name}/ is not in ${SIMS_FILE}, so no student can find it from the dashboard`);
 }
-// Español (2026-11-27): a rail item right after Simulations, with the Lucide "languages" icon
-// (decorative) and a visible "Español" label. Since the one-dashboard follow-up it is a
-// dashboard VIEW (#espanol) whose story cards come from /data/espanol.json, like Games and
+// Español (2026-11-27): a dashboard tab right after Simulations, with a decorative icon and
+// a visible "Español" label, whose story cards come from /data/espanol.json like Games and
 // Simulations; the view links on to the /espanol/ hub. Since AA-42 (2026-12-01) Español is
-// also in the site-wide nav and footer, but this rail item is still how a student finds it
-// from the dashboard; do not let it quietly go.
+// also in the site-wide nav and footer, but this tab is still how a student finds it from the
+// dashboard; do not let it quietly go. Since SC4 (AA-61) the dashboard is the Showcase only:
+// the tab is an entry of showcase.js's TABS (the top tabs, the bottom tab bar on a phone).
 {
-  const rail = (dash.replace(/<!--[\s\S]*?-->/g, '').match(/<div class="tabs">([\s\S]*?)<\/div>/) || [])[1] || '';
-  const tabs = [...rail.matchAll(/<a class="tab"[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
-  const si = tabs.findIndex((t) => /data-view="sims"/.test(t));
-  const es = tabs.findIndex((t) => /data-view="espanol"/.test(t));
-  if (es < 0) fail('dashboard: the Español rail item (data-view="espanol") is gone — students reach Español only from here');
+  const sc = read('public/dashboard/showcase.js');
+  const tabsSrc = (sc.match(/const TABS = \[([^\n]*)\];/) || [])[1] || '';
+  const tabs = [...tabsSrc.matchAll(/\['([a-z]+)', '([^']*)', '([^']*)'\]/g)].map((m) => ({ v: m[1], long: m[2] }));
+  const si = tabs.findIndex((t) => t.v === 'sims');
+  const es = tabs.findIndex((t) => t.v === 'espanol');
+  if (es < 0) fail('dashboard: the Español tab (showcase.js TABS, "espanol") is gone — students reach Español only from here');
   else {
-    if (es !== si + 1) fail('dashboard: the Español rail item must come right after Simulations');
-    const t = tabs[es];
-    if (!/data-lucide="languages"/.test(t)) fail('dashboard: the Español rail item must use the Lucide "languages" icon (not the globe; Simulations has that)');
-    if (!/aria-hidden="true"/.test(t)) fail('dashboard: the Español rail icon must be aria-hidden (the text label names the link)');
-    if (!/>Español<\/span>/.test(t)) fail('dashboard: the Español rail item must show the visible label "Español"');
+    if (es !== si + 1) fail('dashboard: the Español tab must come right after Simulations');
+    if (tabs[es].long !== 'Español') fail('dashboard: the Español tab must show the visible label "Español"');
+    if (!/\$\{v === 'espanol' \? ' lang="es"' : ''\}/.test(sc)) fail('dashboard: the Español tab must be marked lang="es"');
+    const icon = (sc.match(/\n\s+espanol: '(<svg[^']*)'/) || [])[1] || '';
+    if (!icon) fail('dashboard: the Español tab has no icon (showcase.js UI.espanol)');
+    else if (!/aria-hidden="true"/.test(icon)) fail('dashboard: the Español tab icon must be aria-hidden (the text label names the link)');
   }
+  if (!/data-v="espanol"/.test(sc)) fail('dashboard: the Showcase has no Español view (data-v="espanol")');
+  if (!/href="\/espanol\/"/.test(sc)) fail('dashboard: the Español view no longer links to the /espanol/ hub');
   if (!/\/data\/espanol\.json/.test(dash)) fail('dashboard: no longer reads /data/espanol.json — the Español cards must come from that list');
-  if (!/href="\/espanol\/"/.test(dash)) fail('dashboard: the Español view no longer links to the /espanol/ hub');
   const ES_FILE = 'public/data/espanol.json';
   const stories = (JSON.parse(read(ES_FILE)).stories || []);
   for (const st of stories) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="ag-showcase">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -30,81 +30,41 @@
   } catch (e) { /* storage blocked: no welcome screen */ }
 })();
 </script>
-<!-- SHOWCASE (AA-56, storyboard v1.1): the Apple-TV-style student dashboard. The STUDENT
-     DEFAULT since AA-57 (SC2, 2026-12-09): anyone who is not a teacher gets it at / and
-     /dashboard/ with no query string, a fresh device too (it sits behind the welcome screen,
-     and "I'm a student" lands in it). /?showcase=0 opts out for the rest of this tab's visit
-     (sessionStorage ag_showcase = '0'), the escape hatch back to the old student layout;
-     /?showcase=1 opts back in. TEACHERS TOO since AA-58 (SC3, 2026-12-09): a signed-in
-     teacher (ag_account) or a teacher preview (ag_role teacher) gets the Showcase with its
-     teacher face (/dashboard/showcase-teacher.js: Class tab, Assign sheet, reports), and
-     html.ag-sc-teacher is set here so the first paint already has the Class tab; ?showcase=0
-     is their way back to today's teacher dashboard too. Showcase is a new face on this page's own code:
-     /dashboard/showcase.js draws it from window.agDash (set by the module below) and calls
-     the same save, class, sign-out and Comms code. The old layout stays in this file
-     until the retire-old PR; with the class unset, none of the html.ag-showcase rules apply
-     and /dashboard/showcase.* never load. -->
+<!-- THE DASHBOARD IS THE SHOWCASE (AA-56 → AA-61). One face since SC4 (AA-61, 2026-12-09): the
+     old tablet-and-rail dashboard was deleted, and with it the ?showcase=0 / ?showcase=1 flag.
+     Everyone gets /dashboard/showcase.js: students, teacher previews (ag_role teacher) and
+     signed-in teachers (ag_account). This script only decides, before first paint, whether the
+     teacher face is on (html.ag-sc-teacher), so a teacher's first paint already has the Class
+     tab; showcase.js switches it on later too, once the profile says teacher. -->
 <script>
 (function(){
-  var q = null, off = false, teacher = false;
-  try { q = new URLSearchParams(location.search).get('showcase'); } catch (e) { /* old browser: the default */ }
-  // Storage blocked: the Showcase still loads (it's the default); ?showcase=0 still opts out for this load.
-  try { var ss = sessionStorage; if (q === '1' || q === '0') ss.setItem('ag_showcase', q); off = ss.getItem('ag_showcase') === '0'; } catch (e) { off = q === '0'; }
-  try { var ls = localStorage; teacher = ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher'; } catch (e) { /* unknown: showcase.js switches to the teacher face once the profile says teacher */ }
-  if (off) return;
-  if (teacher) document.documentElement.classList.add('ag-sc-teacher');
-  try {
-    document.documentElement.classList.add('ag-showcase');
-    var l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = '/dashboard/showcase.css';
-    document.head.appendChild(l);
-    import('/dashboard/showcase.js').catch(function (e) { console.error('[Showcase]', e); });
-  } catch (e) { console.error('[Showcase]', e); }
+  try { var ls = localStorage; if (ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher') document.documentElement.classList.add('ag-sc-teacher'); }
+  catch (e) { /* storage blocked: showcase.js switches to the teacher face once the profile says teacher */ }
 })();
 </script>
-<style>
-html.ag-showcase body{background:var(--color-dark)}
-html.ag-showcase .stage,html.ag-showcase .orbit,html.ag-showcase .nav-shell{display:none}
-</style>
 <!--
   / — THE DASHBOARD (served at the site root since AA-45, 2026-12-04: firebase.json rewrites /
   to this file and redirects /dashboard/ to /; the homepage, the pitch, moved to /home/).
-  The Tablet (2026-11-24, storyboard v1.3): the old
-  dashboard's "floating in space" look — the Earth-from-orbit photo behind a brushed-aluminum
-  tablet — around a cleaner screen: a left rail (Home, Lab Packs, Games, Simulations) and
-  short views instead of one long scroll. Below 820px the photo and bezel drop away and the
-  screen goes full width, with the rail as tabs.
+
+  This file is the dashboard's DATA AND ACTIONS; /dashboard/showcase.js (+ showcase.css,
+  showcase-teacher.js and the generated showcase-art.js) DRAWS it. Here: the welcome screen
+  (once per device), the catalog read from /data/modules-registry.json, /data/simulations.json
+  and /data/espanol.json (never typed here: scripts/check-modules.js fails the build if this
+  page stops reading them or hand-links a module), this device's progress, the student's
+  class (/js/classroom-join.js), their name, the OPTIONAL "Keep your progress" save
+  (/js/student-save.js, offered only when the student asks; nothing is ever asked before
+  content), sign-out, the launch log and Comms (/js/message-hq.js). All of it is handed to
+  the Showcase as window.agDash (publish(), below). Help is /help/help.js: its ? button sits
+  in the Showcase's top bar.
+
+  A SIGNED-IN TEACHER: once refresh() has read users/{uid} and found role === 'teacher' with a
+  class, the page imports /mission-control/teacher.js (Mission Control's own code), which
+  mounts the Class tab's panes in the Showcase and publishes window.agTeacher. A student never
+  loads it, and firestore.rules, not this page, is what keeps teacher data from a student.
 
   The orbit photo is SELF-HOSTED at /assets/dashboard/orbit.jpg (Unsplash photo
-  1446776811953-b23d57bd21aa, "Orbital View", downloaded once; the Unsplash license permits
-  this). Never hotlink images.unsplash.com: school content filters block image hosts, and
-  it would add an outside request to a page every student loads. The page's own fallback
-  is the deep-space blue #0f172a, which renders on its own if the photo does not load.
-
-  One page that reaches everything a student can play: every Lab Pack lesson and Challenge,
-  every game and every simulation, each with this device's progress on it. Nothing is asked
-  first — the student's anonymous session starts on load (AuthCore.startSession) — and no
-  module is typed here: the catalog is rendered from /data/modules-registry.json (lessons,
-  Challenges, games) and /data/simulations.json (simulations). Add a module there and it
-  appears here. scripts/check-modules.js fails the build if this page stops reading either
-  file or hardcodes a module link.
-
-  Also here: the student's class (joining with a class code, through /js/classroom-join.js,
-  and what their teacher assigned), their name, Comms (/js/message-hq.js), the OPTIONAL
-  "Keep your progress" save (/js/student-save.js — offered here and only when the student
-  asks; nothing is ever asked before content). Home is the student's progress at a glance
-  (stats, badges, keep going); the name, the save and the class live under Profile. The
-  legacy "Have an old code?" restore was removed 2026-11-25 (founder decision: very few
-  students used the old sign-ins).
-
-  ONE DASHBOARD FOR EVERYONE (2026-11-27, storyboard v2.0). A signed-in teacher's "My
-  dashboard" is this page too, with Mission Control as the teacher section of the rail. Once
-  refresh() has read users/{uid} and found role === 'teacher' with a class, the page imports
-  /mission-control/teacher.js (Mission Control's own code, moved), which adds the class card,
-  the Mission Control views (#class, #students, #reports, #guides), the class on Home and
-  Try it / Assign on the cards. A student never loads it: nothing on this page changes for a
-  student, and a teacher hash typed by a student just shows Home. firestore.rules, not this
-  page, is what keeps teacher data from a student.
+  1446776811953-b23d57bd21aa, "Orbital View"). Never hotlink images.unsplash.com: school
+  content filters block image hosts.
 
   GA4 / CHILDREN'S PRIVACY. Two GA4 properties, never on the same page:
     - G-EN4M7T3BLQ (product) loads here only, and only behind the ag_account gate below.
@@ -138,98 +98,42 @@ html.ag-showcase .stage,html.ag-showcase .orbit,html.ag-showcase .nav-shell{disp
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/site-config.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
-<link rel="stylesheet" href="/assets/css/tablet-chassis.css">
+<link rel="stylesheet" href="/dashboard/showcase.css">
 <link rel="stylesheet" href="/help/help.css">
-<!-- Only for Comms: /js/message-hq.js builds its modal from Tailwind classes. This page's
-     own layout uses the plain CSS below. -->
+<!-- Only for Comms: /js/message-hq.js builds its list from Tailwind classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
 <script src="/assets/js/lucide.min.js"></script>
 <script type="module" src="/js/auth-core.js"></script>
 <script src="/js/message-hq.js" data-message-source="Dashboard"></script>
 <style>
+/* The page's own pieces, all shared by both of the Showcase's faces: the welcome screen, the
+   save sheet (also sign-out and "I have a save code"), the printed save code, and the small
+   utilities (.btn, .link, .row, .inp, .msg) that the save sheet and Mission Control's Class
+   panes (teacher.css, .mcx) are built from. Everything else is /dashboard/showcase.css. */
 :root{
-  /* The screen inside the tablet is the site's cream, not the old grey-blue glass. */
-  --screen:var(--color-cream); --surface:var(--color-surface); --ink:var(--color-ink);
+  --surface:var(--color-surface); --ink:var(--color-ink);
   --ink-soft:var(--color-ink-soft); --hairline:var(--color-cream-border);
   --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
   --orange:var(--color-orange); --orange-deep:var(--color-orange-deep); --orange-wash:#FBE9E2;
-  --plum:#5B4B8A; --plum-wash:#ECE8F5; --sage:#2E7D52; --sage-wash:#E7F0E9;
-  --space:#0f172a;
+  --sage:#2E7D52; --sage-wash:#E7F0E9;
   --shadow:0 14px 34px -22px rgba(23,39,44,.45);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-/* Wide screens: deep space behind everything (the fallback if the photo fails), and the
-   generated nav's fade made transparent so the pill floats over the photo. */
-body{margin:0;min-height:100vh;background:var(--space);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.5;--nav-fade:transparent}
+body{margin:0;min-height:100vh;background:var(--color-dark)}
 a{color:inherit}
 h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;margin:0}
 [hidden]{display:none !important}
 :focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px}
 :focus:not(:focus-visible){outline:none}
+/* The generated site nav stays in the page (its script records where a visit came from), but
+   the Showcase has its own top bar, so the site nav is not shown here. */
+.nav-shell{display:none}
 /* Required by Comms (/js/message-hq.js): its modal shows and hides itself only by toggling
-   these class names, which are not Tailwind utilities, so every host page defines them.
-   Without them the closed modal is an invisible full-screen layer that swallows every tap. */
+   these class names, which are not Tailwind utilities, so every host page defines them. */
 .modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
 .hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
 .visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
-
-/* ---------- the space backdrop ---------- */
-/* A CSS background inside a min-width query, so phones (which never show it) never download it. */
-.orbit{position:fixed;inset:0;z-index:0;pointer-events:none}
-@media (min-width:821px){.orbit{background:var(--space) url(/assets/dashboard/orbit.jpg) center/cover no-repeat}}
-
-/* ---------- the tablet: bezel copied from the old .tablet-frame (prototype .A.space .dev) ---------- */
-.stage{position:relative;z-index:1;display:flex;justify-content:center;padding:12px 16px 14px}
-.dev{position:relative;width:var(--tablet-w);aspect-ratio:16/10;max-height:calc(100vh - 84px);
-  border-radius:12px;padding:12px;border:1px solid #333;
-  background-image:radial-gradient(circle at 0% 0%,rgba(207,70,22,.35) 0%,transparent 30%),radial-gradient(circle at 100% 100%,rgba(207,70,22,.35) 0%,transparent 30%),linear-gradient(135deg,#5c5c5c 0%,#d6d6d6 25%,#8a8a8a 50%,#e0e0e0 75%,#5c5c5c 100%);
-  box-shadow:inset 1px 1px 2px rgba(255,255,255,.6),inset -1px -1px 2px rgba(0,0,0,.8),0 40px 80px -20px rgba(0,0,0,.85),0 0 0 1px #111}
-.dev::before{content:"";position:absolute;inset:10px;border-radius:6px;background:#111}
-.scr{position:relative;height:100%;border-radius:4px;box-shadow:inset 0 0 10px rgba(0,0,0,.5);background:var(--screen);display:grid;grid-template-columns:220px minmax(0,1fr);overflow:hidden}
-
-/* ---------- rail ---------- */
-.rail{background:var(--surface);border-right:1px solid var(--hairline);padding:20px 14px 16px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto}
-.me{display:flex;gap:10px;align-items:center;padding:0 4px 16px;border-bottom:1px solid var(--hairline);margin-bottom:10px}
-.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:var(--font-display);font-size:18px}
-.me-txt{flex:1;min-width:0}
-.me-txt b{display:block;font-size:14px;overflow-wrap:anywhere;line-height:1.3}
-.me-txt small{display:block;font-size:11.5px;color:var(--ink-soft);overflow-wrap:anywhere}
-.comms{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
-.comms:hover{border-color:var(--teal-deep)}
-.comms svg{width:18px;height:18px}
-#message-notification{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--orange)}
-.tabs{display:flex;flex-direction:column;gap:2px}
-.tab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:10px;font:inherit;font-size:13.5px;color:var(--ink-soft);cursor:pointer;text-decoration:none}
-.tab svg{width:18px;height:18px;flex:none}
-.tab .n{margin-left:auto;font-size:11px;color:var(--ink-soft)}
-.tab:hover{background:var(--teal-wash);color:var(--teal-deep)}
-.tab[aria-current="true"]{background:var(--teal-wash);color:var(--teal-deep);font-weight:700}
-.rail-foot{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:10px;font-size:12px;color:var(--ink-soft)}
-.save-status{border:1.5px solid var(--hairline);border-radius:12px;padding:11px 12px}
-.save-status b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:2px}
-.save-status .btn{margin-top:8px;width:100%;padding:8px 12px;font-size:12.5px}
-.save-status.ok{border-color:var(--sage);background:var(--sage-wash)}
-.save-status.ok b{color:var(--sage)}
-.rail-foot .link{font-size:12px;text-align:left}
-.rail-out{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border:1.5px solid var(--hairline);background:var(--surface);border-radius:10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
-.rail-out:hover{border-color:var(--teal-deep)}
-.rail-out svg,.pcard .btn svg{width:16px;height:16px}
-.sheet .stack{display:grid;gap:10px}
-
-/* ---------- main ---------- */
-.main{min-height:0;overflow-y:auto;padding:28px 30px 24px;-webkit-overflow-scrolling:touch}
-.view-title{font-size:30px;line-height:1.15;overflow-wrap:anywhere}
-.sub{margin:4px 0 20px;color:var(--ink-soft);font-size:14px}
-.sec{margin:0 0 26px}
-.sechead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 4px}
-.sechead h2,.sechead h3{font-size:22px}
-.sechead a,.sechead .count{font-size:12.5px;font-weight:700;color:var(--teal-deep)}
-.sechead + p{margin:0 0 14px;color:var(--ink-soft);font-size:13.5px;max-width:640px}
-.packlbl{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-soft);margin:6px 0 8px;text-transform:uppercase}
-/* AA (2026-11-27): the -deep token on cream is 6:1, but beside the grey label the link also needs a cue that is not colour, so it is underlined. */
-.packlbl a{letter-spacing:0;text-transform:none;color:var(--teal-deep);margin-left:4px;text-decoration:underline;text-underline-offset:2px}
-.packlbl .done-n{letter-spacing:0;text-transform:none;color:var(--teal-deep);margin-left:4px}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;text-decoration:none;border-radius:999px;padding:10px 18px;border:0;cursor:pointer;background:var(--orange);color:#fff;white-space:nowrap;line-height:1.3}
 .btn:hover{background:var(--orange-deep)}
@@ -245,185 +149,16 @@ h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;m
 .small{font-size:12px;color:var(--ink-soft);margin:8px 0 0}
 .msg{font-size:13px;margin:8px 0 0;min-height:0}
 .msg.ok{color:var(--sage);font-weight:700}.msg.bad{color:var(--orange-deep);font-weight:700}
-
-/* Rail: the name block opens Profile */
-.me-link{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-decoration:none;border-radius:10px;padding:2px}
-.me-link:hover .me-txt b{text-decoration:underline}
-/* Home: one quiet save line, the stat tiles and the badge shelf */
-.nudge{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--orange);border-radius:14px;padding:12px 14px;margin:0 0 18px;text-decoration:none;font-size:13.5px;color:var(--ink-soft)}
-.nudge svg{flex:none;width:22px;height:22px;color:var(--orange-deep)}
-.nudge b{color:var(--ink)}
-.nudge .go{margin-left:auto;font-weight:700;color:var(--orange-deep);white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
-.stat{background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:14px}
-.stat .lbl{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ink-soft);text-transform:uppercase}
-.stat .num{display:block;font-family:var(--font-display);font-size:28px;line-height:1.2;margin:4px 0 2px}
-.stat .num small{font-size:15px;color:var(--ink-soft)}
-.stat.t-challenge .bar i{background:var(--orange)}.stat.t-game .bar i{background:var(--plum)}.stat.t-badge .bar i{background:var(--sage)}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.badge{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px 10px 14px}
-.badge .medal{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 0 8px;background:var(--screen);color:var(--ink-soft);border:2px dashed var(--hairline)}
-.badge .medal svg{width:26px;height:26px}
-.badge b{font-size:13px;line-height:1.3}
-.badge small{font-size:11.5px;color:var(--ink-soft);line-height:1.35}
-.badge .bar{width:70%;margin-top:6px}
-.badge.on .medal{border:3px solid #fff;box-shadow:0 0 0 2px currentColor,0 8px 18px -8px rgba(23,39,44,.5)}
-.badge.on.tone-teal .medal{background:var(--teal-wash);color:var(--teal-deep)}
-.badge.on.tone-plum .medal{background:var(--plum-wash);color:var(--plum)}
-.badge.on.tone-sage .medal{background:var(--sage-wash);color:var(--sage)}
-.badge.on.tone-orange .medal{background:var(--orange-wash);color:var(--orange-deep)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#name-card .rename{margin-top:0}
-
-/* Profile: the name, save and class cards */
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 26px}
-.pcard{background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:18px}
-.pcard h2{font-size:19px;margin:0 0 4px;overflow-wrap:anywhere}
-.pcard p{margin:0 0 12px;color:var(--ink-soft);font-size:13.5px}
-.pcard.warn{border-color:var(--orange)}
-.pcard.teacher{background:var(--teal-wash);border-color:var(--teal-deep);grid-column:1/-1}
 .k{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-soft);text-transform:uppercase;margin:0 0 6px}
-.k.o{color:var(--orange-deep)}.k.g{color:var(--sage)}
-.codebox{display:flex;align-items:center;gap:12px;background:var(--teal-wash);border-radius:12px;padding:10px 12px;font-family:'Courier New',monospace;font-weight:700;font-size:15px;letter-spacing:.06em;color:var(--teal-deep);flex-wrap:wrap}
-.codebox span{flex:1;min-width:0;overflow-wrap:anywhere}
-.rename{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;max-width:460px}
-.rename small{flex-basis:100%;color:var(--ink-soft);font-size:12px}
 
-/* Keep going */
-.cont{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:0 0 26px}
-.bigc{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px;box-shadow:var(--shadow);text-decoration:none}
-.bigc:hover{border-color:var(--teal)}
-.bigc .ic{width:52px;height:52px;border-radius:14px}
-.bigc .ic svg{width:26px;height:26px}
-.bigc b{font-family:var(--font-display);font-weight:400;font-size:18px;display:block;line-height:1.25;overflow-wrap:anywhere}
-.grow{flex:1;min-width:0}
-.bar{display:block;height:6px;border-radius:3px;background:var(--hairline);overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--teal);border-radius:3px}
-.t-game .bar i{background:var(--plum)}
-
-/* Cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0 0 22px}
-.card{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1.5px solid var(--hairline);border-radius:14px;padding:14px;text-decoration:none;transition:border-color .15s,transform .15s}
-.card:hover{border-color:var(--teal);transform:translateY(-1px)}
-@media(prefers-reduced-motion:reduce){.card,.card:hover{transition:none;transform:none}}
-.card b{display:block;font-size:14px;line-height:1.3;margin-bottom:3px;overflow-wrap:anywhere}
-.meta{display:block;font-size:12px;color:var(--ink-soft)}
-.ic{flex:none;width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center}
-.ic svg{width:21px;height:21px}
-.t-lab .ic{background:var(--teal-wash);color:var(--teal-deep)}
-.t-challenge .ic{background:var(--orange-wash);color:var(--orange-deep)}
-.t-game .ic{background:var(--plum-wash);color:var(--plum)}
-.t-simulation .ic{background:var(--sage-wash);color:var(--sage)}
-.t-story .ic{background:var(--orange-wash);color:var(--orange-deep)}
-.pill{flex:none;align-self:flex-start;display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px;white-space:nowrap}
-/* AA-23: the sage token is 4.3:1 on its wash at this size; the pill text is a shade darker (5.9:1). */
-.pill.done{background:var(--sage-wash);color:#25683F}
-.pill.going{background:var(--orange-wash);color:var(--orange-deep)}
-.pill.new{background:var(--teal-wash);color:var(--teal-deep)}
-.pill.todo{background:var(--screen);color:var(--ink-soft);border:1px solid var(--hairline)}
-/* ---------- Español view (AA-23): passport band + horizontal story cards ---------- */
-.passport{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px;padding:20px 24px;border-radius:16px;background:#245866;color:var(--color-cream);box-shadow:var(--shadow);margin:0 0 22px}
-.passport .pt{flex:1 1 220px;min-width:0}
-.passport .k{color:#F2CFA4;margin:0}
-.passport h2{font-size:24px;font-weight:700;line-height:1.2;margin:4px 0 2px}
-.passport p{margin:0;font-size:13.5px;color:#D9E6E9}
-.stamps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px}
-.stamps li{width:64px;height:64px;border-radius:50%;border:2px dashed rgba(251,246,238,.5);color:#D9E6E9;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 15px/1 var(--font-display);transform:rotate(var(--r,0deg))}
-.stamps li small{font:700 8px var(--font-ui);letter-spacing:.12em;margin-top:4px;text-transform:uppercase}
-.stamps li.done{border:3px solid #E0B07A;background:rgba(224,176,122,.18);color:#F2CFA4}
-.stamps li.go{border:3px dashed var(--color-orange-light);color:var(--color-cream)}
-.passport .btn{min-height:46px;padding:0 20px;font-size:14px}
-.passport .btn:focus-visible{outline-color:#F2CFA4}
-.eshead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
-.eshead h2{font-size:21px;font-weight:700}
-.lvf{display:flex;gap:6px;flex-wrap:wrap}
-.lvf button{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-.lvf button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.esgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 22px}
-/* AA-43: no card art on the dashboard (it lives on the /espanol/ hub only). The body has the
-   full card width; nothing is cut with an ellipsis, and the teacher buttons wrap. */
-.scard{display:flex;flex-direction:column;background:var(--surface);border:1.5px solid var(--hairline);border-radius:14px;text-decoration:none;color:var(--ink);transition:border-color .15s}
-a.scard:hover{border-color:var(--teal)}
-.scard[hidden]{display:none}
-.scard .sb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:16px 18px}
-.scard .srow{display:flex;align-items:center;gap:10px}
-.scard .stamp{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #B0773A;color:#7A4E1F;display:flex;align-items:center;justify-content:center;font:700 12px/1 var(--font-display);letter-spacing:.03em;transform:rotate(-6deg)}
-.scard .place{flex:1;min-width:0;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-deep);overflow-wrap:anywhere}
-.scard .srow .pill{align-self:center}
-.scard .sname{font:700 22px/1.15 var(--font-display);overflow-wrap:break-word}
-.scard .smeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft)}
-.lv{padding:2px 9px;border-radius:999px;font-weight:700}
-.scard .foc{font-size:12px;color:var(--ink-soft)}
-.lv.nov{background:var(--teal-wash);color:#245866}.lv.int{background:#F4E7D8;color:#7A4E1F}
-.scard .blurb{font-size:13px;line-height:1.45;color:var(--color-grey)}
-.scard .sprog{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft)}
-.scard .sprog .bar{flex:1;margin:0;background:#F0E8DA}
-.scard .sbtn{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;font-weight:700;font-size:13px;border:1.5px solid var(--teal);background:var(--surface);color:#245866}
-.scard .sbtn.solid{background:var(--teal);color:#fff}
-.scard .cacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
-.scard .cacts .btn{max-width:100%;white-space:normal}
-@media (max-width:820px){.esgrid{grid-template-columns:1fr}.passport{padding:18px}}
-.empty{color:var(--ink-soft);font-size:14px;border:1.5px dashed var(--hairline);border-radius:12px;padding:16px}
-.view-foot{margin:30px 0 0;padding-top:14px;border-top:1px solid var(--hairline);display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--ink-soft)}
-.view-foot a{color:var(--ink-soft)}
-.phone-only{display:none}
-
-/* ---------- Home (AA-44, storyboard v1.5): Start here, the four doors, the badge line ---------- */
-/* Start here: a new device's one clear first step. Its Play button is the ONE orange button on
-   the screen. Jodi is the repo's own SVG on her #F5E6D3 frame. */
-.start{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px 24px;align-items:center;background:#FFFCF7;border:1.5px solid var(--hairline);border-radius:18px;padding:22px 24px;margin:0 0 24px;box-shadow:var(--shadow)}
-.start .k{color:var(--orange-deep)}
-.start h2{font-size:28px;line-height:1.1;margin:0 0 6px}
-.st-lede{margin:0 0 14px;color:var(--ink-soft);font-size:14px;max-width:560px}
-.steps{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:s}
-.steps li{position:relative;background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:10px 12px 10px 42px;font-size:12.5px;color:var(--ink-soft);line-height:1.35}
-.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:11px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--teal-wash);color:var(--teal-deep);font:700 12px/22px var(--font-ui);text-align:center}
-.steps b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:1px}
-.st-art{display:flex;justify-content:center}
-.st-art img{width:170px;height:170px;border-radius:50%;background:#F5E6D3;padding:6px}
-/* Everything: four doors, each switches the view like its rail tab. */
-.doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.door{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--surface);border:1.5px solid var(--hairline);border-radius:16px;overflow:hidden;transition:border-color .15s,transform .15s}
-.door:hover{border-color:var(--teal);transform:translateY(-1px)}
-@media(prefers-reduced-motion:reduce){.door,.door:hover{transition:none;transform:none}}
-.door .top{display:flex;align-items:center;gap:8px;padding:12px 14px}
-.door .top svg{width:22px;height:22px;flex:none}
-.door .num{margin-left:auto;font:400 26px/1 var(--font-display)}
-.door .body{padding:10px 14px 14px;display:flex;flex-direction:column;gap:3px;flex:1}
-.door b{font-size:15px}
-.door small{font-size:12px;color:var(--ink-soft);line-height:1.4}
-.door .see{margin-top:auto;padding-top:8px;font-size:12.5px;font-weight:700;color:var(--teal-deep)}
-.door.labs .top{background:var(--teal-wash);color:var(--teal-deep)}
-.door.games .top{background:var(--plum-wash);color:var(--plum)}
-/* The sage token is 4.3:1 on its wash; the band's text is the darker pill green (5.9:1). */
-.door.sims .top{background:var(--sage-wash);color:#25683F}
-.door.es .top{background:#245866;color:#F2CFA4}
-.door.es .stamps2{display:flex;gap:5px}
-.door.es .stamps2 span{width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(242,207,164,.7);font:700 8px/23px var(--font-ui);text-align:center;letter-spacing:.04em}
-/* A new device's badges: one line, not a wall of locks. "See all" opens the full shelf. */
-.bstrip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink-soft)}
-.bstrip .meds{display:flex;gap:6px}
-.bstrip .meds span{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--hairline);display:flex;align-items:center;justify-content:center;color:var(--ink-soft)}
-.bstrip .meds span.on{border:2px solid var(--sage);background:var(--sage-wash);color:var(--sage)}
-.bstrip .meds svg{width:14px;height:14px}
-.bstrip .txt{flex:1 1 260px;min-width:0}
-.bstrip .link{margin-left:auto}
-/* Home is laid out by the width of the screen INSIDE the tablet (a container query), not the
-   window, so a narrow tablet never squeezes the steps into a word per line. */
-.main{container-type:inline-size}
-@container (max-width:900px){.start{grid-template-columns:minmax(0,1fr) 120px}.st-art img{width:112px;height:112px}}
-@container (max-width:920px) and (min-width:761px){.door.es .stamps2{display:none}}
-@container (max-width:760px){.start{grid-template-columns:1fr;padding:18px}.st-art{display:none}.doors{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:620px){.steps{grid-template-columns:1fr;gap:6px}.steps li{padding:8px 12px 8px 42px}.steps li::before{top:8px}}
-@container (max-width:520px){.door.es .stamps2{display:none}}
-
-/* ---------- AA-45 (storyboard v1.5): the welcome screen, the guest callout, Teacher preview ---------- */
-/* The welcome screen: the tablet's screen is "off" (the site's dark, with the brand bulb lit)
-   and one click is the power-up, a 0.4s fade (none under reduced motion). Static HTML, shown
-   only when the inline script in <head> put .ag-welcome on <html>. */
+/* ---------- the welcome screen (AA-45): full window, the site's dark with the brand bulb lit.
+   One click is the power-up, a 0.4s fade (none under reduced motion). Static HTML, shown only
+   when the inline script in <head> put .ag-welcome on <html>. ---------- */
 .pu{display:none}
 html.ag-welcome .pu{display:flex}
-.pu{position:absolute;inset:0;z-index:20;border-radius:4px;background:radial-gradient(ellipse at 50% 30%,var(--color-dark-card) 0%,var(--color-dark) 62%);color:var(--color-cream);flex-direction:column;align-items:center;justify-content:safe center;padding:28px 32px;text-align:center;overflow-y:auto;transition:opacity .4s ease,visibility .4s}
+.pu{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 30%,var(--color-dark-card) 0%,var(--color-dark) 62%);color:var(--color-cream);flex-direction:column;align-items:center;justify-content:safe center;padding:28px 32px;text-align:center;overflow-y:auto;transition:opacity .4s ease,visibility .4s;font-family:var(--font-ui);font-size:14px;line-height:1.5}
+html.ag-welcome body{overflow:hidden}
 .pu.off{opacity:0;visibility:hidden}
 .pu .bulb{width:64px;height:auto;filter:drop-shadow(0 0 22px rgba(235,141,105,.55));margin:0 0 14px}
 .pu h1{font-size:40px;line-height:1.1;color:#fff;margin:0 0 8px;text-wrap:balance}
@@ -458,46 +193,27 @@ html.ag-welcome .pu{display:flex}
   .role b{font-size:19px}.role .go{margin-top:4px}
   .pu .below{margin-top:12px}
 }
-/* The guest callout: a dark bubble pointing at the avatar. It informs; it never asks. The
-   role="status" container stays mounted; only the bubble inside it comes and goes. */
-.co-live{position:absolute;z-index:30;left:14px;top:72px;width:0;height:0}
-.co{position:absolute;left:0;top:0;width:256px;background:var(--color-ink);color:#fff;border-radius:14px;padding:14px 14px 14px;box-shadow:0 18px 40px -14px rgba(0,0,0,.55);font-size:13px;line-height:1.45;animation:coin .35s ease both}
-.co::before{content:"";position:absolute;top:-7px;left:18px;width:14px;height:14px;background:var(--color-ink);transform:rotate(45deg);border-radius:2px}
-.co b{display:block;font-size:14px;margin:0 0 3px}
-.co p{margin:0;color:#D9E6E9}
-.co .row{margin-top:10px;justify-content:space-between}
-.co .btn{padding:7px 14px;font-size:12.5px}
-.co .x2{background:none;border:0;color:#D9E6E9;font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:6px 2px}
-.co :focus-visible{outline-color:var(--color-orange-light)}
-.co .tbar{position:absolute;left:14px;right:14px;bottom:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
-.co .tbar i{display:block;height:100%;width:100%;background:var(--color-orange-light);transform-origin:left;animation:cot 8s linear forwards}
-.co.paused .tbar i{animation-play-state:paused}
-@keyframes coin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-@keyframes cot{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-.av.ping{box-shadow:0 0 0 0 rgba(207,70,22,.55);animation:ping 1.6s ease-out 1}
-@keyframes ping{to{box-shadow:0 0 0 12px rgba(207,70,22,0)}}
-/* Teacher preview (picked "I'm a teacher", not signed in). */
-body.tp .av{background:var(--teal-deep)}
-.tpcard{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;background:var(--teal-wash);border:1.5px solid var(--teal-deep);border-radius:16px;padding:18px 20px;margin:0 0 22px}
-.tpcard .t1{flex:1 1 300px;min-width:0}
-.tpcard h2{font-size:21px;margin:0 0 4px}
-.tpcard p{margin:0;color:var(--ink);font-size:13.5px}
-.tpcard p.k{font-size:11px;margin:0 0 6px;color:var(--teal-deep)}
-.tpcard .row{flex:none}
-.pcard .switch{margin:12px 0 0}
-/* The preview's teacher panel: ink on the teal wash (the soft ink is 4.47:1 there). */
-body.tp .pcard.teacher p{color:var(--ink)}
-body.tp .pcard.teacher p.k{font-size:11px;color:var(--teal-deep)}
-/* The preview's cards: Try it / Assign / Present (teacher.css, which a signed-in teacher
-   loads, has the same rules). */
-.card.tcard:hover{transform:none}
-.card.tcard .grow .pill{margin-top:6px}
-.cacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.cacts .btn.sm{min-height:32px;padding:6px 12px;font-size:12.5px}
-@media (prefers-reduced-motion:reduce){.co,.co .tbar i,.av.ping{animation:none!important}.co .tbar{display:none}.pu,.role{transition:none!important}}
+@media (max-width:820px){
+  .pu{padding:40px 18px;justify-content:flex-start}
+  .pu h1{font-size:28px}
+  .pu .roles{grid-template-columns:minmax(0,1fr);max-width:420px}
+}
+/* Small phones (360 x 640): the icon tiles drop so both choices and the links fit. */
+@media (max-width:820px) and (max-height:760px){
+  .pu{padding-top:24px}
+  .pu .bulb{width:36px;margin:0 0 6px}
+  .pu h1{font-size:24px;margin-bottom:4px}
+  .pu .lede{font-size:14px;margin-bottom:10px}
+  .pu .who{margin-bottom:8px}
+  .pu .roles{gap:10px}
+  .role{padding:12px 14px;gap:2px}.role .ri{display:none}
+  .role b{font-size:19px}.role .go{margin-top:4px}
+  .pu .below{margin-top:12px}
+}
+@media (prefers-reduced-motion:reduce){.pu,.role{transition:none!important}}
 
-/* ---------- the save sheet ---------- */
-.overlay{position:fixed;inset:0;z-index:60;background:rgba(15,25,35,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+/* ---------- the save sheet (save, "I have a save code", join name, sign-out) ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(15,25,35,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--font-ui);font-size:14px;line-height:1.5;color:var(--ink)}
 .sheet{background:var(--surface);border-radius:20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;padding:26px 24px 22px;position:relative;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
 .sheet h2{font-size:24px;margin:0 34px 6px 0;line-height:1.2}
 .sheet p{color:var(--ink-soft);font-size:14px;margin:0 0 14px}
@@ -505,6 +221,7 @@ body.tp .pcard.teacher p.k{font-size:11px;color:var(--teal-deep)}
 .sheet .inp{display:block;width:100%;margin:0 0 8px}
 .sheet hr{border:0;border-top:1px solid var(--hairline);margin:16px 0}
 .sheet .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--teal-wash);color:var(--teal-deep);font-size:22px;line-height:1;cursor:pointer}
+.sheet .stack{display:grid;gap:10px}
 .step{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--teal-deep);margin:0 0 8px;text-transform:uppercase}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two .btn{padding:14px;font-size:15px}
@@ -520,70 +237,9 @@ body.tp .pcard.teacher p.k{font-size:11px;color:var(--teal-deep)}
   body.printing-code #print-card{display:block;font-family:var(--font-ui);padding:24px;border:2px dashed #333;max-width:420px;margin:24px auto}
   #print-card .bigcode{background:none;border:2px solid #333;color:#000}
 }
-
-/* ---------- 1366 and narrower laptops: keep two cards across inside the screen ---------- */
-@media (max-width:1400px){ .rail{padding:18px 10px 14px} .main{padding:24px 24px 20px} .scr{grid-template-columns:200px minmax(0,1fr)} }
-
-/* ---------- short windows (AA-44): a Chromebook's browser window is about 1366 x 650, and the
-   16:10 tablet sized by the height was only ~900px wide in it. Below 820px tall the tablet fills
-   the width and the window's height instead. This page only: the four funnel games share
-   tablet-chassis.css and keep its 16:10 frame. ---------- */
-@media (min-width:961px) and (max-height:820px){
-  :root{--tablet-w:min(1320px,calc(100vw - 32px))}
-  .dev{aspect-ratio:auto;height:calc(100vh - 84px);max-height:none}
-}
-@media (min-width:821px) and (max-width:960px) and (max-height:820px){
-  :root{--tablet-w:calc(100vw - 32px)}
-  .dev{aspect-ratio:auto;height:calc(100vh - 92px);max-height:none}
-}
-
-/* ---------- phones and small tablets: no photo, no bezel, full-width screen, rail as tabs ---------- */
-@media (max-width:820px){
-  body{background:var(--screen);--nav-fade:var(--screen)}
-  .orbit{display:none}
-  .stage{padding:6px 0 0;display:block}
-  .dev{width:auto;aspect-ratio:auto;max-height:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-  .dev::before{display:none}
-  .scr{display:block;height:auto;border-radius:0;box-shadow:none;overflow:visible;background:transparent}
-  .rail{border-right:0;border-bottom:1px solid var(--hairline);background:var(--screen);padding:8px 16px 0;overflow:visible}
-  .me{border-bottom:0;padding:4px 0 8px;margin:0}
-  .tabs{flex-direction:row;overflow-x:auto;gap:4px;margin:0 -16px;padding:0 16px 8px;scrollbar-width:none}
-  .tabs::-webkit-scrollbar{display:none}
-  .tab{width:auto;white-space:nowrap;padding:9px 13px;border:1px solid var(--hairline);background:var(--surface);border-radius:999px}
-  .tab .n{display:none}
-  .rail-foot{display:none}
-  .main{overflow:visible;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
-  .cards,.cont{grid-template-columns:1fr}
-  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .nudge{flex-wrap:wrap}.nudge .go{margin-left:34px}
-  .view-title{font-size:26px}
-  .phone-only{display:inline}
-  .start{grid-template-columns:1fr;padding:18px}.st-art{display:none}.steps{grid-template-columns:1fr}.start h2{font-size:24px}
-  .door.es .stamps2{display:none}
-  /* AA-45: the welcome screen fills the screen below the nav, the two cards stacked. */
-  .scr{position:relative}
-  .pu{position:fixed;inset:0;z-index:45;border-radius:0;padding:96px 18px 40px;justify-content:flex-start}
-  html.ag-welcome body{overflow:hidden}
-  .pu h1{font-size:28px}
-  .pu .roles{grid-template-columns:minmax(0,1fr);max-width:420px}
-  .co{width:min(280px,calc(100vw - 40px))}
-}
-/* Small phones (360 x 640): the icon tiles drop so both choices and the links fit. */
-@media (max-width:820px) and (max-height:760px){
-  .pu{padding-top:80px}
-  .pu .bulb{width:36px;margin:0 0 6px}
-  .pu h1{font-size:24px;margin-bottom:4px}
-  .pu .lede{font-size:14px;margin-bottom:10px}
-  .pu .who{margin-bottom:8px}
-  .pu .roles{gap:10px}
-  .role{padding:12px 14px;gap:2px}.role .ri{display:none}
-  .role b{font-size:19px}.role .go{margin-top:4px}
-  .pu .below{margin-top:12px}
-}
 </style>
 </head>
 <body>
-<div class="orbit" aria-hidden="true"></div>
 <!-- BEGIN GENERATED NAV -->
 <!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
      build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
@@ -688,260 +344,54 @@ body.present .nav-shell.activity{display:none}
 </script>
 <!-- END GENERATED NAV -->
 
-<div class="stage">
-  <div class="dev">
-    <div class="scr">
-      <!-- THE WELCOME SCREEN (AA-45): static, painted with the page, never after Firebase. The
-           inline script in <head> decides whether it shows; the script after this tablet runs
-           the click. Its icons are inline SVG so nothing waits for Lucide. -->
-      <section class="pu" id="welcome" aria-labelledby="pu-title">
-        <img class="bulb" src="/assets/brand/allgood-lightbulb.svg" alt="" width="64" height="64">
-        <h1 id="pu-title" tabindex="-1">Welcome to Allgood Academy.</h1>
-        <p class="lede">Free lessons, games, simulations and Spanish stories. Nothing to sign in to.</p>
-        <p class="who" id="who-q">Who's here today?</p>
-        <div class="roles" role="group" aria-labelledby="who-q">
-          <button class="role s" type="button" data-role="student">
-            <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span>
-            <b>I'm a student</b>
-            <span class="d">Jump in. Your progress saves on this device.</span>
-            <span class="go">Start learning <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-          </button>
-          <button class="role t" type="button" data-role="teacher">
-            <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg></span>
-            <b>I'm a teacher</b>
-            <span class="d">See what students see, then make a free class.</span>
-            <span class="go">Look around <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-          </button>
-        </div>
-        <p class="below"><span><button class="lk" type="button" data-a="have">I have a save code</button></span><span>Have a class? <a href="/mission-control/">Teacher sign in</a></span><span>New here? <a href="/home/">See what Allgood Academy is</a></span></p>
-      </section>
-
-      <nav class="rail" aria-label="Dashboard">
-        <div class="me">
-          <a class="me-link" href="#profile" data-view="profile" aria-label="Your profile">
-            <span class="av" id="av" aria-hidden="true">?</span>
-            <span class="me-txt"><b id="me-name">Welcome</b><small id="me-class">Not in a class yet</small></span>
-          </a>
-          <button class="comms" type="button" title="Comms" aria-label="Comms" onclick="window.openMessageModal()">
-            <i data-lucide="message-square"></i><span id="message-notification" style="display:none;"></span>
-          </button>
-        </div>
-        <div class="tabs">
-          <a class="tab" href="#home" data-view="home" aria-current="true"><i data-lucide="home"></i>Home</a>
-          <a class="tab" href="#packs" data-view="packs"><i data-lucide="book-open"></i>Lab Packs<span class="n" id="n-packs"></span></a>
-          <a class="tab" href="#games" data-view="games"><i data-lucide="gamepad-2"></i>Games<span class="n" id="n-games"></span></a>
-          <a class="tab" href="#sims" data-view="sims"><i data-lucide="globe"></i>Simulations<span class="n" id="n-sims"></span></a>
-          <!-- Español (2026-11-27): a view like Games and Simulations, its story cards from /data/espanol.json. Tracked like them (launch log, progress pill). check-modules.js keeps it here. -->
-          <a class="tab" href="#espanol" data-view="espanol"><i data-lucide="languages" aria-hidden="true"></i><span lang="es">Español</span><span class="n" id="n-espanol"></span></a>
-          <a class="tab" href="#profile" data-view="profile"><i data-lucide="user-round"></i>Profile</a>
-        </div>
-        <div class="rail-foot">
-          <div class="save-status" id="rail-save" hidden></div>
-          <span id="rail-device">Progress saves on this device.</span>
-          <button class="rail-out" type="button" data-a="signout"><i data-lucide="log-out"></i>Sign out</button>
-        </div>
-      </nav>
-
-      <!-- The guest callout (AA-45): once per device for a student and for a teacher preview,
-           after the welcome screen. This status region stays mounted; the bubble comes and goes. -->
-      <div class="co-live" id="callout" role="status" aria-live="polite"></div>
-
-      <main class="main" id="main">
-        <!-- HOME: how you're doing. Progress, badges, what's next. -->
-        <section class="view" data-view="home" aria-labelledby="hello">
-          <h1 class="view-title" id="hello" tabindex="-1">Welcome.</h1>
-          <p class="sub" id="hello-sub">Pick up where you left off, or start something new.</p>
-
-          <!-- TEACHER PREVIEW (AA-45): picked "I'm a teacher", not signed in. -->
-          <div class="tpcard" id="tp-card" hidden>
-            <div class="t1">
-              <p class="k">Teacher preview</p>
-              <h2>Make your free class</h2>
-              <p>Get a class code for the board, assign anything here, and see who finished. About 2 minutes, no card needed.</p>
-            </div>
-            <div class="row">
-              <a class="btn teal" href="/mission-control/">Make my free class</a>
-              <a class="btn ghost" href="/home/">Why teachers use it</a>
-            </div>
-          </div>
-
-          <!-- A returning student: Keep going, and Next up (their pack's Challenge). -->
-          <div class="cont" id="continue" hidden></div>
-
-          <a class="nudge" id="save-nudge" href="#profile" data-view="profile" hidden>
-            <i data-lucide="cloud-upload"></i><span><b>Your progress is only on this device.</b> Save it so it follows you to any computer, phone or Chromebook.</span><span class="go">Save it →</span>
-          </a>
-
-          <!-- START HERE (AA-44): a new device's one clear first step, the Digital Decisions path.
-               Names, minutes and links are filled in from the registry (renderStart). -->
-          <section class="start" id="start" aria-labelledby="start-title" hidden>
-            <div class="st-txt">
-              <p class="k" id="start-k">Start here</p>
-              <h2 id="start-title">Digital Decisions</h2>
-              <p class="st-lede" id="start-lede">Scams, group chats, what you share and what it says about you. Start with a quick game. It points you to the lesson you need.</p>
-              <ol class="steps" id="steps"></ol>
-              <div class="row" id="start-btns"></div>
-            </div>
-            <div class="st-art"><img src="/assets/jodi/jodi-encouraging.svg" alt="" width="170" height="170"></div>
-          </section>
-
-          <!-- EVERYTHING (AA-44): the whole library as four doors; each switches the view. -->
-          <section class="sec" id="doors-sec" aria-labelledby="doors-title">
-            <div class="sechead"><h2 id="doors-title">Everything on Allgood Academy</h2></div>
-            <div class="doors" id="doors"></div>
-          </section>
-
-          <div class="stats" id="stats" hidden></div>
-
-          <section class="sec" id="badges-sec" aria-labelledby="badges-title" hidden>
-            <div class="sechead"><h2 id="badges-title" tabindex="-1">Badges</h2><span class="count" id="badges-count"></span></div>
-            <p id="badges-lede">Earn them by finishing lessons, games, whole Lab Packs and Challenges.</p>
-            <div class="bstrip" id="bstrip"></div>
-            <div class="badges" id="badges"></div>
-          </section>
-
-          <section class="sec" id="assigned" hidden aria-labelledby="assigned-title">
-            <div class="sechead"><h2 id="assigned-title">Assigned by your teacher</h2></div>
-            <p id="assigned-sub">Anything you do counts, in any order.</p>
-            <div class="grid" id="assigned-body"></div>
-          </section>
-
-          <section class="sec" id="new" aria-labelledby="new-title">
-            <div class="sechead"><h2 id="new-title">New on Allgood Academy</h2></div>
-            <p>Fresh simulations, games and stories.</p>
-            <div class="grid" id="new-body"></div>
-          </section>
-        </section>
-
-        <!-- PROFILE: your name, saving your progress, your class. -->
-        <section class="view" data-view="profile" aria-labelledby="profile-title" hidden>
-          <h1 class="view-title" id="profile-title" tabindex="-1">Your profile</h1>
-          <p class="sub">Your name, your class, and keeping your progress.</p>
-          <div class="cards">
-            <div class="pcard teacher" id="teacher-panel" hidden>
-              <p class="k" id="tpanel-k">Teacher</p>
-              <h2 id="tpanel-h">You're signed in as a teacher.</h2>
-              <p id="tpanel-p">Your class, your class code and what to assign are in Mission Control. This page is what your students see.</p>
-              <div class="row" id="tpanel-btns"><a class="btn teal" href="/mission-control/">Open Mission Control</a></div>
-              <!-- Teacher preview only (AA-45). -->
-              <p class="switch" id="tpanel-sw" hidden><button class="link" type="button" data-switch="student">Switch to student view</button></p>
-            </div>
-            <div class="pcard" id="name-card">
-              <p class="k">Your name</p>
-              <h2 id="name-shown">Not set yet</h2>
-              <p>Your first name or a nickname. Your teacher sees this name.</p>
-              <button class="btn ghost" type="button" id="rename-open">Change my name</button>
-              <form class="rename" id="rename-form" hidden>
-                <input class="inp" id="rename-input" maxlength="24" autocomplete="off" aria-label="Your name" placeholder="Nickname or first name">
-                <button class="btn teal" type="submit">Save</button>
-                <button class="btn ghost" type="button" id="rename-cancel">Cancel</button>
-                <small>Nickname or first name. No last names.</small>
-              </form>
-              <p class="msg" id="rename-msg" role="status" aria-live="polite"></p>
-            </div>
-            <div class="pcard" id="save-card" hidden></div>
-            <div class="pcard" id="device-card">
-              <p class="k">This device</p>
-              <h2>Done for today?</h2>
-              <p id="device-text">Sign out so the next person on this computer starts fresh.</p>
-              <button class="btn ghost" type="button" data-a="signout"><i data-lucide="log-out"></i>Sign out on this device</button>
-              <!-- AA-45: a student device can switch to Teacher preview. -->
-              <p class="switch" id="to-teacher"><button class="link" type="button" data-switch="teacher">I'm a teacher: switch to teacher view</button></p>
-            </div>
-            <div class="pcard" id="class-card">
-              <p class="k">My class</p>
-              <div id="class-body">
-                <h2>Join your class</h2>
-                <p>Type the code your teacher put on the board. Your work shows up for them.</p>
-                <form class="row" id="join-form" novalidate>
-                  <input class="inp code" id="join-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code">
-                  <button class="btn ghost" type="submit">Join</button>
-                </form>
-                <p class="msg" id="join-msg" role="status" aria-live="polite"></p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- LAB PACKS -->
-        <section class="view" data-view="packs" aria-labelledby="packs-title" hidden>
-          <div class="sechead"><h1 class="view-title" id="packs-title" tabindex="-1">Lab Packs</h1><span class="count" id="packs-count"></span></div>
-          <p>Short lessons with Jodi, each about one real decision, then a Challenge to see where you land. Take them in any order.</p>
-          <div id="packs-body"><p class="empty">Loading lessons…</p></div>
-        </section>
-
-        <!-- GAMES -->
-        <section class="view" data-view="games" aria-labelledby="games-title" hidden>
-          <div class="sechead"><h1 class="view-title" id="games-title" tabindex="-1">Games</h1><a href="/educational-games/">All games</a></div>
-          <p>Quick games, about 5 to 10 minutes. Each one ends by pointing you at the lesson for whatever it found you need.</p>
-          <div class="grid" id="games-body"></div>
-        </section>
-
-        <!-- SIMULATIONS -->
-        <section class="view" data-view="sims" aria-labelledby="sims-title" hidden>
-          <div class="sechead"><h1 class="view-title" id="sims-title" tabindex="-1">Simulations</h1><a href="/simulations/">All simulations</a></div>
-          <p>Predict what will happen, run it, and find out why.</p>
-          <div class="grid" id="sims-body"></div>
-        </section>
-
-        <!-- ESPAÑOL -->
-        <section class="view" data-view="espanol" aria-labelledby="espanol-title" hidden>
-          <div class="sechead"><h1 class="view-title" id="espanol-title" tabindex="-1" lang="es">Español</h1><a href="/espanol/">Visit the Español hub →</a></div>
-          <p>Short stories from real trips, all in Spanish. Each one fits in a class period.</p>
-          <!-- AA-23: the passport (this device's stamps) and one orange action, the only orange on this view. -->
-          <section class="passport" id="es-pass" aria-labelledby="es-pass-t" hidden></section>
-          <div class="eshead"><h2 lang="es">Todas las historias</h2>
-            <div class="lvf" id="es-filter" role="group" aria-label="Filter by level"><button type="button" aria-pressed="true" data-f="">All</button><button type="button" aria-pressed="false" data-f="Novato" lang="es">Novato</button><button type="button" aria-pressed="false" data-f="Intermedio" lang="es">Intermedio</button></div></div>
-          <div class="esgrid" id="espanol-body"></div>
-        </section>
-
-        <div class="view-foot">
-          <a href="/home/">About Allgood Academy</a>
-          <a href="/privacy.html">Privacy</a>
-          <a href="/terms.html">Terms</a>
-        </div>
-      </main>
-    </div>
+<!-- THE WELCOME SCREEN (AA-45): static, painted with the page, never after Firebase. The inline
+     script in <head> decides whether it shows; the script below runs the click. Its icons are
+     inline SVG so nothing waits for Lucide. The Showcase sits behind it, inert, until it goes. -->
+<section class="pu" id="welcome" aria-labelledby="pu-title">
+  <img class="bulb" src="/assets/brand/allgood-lightbulb.svg" alt="" width="64" height="64">
+  <h1 id="pu-title" tabindex="-1">Welcome to Allgood Academy.</h1>
+  <p class="lede">Free lessons, games, simulations and Spanish stories. Nothing to sign in to.</p>
+  <p class="who" id="who-q">Who's here today?</p>
+  <div class="roles" role="group" aria-labelledby="who-q">
+    <button class="role s" type="button" data-role="student">
+      <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span>
+      <b>I'm a student</b>
+      <span class="d">Jump in. Your progress saves on this device.</span>
+      <span class="go">Start learning <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>
+    <button class="role t" type="button" data-role="teacher">
+      <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg></span>
+      <b>I'm a teacher</b>
+      <span class="d">See what students see, then make a free class in Mission Control, your teacher dashboard.</span>
+      <span class="go">Look around <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+    </button>
   </div>
-</div>
-<!-- Showcase (AA-56): the tablet is hidden, so the welcome screen moves out to the page, where
-     it still runs once per device, the same screen and the same script. -->
-<script>
-if (document.documentElement.classList.contains('ag-showcase')) document.body.insertBefore(document.getElementById('welcome'), document.querySelector('.stage'));
-</script>
+  <p class="below"><span><button class="lk" type="button" data-a="have">I have a save code</button></span><span>Have a class? <a href="/mission-control/">Teacher sign in</a></span><span>New here? <a href="/home/">See what Allgood Academy is</a></span></p>
+</section>
 
-<!-- THE WELCOME SCREEN AND THE GUEST CALLOUT (AA-45). A plain script, not the module below,
-     so the two choices work the moment the page paints, before Firebase or the catalog load.
-     One click is the whole thing: ag_role is stored (student | teacher), the pick is counted
-     (two virtual paths through the cookie-free counter, /js/pageview.js), the screen fades
-     out in 0.4s (at once under reduced motion), goes inert, and focus moves to the Home h1.
-     The module hears 'ag:role' and draws Home for that role (Teacher preview for a teacher).
-     Also counted here: each page load that shows the welcome screen, as the virtual path
-     /welcome/ (key 'welcome'). / itself is not counted. No GA. -->
+<!-- THE WELCOME SCREEN'S CLICK (AA-45). A plain script, not the module below, so the two
+     choices work the moment the page paints, before Firebase or the catalog load. One click is
+     the whole thing: ag_role is stored (student | teacher), the pick is counted (two virtual
+     paths through the cookie-free counter, /js/pageview.js), the screen fades out in 0.4s (at
+     once under reduced motion) and goes inert. The Showcase hears 'ag:role', draws Home for
+     that role (Teacher preview for a teacher) and moves focus to Home's heading. Also counted
+     here: each page load that shows the welcome screen, as the virtual path /welcome/ (key
+     'welcome'). / itself is not counted. No GA. -->
 <script>
 (function () {
   var html = document.documentElement, pu = document.getElementById('welcome');
-  var rail = document.querySelector('.scr > .rail'), main = document.getElementById('main');
-  var live = document.getElementById('callout');
-  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
   function count(path) { import('/js/pageview.js').then(function (p) { p.recordPageView(path); }).catch(function () { /* a lost count is fine */ }); }
 
   var open = html.classList.contains('ag-welcome');
-  if (open) { count('/welcome/'); rail.inert = true; main.inert = true; } else { pu.hidden = true; pu.inert = true; }
-  function close(opts) {
+  if (open) count('/welcome/'); else { pu.hidden = true; pu.inert = true; }
+  function close() {
     if (!open) return;
     open = false;
     pu.classList.add('off');
     pu.inert = true;
-    rail.inert = false; main.inert = false;
     var reduce = window.AG_REDUCED_MOTION || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     setTimeout(function () { pu.hidden = true; html.classList.remove('ag-welcome'); }, reduce ? 0 : 400);
-    if (opts && opts.focus) {
-      var h = document.getElementById('hello');
-      if (window.matchMedia('(max-width:820px)').matches) window.scrollTo(0, 0);
-      if (h) h.focus({ preventScroll: true });
-    }
   }
   // The old "power on" tone (sfx.powerOn, removed in #62): generated, made on the click, fails silent.
   function powerOn() {
@@ -963,91 +413,22 @@ if (document.documentElement.classList.contains('ag-showcase')) document.body.in
       osc.onended = function () { try { var c = ctx.close(); if (c && c.catch) c.catch(function () {}); } catch (e) { /* already closed */ } };
     } catch (e) { /* no sound: the welcome screen still closes */ }
   }
-  function pick(role) {
-    if (!open) return;
+  pu.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-role]');
+    if (!b || !open) return;
+    var role = b.dataset.role === 'teacher' ? 'teacher' : 'student';
     powerOn();
     put('ag_role', role);
     count('/welcome/' + role + '/');
-    close({ focus: true });
-    try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role } })); } catch (e) { /* old browser */ }
-    var mode = role === 'teacher' ? 'preview' : 'student';
-    setTimeout(function () { callout(mode); }, 1100);
-  }
-  pu.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-role]');
-    if (b) pick(b.dataset.role === 'teacher' ? 'teacher' : 'student');
+    close();
+    try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role } })); } catch (err) { /* old browser */ }
   });
 
-  // ---- the callout: students and teacher previews only, once per device each ----
-  var COPY = {
-    student: ["You're in as a guest.", "Your progress saves on this device. Once you've finished something, you can save it here to keep it on every device.", ''],
-    preview: ['Make your free class here.', "You'll get a code to put on the board, and see who finished what.", 'Show me']
-  };
-  var timer = null, left = 8000, started = 0;
-  var bubble = function () { return live.querySelector('.co'); };
-  var avatar = function () { return document.getElementById('av'); };
-  function hide(how) {
-    clearTimeout(timer);
-    var b = bubble();
-    if (!b) return;
-    var hadFocus = b.contains(document.activeElement);
-    live.innerHTML = '';
-    if (how === 'esc' || (how === 'done' && hadFocus)) { var me = document.querySelector('.me-link'); if (me) me.focus(); }
-  }
-  function callout(mode) {
-    var c = COPY[mode];
-    if (!c || get('ag_callout_' + mode) === '1') return;
-    // Only for the view it was meant for: a quick switch or a signed-in teacher gets none.
-    var role = get('ag_role');
-    if ((mode === 'preview') !== (role === 'teacher') || get('ag_account') === '1') return;
-    put('ag_callout_' + mode, '1');
-    var av = avatar(), scr = document.querySelector('.scr');
-    if (!av || !scr) return;
-    var a = av.getBoundingClientRect(), r = scr.getBoundingClientRect();
-    live.style.left = Math.max(8, a.left - r.left - 4) + 'px';
-    live.style.top = (a.bottom - r.top + 12) + 'px';
-    live.innerHTML = '<div class="co"><b>' + c[0] + '</b><p>' + c[1] + '</p><div class="row">'
-      + (c[2] ? '<button class="btn" type="button" data-co="open">' + c[2] + '</button><button class="x2" type="button" data-co="close">Got it</button>'
-              : '<button class="btn" type="button" data-co="close">Got it</button>')
-      + '</div><span class="tbar" aria-hidden="true"><i></i></span></div>';
-    av.classList.remove('ping'); void av.offsetWidth; av.classList.add('ping');
-    setTimeout(function () { av.classList.remove('ping'); }, 1800);
-    left = 8000; started = Date.now();
-    timer = setTimeout(function () { hide('time'); }, left);
-  }
-  function pause() { var b = bubble(); if (!b || b.classList.contains('paused')) return; clearTimeout(timer); left -= Date.now() - started; b.classList.add('paused'); }
-  function resume() {
-    var b = bubble();
-    if (!b || !b.classList.contains('paused') || b.contains(document.activeElement) || b.matches(':hover')) return;
-    b.classList.remove('paused'); started = Date.now();
-    timer = setTimeout(function () { hide('time'); }, Math.max(1500, left));
-  }
-  live.addEventListener('mouseover', pause);
-  live.addEventListener('focusin', pause);
-  live.addEventListener('mouseleave', resume);
-  live.addEventListener('focusout', function () { setTimeout(resume, 0); });
-  live.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-co]');
-    if (!b) return;
-    if (b.dataset.co === 'open') { hide('open'); var me = document.querySelector('.me-link'); if (me) { me.click(); } return; }
-    hide('done');
-  });
-  // Going anywhere else on the dashboard puts it away.
-  document.addEventListener('click', function (e) { if (bubble() && !live.contains(e.target) && e.target.closest('[data-view], [data-a], [data-switch]')) hide('nav'); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !bubble()) return;
-    var modal = document.getElementById('save-modal');
-    if (modal && !modal.hidden) return;
-    hide('esc');
-  });
-
-  // For the module: a switch of view shows that view's callout once; a student found to be in a
-  // class or saved (no flag on the device yet) skips the welcome screen.
+  // For the module: a student found to be in a class or saved (no flag on the device yet)
+  // skips the welcome screen.
   window.agWelcome = {
-    callout: callout,
-    hideCallout: function () { hide('nav'); },
     isOpen: function () { return open; },
-    dismiss: function () { close({ focus: false }); }
+    dismiss: close
   };
 })();
 </script>
@@ -1061,7 +442,6 @@ if (document.documentElement.classList.contains('ag-showcase')) document.body.in
   </div>
 </div>
 <div id="print-card" aria-hidden="true"></div>
-
 
 <script type="module">
 // Help Center (/help/help.js): the dashboard announces real successes, so help can tell
@@ -1078,7 +458,6 @@ const classroomJoin = () => import('/js/classroom-join.js');
 const studentSave = () => import('/js/student-save.js');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const icons = () => { if (window.lucide) window.lucide.createIcons(); };
 
 // Pack copy and hub links. Which lessons belong to a pack, and in what order, comes from the
 // registry; this is only the heading a student reads above them.
@@ -1092,7 +471,6 @@ const PACKS = [
 // as played, but is not a current completion.
 const CURRENT_VERSION = { ddc: 'dd-v3' };
 const KIND = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', simulation: 'Simulation', story: 'Historia' };
-const FALLBACK_ICON = { lab: 'book-open', challenge: 'trophy', game: 'gamepad-2', simulation: 'cloud-rain', story: 'languages' };
 
 async function getJSON(url) {
     const res = await fetch(url, { cache: 'no-cache' });
@@ -1123,18 +501,7 @@ let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at
 // False until this device's progress has been read (or there is no session to read it from),
 // so a returning student never sees the new-student Home flash up first.
 let STATUS_READY = false;
-// Showcase (AA-56; the student default since AA-57): set by the script in <head> unless this is
-// a teacher or ?showcase=0. Only then does publish() below hand this page's state to
-// /dashboard/showcase.js; without it nothing here changes.
-const SHOWCASE = document.documentElement.classList.contains('ag-showcase');
 let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
-
-function pillFor(m) {
-    const s = STATUS.get(m.id);
-    if (!s) return m.type === 'game' || m.type === 'simulation' || m.type === 'story' ? '' : '<span class="pill todo">Not started</span>';
-    if (s.state === 'done') return `<span class="pill done">${m.type === 'challenge' && s.best != null ? `Done · ${s.best}/${m.maxScore}` : 'Done ✓'}</span>`;
-    return `<span class="pill going">${m.type === 'challenge' && s.best != null ? `Best ${s.best}/${m.maxScore}` : 'In progress'}</span>`;
-}
 
 function minutesOf(m) {
     if (m.minutes) return String(m.minutes);
@@ -1142,176 +509,19 @@ function minutesOf(m) {
     return m.type === 'game' ? '5–10 min' : '';
 }
 
-// Set only by the teacher module (setCardActions): Try it / Assign / Present on each card.
-// For a student it stays null and every card is the plain link below.
-let CARD_ACTIONS = null;
-
 // --- Who is here (AA-45). ag_role is what the welcome screen stored: 'student' | 'teacher'.
-// A teacher who picked "I'm a teacher" and is not signed in gets TEACHER PREVIEW: the student
-// dashboard with a teacher's Home (make a free class, a good first week) and Try it / Assign /
-// Present on the cards, Assign leading to the Mission Control sign-in. A signed-in teacher's
-// dashboard (users/{uid}.role === 'teacher', Mission Control in the rail) is never a preview.
+// A teacher who picked "I'm a teacher" and is not signed in gets TEACHER PREVIEW: the
+// Showcase's teacher face with "Make my free class" where a class would be, and Assign leading
+// to the Mission Control sign-in. A signed-in teacher's dashboard (users/{uid}.role ===
+// 'teacher', Mission Control in the Class tab) is never a preview.
 const readFlag = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const writeFlag = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
 let ROLE = readFlag('ag_role');
 const isPreview = () => ROLE === 'teacher' && PROFILE.role !== 'teacher' && readFlag('ag_account') !== '1' && !TEACHER;
-const SIGN_IN = '/mission-control/';
-function previewActions(m) {
-    const tryIt = `<a class="btn ghost sm" href="${esc(m.url)}" data-name="${esc(m.name)}">Try it</a>`;
-    const assign = `<a class="btn sm" href="${SIGN_IN}">Assign<span class="sr"> ${esc(m.name)}: make a free class first</span></a>`;
-    const present = m.type === 'simulation' && m.present
-        ? `<a class="btn ghost sm" href="${esc(m.url)}#present" data-name="${esc(m.name)}">Present</a>` : '';
-    return tryIt + assign + present;
-}
-function card(m, { where, pill } = {}) {
-    const type = m.type || 'simulation';
-    const hub = m.hub || {};
-    const meta = [KIND[type], type === 'story' ? m.place : '', minutesOf(m), where].filter(Boolean).join(' · ');
-    if (CARD_ACTIONS) {
-        return `<div class="card tcard t-${esc(type)}">
-            <span class="ic"><i data-lucide="${esc(hub.icon || FALLBACK_ICON[type])}"></i></span>
-            <span class="grow"><b>${esc(m.name)}</b><span class="meta">${esc(meta)}</span>${pill != null ? pill : pillFor(m)}<span class="cacts">${CARD_ACTIONS(m)}</span></span>
-        </div>`;
-    }
-    const story = type === 'story';
-    return `<a class="card t-${esc(type)}" href="${esc(m.url)}" data-name="${esc(m.name)}">
-        <span class="ic"><i data-lucide="${esc(hub.icon || FALLBACK_ICON[type])}"></i></span>
-        <span class="grow"><b${story ? ' lang="es"' : ''}>${esc(m.name)}</b><span class="meta">${esc(meta)}</span></span>${pill != null ? pill : pillFor(m)}
-    </a>`;
-}
 
-// --- Views: Home, Lab Packs, Games, Simulations. One short view at a time. -----------------
-// A teacher's Mission Control views are added by the teacher module (addViews) and exist
-// for nobody else: an unknown hash, a teacher one included, shows Home.
-const VIEWS = new Set(['home', 'packs', 'games', 'sims', 'espanol', 'profile']);
-let onViewShown = null;
-function showView(name, { focus } = {}) {
-    const view = VIEWS.has(name) ? name : 'home';
-    document.querySelectorAll('section.view').forEach((s) => { s.hidden = s.dataset.view !== view; });
-    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-current', String(t.dataset.view === view)));
-    $('main').scrollTop = 0;
-    if (focus) {
-        const h = document.querySelector(`section.view[data-view="${view}"] .view-title`);
-        if (h) h.focus({ preventScroll: true });
-        if (window.matchMedia('(max-width:820px)').matches) window.scrollTo({ top: 0 });
-    }
-    if (onViewShown) onViewShown(view);
-}
-// Rail tabs, the name block (-> Profile) and the Home save nudge all switch views.
-document.addEventListener('click', (e) => {
-    const t = e.target.closest('a[data-view]');
-    if (!t) return;
-    e.preventDefault();
-    history.replaceState(null, '', `#${t.dataset.view}`);
-    showView(t.dataset.view, { focus: true });
-});
-// Back/forward and typed #links switch views too.
-window.addEventListener('hashchange', () => showView(location.hash.slice(1) === 'save' ? 'profile' : location.hash.slice(1)));
-const initialHash = location.hash.slice(1);
-showView(initialHash === 'save' ? 'profile' : initialHash);
-
-function renderCatalog() {
-    const packHtml = PACKS.map((p) => {
-        const items = MODULES.filter((m) => m.pack === p.id);
-        // Lessons first, in registry order, then the Challenge.
-        items.sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
-        if (!items.length) return '';
-        const lessons = items.filter((m) => m.type === 'lab');
-        const done = lessons.filter((m) => (STATUS.get(m.id) || {}).state === 'done').length;
-        return `<div class="packlbl">${esc(p.name)} <span class="done-n">${done} of ${lessons.length} lessons done</span> <a href="${esc(p.hub)}">About this pack</a></div>
-            <p class="sub" style="margin:-4px 0 10px">${esc(p.tagline)}</p>
-            <div class="grid">${items.map((m) => card(m)).join('')}</div>`;
-    }).join('');
-    const unpacked = MODULES.filter((m) => m.type !== 'game' && !PACKS.some((p) => p.id === m.pack));
-    $('packs-body').innerHTML = (packHtml + (unpacked.length ? `<div class="packlbl">More Challenges</div><div class="grid">${unpacked.map((m) => card(m)).join('')}</div>` : ''))
-        || '<p class="empty">Lessons could not load just now. Refresh the page to try again.</p>';
-    const lessonsTotal = MODULES.filter((m) => m.type === 'lab').length;
-    const challengesTotal = MODULES.filter((m) => m.type === 'challenge').length;
-    $('packs-count').textContent = `${lessonsTotal} lessons · ${challengesTotal} Challenges`;
-    const games = MODULES.filter((m) => m.type === 'game');
-    $('games-body').innerHTML = games.length ? games.map((m) => card(m)).join('') : '<p class="empty">Games could not load just now.</p>';
-    $('sims-body').innerHTML = SIMS.length ? SIMS.map((s) => card(s)).join('') : '<p class="empty">Simulations could not load just now.</p>';
-    $('n-packs').textContent = lessonsTotal + challengesTotal || '';
-    $('n-games').textContent = games.length || '';
-    $('n-sims').textContent = SIMS.length || '';
-    renderEspanol();
-    $('n-espanol').textContent = STORIES.length || '';
-    renderDoors();
-    renderNew();
-    renderProgress();
-    icons();
-}
-
-// --- Español (AA-23): the passport band and the story cards. Everything comes from this
-// device's progress (STATUS) and espanol.json; nothing is stored for it. A story's bar uses
-// module_progress `step`/`stepsTotal` (/js/story-tracking.js); an older save without them
-// reads "In progress" with no bar.
-let ES_FILTER = '';
-const NEW_DAYS = 14;
-function storyState(s) {
-    const st = STATUS.get(s.id);
-    if (st && st.state === 'done') return 'done';
-    if (st) return 'go';
-    const added = Date.parse(`${s.added || ''}T00:00:00`);
-    return added && Date.now() - added < NEW_DAYS * 864e5 ? 'new' : 'todo';
-}
-function renderEspanol() {
-    const body = $('espanol-body');
-    if (!STORIES.length) {
-        body.innerHTML = '<p class="empty">The stories could not load just now. <a href="/espanol/">Open the Español hub</a>.</p>';
-        $('es-pass').hidden = true;
-        $('n-espanol').textContent = '';
-        return;
-    }
-    const STATE = { done: ['done', 'Done ✓', 'Play again', ''], go: ['going', 'In progress', 'Continuar →', ' solid'], new: ['new', 'New', 'Empezar →', ''], todo: ['todo', 'Not started', 'Empezar →', ''] };
-    body.innerHTML = STORIES.map((s) => {
-        const state = storyState(s);
-        const [pc, pill, action, solid] = STATE[state];
-        const st = STATUS.get(s.id) || {};
-        const steps = state === 'go' && st.steps ? st.steps : null;
-        const inner = `<span class="sb">
-                <span class="srow">${s.code ? `<span class="stamp" aria-hidden="true">${esc(s.code)}</span>` : ''}<span class="place">${esc(s.place || '')}</span><span class="pill ${pc}">${pill}</span></span>
-                <b class="sname" lang="es">${esc(s.name)}</b>
-                <span class="smeta"><span class="lv ${s.level === 'Novato' ? 'nov' : 'int'}" lang="es">${esc(s.level || '')}</span><span>${esc(s.minutes || '')}</span></span>
-                ${s.focus ? `<span class="foc" lang="es">${esc(s.focus)}</span>` : ''}
-                <span class="blurb">${esc(s.blurb || '')}</span>
-                ${steps ? `<span class="sprog"><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, Math.round((steps.n / steps.of) * 100))}%"></i></span>${steps.n} of ${steps.of} scenes</span>` : ''}
-                ${CARD_ACTIONS ? `<span class="cacts">${CARD_ACTIONS(s)}</span>` : `<span class="sbtn${solid}" aria-hidden="true">${action}</span>`}
-            </span>`;
-        const hide = ES_FILTER && s.level !== ES_FILTER ? ' hidden' : '';
-        return CARD_ACTIONS
-            ? `<div class="scard t-story" data-level="${esc(s.level || '')}"${hide}>${inner}</div>`
-            : `<a class="scard t-story" href="${esc(s.url)}" data-name="${esc(s.name)}" data-level="${esc(s.level || '')}"${hide}>${inner}</a>`;
-    }).join('');
-    $('n-espanol').textContent = STORIES.length;
-    // The passport is a student's own record; a teacher's view has Try it / Assign instead.
-    const pass = $('es-pass');
-    if (CARD_ACTIONS) { pass.hidden = true; return; }
-    const states = STORIES.map((s) => ({ s, state: storyState(s), at: (STATUS.get(s.id) || {}).at || 0 }));
-    const stamped = states.filter((x) => x.state === 'done').length;
-    const going = states.filter((x) => x.state === 'go').sort((a, b) => b.at - a.at)[0];
-    const next = states.find((x) => x.state === 'new' || x.state === 'todo');
-    const pick = going ? { s: going.s, label: 'Continuar' } : next ? { s: next.s, label: 'Empezar' } : null;
-    const line = going ? `You're partway through <span lang="es">${esc(going.s.name)}</span>. Pick up where you left off.`
-        : stamped === STORIES.length ? 'Every stamp collected. <span lang="es">¡Felicidades!</span>'
-        : stamped ? 'Pick your next stop.' : 'Finish a story to get your first stamp.';
-    const yearOf = (s) => (/\b(19|20)\d{2}\b/.exec(s.place || '') || [''])[0];
-    pass.innerHTML = `<div class="pt"><p class="k" lang="es">Tu pasaporte</p><h2 id="es-pass-t">${stamped} of ${STORIES.length} stamped</h2><p>${line}</p></div>
-        <ul class="stamps" aria-label="Stamps">${states.map(({ s, state }, i) => {
-            const small = state === 'done' ? 'sellado' : state === 'go' ? 'en curso' : yearOf(s);
-            const said = state === 'done' ? 'stamped' : state === 'go' ? 'in progress' : 'not started';
-            return `<li class="${state === 'done' || state === 'go' ? state : ''}" style="--r:${[-9, 4, 6, -4][i % 4] * (state === 'done' || state === 'go' ? 1 : 0)}deg"><span aria-hidden="true">${esc(s.code || '')}</span><small aria-hidden="true">${esc(small)}</small><span class="sr" lang="en">${esc(s.name)}: ${said}</span></li>`;
-        }).join('')}</ul>
-        ${pick ? `<a class="btn" href="${esc(pick.s.url)}" data-name="${esc(pick.s.name)}"><span lang="es">${pick.label} ${esc(pick.s.name)}</span> →</a>` : ''}`;
-    pass.hidden = false;
-}
-$('es-filter').addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    ES_FILTER = b.dataset.f || '';
-    $('es-filter').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.querySelectorAll('#espanol-body .scard').forEach((c) => { c.hidden = !!ES_FILTER && c.dataset.level !== ES_FILTER; });
-});
+// The Digital Decisions path a new device's Home starts on (the Showcase's "Start here").
+const START_GAME = 'read-the-signal';
+const START_CHALLENGE = 'ddc';
 
 // --- Home: progress at a glance and badges. Everything here is computed from this
 // student's real progress (STATUS); nothing is stored for it. A Challenge badge is earned
@@ -1349,158 +559,6 @@ function badgeList() {
         list.push({ name: /challenge$/i.test(c.name) ? c.name : `${c.name} Challenge`, icon: 'trophy', tone: 'orange', earned, hint, progress: earned ? 1 : (st.best != null && c.badgeThreshold ? st.best / c.badgeThreshold : 0) });
     }
     return list;
-}
-function renderProgress() {
-    const labs = MODULES.filter((m) => m.type === 'lab');
-    const challenges = MODULES.filter((m) => m.type === 'challenge');
-    const games = MODULES.filter((m) => m.type === 'game');
-    const badges = badgeList();
-    const earned = badges.filter((b) => b.earned).length;
-    const tile = (label, n, of, tone) => `<div class="stat t-${tone}"><span class="lbl">${esc(label)}</span>
-        <span class="num">${n}<small> / ${of}</small></span>
-        <span class="bar" aria-hidden="true"><i style="width:${of ? Math.round((n / of) * 100) : 0}%"></i></span></div>`;
-    $('stats').innerHTML = tile('Lessons done', labs.filter(isDone).length, labs.length, 'lab')
-        + tile('Challenges passed', challenges.filter(isDone).length, challenges.length, 'challenge')
-        + tile('Games finished', games.filter(isDone).length, games.length, 'game')
-        + tile('Badges', earned, badges.length, 'badge');
-    // AA-44: a new student sees no "0 / n" tiles and no wall of padlocks. The tiles show once
-    // there is progress; the badges are one line until one is earned (or "See all" is pressed).
-    // A teacher's Home is as before: tiles and the full shelf.
-    const teacher = PROFILE.role === 'teacher';
-    const preview = isPreview();
-    // Teacher preview (AA-45): the four doors, then New. No stats, no badges.
-    $('stats').hidden = preview || !STATUS_READY || !(teacher || STATUS.size);
-    $('badges-sec').hidden = preview || !STATUS_READY;
-    const shelf = teacher || BADGES_OPEN || earned > 0;
-    $('badges').hidden = !shelf;
-    $('badges-lede').hidden = !shelf;
-    $('bstrip').hidden = shelf;
-    $('bstrip').innerHTML = `<span class="meds" aria-hidden="true">${badges.slice(0, 6).map((b) => `<span class="${b.earned ? 'on' : ''}"><i data-lucide="${b.earned ? b.icon : 'lock'}"></i></span>`).join('')}</span>
-        <span class="txt">${badges.length} badges to earn. Your first one comes with your first finished lesson or game.</span>
-        <button class="link" type="button" data-a="allbadges">See all ${badges.length}</button>`;
-    renderStart();
-    // A teacher's Home: the class card first, then the four doors, then their own practice.
-    const tHome = $('t-home');
-    if (teacher && tHome && tHome.nextElementSibling !== $('doors-sec')) tHome.after($('doors-sec'));
-    $('badges-count').textContent = `${earned} of ${badges.length} earned`;
-    $('badges').innerHTML = badges.map((b) => `<div class="badge tone-${b.tone}${b.earned ? ' on' : ''}" role="listitem">
-        <span class="medal"><i data-lucide="${b.earned ? b.icon : 'lock'}"></i></span>
-        <b>${esc(b.name)}</b><small>${esc(b.hint)}</small>
-        ${!b.earned && b.progress ? `<span class="bar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, b.progress) * 100)}%"></i></span>` : ''}
-        <span class="sr">${b.earned ? 'Earned' : 'Not earned yet'}</span>
-    </div>`).join('');
-    $('badges').setAttribute('role', 'list');
-    const labsDone = labs.filter(isDone).length;
-    $('hello-sub').textContent = preview ? 'This is exactly what your students see. Try anything, then make a free class to assign it.'
-        : !STATUS.size ? 'Pick something to play. Your progress and badges show up here.'
-        : labsDone ? `${labsDone} lesson${labsDone === 1 ? '' : 's'} done and ${earned} badge${earned === 1 ? '' : 's'} so far. Keep it going.`
-        : 'Pick up where you left off, or start something new.';
-}
-
-// "New on Allgood Academy": the newest simulation, game and Español story this student hasn't
-// opened (one of each, at most 3). simulations.json, the registry and espanol.json are all
-// append-ordered, so the last entries are the newest; nothing here names a module.
-function renderNew() {
-    const newest = (list) => [...list].reverse().find((m) => !STATUS.has(m.id));
-    const fresh = [newest(SIMS), newest(MODULES.filter((m) => m.type === 'game')), newest(STORIES)].filter(Boolean).slice(0, 3);
-    $('new').hidden = !fresh.length;
-    $('new-body').innerHTML = fresh.map((m) => card(m, { pill: '<span class="pill new">New</span>' })).join('');
-}
-
-// --- Home for a new device (AA-44, storyboard v1.5) ------------------------------------------
-// START HERE: the Digital Decisions path, only while this device has no progress at all. The
-// two modules it names come from the registry (name, URL, minutes); if either is missing
-// (retired, hidden) the card is simply not shown.
-const START_GAME = 'read-the-signal';
-const START_CHALLENGE = 'ddc';
-let BADGES_OPEN = false;   // "See all" pressed on the badge line
-function renderStart() {
-    const rts = MODULES.find((m) => m.id === START_GAME);
-    const ddc = MODULES.find((m) => m.id === START_CHALLENGE);
-    const preview = isPreview();
-    const show = !!rts && !!ddc && (preview || (STATUS_READY && !STATUS.size && PROFILE.role !== 'teacher'));
-    $('start').hidden = !show;
-    if (!show) return;
-    if (preview) {
-        // AA-45: the same path as a teacher's first week. Names, minutes and the badge score
-        // come from the registry; the lessons are the pack's own, in registry order.
-        const lessons = MODULES.filter((m) => m.type === 'lab' && m.pack === ddc.pack);
-        const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
-        const mins = [...new Set(lessons.map((m) => m.durationMinutes).filter(Boolean))];
-        $('start-k').textContent = 'A good first week';
-        $('start-lede').textContent = 'Scams, group chats, what students share and what it says about them. A warm-up game, lessons with Jodi, then a scored Challenge.';
-        $('steps').innerHTML = `<li><b>Day 1 · ${esc(rts.name)}</b>${esc(rts.durationMinutes || 5)}-minute warm-up game. No reading required.</li>
-        <li><b>Days 2–4 · ${esc(WORDS[lessons.length] || lessons.length)} lessons</b>${esc(lessons.map((m) => m.name).join(', '))}.${mins.length === 1 ? ` ${esc(mins[0])} minutes each.` : ''}</li>
-        <li><b>Day 5 · The Challenge</b>${esc(ddc.durationMinutes || 25)} minutes, scored.${ddc.badgeThreshold ? ` Badge at ${esc(ddc.badgeThreshold)}+.` : ''}</li>`;
-        $('start-btns').innerHTML = `<a class="btn" href="${SIGN_IN}">Assign the whole pack</a>
-        <a class="btn ghost" href="${esc(rts.url)}" data-name="${esc(rts.name)}">Try the warm-up</a>`;
-        return;
-    }
-    $('start-k').textContent = 'Start here';
-    $('start-lede').textContent = 'Scams, group chats, what you share and what it says about you. Start with a quick game. It points you to the lesson you need.';
-    $('steps').innerHTML = `<li><b>${esc(rts.name)}</b>${esc(rts.durationMinutes || 5)}-minute game. Safe or not safe? No reading required.</li>
-        <li><b>Your lesson with Jodi</b>The game picks the one that fits what it saw.</li>
-        <li><b>The Challenge</b>${esc(ddc.durationMinutes || 25)} minutes. See where you land.</li>`;
-    $('start-btns').innerHTML = `<a class="btn" href="${esc(rts.url)}" data-name="${esc(rts.name)}">Play ${esc(rts.name)} →</a>
-        <a class="btn ghost" href="${esc(ddc.url)}" data-name="${esc(ddc.name)}">Skip to the Challenge</a>`;
-}
-// EVERYTHING: the whole library as four doors. Every count is computed from the data files;
-// each door is a data-view link, so it switches the view and focuses its title like a rail tab.
-function renderDoors() {
-    const lessons = MODULES.filter((m) => m.type === 'lab');
-    const challenges = MODULES.filter((m) => m.type === 'challenge');
-    const games = MODULES.filter((m) => m.type === 'game');
-    const packs = PACKS.filter((p) => MODULES.some((m) => m.pack === p.id)).length;
-    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-    const door = (cls, view, icon, n, title, peek, extra = '') => `<a class="door ${cls}" href="#${view}" data-view="${view}">
-        <span class="top"><i data-lucide="${icon}" aria-hidden="true"></i>${extra}<span class="num">${n}</span></span>
-        <span class="body"><b>${title}</b><small>${peek}</small><span class="see" aria-hidden="true">See all →</span></span></a>`;
-    $('doors').innerHTML =
-        door('labs', 'packs', 'book-open', lessons.length + challenges.length, 'Lab Packs',
-            `${plural(packs, 'pack', 'packs')} · ${plural(lessons.length, 'lesson', 'lessons')} with Jodi and ${plural(challenges.length, 'Challenge', 'Challenges')}`)
-      + door('games', 'games', 'gamepad-2', games.length, 'Games',
-            games.length ? `${esc(games.slice(0, 3).map((g) => g.name).join(', '))}${games.length > 3 ? ' and more' : ''}. 5–10 min each.` : 'Quick games, 5–10 min each.')
-      + door('sims', 'sims', 'globe', SIMS.length, 'Simulations', SIMS.length ? `${esc(SIMS.map((x) => x.name).join(', '))}.` : 'Predict it, run it, find out why.')
-      + door('es', 'espanol', 'languages', STORIES.length, '<span lang="es">Español</span>', 'Short stories from real trips, all in Spanish.',
-            `<span class="stamps2" aria-hidden="true">${STORIES.filter((x) => x.code).map((x) => `<span>${esc(x.code)}</span>`).join('')}</span>`);
-}
-
-// Keep going: the most recent unfinished lesson or Challenge, and the most recent game.
-// AA-44: when the lesson in progress belongs to a pack, a second card offers that pack's
-// Challenge ("Next up"). Nothing is locked: it is there to be taken any time.
-function renderContinue() {
-    const recent = (types) => [...STATUS.entries()]
-        .filter(([, s]) => s.state === 'go')
-        .map(([id, s]) => ({ m: MODULES.find((x) => x.id === id), s }))
-        .filter(({ m }) => m && types.includes(m.type))
-        .sort((a, b) => (b.s.at || 0) - (a.s.at || 0))[0];
-    const big = (pick, kicker) => {
-        if (!pick) return '';
-        const { m, s } = pick;
-        const pack = PACKS.find((p) => p.id === m.pack);
-        const frac = s.frac != null ? s.frac : (s.best != null && m.maxScore ? s.best / m.maxScore : null);
-        const detail = s.best != null && m.maxScore ? `Best: ${s.best} of ${m.maxScore}` : (s.frac != null ? `${Math.round(s.frac * 100)}% done` : 'In progress');
-        return `<a class="bigc t-${esc(m.type)}" href="${esc(m.url)}" data-name="${esc(m.name)}">
-            <span class="ic"><i data-lucide="${esc((m.hub || {}).icon || FALLBACK_ICON[m.type])}"></i></span>
-            <span class="grow"><span class="meta">${esc(kicker)}${pack ? ` · ${esc(pack.name)}` : ''}</span><b>${esc(m.name)}</b><span class="meta">${esc(detail)}</span>
-            ${frac != null ? `<span class="bar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, Math.round(frac * 100)))}%"></i></span>` : ''}</span>
-        </a>`;
-    };
-    const going = recent(['lab', 'challenge']);
-    let next = '';
-    if (going && going.m.type === 'lab' && going.m.pack) {
-        const pack = PACKS.find((p) => p.id === going.m.pack);
-        const ch = MODULES.find((m) => m.type === 'challenge' && m.pack === going.m.pack);
-        if (ch && !isDone(ch)) {
-            next = `<a class="bigc t-challenge" href="${esc(ch.url)}" data-name="${esc(ch.name)}">
-                <span class="ic"><i data-lucide="trophy"></i></span>
-                <span class="grow"><span class="meta">NEXT UP${pack ? ` · ${esc(pack.name)}` : ''}</span><b>The Challenge</b><span class="meta">See where you land. Nothing is locked.</span></span>
-            </a>`;
-        }
-    }
-    const html = isPreview() ? '' : big(going, 'KEEP GOING') + next + big(recent(['game']), 'PLAY AGAIN');
-    $('continue').hidden = !html;
-    $('continue').innerHTML = html;
 }
 
 // This device's progress: module_progress (opened, and where they got to) and game_scores
@@ -1555,25 +613,10 @@ async function loadStatus(uid) {
 
 // --- Name -----------------------------------------------------------------------------
 // The name a student chose (join, save or rename). A made-up startSession() nickname
-// ("Swift Falcon 42") doesn't count: we ask once, the first time a name is needed.
+// ("Swift Falcon 42") does not count: we ask once, the first time a name is needed.
 let PROFILE = {};
 let currentName = '';
 const chosenName = () => (currentName && !window.AuthCore.isGeneratedNickname(currentName) ? currentName : '');
-function showName(name) {
-    currentName = name || '';
-    const chosen = chosenName();
-    if (isPreview()) {
-        $('hello').textContent = 'Welcome, teacher.';
-        $('me-name').textContent = 'Teacher preview';
-        $('av').textContent = 'T';
-        $('name-shown').textContent = chosen || 'Not set yet';
-        return;
-    }
-    $('hello').textContent = chosen ? `${STATUS.size ? 'Welcome back' : 'Hi'}, ${chosen}.` : (currentName ? `Hi, ${currentName}.` : 'Welcome.');
-    $('me-name').textContent = currentName || 'Welcome';
-    $('name-shown').textContent = chosen || 'Not set yet';
-    $('av').textContent = currentName ? currentName.charAt(0).toUpperCase() : '?';
-}
 const cleanName = (raw) => String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 24);
 // Returns true once the name is really stored. It used to return silently when there was
 // no session (e.g. sign-in blocked), so the new name showed and then vanished on reload.
@@ -1584,81 +627,29 @@ async function saveName(name) {
     try {
         await updateProfile(user, { displayName: name });
         await setDoc(doc(db, 'artifacts', appId, 'users', user.uid), { displayName: name }, { merge: true });
-        showName(name);
+        currentName = name;
         return true;
     } catch (err) {
         console.error('[Dashboard] rename', err);
         return false;
     }
 }
-$('rename-open').onclick = () => { $('rename-form').hidden = false; $('rename-open').hidden = true; $('rename-msg').textContent = ''; $('rename-input').value = chosenName(); $('rename-input').focus(); };
-$('rename-cancel').onclick = () => { $('rename-form').hidden = true; $('rename-open').hidden = false; };
-$('rename-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const name = cleanName($('rename-input').value);
-    const msg = $('rename-msg');
-    if (!name) { msg.className = 'msg bad'; msg.textContent = 'Type a first name or nickname.'; return; }
-    const btn = $('rename-form').querySelector('button[type="submit"]');
-    btn.disabled = true;
-    const ok = await saveName(name);
-    btn.disabled = false;
-    if (!ok) {
-        msg.className = 'msg bad';
-        msg.textContent = "We couldn't save your name just now. Check your internet connection and try again.";
-        return;
-    }
-    $('rename-form').hidden = true;
-    $('rename-open').hidden = false;
-    // Redraw everything that shows the name (the class card says what the teacher sees).
-    await refresh();
-    // Saved — and if their progress isn't saved yet, this is the moment to offer it.
-    msg.className = 'msg ok';
-    msg.innerHTML = !SAVE_STATE && PROFILE.role !== 'teacher'
-        ? `Saved. You're ${esc(name)} on this device. <button class="link" type="button" data-a="save">Save your progress</button> to be ${esc(name)} on every device.`
-        : `Saved. You're ${esc(name)}.`;
-};
 
-// --- My class: join with a code (classroom-join.js, the same logic /join/ uses), what the
-// teacher assigned, and leaving. ------------------------------------------------------
+// --- My class: what the teacher assigned (classroom-join.js, the same logic /join/ uses),
+// joining and leaving. The Showcase draws it: From <teacher> on Home, the class card on Profile.
 async function renderClass(uid, profile) {
     const code = profile.role !== 'teacher' ? profile.classroomCode : null;
-    $('assigned').hidden = true;
-    if (isPreview()) { $('me-class').textContent = 'Not signed in'; return; }
-    if (!code) {
-        // A teacher's line ("Teacher · Pro") is the teacher module's once it has loaded.
-        if (!TEACHER) $('me-class').textContent = profile.role === 'teacher' ? 'Teacher' : 'Not in a class yet';
-        return;
-    }
+    CLASS_INFO = null;
+    if (!code || isPreview()) return;
     try {
         const { loadAssignedItems } = await classroomJoin();
         const assigned = await loadAssignedItems(code, uid);
-        const dueLabel = await import('/js/due-date.js').then((m) => m.dueLabel, () => () => '');
-        // The class is gone (its teacher deleted it): show the join form again.
-        if (!assigned) { bindJoin(); return; }
+        // The class is gone (its teacher deleted it): the Profile card offers the join form again.
+        if (!assigned) return;
         const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
         CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items };
-        publish();
-        $('me-class').textContent = assigned.name;
-        $('class-body').innerHTML = `<h2>${esc(assigned.name)}</h2>
-            <p>Your teacher sees your progress under the name <strong>${esc(profile.displayName || '')}</strong>.</p>
-            <button class="link" type="button" id="leave-class">Leave this class</button>`;
-        $('leave-class').onclick = () => leaveClass(uid, code);
-        if (assigned.items.length) {
-            $('assigned-title').textContent = teacher ? `Assigned by ${teacher}` : 'Assigned by your teacher';
-            $('assigned-body').innerHTML = assigned.items.map((it) => {
-                // An assigned simulation is drawn with its simulations.json card (same URL).
-                const m = MODULES.find((x) => x.id === it.id)
-                    || (it.type === 'sim' ? SIMS.find((x) => x.url === it.url) : null)
-                    || (it.type === 'story' ? STORIES.find((x) => x.id === it.id) : null)
-                    || { ...it, type: it.type };
-                return card({ ...m, url: it.url, name: it.name }, { where: [it.extra ? 'just for you' : '', it.due ? dueLabel(it.due) : ''].filter(Boolean).join(' · ') });
-            }).join('');
-            $('assigned').hidden = false;
-            icons();
-        }
     } catch (e) {
         console.error('[Dashboard] class', e);
-        $('class-body').innerHTML = '<h2>You\'re in a class.</h2><p>We couldn\'t load what\'s assigned just now. Refresh to try again.</p>';
     }
 }
 async function leaveClass(uid, code) {
@@ -1669,6 +660,7 @@ async function leaveClass(uid, code) {
         location.reload();
     } catch (e) { console.error('[Dashboard] leave class', e); }
 }
+
 
 async function joinWith(code, nickname, msgEl, btn) {
     const label = btn ? btn.textContent : '';
@@ -1682,97 +674,21 @@ async function joinWith(code, nickname, msgEl, btn) {
             return false;
         }
         closeSave();
-        $('join-msg').className = 'msg ok';
-        $('join-msg').textContent = `You're in ${result.name}.`;
         agTrack('class_joined');
         await refresh();
+        const live = document.getElementById('sc-join-msg');
+        if (live) { live.className = 'msg ok'; live.textContent = `You're in ${result.name}.`; }
         return true;
     } finally {
-        if (btn) { btn.disabled = false; btn.textContent = label; }
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
     }
 }
-// Re-bound after every render of the class card (it is replaced when a student leaves).
-function bindJoin() {
-    const form = $('join-form');
-    if (!form) return;
-    form.onsubmit = async (e) => {
-        e.preventDefault();
-        const code = $('join-code').value;
-        const msg = $('join-msg');
-        msg.textContent = '';
-        if (!code.trim()) { msg.className = 'msg bad'; msg.textContent = 'Type the class code from the board first.'; return; }
-        // One name for both jobs: if the student hasn't told us what to call them yet, ask
-        // once. The same name is what a save code is made under.
-        if (chosenName()) { await joinWith(code, chosenName(), msg, form.querySelector('button')); return; }
-        openSave('joinname', { code });
-    };
-}
-bindJoin();
 
 // --- Keep your progress: the optional save (/js/student-save.js). ------------------------
 let SAVE = null;        // the loaded student-save module
 let SAVE_STATE = null;  // null (not saved) | 'code' | 'google' | 'account'
-let showCode = false;
 let lastCode = '';        // the code just made, in case this browser blocks storage
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
-
-function renderSave() {
-    publish();
-    const card = $('save-card');
-    const rail = $('rail-save');
-    if (isPreview()) {
-        // Teacher preview: nothing to save, and the rail says what this is.
-        card.hidden = true; rail.hidden = true; $('save-nudge').hidden = true;
-        $('rail-device').hidden = false;
-        $('rail-device').textContent = 'Previewing as a teacher.';
-        $('device-text').textContent = 'Sign out so the next person on this computer starts fresh, at the welcome screen.';
-        return;
-    }
-    $('rail-device').textContent = 'Progress saves on this device.';
-    const teacher = PROFILE.role === 'teacher' || SAVE_STATE === 'account';
-    card.hidden = teacher || !SAVE;
-    // AA-44: an unsaved device with nothing done yet has nothing to save, so the rail keeps
-    // to its quiet line and Start here's Play button stays the one orange button on Home.
-    const nothingYet = !SAVE_STATE && !STATUS.size;
-    rail.hidden = teacher || !SAVE || nothingYet;
-    $('rail-device').hidden = teacher || (!!SAVE_STATE || !nothingYet);
-    // On Home, one quiet line — only once there's progress worth keeping.
-    $('save-nudge').hidden = card.hidden || !!SAVE_STATE || !STATUS.size;
-    $('device-text').textContent = teacher
-        ? 'Signs you out of your dashboard and Mission Control on this computer.'
-        : SAVE_STATE
-            ? `Sign out so the next person on this computer starts fresh. Your progress stays saved ${SAVE_STATE === 'code' ? 'with your code' : 'with Google'}.`
-            : 'Sign out so the next person on this computer starts fresh. Save your progress first, or it stays on this device only.';
-    if (card.hidden) return;
-    if (!SAVE_STATE) {
-        card.className = 'pcard warn';
-        card.innerHTML = `<p class="k o">Keep your progress</p><h2>Save it so it follows you</h2>
-            <p>Right now everything you've done lives on this device only. Save it, and you can pick up on any computer, phone or Chromebook.</p>
-            <div class="row"><button class="btn" type="button" data-a="save">Save my progress</button><button class="link" type="button" data-a="have">I have a save code</button></div>`;
-        rail.className = 'save-status';
-        rail.innerHTML = '<b>Not saved yet</b>Your progress is only on this device.<button class="btn" type="button" data-a="save">Save my progress</button>';
-    } else if (SAVE_STATE === 'code') {
-        const code = SAVE.shownCode();
-        card.className = 'pcard';
-        card.innerHTML = `<p class="k g">Saved ✓</p><h2>Your save code</h2>
-            <p>On another device, open your dashboard and choose "I have a save code."</p>
-            ${code ? `<div class="codebox"><span id="code-text">${showCode ? esc(code) : '••••-••••-••••-••••'}</span>
-                <button class="link" type="button" data-a="show" aria-pressed="${showCode}">${showCode ? 'Hide' : 'Show'}</button>
-                <button class="link" type="button" data-a="copy">Copy</button></div>
-            <p class="small">Only shown on this device. 📸 Take a screenshot or write it down — it's the only way back in on another device. Keep it somewhere safe: anyone with it can open your progress.</p>`
-            : '<p class="small">This device doesn\'t have your code stored. Use the copy you wrote down.</p>'}
-`;
-        rail.className = 'save-status ok';
-        rail.innerHTML = '<b>✓ Progress saved</b>With your save code.';
-    } else {
-        const email = (auth.currentUser && auth.currentUser.email) || '';
-        card.className = 'pcard';
-        card.innerHTML = `<p class="k g">Saved ✓</p><h2>Signed in with Google</h2>
-            <p>${email ? `${esc(email)} — s` : 'S'}ign in with Google on any device to pick up where you left off.</p>`;
-        rail.className = 'save-status ok';
-        rail.innerHTML = '<b>✓ Progress saved</b>Signed in with Google.';
-    }
-}
 
 // The save sheet: one step at a time.
 let lastOpener = null;
@@ -1922,7 +838,6 @@ document.addEventListener('click', async (e) => {
     if (a === 'close') { closeSave(); return; }
     if (a === 'signout') { openSignOut(b); return; }
     if (a === 'signout-go') { await signOutHere(b); return; }
-    if (a === 'allbadges') { BADGES_OPEN = true; renderProgress(); icons(); $('badges-title').focus(); return; }
     if (!SAVE) return;
     if (a === 'u13') { SAVE.setAgeAnswer('no'); STEPS.name(); return; }
     if (a === 'o13') { SAVE.setAgeAnswer('yes'); STEPS.google(); return; }
@@ -1935,9 +850,9 @@ document.addEventListener('click', async (e) => {
             const { code } = await SAVE.saveWithCode(name);
             writeFlag('ag_role', 'student');
             lastCode = code;
-            showName(name);
+            currentName = name;
             SAVE_STATE = 'code';
-            renderSave();
+            publish();
             STEPS.code(code, name);
             agTrack('save_code_created');
         } catch (err) {
@@ -1950,7 +865,6 @@ document.addEventListener('click', async (e) => {
     if (a === 'copy') { const code = SAVE.shownCode() || lastCode; if (code) copyText(code, b); return; }
     if (a === 'print') { const code = SAVE.shownCode() || lastCode; if (code) printCode(code); return; }
     if (a === 'done') { closeSave(); refresh(); return; }
-    if (a === 'show') { showCode = !showCode; renderSave(); const t = document.querySelector('[data-a="show"]'); if (t) t.focus(); return; }
     if (a === 'gsave') {
         // The popup has to open on this click, before anything else is awaited.
         const pending = SAVE.saveWithGoogle();
@@ -2027,7 +941,6 @@ document.addEventListener('click', (e) => {
     }).catch(() => {});
 });
 
-
 // --- A teacher: Mission Control, inside this page. ----------------------------------------
 // Imported only after users/{uid} says role === 'teacher' and names a class. A teacher
 // without a class yet finishes setting up (consent, first class) on /mission-control/.
@@ -2053,84 +966,32 @@ async function startTeacher() {
     TEACHER = 'loading';
     enableTeacherFunnelGA();
     try {
-        // Showcase (AA-58): the teacher module mounts inside the Showcase's Class tab, so the
-        // Showcase frame must exist first; it hands over its own view hooks.
-        const sc = SHOWCASE ? await showcaseReady() : null;
+        // Mission Control mounts inside the Showcase's Class tab, so the Showcase frame must
+        // exist first; it hands over its own view hooks.
+        const sc = await showcaseReady();
         const mod = await import('/mission-control/teacher.js');
         TEACHER = mod;
         publish();
-        if (sc) { await mod.start(sc.teacherHooks()); return; }
-        await mod.start({
-            addViews(names, onShow) {
-                names.forEach((n) => VIEWS.add(n));
-                onViewShown = onShow;
-                showView(location.hash.slice(1));
-            },
-            showView,
-            setCardActions(fn) { CARD_ACTIONS = fn; },
-            renderCatalog() { renderCatalog(); renderContinue(); },
-        });
+        await mod.start(sc.teacherHooks());
     } catch (e) {
         console.error('[Dashboard] teacher views', e);
-        $('teacher-panel').hidden = false;
     }
 }
 
 // --- Student, Teacher preview or signed-in teacher (AA-45) ---------------------------------
-// Everything that differs between a student and a teacher preview, in one place. Called at
-// start, after the profile loads, and when the role changes (the welcome screen's 'ag:role',
-// or a Switch link on Profile). A signed-in teacher's views belong to the teacher module.
-function applyMode() {
-    const preview = isPreview();
-    const teacher = PROFILE.role === 'teacher';
-    document.body.classList.toggle('tp', preview);
-    if (!TEACHER) CARD_ACTIONS = preview ? previewActions : null;
-    $('tp-card').hidden = !preview;
-    $('teacher-panel').hidden = !(teacher || preview);
-    $('tpanel-k').textContent = preview ? 'Teacher preview' : 'Teacher';
-    $('tpanel-h').textContent = preview ? "You're looking around as a teacher." : "You're signed in as a teacher.";
-    $('tpanel-p').textContent = preview
-        ? 'Nothing here is saved to a class yet. Make a free class to get a code for the board, assign lessons and see who finished.'
-        : 'Your class, your class code and what to assign are in Mission Control. This page is what your students see.';
-    $('tpanel-btns').innerHTML = preview
-        ? `<a class="btn teal" href="${SIGN_IN}">Make my free class</a><a class="btn ghost" href="${SIGN_IN}">I have an account</a>`
-        : `<a class="btn teal" href="${SIGN_IN}">Open Mission Control</a>`;
-    $('tpanel-sw').hidden = !preview;
-    $('name-card').hidden = preview;
-    $('class-card').hidden = preview || teacher;
-    $('to-teacher').hidden = preview || teacher;
-    if (preview) $('me-class').textContent = 'Not signed in';
-    else if (!TEACHER && $('me-class').textContent === 'Not signed in') $('me-class').textContent = 'Not in a class yet';
-    showName(currentName);
-    renderCatalog();
-    renderContinue();
-    renderSave();
-    icons();
-    publish();
-}
-function setRole(role, { fromSwitch } = {}) {
+// The role the welcome screen stored (or a switch) changes which face the Showcase draws.
+function setRole(role) {
     ROLE = role === 'teacher' ? 'teacher' : 'student';
     writeFlag('ag_role', ROLE);
-    applyMode();
-    if (!fromSwitch) return;
-    // A switch lands on Home, like the welcome screen, with that view's callout (once).
-    history.replaceState(null, '', '#home');
-    showView('home', { focus: true });
-    if (window.agWelcome) { window.agWelcome.hideCallout(); setTimeout(() => window.agWelcome.callout(ROLE === 'teacher' ? 'preview' : 'student'), 600); }
+    publish();
 }
 // The welcome screen (the plain script above) stored the role and says so.
 window.addEventListener('ag:role', (e) => { setRole((e.detail || {}).role); });
-document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-switch]');
-    if (b) setRole(b.dataset.switch, { fromSwitch: true });
-});
 
-// --- Showcase (AA-56): this page's data and actions, for /dashboard/showcase.js. ---------
-// Read-only views of the same state the dashboard above draws from, and the same save,
-// class, name and sign-out functions, so the two faces can never disagree about a rule.
-// Published (and the 'ag:dash' event sent) only when the Showcase flag is on.
+// --- This page's data and actions, for /dashboard/showcase.js (AA-56). --------------------
+// Read-only views of this page's state, and its save, class, name and sign-out functions.
+// Published once; the 'ag:dash' event says "something changed, redraw".
 function publish() {
-    if (!SHOWCASE) return;
     if (!window.agDash) {
         window.agDash = {
             modules: MODULES, sims: SIMS, stories: STORIES, packs: PACKS, kind: KIND,
@@ -2151,7 +1012,7 @@ function publish() {
             isDone, minutesOf, badges: () => badgeList(),
             openSave: (step) => openSave(step),
             openSignOut: (opener) => openSignOut(opener),
-            // Profile's class card: the same steps as the join form above (ask for a name once).
+            // Profile's class card: ask for a name once, then join.
             join: async (code, msgEl, btn) => {
                 msgEl.textContent = '';
                 if (!String(code || '').trim()) { msgEl.className = 'msg bad'; msgEl.textContent = 'Type the class code from the board first.'; return false; }
@@ -2166,10 +1027,10 @@ function publish() {
     window.dispatchEvent(new CustomEvent('ag:dash'));
 }
 
-// --- Start: the catalog renders straight away; this device's progress fills in after. ---
+// --- Start: the Showcase draws straight away; this device's progress fills in after. ------
 // The role may have been picked while the catalog was loading: read it again.
 ROLE = readFlag('ag_role');
-applyMode();
+publish();
 async function refresh() {
     const user = auth.currentUser;
     if (!user) return;
@@ -2187,8 +1048,6 @@ async function refresh() {
     STATUS = await loadStatus(user.uid);
     STATUS_READY = true;
     currentName = profile.displayName || user.displayName || '';
-    applyMode();
-    if (!profile.classroomCode) bindJoin();
     await renderClass(user.uid, profile);
     try {
         if (!SAVE) SAVE = await studentSave();
@@ -2200,19 +1059,18 @@ async function refresh() {
     const known = profile.role === 'teacher' || !!profile.classroomCode || (!!SAVE_STATE && SAVE_STATE !== 'account');
     if (known && profile.role !== 'teacher' && !ROLE) { ROLE = 'student'; writeFlag('ag_role', 'student'); }
     if (known && window.agWelcome && window.agWelcome.isOpen()) window.agWelcome.dismiss();
-    renderSave();
-    icons();
     publish();
 }
 const user = await window.AuthCore.startSession();
 // No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
-if (!user) { STATUS_READY = true; renderCatalog(); publish(); }
+if (!user) { STATUS_READY = true; publish(); }
 if (user) {
     await refresh();
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
     if (location.hash === '#save' && SAVE && !SAVE_STATE && PROFILE.role !== 'teacher') openSave('save');
 }
 </script>
+<script type="module" src="/dashboard/showcase.js"></script>
 <script type="module" src="/help/help.js"></script>
 </body>
 </html>

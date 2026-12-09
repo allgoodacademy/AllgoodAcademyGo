@@ -104,8 +104,8 @@ export function closeClsMenu(focusBtn) {
     return true;
 }
 
-// The avatar menu: Teacher guides, Plan & billing, Help Center, Motion, Sign out. No Comms:
-// teachers have none.
+// The avatar menu: Teacher guides, Plan & billing, Help Center, Motion, Sign out. Comms and
+// the ? (Help on this page) are buttons in the top bar (showcase.js).
 export function acctHTML(seg, motion) {
     const t = T();
     const d = C.D();
@@ -137,7 +137,7 @@ export function renderHero() {
     const t = T();
     if (isPreview()) {
         inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
-            <p class="sc-eyebrow"><i aria-hidden="true"></i>Teacher preview</p>
+            <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · Teacher preview</p>
             <h1 id="sc-hero-title" tabindex="-1">You're looking around as a teacher.</h1>
             <p class="sc-blurb">Nothing here is saved to a class yet. Make a free class to get a code for the board, assign lessons and see who finished.</p>
             <div class="sc-btns"><a class="sc-btn go" href="${SIGN_IN}">Make my free class</a><a class="sc-btn ghost" href="${SIGN_IN}">I have an account</a></div>
@@ -145,7 +145,7 @@ export function renderHero() {
         return;
     }
     if (!t) {
-        inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt"><p class="sc-eyebrow"><i aria-hidden="true"></i>Your class</p>
+        inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt"><p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · Your class</p>
             <h1 id="sc-hero-title" tabindex="-1">Loading your class…</h1></div></div>`;
         return;
     }
@@ -169,9 +169,9 @@ export function renderHero() {
             <span class="grow"><b${i.type === 'story' ? ' lang="es"' : ''}>${esc(i.name)}</b><small>${p.done} of ${p.n} ${p.verb}${w && w.due ? ` · ${esc(dueLabel(w.due))}` : ''}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="n" aria-hidden="true">›</span></button>`;
     }).join('');
     inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
-        <p class="sc-eyebrow"><i aria-hidden="true"></i>${esc(t.className)} · ${plural(n, 'student')}</p>
+        <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · ${esc(t.className)}</p>
         <h1 id="sc-hero-title" tabindex="-1">${esc(h1)}</h1>
-        <p class="sc-meta"><span>${plural(ids.length, 'thing')} assigned</span><span>${checks.length} could use a check-in</span></p>
+        <p class="sc-meta"><span>${plural(n, 'student')}</span><span>${plural(ids.length, 'thing')} assigned</span><span>${checks.length} could use a check-in</span></p>
         <p class="sc-blurb">${blurb}</p>
         <div class="sc-btns">${reportId ? `<button class="sc-btn go" type="button" data-t="report" data-tid="${esc(reportId)}">Open the report</button>` : `<button class="sc-btn go" type="button" data-t="class">Open my class</button>`}
             <button class="sc-btn ghost" type="button" data-t="wall">${ICON.screen}Show join code</button></div>
@@ -445,7 +445,7 @@ export function wire() {
         sheetOpener = null;
     });
     $('sc-clsmenu').addEventListener('focusout', (e) => {
-        if (e.relatedTarget && !$('sc-clsmenu').contains(e.relatedTarget) && e.relatedTarget !== $('sc-cls-btn')) closeClsMenu(false);
+        if (e.relatedTarget && !$('sc-clsmenu').contains(e.relatedTarget) && e.relatedTarget !== $('sc-cls-btn') && !e.relatedTarget.closest('.agh-tcard')) closeClsMenu(false);
     });
 }
 export function onEscape() {

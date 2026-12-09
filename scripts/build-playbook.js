@@ -55,7 +55,7 @@ const SECTIONS = [
 // The order entries are listed in when nobody is searching: how it works, then the Insider
 // guide, then policies; inside each, by file name order given here (unlisted files last).
 const ORDER = [
-    'progress-missing', 'save-progress', 'class-codes', 'free-vs-pro', 'what-we-collect',
+    'progress-missing', 'save-progress', 'class-codes', 'assigning', 'free-vs-pro', 'what-we-collect',
     'deletion-request', 'growth-check', 'where-things-live',
     'insider-guide', 'help-signals',
     'retention', 'deletion', 'privacy', 'accessibility', 'billing',

@@ -2,7 +2,7 @@
 'use strict';
 
 // Writes public/dashboard/showcase-art.js: the pictures the Showcase dashboard
-// (?showcase=1, AA-56) draws its thumbnails with, INLINED, so a card never makes an
+// (AA-56; the only dashboard since SC4) draws its thumbnails with, INLINED, so a card never makes an
 // image request a school filter could block.
 //
 //   ICONS      the 24 brand icons (public/assets/icons/aa-icon-*.svg), as the markup

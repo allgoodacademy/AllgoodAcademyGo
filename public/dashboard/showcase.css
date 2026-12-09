@@ -1,7 +1,7 @@
-/* THE SHOWCASE DASHBOARD (AA-56, storyboard v1.1). Loaded only behind the flag
-   (html.ag-showcase, see /dashboard/index.html). Everything is under .sc or prefixed sc-, so
-   none of it touches today's dashboard, which shares the page. Brand values are the tokens
-   in /assets/css/design-tokens.css; the night surfaces are the dark tokens. */
+/* THE SHOWCASE DASHBOARD (AA-56, storyboard v1.1). The only dashboard since SC4 (AA-61):
+   /dashboard/index.html loads it for everyone (html.ag-showcase). Everything is under .sc or
+   prefixed sc-. Brand values are the tokens in /assets/css/design-tokens.css; the night
+   surfaces are the dark tokens. */
 html.ag-showcase{
   --sc-night:var(--color-dark);
   --sc-night-2:#111E2B;
@@ -18,10 +18,9 @@ html.ag-showcase{
   color-scheme:dark;
 }
 html.ag-showcase body{background:var(--sc-night);color:var(--sc-text);font-family:var(--font-ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
-/* The welcome screen, moved out of the hidden tablet: the same screen, full window. */
+/* The welcome screen: full window, over the Showcase. */
 html.ag-showcase .pu{position:fixed;inset:0;z-index:70;border-radius:0}
 html.ag-showcase.ag-welcome body{overflow:hidden}
-html.ag-showcase .co-live{display:none}
 
 .sc{position:relative;min-height:100vh;overflow-x:clip}
 .sc *{box-sizing:border-box}
