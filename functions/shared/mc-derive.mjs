@@ -1114,6 +1114,7 @@ export function choicesFor(student, meta) {
                 classMode: e.meta.mode === 'class',
                 key: e.meta.attemptKey || null,
                 version: meta.labVersion ? (Number(e.meta.labVersion) || 1) : null,
+                classMode: e.meta.mode === 'class',
                 ms: evMs(e),
             }))
             .filter((c) => c.step >= 0 && c.step < meta.stepsTotal)
@@ -1131,6 +1132,7 @@ export function choicesFor(student, meta) {
                 replay: a.replay === true,
                 key: a.attemptKey || null,
                 version: meta.labVersion ? (Number(a.labVersion) || 1) : null,
+                classMode: a.mode === 'class',
                 ms: toMillis(a.timestamp),
             });
         }
@@ -1163,6 +1165,87 @@ function firstPass(choices, step) {
 }
 
 const nameOf = (s) => s.name || 'A student';
+
+/* QUESTIONS, ANSWER BY ANSWER (AA-73: Insider's Learning drill-down). For one lab or
+   Challenge (a module-data.js meta) and a list of students, every question anyone answered,
+   with each option's count on the FIRST try and over ALL tries.
+
+     first try   firstPass() per student, per step and per lab version: the same first-try
+                 rule as drillLesson, drillChallenge and the Pro CSV (and X4's firstTriesOf,
+                 which is built on firstPass too). Right when every graded choice in it scored
+                 3 (the best answer).
+     all tries   every choice, replays included.
+     words       stepOf(): an answer from an older lab version is read in THAT version's
+                 words, as its own question, marked `old` with its `version`.
+     left out    answers given in Present mode (meta.mode 'class'): the class's answer, not
+                 the student's.
+   `since` (ms) keeps only tries made since then; a student's first try counts only when it
+   falls in that window. `names: true` adds, per option, who picked it ({ uid, name, code,
+   try, first, ms }): Insider asks for that only after a click, from live data. The hourly
+   rollup calls this without names, so the shares it stores and the list Insider builds come
+   from one function. Students are { uid, name?, code?, modules } or { uid, events }, as
+   choicesFor reads them. Sorted hardest first: lowest first-try right, ungraded last. */
+export const FEW_ANSWERS = 5;
+export function questionSplits(meta, students = [], { since = 0, names = false } = {}) {
+    if (!meta || !Array.isArray(meta.steps)) return [];
+    const qs = new Map();
+    const question = (version, step) => {
+        const key = `${version || ''}|${step}`;
+        if (qs.has(key)) return qs.get(key);
+        const st = stepOf(meta, { version, step });
+        const q = {
+            key, step, number: step + 1, version: version || null, old: !!st.old, title: st.title || '',
+            options: (st.choices || []).map((c, i) => ({ i, text: c.text, best: typeof c.score === 'number' ? c.score >= 3 : null, first: 0, all: 0, ...(names ? { who: [] } : {}) })),
+            firstStudents: 0, firstRight: 0, graded: (st.choices || []).some((c) => typeof c.score === 'number'), allTries: 0, allStudents: 0,
+        };
+        qs.set(key, q);
+        return q;
+    };
+    for (const s of students) {
+        const choices = choicesFor(s, meta).filter((c) => !c.classMode);
+        const groups = new Map();
+        for (const c of choices) { const k = `${c.version || ''}|${c.step}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+        for (const list of groups.values()) {
+            const { version, step } = list[0];
+            const q = question(version, step);
+            const opt = (c) => (c.choiceIndex != null ? q.options[c.choiceIndex] : null);
+            // An option's best mark from the score the page wrote with it (a v2 lab's
+            // CASE_CHOICES carry no scores; its attempts do).
+            for (const c of list) { const o = opt(c); if (o && typeof c.score === 'number') { q.graded = true; if (c.score >= 3) o.best = true; else if (o.best === null) o.best = false; } }
+            const pass = firstPass(list, step);
+            if (pass.length && pass[0].ms >= since) {
+                q.firstStudents += 1;
+                const scored = pass.filter((c) => typeof c.score === 'number');
+                if (scored.length && scored.every((c) => c.score >= 3)) q.firstRight += 1;
+                for (const c of pass) { const o = opt(c); if (o) o.first += 1; }
+            }
+            let counted = false;
+            list.forEach((c, n) => {
+                if (c.ms < since) return;
+                q.allTries += 1; counted = true;
+                const o = opt(c); if (!o) return;
+                o.all += 1;
+                if (names) o.who.push({ uid: s.uid, name: s.name || '', code: s.code || '', try: n + 1, first: pass.includes(c), ms: c.ms });
+            });
+            if (counted) q.allStudents += 1;
+        }
+    }
+    const rate = (q) => (q.graded && q.firstStudents ? q.firstRight / q.firstStudents : Infinity);
+    return [...qs.values()].filter((q) => q.firstStudents || q.allTries)
+        .map((q) => ({ ...q, options: q.options.map((o) => ({ ...o, best: o.best === true })) }))
+        .sort((a, b) => rate(a) - rate(b) || (a.old - b.old) || a.step - b.step);
+}
+
+/* What a question's answers say, in two plain notes (Insider's question page). Counts are
+   { i, text, best, n }. The most common wrong answer: the most-picked option that is not the
+   best one. A dead option: one picked by under 5% of answers, out of 20 or more (fewer
+   answers than that cannot tell a dead option from chance). */
+export function answerNotes(options = []) {
+    const total = options.reduce((a, o) => a + o.n, 0);
+    const wrong = options.filter((o) => !o.best && o.n > 0).sort((a, b) => b.n - a.n)[0] || null;
+    const dead = total >= 20 ? options.filter((o) => o.n / total < 0.05) : [];
+    return { total, commonWrong: wrong, dead };
+}
 
 /* LESSONS: how far the class got, step by step, and the first-try rate on each check. */
 export function drillLesson(meta, students = []) {

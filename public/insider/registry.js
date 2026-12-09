@@ -70,6 +70,8 @@ function courseFrom(m) {
     return {
         id, registryId: m.id, name: m.reportName || m.name, type: m.type, category: CATEGORY[m.type] || m.type,
         pack: m.pack || null, retired: !!m.retired,
+        // A practice game names the Español story it practises (AA-66); Learning types it 'practice'.
+        practiceFor: m.practiceFor || null,
         gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
         launchNames: [...new Set([m.name, ...(Array.isArray(m.launchNames) ? m.launchNames : [])])],
         stepsTotal: steps, stepLabel: m.stepLabel || 'steps reached', stepBucket: STEP_BUCKET[id] || 1,
@@ -108,6 +110,7 @@ export function buildCatalog(registryJson) {
     const OFF_FUNNEL_COURSES = all.filter((c) => c.offFunnel);
     const SIMS = modules.filter((m) => m.type === 'sim' && !m.retired).map((m) => ({
         id: m.id, stream: m.stream, name: m.name, url: m.url, prefix: m.eventPrefix, stepsTotal: num(m.stepsTotal) || 0,
+        gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
     }));
     const ESPANOL = modules.filter((m) => m.type === 'story' && !m.retired).map((m) => ({
         module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,

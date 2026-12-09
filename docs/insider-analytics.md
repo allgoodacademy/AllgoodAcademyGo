@@ -565,6 +565,8 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 | `insider_summary/teachers` | the teacher funnel and where each teacher stopped |
 | `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41) |
 | `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
+| `insider_summary/modules` | (AA-73) one row per registry module per range: learners, finished, mastered, median time on screen, the funnel by step, the biggest drop-off, ratings; per lab and Challenge every question's answer counts on the first try and over all tries (`questionSplits`, from every `scenario_attempts` doc, Present mode, teachers and test accounts out); per simulation each prediction's first-reveal right rate. Counts only: no uid, no name |
+| `insider_summary/growth` | (AA-73) per range: the funnel (page views, teachers who accepted the terms, classes created, those with learner activity, Pro teachers among them) and the sources table grouped as TPT, Facebook, Blog, Direct / email, other channels, other websites, other tags and not recorded |
 | `insider_daily/{yyyy-mm-dd}` | one document per UTC day: sessions, completions, time on screen, learners, new learners (by first action; `newUsers` on days written before AA-77), by module, source, device and entry |
 | `class_summary/{code}` | counts for one class, for Mission Control |
 

@@ -56,6 +56,30 @@
         .people-search::placeholder { color: var(--color-ink-soft); }
         .tick-cell label { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
         .tick-cell input { width: 20px; height: 20px; accent-color: var(--color-teal); }
+        /* AA-73: Learning and Growth tables, funnels and answer bars. */
+        .tscroll { position: relative; overflow-x: auto; border-radius: 12px; border: 1px solid var(--color-hairline); }
+        .v2-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--color-ink); }
+        .v2-table caption { text-align: left; }
+        .v2-table th, .v2-table td { padding: .55rem .75rem; vertical-align: top; border-top: 1px solid var(--color-hairline); }
+        .v2-table thead th { border-top: 0; background: var(--color-light); font-size: 13px; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+        .v2-table tbody th { font-weight: 700; }
+        .v2-table td.num { text-align: right; white-space: nowrap; }
+        .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: .35rem 0; min-height: 44px; cursor: pointer; text-align: inherit; }
+        .sortbtn:hover { color: var(--color-teal-deep); text-decoration: underline; }
+        .tlink { color: var(--color-teal-deep); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-align: left; }
+        .tlink:hover { color: var(--color-ink); }
+        .fselect { display: block; margin-top: .25rem; min-height: 44px; font-size: 16px; padding: 0 .75rem; border: 1px solid var(--color-ink-soft); border-radius: 9999px; background: var(--color-surface); color: var(--color-ink); }
+        .frow { display: grid; grid-template-columns: minmax(8rem, 16rem) 1fr 7rem; align-items: center; gap: .75rem; font-size: 14px; color: var(--color-ink); }
+        .frow-wide { grid-template-columns: minmax(10rem, 20rem) 1fr 15rem; }
+        .fbar { display: block; height: 12px; border-radius: 9999px; background: var(--color-teal-wash); overflow: hidden; min-width: 3rem; }
+        .fbar > span { display: block; height: 100%; background: var(--color-teal); border-radius: 9999px; }
+        .fnum { font-weight: 700; white-space: nowrap; text-align: right; }
+        .ans { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(4rem, 1fr) 7.5rem; align-items: center; gap: .75rem; padding: .6rem .75rem; border: 1px solid var(--color-hairline); border-radius: 12px; color: var(--color-ink); font-size: 14px; min-height: 44px; }
+        .ans:hover { border-color: var(--color-teal); background: var(--color-teal-wash); }
+        .best { font-weight: 700; color: var(--color-teal-deep); }
+        .vchip { display: inline-block; padding: .05rem .5rem; border-radius: 9999px; border: 1px solid var(--color-ink-soft); font-size: 12px; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
+        @media (max-width: 640px) { .frow, .frow-wide { grid-template-columns: 1fr auto; } .frow .fbar { grid-column: 1 / -1; grid-row: 2; } .ans { grid-template-columns: 1fr auto; } .ans .fbar { grid-column: 1 / -1; grid-row: 2; } }
+        .mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; }
         .pchip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
         .batch-bar { position: sticky; top: 0; z-index: 10; }
     </style>
@@ -101,8 +125,8 @@
                  every route from before keeps working (SECTIONS below). -->
             <nav id="nav" aria-label="Insider sections" class="flex md:flex-col md:p-3 md:gap-1 overflow-x-auto w-full">
                 <a href="#/today" data-section="today" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="sun" class="w-4 h-4" aria-hidden="true"></i>Today</a>
-                <a href="#/courses" data-section="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-open" class="w-4 h-4" aria-hidden="true"></i>Learning</a>
-                <a href="#/sources" data-section="growth" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="sprout" class="w-4 h-4" aria-hidden="true"></i>Growth</a>
+                <a href="#/modules" data-section="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-open" class="w-4 h-4" aria-hidden="true"></i>Learning</a>
+                <a href="#/growth" data-section="growth" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="sprout" class="w-4 h-4" aria-hidden="true"></i>Growth</a>
                 <a href="#/people" data-section="people" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i>People</a>
                 <a href="#/health" data-section="ops" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="wrench" class="w-4 h-4" aria-hidden="true"></i>Ops<span id="ops-badge" class="ops-badge hidden" aria-hidden="true"></span><span id="ops-badge-sr" class="sr-only"></span></a>
             </nav>
@@ -158,6 +182,8 @@
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
         import { teacherActivity } from './registry.js';
+        import { questionSplits, answerNotes, attemptsByStep, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
+        import { MODULE_DATA } from '/mission-control/module-data.js';
         // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
         import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
@@ -203,6 +229,7 @@
         // ------------------------------------------------------------------
         let COURSES = [], OFF_FUNNEL_COURSES = [], SIMS = [], ESPANOL = [], GAMES = [];
         let gameByModule = {}, OFF_FUNNEL_GAMENAMES = new Set();
+        const SIM_STEPS = {};   // registry id -> the simulation's step names
         let moduleNameById = {};   // registry id -> name, for what a class was assigned
         const courseByGameName = {}, courseByLaunchName = {}, courseBySlug = {};
         async function loadCatalog() {
@@ -212,6 +239,8 @@
             ({ COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES } = buildCatalog(registry));
             moduleNameById = Object.fromEntries((registry.modules || []).map(m => [m.id, m.reportName || m.name]));
             gameByModule = Object.fromEntries(GAMES.map(g => [g.module, g]));
+            // Each simulation's step names (simulations.json, matched by url), for Learning's funnel.
+            try { const sj = await (await fetch('/data/simulations.json', { cache: 'no-cache' })).json(); SIMS.forEach(x => { const m = (sj.simulations || []).find(y => y.url === x.url); if (m && Array.isArray(m.steps)) SIM_STEPS[x.id] = m.steps; }); } catch (e) { /* step numbers instead */ }
             OFF_FUNNEL_GAMENAMES = new Set([...OFF_FUNNEL_COURSES.flatMap(c => c.gameNames), ...ESPANOL.flatMap(st => st.gameNames)]);
             COURSES.forEach(c => {
                 c.gameNames.forEach(n => courseByGameName[n] = c);
@@ -517,6 +546,11 @@
             const M = S('meta');
             switch (page) {
                 case 'today': return [M, S('today'), ...ATTENTION_KEYS];
+                case 'modules': return [M, S('modules')];
+                // The "who picked it" list (an answer is picked) reads the saved answers live,
+                // plus what the profile drawer shows.
+                case 'module': return parseModuleArg(arg).answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : [M, S('modules')];
+                case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
                 case 'health': return [M, S('today'), 'channel_config'];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms'];
@@ -916,15 +950,17 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
            and an empty hash are Today, and every other page keeps its own hash. */
         const SECTIONS = [
             { key: 'today', label: 'Today', tabs: [] },
-            { key: 'learning', label: 'Learning', tabs: [['courses', 'Courses'], ['games', 'Games'], ['simulations', 'Simulations'], ['espanol', '<span lang="es">Español</span>'], ['learning', 'Learning']] },
-            { key: 'growth', label: 'Growth', tabs: [['sources', 'Sources'], ['channels', 'Channels'], ['blog', 'Blog'], ['teachers', 'Teachers']] },
+            // AA-73: Learning and Growth are one page each (one table; one funnel and one table).
+            // Their older pages still open from those pages' links and by their old hashes.
+            { key: 'learning', label: 'Learning', tabs: [] },
+            { key: 'growth', label: 'Growth', tabs: [] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
@@ -932,16 +968,28 @@
         const TAB_OF = { takethebait: 'games', classrooms: 'users' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
-        SECTION_OF.takethebait = 'learning';
+        ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
+        ['growth', 'sources', 'channels', 'blog', 'teachers'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         function currentRoute() {
             const hash = location.hash.replace(/^#\/?/, '');
-            let [page, arg] = hash.split('/');
+            const parts = hash.split('/');
+            // #/old/<page>/<arg>: a page as it was before AA-73 (linked from the drill-down).
+            const legacy = parts[0] === 'old';
+            if (legacy) parts.shift();
+            let [page, arg] = parts;
             try { arg = arg === undefined ? arg : decodeURIComponent(arg); } catch (e) { /* keep it as typed */ }
             page = ALIAS[page] !== undefined ? ALIAS[page] : page;
             if (page === 'classrooms' && !arg) page = 'users';   // the class list is People → Classes
-            return { page: TITLES[page] ? page : 'today', arg };
+            if (!legacy) {
+                // AA-73: the module drill-down keeps its whole path; every old per-module hash
+                // lands on it, and an old list hash on the one Learning table.
+                if (page === 'module') arg = parts.slice(1).join('/');
+                else if (OLD_LIST[page] !== undefined) { if (arg) { arg = encodeURIComponent(arg); page = 'module'; } else page = 'modules'; }
+                else if (page === 'sources' && !arg) page = 'growth';
+            }
+            return { page: TITLES[page] ? page : 'today', arg, legacy };
         }
         // The sub-tabs of the current section, as a tablist (arrow keys move, Enter or Space opens).
         function drawSubnav(page) {
@@ -981,7 +1029,7 @@
             derive();
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1007,6 +1055,8 @@
         let routeSeq = 0;
         async function route() {
             if (mainView.classList.contains('hidden') || !store) return;
+            const first = location.hash.replace(/^#\/?/, '').split('/');
+            if (OLD_LIST[first[0]] !== undefined && !first[1]) { learnView.type = OLD_LIST[first[0]]; history.replaceState(null, '', '#/modules'); }
             const { page, arg } = currentRoute();
             const seq = ++routeSeq;
             if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
@@ -1136,7 +1186,7 @@
             const rows = (d && d.busiest) || [];
             const body = rows.length ? `<table class="w-full text-sm"><caption class="sr-only">The three modules with the most learners in the last 7 days</caption><thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 font-bold">Module</th><th scope="col" class="py-1 font-bold text-right">Learners</th><th scope="col" class="py-1 font-bold text-right">Finished</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2"><a href="${esc(r.link)}" class="font-bold text-[#2D6473] underline">${esc(r.name)}</a></td><td class="py-2 text-right v2-ink">${r.learners.toLocaleString()}</td><td class="py-2 text-right v2-ink">${r.finishedPct}% <span class="v2-soft">(${r.finished.toLocaleString()})</span></td></tr>`).join('')}</tbody></table>`
                 : '<p class="text-sm v2-soft">Nobody opened a module in the last 7 days.</p>';
-            return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules this week</h2><a href="#/courses" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the last 7 days. Finished: those of them who reached its last screen this week.</p></section>`;
+            return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules this week</h2><a href="#/modules" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the last 7 days. Finished: those of them who reached its last screen this week.</p></section>`;
         }
         function renderToday() {
             const d = sumDoc('today');
@@ -1912,19 +1962,28 @@
            refunds subtract; amounts are kept since 2026-11-28, so an older payment shows as
            "amount not recorded") plus payments it could not match to an account. TPT: typed in
            once a month from the TPT sales report. */
-        function revenueByMonth() {
-            const months = {};
-            const m = (key) => (months[key] || (months[key] = { stripe: 0, payments: 0, refunds: 0, noAmount: 0, tptNet: null, tptUnits: null, tptGross: null }));
-            const monthOf = (ms) => new Date(ms).toISOString().slice(0, 7);
+        // Every Stripe amount Insider knows of, signed (a refund is negative): the webhook's
+        // stripe_events and the unmatched payments. cents is null for a payment with no amount.
+        // Channels' revenue card and Growth's revenue step (AA-73) both read it.
+        function eachStripeAmount(fn) {
             store.rows('stripe_events').forEach(e => {
                 const ms = toMs(e.receivedAt); if (!ms) return;
                 const kind = e.kind || (e.type === 'checkout.session.completed' ? 'payment' : e.type === 'invoice.paid' && e.uid ? 'renewal' : e.type === 'charge.refunded' ? 'refund' : null);
                 if (!kind || e.result === 'ignored' || e.uid === null) return;
-                const row = m(monthOf(ms));
-                if (typeof e.amount !== 'number') { if (kind !== 'refund') row.noAmount++; return; }
-                if (kind === 'refund') { row.stripe -= e.amount; row.refunds++; } else { row.stripe += e.amount; row.payments++; }
+                if (typeof e.amount !== 'number') { if (kind !== 'refund') fn(ms, null, false); return; }
+                fn(ms, kind === 'refund' ? -e.amount : e.amount, kind === 'refund');
             });
-            store.rows('stripe_unmatched').forEach(u => { const ms = toMs(u.date); if (!ms || typeof u.amount !== 'number' || u.reason === 'not_paid_yet') return; const row = m(monthOf(ms)); if (/refund/.test(u.reason || '')) { row.stripe -= u.amount; row.refunds++; } else { row.stripe += u.amount; row.payments++; } });
+            store.rows('stripe_unmatched').forEach(u => { const ms = toMs(u.date); if (!ms || typeof u.amount !== 'number' || u.reason === 'not_paid_yet') return; const refund = /refund/.test(u.reason || ''); fn(ms, refund ? -u.amount : u.amount, refund); });
+        }
+        function revenueByMonth() {
+            const months = {};
+            const m = (key) => (months[key] || (months[key] = { stripe: 0, payments: 0, refunds: 0, noAmount: 0, tptNet: null, tptUnits: null, tptGross: null }));
+            const monthOf = (ms) => new Date(ms).toISOString().slice(0, 7);
+            eachStripeAmount((ms, cents, refund) => {
+                const row = m(monthOf(ms));
+                if (cents === null) { row.noAmount++; return; }
+                row.stripe += cents; if (refund) row.refunds++; else row.payments++;
+            });
             store.rows('tpt_monthly').forEach(t => { const row = m(t.month); row.tptNet = t.net; row.tptUnits = t.units; row.tptGross = t.gross; });
             return months;
         }
@@ -2484,8 +2543,237 @@
             $('drawer').classList.add('closed');
             $('drawer-backdrop').classList.add('hidden');
             if (/^#\/(users|people)\//.test(location.hash)) history.replaceState(null, '', '#/people');
+            if (lastOpener && document.contains(lastOpener)) { lastOpener.focus(); lastOpener = null; }
         }
         $('drawer-backdrop').onclick = closeDrawer;
+
+        // ------------------------------------------------------------------
+        // LEARNING (AA-73): one table of every registry module, and the drill-down
+        //   #/modules                       the table (sort any column, filter by type and Lab Pack)
+        //   #/module/<id>                   one module: funnel by step, questions hardest first, ratings
+        //   #/module/<id>/<question>        one question: each answer's share, first tries or all tries
+        //   #/module/<id>/<question>/<n>    who picked answer n: nickname, class, which try, when
+        // The table, the funnel, the ratings and every share come from the hourly rollup
+        // (insider_summary/modules, the one producer). Only the "who picked it" list loads live
+        // (scenario_attempts), through the same questionSplits() the rollup runs.
+        // The old per-module hashes (#/courses/<id>, #/games/<id>, #/simulations/<stream>,
+        // #/espanol/<story>) land on the drill-down; the pages they used to open are kept at
+        // #/old/<page>/<id>, linked from the module page.
+        // ------------------------------------------------------------------
+        const TYPE_LABEL = { lab: 'Lab', challenge: 'Challenge', game: 'Game', practice: 'Practice game', sim: 'Simulation', story: 'Historia' };
+        const TYPE_ORDER = ['lab', 'challenge', 'game', 'practice', 'sim', 'story'];
+        // A Lab Pack's name; the Español practice games sit in pack 'espanol'.
+        const packName = (p) => PACK_NAMES[p] || (p === 'espanol' ? 'Español' : p);
+        const OLD_LIST = { courses: 'lab', games: 'game', simulations: 'sim', espanol: 'story' };
+        let learnView = { type: 'all', pack: 'all', sort: 'learners', dir: 'desc' };
+        let qMode = 'first';   // the question page's switch: 'first' tries or 'all' tries
+        const MIN_SHARE = FEW_ANSWERS;   // fewer students than this: counts, not percentages
+        const dash = '<span class="v2-soft" aria-label="none">—</span>';
+        const modDoc = () => sumDoc('modules');
+        const modRow = (r) => ({ ...r, cur: (r.ranges && r.ranges[String(rangeDays)]) || {} });
+        // A module's step, in words: the Case title for a lab, "Scenario n" for a Challenge, the
+        // simulation's own step name, else "Step n".
+        function stepName(row, k) {
+            if (!k) return '';
+            const meta = metaFor(row);
+            if (meta && meta.kind === 'lab' && meta.steps[k - 1]) return `Step ${k} · ${meta.steps[k - 1].title}`;
+            if (row.type === 'challenge') return `Scenario ${k}`;
+            const sim = row.type === 'sim' && SIM_STEPS[row.registryId];
+            if (sim && sim[k - 1]) return `Step ${k} · ${sim[k - 1]}`;
+            return `Step ${k}`;
+        }
+        const metaFor = (row) => Object.values(MODULE_DATA).find(m => m.slug === row.id || m.id === row.registryId) || null;
+        const shareText = (n, of) => (of >= MIN_SHARE ? `${pct(n, of)}%` : `${n} of ${of}`);
+
+        function renderModules() {
+            const d = modDoc();
+            if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
+            const packs = [...new Set(d.rows.map(r => r.pack).filter(Boolean))];
+            let rows = d.rows.map(modRow).filter(r => (learnView.type === 'all' || r.type === learnView.type) && (learnView.pack === 'all' || r.pack === learnView.pack));
+            const val = {
+                name: r => r.name.toLowerCase(), type: r => TYPE_ORDER.indexOf(r.type), learners: r => r.cur.learners || 0,
+                finished: r => (r.cur.learners ? r.cur.finished / r.cur.learners : -1), mastered: r => (r.mastery && r.cur.learners ? r.cur.mastered / r.cur.learners : -1),
+                time: r => r.cur.medianMs || -1, drop: r => (r.cur.drop ? r.cur.drop.n : -1), rating: r => (r.cur.rating == null ? -1 : r.cur.rating),
+            };
+            const f = val[learnView.sort] || val.learners, sgn = learnView.dir === 'asc' ? 1 : -1;
+            rows.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * sgn || a.name.localeCompare(b.name); });
+            const COLS = [['name', 'Module', 'left'], ['type', 'Type', 'left'], ['learners', 'Learners'], ['finished', 'Finished'], ['mastered', 'Mastered'], ['time', 'Median time on screen'], ['drop', 'Biggest drop-off', 'left'], ['rating', 'Average rating']];
+            const th = ([k, label, align]) => {
+                const on = learnView.sort === k, sort = on ? (learnView.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+                return `<th scope="col" aria-sort="${sort}" class="${align === 'left' ? 'text-left' : 'text-right'}"><button type="button" class="sortbtn" data-sort="${k}">${label}<span aria-hidden="true">${on ? (learnView.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="sr-only">${on ? `, sorted ${sort}` : ', sort'}</span></button></th>`;
+            };
+            const cell = (r) => {
+                const c = r.cur, L = c.learners || 0;
+                const share = (n) => (L ? `${shareText(n, L)}<span class="block text-xs v2-soft">${n} of ${L}</span>` : dash);
+                return `<tr>
+                    <th scope="row" class="text-left"><a class="tlink" href="#/module/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${r.pack ? `<span class="block text-xs v2-soft">${esc(packName(r.pack))}</span>` : ''}</th>
+                    <td>${esc(TYPE_LABEL[r.type] || r.type)}</td>
+                    <td class="num">${L}</td>
+                    <td class="num">${share(c.finished || 0)}</td>
+                    <td class="num">${r.mastery ? share(c.mastered || 0) : '<span class="v2-soft italic">not measured yet</span>'}</td>
+                    <td class="num">${c.medianMs ? fmtDuration(c.medianMs) : dash}</td>
+                    <td>${c.drop ? `${esc(stepName(r, c.drop.step))}<span class="block text-xs v2-soft">${c.drop.n} stopped here (${pct(c.drop.n, L)}% of learners)</span>` : dash}</td>
+                    <td class="num">${c.rating != null ? `${c.rating.toFixed(1)} ★<span class="block text-xs v2-soft">${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}</span>` : dash}</td></tr>`;
+            };
+            const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${label}</option>`;
+            const filters = `<div class="flex flex-wrap items-end gap-3 mb-3">
+                <label class="text-sm font-bold v2-ink">Type<select id="learn-type" class="fselect">${opt('all', 'Every type', learnView.type)}${TYPE_ORDER.map(t => opt(t, TYPE_LABEL[t] + 's', learnView.type)).join('')}</select></label>
+                <label class="text-sm font-bold v2-ink">Lab Pack<select id="learn-pack" class="fselect">${opt('all', 'Every pack', learnView.pack)}${packs.map(p => opt(p, esc(packName(p)), learnView.pack)).join('')}</select></label>
+                <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · ${rangeLabel()}</p></div>`;
+            const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, ${rangeLabel()}"><table class="v2-table"><caption class="sr-only">Every module, ${rangeLabel()}. Column headers sort the table.</caption><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(cell).join('') || `<tr><td colspan="8" class="v2-soft">No module matches these filters.</td></tr>`}</tbody></table></div>`;
+            const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
+            return `${errorStrip()}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}</section>`;
+        }
+
+        // #/module/<id>[/<question>[/<answer>]]
+        function parseModuleArg(arg) {
+            const [id, q, a] = String(arg || '').split('/');
+            let qkey = null;
+            if (q) { const m = /^(\d+)-(\d+)$/.exec(q); if (m) qkey = `${m[1] === '0' ? '' : m[1]}|${m[2]}`; }
+            return { id: decodeURIComponent(id || ''), qkey, q: q || null, answer: a != null && a !== '' ? Number(a) : null };
+        }
+        const qSlug = (key) => { const [v, s] = key.split('|'); return `${v || 0}-${s}`; };
+        const letter = (i) => String.fromCharCode(65 + i);
+        function renderModule(arg) {
+            const { id, qkey, answer } = parseModuleArg(arg);
+            const d = modDoc();
+            if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
+            const raw = d.rows.find(r => r.id === id);
+            if (!raw) return `${backLink('#/modules', 'All modules')}<p class="text-sm v2-ink">No module called <span class="font-mono">${esc(id)}</span> in the registry.</p>`;
+            const row = modRow(raw);
+            const qs = (((d.questions || {})[row.id] || {}).ranges || {})[String(rangeDays)] || [];
+            const kind = ((d.questions || {})[row.id] || {}).kind || null;
+            if (qkey) {
+                const q = qs.find(x => x.key === qkey);
+                if (!q) return `${backLink(`#/module/${encodeURIComponent(id)}`, row.name)}<p class="text-sm v2-ink">Nobody answered that question in the ${rangeLabel()}.</p>`;
+                return answer != null ? renderWhoPicked(row, q, answer) : renderQuestion(row, q);
+            }
+            const c = row.cur, L = c.learners || 0;
+            const stat = (label, v, sub = '') => `<div class="v2-card p-4"><p class="text-sm font-bold v2-soft">${label}</p><p class="text-2xl font-bold v2-ink mt-1">${v}</p>${sub ? `<p class="text-sm v2-soft">${sub}</p>` : ''}</div>`;
+            const funnel = (c.funnel || []).length ? `<ol class="space-y-2">${c.funnel.map((n, k) => `<li class="frow"><span class="flabel">${esc(stepName(row, k + 1))}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, L)}%"></span></span><span class="fnum">${n} <span class="v2-soft">(${pct(n, L)}%)</span></span></li>`).join('')}</ol>` : `<p class="text-sm v2-soft">No step data for this module in the ${rangeLabel()}.</p>`;
+            const graded = qs.filter(q => q.graded);
+            const qRow = (q) => {
+                const right = q.graded ? (q.firstStudents >= MIN_SHARE ? `${pct(q.firstRight, q.firstStudents)}%` : `${q.firstRight} of ${q.firstStudents}`) : '<span class="v2-soft italic">not graded</span>';
+                const title = q.title ? `${q.number}. ${esc(q.title.length > 110 ? q.title.slice(0, 107) + '…' : q.title)}` : esc(stepName(row, q.number));
+                const link = kind === 'answers' ? `<a class="tlink" href="#/module/${encodeURIComponent(row.id)}/${qSlug(q.key)}">${title}</a>` : title;
+                return `<tr><th scope="row" class="text-left">${link}${q.old ? ` <span class="vchip">lab version ${q.version}</span>` : ''}</th><td class="num">${q.firstStudents}</td><td class="num">${right}</td></tr>`;
+            };
+            const questions = qs.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Questions, hardest first"><table class="v2-table"><caption class="sr-only">Questions, hardest first: lowest share right on the first try.</caption><thead><tr><th scope="col" class="text-left">Question</th><th scope="col" class="text-right">Students</th><th scope="col" class="text-right">Right on the first try</th></tr></thead><tbody>${qs.map(qRow).join('')}</tbody></table></div><p class="text-xs v2-soft mt-2">${kind === 'predictions' ? 'A simulation question is a prediction: right when it matched what happened. ' : 'Click a question to see each answer\'s share. '}First try: a student's first pass at the question. Under ${MIN_SHARE} students, counts instead of percentages.${graded.length < qs.length ? ' An ungraded question (an opinion, with no best answer) sorts last.' : ''}</p>`
+                : `<p class="text-sm v2-soft">${row.type === 'lab' || row.type === 'challenge' || row.type === 'sim' ? `Nobody answered a question here in the ${rangeLabel()}.` : `Answers for ${TYPE_LABEL[row.type].toLowerCase()}s aren't broken down by question yet.`}</p>`;
+            const dist = c.ratingDist || null;
+            const ratings = c.rating != null ? `<p class="text-2xl font-bold v2-ink">${c.rating.toFixed(1)} <span aria-hidden="true">★</span><span class="sr-only">stars</span> <span class="text-sm font-normal v2-soft">average of ${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}</span></p>${dist ? `<ul class="mt-2 space-y-1">${[5, 4, 3, 2, 1].map(k => `<li class="frow"><span class="flabel">${k} star${k === 1 ? '' : 's'}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(dist[k] || 0, c.ratingCount)}%"></span></span><span class="fnum">${dist[k] || 0}</span></li>`).join('')}</ul>` : ''}` : `<p class="text-sm v2-soft">No ratings in the ${rangeLabel()}.</p>`;
+            const OLD = { lab: 'courses', challenge: 'courses', game: 'games', practice: 'games', sim: 'simulations', story: 'espanol' };
+            const old = row.id === 'take-the-bait' ? '#/takethebait' : `#/old/${OLD[row.type]}/${encodeURIComponent(row.id)}`;
+            return `${errorStrip()}${rollupStrip('modules')}${backLink('#/modules', 'All modules')}
+                <div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink">${esc(row.name)}</h2><span class="text-sm v2-soft">${esc(TYPE_LABEL[row.type] || row.type)}${row.pack ? ` · ${esc(packName(row.pack))}` : ''} · ${rangeLabel()}</span><a class="tlink text-sm" href="${old}">Older detail page</a>${row.type === 'story' ? '<a class="tlink text-sm" href="#/learning">Embarque → Aduana growth</a>' : ''}</div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${stat('Learners', L)}${stat('Finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${stat('Mastered', row.mastery ? (L ? shareText(c.mastered || 0, L) : '—') : '<span class="text-base italic v2-soft">not measured yet</span>', row.mastery && L ? `${c.mastered || 0} of ${L}` : '')}${stat('Median time on screen', c.medianMs ? fmtDuration(c.medianMs) : '—')}${stat('Average rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
+                <div class="grid lg:grid-cols-2 gap-4">
+                    <section class="v2-card p-4" aria-labelledby="fun-h"><h3 id="fun-h" class="text-base font-bold v2-ink mb-3">How far learners got</h3>${funnel}${c.drop ? `<p class="text-sm v2-ink mt-3">Biggest drop-off: <strong>${esc(stepName(row, c.drop.step))}</strong>, where ${c.drop.n} learner${c.drop.n === 1 ? '' : 's'} (${pct(c.drop.n, L)}%) stopped without finishing.</p>` : ''}</section>
+                    <section class="v2-card p-4" aria-labelledby="rat-h"><h3 id="rat-h" class="text-base font-bold v2-ink mb-3">Ratings</h3>${ratings}</section>
+                    <section class="v2-card p-4 lg:col-span-2" aria-labelledby="q-h"><h3 id="q-h" class="text-base font-bold v2-ink mb-3">Questions, hardest first</h3>${questions}</section>
+                </div>`;
+        }
+        function backLink(href, label) { return `<p class="mb-3"><a class="tlink text-sm font-bold" href="${href}"><span aria-hidden="true">←</span> ${esc(label)}</a></p>`; }
+        function questionHead(row, q) {
+            const title = q.title || stepName(row, q.number);
+            return `<div class="mb-4"><p class="text-sm v2-soft">${esc(row.name)} · question ${q.number}${q.old ? ` · <span class="vchip">lab version ${q.version}</span> (the words students saw in that version)` : ''}</p><h2 class="text-xl font-bold v2-ink">${esc(title)}</h2></div>`;
+        }
+        function renderQuestion(row, q) {
+            const mode = qMode, n = (o) => (mode === 'first' ? o.first : o.all);
+            const total = q.options.reduce((a, o) => a + n(o), 0);
+            const students = mode === 'first' ? q.firstStudents : q.allStudents;
+            const counts = students < MIN_SHARE;
+            const base = `#/module/${encodeURIComponent(row.id)}/${qSlug(q.key)}`;
+            const bars = q.options.map(o => {
+                const v = n(o);
+                return `<li><a class="ans" href="${base}/${o.i}"><span class="ans-text"><strong>${letter(o.i)}.</strong> ${esc(o.text)}${o.best ? ' <span class="best">(best answer)</span>' : ''}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(v, total)}%"></span></span><span class="fnum">${counts ? `${v} student${v === 1 ? '' : 's'}` : `${pct(v, total)}% <span class="v2-soft">(${v})</span>`}</span></a></li>`;
+            }).join('');
+            const notes = answerNotes(q.options.map(o => ({ i: o.i, text: o.text, best: o.best, n: n(o) })));
+            const noteList = [];
+            if (notes.commonWrong) noteList.push(`<li><strong>Most common wrong answer:</strong> ${letter(notes.commonWrong.i)}, "${esc(notes.commonWrong.text)}" (${counts ? `${notes.commonWrong.n} student${notes.commonWrong.n === 1 ? '' : 's'}` : `${pct(notes.commonWrong.n, total)}% of ${mode === 'first' ? 'first tries' : 'tries'}`}).</li>`);
+            if (!q.graded) noteList.push('<li>This question is not graded: it asks what the student thinks, so no answer is marked best.</li>');
+            notes.dead.forEach(o => noteList.push(`<li><strong>Dead option:</strong> ${letter(o.i)}, "${esc(o.text)}", picked by ${o.n} of ${notes.total} (${pct(o.n, notes.total)}%). It may not be doing its job as a distractor.</li>`));
+            if (!notes.dead.length && notes.total < 20) noteList.push(`<li>A dead option shows up here once 20 or more answers are in (${notes.total} so far).</li>`);
+            const sw = `<div class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Which tries to count"><button type="button" class="fchip" data-qmode="first" aria-pressed="${mode === 'first'}">First tries</button><button type="button" class="fchip" data-qmode="all" aria-pressed="${mode === 'all'}">All tries</button></div>`;
+            return `${errorStrip()}${rollupStrip('modules')}${backLink(`#/module/${encodeURIComponent(row.id)}`, row.name)}${questionHead(row, q)}
+                <section class="v2-card p-4 mb-4" aria-labelledby="split-h"><h3 id="split-h" class="text-base font-bold v2-ink mb-1">Each answer's share</h3>
+                <p class="text-sm v2-soft mb-3">${mode === 'first' ? `First tries: ${q.firstStudents} student${q.firstStudents === 1 ? '' : 's'}, ${pct(q.firstRight, q.firstStudents)}% right` : `All tries: ${q.allTries} tr${q.allTries === 1 ? 'y' : 'ies'} by ${q.allStudents} student${q.allStudents === 1 ? '' : 's'}`} · ${rangeLabel()}.${counts ? ` Fewer than ${MIN_SHARE} students answered, so this shows counts, not percentages.` : ''}</p>
+                ${sw}<ul class="space-y-2">${bars}</ul><p class="text-sm v2-soft mt-3">Click an answer to see who picked it.</p></section>
+                <section class="v2-card p-4" aria-labelledby="notes-h"><h3 id="notes-h" class="text-base font-bold v2-ink mb-2">What the answers say</h3><ul class="list-disc pl-5 space-y-1 text-sm v2-ink">${noteList.join('') || '<li>Every answer is getting picked; nothing stands out.</li>'}</ul></section>`;
+        }
+        // The names list: live (scenario_attempts), through questionSplits({ names: true }).
+        function liveQuestion(row, q) {
+            const meta = metaFor(row);
+            if (!meta) return null;
+            const learner = (uid) => { const u = userIndex[uid]; return !!u && !u.orphan && u.role !== 'teacher' && (showTest || !u.isTest); };
+            const byUid = {};
+            store.rows('scenario_attempts').forEach(a => {
+                const sc = D.scoreBySession[a.uid + '|' + a.sessionId];   // teachers' and test rows never reach D.scores
+                if (!sc || !meta.gameNames.includes(sc.gameName) || !learner(a.uid)) return;
+                (byUid[a.uid] = byUid[a.uid] || []).push(a);
+            });
+            const students = Object.entries(byUid).map(([uid, rows]) => ({ uid, name: userIndex[uid].name, code: userIndex[uid].classroomCode || '', modules: { [meta.id]: { attempts: attemptsByStep(meta, rows) } } }));
+            return questionSplits(meta, students, { since: rangeStart(), names: true }).find(x => x.key === q.key) || null;
+        }
+        function renderWhoPicked(row, q, i) {
+            const o = q.options[i];
+            const base = `#/module/${encodeURIComponent(row.id)}/${qSlug(q.key)}`;
+            if (!o) return `${backLink(base, 'The question')}<p class="text-sm v2-ink">That question has no answer ${esc(letter(i))}.</p>`;
+            const live = store.has('scenario_attempts') ? liveQuestion(row, q) : null;
+            const lo = live && live.options[i];
+            const who = lo ? lo.who.filter(w => qMode === 'all' || w.first).sort((a, b) => b.ms - a.ms) : null;
+            const tryWord = (w) => (w.try === 1 ? 'First try' : `Try ${w.try}`);
+            const list = !who ? `<p class="text-sm v2-soft">Loading the answers…</p>` : who.length
+                ? `<div class="tscroll" tabindex="0" role="region" aria-label="Students who picked ${letter(i)}"><table class="v2-table"><caption class="sr-only">Students who picked ${letter(i)}, newest first. Choose a name to open their profile.</caption><thead><tr><th scope="col" class="text-left">Student</th><th scope="col" class="text-left">Class</th><th scope="col" class="text-left">Which try</th><th scope="col" class="text-left">When</th></tr></thead><tbody>${who.map(w => `<tr><th scope="row" class="text-left"><button type="button" class="tlink" data-open-user="${esc(w.uid)}">${esc(w.name || '(no nickname)')}</button></th><td class="font-mono">${esc(w.code || '—')}</td><td>${tryWord(w)}</td><td title="${esc(fmtDateTime(w.ms))}">${fmtAgo(w.ms)}</td></tr>`).join('')}</tbody></table></div>`
+                : `<p class="text-sm v2-soft">Nobody in the live data picked this ${qMode === 'first' ? 'on a first try' : ''} in the ${rangeLabel()}.</p>`;
+            const sw = `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Which tries to count"><button type="button" class="fchip" data-qmode="first" aria-pressed="${qMode === 'first'}">First tries</button><button type="button" class="fchip" data-qmode="all" aria-pressed="${qMode === 'all'}">All tries</button></div>`;
+            return `${errorStrip()}${backLink(base, 'Back to the answers')}${questionHead(row, q)}
+                <section class="v2-card p-4" aria-labelledby="who-h"><h3 id="who-h" class="text-base font-bold v2-ink mb-1">Who picked ${letter(i)}${who ? ` (${who.length})` : ''}</h3><p class="text-sm v2-ink mb-3">"${esc(o.text)}"${o.best ? ' <span class="best">(best answer)</span>' : ''}</p>${sw}${list}
+                <p class="text-xs v2-soft mt-3">Read live from the students' saved answers just now, so it can be a few answers ahead of the hourly figures. Teachers, test accounts and Present-mode answers are left out.</p></section>`;
+        }
+
+        // ------------------------------------------------------------------
+        // GROWTH (AA-73): one funnel and one table of sources, from insider_summary/growth.
+        // Revenue is Channels' own data (Stripe payments less refunds in the range, the same
+        // rows Channels' revenue card reads); TPT is monthly and stays on Channels.
+        // ------------------------------------------------------------------
+        function stripeCentsSince(a) {
+            let cents = 0, any = false;
+            eachStripeAmount((ms, c) => { if (ms >= a) { cents += c; any = true; } });
+            return any ? cents : null;
+        }
+        const GROUP_LINK = { blog: '#/blog', channels: '#/channels', tpt: '#/channels', facebook: '#/channels' };
+        function renderGrowth() {
+            const d = sumDoc('growth'), r = rollupFor('growth');
+            if (!d || !r) return rollupStrip('growth') || noRollup('Growth');
+            const f = r.funnel || {};
+            const cents = stripeCentsSince(rangeStart());
+            const steps = [
+                ['Site visits', f.visits, 'page views of every hub and module page', '#/old/sources'],
+                ['Teacher sign-ups', f.teacherSignups, 'teachers who accepted the teacher terms', '#/teachers'],
+                ['Classes created', f.classesCreated, 'by any teacher', null],
+                ['Classes with activity', f.classesActive, 'of those, a student had a session or a score', null],
+                ['Pro schools', f.proTeachers, 'Pro teachers among those classes\' teachers (one teacher stands for one school)', null],
+                ...(cents != null ? [['Revenue', `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Stripe payments less refunds; TPT is on Channels', '#/channels']] : []),
+            ];
+            const top = Math.max(1, f.visits || 0);
+            const funnel = `<ol class="space-y-2">${steps.map(([label, v, sub, href], k) => `<li class="frow frow-wide"><span class="flabel">${href ? `<a class="tlink" href="${href}">${label}</a>` : label}<span class="block text-xs v2-soft">${sub}</span></span><span class="fbar" aria-hidden="true"><span style="width:${typeof v === 'number' ? Math.max(v ? 1 : 0, pct(v, top)) : 0}%"></span></span><span class="fnum">${typeof v === 'number' ? v.toLocaleString() : v}${k > 0 && k < 5 && typeof v === 'number' && typeof steps[k - 1][1] === 'number' && steps[k - 1][1] ? ` <span class="v2-soft">(${pct(v, steps[k - 1][1])}% of the step before)</span>` : ''}</span></li>`).join('')}</ol>`;
+            const rows = (r.sources || []).filter(x => x.views || x.sessions || x.teacherSignups || x.classes);
+            const keyLink = (x) => (GROUP_LINK[x.group] ? `<a class="tlink" href="${GROUP_LINK[x.group]}">${esc(x.label)}</a>` : esc(x.label));
+            const table = rows.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Where visits come from"><table class="v2-table"><caption class="sr-only">Sources, ${rangeLabel()}</caption><thead><tr><th scope="col" class="text-left">Source</th><th scope="col" class="text-right">Visits</th><th scope="col" class="text-right">Sessions</th><th scope="col" class="text-right">Teacher sign-ups</th><th scope="col" class="text-right">Classes</th><th scope="col" class="text-left">Tags</th></tr></thead><tbody>${rows.map(x => `<tr><th scope="row" class="text-left">${keyLink(x)}</th><td class="num">${x.views.toLocaleString()}</td><td class="num">${x.sessions.toLocaleString()}</td><td class="num">${x.teacherSignups}</td><td class="num">${x.classes}</td><td class="text-sm">${(x.keys || []).slice(0, 6).map(k => `<a class="tlink font-mono" href="#/old/sources/${encodeURIComponent(k)}">${esc(k)}</a>`).join(', ')}${(x.keys || []).length > 6 ? ', …' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm v2-soft">No visits in this range.</p>';
+            return `${errorStrip()}${rollupStrip('growth')}<div class="space-y-4">
+                <section class="v2-card p-4" aria-labelledby="gf-h"><h2 id="gf-h" class="text-base font-bold v2-ink mb-3">From visit to Pro · ${rangeLabel()}</h2>${funnel}<p class="text-xs v2-soft mt-3">Each step counts what happened in the range. Insider has no school record, so a Pro teacher stands for a Pro school.</p></section>
+                <section class="v2-card p-4" aria-labelledby="gs-h"><h2 id="gs-h" class="text-base font-bold v2-ink mb-3">Where they come from</h2>${table}<p class="text-xs v2-soft mt-3">A teacher (and their classes) counts for the How I Build article they signed up from, else the source of their first tracked visit, else "Not recorded". Blog opens the articles; TPT, Facebook and the other channels open Channels; a tag opens its campaigns. <a class="tlink" href="#/teachers">Where each teacher stopped</a>.</p></section></div>`;
+        }
+        function bindLearning(page) {
+            const p = $('page');
+            p.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; learnView.dir = learnView.sort === k ? (learnView.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' || k === 'type' ? 'asc' : 'desc'); learnView.sort = k; paint(page); const nb = $('page').querySelector(`[data-sort="${k}"]`); if (nb) nb.focus(); });
+            const t = p.querySelector('#learn-type'); if (t) t.onchange = () => { learnView.type = t.value; paint(page); $('learn-type').focus(); };
+            const k = p.querySelector('#learn-pack'); if (k) k.onchange = () => { learnView.pack = k.value; paint(page); $('learn-pack').focus(); };
+            p.querySelectorAll('[data-qmode]').forEach(b => b.onclick = () => { qMode = b.dataset.qmode; route(); setTimeout(() => { const nb = $('page').querySelector(`[data-qmode="${qMode}"]`); if (nb) nb.focus(); }, 0); });
+            p.querySelectorAll('[data-open-user]').forEach(b => b.onclick = () => { lastOpener = b; openUserDrawer(b.dataset.openUser); });
+        }
+        let lastOpener = null;
 
         // ------------------------------------------------------------------
         // PAGE: COURSES
@@ -2865,6 +3153,7 @@
             const p = $('page');
             const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
             if (page === 'playbook') bindPlaybook(arg);
+            if (page === 'modules' || page === 'module') bindLearning(page);
             if (page === 'channels') {
                 const wkInput = p.querySelector('#channel-week');
                 wkInput.onchange = () => { channelWeek = wkInput.value; route(); };
