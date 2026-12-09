@@ -12,6 +12,8 @@
 //   insider_summary/learning     Embarque -> Aduana growth, Presentar, rubric taps (aggregates)
 //   insider_summary/blog         How I build articles: views, reads, votes, try clicks, the
 //                                sessions they started and the teachers they signed up (AA-41)
+//   insider_summary/today        Insider's Today page (AA-72): five figures for the last 7 days
+//                                beside the same figures a week earlier, and the busiest modules
 //   insider_daily/{yyyy-mm-dd}   one document per UTC day: visits, completions, time, mixes
 //   class_summary/{code}         one per class, for Mission Control's first paint
 //
@@ -169,6 +171,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     sessions.forEach((s) => { if (!sessByUid.has(s.uid)) sessByUid.set(s.uid, []); sessByUid.get(s.uid).push(s.startMs); });
     // A dashboard launch within five minutes of that learner's session is the same visit.
     const loneLaunches = launches.filter((l) => !(sessByUid.get(l.uid) || []).some((t) => Math.abs(t - l.ms) < 5 * 60e3));
+    // Finishes in [a, b): a finished score on a funnel course, plus a finished core session
+    // with no score row (the Overview's Completions; Today's Finishes uses the same function).
+    const finishesIn = (a, b = Infinity) => scores.filter((s) => s.course && M.isFinished(s) && s.ms >= a && s.ms < b).length
+        + sessions.filter((s) => s.startMs >= a && s.startMs < b && M.isFinished(s) && !scoreIds.has(s.sessionId)).length;
     const ranges = {};
     for (const r of RANGES) {
         const a = since(r);
@@ -177,7 +183,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const allIn = sessionsAll.filter((s) => s.startMs >= a);
         ranges[r] = {
             sessions: sr.length, launches: lr.length, activeMs: M.timeOnScreen(sr),
-            completions: scores.filter((s) => s.course && M.isFinished(s) && s.ms >= a).length + sr.filter((s) => M.isFinished(s) && !scoreIds.has(s.sessionId)).length,
+            completions: finishesIn(a),
             ratingAvg: rated.length ? Number(mean(rated.map((f) => f.rating)).toFixed(1)) : null, ratingCount: rated.length,
             // New learners (AA-77): first learning action ever in the range. Before AA-77 this
             // was newUsers, users.lastLogin in range, which counted returning students.
@@ -319,9 +325,11 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const extrasByClass = new Map();
     raw.assignments.forEach((x) => { if (!extrasByClass.has(x.classroomCode)) extrasByClass.set(x.classroomCode, 0); if ((x.modules || []).length + (x.games || []).length + (x.sims || []).length) extrasByClass.set(x.classroomCode, extrasByClass.get(x.classroomCode) + 1); });
     const classSummaries = {};
+    const classUids = {};   // code -> the learners counted for it (Today reuses the list)
     for (const cl of raw.classrooms) {
         // Never the class's own teacher, nor any teacher who joined as a member (AA-68).
         const uids = [...(members.get(cl.code) || [])].filter((uid) => uid !== cl.teacherUid && !testUids.has(uid) && !T.uids.has(uid));
+        classUids[cl.code] = uids;
         const assigned = [...(cl.assignedModules || []), ...(cl.assignedGames || []), ...(cl.assignedSims || [])];
         const items = {}; let done = 0, started = 0;
         for (const id of assigned.slice(0, 60)) {
@@ -437,7 +445,47 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     learners.forEach((u) => { const first = M.firstActionMs(u.rec); if (first) day(first).newLearners++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, classSummaries, daily, teacherHidden };
+    // ---- TODAY (AA-72) ----
+    // Five figures for the last 7 days, each beside the SAME figure computed as of a week ago
+    // (metrics.js recordAsOf: the record as it stood then), so the change from last week never
+    // needs a second definition. Plus the three busiest modules this week, by learners.
+    const WEEK = 7 * DAY, then = now - WEEK;
+    const activeAt = (rec, t) => M.isActive(t === now ? rec : M.recordAsOf(rec, t), t, 7);
+    const learnersActiveAt = (t) => learners.filter((u) => activeAt(u.rec, t)).length;
+    const classesActiveAt = (t) => Object.values(classUids).filter((uids) => uids.some((uid) => U.get(uid) && activeAt(U.get(uid).rec, t))).length;
+    // Teachers signed up: a teacher account whose teacher terms were accepted in the window
+    // (the first step of the teacher funnel). Test teachers are already out of `users`.
+    const consentMs = (u) => toMs(u.teacherConsent && u.teacherConsent.acceptedAt);
+    const teachersIn = (a, b) => users.filter((u) => { const t = consentMs(u); return t >= a && t < b; }).length;
+    const figure = (cur, prev) => ({ cur, prev });
+    // Busiest modules: learners with a session on the module this week (every stream), and
+    // how many of them finished it this week (a finished session, or a finished score row).
+    const nameByModule = {}, linkByModule = {};
+    COURSES.forEach((c) => { nameByModule[c.id] = c.name; linkByModule[c.id] = `#/courses/${c.id}`; });
+    GAMES.forEach((g) => { if (!nameByModule[g.module]) nameByModule[g.module] = g.name; if (!linkByModule[g.module]) linkByModule[g.module] = `#/games/${g.module}`; });
+    SIMS.forEach((x) => { nameByModule[x.stream] = nameByModule[x.id] = x.name; linkByModule[x.stream] = linkByModule[x.id] = `#/simulations/${x.stream}`; });
+    ESPANOL.forEach((x) => { nameByModule[x.module] = x.name; linkByModule[x.module] = `#/espanol/${x.module}`; });
+    const moduleByName = {};
+    [...COURSES.map((c) => [c.gameNames, c.id]), ...GAMES.map((g) => [g.gameNames, g.module]), ...ESPANOL.map((x) => [x.gameNames, x.module])].forEach(([names, id]) => names.forEach((n) => { if (!moduleByName[n]) moduleByName[n] = id; }));
+    const busy = new Map();   // module -> { learners: Set, finished: Set }
+    const slot = (m) => busy.get(m) || busy.set(m, { learners: new Set(), finished: new Set() }).get(m);
+    sessionsAll.forEach((s) => { if (!s.uid || !s.module || s.startMs < then) return; const b = slot(s.module); b.learners.add(s.uid); if (M.isFinished(s)) b.finished.add(s.uid); });
+    scoresAll.forEach((s) => { const m = moduleByName[s.gameName]; if (!m || !s.uid || s.ms < then || !M.isFinished(s) || !busy.has(m)) return; const b = busy.get(m); if (b.learners.has(s.uid)) b.finished.add(s.uid); });
+    const busiest = [...busy.entries()].map(([m, b]) => ({ module: safeKey(m), name: nameByModule[m] || m, link: linkByModule[m] || '#/courses', learners: b.learners.size, finished: b.finished.size, finishedPct: pct(b.finished.size, b.learners.size) }))
+        .sort((x, y) => y.learners - x.learners || y.finished - x.finished || x.name.localeCompare(y.name)).slice(0, 3);
+    const today = {
+        windowDays: 7,
+        figures: {
+            activeLearners: figure(learnersActiveAt(now), learnersActiveAt(then)),
+            newLearners: figure(learners.filter((u) => M.isNew(u.rec, now, 7)).length, learners.filter((u) => M.isNew(M.recordAsOf(u.rec, then), then, 7)).length),
+            finishes: figure(finishesIn(then), finishesIn(then - WEEK, then)),
+            classesActive: figure(classesActiveAt(now), classesActiveAt(then)),
+            teachersSignedUp: figure(teachersIn(then, Infinity), teachersIn(then - WEEK, then)),
+        },
+        busiest,
+    };
+
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, classSummaries, daily, teacherHidden };
 }
 function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 
@@ -447,7 +495,7 @@ function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 // loadArticles: the How I build articles in hub order (generated by scripts/build-how-i-build.js,
 // copied into functions/shared/ by scripts/sync-functions-shared.js).
 const defaultArticles = async () => require('./shared/how-i-build-articles.json').articles;
-const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog'];
+const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, now = Date.now, log = console }) {

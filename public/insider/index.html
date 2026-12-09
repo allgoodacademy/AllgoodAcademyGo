@@ -29,9 +29,38 @@
         .drawer.closed { transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
         .skeleton { background: linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 37%,#f1f5f9 63%); background-size: 400% 100%; animation: shimmer 1.4s infinite; }
         @keyframes shimmer { 0% {background-position: 100% 0} 100% {background-position: 0 0} }
+        /* Insider v2 (AA-72): five sections, Today, People. Brand tokens only (design-tokens.css). */
+        body { background: var(--color-canvas); color: var(--color-ink); }
+        .nav-link { min-height: 44px; position: relative; }   /* keeps the badge's sr-only text inside the scrolling nav */
+        .nav-link:focus-visible, .subtab:focus-visible { outline: 3px solid var(--color-orange); outline-offset: 2px; }
+        #page :focus-visible, header :focus-visible, #modal :focus-visible, #drawer :focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+        .ops-badge { display: inline-block; min-width: 1.4rem; padding: 0 .4rem; border-radius: 9999px; background: var(--color-orange); color: #fff; font-size: 12px; line-height: 1.4rem; text-align: center; letter-spacing: 0; margin-left: auto; }
+        .subnav { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: 2px; }
+        .subtab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 9999px; border: 1px solid var(--color-hairline); background: var(--color-surface); color: var(--color-ink); font-size: 14px; font-weight: 700; white-space: nowrap; }
+        .subtab:hover { border-color: var(--color-teal); }
+        .subtab[aria-selected="true"] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+        .v2-card { background: var(--color-surface); border-radius: 12px; box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 12%, transparent); }
+        .v2-ink { color: var(--color-ink); }
+        .v2-soft { color: var(--color-ink-soft); }
+        .pill { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: 0 1.1rem; border-radius: 9999px; font-size: 14px; font-weight: 700; border: 1px solid transparent; white-space: nowrap; }
+        .pill:disabled { opacity: .45; cursor: not-allowed; }
+        .pill-primary { background: var(--color-orange); color: #fff; }
+        .pill-primary:hover:not(:disabled) { background: var(--color-orange-deep); }
+        .pill-quiet { background: var(--color-surface); color: var(--color-teal-deep); border-color: var(--color-teal); }
+        .pill-quiet:hover:not(:disabled) { background: var(--color-teal-wash); }
+        /* .pill-danger's red comes from Tailwind's palette (text-red-700 border-red-700), set on the button. */
+        .pill-danger { background: var(--color-surface); }
+        .fchip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 9999px; border: 1px solid var(--color-hairline); background: var(--color-surface); color: var(--color-ink); font-size: 14px; font-weight: 700; }
+        .fchip[aria-pressed="true"] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+        .people-search { font-size: 16px; min-height: 44px; border: 1px solid var(--color-ink-soft); border-radius: 9999px; padding: 0 1rem; width: 100%; color: var(--color-ink); background: var(--color-surface); }
+        .people-search::placeholder { color: var(--color-ink-soft); }
+        .tick-cell label { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+        .tick-cell input { width: 20px; height: 20px; accent-color: var(--color-teal); }
+        .pchip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .batch-bar { position: sticky; top: 0; z-index: 10; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-700 min-h-screen">
+<body class="min-h-screen">
 
     <!-- SIGN-IN SCREEN -->
     <div id="signin-screen" class="min-h-screen flex items-center justify-center p-4">
@@ -68,27 +97,17 @@
                 <div class="font-bold text-base tracking-tight uppercase leading-tight">Allgood Academy</div>
                 <div class="text-[10px] uppercase tracking-widest text-white/90 mt-0.5">Insider · Owner BI</div>
             </div>
-            <nav id="nav" class="flex md:flex-col md:p-3 md:gap-1 overflow-x-auto w-full">
-                <a href="#/overview" data-route="overview" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="layout-dashboard" class="w-4 h-4"></i>Overview</a>
-                <a href="#/users" data-route="users" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="users" class="w-4 h-4"></i>Users</a>
-                <a href="#/courses" data-route="courses" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-open" class="w-4 h-4"></i>Courses</a>
-                <a href="#/games" data-route="games" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="gamepad-2" class="w-4 h-4"></i>Games</a>
-                <a href="#/simulations" data-route="simulations" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="flask-conical" class="w-4 h-4"></i>Simulations</a>
-                <a href="#/espanol" data-route="espanol" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="languages" class="w-4 h-4"></i><span lang="es">Español</span></a>
-                <a href="#/help" data-route="help" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="life-buoy" class="w-4 h-4"></i>Help</a>
-                <a href="#/playbook" data-route="playbook" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-marked" class="w-4 h-4"></i>Playbook</a>
-                <a href="#/sources" data-route="sources" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="signpost" class="w-4 h-4"></i>Sources</a>
-                <a href="#/blog" data-route="blog" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="newspaper" class="w-4 h-4"></i>Blog</a>
-                <a href="#/channels" data-route="channels" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="megaphone" class="w-4 h-4"></i>Channels</a>
-                <a href="#/teachers" data-route="teachers" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Teachers</a>
-                <a href="#/learning" data-route="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="trending-up" class="w-4 h-4"></i>Learning</a>
-                <a href="#/classrooms" data-route="classrooms" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="school" class="w-4 h-4"></i>Classrooms</a>
-                <a href="#/inbox" data-route="inbox" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="inbox" class="w-4 h-4"></i>Inbox</a>
-                <a href="#/feedback" data-route="feedback" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="star" class="w-4 h-4"></i>Feedback</a>
-                <a href="#/tools" data-route="tools" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="wrench" class="w-4 h-4"></i>Tools</a>
+            <!-- Five sections (AA-72). Each section's sub-tabs are drawn above the page (#subnav);
+                 every route from before keeps working (SECTIONS below). -->
+            <nav id="nav" aria-label="Insider sections" class="flex md:flex-col md:p-3 md:gap-1 overflow-x-auto w-full">
+                <a href="#/today" data-section="today" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="sun" class="w-4 h-4" aria-hidden="true"></i>Today</a>
+                <a href="#/courses" data-section="learning" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="book-open" class="w-4 h-4" aria-hidden="true"></i>Learning</a>
+                <a href="#/sources" data-section="growth" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="sprout" class="w-4 h-4" aria-hidden="true"></i>Growth</a>
+                <a href="#/people" data-section="people" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i>People</a>
+                <a href="#/health" data-section="ops" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap"><i data-lucide="wrench" class="w-4 h-4" aria-hidden="true"></i>Ops<span id="ops-badge" class="ops-badge hidden" aria-hidden="true"></span><span id="ops-badge-sr" class="sr-only"></span></a>
             </nav>
             <div class="mt-auto px-5 py-4 border-t border-white/10 hidden md:block">
-                <p id="whoami" class="text-[10px] opacity-70 truncate"></p>
+                <p id="whoami" class="text-[10px] truncate"></p>
                 <button id="btn-signout" class="mt-2 text-[10px] bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded uppercase tracking-wide">Sign Out</button>
             </div>
         </aside>
@@ -96,7 +115,7 @@
         <!-- CONTENT -->
         <div class="flex-1 min-w-0">
             <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 sticky top-0 z-20">
-                <h1 id="page-title" class="font-bold text-slate-800 text-sm uppercase tracking-wide mr-auto">Overview</h1>
+                <h1 id="page-title" class="font-bold text-slate-800 text-sm uppercase tracking-wide mr-auto">Today</h1>
                 <div class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide" id="range-picker">
                     <span class="text-ink-soft mr-1">Range</span>
                     <button data-range="7" class="chip border border-slate-200 rounded px-2 py-1">7d</button>
@@ -106,13 +125,16 @@
                 </div>
                 <label class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-ink-soft cursor-pointer" title="Test accounts and ?src=test visits are left out of every figure unless this is on."><input id="show-test" type="checkbox"> Show test data</label>
                 <button id="btn-refresh" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 flex items-center gap-1 hover:border-[#357889] hover:text-[#357889]"><i data-lucide="refresh-cw" class="w-3 h-3"></i>Refresh</button>
-                <span id="loaded-at" class="text-[10px] text-slate-400 hidden sm:inline"></span>
-                <button id="btn-signout-mobile" class="md:hidden text-[10px] font-bold uppercase tracking-wide text-slate-400">Sign out</button>
+                <span id="loaded-at" class="text-[10px] text-ink-soft hidden sm:inline"></span>
+                <button id="btn-signout-mobile" class="md:hidden text-[10px] font-bold uppercase tracking-wide text-ink-soft">Sign out</button>
             </header>
 
             <div id="loading-strip" class="px-4 sm:px-6 py-2 text-[10px] text-slate-500 bg-amber-50 border-b border-amber-100 hidden"></div>
 
+            <div id="subnav-wrap" class="px-4 sm:px-6 pt-4 max-w-7xl mx-auto hidden"><div id="subnav" class="subnav" role="tablist"></div></div>
             <main id="page" class="p-4 sm:p-6 max-w-7xl mx-auto"></main>
+            <!-- Announcements that must survive a redraw of #page ("3 selected"). -->
+            <p id="sr-live" class="sr-only" aria-live="polite" role="status"></p>
         </div>
     </div>
 
@@ -137,7 +159,7 @@
         import { forkPath } from './registry.js';
         import { teacherActivity } from './registry.js';
         // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
-        import { isActive, isFinished, isMastered, timeOnScreen } from '/js/metrics.js';
+        import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
@@ -232,7 +254,6 @@
         const inFunnel = (d) => FUNNEL_STREAMS.includes(d.stream || 'core');
         let userIndex = {};         // uid -> computed user record
         let rangeDays = 30;
-        let usersView = { filter: 'all', sort: 'lastActive', dir: 'desc', search: '', manage: false, selected: new Set() };
         // TEST DATA. Test accounts (users/{uid}.isTest, set in Users) and ?src=test visits are
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
@@ -293,6 +314,9 @@
             // first, since the rollup may have run since.
             if (store.rows(S('meta')).length) store.load([S('meta')], { force: true }); else await store.load([S('meta')], { force: true });
             route();
+            // The Ops badge: what needs the owner, read behind whichever page opened first.
+            await store.hydrate(ATTENTION_KEYS); updateOpsBadge();
+            store.load(ATTENTION_KEYS).then(updateOpsBadge);
         }
         // Signing out removes the saved copy from this browser.
         async function signOutAndClear() { try { if (store) await store.clearCache(); } catch (e) { /* ignore */ } store = null; bootedFor = null; return signOut(auth); }
@@ -462,6 +486,8 @@
         const ssOf = (field, value) => `sessions@${field}=${value}`;
         const evOf = (field, value) => `events@${field}=${value}`;
         const TTB_KEYS = [ssOf('module', 'take-the-bait'), evOf('module', 'take-the-bait')];
+        // What the Ops badge and Today's "Needs you" read: small, and loaded behind every page.
+        const ATTENTION_KEYS = ['messages', 'deletion_requests', 'channel_config'];
         // What each page reads. Overview loads only what it shows: no per-game or
         // per-simulation queries (its three "students who…" tiles come from the shared
         // sessions window), twelve events, and never scenario_attempts.
@@ -490,8 +516,10 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'overview': return [M, S('overview'), 'messages', 'events_recent'];
-                case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use'];
+                case 'today': return [M, S('today'), ...ATTENTION_KEYS];
+                case 'health': return [M, S('today'), 'channel_config'];
+                case 'audit': return ['users', 'admin_audit'];
+                case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms'];
                 case 'courses': return arg ? CORE : [M, S('overview')];
                 case 'classrooms': return [...CORE, 'classrooms'];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
@@ -507,7 +535,7 @@
                 case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
                 case 'feedback': return ['course_feedback'];
-                case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched', 'admin_audit'];
+                case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched'];
                 default: return CORE;
             }
         }
@@ -522,7 +550,7 @@
             if (!d && rollupOn() && store.fresh(S(name))) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${sumName(name)}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
             if (!d) return '';
             const tn = teacherNote(d.teacherSessionsDropped);
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-ink-soft mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
         }
         async function refreshRollupNow() {
             const b = $('btn-rollup-now'), st = $('rollup-status');
@@ -888,18 +916,72 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { overview: 'Overview', users: 'Users', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Classrooms', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools' };
+        const TITLES = { today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
+           its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
+           #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
+           and an empty hash are Today, and every other page keeps its own hash. */
+        const SECTIONS = [
+            { key: 'today', label: 'Today', tabs: [] },
+            { key: 'learning', label: 'Learning', tabs: [['courses', 'Courses'], ['games', 'Games'], ['simulations', 'Simulations'], ['espanol', '<span lang="es">Español</span>'], ['learning', 'Learning']] },
+            { key: 'growth', label: 'Growth', tabs: [['sources', 'Sources'], ['channels', 'Channels'], ['blog', 'Blog'], ['teachers', 'Teachers']] },
+            { key: 'people', label: 'People', tabs: [] },
+            { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
+        ];
+        // The tab a page sits under, when it is not its own tab (a drill-down).
+        const TAB_OF = { takethebait: 'games', classrooms: 'users' };
+        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
+        SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
+        SECTION_OF.takethebait = 'learning';
+        const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
+        const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         function currentRoute() {
             const hash = location.hash.replace(/^#\/?/, '');
-            const [section, arg] = hash.split('/');
-            return { page: TITLES[section] ? section : 'overview', arg };
+            let [page, arg] = hash.split('/');
+            try { arg = arg === undefined ? arg : decodeURIComponent(arg); } catch (e) { /* keep it as typed */ }
+            page = ALIAS[page] !== undefined ? ALIAS[page] : page;
+            if (page === 'classrooms' && !arg) page = 'users';   // the class list is People → Classes
+            return { page: TITLES[page] ? page : 'today', arg };
+        }
+        // The sub-tabs of the current section, as a tablist (arrow keys move, Enter or Space opens).
+        function drawSubnav(page) {
+            const sec = SECTIONS.find(x => x.key === SECTION_OF[page]) || SECTIONS[0];
+            const wrap = $('subnav-wrap'), bar = $('subnav'), main = $('page');
+            const hadFocus = bar.contains(document.activeElement);
+            if (!sec.tabs.length) { wrap.classList.add('hidden'); bar.innerHTML = ''; main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); return; }
+            const on = TAB_OF[page] || page;
+            bar.setAttribute('aria-label', `${sec.label} pages`);
+            bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}" aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
+            wrap.classList.remove('hidden');
+            main.setAttribute('role', 'tabpanel'); main.setAttribute('aria-labelledby', `tab-${on}`);
+            if (hadFocus) { const t = $(`tab-${on}`); if (t) t.focus(); }
+        }
+        $('subnav').addEventListener('keydown', (e) => {
+            const tabs = [...$('subnav').querySelectorAll('[role="tab"]')], i = tabs.indexOf(document.activeElement);
+            if (i < 0) return;
+            const go = (j) => { e.preventDefault(); tabs.forEach(t => t.tabIndex = -1); const t = tabs[(j + tabs.length) % tabs.length]; t.tabIndex = 0; t.focus(); };
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(i + 1);
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(i - 1);
+            else if (e.key === 'Home') go(0);
+            else if (e.key === 'End') go(tabs.length - 1);
+            else if (e.key === ' ') { e.preventDefault(); tabs[i].click(); }
+        });
+        function markNav(page) {
+            const sec = SECTION_OF[page] || 'today';
+            document.querySelectorAll('#nav .nav-link').forEach(a => {
+                const on = a.dataset.section === sec;
+                a.classList.toggle('active', on);
+                if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+            });
+            // The range picker does nothing on pages with fixed windows.
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help'].includes(page));
         }
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
             derive();
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { overview: renderOverview, users: renderUsers, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: renderClassrooms, inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -907,6 +989,8 @@
             $('page').innerHTML = typeof out === 'function' ? out() : out;
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
+            if (page === 'inbox') markInboxSeen();
+            updateOpsBadge();
             if (page === 'users' && arg) openUserDrawer(arg); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
             showLoadedAt(page);
@@ -925,7 +1009,8 @@
             if (mainView.classList.contains('hidden') || !store) return;
             const { page, arg } = currentRoute();
             const seq = ++routeSeq;
-            document.querySelectorAll('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.route === (page === 'takethebait' ? 'games' : page)));
+            if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
+            markNav(page); drawSubnav(page);
             $('page-title').textContent = TITLES[page];
             let needs = pageNeeds(page, arg);
             if (needs.some(k => !store.has(k))) { await store.hydrate(needs); if (seq !== routeSeq) return; }
@@ -969,80 +1054,117 @@
         }
 
         // ------------------------------------------------------------------
-        // PAGE: OVERVIEW
+        // PAGE: TODAY (AA-72; replaces the Overview, whose hash opens this page)
         // ------------------------------------------------------------------
-        /* The Overview is drawn from insider_summary/overview (or test_overview), the hourly
-           rollup. Until AA-77 a second builder recomputed it in the browser from the
-           collections; the rollup is now the only producer of these figures. */
-        function overviewRollup() {
-            const d = sumDoc('overview'), r = d.ranges[String(rangeDays)];
-            const days = rangeDays && rangeDays <= 30 ? rangeDays : 30;
-            const tail = (d.daily || []).slice(-days);
-            const labels = tail.map(x => { const [, m, dd] = x.d.split('-'); return `${Number(m)}/${Number(dd)}`; });
-            return {
-                total: d.users.total, realNames: d.users.realNames, active24: d.users.active24, active7: d.users.active7,
-                visits: r.sessions + r.launches, activeMs: r.activeMs, completions: r.completions, ratingAvg: r.ratingAvg == null ? null : Number(r.ratingAvg).toFixed(1),
-                daily: { series: tail.map(x => x.n), labels, tips: tail.map((x, i) => `${labels[i]}: ${x.n}`) },
-                mix: Object.fromEntries(['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => [t, (d.users.byType || {})[t] || 0])),
-                // New learners (AA-77): first learning action in the range. A rollup written before
-                // AA-77 has only newUsers (a lastLogin count), which is not shown as this.
-                newInRange: typeof r.newLearners === 'number' ? r.newLearners : null, classrooms: d.classrooms,
-                unique: { game: r.uniqueGame, sim: r.uniqueSim, lesson: r.uniqueLesson },
-                courseRows: COURSES.map(c => { const s = d.courses[c.id] || {}, pr = (s.ranges || {})[String(rangeDays)] || {}; return { c, learnersAll: s.learners || 0, completed: s.completed || 0, mastered: typeof s.mastered === 'number' ? s.mastered : null, completionRate: s.completionRate || 0, avgScore: s.avgScore == null ? null : s.avgScore, timedCount: s.timedCount || 0, medianTime: s.medianTime || 0, rating: pr.rating || null, ratingCount: pr.ratingCount || 0, visits: (pr.visits || 0) + (pr.launches || 0) }; }),
-                cS: '', cF: '',
-            };
+        /* Five figures from insider_summary/today (or test_today), the hourly rollup, each beside
+           the same figure a week earlier; then what needs the owner, then the busiest modules.
+           The definitions are docs/data-dictionary.md §"Metric definitions" and §"Today". */
+        const TODAY_FIGURES = [
+            ['activeLearners', 'Active learners', 'Students with at least one learning action in the last 7 days. Opening a page or signing in does not count.'],
+            ['newLearners', 'New learners', 'Students whose first learning action ever was in the last 7 days.'],
+            ['finishes', 'Finishes', 'Plays of a lesson, Challenge or game that reached its last screen in the last 7 days.'],
+            ['classesActive', 'Classes with activity', 'Classes with at least one active student in the last 7 days.'],
+            ['teachersSignedUp', 'Teachers signed up', 'Teachers who accepted the teacher terms in the last 7 days.'],
+        ];
+        // "Up 18% from 120 last week": words and an arrow, never colour alone.
+        function changeWords(cur, prev) {
+            if (cur === prev) return { icon: 'minus', text: `Same as last week (${prev.toLocaleString()})` };
+            const up = cur > prev, dir = up ? 'Up' : 'Down';
+            const by = prev > 0 ? `${Math.round(Math.abs(cur - prev) / prev * 100)}%` : Math.abs(cur - prev).toLocaleString();
+            return { icon: up ? 'arrow-up-right' : 'arrow-down-right', text: `${dir} ${by} from ${prev.toLocaleString()} last week` };
         }
-        function renderOverview() {
-            if (!sumDoc('overview')) return rollupStrip('overview') || noRollup('Overview');
-            const m = overviewRollup();
-            const { cS, cF } = m;
-            const latestMessages = D.messages.slice(0, 5);
-            const note = `different students · ${rangeLabel()}`;
-            return `
-                ${errorStrip()}${rollupStrip('overview')}
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    ${tile('Total accounts', m.total, `${m.realNames} with a real name`)}
-                    ${tile('Active (7d)', m.active7, `${m.active24} in the last 24h`, cS)}
-                    ${tile('Module visits', m.visits, `${rangeLabel()} · ${fmtDuration(m.activeMs)} on screen`, cS)}
-                    ${tile('Completions', m.completions, `${rangeLabel()} · avg rating ${m.ratingAvg ? m.ratingAvg + '★' : '—'}`, cS + cF)}
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                    <a href="#/games" class="block">${tile('Students who played a game', m.unique.game, note, cS)}</a>
-                    <a href="#/simulations" class="block">${tile('Students who used a simulation', m.unique.sim, note, cS)}</a>
-                    <a href="#/courses" class="block">${tile('Students who started a lesson', m.unique.lesson, note, cS)}</a>
-                </div>
-                <div class="grid lg:grid-cols-3 gap-4 mb-6">
-                    <div class="lg:col-span-2">${card(`Activity by day · ${rangeDays && rangeDays <= 30 ? rangeLabel() : 'last 30 days'}`, barChart({ ...m.daily, height: 110, yLabel: 'Module visits per day (telemetry sessions + dashboard launches)' }), '', cS)}</div>
-                    ${card('Who is here', `<div class="space-y-2 text-xs">${['Learner Recruit', '13+ Account', 'Teacher', 'Guest'].map(t => { const n = m.mix[t]; return `<div class="flex items-center justify-between"><span>${typeBadge(t)}</span><span class="font-bold text-slate-700">${n} <span class="text-slate-400 font-normal">(${pct(n, m.total)}%)</span></span></div>`; }).join('')}<div class="flex items-center justify-between pt-2 border-t border-slate-100"><span class="text-slate-500" title="Students whose first learning action ever falls in this range. Teachers and returning students are not counted.">New learners ${rangeLabel()}</span><span class="font-bold text-slate-700">${m.newInRange === null ? '—' : m.newInRange}</span></div><div class="flex items-center justify-between"><span class="text-slate-500">Classrooms</span><span class="font-bold text-slate-700">${m.classrooms}</span></div></div>`)}
-                </div>
-                ${card('Courses at a glance', `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-2 pr-4">Course</th><th class="text-right font-bold py-2 px-2">Learners</th><th class="text-right font-bold py-2 px-2">Finished</th><th class="text-right font-bold py-2 px-2">Mastered</th><th class="text-right font-bold py-2 px-2">Rate</th><th class="text-right font-bold py-2 px-2">Avg score</th><th class="text-right font-bold py-2 px-2">Median time</th><th class="text-right font-bold py-2 px-2">Rating</th><th class="text-right font-bold py-2 pl-2">Visits (${rangeLabel()})</th></tr></thead><tbody>${m.courseRows.map(s => `
-                    <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/courses/${s.c.id}'">
-                        <td class="py-2 pr-4 font-bold text-slate-700">${esc(s.c.name)}<span class="block text-[10px] text-slate-400 font-normal">${esc(s.c.category)}</span></td>
-                        <td class="py-2 px-2 text-right">${s.learnersAll}</td>
-                        <td class="py-2 px-2 text-right">${s.completed}</td>
-                        <td class="py-2 px-2 text-right">${masteredCell(s.mastered)}</td>
-                        <td class="py-2 px-2 text-right font-bold">${s.completionRate}%</td>
-                        <td class="py-2 px-2 text-right">${s.avgScore !== null ? s.avgScore + '%' : '<span class="text-slate-300">n/a</span>'}</td>
-                        <td class="py-2 px-2 text-right">${s.timedCount ? fmtDuration(s.medianTime) : '<span class="text-slate-300">—</span>'}</td>
-                        <td class="py-2 px-2 text-right">${s.rating ? s.rating + '★ <span class="text-slate-400">(' + s.ratingCount + ')</span>' : '<span class="text-slate-300">—</span>'}</td>
-                        <td class="py-2 pl-2 text-right">${s.visits}</td>
-                    </tr>`).join('')}</tbody></table></div>`, `<a href="#/courses" class="text-[10px] font-bold uppercase tracking-wide text-[#357889] hover:underline">Open Courses →</a>`, cS + cF)}
-                <div class="grid lg:grid-cols-2 gap-4 mt-6">
-                    ${card('Latest messages', latestMessages.length ? latestMessages.map(m2 => messageRow(m2)).join('') : emptyMsg('No messages yet.'), `<a href="#/inbox" class="text-[10px] font-bold uppercase tracking-wide text-[#357889] hover:underline">Inbox →</a>`)}
-                    ${card('Recent activity', recentActivity(), '<span class="text-[10px] text-slate-400">telemetry event stream</span>')}
-                </div>`;
+        function figureCard([key, label, definition], d) {
+            const f = d.figures[key] || { cur: 0, prev: 0 }, ch = changeWords(f.cur, f.prev);
+            return `<div class="v2-card p-4 flex flex-col gap-1" data-figure="${key}">
+                <h3 class="text-sm font-bold v2-ink">${label}</h3>
+                <p class="text-3xl font-bold v2-ink" data-value>${f.cur.toLocaleString()}</p>
+                <p class="text-sm font-bold v2-ink flex items-center gap-1"><i data-lucide="${ch.icon}" class="w-4 h-4 shrink-0" aria-hidden="true"></i><span>${ch.text}</span></p>
+                <p class="text-xs v2-soft mt-1">${definition}</p>
+                <p class="text-xs v2-soft mt-auto pt-1">As of ${fmtDateTime(d.asOf)}</p>
+            </div>`;
         }
 
-        function recentActivity() {
-            const rows = D.events.slice(0, 12);
-            if (!rows.length) return emptyMsg('No telemetry events yet — they start flowing once a learner opens a module after this deploy.');
-            const label = { module_open: 'opened', step: 'reached step', choice: 'answered a scenario in', module_complete: 'completed' };
-            return `<div class="space-y-1.5">${rows.map(e => {
-                const u = userIndex[e.uid];
-                const c = courseBySlug[e.module] || courseByGameName[e.gameName];
-                const stepTxt = e.event === 'step' && e.meta && e.meta.step ? ` ${e.meta.step}` : '';
-                return `<div class="text-xs flex items-center justify-between gap-2"><span class="truncate"><a href="#/users/${esc(e.uid)}" class="font-bold text-slate-700 hover:underline">${esc(u ? u.name : 'Unknown')}</a> <span class="text-slate-500">${label[e.event] || esc(e.event)}${stepTxt}</span> <span class="text-slate-700">${esc(c ? c.name : (e.gameName || e.module || ''))}</span></span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(e.ms)}</span></div>`;
-            }).join('')}</div>`;
+        // ---- what needs the owner (Today's list and the Ops badge) ----
+        const DELETION_DAYS = 30;   // the promise: a deletion request is answered within 30 days
+        const ROLLUP_LATE_MS = 2 * 3600e3;   // hourly, so two hours without a run is late
+        // Unread: messages that arrived since the Inbox was last opened in this browser (the
+        // first time, the last 7 days). Read state per message comes with I2b.
+        function inboxSeenAt() { try { const v = Number(localStorage.getItem('insider_inbox_seen')); if (v > 0) return v; } catch (e) { /* storage blocked */ } return Date.now() - 7 * DAY; }
+        function markInboxSeen() { try { localStorage.setItem('insider_inbox_seen', String(Date.now())); } catch (e) { /* storage blocked */ } }
+        function daysLeft(ms) { return DELETION_DAYS - Math.floor((Date.now() - ms) / DAY); }
+        function needsYou() {
+            const out = { unread: 0, deletions: [], jobs: [], health: [] };
+            if (!store) return out;
+            const seen = inboxSeenAt();
+            out.unread = store.rows('messages').filter(m => toMs(m.timestamp) > seen).length;
+            out.deletions = store.rows('deletion_requests').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, at: toMs(u.deletionRequestedAt) }))
+                .filter(x => x.at).map(x => ({ ...x, left: daysLeft(x.at) })).sort((a, b) => a.left - b.left);
+            const meta = sumDoc('meta');
+            if (store.fresh(S('meta')) && !meta) out.jobs.push({ text: 'The hourly rollup has never run, so no figures are stored yet.', href: '#/health', act: 'Open Data health' });
+            else if (meta && Date.now() - toMs(meta.asOf) > ROLLUP_LATE_MS) out.jobs.push({ text: `The hourly rollup is late: it last ran ${fmtAgo(toMs(meta.asOf))}.`, href: '#/health', act: 'Open Data health' });
+            const status = store.rows('channel_config').find(x => x.id === 'status');
+            PULL_SOURCES.forEach(([k, label]) => { const st = status && status.sources ? status.sources[k] : null; if (st && st.state && !['ok', 'skipped'].includes(st.state)) out.jobs.push({ text: `The daily ${label} pull failed${st.reason ? `: ${st.reason}` : ''}.`, href: '#/channels', act: 'Open Channels' }); });
+            const failed = store.keys().filter(k => store.error(k));
+            if (failed.length) out.health.push({ text: `${failed.length} data source${failed.length === 1 ? '' : 's'} did not load (${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ', …' : ''}).`, href: '#/health', act: 'Open Data health' });
+            if (meta && store.fresh(S('today')) && !sumDoc('today')) out.health.push({ text: `The rollup has run but wrote no ${sumName('today')} document, so Today cannot show its figures.`, href: '#/health', act: 'Open Data health' });
+            const capped = store.keys().filter(k => isCapped(k));
+            if (capped.length) out.health.push({ text: `${capped.length} source${capped.length === 1 ? ' came' : 's came'} back capped, so some drill-down figures are partial.`, href: '#/health', act: 'Open Data health' });
+            return out;
+        }
+        function updateOpsBadge() {
+            const n = needsYou(), count = n.unread + n.deletions.length + n.jobs.length;
+            const b = $('ops-badge'), sr = $('ops-badge-sr');
+            b.textContent = count > 99 ? '99+' : String(count);
+            b.classList.toggle('hidden', !count);
+            sr.textContent = count ? `, ${count} need${count === 1 ? 's' : ''} attention` : '';
+        }
+        function needsRow(icon, text, href, act) {
+            return `<li class="flex flex-col sm:flex-row sm:items-center gap-2 py-3 border-t border-[var(--color-hairline)] first:border-t-0">
+                <span class="flex items-start gap-2 flex-1 text-sm v2-ink"><i data-lucide="${icon}" class="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true"></i><span>${text}</span></span>
+                <a href="${href}" class="pill pill-quiet self-start sm:self-auto">${act}</a></li>`;
+        }
+        function needsCard() {
+            const n = needsYou(), rows = [];
+            if (n.unread) rows.push(needsRow('inbox', `${n.unread} new message${n.unread === 1 ? '' : 's'} since you last opened the Inbox.`, '#/inbox', 'Open Inbox'));
+            n.deletions.forEach(x => rows.push(needsRow('user-x', `Deletion requested for <strong>${esc(x.name)}</strong> on ${fmtDate(x.at)}: ${x.left > 0 ? `${x.left} day${x.left === 1 ? '' : 's'} left of ${DELETION_DAYS}` : x.left === 0 ? 'due today' : `${-x.left} day${x.left === -1 ? '' : 's'} overdue`}.`, `#/people/${encodeURIComponent(x.uid)}`, 'Open profile')));
+            n.jobs.forEach(j => rows.push(needsRow('clock', esc(j.text), j.href, j.act)));
+            n.health.forEach(h => rows.push(needsRow('triangle-alert', esc(h.text), h.href, h.act)));
+            const body = rows.length ? `<ul>${rows.join('')}</ul>` : `<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>All clear: nothing needs you right now.</p>`;
+            return `<section class="v2-card p-4" aria-labelledby="needs-h"><h2 id="needs-h" class="text-base font-bold v2-ink mb-2">Needs you${rows.length ? ` <span class="v2-soft font-normal">(${rows.length})</span>` : ''}</h2>${body}</section>`;
+        }
+        function busiestCard(d) {
+            const rows = (d && d.busiest) || [];
+            const body = rows.length ? `<table class="w-full text-sm"><caption class="sr-only">The three modules with the most learners in the last 7 days</caption><thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 font-bold">Module</th><th scope="col" class="py-1 font-bold text-right">Learners</th><th scope="col" class="py-1 font-bold text-right">Finished</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2"><a href="${esc(r.link)}" class="font-bold text-[#2D6473] underline">${esc(r.name)}</a></td><td class="py-2 text-right v2-ink">${r.learners.toLocaleString()}</td><td class="py-2 text-right v2-ink">${r.finishedPct}% <span class="v2-soft">(${r.finished.toLocaleString()})</span></td></tr>`).join('')}</tbody></table>`
+                : '<p class="text-sm v2-soft">Nobody opened a module in the last 7 days.</p>';
+            return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules this week</h2><a href="#/courses" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the last 7 days. Finished: those of them who reached its last screen this week.</p></section>`;
+        }
+        function renderToday() {
+            const d = sumDoc('today');
+            const figures = d && d.figures
+                ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">This week's numbers</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">${TODAY_FIGURES.map(f => figureCard(f, d)).join('')}</div></section>`
+                : `<div class="mb-6">${rollupStrip('today') || noRollup('Today')}</div>`;
+            return `${errorStrip()}${d ? rollupStrip('today') : ''}${figures}
+                <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(d)}</div>`;
+        }
+
+        // ------------------------------------------------------------------
+        // PAGE: DATA HEALTH (Ops; AA-72) — the rollup, the daily pulls, the sources read
+        // ------------------------------------------------------------------
+        function renderHealth() {
+            const meta = sumDoc('meta'), n = needsYou();
+            const rollup = meta
+                ? `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                    <div><dt class="v2-soft text-xs">Last run</dt><dd class="font-bold v2-ink">${fmtDateTime(toMs(meta.asOf))} <span class="v2-soft font-normal">(${fmtAgo(toMs(meta.asOf))})</span></dd></div>
+                    <div><dt class="v2-soft text-xs">Started by</dt><dd class="font-bold v2-ink">${esc(meta.by || 'schedule')}</dd></div>
+                    <div><dt class="v2-soft text-xs">Documents read</dt><dd class="font-bold v2-ink">${(meta.docsRead || 0).toLocaleString()}</dd></div>
+                    <div><dt class="v2-soft text-xs">Took</dt><dd class="font-bold v2-ink">${meta.tookMs ? (meta.tookMs / 1000).toFixed(1) + ' s' : '—'}</dd></div></dl>
+                    <p class="text-sm v2-ink mt-3">${Date.now() - toMs(meta.asOf) > ROLLUP_LATE_MS ? '<strong>Late.</strong> It runs every hour; check the insiderRollup function log, or run it now.' : 'On time. It runs every hour.'}</p>`
+                : `<p class="text-sm v2-ink">${store.fresh(S('meta')) ? 'The hourly rollup has never run.' : 'Checking…'}</p>`;
+            const warn = [...n.jobs, ...n.health];
+            return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
+                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Hourly rollup</h2><button class="pill pill-quiet" id="btn-rollup-now">Run it now</button></div>${rollup}<p id="rollup-status" class="text-xs v2-soft mt-2" role="status"></p></section>
+                <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
+            </div>${sourcesCard()}`;
         }
 
         // ------------------------------------------------------------------
@@ -1879,35 +2001,6 @@
         // ------------------------------------------------------------------
         // PAGE: USERS
         // ------------------------------------------------------------------
-        const USER_FILTERS = [
-            ['all', 'All'], ['Learner Recruit', 'Learner Recruits'], ['13+ Account', '13+ Accounts'], ['Teacher', 'Teachers'], ['Guest', 'Guests'],
-            ['classroom', 'In a classroom'], ['active7', 'Active 7d'], ['completed', 'Completed something'],
-            ['test', 'Test accounts'], ['disabled', 'Disabled'],
-        ];
-        const USER_SORTS = {
-            lastActive: ['Last active', u => u.lastActiveMs],
-            launches: ['Most launches', u => u.launches.length + u.sessions.length],
-            completed: ['Most completions', u => u.completedCount],
-            time: ['Most time on task', u => u.totalActiveMs],
-            name: ['Name', u => (u.name || '').toLowerCase()],
-            lastLogin: ['Last login', u => u.lastLoginMs],
-        };
-        function filteredUsers() {
-            const now = Date.now();
-            let list = Object.values(userIndex).filter(u => !u.orphan);
-            const f = usersView.filter;
-            if (f === 'test') list = list.filter(u => u.isTest);
-            else if (f === 'disabled') list = list.filter(u => u.disabled);
-            else if (f === 'classroom') list = list.filter(u => !!u.classroomCode);
-            else if (f === 'active7') list = list.filter(u => isActive(u.rec, now, 7));
-            else if (f === 'completed') list = list.filter(u => u.completedCount > 0);
-            else if (f !== 'all') list = list.filter(u => u.type === f);
-            const term = usersView.search.trim().toLowerCase();
-            if (term) list = list.filter(u => (u.name || '').toLowerCase().includes(term) || (u.email || '').toLowerCase().includes(term) || u.uid.toLowerCase().includes(term) || (u.recruitCode || '').includes(term) || (u.classroomCode || '').toLowerCase().includes(term));
-            const key = USER_SORTS[usersView.sort][1];
-            list.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * (usersView.dir === 'asc' ? 1 : -1); });
-            return list;
-        }
         // ------------------------------------------------------------------
         // PAGE: WHERE VISITS COME FROM (2026-11-25)
         // Every session (core and off-funnel, so simulations and games count) by the source
@@ -1993,57 +2086,198 @@
             return `${errorStrip()}${rollupStrip('blog')}<div class="space-y-4"><div class="grid lg:grid-cols-2 gap-4">${tables}</div>${how}</div>`;
         }
 
-        function renderUsers() {
-            const list = filteredUsers();
-            const m = usersView.manage, sel = [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
-            const cols = [['name', 'Name'], ['type', 'Type'], ['classroomCode', 'Classroom'], ['launches', 'Visits'], ['started', 'Started'], ['completed', 'Completed'], ['time', 'Time on task'], ['lastActive', 'Last active']];
-            return `
-                ${errorStrip()}
-                <div class="bg-white rounded-lg shadow">
-                    <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row gap-3 lg:items-center">
-                        <div class="flex flex-wrap gap-1" id="user-filters">${USER_FILTERS.map(([k, l]) => `<button data-filter="${k}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${usersView.filter === k ? 'active' : ''}">${l}</button>`).join('')}</div>
-                        <div class="flex gap-2 lg:ml-auto">
-                            <select id="user-sort" class="border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]">${Object.entries(USER_SORTS).map(([k, [l]]) => `<option value="${k}" ${usersView.sort === k ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>
-                            <input id="user-search" type="text" value="${esc(usersView.search)}" placeholder="Search name, email, uid, code…" class="border border-slate-200 rounded px-3 py-1.5 text-xs w-full lg:w-56 focus:outline-none focus:border-[#357889]">
-                            <button id="btn-export-users" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 hover:border-[#357889] hover:text-[#357889] whitespace-nowrap">CSV</button>
-                            <button id="btn-manage" class="${BTN} ${m ? '!bg-[#357889] !text-white !border-[#357889]' : ''}">Manage users</button>
-                            <button id="btn-new-user" class="${BTN_PRIMARY} whitespace-nowrap">+ New user</button>
+        // ------------------------------------------------------------------
+        // PAGE: PEOPLE (AA-72): Users, Classrooms and Manage users in one list
+        // ------------------------------------------------------------------
+        /* One searchable list of people and classes. Ticking rows opens the batch bar; every
+           change goes through the audited admin callables (functions/admin-users.js), never a
+           direct write: adminUpdateUser (test flag, class, deletion request, sign-in),
+           adminDeleteUsers (preview → type DELETE <n>, at most 100 at a time) and adminDeleteClass
+           (preview → type DELETE <code>). A row opens the profile drawer; a class row opens the
+           class (#/classrooms/CODE). "Last learning action" is metrics.js lastActionMs. */
+        const PEOPLE_FILTERS = [['all', 'All'], ['students', 'Students'], ['teachers', 'Teachers'], ['classes', 'Classes'], ['test', 'Test']];
+        const PEOPLE_PAGE = 200, DELETE_AT_ONCE = 100;
+        let peopleView = { filter: 'all', search: '', selected: new Set() };   // keys 'u:<uid>' | 'c:<code>'
+        const P_CHIP = {
+            active: ['Active', 'bg-emerald-100 text-emerald-800', 'A learning action in the last 7 days'],
+            quiet: ['Quiet', 'bg-slate-200 text-slate-800', 'No learning action in the last 7 days'],
+            test: ['Test', 'bg-fuchsia-100 text-fuchsia-800', 'A test account: left out of every figure'],
+            deletion: ['Deletion requested', 'bg-red-100 text-red-800', 'A deletion request is logged'],
+            signedin: ['Active', 'bg-emerald-100 text-emerald-800', 'Signed in during the last 7 days'],
+        };
+        const pChip = (k, extra = '') => { const [l, cls, tip] = P_CHIP[k]; return `<span class="pchip ${cls}" title="${esc(tip)}">${l}${extra}</span>`; };
+        function peopleRows() {
+            const now = Date.now();
+            const users = Object.values(userIndex).filter(u => !u.orphan).map(u => {
+                const teacher = u.role === 'teacher';
+                const last = teacher ? 0 : lastActionMs(u.rec);
+                const delAt = toMs(u.deletionRequestedAt);
+                const status = delAt ? 'deletion' : u.isTest ? 'test' : teacher ? (u.lastLoginMs && now - u.lastLoginMs <= 7 * DAY ? 'signedin' : 'quiet') : (isActive(u.rec, now, 7) ? 'active' : 'quiet');
+                return { key: 'u:' + u.uid, kind: 'user', u, name: u.name || u.uid, role: teacher ? 'Teacher' : 'Student', cls: u.classroomCode || '', last, status, delAt, test: !!u.isTest,
+                    find: [u.name, u.displayName, u.email, u.uid, u.classroomCode, u.recruitCode].filter(Boolean).join(' ').toLowerCase() };
+            });
+            const byUid = Object.fromEntries(users.map(r => [r.u.uid, r]));
+            const classes = D.classrooms.map(cl => {
+                const kids = users.filter(r => r.u.classroomCode === cl.code && r.role === 'Student');
+                const t = byUid[cl.teacherUid];
+                const last = Math.max(0, ...kids.map(r => r.last));
+                const test = !!(t && t.test);
+                const status = test ? 'test' : kids.some(r => r.status === 'active') ? 'active' : 'quiet';
+                const teacherName = cl.teacherName || (t ? t.name : '');
+                return { key: 'c:' + cl.code, kind: 'class', cl, name: cl.name || `Class ${cl.code}`, teacherName, role: 'Class', cls: cl.code, students: kids.length, last, status, test,
+                    find: [cl.name, cl.code, teacherName, t && t.u.email].filter(Boolean).join(' ').toLowerCase() };
+            });
+            const f = peopleView.filter;
+            let list = f === 'classes' ? classes : f === 'students' ? users.filter(r => r.role === 'Student') : f === 'teachers' ? users.filter(r => r.role === 'Teacher')
+                : f === 'test' ? [...users, ...classes].filter(r => r.test) : [...users, ...classes];
+            const term = peopleView.search.trim().toLowerCase();
+            if (term) list = list.filter(r => r.find.includes(term));
+            return list.sort((a, b) => (b.delAt ? 1 : 0) - (a.delAt ? 1 : 0) || b.last - a.last || a.name.localeCompare(b.name));
+        }
+        function selectedRows() {
+            const all = new Map(); const now = peopleRowsAll(); now.forEach(r => all.set(r.key, r));
+            return [...peopleView.selected].map(k => all.get(k)).filter(Boolean);
+        }
+        // Every row whatever the filter (a selection survives changing the filter).
+        function peopleRowsAll() { const keep = { ...peopleView }; peopleView.filter = 'all'; peopleView.search = ''; const all = peopleRows(); Object.assign(peopleView, keep); return all; }
+        function peopleRow(r) {
+            const checked = peopleView.selected.has(r.key);
+            const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
+            const href = r.kind === 'user' ? `#/people/${encodeURIComponent(r.u.uid)}` : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
+            const sub = r.kind === 'user' ? (r.u.email || (r.u.recruitCode ? 'code: ' + r.u.recruitCode : 'no email')) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
+            const lastCell = r.kind === 'user' && r.role === 'Teacher'
+                ? `<span class="v2-soft" title="Teachers are not learners">— <span class="block text-xs">signed in ${fmtAgo(r.u.lastLoginMs)}</span></span>`
+                : r.last ? `<span title="${fmtDateTime(r.last)}">${fmtAgo(r.last)}</span>` : '<span class="v2-soft">none yet</span>';
+            const statusExtra = r.status === 'deletion' ? ` · ${daysLeft(r.delAt) >= 0 ? `${daysLeft(r.delAt)}d left` : `${-daysLeft(r.delAt)}d overdue`}` : '';
+            return `<tr class="border-t border-[var(--color-hairline)] hover:bg-[var(--color-teal-wash)] cursor-pointer" data-href="${href}">
+                <td class="tick-cell pl-2"><label for="${id}"><input type="checkbox" id="${id}" class="p-check" data-key="${esc(r.key)}" ${checked ? 'checked' : ''} aria-label="Select ${esc(r.name)}"></label></td>
+                <td class="px-3 py-2"><a href="${href}" class="font-bold v2-ink hover:underline">${esc(r.name)}</a><span class="block text-xs v2-soft">${esc(sub)}</span></td>
+                <td class="px-3 py-2 v2-ink">${r.role}</td>
+                <td class="px-3 py-2 v2-ink">${r.kind === 'class' ? `<span class="font-mono">${esc(r.cls)}</span> <span class="block text-xs v2-soft">${r.students} student${r.students === 1 ? '' : 's'}</span>` : r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
+                <td class="px-3 py-2 v2-ink whitespace-nowrap">${lastCell}</td>
+                <td class="px-3 py-2">${pChip(r.status, statusExtra)}${r.kind === 'user' && r.u.disabled ? ' <span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</td>
+            </tr>`;
+        }
+        function batchBar(sel) {
+            if (!sel.length) return '';
+            const users = sel.filter(r => r.kind === 'user'), classes = sel.filter(r => r.kind === 'class');
+            const inClass = users.filter(r => r.role === 'Student' && r.cls);
+            const b = (act, label, cls, on, why = '') => `<button type="button" class="pill ${cls}" data-act="${act}" ${on ? '' : `disabled${why ? ` title="${esc(why)}"` : ''}`}>${label}</button>`;
+            return `<div class="batch-bar v2-card p-3 mb-3 flex flex-wrap items-center gap-2" role="region" aria-label="Batch actions">
+                <span class="text-sm font-bold v2-ink mr-1">${sel.length} selected</span>
+                ${b('test-on', 'Mark as test', 'pill-quiet', users.length, 'Tick at least one person')}
+                ${b('unclass', 'Remove from class', 'pill-quiet', inClass.length, 'None of the ticked students is in a class')}
+                ${b('delete', 'Delete…', 'pill-danger text-red-700 border-red-700 hover:bg-red-50', users.length && users.length <= DELETE_AT_ONCE, users.length > DELETE_AT_ONCE ? `At most ${DELETE_AT_ONCE} at a time` : 'Tick at least one person')}
+                ${b('delete-class', 'Delete class…', 'pill-danger text-red-700 border-red-700 hover:bg-red-50', classes.length === 1, 'Tick exactly one class')}
+                <details class="relative"><summary class="pill pill-quiet cursor-pointer list-none">More actions</summary>
+                    <div class="absolute z-20 mt-1 v2-card p-2 flex flex-col gap-1 min-w-[14rem]">
+                        ${b('test-off', 'Unmark as test', 'pill-quiet', users.length)}
+                        ${b('del-req', 'Log a deletion request', 'pill-quiet', users.length)}
+                        ${b('del-req-off', 'Clear the deletion request', 'pill-quiet', users.some(r => r.delAt))}
+                        ${b('move', 'Move to class…', 'pill-quiet', users.length)}
+                        ${b('disable', 'Turn sign-in off', 'pill-quiet', users.length)}
+                        ${b('enable', 'Turn sign-in on', 'pill-quiet', users.length)}
+                        ${b('csv', 'Export CSV', 'pill-quiet', users.length)}
+                    </div></details>
+                <button type="button" class="pill pill-quiet ml-auto" data-act="clear">Clear selection</button>
+                <span id="bulk-status" class="text-sm v2-ink w-full" role="status"></span>
+            </div>`;
+        }
+        function renderPeople() {
+            const list = peopleRows(), sel = selectedRows();
+            const shown = list.slice(0, PEOPLE_PAGE);
+            const allShown = shown.length > 0 && shown.every(r => peopleView.selected.has(r.key));
+            return `${errorStrip()}
+                <div class="v2-card p-4 mb-3 flex flex-col gap-3">
+                    <div class="flex flex-col md:flex-row gap-2 md:items-center">
+                        <label for="people-search" class="sr-only">Search people and classes</label>
+                        <input id="people-search" type="search" class="people-search md:max-w-md" value="${esc(peopleView.search)}" placeholder="Search nickname, email or class code" autocomplete="off">
+                        <div class="flex flex-wrap gap-2 md:ml-auto">
+                            <button type="button" id="btn-export-users" class="pill pill-quiet">CSV</button>
+                            <button type="button" id="btn-guests" class="pill pill-quiet" title="Anonymous guests with no email, not in a class, and no activity for ${GUEST_IDLE_DAYS}+ days">Find idle guests (${staleGuests().length})</button>
+                            <button type="button" id="btn-new-user" class="pill pill-primary">+ New user</button>
                         </div>
                     </div>
-                    ${m ? `<div class="px-4 py-2 border-b border-slate-100 bg-slate-50 flex flex-wrap items-center gap-2" id="bulk-bar">
-                        <span class="text-[11px] font-bold text-slate-700">${sel.length} selected</span>
-                        <button class="${BTN}" id="bulk-all">Select all ${list.length} in this filter</button>
-                        <button class="${BTN}" id="bulk-none" ${sel.length ? '' : 'disabled'}>Clear</button>
-                        <button class="${BTN}" id="bulk-guests" title="Anonymous guests with no email, not in a class, and no activity for ${GUEST_IDLE_DAYS}+ days">Clean up guests (${staleGuests().length})</button>
-                        <span class="w-px h-4 bg-slate-300 mx-1"></span>
-                        <button class="${BTN}" data-bulk="test-on" ${sel.length ? '' : 'disabled'}>Mark test</button>
-                        <button class="${BTN}" data-bulk="test-off" ${sel.length ? '' : 'disabled'}>Unmark test</button>
-                        <button class="${BTN}" data-bulk="disable" ${sel.length ? '' : 'disabled'}>Disable</button>
-                        <button class="${BTN}" data-bulk="enable" ${sel.length ? '' : 'disabled'}>Enable</button>
-                        <button class="${BTN}" data-bulk="move" ${sel.length ? '' : 'disabled'}>Move to class</button>
-                        <button class="${BTN}" data-bulk="csv" ${sel.length ? '' : 'disabled'}>Export selected CSV</button>
-                        <button class="${BTN} !border-red-200 !text-red-600" data-bulk="delete" ${sel.length ? '' : 'disabled'}>Delete</button>
-                        <span id="bulk-status" class="text-[11px] text-slate-500"></span>
-                    </div>` : ''}
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs">
-                            <thead class="bg-slate-50 text-slate-400 uppercase tracking-wide text-[10px]"><tr>${m ? '<th class="pl-4 py-2 w-6"></th>' : ''}${cols.map(([k, l]) => `<th class="text-left font-bold px-4 py-2 whitespace-nowrap">${l}</th>`).join('')}</tr></thead>
-                            <tbody>${list.slice(0, 200).map(u => `
-                                <tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" data-uid="${esc(u.uid)}">
-                                    ${m ? `<td class="pl-4 py-2"><input type="checkbox" class="row-check" data-uid="${esc(u.uid)}" ${usersView.selected.has(u.uid) ? 'checked' : ''} aria-label="Select ${esc(u.name)}"></td>` : ''}
-                                    <td class="px-4 py-2"><span class="font-bold text-slate-700">${esc(u.name)}</span>${u.isTest ? ' ' + testBadge() : ''}${u.disabled ? ' <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-red-100 text-red-700">Disabled</span>' : ''}<span class="block text-[10px] text-slate-400">${esc(u.email || (u.recruitCode ? 'code: ' + u.recruitCode : 'anonymous'))}</span></td>
-                                    <td class="px-4 py-2">${typeBadge(u.type)}</td>
-                                    <td class="px-4 py-2 font-mono text-slate-500">${esc(u.classroomCode) || '—'}</td>
-                                    <td class="px-4 py-2 text-slate-600">${u.launches.length + u.sessions.length}</td>
-                                    <td class="px-4 py-2 text-slate-600">${u.startedCount}<span class="text-slate-300">/${COURSES.length}</span></td>
-                                    <td class="px-4 py-2 font-bold ${u.completedCount ? 'text-emerald-600' : 'text-slate-400'}">${u.completedCount}</td>
-                                    <td class="px-4 py-2 text-slate-600">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '<span class="text-slate-300">—</span>'}</td>
-                                    <td class="px-4 py-2 text-slate-400 whitespace-nowrap" title="${fmtDateTime(u.lastActiveMs)}">${fmtAgo(u.lastActiveMs)}</td>
-                                </tr>`).join('') || `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400 italic">No users match.</td></tr>`}</tbody>
-                        </table>
-                    </div>
-                    <div class="p-3 text-[10px] text-slate-400">Showing ${Math.min(200, list.length)} of ${list.length} · click a row for the full profile${!showTest && D.testHidden && D.testHidden.users ? ` · ${D.testHidden.users} test account${D.testHidden.users === 1 ? ' is' : 's are'} listed here but left out of every figure` : ''}${isCapped('sessions') ? ` · Visits, time on task and last active:${cap('sessions')}` : ''}</div>
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Show">${PEOPLE_FILTERS.map(([k, l]) => `<button type="button" class="fchip" data-pfilter="${k}" aria-pressed="${peopleView.filter === k}">${l}</button>`).join('')}</div>
+                </div>
+                ${batchBar(sel)}
+                <div class="v2-card overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <caption class="sr-only">People and classes. Tick rows for batch actions; open a name for the profile.</caption>
+                        <thead class="text-left text-xs v2-soft"><tr>
+                            <th scope="col" class="tick-cell pl-2"><label for="pk-all"><input type="checkbox" id="pk-all" ${allShown ? 'checked' : ''} aria-label="Select all ${shown.length} shown"></label></th>
+                            <th scope="col" class="px-3 py-2 font-bold">Name</th><th scope="col" class="px-3 py-2 font-bold">Role</th><th scope="col" class="px-3 py-2 font-bold">Class</th>
+                            <th scope="col" class="px-3 py-2 font-bold">Last learning action</th><th scope="col" class="px-3 py-2 font-bold">Status</th></tr></thead>
+                        <tbody>${shown.map(peopleRow).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>'}</tbody>
+                    </table>
+                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Active: a learning action in the last 7 days (for a teacher: signed in). Quiet: none.${!showTest && D.testHidden && D.testHidden.users ? ` Test accounts are listed here but left out of every figure.` : ''}${isCapped('sessions') ? ` Last learning action:${cap('sessions')}` : ''}</p>
                 </div>`;
+        }
+        function announceSelection() { const n = peopleView.selected.size; $('sr-live').textContent = n ? `${n} selected` : 'Selection cleared'; }
+        function bindPeople() {
+            const p = $('page');
+            p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; route(); });
+            let t; $('people-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { peopleView.search = e.target.value; route(); }, 250); });
+            p.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.tick-cell, a')) return; location.hash = tr.dataset.href; });
+            p.querySelectorAll('.p-check').forEach(c => c.onchange = () => { if (c.checked) peopleView.selected.add(c.dataset.key); else peopleView.selected.delete(c.dataset.key); announceSelection(); route(); });
+            $('pk-all').onchange = (e) => { peopleRows().slice(0, PEOPLE_PAGE).forEach(r => { if (e.target.checked) peopleView.selected.add(r.key); else peopleView.selected.delete(r.key); }); announceSelection(); route(); };
+            $('btn-new-user').onclick = openNewUser;
+            $('btn-export-users').onclick = () => { const rows = usersCSVRows(peopleRows().filter(r => r.kind === 'user').map(r => r.u)); download(`insider-people-${peopleView.filter}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); };
+            $('btn-guests').onclick = () => {
+                const g = staleGuests();
+                if (!g.length) { tell('Nothing to clean up', `No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
+                peopleView.selected = new Set(g.map(u => 'u:' + u.uid)); peopleView.filter = 'students'; peopleView.search = ''; announceSelection(); route();
+                if (isCapped('sessions')) tell('Check before deleting', 'The sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
+            };
+            const sel = selectedRows(), uids = sel.filter(r => r.kind === 'user').map(r => r.u.uid);
+            const acts = {
+                clear: () => { peopleView.selected.clear(); announceSelection(); route(); },
+                'test-on': () => peopleUpdate('Mark as test', uids, { isTest: true }, 'They leave every figure, Today included, after the next hourly rollup (Ops → Data health → Run it now to do it at once).'),
+                'test-off': () => peopleUpdate('Unmark as test', uids, { isTest: false }),
+                unclass: () => peopleUpdate('Remove from class', sel.filter(r => r.kind === 'user' && r.role === 'Student' && r.cls).map(r => r.u.uid), { classCode: '' }, 'Their work is kept; only the class membership goes.'),
+                'del-req': () => peopleUpdate('Log a deletion request', uids, { deletionRequested: true }, `Today counts down ${DELETION_DAYS} days from the date it is first logged. Answer it with Delete…`),
+                'del-req-off': () => peopleUpdate('Clear the deletion request', sel.filter(r => r.delAt).map(r => r.u.uid), { deletionRequested: false }),
+                move: async () => { const code = await askText({ title: 'Move to class', body: 'Type the class code to move the selected people into.', label: 'Class code', confirmLabel: 'Continue', mono: true }); if (code && code.trim()) peopleUpdate(`Move to class ${code.trim().toUpperCase()}`, uids, { classCode: code.trim().toUpperCase() }); },
+                disable: () => peopleUpdate('Turn sign-in off', uids, { disabled: true }, 'Nothing is deleted.'),
+                enable: () => peopleUpdate('Turn sign-in on', uids, { disabled: false }),
+                csv: () => { const rows = usersCSVRows(uids.map(uid => userIndex[uid])); download(`insider-people-selected-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); },
+                delete: () => confirmDelete(uids),
+                'delete-class': () => peopleDeleteClass(sel.find(r => r.kind === 'class').cl.code),
+            };
+            p.querySelectorAll('[data-act]').forEach(b => b.onclick = acts[b.dataset.act]);
+        }
+        // One audited adminUpdateUser call per person, after an in-page confirmation.
+        async function peopleUpdate(label, uids, patch, note = '') {
+            if (!uids.length) return;
+            const names = uids.slice(0, 6).map(uid => (userIndex[uid] || {}).name || uid);
+            if (!await askConfirm({ title: `${label}?`, body: `${uids.length} ${uids.length === 1 ? 'person' : 'people'}: ${names.join(', ')}${uids.length > names.length ? ` and ${uids.length - names.length} more` : ''}.${note ? `\n\n${note}` : ''}\n\nEach change is written to the audit log.`, confirmLabel: label })) return;
+            const bar = $('bulk-status'); let done = 0; const failed = [];
+            for (const uid of uids) {
+                try { await callFn('adminUpdateUser', { uid, ...patch }); } catch (e) { failed.push(`${(userIndex[uid] || {}).name || uid}: ${fnError(e)}`); }
+                done++; if (bar) bar.textContent = `${label}: ${done} of ${uids.length}…`;
+            }
+            $('sr-live').textContent = `${label}: ${uids.length - failed.length} done${failed.length ? `, ${failed.length} not` : ''}.`;
+            if (failed.length) await tell(`${uids.length - failed.length} changed, ${failed.length} not`, `${failed.slice(0, 12).join('\n')}${failed.length > 12 ? '\n…' : ''}`);
+            peopleView.selected.clear(); afterChange();
+        }
+        // Delete a ticked class: the AA-69 preview (adminDeleteClass, dryRun), then type DELETE <code>.
+        async function peopleDeleteClass(code) {
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Delete class ${esc(code)}</h2>
+                <div class="flex items-start gap-2 mb-3"><input id="pdc-students" type="checkbox" class="mt-0.5 w-5 h-5 shrink-0 accent-red-600"><label for="pdc-students" class="text-sm text-slate-700"><strong>Also delete these students' data</strong><span class="block text-[11px] text-slate-500">Only students in no other class. Teachers and admins are always kept.</span></label></div>
+                <div id="delclass-out" class="text-xs" role="status" aria-live="polite"></div>
+                <div class="flex justify-end gap-2 mt-3"><button class="${BTN} !text-xs !px-3 !py-2" data-close>Close</button><button id="pdc-preview" class="${BTN} !text-xs !px-3 !py-2">Preview (deletes nothing)</button></div>`);
+            $('pdc-preview').onclick = async () => {
+                const out = $('delclass-out'), includeStudents = $('pdc-students').checked;
+                out.innerHTML = '<p class="text-slate-500">Counting… this can take a minute.</p>';
+                let r;
+                try { r = await callFn('adminDeleteClass', { code, includeStudents, dryRun: true }); } catch (e) { out.innerHTML = `<p class="text-red-700">Did not run: ${esc(fnError(e))}</p>`; return; }
+                if (!r.found) { out.innerHTML = `<p class="text-slate-700">Nothing names class ${esc(r.code)}. There is nothing to delete.</p>`; return; }
+                out.innerHTML = delClassSummary(r) + `<button id="btn-delclass-go" type="button" class="${BTN_DANGER} !text-xs !py-2 mt-3">Delete class ${esc(r.code)} for real…</button>`;
+                $('btn-delclass-go').onclick = () => confirmDeleteClass(r, {
+                    restore: () => openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Delete class ${esc(code)}</h2><div id="delclass-out" class="text-xs" role="status" aria-live="polite"></div><div class="flex justify-end mt-3"><button class="${BTN} !text-xs !px-3 !py-2" data-close>Close</button></div>`),
+                    after: () => { peopleView.selected.clear(); store.invalidate(); route(); },
+                });
+            };
         }
 
         function courseStatusTable(u) {
@@ -2249,7 +2483,7 @@
         function closeDrawer() {
             $('drawer').classList.add('closed');
             $('drawer-backdrop').classList.add('hidden');
-            if (location.hash.startsWith('#/users/')) history.replaceState(null, '', '#/users');
+            if (/^#\/(users|people)\//.test(location.hash)) history.replaceState(null, '', '#/people');
         }
         $('drawer-backdrop').onclick = closeDrawer;
 
@@ -2339,8 +2573,14 @@
         // ------------------------------------------------------------------
         // PAGE: CLASSROOMS
         // ------------------------------------------------------------------
-        function renderClassrooms() {
-            if (!D.classrooms.length) return errorStrip() + card('Classrooms', emptyMsg('No classrooms yet.'));
+        // One class (#/classrooms/CODE, opened from People since AA-72; the list is People → Classes).
+        function renderClassrooms(code) {
+            const back = '<p class="mb-3"><a href="#/people" class="pill pill-quiet">← People</a></p>';
+            const one = D.classrooms.filter(cl => cl.code === code);
+            if (!one.length) return errorStrip() + back + card('Class', emptyMsg(`No class with the code ${esc(code || '')}.`));
+            return back + classroomCards(one);
+        }
+        function classroomCards(classrooms) {
             /* Simulations and Español stories (and Take the Bait) report on their own streams,
                so they have no COURSES column. A class that was assigned one gets a column for
                it, read from the shared sessions window (every stream) and, for a story, its
@@ -2358,7 +2598,7 @@
             const offIds = new Set([...SIMS.map(x => x.id), ...ESPANOL.map(x => x.module), ...OFF_FUNNEL_COURSES.map(c => c.id)]);
             const nameOf = (id) => moduleNameById[id] || id;
             const list = (label, ids) => ids.length ? `<span class="text-slate-400">${label}:</span> ${ids.map(m => `<span class="font-bold text-slate-600">${esc(nameOf(m))}</span>`).join(', ')}` : '';
-            return errorStrip() + `<div class="space-y-4">${D.classrooms.map(cl => {
+            return errorStrip() + `<div class="space-y-4">${classrooms.map(cl => {
                 const students = people().filter(u => u.classroomCode === cl.code && u.role !== 'teacher');
                 const modules = cl.assignedModules || [], games = cl.assignedGames || [], simsAndStories = cl.assignedSims || [];
                 const storyIds = new Set(ESPANOL.map(x => x.module));
@@ -2430,18 +2670,21 @@
         // ------------------------------------------------------------------
         // PAGE: TOOLS
         // ------------------------------------------------------------------
-        function renderTools() {
-            // Every source Insider has read in this session, what it holds and whether it is whole.
+        // Every source Insider has read in this session, what it holds and whether it is whole
+        // (Ops → Data health; it was on Tools until AA-72).
+        function sourcesCard() {
             const srcRow = (k) => {
                 const i = store.info(k);
                 const state = i.error ? '<span class="text-amber-600 font-bold">error</span>'
-                    : `<span class="text-slate-700 font-bold">${i.rows.length.toLocaleString()}</span> <span class="text-slate-400">docs${i.limit ? ` (limit ${i.limit.toLocaleString()})` : ''}${i.fresh ? (i.ms ? ` · ${(i.ms / 1000).toFixed(1)} s` : '') : ' · saved copy'}</span>${cap(k)}`;
+                    : `<span class="text-slate-700 font-bold">${i.rows.length.toLocaleString()}</span> <span class="text-ink-soft">docs${i.limit ? ` (limit ${i.limit.toLocaleString()})` : ''}${i.fresh ? (i.ms ? ` · ${(i.ms / 1000).toFixed(1)} s` : '') : ' · saved copy'}</span>${cap(k)}`;
                 return `<div class="flex items-center justify-between gap-2 text-xs border-b border-slate-50 py-1.5"><span class="font-mono text-slate-600 truncate">${esc(k)}</span><span class="shrink-0">${state}</span></div>`;
             };
             const loaded = store.keys().sort();
+            return card(`Data sources read this session · ${loaded.length}`, `${loaded.map(srcRow).join('')}<p class="text-[10px] text-ink-soft mt-3">Each page reads only the sources it shows, and a source read once is reused until Refresh. A copy is saved in this browser so the next visit paints at once; signing out removes it. A query with a limit that comes back full is marked <span class="font-bold text-red-600">capped</span> here and on every figure built from it. Pattern Lab, Take the Bait, the simulations and the Español stories report on their own streams and are in none of the core figures.</p>`);
+        }
+        function renderTools() {
             return errorStrip() + `
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">${proTeachersCard()}${paymentsToMatchCard()}</div>
-                <div class="mb-4">${auditCard()}</div>
                 <div class="mb-4">${upkeepCard()}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Export to your BI tool', `
@@ -2450,7 +2693,7 @@
                             ${[['users', 'Users (with rollups)'], ['sessions', 'Sessions (time on task)'], ['events', 'Events (raw stream)'], ['scores', 'Scores'], ['attempts', 'Scenario attempts'], ['launches', 'Launches'], ['feedback', 'Course feedback'], ['messages', 'Messages'], ['blog', 'Blog articles (selected range)'], ['pattern-lab-items', 'Pattern Lab items (levelling)']].map(([k, l]) => `<button data-export="${k}" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-3 py-1.5 hover:border-[#357889] hover:text-[#357889]">${l}</button>`).join('')}
                         </div>
                         <p class="text-[10px] text-slate-400 mt-3">For live, always-on dashboards instead of exports, see <span class="font-mono">docs/insider-analytics.md</span> in the repo — it walks through the Firestore → BigQuery → Looker Studio path.</p>`)}
-                    ${card(`Data sources read this session · ${loaded.length}`, `${loaded.map(srcRow).join('')}<p class="text-[10px] text-slate-400 mt-3">Each page reads only the sources it shows, and a source read once is reused until Refresh. A copy is saved in this browser so the next visit paints at once; signing out removes it. A query with a limit that comes back full is marked <span class="font-bold text-red-600">capped</span> here and on every figure built from it. Pattern Lab, Take the Bait, the simulations and the Español stories report on their own streams and are in none of the core figures.</p>`)}
+                    ${card('Data health', '<p class="text-xs text-slate-600">The data sources read this session, the hourly rollup and the daily pulls are under <a class="font-bold text-[#2D6473] underline" href="#/health">Ops → Data health</a>; the admin audit log is under <a class="font-bold text-[#2D6473] underline" href="#/audit">Ops → Audit log</a>.</p>')}
                 </div>
                 <div class="mt-4">${card('Delete a user\'s data', `
                     <p class="text-[11px] text-slate-500 mb-3">Permanently deletes a user's sign-in account, profile, scores, launches, progress, continuity bank, telemetry sessions/events, messages, feedback, class memberships and recruit code. Use only to fulfil a deletion request — this cannot be undone. You get a preview of what would go, then type DELETE 1. You can also do this from any user's profile drawer, or for many users at once with Users → Manage users.</p>
@@ -2510,7 +2753,9 @@
             out.innerHTML = delClassSummary(r) + `<button id="btn-delclass-go" type="button" class="${BTN_DANGER} !text-xs !py-2 mt-3">Delete class ${esc(r.code)} for real…</button>`;
             $('btn-delclass-go').onclick = () => confirmDeleteClass(r);
         }
-        async function confirmDeleteClass(r) {
+        // opts.restore: the dialog below takes the modal over; People's flow puts its own shell
+        // (with #delclass-out) back afterwards. opts.after: run once the class is deleted.
+        async function confirmDeleteClass(r, opts = {}) {
             const phrase = `DELETE ${r.code}`;
             const typed = await dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 text-red-600">Delete class ${esc(r.code)}?</h2>
                 <p class="text-xs text-slate-600 leading-relaxed mb-3">${r.documents.toLocaleString()} document${r.documents === 1 ? '' : 's'} will be deleted${r.includeStudents ? (r.students.purged === 1 ? ", with 1 student's sign-in account and data" : `, with ${r.students.purged} students' sign-in accounts and data`) : ''}, and ${r.counts.profilesCleared} profile${r.counts.profilesCleared === 1 ? '' : 's'} will lose this class code. This cannot be undone.</p>
@@ -2524,13 +2769,15 @@
                     ok.onclick = () => finish(input.value.trim());
                     input.focus();
                 });
-            if (typed !== phrase) { const go = $('btn-delclass-go'); if (go) go.focus(); return; }
+            if (opts.restore) opts.restore();
+            if (typed !== phrase) { if (opts.restore) { $('delclass-out').innerHTML = '<p class="text-slate-700">Cancelled. Nothing was deleted.</p>'; return; } const go = $('btn-delclass-go'); if (go) go.focus(); return; }
             const out = $('delclass-out');
             out.innerHTML = '<p class="text-slate-500">Deleting… this can take a few minutes.</p>';
             try {
                 const done = await callFn('adminDeleteClass', { code: r.code, includeStudents: r.includeStudents, dryRun: false, confirm: phrase });
                 out.innerHTML = delClassSummary(done) + '<p class="mt-2 text-slate-500">Written to the audit log. Reload Insider to see the change everywhere.</p>';
                 store.invalidate();
+                if (opts.after) opts.after();
             } catch (e) { out.innerHTML = `<p class="text-red-700">Stopped: ${esc(fnError(e))}. Run Preview again to see what is left.</p>`; store.invalidate(); }
         }
 
@@ -2629,34 +2876,7 @@
             }
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
             if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });
-            if (page === 'users') {
-                p.querySelector('#user-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; usersView.filter = b.dataset.filter; route(); });
-                p.querySelector('#user-sort').addEventListener('change', (e) => { usersView.sort = e.target.value; usersView.dir = e.target.value === 'name' ? 'asc' : 'desc'; route(); });
-                let t; p.querySelector('#user-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { usersView.search = e.target.value; const pos = e.target.selectionStart; route(); const inp = $('user-search'); inp.focus(); inp.setSelectionRange(pos, pos); }, 250); });
-                p.querySelector('#btn-export-users').onclick = () => { const rows = usersCSVRows(filteredUsers()); download(`insider-users-${usersView.filter}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); };
-                p.querySelectorAll('tr[data-uid]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.row-check')) return; location.hash = '#/users/' + tr.dataset.uid; });
-                p.querySelector('#btn-new-user').onclick = openNewUser;
-                p.querySelector('#btn-manage').onclick = () => { usersView.manage = !usersView.manage; if (!usersView.manage) usersView.selected.clear(); route(); };
-                p.querySelectorAll('.row-check').forEach(c => c.onchange = () => { if (c.checked) usersView.selected.add(c.dataset.uid); else usersView.selected.delete(c.dataset.uid); route(); });
-                if (usersView.manage) {
-                    p.querySelector('#bulk-all').onclick = () => { filteredUsers().forEach(u => usersView.selected.add(u.uid)); route(); };
-                    p.querySelector('#bulk-none').onclick = () => { usersView.selected.clear(); route(); };
-                    p.querySelector('#bulk-guests').onclick = () => {
-                        const g = staleGuests();
-                        if (!g.length) { tell('Nothing to clean up', `No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
-                        usersView.selected = new Set(g.map(u => u.uid)); usersView.filter = 'Guest'; usersView.search = ''; route();
-                        if (isCapped('sessions')) tell('Check before deleting', 'The sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
-                    };
-                    const picked = () => [...usersView.selected].filter(uid => userIndex[uid] && !userIndex[uid].orphan);
-                    const acts = {
-                        'test-on': () => bulkUpdate('Mark as test', { isTest: true }), 'test-off': () => bulkUpdate('Unmark as test', { isTest: false }),
-                        disable: () => bulkUpdate('Disable sign-in', { disabled: true }), enable: () => bulkUpdate('Enable sign-in', { disabled: false }),
-                        move: bulkMove, delete: () => confirmDelete(picked()),
-                        csv: () => { const rows = usersCSVRows(picked().map(uid => userIndex[uid])); download(`insider-users-selected-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows, Object.keys(rows[0] || { uid: 1 }))); },
-                    };
-                    p.querySelectorAll('[data-bulk]').forEach(b => b.onclick = acts[b.dataset.bulk]);
-                }
-            }
+            if (page === 'users') bindPeople();
             if (page === 'courses' && arg) {
                 const panel = p.querySelector('#hardest-panel'), course = courseBySlug[arg];
                 if (panel && course) {
@@ -2892,29 +3112,12 @@
                         await callFn('adminDeleteUsers', { uids: part });
                         done += part.length; $('del-status').textContent = `Deleted ${done} of ${uids.length}…`;
                     }
-                    usersView.selected.clear(); closeModal(); closeDrawer(); afterChange();
+                    peopleView.selected.clear(); closeModal(); closeDrawer(); afterChange();
                 } catch (e) { $('del-status').textContent = `Stopped after ${done}: ${fnError(e)}`; $('del-status').className = 'text-[11px] mt-2 text-red-600'; store.invalidate(); }
             };
         }
 
         // ---- bulk actions on the selected rows ------------------------------------------------
-        async function bulkUpdate(label, patch) {
-            const uids = [...usersView.selected];
-            if (!uids.length) return;
-            if (!await askConfirm({ title: `${label}?`, body: `This applies to ${uids.length} selected user${uids.length === 1 ? '' : 's'}.`, confirmLabel: label })) return;
-            const bar = $('bulk-status'); let done = 0; const failed = [];
-            for (const uid of uids) {
-                try { await callFn('adminUpdateUser', { uid, ...patch }); } catch (e) { failed.push(`${(userIndex[uid] || {}).name || uid}: ${fnError(e)}`); }
-                done++; if (bar) bar.textContent = `${done} of ${uids.length}…`;
-            }
-            if (failed.length) await tell(`${uids.length - failed.length} changed, ${failed.length} not`, `${failed.slice(0, 12).join('\n')}${failed.length > 12 ? '\n…' : ''}`);
-            afterChange();
-        }
-        async function bulkMove() {
-            const code = await askText({ title: 'Move to class', body: 'Type the class code to move the selected users into. Leave it empty to take them out of their class.', label: 'Class code', confirmLabel: 'Continue', mono: true });
-            if (code === null) return;
-            bulkUpdate(code.trim() ? `Move to class ${code.trim().toUpperCase()}` : 'Remove from their class', { classCode: code.trim().toUpperCase() });
-        }
         // Anonymous guests nobody has heard from in 90 days: no email, not in a class (a class
         // member is on a teacher's roster, so they are left alone), not a teacher.
         const GUEST_IDLE_DAYS = 90;
@@ -2928,9 +3131,9 @@
             const rows = store.rows('admin_audit');
             const who = (uid) => (userIndex[uid] && !userIndex[uid].orphan ? userIndex[uid].name : uid);
             const body = store.error('admin_audit') ? `<p class="text-xs text-amber-700">${esc(store.error('admin_audit'))}</p>`
-                : rows.length ? `<div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">When</th><th class="text-left font-bold py-1 px-2">Action</th><th class="text-left font-bold py-1 px-2">Who it was done to</th><th class="text-left font-bold py-1 px-2">Fields</th><th class="text-left font-bold py-1 pl-2">By</th></tr></thead><tbody>${rows.map(r => { const t = r.targetUids || []; return `<tr class="border-t border-slate-50 align-top"><td class="py-1.5 whitespace-nowrap text-slate-500">${fmtDateTime(toMs(r.at))}</td><td class="px-2 font-bold text-slate-700">${esc(String(r.action || '').replace(/^admin/, ''))}${r.dryRun ? ' <span class="text-slate-400 font-normal">(preview)</span>' : ''}${r.failed ? ' <span class="text-red-500 font-normal">(refused)</span>' : ''}</td><td class="px-2 text-slate-600">${t.slice(0, 3).map(x => esc(who(x))).join(', ')}${t.length > 3 ? ` +${t.length - 3} more` : ''}${typeof r.documents === 'number' ? ` <span class="text-slate-400">· ${r.documents} docs</span>` : ''}</td><td class="px-2 text-slate-500">${(r.fieldsChanged || []).map(esc).join(', ') || '—'}</td><td class="pl-2 text-slate-500">${esc(r.by || '')}</td></tr>`; }).join('')}</tbody></table></div>`
+                : rows.length ? `<div class="overflow-x-auto max-h-96 overflow-y-auto"><table class="w-full text-xs"><thead class="text-ink-soft uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">When</th><th class="text-left font-bold py-1 px-2">Action</th><th class="text-left font-bold py-1 px-2">Who it was done to</th><th class="text-left font-bold py-1 px-2">Fields</th><th class="text-left font-bold py-1 pl-2">By</th></tr></thead><tbody>${rows.map(r => { const t = r.targetUids || []; return `<tr class="border-t border-slate-50 align-top"><td class="py-1.5 whitespace-nowrap text-slate-500">${fmtDateTime(toMs(r.at))}</td><td class="px-2 font-bold text-slate-700">${esc(String(r.action || '').replace(/^admin/, ''))}${r.dryRun ? ' <span class="text-ink-soft font-normal">(preview)</span>' : ''}${r.failed ? ' <span class="text-red-500 font-normal">(refused)</span>' : ''}</td><td class="px-2 text-slate-600">${t.slice(0, 3).map(x => esc(who(x))).join(', ')}${t.length > 3 ? ` +${t.length - 3} more` : ''}${typeof r.documents === 'number' ? ` <span class="text-ink-soft">· ${r.documents} docs</span>` : ''}</td><td class="px-2 text-slate-500">${(r.fieldsChanged || []).map(esc).join(', ') || '—'}</td><td class="pl-2 text-slate-500">${esc(r.by || '')}</td></tr>`; }).join('')}</tbody></table></div>`
                     : emptyMsg('No admin actions yet. Creating, changing or deleting a user from Users is recorded here.');
-            return card(`Audit log · last ${rows.length}`, body + '<p class="text-[10px] text-slate-400 mt-2">Written by the server on every Manage users action. Nobody can edit or delete a row, and a password is never recorded.</p>', '', cap('admin_audit'));
+            return card(`Audit log · last ${rows.length}`, body + '<p class="text-[10px] text-ink-soft mt-2">Written by the server on every Manage users action. Nobody can edit or delete a row, and a password is never recorded.</p>', '', cap('admin_audit'));
         }
 
         if (window.lucide) lucide.createIcons();

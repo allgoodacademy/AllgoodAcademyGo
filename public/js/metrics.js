@@ -63,6 +63,17 @@ export function firstActionMs(rec) {
     return first === Infinity ? 0 : first;
 }
 
+/* THE RECORD AS IT STOOD AT `t` (AA-72): only the sessions started and the scores saved
+   before `t`. Insider's Today compares each figure with last week's by computing the SAME
+   definition (isActive, isNew) on this record with `now` set to a week ago, so "last week"
+   is never a second way to compute a figure. */
+export function recordAsOf(rec, t) {
+    return {
+        sessions: list(rec && rec.sessions).filter((s) => { const v = toMs(s && s.startedAt) || toMs(s && s.lastSeenAt); return v > 0 && v < t; }),
+        scores: list(rec && rec.scores).filter((s) => { const v = toMs(s && s.lastUpdated); return v > 0 && v < t; }),
+    };
+}
+
 /* ACTIVE: at least one learning action in the window (default 7 days; 0 = all time). */
 export function isActive(rec, now, days = ACTIVE_DAYS) {
     const last = lastActionMs(rec);

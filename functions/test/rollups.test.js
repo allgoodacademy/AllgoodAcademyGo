@@ -244,6 +244,49 @@ test('teacher activity (AA-68): previews and Presentar leave every learner figur
     assert.deepEqual(withT.teachers.rows.map((r) => r.uid).sort(), ['t1', 't2']);
 });
 
+test('today (AA-72): five figures beside the same figures a week earlier, and the busiest modules', () => {
+    return loadCatalog().then((catalog) => {
+        const d = (n) => ts(NOW - n * DAY);
+        const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [] };
+        const raw = {
+            ...blank,
+            users: [
+                { uid: 'a', role: 'student' }, { uid: 'b', role: 'student' }, { uid: 'c', role: 'student' },
+                { uid: 'q', role: 'student', isTest: true },
+                { uid: 'tNew', role: 'teacher', teacherConsent: { acceptedAt: d(2) } }, { uid: 'tOld', role: 'teacher', teacherConsent: { acceptedAt: d(10) } },
+            ],
+            classrooms: [{ code: 'K1', teacherUid: 'tNew' }, { code: 'K2', teacherUid: 'tOld' }],
+            members: [{ classroomCode: 'K1', uid: 'a' }, { classroomCode: 'K2', uid: 'c' }],
+            sessions: [
+                // a: active both weeks (first action 10 days ago); b: new this week; c: last week only.
+                { uid: 'a', sessionId: 'a1', module: 'privacy-security', stream: 'core', startedAt: d(10), lastSeenAt: d(10), completed: true },
+                { uid: 'a', sessionId: 'a2', module: 'privacy-security', stream: 'core', startedAt: d(1), lastSeenAt: d(1), completed: true },
+                { uid: 'b', sessionId: 'b1', module: 'privacy-security', stream: 'core', startedAt: d(2), lastSeenAt: d(2) },
+                { uid: 'b', sessionId: 'b2', module: 'water-cycle', stream: 'water-cycle', startedAt: d(2), lastSeenAt: d(2), completed: true },
+                { uid: 'c', sessionId: 'c1', module: 'privacy-security', stream: 'core', startedAt: d(9), lastSeenAt: d(9) },
+                // A test account never counts.
+                { uid: 'q', sessionId: 'q1', module: 'privacy-security', stream: 'core', startedAt: d(1), lastSeenAt: d(1), completed: true },
+            ],
+        };
+        const t = compute(raw, catalog, NOW).today;
+        assert.deepEqual(t.figures.activeLearners, { cur: 2, prev: 2 });
+        assert.deepEqual(t.figures.newLearners, { cur: 1, prev: 2 });
+        assert.deepEqual(t.figures.finishes, { cur: 1, prev: 1 });
+        assert.deepEqual(t.figures.classesActive, { cur: 1, prev: 2 });
+        assert.deepEqual(t.figures.teachersSignedUp, { cur: 1, prev: 1 });
+        assert.equal(t.busiest[0].module, 'privacy-security');
+        assert.equal(t.busiest[0].learners, 2); assert.equal(t.busiest[0].finished, 1); assert.equal(t.busiest[0].finishedPct, 50);
+        assert.equal(t.busiest[1].link, '#/simulations/water-cycle');
+        // The same figures as the Overview's for the same range.
+        const o = compute(raw, catalog, NOW).overview;
+        assert.equal(t.figures.activeLearners.cur, o.users.active7);
+        assert.equal(t.figures.newLearners.cur, o.ranges[7].newLearners);
+        assert.equal(t.figures.finishes.cur, o.ranges[7].completions);
+        const withTest = compute(raw, catalog, NOW, { withTest: true }).today;
+        assert.equal(withTest.figures.activeLearners.cur, 3, 'the test variant keeps the test account');
+    });
+});
+
 test('the rollup stamps how many teacher rows it left out', async () => {
     const meta = (await root.collection('insider_summary').doc('meta').get()).data();
     assert.equal(typeof meta.teacherRowsDropped, 'number');

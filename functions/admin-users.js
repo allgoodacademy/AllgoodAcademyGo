@@ -188,6 +188,13 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         if (d.isTest !== undefined) { patch.isTest = d.isTest === true; changed.push('isTest'); }
         if (d.disabled !== undefined) { patch.disabled = d.disabled === true; authPatch.disabled = d.disabled === true; changed.push('disabled'); }
+        // A deletion request logged by an admin (AA-72): the date it arrived starts Insider's
+        // 30-day countdown. Logging it again keeps the first date; false clears it. The request
+        // itself is answered with adminDeleteUsers, which deletes the profile and so this mark.
+        if (d.deletionRequested !== undefined) {
+            patch.deletionRequestedAt = d.deletionRequested === true ? (prior.deletionRequestedAt || FieldValue.serverTimestamp()) : FieldValue.delete();
+            changed.push('deletionRequestedAt');
+        }
         let newCode;
         if (d.classCode !== undefined) {
             newCode = d.classCode ? String(d.classCode).trim().toUpperCase() : '';
