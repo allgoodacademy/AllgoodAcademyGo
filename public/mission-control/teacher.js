@@ -1291,7 +1291,7 @@ function classSummaryHtml() {
         ? items.map((id) => workRow(id, false)).join('') + extraOnly.map((id) => workRow(id, true)).join('')
         : '<div class="empty">Nothing is assigned yet. <button class="link" type="button" data-goto="assign">Choose work</button>, or tap Assign on any lesson, game or simulation, and it appears here.</div>';
 
-    const checkRows = attentionList(students, unionModules()).filter((r) => r.severity !== 'all-done');
+    const checkRows = checkInRows(students);
     const check = checkRows.length
         ? `<div class="check">${checkRows.slice(0, 6).map((r) => `<div class="ck"><span class="dot${r.fact && r.fact.kind === 'never-started' ? ' grey' : ''}" aria-hidden="true"></span>
               <span><b>${esc(r.name)}</b><div class="why">${esc(checkInReason(r))}</div></span>
@@ -1782,7 +1782,18 @@ async function assignLessonTo(lessonId, uids) {
    STUDENTS
    ═════════════════════════════════════════════════════════════════════════════ */
 function checkSet() {
-    return new Set(attentionList(state.students, unionModules()).filter((r) => r.severity !== 'all-done').map((r) => r.uid));
+    return new Set(checkInRows().map((r) => r.uid));
+}
+// Who could use a check-in, everywhere it is shown (Overview, Students, the Showcase's Home).
+// attentionList reads module progress only, so a student who played a story, a sim or a game
+// this week would read "hasn't opened anything": a "never started" row is dropped once the
+// student has started something assigned, and a "quiet" row once they were seen this week.
+function checkInRows(students = state.students) {
+    const ids = assignedIds();
+    const seen = new Set(students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).map((s) => s.uid));
+    const began = new Set(students.filter((s) => ids.some((id) => statusFor(s, id).started)).map((s) => s.uid));
+    return attentionList(students, unionModules()).filter((r) => r.severity !== 'all-done')
+        .filter((r) => !(r.fact && ((r.fact.kind === 'never-started' && began.has(r.uid)) || (r.fact.kind === 'silent' && seen.has(r.uid)))));
 }
 function studentRows() {
     const needs = checkSet();
@@ -2554,14 +2565,7 @@ function publishApi() {
         // Students as the Showcase shows them: a name and initials, never a face.
         get students() { return state.students.map((s) => ({ uid: s.uid, name: s.name, initials: initialsOf(s.name) })); },
         checkIns() {
-            // attentionList reads module progress only, so a student who played a story or a sim
-            // this week would read "hasn't opened anything": anyone seen this week is not quiet.
-            const ids = assignedIds();
-            const seen = new Set(state.students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).map((s) => s.uid));
-            const began = new Set(state.students.filter((s) => ids.some((id) => statusFor(s, id).started)).map((s) => s.uid));
-            return attentionList(state.students, unionModules()).filter((r) => r.severity !== 'all-done')
-                .filter((r) => !(r.fact && ((r.fact.kind === 'never-started' && began.has(r.uid)) || (r.fact.kind === 'silent' && seen.has(r.uid)))))
-                .map((r) => ({ uid: r.uid, name: r.name, initials: initialsOf(r.name), reason: checkInReason(r), never: !!(r.fact && r.fact.kind === 'never-started') }));
+            return checkInRows().map((r) => ({ uid: r.uid, name: r.name, initials: initialsOf(r.name), reason: checkInReason(r), never: !!(r.fact && r.fact.kind === 'never-started') }));
         },
         activeThisWeek() {
             const n = state.students.length;
