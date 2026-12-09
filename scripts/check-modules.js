@@ -249,6 +249,15 @@ for (const m of REGISTRY.filter((x) => x.url)) {
   const linked = new RegExp(`href=["']${m.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(dash.replace(/<!--[\s\S]*?-->/g, ''));
   if (linked) fail(`dashboard: "${m.id}" is linked by hand (href="${m.url}") — cards are rendered from the registry`);
 }
+// AA-56: every visible module names its thumbnail icon, one of the 24 brand icons. The
+// Showcase dashboard draws each card from it (inline SVG, no image request).
+for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) {
+  if (!m.icon) fail(`registry: "${m.id}" has no icon — the Showcase dashboard needs one of the 24 aa-icon names for its thumbnail`);
+  else if (!fs.existsSync(path.join(root, 'public/assets/icons', `aa-icon-${m.icon}.svg`))) fail(`registry: "${m.id}" has icon "${m.icon}", which is not one of the 24 (no public/assets/icons/aa-icon-${m.icon}.svg)`);
+}
+// The Showcase's inline icons and story art are generated from those files.
+try { require('child_process').execFileSync(process.execPath, [path.join(root, 'scripts/build-showcase-art.js'), '--check'], { stdio: 'pipe' }); }
+catch (e) { fail(`public/dashboard/showcase-art.js is stale: run node scripts/build-showcase-art.js (${String(e.stderr || e.message).trim()})`); }
 // Every simulation folder is on the simulations list, so it is on the dashboard.
 const SIMS_FILE = 'public/data/simulations.json';
 let sims = [];

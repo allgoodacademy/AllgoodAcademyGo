@@ -27,6 +27,8 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const NOT_TAILWIND = new Set([
   'hidden-modal', 'visible-modal', 'modal-transition', 'mission-file',
   'star-btn', 'status-active', 'status-ready', 'ready',
+  // Comms in the Showcase drawer (AA-56): plain hooks the host page styles.
+  'comms-dh', 'comms-dx', 'comms-from', 'comms-db', 'comms-df',
 ]);
 
 function walk(dir, out = []) {

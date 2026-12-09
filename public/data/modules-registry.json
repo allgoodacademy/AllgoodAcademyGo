@@ -93,6 +93,13 @@
   "  status      'reviewed' when the entry's skill tagging has a sign-off behind it,",
     "              'draft' when this sprint proposed it and Curriculum & Learning Science has",
     "              not yet reviewed it.",
+    "  icon        REQUIRED on every visible module (AA-56, 2026-12-09). One of the 24",
+    "              brand icons, named without its prefix: public/assets/icons/aa-icon-<icon>.svg.",
+    "              The Showcase dashboard (?showcase=1) draws each card's thumbnail from it:",
+    "              the art FAMILY comes from `type`, the color from `pack`, and the icon sits",
+    "              in the middle. Challenges use 'challenge'; a simulation's own scene and a",
+    "              story's espanol.json `art` replace the icon on the card (it still names",
+    "              their badge). scripts/check-modules.js fails a visible module without one.",
     "",
     "ORPHANED SKILLS (top-level `orphanedSkills`, a sibling of `modules`)",
     "  A game diagnosing a skill that no GoodBlock teaches is normally a BUILD FAILURE: the",
@@ -128,6 +135,7 @@
       "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round. No reading required.",
       "type": "game",
+      "icon": "perspective",
       "pack": null,
       "url": "/educational-games/read-the-signal/",
       "skillTags": [
@@ -173,6 +181,7 @@
       "stepLabel": "rounds played",
       "blurb": "Send it, edit it, or delete it — then watch what happens.",
       "type": "game",
+      "icon": "class-period",
       "pack": null,
       "url": "/educational-games/before-you-send/",
       "skillTags": [
@@ -217,6 +226,7 @@
       "stepLabel": "rounds played",
       "blurb": "Forward it, verify it, or stop it — everything you forward spreads.",
       "type": "game",
+      "icon": "think",
       "pack": null,
       "url": "/educational-games/the-rumor-mill/",
       "skillTags": [
@@ -246,6 +256,7 @@
       "stepLabel": "rounds played",
       "blurb": "Smart move or costly mistake? The consequences play out either way.",
       "type": "game",
+      "icon": "money",
       "pack": null,
       "url": "/educational-games/money-moves/",
       "skillTags": [
@@ -317,6 +328,7 @@
       "stepLabel": "Real or Bait answers",
       "blurb": "Blast your crew through the gates and smash Scam HQ. Then spot its bait.",
       "type": "game",
+      "icon": "case",
       "pack": null,
       "url": "/educational-games/takethebait/",
       "stream": "take-the-bait",
@@ -333,6 +345,7 @@
       "stepLabel": "scenarios answered",
       "blurb": "Scenarios across all four Digital Decisions labs — social intelligence, privacy, digital citizenship and professional brand. The capstone.",
       "type": "challenge",
+      "icon": "challenge",
       "pack": "digital-decisions",
       "url": "/educational-games/digital-decisions/",
       "gameNames": [
@@ -350,6 +363,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "messages",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/social-intelligence/",
       "gameNames": [
@@ -416,6 +430,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "privacy",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/privacy-security/",
       "gameNames": [
@@ -468,6 +483,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "citizenship",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/digital-citizenship/",
       "gameNames": [
@@ -535,6 +551,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "professional-brand",
       "pack": "digital-decisions",
       "url": "/jsh/digital-decisions-lab/professional-brand/",
       "gameNames": [
@@ -586,6 +603,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "money",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/money-as-a-skill/",
       "gameNames": [
@@ -664,6 +682,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "conflict",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/conflict-has-a-winner/",
       "gameNames": [
@@ -703,6 +722,7 @@
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "perspective",
       "pack": "real-world-ready",
       "url": "/jsh/real-world-ready-lab/reading-the-room/",
       "gameNames": [
@@ -739,6 +759,7 @@
       "stepLabel": "scenarios answered",
       "blurb": "Real-world situations covering conflict, money and reading the room. No right answers — just better ones.",
       "type": "challenge",
+      "icon": "challenge",
       "pack": "real-world-ready",
       "url": "/educational-games/real-world-ready/",
       "gameNames": [
@@ -756,6 +777,7 @@
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "data",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/ten-voices-one-source/",
       "gameNames": [
@@ -787,6 +809,7 @@
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "hint",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/the-question-decides-the-answer/",
       "gameNames": [
@@ -818,6 +841,7 @@
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "vote",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/where-you-say-it/",
       "gameNames": [
@@ -849,6 +873,7 @@
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
+      "icon": "plan",
       "pack": "room-to-think",
       "url": "/jsh/room-to-think-lab/the-cost-of-later/",
       "gameNames": [
@@ -881,6 +906,7 @@
       "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
       "type": "challenge",
+      "icon": "challenge",
       "pack": "room-to-think",
       "url": "/educational-games/room-to-think/",
       "gameNames": [
@@ -914,6 +940,7 @@
       "id": "water-cycle",
       "name": "Where rain comes from",
       "type": "sim",
+      "icon": "water-cycle",
       "pack": null,
       "url": "/simulations/watercycle/",
       "simulationId": "watercycle",
@@ -928,6 +955,7 @@
       "id": "reasons-for-the-seasons",
       "name": "Reasons for the Seasons",
       "type": "sim",
+      "icon": "seasons",
       "pack": null,
       "url": "/simulations/seasons/",
       "simulationId": "seasons",
@@ -942,6 +970,7 @@
       "id": "wolves-and-deer",
       "name": "Wolves & Deer",
       "type": "sim",
+      "icon": "wildlife",
       "pack": null,
       "url": "/simulations/wolves-and-deer/",
       "simulationId": "wolves-and-deer",
@@ -956,6 +985,7 @@
       "id": "snowball",
       "name": "The Snowball",
       "type": "sim",
+      "icon": "snowball",
       "pack": null,
       "url": "/simulations/snowball/",
       "simulationId": "snowball",
@@ -972,6 +1002,7 @@
       "gates": 5,
       "stepLabel": "sections reached",
       "type": "story",
+      "icon": "travel",
       "pack": "espanol",
       "url": "/espanol/el-viaje/",
       "gameNames": ["El Viaje"],
@@ -987,6 +1018,7 @@
       "gates": 5,
       "stepLabel": "sections reached",
       "type": "story",
+      "icon": "travel",
       "pack": "espanol",
       "url": "/espanol/el-mundial/",
       "gameNames": ["El Mundial"],
@@ -1002,6 +1034,7 @@
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
+      "icon": "travel",
       "pack": "espanol",
       "url": "/espanol/la-selva/",
       "gameNames": ["La selva"],
@@ -1017,6 +1050,7 @@
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
+      "icon": "travel",
       "pack": "espanol",
       "url": "/espanol/la-habana/",
       "gameNames": ["La Habana"],

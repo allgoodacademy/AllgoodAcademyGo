@@ -30,6 +30,34 @@
   } catch (e) { /* storage blocked: no welcome screen */ }
 })();
 </script>
+<!-- SHOWCASE (AA-56, storyboard v1.1): the Apple-TV-style student dashboard, behind a flag
+     until it is approved. /?showcase=1 (or /dashboard/?showcase=1) turns it on for the rest
+     of this tab's visit (sessionStorage ag_showcase), so links back to the dashboard stay in
+     it; /?showcase=0 turns it off. A signed-in teacher (ag_account) or a teacher preview
+     (ag_role teacher) keeps today's dashboard: the teacher view is v1.2. Showcase is a new
+     face on this page's own code: /dashboard/showcase.js draws it from window.agDash (set by
+     the module below) and calls the same save, class, sign-out and Comms code.
+     Without the flag the class is never set, none of the html.ag-showcase rules apply and
+     /dashboard/showcase.* never load: this page is today's dashboard. -->
+<script>
+(function(){
+  try {
+    var q = new URLSearchParams(location.search).get('showcase'), ss = sessionStorage, ls = localStorage;
+    if (q === '1') ss.setItem('ag_showcase', '1'); else if (q === '0') ss.removeItem('ag_showcase');
+    if (ss.getItem('ag_showcase') !== '1') return;
+    if (ls.getItem('ag_account') === '1' || ls.getItem('ag_role') === 'teacher') return;
+    document.documentElement.classList.add('ag-showcase');
+    var l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = '/dashboard/showcase.css';
+    document.head.appendChild(l);
+    import('/dashboard/showcase.js').catch(function (e) { console.error('[Showcase]', e); });
+  } catch (e) { /* storage blocked: today's dashboard */ }
+})();
+</script>
+<style>
+html.ag-showcase body{background:var(--color-dark)}
+html.ag-showcase .stage,html.ag-showcase .orbit,html.ag-showcase .nav-shell{display:none}
+</style>
 <!--
   / — THE DASHBOARD (served at the site root since AA-45, 2026-12-04: firebase.json rewrites /
   to this file and redirects /dashboard/ to /; the homepage, the pitch, moved to /home/).
@@ -868,6 +896,11 @@ body.present .nav-shell.activity{display:none}
     </div>
   </div>
 </div>
+<!-- Showcase (AA-56): the tablet is hidden, so the welcome screen moves out to the page, where
+     it still runs once per device, the same screen and the same script. -->
+<script>
+if (document.documentElement.classList.contains('ag-showcase')) document.body.insertBefore(document.getElementById('welcome'), document.querySelector('.stage'));
+</script>
 
 <!-- THE WELCOME SCREEN AND THE GUEST CALLOUT (AA-45). A plain script, not the module below,
      so the two choices work the moment the page paints, before Firebase or the catalog load.
@@ -1082,6 +1115,10 @@ let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at
 // False until this device's progress has been read (or there is no session to read it from),
 // so a returning student never sees the new-student Home flash up first.
 let STATUS_READY = false;
+// Showcase (AA-56): set by the flag script in <head>. Only then does publish() below hand
+// this page's state to /dashboard/showcase.js; without it nothing here changes.
+const SHOWCASE = document.documentElement.classList.contains('ag-showcase');
+let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
 
 function pillFor(m) {
     const s = STATUS.get(m.id);
@@ -1589,6 +1626,8 @@ async function renderClass(uid, profile) {
         // The class is gone (its teacher deleted it): show the join form again.
         if (!assigned) { bindJoin(); return; }
         const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
+        CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items };
+        publish();
         $('me-class').textContent = assigned.name;
         $('class-body').innerHTML = `<h2>${esc(assigned.name)}</h2>
             <p>Your teacher sees your progress under the name <strong>${esc(profile.displayName || '')}</strong>.</p>
@@ -1668,6 +1707,7 @@ let lastCode = '';        // the code just made, in case this browser blocks sto
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
 
 function renderSave() {
+    publish();
     const card = $('save-card');
     const rail = $('rail-save');
     if (isPreview()) {
@@ -2046,6 +2086,7 @@ function applyMode() {
     renderContinue();
     renderSave();
     icons();
+    publish();
 }
 function setRole(role, { fromSwitch } = {}) {
     ROLE = role === 'teacher' ? 'teacher' : 'student';
@@ -2063,6 +2104,45 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-switch]');
     if (b) setRole(b.dataset.switch, { fromSwitch: true });
 });
+
+// --- Showcase (AA-56): this page's data and actions, for /dashboard/showcase.js. ---------
+// Read-only views of the same state the dashboard above draws from, and the same save,
+// class, name and sign-out functions, so the two faces can never disagree about a rule.
+// Published (and the 'ag:dash' event sent) only when the Showcase flag is on.
+function publish() {
+    if (!SHOWCASE) return;
+    if (!window.agDash) {
+        window.agDash = {
+            modules: MODULES, sims: SIMS, stories: STORIES, packs: PACKS, kind: KIND,
+            registry: registryData.modules || [], start: { game: START_GAME, challenge: START_CHALLENGE },
+            db, appId, get uid() { return (auth.currentUser || {}).uid || ''; },
+            get status() { return STATUS; },
+            get ready() { return STATUS_READY; },
+            get profile() { return PROFILE; },
+            get name() { return currentName; },
+            get chosenName() { return chosenName(); },
+            get saveState() { return SAVE_STATE; },
+            get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
+            get classInfo() { return CLASS_INFO; },
+            get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
+            get signedIn() { return !!auth.currentUser; },
+            isDone, minutesOf, badges: () => badgeList(),
+            openSave: (step) => openSave(step),
+            openSignOut: (opener) => openSignOut(opener),
+            // Profile's class card: the same steps as the join form above (ask for a name once).
+            join: async (code, msgEl, btn) => {
+                msgEl.textContent = '';
+                if (!String(code || '').trim()) { msgEl.className = 'msg bad'; msgEl.textContent = 'Type the class code from the board first.'; return false; }
+                if (chosenName()) return joinWith(code, chosenName(), msgEl, btn);
+                openSave('joinname', { code });
+                return false;
+            },
+            leaveClass: () => { const u = auth.currentUser; if (u && PROFILE.classroomCode) leaveClass(u.uid, PROFILE.classroomCode); },
+            rename: async (raw) => { const name = cleanName(raw); if (!name) return false; const ok = await saveName(name); if (ok) await refresh(); return ok; },
+        };
+    }
+    window.dispatchEvent(new CustomEvent('ag:dash'));
+}
 
 // --- Start: the catalog renders straight away; this device's progress fills in after. ---
 // The role may have been picked while the catalog was loading: read it again.
@@ -2100,10 +2180,11 @@ async function refresh() {
     if (known && window.agWelcome && window.agWelcome.isOpen()) window.agWelcome.dismiss();
     renderSave();
     icons();
+    publish();
 }
 const user = await window.AuthCore.startSession();
 // No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
-if (!user) { STATUS_READY = true; renderCatalog(); }
+if (!user) { STATUS_READY = true; renderCatalog(); publish(); }
 if (user) {
     await refresh();
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.

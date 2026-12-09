@@ -27,19 +27,54 @@
    Pages read window.AG_REDUCED_MOTION (true/false) for their own canvas and
    JS-timed motion: show the end state instead of animating towards it.
 
+   THE MOTION SETTING (AA-56, 2026-12-09). The dashboard's account menu has
+   Motion: Full / Less. It is stored on this device as localStorage ag_motion
+   ('full' | 'less'); with nothing stored, the device's own setting decides, as
+   before. The choice puts a class on <html>: ag-motion-less turns on the same
+   reduced styles as the OS setting (design-tokens.css), and ag-motion-full
+   switches them off on a device whose OS asks for reduced motion. Change it
+   with window.AG_MOTION.set('full' | 'less' | null); null goes back to the
+   device setting. AG_REDUCED_MOTION is kept up to date either way.
+
    No dependencies. Everything is wrapped so a browser that lacks a feature
    just keeps the page's normal behaviour.
    ============================================================================ */
 (function () {
   'use strict';
-  var reduced = false;
-  try { reduced = !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  window.AG_REDUCED_MOTION = reduced;
-  if (!reduced) return;
+  var device = false, pref = null, root = document.documentElement;
+  try { device = !!window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  try { pref = localStorage.getItem('ag_motion'); } catch (e) {}
+  if (pref !== 'full' && pref !== 'less') pref = null;
+  var on = function () { return !!window.AG_REDUCED_MOTION; };
+  var installed = false;
+  var LESS_CLASS = 'ag-motion-less', FULL_CLASS = 'ag-motion-full';
+  function apply() {
+    var reduced = pref === 'less' ? true : pref === 'full' ? false : device;
+    window.AG_REDUCED_MOTION = reduced;
+    var less = pref === 'less', full = pref === 'full';
+    try {
+      root.classList.toggle(LESS_CLASS, less);
+      root.classList.toggle(FULL_CLASS, full);
+    } catch (e) {}
+    if (reduced && !installed) { installed = true; install(); }
+  }
+  window.AG_MOTION = {
+    device: device,
+    get: function () { return pref; },
+    reduced: on,
+    set: function (v) {
+      pref = v === 'full' || v === 'less' ? v : null;
+      try { if (pref) localStorage.setItem('ag_motion', pref); else localStorage.removeItem('ag_motion'); } catch (e) {}
+      apply();
+    }
+  };
+  apply();
+
+  function install() {
 
   // 1. Smooth scrolling → instant ------------------------------------------
   function instant(opts) {
-    if (opts && typeof opts === 'object' && opts.behavior === 'smooth') {
+    if (on() && opts && typeof opts === 'object' && opts.behavior === 'smooth') {
       var copy = {};
       for (var k in opts) copy[k] = opts[k];
       copy.behavior = 'auto';
@@ -107,6 +142,7 @@
     } catch (e) {}
   }
   function sweep(root) {
+    if (!on()) return;
     try {
       if (root.matches && root.matches(SMIL)) { still(root); return; }
       if (root.querySelectorAll) Array.prototype.forEach.call(root.querySelectorAll(SMIL), still);
@@ -129,6 +165,7 @@
   try {
     var anim = Element.prototype.animate;
     if (typeof anim === 'function') Element.prototype.animate = function (frames, opts) {
+      if (!on()) return anim.apply(this, arguments);
       var o = {};
       if (typeof opts === 'number') o.duration = opts;
       else if (opts && typeof opts === 'object') for (var k in opts) o[k] = opts[k];
@@ -138,4 +175,5 @@
       return anim.call(this, frames, o);
     };
   } catch (e) {}
+  }
 })();

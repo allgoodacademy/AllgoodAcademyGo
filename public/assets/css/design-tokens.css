@@ -99,8 +99,10 @@
    <animate>. Canvas and timed JS motion is handled per page through
    window.AG_REDUCED_MOTION.
    ============================================================================ */
+/* The Motion setting (AA-56): html.ag-motion-less applies these on any device;
+   html.ag-motion-full opts a reduced-motion device out. See /js/reduced-motion.js. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  html:not(.ag-motion-full), html:not(.ag-motion-full) *, html:not(.ag-motion-full) *::before, html:not(.ag-motion-full) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
@@ -108,4 +110,12 @@
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+html.ag-motion-less, html.ag-motion-less *, html.ag-motion-less *::before, html.ag-motion-less *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
 }
