@@ -16,7 +16,7 @@
 # unticked. A run that finds no account for keep_owner_email, or finds that account owns
 # no classroom, stops before deleting anything.
 #
-# Same credential as retention-cleanup.yml and teacher-accounts-report.yml: FIREBASE_SERVICE_ACCOUNT
+# Same credential as retention-report.yml and teacher-accounts-report.yml: FIREBASE_SERVICE_ACCOUNT
 # (Firestore admin), falling back to FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY (the hosting key,
 # which gets PERMISSION_DENIED on these reads: Actions run 46306261302).
 name: Reset Social Intelligence test data (one-time)
@@ -59,7 +59,7 @@ jobs:
       - run: npm ci
 
       # firebase-admin 14 loads Firestore from @google-cloud/firestore, which npm ci doesn't
-      # always install (see retention-cleanup.yml).
+      # always install (see retention-report.yml).
       - run: npm install --no-save @google-cloud/firestore
 
       - name: Write the credential to a file

@@ -917,6 +917,35 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 17b. NEW (2026-12-09, AA-86) — RETENTION AND THE ANONYMOUS ALL-TIME TOTALS.
+    //       insider_alltime/{doc}   `folded` (the contributions of students deleted after 2
+    //                               years with no learning action) and `live` (the same
+    //                               totals over what is still stored). COUNTERS ONLY: no
+    //                               uid, nickname, class code or typed text. Written ONLY by
+    //                               functions/retention.js with the Admin SDK; the admin
+    //                               allowlist reads, like insider_summary.
+    //       config/retention        { mode: 'preview' | 'delete', updatedAt, updatedBy } and
+    //                               the job's `lastRun` (counts). The admin may change the
+    //                               mode (Insider > Ops > Data health) and nothing else: only
+    //                               the function writes lastRun. Every other config doc is
+    //                               closed.
+    match /artifacts/{appId}/insider_alltime/{docId} {
+      allow read: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+    match /artifacts/{appId}/config/{docId} {
+      allow read: if isAllowlistedAdmin() && docId == 'retention';
+      allow create: if isAllowlistedAdmin() && docId == 'retention'
+        && request.resource.data.keys().hasOnly(['mode', 'updatedAt', 'updatedBy'])
+        && request.resource.data.mode in ['preview', 'delete']
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow update: if isAllowlistedAdmin() && docId == 'retention'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mode', 'updatedAt', 'updatedBy'])
+        && request.resource.data.mode in ['preview', 'delete']
+        && request.resource.data.updatedBy == request.auth.token.email;
+      allow delete: if false;
+    }
+
     // 18. NEW (2026-11-28) — PAGE-VIEW COUNTERS (/js/pageview.js). pageviews_daily/{id}: one
     //     counter per day + page + source + device. ANYONE may add exactly 1 to a counter,
     //     signed in or not (the hubs load no sign-in), and that is ALL anyone may do:
