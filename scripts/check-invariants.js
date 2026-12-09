@@ -461,6 +461,18 @@ function isScheduled(file) {
       `parent asking. Add a scheduled workflow. Do not remove the promise to make this pass.`);
   }
 
+  // AA-86: the policy promises the 2-year deletion EACH MONTH, automatically. That promise is
+  // kept by the scheduled Cloud Function retentionMonthly (functions/retention.js), not a workflow.
+  if (promisePages.some((f) => /each month|every month|monthly/i.test(read(f).replace(/<[^>]*>/g, ' ')))) {
+    const fnIndex = exists('functions/index.js') ? read('functions/index.js') : '';
+    if (!/exports\.retentionMonthly\s*=\s*onSchedule\(/.test(fnIndex) || !exists('functions/retention.js')) {
+      fail('retention',
+        `${promisePages.join(', ')} promise${promisePages.length === 1 ? 's' : ''} a monthly automatic deletion, but ` +
+        `functions/index.js exports no scheduled retentionMonthly (functions/retention.js). Restore the job; ` +
+        `do not remove the promise to make this pass.`);
+    }
+  }
+
   if (exists(PRUNE_SCRIPT) && !npmRefs.length && !wfRefs.length) {
     fail('retention',
       `${PRUNE_SCRIPT} exists but is referenced by no npm script and no workflow. It cannot be ` +

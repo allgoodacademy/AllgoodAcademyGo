@@ -28,6 +28,12 @@
 //   The schedule only ever counts and emails the report to learning@; deleting needs an admin
 //   to type the confirmation in Insider.
 //
+// retentionMonthly (monthly) / adminRetention (callable, Insider > Ops > Data health) — the
+//   automatic 2-year cleanup with anonymous all-time totals (retention.js, AA-86). Reads
+//   config/retention.mode: 'preview' (the default) deletes nothing and emails what would go;
+//   'delete' purges each expired student after folding them into insider_alltime/folded.
+//   Emails a counts-only summary through Postmark; writes one admin_audit row per run.
+//
 // channelPull (daily) / adminPullChannels (callable, Insider > Channels > Pull now) — GA4,
 //   YouTube and Meta numbers into channels_daily (channel-pulls.js). Secrets GA_SA_KEY,
 //   YT_OAUTH_REFRESH and META_PAGE_TOKEN; the Deploy functions workflow creates each as the
@@ -71,6 +77,7 @@ const { createStripeWebhookHandler } = require('./stripe-webhook');
 const { createEspanolIdeaHandler, SOURCES: EMAILED_SOURCES } = require('./espanol-idea-email');
 const { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS } = require('./admin-users');
 const { createUpkeep } = require('./upkeep');
+const { createRetention } = require('./retention');
 const { createChannelPulls } = require('./channel-pulls');
 const { createRollups } = require('./rollups');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
@@ -80,6 +87,8 @@ initializeApp();
 const APP_ID = 'allgood-academy';
 const STRIPE_WEBHOOK_SECRET = defineSecret('STRIPE_WEBHOOK_SECRET');
 const GMAIL_APP_PASSWORD = defineSecret('GMAIL_APP_PASSWORD');
+// Postmark (postmark.js): the teacher emails and the retention summary.
+const POSTMARK_SERVER_TOKEN = defineSecret('POSTMARK_SERVER_TOKEN');
 const MAILBOX = 'learning@allgoodacademy.com';
 
 // For an onRequest function someone outside calls (Stripe): 'private' means the deploy never
@@ -215,13 +224,26 @@ exports.adminRefreshRollup = onCall(ROLLUP_OPTS, async (request) => {
     }
 });
 
+// ---- Retention with anonymous all-time totals (retention.js, AA-86) -------------------------
+let retentionJobs = null;
+function retention() {
+    if (!retentionJobs) {
+        retentionJobs = createRetention({
+            db: getFirestore(), auth: getAuth(), appId: APP_ID, FieldValue, log: logger,
+            purgeUser: (uid, opts) => admin().purgeUser(uid, opts), adminEmails: ADMIN_EMAILS,
+            // The summary goes through Postmark (sendEmail below), never the learning@ Gmail account.
+            send: (msg) => sendEmail(msg), to: MAILBOX,
+        });
+    }
+    return retentionJobs;
+}
+
 // ---- Scheduled upkeep (upkeep.js) -----------------------------------------------------------
 let upkeepJobs = null;
 function upkeep() {
     if (!upkeepJobs) {
         upkeepJobs = createUpkeep({
-            db: getFirestore(), auth: getAuth(), appId: APP_ID, Timestamp, log: logger,
-            purgeUser: (uid, opts) => admin().purgeUser(uid, opts), adminEmails: ADMIN_EMAILS,
+            db: getFirestore(), appId: APP_ID, Timestamp, log: logger, retention: retention(),
             sendMail: sendFromMailbox, to: MAILBOX, from: `Allgood Academy <${MAILBOX}>`,
         });
     }
@@ -248,6 +270,38 @@ exports.adminRunUpkeep = onCall(UPKEEP_OPTS, async (request) => {
     } catch (e) {
         logger.error('adminRunUpkeep failed', e);
         throw new HttpsError('internal', 'Upkeep did not finish. Check the function log.');
+    }
+});
+
+// It deletes sign-in accounts, so it runs as the admin functions' service account too.
+const RETENTION_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1, ...ADMIN_RUN_AS };
+// 07:40 UTC on the 1st of each month (after upkeepReport at 07:10). config/retention.mode
+// decides: 'preview' (the default) deletes nothing; 'delete' removes the expired students.
+exports.retentionMonthly = onSchedule({ ...RETENTION_OPTS, schedule: '40 7 1 * *', timeZone: 'Etc/UTC', retryCount: 0, secrets: [POSTMARK_SERVER_TOKEN] }, async () => {
+    await retention().monthly({ by: 'monthly schedule' });
+});
+// Insider > Ops > Data health > Retention.
+//   { action: 'backfill' }                         compute the all-time totals; writes nothing
+//   { action: 'backfill', live: true, confirm: 'BACKFILL' }   write insider_alltime/live
+//   { action: 'preview' }                          run the monthly job now in preview mode
+//                                                  (deletes nothing, emails the summary)
+exports.adminRetention = onCall({ ...RETENTION_OPTS, secrets: [POSTMARK_SERVER_TOKEN] }, async (request) => {
+    if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
+    const d = request.data || {}, by = request.auth.token.email.toLowerCase();
+    if (d.action !== 'backfill' && d.action !== 'preview') throw new HttpsError('invalid-argument', 'Choose backfill or preview.');
+    const live = d.action === 'backfill' && d.live === true;
+    if (live && d.confirm !== 'BACKFILL') throw new HttpsError('failed-precondition', 'Type BACKFILL to write the totals.');
+    try {
+        if (d.action === 'preview') {
+            const out = await retention().monthly({ by, mode: 'preview' });
+            return { mode: out.mode, expired: out.expired, inactive: out.inactive, neverActed: out.neverActed, documents: out.documents, keptTeachers: out.keptTeachers, keptTest: out.keptTest, keptAdmins: out.keptAdmins, scanned: out.scanned, cutoff: out.cutoff, emailed: out.emailed };
+        }
+        const out = await retention().backfill({ dryRun: !live, by });
+        await admin().auditFor(request, 'adminRetentionBackfill', [], { dryRun: !live, students: out.live.students, docsRead: out.docsRead });
+        return { dryRun: out.dryRun, asOf: out.asOf, docsRead: out.docsRead, live: out.live, folded: out.folded, allTime: out.allTime };
+    } catch (e) {
+        logger.error('adminRetention failed', e);
+        throw new HttpsError('internal', 'Retention did not finish. Check the function log.');
     }
 });
 
@@ -291,7 +345,6 @@ exports.adminPullChannels = onCall(PULL_OPTS, async (request) => {
 });
 
 // ---- Teacher emails (AA-40): teacher-emails.js, weekly-report.js -----------------------------
-const POSTMARK_SERVER_TOKEN = defineSecret('POSTMARK_SERVER_TOKEN');
 const EMAIL_LINK_KEY = defineSecret('EMAIL_LINK_KEY');
 const secretOr = (s) => { try { return s.value(); } catch (e) { return ''; } };
 // The one-click "turn off weekly reports" link points straight at the function.

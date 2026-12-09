@@ -145,7 +145,8 @@
                     <button data-range="7" class="chip border border-slate-200 rounded px-2 py-1">7d</button>
                     <button data-range="30" class="chip border border-slate-200 rounded px-2 py-1 active">30d</button>
                     <button data-range="90" class="chip border border-slate-200 rounded px-2 py-1">90d</button>
-                    <button data-range="0" class="chip border border-slate-200 rounded px-2 py-1">All</button>
+                    <button data-range="0" class="chip border border-slate-200 rounded px-2 py-1" title="Everything still stored">All</button>
+                    <button data-range="-1" id="range-alltime" class="chip border border-slate-200 rounded px-2 py-1 hidden" title="Kept totals: includes students whose records were deleted after 2 years with no learning action">All time</button>
                 </div>
                 <label class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-ink-soft cursor-pointer" title="Test accounts and ?src=test visits are left out of every figure unless this is on."><input id="show-test" type="checkbox"> Show test data</label>
                 <button id="btn-refresh" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-2 py-1 flex items-center gap-1 hover:border-[#357889] hover:text-[#357889]"><i data-lucide="refresh-cw" class="w-3 h-3"></i>Refresh</button>
@@ -388,9 +389,9 @@
             return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
         }
         function mean(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
-        function rangeStart() { return rangeDays ? Date.now() - rangeDays * DAY : 0; }
+        function rangeStart() { return rangeDays > 0 ? Date.now() - rangeDays * DAY : 0; }
         function inRange(ms) { return ms >= rangeStart(); }
-        function rangeLabel() { return rangeDays ? `last ${rangeDays} days` : 'all time'; }
+        function rangeLabel() { return rangeDays > 0 ? `last ${rangeDays} days` : rangeDays < 0 ? 'all time (kept totals)' : 'all time'; }
         function stars(r) { return r ? `<span class="text-amber-400">${'★'.repeat(r)}${'☆'.repeat(Math.max(0, 5 - r))}</span>` : '<span class="text-slate-300 italic">no rating</span>'; }
 
         const GENERIC_NAMES = ['Agent Learner', 'Guest', 'Learner', 'Agent', 'Anonymous'];
@@ -545,16 +546,16 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'today': return [M, S('today'), ...ATTENTION_KEYS];
-                case 'modules': return [M, S('modules')];
+                case 'today': return [M, S('today'), ...ATTENTION_KEYS, ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
+                case 'modules': return [M, S('modules'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
                 case 'module': return parseModuleArg(arg).answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : [M, S('modules')];
                 case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
-                case 'health': return [M, S('today'), 'channel_config'];
+                case 'health': return [M, S('today'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms'];
-                case 'courses': return arg ? CORE : [M, S('overview')];
+                case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 case 'classrooms': return [...CORE, 'classrooms'];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
                 case 'takethebait': return TTB_KEYS;
@@ -1023,6 +1024,11 @@
             });
             // The range picker does nothing on pages with fixed windows.
             $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help'].includes(page));
+            // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
+            // older Courses list); anywhere else it falls back to All (everything still stored).
+            const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
+            $('range-alltime').classList.toggle('hidden', !allTimeHere);
+            if (!allTimeHere && rangeDays < 0) { rangeDays = 0; document.querySelectorAll('#range-picker .chip').forEach(c => c.classList.toggle('active', c.dataset.range === '0')); }
         }
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
@@ -1188,13 +1194,172 @@
                 : '<p class="text-sm v2-soft">Nobody opened a module in the last 7 days.</p>';
             return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules this week</h2><a href="#/modules" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the last 7 days. Finished: those of them who reached its last screen this week.</p></section>`;
         }
+        function todaySwitch() {
+            const b = (v, label) => `<button type="button" class="pill ${todayView === v ? 'pill-primary' : 'pill-quiet'}" data-today-view="${v}" aria-pressed="${todayView === v}">${label}</button>`;
+            return `<div class="flex flex-wrap items-center gap-2 mb-4" role="group" aria-label="Period">${b('week', 'This week')}${b('alltime', 'All time')}</div>`;
+        }
         function renderToday() {
+            if (todayView === 'alltime') return `${errorStrip()}${todaySwitch()}${renderAllTime()}`;
             const d = sumDoc('today');
             const figures = d && d.figures
                 ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">This week's numbers</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">${TODAY_FIGURES.map(f => figureCard(f, d)).join('')}</div></section>`
                 : `<div class="mb-6">${rollupStrip('today') || noRollup('Today')}</div>`;
-            return `${errorStrip()}${d ? rollupStrip('today') : ''}${figures}
+            return `${errorStrip()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
                 <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(d)}</div>`;
+        }
+
+        // ---- ALL TIME (AA-86): insider_alltime/folded + insider_alltime/live ----
+        /* folded holds the contributions of students deleted after 2 years with no learning
+           action; live, the same totals over everything still stored (functions/retention.js).
+           Together they never shrink when old records go. Counters only: no uid, no name, no
+           typed text. Test accounts and teachers are never in them, whatever "Show test data" says. */
+        const ALLTIME_KEYS = ['alltime_folded', 'alltime_live'];
+        let todayView = 'week';
+        function addTotals(a, b) {
+            for (const [k, v] of Object.entries(b || {})) {
+                if (['id', 'asOf', 'by', 'updatedAt'].includes(k)) continue;
+                if (typeof v === 'number') a[k] = (a[k] || 0) + v;
+                else if (v && typeof v === 'object' && typeof v.seconds !== 'number') addTotals(a[k] || (a[k] = {}), v);
+            }
+            return a;
+        }
+        function allTimeTotals() {
+            const f = store.rows('alltime_folded')[0], l = store.rows('alltime_live')[0];
+            if (!l) return null;   // not backfilled yet: folded alone would undercount
+            return { t: addTotals(addTotals({ students: 0, modules: {}, ratings: {}, questions: {}, months: {} }, f), l), asOf: toMs(l.asOf), folded: (f && f.students) || 0 };
+        }
+        function notBackfilled() {
+            return card('All time', `<p class="text-sm v2-ink">${store.fresh('alltime_live') ? 'The all-time totals have not been backfilled yet.' : 'Checking…'}</p><a href="#/health" class="pill pill-quiet mt-3">Open Data health</a>`);
+        }
+        const sumOf = (obj, key) => Object.values(obj || {}).reduce((a, x) => a + ((x && x[key]) || 0), 0);
+        const hours = (ms) => `${Math.round(ms / 3600e3).toLocaleString()} h`;
+        function renderAllTime() {
+            const x = allTimeTotals();
+            if (!x) return notBackfilled();
+            const { t } = x, ratings = Object.values(t.ratings || {}).reduce((a, r) => a + Object.values(r).reduce((p, n) => p + n, 0), 0);
+            const big = (label, value, definition) => `<div class="v2-card p-4 flex flex-col gap-1"><h3 class="text-sm font-bold v2-ink">${label}</h3><p class="text-3xl font-bold v2-ink">${value}</p><p class="text-xs v2-soft mt-1">${definition}</p></div>`;
+            const months = Object.entries(t.months || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 24);
+            const monthName = (k) => new Date(`${k}-15T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+            const table = months.length ? `<table class="w-full text-sm"><caption class="sr-only">New learners, active learners and finishes per month, newest first</caption><thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 font-bold">Month</th><th scope="col" class="py-1 font-bold text-right">New learners</th><th scope="col" class="py-1 font-bold text-right">Active learners</th><th scope="col" class="py-1 font-bold text-right">Finishes</th></tr></thead><tbody>${months.map(([k, m]) => `<tr class="border-t border-[var(--color-hairline)]"><th scope="row" class="py-2 font-normal text-left v2-ink">${monthName(k)}</th><td class="py-2 text-right v2-ink">${(m.newLearners || 0).toLocaleString()}</td><td class="py-2 text-right v2-ink">${(m.activeLearners || 0).toLocaleString()}</td><td class="py-2 text-right v2-ink">${(m.finishes || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table>` : '<p class="text-sm v2-soft">No months yet.</p>';
+            return `<section aria-labelledby="at-h"><h2 id="at-h" class="sr-only">All-time numbers</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    ${big('Students served', t.students.toLocaleString(), 'Students with at least one learning action, ever. Includes students whose records were deleted.')}
+                    ${big('Finishes', sumOf(t.modules, 'finishes').toLocaleString(), 'Plays that reached a module\'s last screen, ever.')}
+                    ${big('Time on screen', hours(sumOf(t.modules, 'activeMs')), 'Attended time on module pages, ever.')}
+                    ${big('Star ratings', ratings.toLocaleString(), 'End-of-module ratings given, ever (the stars only).')}
+                </div></section>
+                <section class="v2-card p-4" aria-labelledby="atm-h"><h2 id="atm-h" class="text-base font-bold v2-ink mb-2">By month</h2>${table}</section>
+                <p class="text-xs v2-soft mt-3">Anonymous totals kept after deleting student data: counts only, never a name or anything typed. Updated ${fmtDateTime(x.asOf)}; ${x.folded.toLocaleString()} of these students' records have been deleted. Test accounts and teachers are never counted.</p>`;
+        }
+        // Learning > Courses with the "All time" range: per module, from the kept totals.
+        function renderCoursesAllTime() {
+            const x = allTimeTotals();
+            if (!x) return notBackfilled();
+            const { t } = x;
+            const stars = (names) => { let n = 0, sum = 0; names.forEach(g => Object.entries((t.ratings || {})[safeKeyOf(g)] || {}).forEach(([k, v]) => { const s = Number(k.slice(1)); n += v; sum += s * v; })); return n ? `${(sum / n).toFixed(1)}★ <span class="v2-soft font-normal">(${n.toLocaleString()})</span>` : '—'; };
+            const rows = COURSES.map(c => ({ c, m: (t.modules || {})[safeKeyOf(c.id)] || {} }));
+            return `${errorStrip()}<p class="text-[11px] text-slate-500 mb-3">All time: the kept totals, including students whose records were deleted after 2 years with no learning action. Updated ${fmtDateTime(x.asOf)}. Test accounts and teachers are never counted.</p>
+                ${card('Every course · all time', `<table class="w-full text-xs"><caption class="sr-only">Learners, finishes, time on screen and rating per course, all time</caption><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th scope="col" class="text-left font-bold py-1">Course</th><th scope="col" class="text-right font-bold py-1 px-2">Learners</th><th scope="col" class="text-right font-bold py-1 px-2">Finished</th><th scope="col" class="text-right font-bold py-1 px-2">Plays</th><th scope="col" class="text-right font-bold py-1 px-2">Time on screen</th><th scope="col" class="text-right font-bold py-1 pl-2">Rating</th></tr></thead><tbody>${rows.map(({ c, m }) => `<tr class="border-t border-slate-50"><th scope="row" class="py-1.5 text-left font-bold text-slate-700">${esc(c.name)}</th><td class="text-right px-2">${(m.learners || 0).toLocaleString()}</td><td class="text-right px-2">${(m.finishers || 0).toLocaleString()}${m.learners ? ` <span class="text-slate-400">(${pct(m.finishers || 0, m.learners)}%)</span>` : ''}</td><td class="text-right px-2">${(m.plays || 0).toLocaleString()}</td><td class="text-right px-2">${hours(m.activeMs || 0)}</td><td class="text-right pl-2">${stars(c.gameNames)}</td></tr>`).join('')}</tbody></table>`)}`;
+        }
+        // Learning with the "All time" range (AA-86): every module in the registry's table,
+        // from the kept totals. Same rows (and links) as the ranged table; counts only.
+        function renderModulesAllTime() {
+            const x = allTimeTotals();
+            if (!x) return notBackfilled();
+            const d = modDoc();
+            if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
+            const { t } = x;
+            // The game names each module's ratings are filed under (course_feedback.gameName).
+            const names = {};
+            COURSES.forEach(c => { names[c.id] = c.gameNames; });
+            OFF_FUNNEL_COURSES.forEach(c => { names[c.id] = c.gameNames; });
+            GAMES.forEach(g => { names[g.module] = g.gameNames; });
+            ESPANOL.forEach(e => { names[e.module] = e.gameNames; });
+            SIMS.forEach(m => { names[m.stream] = m.gameNames || [m.name]; });
+            const stars = (list) => { let n = 0, sum = 0; (list || []).forEach(g => Object.entries((t.ratings || {})[safeKeyOf(g)] || {}).forEach(([k, v]) => { n += v; sum += Number(k.slice(1)) * v; })); return n ? `${(sum / n).toFixed(1)} ★<span class="block text-xs v2-soft">${n} rating${n === 1 ? '' : 's'}</span>` : dash; };
+            const rows = d.rows.filter(r => (learnView.type === 'all' || r.type === learnView.type) && (learnView.pack === 'all' || r.pack === learnView.pack))
+                .map(r => ({ r, m: (t.modules || {})[safeKeyOf(r.id)] || {} }))
+                .sort((a, b) => (b.m.learners || 0) - (a.m.learners || 0) || a.r.name.localeCompare(b.r.name));
+            const body = rows.map(({ r, m }) => `<tr>
+                <th scope="row" class="text-left"><a class="tlink" href="#/module/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${r.pack ? `<span class="block text-xs v2-soft">${esc(packName(r.pack))}</span>` : ''}</th>
+                <td>${esc(TYPE_LABEL[r.type] || r.type)}</td>
+                <td class="num">${(m.learners || 0).toLocaleString()}</td>
+                <td class="num">${m.learners ? `${shareText(m.finishers || 0, m.learners)}<span class="block text-xs v2-soft">${m.finishers || 0} of ${m.learners}</span>` : dash}</td>
+                <td class="num">${(m.plays || 0).toLocaleString()}</td>
+                <td class="num">${hours(m.activeMs || 0)}</td>
+                <td class="num">${stars(names[r.id] || [r.name])}</td></tr>`).join('');
+            const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, all time"><table class="v2-table"><caption class="sr-only">Every module, all time: the kept totals, including students whose records were deleted. Sorted by learners.</caption><thead><tr><th scope="col" class="text-left">Module</th><th scope="col" class="text-left">Type</th><th scope="col" class="text-right">Learners</th><th scope="col" class="text-right">Finished</th><th scope="col" class="text-right">Plays</th><th scope="col" class="text-right">Time on screen</th><th scope="col" class="text-right">Average rating</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="v2-soft">No module matches these filters.</td></tr>'}</tbody></table></div>`;
+            const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${label}</option>`;
+            const packs = [...new Set(d.rows.map(r => r.pack).filter(Boolean))];
+            const filters = `<div class="flex flex-wrap items-end gap-3 mb-3">
+                <label class="text-sm font-bold v2-ink">Type<select id="learn-type" class="fselect">${opt('all', 'Every type', learnView.type)}${TYPE_ORDER.map(ty => opt(ty, TYPE_LABEL[ty] + 's', learnView.type)).join('')}</select></label>
+                <label class="text-sm font-bold v2-ink">Lab Pack<select id="learn-pack" class="fselect">${opt('all', 'Every pack', learnView.pack)}${packs.map(p => opt(p, esc(packName(p)), learnView.pack)).join('')}</select></label>
+                <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · all time</p></div>`;
+            return `${errorStrip()}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module · all time</h2>${filters}${table}
+                <p class="text-xs v2-soft mt-3">All time: the kept totals, including students whose records were deleted after 2 years with no learning action (counts only). Learners: students with a learning action on the module; Finished: of those, how many reached its last screen; Plays: visits with a learning action. Updated ${fmtDateTime(x.asOf)}. Test accounts and teachers are never counted. Mastered, median time and drop-off are not kept after deletion, so they are only in the ranged views.</p></section>`;
+        }
+        // The same key functions/retention.js files a module or game name under.
+        const safeKeyOf = (k) => String(k == null ? '' : k).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80) || 'unknown';
+
+        // ---- Data health: Retention (AA-86) ----
+        function retentionCard() {
+            const cfg = store.rows('retention_config')[0] || {}, mode = cfg.mode === 'delete' ? 'delete' : 'preview', last = cfg.lastRun;
+            const x = allTimeTotals();
+            const b = (v, label) => `<button type="button" class="pill ${mode === v ? 'pill-primary' : 'pill-quiet'}" data-retention-mode="${v}" aria-pressed="${mode === v}">${label}</button>`;
+            const lastRun = last ? `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mt-3">
+                    <div><dt class="v2-soft text-xs">Last run</dt><dd class="font-bold v2-ink">${fmtDateTime(last.atMs || toMs(last.at))}</dd></div>
+                    <div><dt class="v2-soft text-xs">Mode</dt><dd class="font-bold v2-ink">${last.mode === 'delete' ? 'Delete' : 'Preview'}</dd></div>
+                    <div><dt class="v2-soft text-xs">${last.mode === 'delete' ? 'Removed' : 'Would remove'}</dt><dd class="font-bold v2-ink">${(last.mode === 'delete' ? last.deleted : last.expired || 0).toLocaleString()} student record${(last.mode === 'delete' ? last.deleted : last.expired) === 1 ? '' : 's'}</dd></div>
+                    <div><dt class="v2-soft text-xs">Email</dt><dd class="font-bold v2-ink">${last.emailed ? 'Sent' : 'Not sent'}</dd></div></dl>`
+                : `<p class="text-sm v2-ink mt-3">${store.fresh('retention_config') ? 'It has not run yet. It runs on the 1st of each month.' : 'Checking…'}</p>`;
+            return `<section class="v2-card p-4 mb-4" aria-labelledby="ret-h">
+                <h2 id="ret-h" class="text-base font-bold v2-ink mb-1">Retention</h2>
+                <p class="text-sm v2-ink mb-3">On the 1st of each month, student records with no learning action for 2 years are found. In <strong>Preview</strong> nothing is deleted and you get an email with the count. In <strong>Delete</strong> they are removed, after being added to the anonymous all-time totals.</p>
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Retention mode">${b('preview', 'Preview')}${b('delete', 'Delete')}</div>
+                <p id="retention-mode-status" class="text-xs v2-soft mt-2" role="status"></p>
+                ${lastRun}
+                <h3 class="text-sm font-bold v2-ink mt-4">All-time totals</h3>
+                <p class="text-sm v2-ink mt-1">${x ? `Backfilled. ${x.t.students.toLocaleString()} students served, updated ${fmtDateTime(x.asOf)}.` : 'Not backfilled yet. Preview the backfill, then write it.'}</p>
+                <div class="flex flex-wrap gap-2 mt-2"><button type="button" class="pill pill-quiet" data-retention-act="backfill">Preview the backfill</button><button type="button" class="pill pill-quiet" data-retention-act="backfill-live">Write the backfill</button><button type="button" class="pill pill-quiet" data-retention-act="preview">Run a preview now</button></div>
+                <pre id="retention-out" class="hidden mt-3 bg-slate-50 border border-slate-100 rounded p-3 text-[11px] text-slate-700 whitespace-pre-wrap" role="status"></pre>
+            </section>`;
+        }
+        async function setRetentionMode(mode) {
+            const st = $('retention-mode-status');
+            if (mode === 'delete') {
+                const ok = await askText({ title: 'Switch retention to Delete?', danger: true, mono: true, mustEqual: 'DELETE', confirmLabel: 'Switch to Delete', label: 'Type DELETE to confirm',
+                    body: 'From the next monthly run, student records with no learning action for 2 years are permanently deleted, after being added to the anonymous all-time totals. Teachers, admins and test accounts are never touched.' });
+                if (ok !== 'DELETE') return;
+            }
+            st.textContent = 'Saving…';
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'config', 'retention'), { mode, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email }, { merge: true });
+                await store.load(['retention_config'], { force: true });
+                route();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; }
+        }
+        async function runRetention(act) {
+            const out = $('retention-out');
+            let confirmText;
+            if (act === 'backfill-live') {
+                confirmText = await askText({ title: 'Write the all-time totals?', mono: true, mustEqual: 'BACKFILL', confirmLabel: 'Write', label: 'Type BACKFILL to confirm',
+                    body: 'This computes the anonymous totals from everything stored now and saves them. Running it again gives the same totals. Nothing is deleted.' });
+                if (confirmText !== 'BACKFILL') return;
+            }
+            out.classList.remove('hidden'); out.textContent = 'Working… this reads everything and can take a minute.';
+            const n = (v) => (v || 0).toLocaleString();
+            try {
+                if (act === 'preview') {
+                    const r = await callFn('adminRetention', { action: 'preview' });
+                    out.textContent = `PREVIEW, nothing deleted · no learning action since ${r.cutoff}\n  ${n(r.expired)} student record(s) would be removed (${n(r.documents)} document(s))\n    ${n(r.inactive)} whose last learning action was more than 2 years ago\n    ${n(r.neverActed)} with no learning action and an account older than 2 years\n  never touched: ${n(r.keptTeachers)} teacher(s), ${n(r.keptTest)} test account(s), ${n(r.keptAdmins)} admin(s)\n\n${r.emailed ? 'The summary was emailed.' : 'The summary email did not send (see the function log).'}`;
+                } else {
+                    const r = await callFn('adminRetention', { action: 'backfill', live: act === 'backfill-live', confirm: confirmText });
+                    const a = r.allTime;
+                    out.textContent = `${r.dryRun ? 'BACKFILL PREVIEW, nothing written' : 'BACKFILL WRITTEN'} · ${n(r.docsRead)} documents read\n  students served: ${n(a.students)} (${n(r.folded.students)} already deleted)\n  finishes: ${n(sumOf(a.modules, 'finishes'))} · modules: ${n(Object.keys(a.modules || {}).length)} · questions: ${n(Object.keys(a.questions || {}).length)} · months: ${n(Object.keys(a.months || {}).length)}`;
+                    if (!r.dryRun) { await store.load([...ALLTIME_KEYS, 'retention_config'], { force: true }); route(); }
+                }
+                if (act === 'preview') { await store.load(['retention_config'], { force: true }); }
+            } catch (e) { out.textContent = `Did not run: ${fnError(e)}`; }
         }
 
         // ------------------------------------------------------------------
@@ -1214,7 +1379,7 @@
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
                 <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Hourly rollup</h2><button class="pill pill-quiet" id="btn-rollup-now">Run it now</button></div>${rollup}<p id="rollup-status" class="text-xs v2-soft mt-2" role="status"></p></section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
-            </div>${sourcesCard()}`;
+            </div>${retentionCard()}${sourcesCard()}`;
         }
 
         // ------------------------------------------------------------------
@@ -2586,6 +2751,7 @@
         const shareText = (n, of) => (of >= MIN_SHARE ? `${pct(n, of)}%` : `${n} of ${of}`);
 
         function renderModules() {
+            if (rangeDays < 0) return renderModulesAllTime();
             const d = modDoc();
             if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
             const packs = [...new Set(d.rows.map(r => r.pack).filter(Boolean))];
@@ -2784,6 +2950,7 @@
             return { series: counts, labels, tips: counts.map((v, i) => `Week of ${labels[i]}: ${v}`) };
         }
         function renderCourses() {
+            if (rangeDays < 0) return renderCoursesAllTime();
             const d = sumDoc('overview');
             if (!d) return rollupStrip('overview') || noRollup('Courses');
             const rows = COURSES.map(c => {
@@ -3164,6 +3331,11 @@
                 p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
             }
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
+            if (page === 'today') p.querySelectorAll('[data-today-view]').forEach(b => b.onclick = () => { todayView = b.dataset.todayView; route(); });
+            if (page === 'health') {
+                p.querySelectorAll('[data-retention-mode]').forEach(b => b.onclick = () => setRetentionMode(b.dataset.retentionMode));
+                p.querySelectorAll('[data-retention-act]').forEach(b => b.onclick = () => runRetention(b.dataset.retentionAct));
+            }
             if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });
             if (page === 'users') bindPeople();
             if (page === 'courses' && arg) {

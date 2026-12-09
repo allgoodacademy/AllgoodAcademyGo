@@ -4,10 +4,10 @@
 //   prune   activity logs past the retention window (the port of scripts/prune-telemetry.js):
 //           events (by ts), sessions (by lastSeenAt), course_feedback and topic_selections
 //           (by timestamp), and page-view counters (by day).
-//   guests  student accounts with no activity inside the window (the port of
-//           scripts/delete-guest-accounts.js --inactive-days): the sign-in account and every
-//           record tied to the uid. NEVER a teacher, never an admin, never a test account
-//           (those are managed by hand in Insider > Users).
+//   guests  student records with no LEARNING ACTION inside the window: the sign-in account
+//           and every record tied to the uid, folded into the anonymous all-time totals
+//           first. Since AA-86 this is retention.js's sweep, the same one the monthly
+//           retentionMonthly job runs. NEVER a teacher, never an admin, never a test account.
 //
 // THE WINDOW is the privacy policy's: 2 years (730 days) of no activity. Neither job accepts
 // a shorter one.
@@ -26,7 +26,7 @@ const PRUNE = [
     { name: 'topic_selections', field: 'timestamp', what: 'Comms topic picks' },
 ];
 
-function createUpkeep({ db, auth, appId, Timestamp, purgeUser, adminEmails, sendMail, to, from, now = Date.now, log = console }) {
+function createUpkeep({ db, appId, Timestamp, retention, sendMail, to, from, now = Date.now, log = console }) {
     const root = db.collection('artifacts').doc(appId);
     const iso = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '—');
 
@@ -55,30 +55,15 @@ function createUpkeep({ db, auth, appId, Timestamp, purgeUser, adminEmails, send
         return { job: 'prune', dryRun, days, cutoff: iso(cutoffMs), rows, past: rows.reduce((a, r) => a + r.past, 0), deleted: rows.reduce((a, r) => a + r.deleted, 0) };
     }
 
+    // Since AA-86 (2026-12-09) this is the monthly retention job's sweep (functions/retention.js):
+    // a student is inactive by their last LEARNING ACTION (metrics.js lastActionMs), never by
+    // users.lastLogin or the sign-in account's refresh time, and each student deleted here is
+    // folded into the anonymous all-time totals first, exactly as on the schedule.
     async function guests({ dryRun = true, days = WINDOW_DAYS } = {}) {
         if (!(days >= WINDOW_DAYS)) throw new Error(`The retention window cannot be shorter than ${WINDOW_DAYS} days.`);
-        const cutoffMs = now() - days * DAY;
-        let scanned = 0, accounts = 0, documents = 0, keptTeachers = 0, keptTest = 0, token;
-        do {
-            const page = await auth.listUsers(1000, token);
-            for (const u of page.users) {
-                scanned++;
-                const m = u.metadata || {};
-                const last = Math.max(...[m.lastRefreshTime, m.lastSignInTime, m.creationTime].filter(Boolean).map((t) => new Date(t).getTime()), 0);
-                if (!last || last >= cutoffMs) continue;
-                if (u.email && adminEmails.includes(u.email.toLowerCase())) continue;
-                const snap = await root.collection('users').doc(u.uid).get();
-                const p = snap.exists ? snap.data() : {};
-                if (p.role === 'teacher') { keptTeachers++; continue; }
-                if (p.isTest === true) { keptTest++; continue; }
-                // A profile touched inside the window (lastLogin) is not inactive, whatever Auth says.
-                if (p.lastLogin && p.lastLogin.toMillis && p.lastLogin.toMillis() >= cutoffMs) continue;
-                const r = await purgeUser(u.uid, { dryRun });
-                accounts++; documents += r.documents;
-            }
-            token = page.pageToken;
-        } while (token);
-        return { job: 'guests', dryRun, days, cutoff: iso(cutoffMs), scanned, accounts, documents, keptTeachers, keptTest };
+        if (days !== WINDOW_DAYS) throw new Error(`The retention window is ${WINDOW_DAYS} days.`);
+        const r = await retention.sweep({ dryRun, by: 'Insider upkeep' });
+        return { job: 'guests', dryRun, days, cutoff: r.cutoff, scanned: r.scanned, accounts: dryRun ? r.expired : r.deleted, documents: r.documents, keptTeachers: r.keptTeachers, keptTest: r.keptTest, inactive: r.inactive, neverActed: r.neverActed };
     }
 
     function reportText(results, { by }) {
@@ -90,7 +75,7 @@ function createUpkeep({ db, auth, appId, Timestamp, purgeUser, adminEmails, send
                 for (const row of r.rows) lines.push(`  ${row.what}: ${row.past.toLocaleString()} past the window${r.dryRun ? '' : `, ${row.deleted.toLocaleString()} deleted`}${row.oldest ? ` (oldest kept: ${iso(row.oldest)})` : ''}`);
                 lines.push(`  Total: ${r.past.toLocaleString()} record(s) past the window.`);
             } else {
-                lines.push(`  ${r.accounts.toLocaleString()} student account(s) with no activity since ${r.cutoff} (${r.documents.toLocaleString()} document(s))${r.dryRun ? ' would be deleted' : ' deleted'}.`);
+                lines.push(`  ${r.accounts.toLocaleString()} student record(s) with no learning action since ${r.cutoff} (${r.documents.toLocaleString()} document(s))${r.dryRun ? ' would be deleted' : ' deleted, each folded into the anonymous all-time totals first'}.`);
                 lines.push(`  Scanned ${r.scanned.toLocaleString()} sign-in accounts. Left alone: ${r.keptTeachers} teacher(s), ${r.keptTest} test account(s).`);
             }
             lines.push('');
@@ -102,8 +87,10 @@ function createUpkeep({ db, auth, appId, Timestamp, purgeUser, adminEmails, send
     // jobs: ['prune', 'guests'] (either or both). Always emails the report.
     async function run({ jobs = ['prune', 'guests'], dryRun = true, by = 'schedule' } = {}) {
         const results = [];
-        if (jobs.includes('prune')) results.push(await prune({ dryRun }));
+        // Students first: their records are folded into the all-time totals before they go,
+        // which the activity-log prune does not do.
         if (jobs.includes('guests')) results.push(await guests({ dryRun }));
+        if (jobs.includes('prune')) results.push(await prune({ dryRun }));
         const text = reportText(results, { by });
         let emailed = false;
         try {
