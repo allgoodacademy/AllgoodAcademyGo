@@ -36,8 +36,7 @@ import {
     unionAssigned, extrasFromDoc,
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
-    itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw,
-    ACTIVE_WINDOW_DAYS, DAY,
+    itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
 } from './derive.js';
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
@@ -1129,7 +1128,7 @@ function classSummaryHtml() {
     if (!students.length) return setupSteps(items.length > 0);
 
     const n = students.length;
-    const active = students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).length;
+    const { active } = activeThisWeekOf(students);   // metrics.js isActive, as the Friday email counts it
     const finishedOne = students.filter((s) => allAssignedIds(s.mine).some((id) => statusFor(s, id).done)).length;
     const weekMs = students.reduce((a, s) => a + s.weekMs, 0);
     const cap = state.plan.pro ? '' : ` <small>of ${FREE_STUDENT_LIMIT}</small>`;
@@ -2436,10 +2435,7 @@ function publishApi() {
         },
         // Quiet / Struggling counts for the class (the roster's and the Friday email's).
         flagCounts() { return flagCounts(state.students); },
-        activeThisWeek() {
-            const n = state.students.length;
-            return { n, active: state.students.filter((s) => s.lastSeen && (Date.now() - s.lastSeen) < ACTIVE_WINDOW_DAYS * DAY).length };
-        },
+        activeThisWeek() { return activeThisWeekOf(state.students); },
         assignedIds,
         whoFor,
         progress(id) {

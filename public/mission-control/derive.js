@@ -316,6 +316,11 @@ export const learnerRecord = (s) => ({ sessions: (s && s.raw && s.raw.sessions) 
 export function countActiveThisWeek(students, now = Date.now()) {
     return students.filter((s) => isActive(learnerRecord(s), now, ACTIVE_WINDOW_DAYS)).length;
 }
+/* The Overview's "Active this week" tile and agTeacher.activeThisWeek() (AA-75): the same
+   count the Friday email sends, so the tile and the email cannot disagree. */
+export function activeThisWeek(students, now = Date.now()) {
+    return { n: students.length, active: countActiveThisWeek(students, now) };
+}
 
 /* The four standalone games (Read the Signal, Before You Send, The Rumor Mill, Money
    Moves) are guest-first and randomized-bank — no fixed Case sequence, so they were never
