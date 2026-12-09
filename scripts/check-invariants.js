@@ -30,6 +30,10 @@
 //  11. every event is in the dictionary — a telemetry event name emitted under public/ has a
 //      row in docs/data-dictionary.md, so no event ships without a stated meaning, decision,
 //      audience and retention (AA-70, 2026-12-09)
+//  12. retired writers stay retired  — continuity_bank, topic_selections and
+//      comms_receipts.readAt were records about a child that nothing read, and were
+//      stopped (AA-79, 2026-12-09). No page may call the kept-but-retired writers again
+//      unless a reader ships in the same PR (then update this check).
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -703,6 +707,31 @@ function isScheduled(file) {
         `Add one (meaning, decision it serves, who sees it, retention) in the same PR; ` +
         `see "How to add a field or event" in that file.`);
     }
+  }
+}
+
+// --- 12. Retired writers stay retired ---------------------------------------------
+// recordContinuityEntry and recordTopicSelection stay exported from auth-core.js so a
+// future reader can restore them in one line, but nothing under public/ may call them.
+// recordCommsReceipt must not write readAt again. Comments are ignored.
+{
+  const { stripComments } = require('./lib/event-names.js');
+  const AUTH = 'public/js/auth-core.js';
+  const RETIRED = /\brecord(ContinuityEntry|TopicSelection)\b/;
+  for (const file of walk('public')) {
+    if (path.normalize(file) === path.normalize(AUTH)) continue;
+    const m = stripComments(read(file)).match(RETIRED);
+    if (m) {
+      fail('retired', `${file}: calls ${m[0]}, retired 2026-12-09 (AA-79) because nothing reads what it ` +
+        `writes. Ship the reader in the same PR and update check 12, or remove the call.`);
+    }
+  }
+  const auth = stripComments(read(AUTH));
+  const start = auth.indexOf('async function recordCommsReceipt');
+  const body = start === -1 ? '' : auth.slice(start, auth.indexOf('\n}', start));
+  if (/\breadAt\b/.test(body)) {
+    fail('retired', `${AUTH}: recordCommsReceipt writes readAt again. It was always null and had no ` +
+      `reader (retired 2026-12-09, AA-79).`);
   }
 }
 

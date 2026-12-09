@@ -97,16 +97,6 @@
             } catch (e) { console.error("[SI] Case attempt write failed", e); }
         };
 
-        // Continuity bank write — persists what this student told Jodi during THIS lab so a
-        // later GoodBlock can reference it back (jodi-character-bible.md: "callbacks are
-        // load-bearing"). v2 keeps two: creditStory (Case 1) and firstExploredReaction (Case 2).
-        window.recordContinuityEntry = async (key, value) => {
-            if (!auth.currentUser) return;
-            try {
-                await window.AuthCore.recordContinuityEntry('social-intelligence', key, value);
-            } catch (e) { console.error("[SI] Continuity bank write failed", e); }
-        };
-
         // MESSAGE HQ — the navbar button calls window.openMessageModal(); the modal itself
         // and the send handler are standardized in /js/message-hq.js, loaded above.
     </script>
@@ -816,8 +806,8 @@ body.present .nav-shell.activity{display:none}
     let highestUnlocked = 0;                     // 0-based index of the furthest Case reached
     let pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
     let S = {};                                   // answers by question id (c1, c2, c3, c4, c4b, c5, c6, c6b)
-    let firstExploredReaction = null;             // continuity bank: Case 2 first move (call/vent/dm)
-    let creditStory = null;                       // continuity bank: Case 1 answer (yep/kinda/nope)
+    let firstExploredReaction = null;             // kept in module_progress: Case 2 first move (call/vent/dm)
+    let creditStory = null;                       // kept in module_progress: Case 1 answer (yep/kinda/nope)
     let busy = false;                             // a Case's reveal sequence is still running
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
@@ -1081,7 +1071,6 @@ body.present .nav-shell.activity{display:none}
         say(out, `c1.${v}`, L[v], { silent: r });
         if (!r) {
             creditStory = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('creditStory', v);
             commit('c1', v);
         }
         ready(0);
@@ -1100,7 +1089,6 @@ body.present .nav-shell.activity{display:none}
         if (!r) {
             if (!firstExploredReaction) {
                 firstExploredReaction = v;
-                if (window.recordContinuityEntry) window.recordContinuityEntry('firstExploredReaction', v);
             }
             commit('c2', v);
         }

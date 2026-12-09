@@ -98,16 +98,6 @@
             } catch (e) { console.error("[DC] Case attempt write failed", e); }
         };
 
-        // Continuity bank write — persists what this student told Jodi during THIS lab so a
-        // later GoodBlock can reference it back (jodi-character-bible.md: "callbacks are
-        // load-bearing"). v2 keeps two: sourceHabit (Case 1) and aiPrediction (Case 3).
-        window.recordContinuityEntry = async (key, value) => {
-            if (!auth.currentUser) return;
-            try {
-                await window.AuthCore.recordContinuityEntry('digital-citizenship', key, value);
-            } catch (e) { console.error("[DC] Continuity bank write failed", e); }
-        };
-
         // MESSAGE HQ — the navbar button calls window.openMessageModal(); the modal itself
         // and the send handler are standardized in /js/message-hq.js, loaded above.
     </script>
@@ -1056,8 +1046,8 @@ body.present .nav-shell.activity{display:none}
     let pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
     let S = {};                                   // answers by question id
     let DEAL = newDeal();                         // this playthrough's shuffles (saved with progress)
-    let sourceHabit = null;                       // continuity bank: Case 1 (looks/top/check)
-    let aiPrediction = null;                      // continuity bank: Case 3 (all/some/none/cant)
+    let sourceHabit = null;                       // kept in module_progress: Case 1 (looks/top/check)
+    let aiPrediction = null;                      // kept in module_progress: Case 3 (all/some/none/cant)
     let busy = false;                             // a Case's reveal sequence is still running
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
@@ -1334,7 +1324,6 @@ body.present .nav-shell.activity{display:none}
         say($('#c1-out'), `c1.${v}`, L[v], { silent: r });
         if (!r) {
             sourceHabit = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('sourceHabit', v);
             commit('c1', v, 0);
         }
         ready(0);
@@ -1383,7 +1372,6 @@ body.present .nav-shell.activity{display:none}
     CASES.c3 = async (v, r) => {
         if (!r) {
             aiPrediction = v;
-            if (window.recordContinuityEntry) window.recordContinuityEntry('aiPrediction', v);
         }
         say($('#c3-out'), `c3p.${v}`, v === 'cant' ? 'proud' : 'thinking', { silent: r });
         $$('#srcs .lk').forEach((b) => { if (!lookState().includes(b.dataset.look)) b.disabled = false; });

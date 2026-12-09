@@ -329,13 +329,7 @@
     }
 
     function confirmTopic(m) {
-        // Recorded before navigating, not after: the next line replaces the document and
-        // any pending work goes with it. Not awaited for the same reason — Firestore's
-        // write is already queued locally and a slow network must not cost the student
-        // the navigation they just asked for.
-        if (window.AuthCore && window.AuthCore.recordTopicSelection) {
-            window.AuthCore.recordTopicSelection({ category: m.topic, moduleId: m.id, moduleName: m.name });
-        }
+        // The pick is not recorded: topic_selections was retired 2026-12-09 (AA-79), no reader.
         document.dispatchEvent(new CustomEvent('comms:topic', { detail: { moduleId: m.id, category: m.topic } }));
         window.location.href = m.url;
     }
