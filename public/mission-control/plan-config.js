@@ -60,7 +60,7 @@ export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
 
 /* THE TEACHER GUIDES TAB. One line per guide.
- *   kind         'Lab Pack' | 'Simulation' | 'Historia' — the small label above the title
+ *   kind         'Lab Pack' | 'Simulation' | 'Historia' | 'Sub plan' — the small label above the title
  *   tpt          'FREE', a price like '$4.95', or null when the guide is not on TPT yet
  *   tptUrl       its Teachers Pay Teachers listing (opens in a new tab)
  *   storagePath  for a PAID guide: the PDF in Firebase Storage. storage.rules lets only an
@@ -75,6 +75,9 @@ export const GUIDES = [
     { id: 'digital-decisions', kind: 'Lab Pack', title: 'Digital Decisions', sub: '4 lessons + the Challenge',
       tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Digital-Decisions-Lab-Pack-Free-Interactive-Digital-Citizenship-Unit-6-12-14345001',
       storagePath: null, teacherSheet: '/for-teachers/digital-decisions-teacher-sheet/' },
+    { id: 'real-or-bait-unplugged', kind: 'Sub plan', title: 'Real or Bait? Unplugged', sub: 'No-tech scam-spotting sub plan · pairs with Take the Bait',
+      tpt: 'FREE', tptUrl: 'https://www.teacherspayteachers.com/Product/Real-or-Bait-Unplugged-Online-Scams-No-Tech-Sub-Plan-Digital-Citizenship-6-8-18695522',
+      storagePath: null },
     { id: 'real-world-ready', kind: 'Lab Pack', title: 'Real World Ready', sub: '3 lessons + the Challenge',
       tpt: '$4.95', tptUrl: 'https://www.teacherspayteachers.com/Product/Real-World-Ready-Facilitation-Guide-SEL-Money-Conflict-Perspective-Grades-17667976',
       storagePath: 'facilitator-guides/real-world-ready.pdf', teacherSheet: '/for-teachers/real-world-ready-teacher-sheet/' },
