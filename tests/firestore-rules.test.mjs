@@ -1151,6 +1151,69 @@ await it('a stamp the function wrote CANNOT be changed or cleared by the teacher
   await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: false }, { merge: true }));
 });
 
+// DELETION REQUESTS (AA-75, 2026-12-09). users/{uid}.deletionRequestedAt is set and cleared
+// only by the adminUpdateUser callable (Admin SDK; functions/test/admin-users.test.js covers
+// it). The owner can neither set nor clear it; the rest of their profile still saves.
+await it('the owner CANNOT set deletionRequestedAt on their own profile (student, guest or teacher)', async () => {
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(U(guest, 'guest_1'), { deletionRequestedAt: 1 }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { deletionRequestedAt: 1 }, { merge: true }));
+  const fresh = env.authenticatedContext('fresh_del', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(setDoc(U(fresh, 'fresh_del'), { role: 'student', deletionRequestedAt: 1 }));
+  await assertSucceeds(setDoc(U(fresh, 'fresh_del'), { role: 'student' }));
+});
+await it('a logged deletion request CANNOT be cleared or moved by the owner; the admin write (Admin SDK) can, and the rest of the profile still saves', async () => {
+  // What adminUpdateUser does: an Admin SDK write, which these rules never see.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(U(ctx.firestore(), 'student_1'), { deletionRequestedAt: Timestamp.fromMillis(1000) }, { merge: true });
+  });
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true }));
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: Timestamp.fromMillis(5000) }, { merge: true }));
+  await assertFails(setDoc(U(admin, 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true }), 'not from a browser, not even the admin');
+  await assertSucceeds(setDoc(U(student, 'student_1'), { displayName: 'Arctic Fox Trot' }, { merge: true }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(U(ctx.firestore(), 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true });
+    const after = (await getDoc(U(ctx.firestore(), 'student_1'))).data();
+    if ('deletionRequestedAt' in after) throw new Error('the admin write did not clear it');
+  });
+});
+
+// TEACHER NOTICES (AA-75). Insider's Message teachers: only the named teacher, signed in as a
+// teacher, reads their notice. Never a student, not even one a notice names; nobody writes.
+const NOTICE = (db, id) => doc(db, 'artifacts', APP, 'teacher_notices', id);
+await it('teacher_notices: the named teacher CAN read their own notices; another teacher, a student and a guest CANNOT', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(NOTICE(ctx.firestore(), 'n_t1'), { toUid: 'teacher_1', sendId: 's1', subject: 'Hello', body: 'From William', sentAt: 1 });
+    await setDoc(NOTICE(ctx.firestore(), 'n_t2'), { toUid: 'teacher_2', sendId: 's1', subject: 'Hello', body: 'From William', sentAt: 1 });
+    // Belt and braces: even a notice naming a student (the function refuses to write one).
+    await setDoc(NOTICE(ctx.firestore(), 'n_s1'), { toUid: 'student_1', sendId: 's1', subject: 'Hello', body: 'From William', sentAt: 1 });
+    await setDoc(NOTICE(ctx.firestore(), 'n_g1'), { toUid: 'guest_1', sendId: 's1', subject: 'Hello', body: 'From William', sentAt: 1 });
+  });
+  const t1 = env.authenticatedContext('teacher_1', { email: 't@school.org', firebase: { identities: { email: ['t@school.org'] }, sign_in_provider: 'password' } }).firestore();
+  const Q = (db, uid) => query(collection(db, 'artifacts', APP, 'teacher_notices'), where('toUid', '==', uid));
+  await assertSucceeds(getDoc(NOTICE(t1, 'n_t1')));
+  await assertSucceeds(getDocs(Q(t1, 'teacher_1')));
+  await assertFails(getDoc(NOTICE(t1, 'n_t2')));
+  await assertFails(getDocs(collection(t1, 'artifacts', APP, 'teacher_notices')));
+  await assertFails(getDoc(NOTICE(student, 'n_s1')));
+  await assertFails(getDocs(Q(student, 'student_1')));
+  await assertFails(getDoc(NOTICE(guest, 'n_g1')));
+  await assertFails(getDocs(Q(guest, 'guest_1')));
+  // A teacher's uid without a teacher sign-in (an anonymous session) reads nothing either.
+  const anonT = env.authenticatedContext('teacher_1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(getDoc(NOTICE(anonT, 'n_t1')));
+  await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'teacher_notices')));
+});
+await it('teacher_notices: nobody CAN write one from a browser, the admin and the named teacher included', async () => {
+  const t1 = env.authenticatedContext('teacher_1', { email: 't@school.org', firebase: { identities: { email: ['t@school.org'] }, sign_in_provider: 'password' } }).firestore();
+  const row = { toUid: 'teacher_1', sendId: 's2', subject: 'x', body: 'y', sentAt: 1 };
+  for (const db of [admin, t1, student, guest]) {
+    await assertFails(setDoc(NOTICE(db, 'n_new'), row));
+    await assertFails(deleteDoc(NOTICE(db, 'n_t1')));
+  }
+  await assertFails(addDoc(collection(student, 'artifacts', APP, 'teacher_notices'), { ...row, toUid: 'student_1' }));
+});
+
 // VISIT SOURCE on sessions (2026-11-25): short tokens only, fixed after create.
 const SESS = (db, id) => doc(db, 'artifacts', APP, 'sessions', id);
 await it('a session CAN carry a valid source map', async () => {

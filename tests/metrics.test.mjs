@@ -277,3 +277,16 @@ test('the with-test-data variant counts a test account as a learner; the plain o
     assert.equal(withTest.overview.ranges['7'].newLearners, F.EXPECT.new7.length + 1);
     assert.equal(withTest.overview.ranges['0'].activeMs, F.EXPECT.timeMs + 1000);
 });
+
+test('Mission Control\'s "Active this week" tile equals the Friday email\'s count (AA-75)', async () => {
+    const tile = MC.activeThisWeek(mcStudents, NOW);
+    const w = await email();
+    assert.equal(tile.active, w.active, 'the Overview tile and the email');
+    assert.equal(tile.n, w.n);
+    assert.equal(tile.active, F.EXPECT.active7.length);
+    // The tile and agTeacher.activeThisWeek() both go through derive.js activeThisWeek(), never
+    // s.lastSeen (which counts a visit with no learning action as active).
+    const src = readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url), 'utf8');
+    assert.equal((src.match(/activeThisWeekOf\(/g) || []).length, 2, 'both the tile and agTeacher.activeThisWeek() use it');
+    assert.doesNotMatch(src, /s\.lastSeen\)\s*<\s*ACTIVE_WINDOW_DAYS/, 'no lastSeen-based active count left');
+});

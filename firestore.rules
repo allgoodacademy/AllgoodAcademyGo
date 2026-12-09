@@ -189,6 +189,11 @@ service cloud.firestore {
     // would get the email again. weeklyReport is the teacher's own Friday-report choice
     // (default on); only a true/false, and only on their own profile (isOwner above).
     function EMAIL_STAMPS() { return ['welcomeSentAt', 'classCodeEmailSentAt']; }
+    // SERVER-ONLY PROFILE KEYS (AA-75, 2026-12-09): the email stamps above, plus
+    // deletionRequestedAt, the date a deletion request was logged (Insider > People, through
+    // the adminUpdateUser callable, Admin SDK). It starts the 30-day countdown, so the owner
+    // may neither set it nor clear it: a student's own profile write used to be able to.
+    function SERVER_ONLY_KEYS() { return EMAIL_STAMPS().concat(['deletionRequestedAt']); }
     function weeklyReportOk() {
       return !('weeklyReport' in request.resource.data) || request.resource.data.weeklyReport is bool;
     }
@@ -285,12 +290,12 @@ service cloud.firestore {
       allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE())
         && weeklyReportOk()
         && signupSourceCreateOk()
-        && !request.resource.data.keys().hasAny(EMAIL_STAMPS());
+        && !request.resource.data.keys().hasAny(SERVER_ONLY_KEYS());
       allow update: if isOwner(userId)
         && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()))
         && weeklyReportOk()
         && signupSourceUpdateOk()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(EMAIL_STAMPS());
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(SERVER_ONLY_KEYS());
 
       // Deletion-request fulfilment (Insider's "delete this user's data" tool).
       allow delete: if isAllowlistedAdmin();
@@ -602,6 +607,24 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid && messageExtrasOk();
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
+    }
+
+    // 7b. TEACHER NOTICES (AA-75, 2026-12-09) — Insider's "Message teachers": one document per
+    //     teacher per send, { toUid, sendId, subject, body, sentAt }, written ONLY by the
+    //     adminMessageTeachers callable (functions/teacher-messages.js, Admin SDK), which
+    //     refuses any recipient whose profile is not a teacher. The body is adult free text,
+    //     so it is readable by the one teacher it names, and only while they are signed in AS
+    //     a teacher (a teacher sign-in, role 'teacher' on their own profile). A student never
+    //     can, even one whose uid a notice somehow named. The admin may read them; nobody
+    //     writes or deletes one from a browser.
+    function isSignedInTeacher(appId) {
+      return request.auth != null && hasTeacherSignIn()
+        && get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)).data.get('role', NONE()) == 'teacher';
+    }
+    match /artifacts/{appId}/teacher_notices/{noticeId} {
+      allow read: if isAllowlistedAdmin()
+        || (request.auth != null && resource.data.toUid == request.auth.uid && isSignedInTeacher(appId));
+      allow write: if false;
     }
 
     // 8. NEW — Course feedback (end-of-module rating + comment), also flat and top-level,

@@ -13,10 +13,14 @@
 //                          includeStudents, the data of members who are in no other class.
 //                          A preview (dryRun) unless the caller sends dryRun: false AND
 //                          confirm: 'DELETE <code>'. Runbook: docs/data-deletion.md
+//   teacherDeleteClass     (AA-75) NOT an admin function: Mission Control's "Delete class", for
+//                          the class's own teacher only. adminDeleteClass's class-level deletes,
+//                          never a student's own records. See its comment below.
 //
 // WHO MAY CALL. The same test firestore.rules uses (isAllowlistedAdmin): the caller's
 // verified sign-in email is on the allowlist AND email_verified is true. Checked first, in
-// every function, before anything is read.
+// every admin function, before anything is read. (teacherDeleteClass is the one exception: its
+// caller must be the class's own teacher, checked against classrooms/{code}.teacherUid.)
 //
 // SECRETS. A generated password or save code is returned to the caller once and is never
 // written to Firestore, the audit log or a log line. The audit log records which fields
@@ -48,6 +52,40 @@ class AdminError extends Error {
     constructor(code, message, details) { super(message); this.code = code; this.details = details; }
 }
 const bad = (msg) => new AdminError('invalid-argument', msg);
+
+// "Leave no data behind" (AA-75): the stored Insider summaries outlive a deleted class, and
+// insider_daily days older than 35 are never rewritten by the hourly rollup, so a class delete
+// takes the code out of them itself. scrubCode returns { value, changed }: array items that ARE
+// the code, or a plain object with a field equal to it (a per-class row), are dropped; so are
+// object keys and fields equal to it. Timestamps and other non-plain values are left as they are.
+const isPlain = (v) => v !== null && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+function scrubCode(v, code) {
+    if (Array.isArray(v)) {
+        let changed = false;
+        const out = [];
+        for (const x of v) {
+            if (x === code || (isPlain(x) && Object.values(x).includes(code))) { changed = true; continue; }
+            const r = scrubCode(x, code);
+            changed = changed || r.changed;
+            out.push(r.value);
+        }
+        return { value: out, changed };
+    }
+    if (isPlain(v)) {
+        let changed = false;
+        const out = {};
+        for (const [k, x] of Object.entries(v)) {
+            if (k === code || x === code) { changed = true; continue; }
+            const r = scrubCode(x, code);
+            changed = changed || r.changed;
+            out[k] = r.value;
+        }
+        return { value: out, changed };
+    }
+    return { value: v, changed: false };
+}
+// The rollup's stored documents that can name a class code (functions/rollups.js).
+const SUMMARY_COLLECTIONS = ['insider_summary', 'insider_daily'];
 
 function isAdmin(auth) {
     const t = auth && auth.token;
@@ -82,9 +120,11 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     const users = root.collection('users');
     const ts = (ms) => Timestamp.fromMillis(ms);
 
+    // Who did it: the signed-in email (an admin, or a teacher), else the uid.
+    const byOf = (request) => (request.auth.token && typeof request.auth.token.email === 'string' ? request.auth.token.email.toLowerCase() : `uid:${request.auth.uid}`);
     async function audit(request, action, targetUids, fieldsChanged, extra = {}) {
         await root.collection('admin_audit').add({
-            action, targetUids, fieldsChanged, by: request.auth.token.email.toLowerCase(), at: FieldValue.serverTimestamp(), ...extra,
+            action, targetUids, fieldsChanged, by: byOf(request), at: FieldValue.serverTimestamp(), ...extra,
         });
     }
     function guard(request) {
@@ -278,6 +318,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const where = async (col, field) => (await whereDocs(col, field)).map((x) => x.ref);
         const memberships = await whereDocs('classroom_members', 'uid');
         const extras = await whereDocs('classroom_assignments', 'uid');
+        // A teacher's notices from Allgood Academy (AA-75, Message teachers) go with the account.
+        refs.push(...await where('teacher_notices', 'toUid'));
         refs.push(...await where('messages', 'senderUid'), ...await where('course_feedback', 'uid'), ...await where('topic_selections', 'uid'),
             ...await where('sessions', 'uid'), ...await where('events', 'uid'), ...memberships.map((x) => x.ref), ...extras.map((x) => x.ref));
         const profile = await users.doc(uid).get();
@@ -360,7 +402,45 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const includeStudents = d.includeStudents === true;
         const dryRun = d.dryRun !== false;
         if (!dryRun && d.confirm !== `DELETE ${code}`) throw new AdminError('failed-precondition', `Type DELETE ${code} to run this for real.`);
+        return removeClass(request, { code, includeStudents, dryRun, action: 'adminDeleteClass' });
+    }
 
+    // ---- teacherDeleteClass (AA-75) -----------------------------------------------------
+    // Mission Control's "Delete class": the class's OWN teacher (classrooms/{code}.teacherUid
+    // is the caller) removes it, with the same class-level deletes as adminDeleteClass and
+    // includeStudents always false. A teacher never deletes a student's own records; those go
+    // through the 2-year cleanup or a request to William. Students keep their accounts; their
+    // profiles stop pointing at the class.
+    // Refused, as the dialog already refuses: the teacher's only class, and the class their
+    // free-class marker names (the marker can't move, so a free teacher could never make
+    // another). A preview unless dryRun === false AND confirm is the class code, typed.
+    // Every call that names a class writes an audit row, a refused other teacher's too.
+    async function teacherDeleteClass(request) {
+        const uid = request.auth && request.auth.uid;
+        const token = (request.auth && request.auth.token) || {};
+        if (!uid) throw new AdminError('unauthenticated', 'Sign in first.');
+        // A teacher signs in with Google or email; an anonymous (student) session never may.
+        if (token.firebase && token.firebase.sign_in_provider === 'anonymous') throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
+        const d = request.data || {};
+        const code = String(d.code || '').trim().toUpperCase();
+        if (!CODE_RE.test(code)) throw bad('That class code does not look right.');
+        const dryRun = d.dryRun !== false;
+        const cls = await classroom(code);
+        if (!cls) throw new AdminError('not-found', `There is no class ${code}.`);
+        if (cls.teacherUid !== uid) {
+            await audit(request, 'teacherDeleteClass', [uid], ['class:' + code], { code, dryRun, failed: 'not-the-teacher' });
+            throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
+        }
+        const marker = await root.collection('teacher_free_class').doc(uid).get();
+        if (marker.exists && marker.data().firstClassCode === code) throw new AdminError('failed-precondition', 'This is your first class, the one that stays free if Pro ever ends, so it can\'t be deleted. You can rename it instead.');
+        const taught = (await root.collection('classrooms').where('teacherUid', '==', uid).get()).size;
+        if (taught < 2) throw new AdminError('failed-precondition', 'This is your only class. You can rename it instead.');
+        if (!dryRun && String(d.confirm || '').trim().toUpperCase() !== code) throw new AdminError('failed-precondition', `Type the class code ${code} to delete it.`);
+        return removeClass(request, { code, includeStudents: false, dryRun, action: 'teacherDeleteClass' });
+    }
+
+    // The shared body of both deletes. The caller has already checked who may run it.
+    async function removeClass(request, { code, includeStudents, dryRun, action }) {
         const classRef = root.collection('classrooms').doc(code);
         const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
         const [classSnap, presented, rubrics, members, extras, summary, freeMarkers, pointing] = await Promise.all([
@@ -413,6 +493,15 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));
         const profilesToClear = pointing.filter((x) => !purged.has(x.id));
         counts.profilesCleared = profilesToClear.length;
+        // Stored Insider summaries (and daily history) that still name the code: edited, not deleted.
+        const scrubbed = [];
+        for (const col of SUMMARY_COLLECTIONS) {
+            for (const d of (await root.collection(col).get()).docs) {
+                const r = scrubCode(d.data(), code);
+                if (r.changed) scrubbed.push({ ref: d.ref, data: r.value });
+            }
+        }
+        counts.summariesScrubbed = scrubbed.length;
 
         // Each purged student's own records, less any already counted at class level.
         const classPaths = new Set(Object.values(classRefs).flat().map((r) => r.path));
@@ -423,7 +512,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         const students = { purged: purge.length, accounts: purge.filter((p) => p.account).length, documents: studentRefs.length, skippedOtherClass: skipped.otherClass, skippedTeacher: skipped.teacher };
         const documents = Object.values(classRefs).reduce((a, v) => a + v.length, 0) + studentRefs.length;
-        const found = documents > 0 || profilesToClear.length > 0;
+        const found = documents > 0 || profilesToClear.length > 0 || scrubbed.length > 0;
 
         if (!dryRun && found) {
             const writer = db.bulkWriter();
@@ -432,19 +521,20 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
                 const next = (otherClasses.get(x.id) || [])[0];
                 writer.update(x.ref, { classroomCode: next || FieldValue.delete() });
             }
+            for (const x of scrubbed) writer.set(x.ref, x.data);
             await writer.close();
             for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
         }
-        await audit(request, 'adminDeleteClass', [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
-            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size });
-        if (!dryRun) log.info(`adminDeleteClass: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
+        await audit(request, action, [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
+            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size, ...(action === 'teacherDeleteClass' ? { teacherUid } : {}) });
+        if (!dryRun) log.info(`${action}: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
         return { dryRun, code, found, classExists: classSnap.exists, teacherUid, includeStudents, members: memberUids.size, counts, students, documents, freeClassMarker: freeMarkers.length > 0 };
     }
 
     // Writes one audit row for an admin action that lives outside this file.
     const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, purgeUser, auditFor };
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, purgeUser, auditFor };
 }
 
-module.exports = { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };
+module.exports = { createAdminUsers, scrubCode, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

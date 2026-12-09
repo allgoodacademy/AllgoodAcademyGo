@@ -179,4 +179,29 @@ function weeklyReportEmail({ firstName, classes, offUrl }) {
     };
 }
 
-module.exports = { welcomeEmail, classCodeEmail, weeklyReportEmail, LINKS, ADDRESS, esc };
+/* Message teachers (AA-75): William's own subject and text from Insider, to a teacher who
+   opted in to product updates (users.productUpdates.optedIn). His text is the body; the
+   greeting, the frame and the footer are fixed. A blank line starts a new paragraph; a single
+   line break stays a line break. Everything he typed is escaped: no HTML, no links made
+   from it. offUrl: the signed one-click unsubscribe (weeklyReportOff with k=updates). */
+function productUpdateEmail({ firstName, subject, body, offUrl }) {
+    const name = oneLine(firstName) || 'there';
+    const paras = String(body == null ? '' : body).replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+    const inner = p(`Hi ${esc(name)},`)
+        + paras.map((x) => p(esc(x).replace(/\n/g, '<br>'))).join('')
+        + p('William Allgood<br>Founder, Allgood Academy');
+    const off = `<a href="${esc(offUrl)}" style="color:#6b7680;text-decoration:underline;">Unsubscribe from product updates.</a>`;
+    const text = [
+        `Hi ${name},`, '',
+        ...paras.flatMap((x) => [x, '']),
+        'William Allgood', 'Founder, Allgood Academy', '', '--',
+        ADDRESS, 'You get this because you asked for product updates from Allgood Academy.', `Unsubscribe: ${offUrl}`,
+    ].join('\n');
+    return {
+        subject: oneLine(subject),
+        html: frame(inner, [esc(ADDRESS), `You get this because you asked for product updates from Allgood Academy. ${off}`]),
+        text,
+    };
+}
+
+module.exports = { welcomeEmail, classCodeEmail, weeklyReportEmail, productUpdateEmail, LINKS, ADDRESS, esc };

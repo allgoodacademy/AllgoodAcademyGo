@@ -40,6 +40,15 @@
 //   placeholder "unset" until its GitHub secret exists, and a source whose secret is unset is
 //   skipped and logged. Setup: docs/insider-analytics.md, "Automated pulls".
 //
+// adminUpdateMessages / adminMessageTeachers (AA-75) — Insider's Inbox actions (batch delete,
+//   mark as test, the readAt read flag) and Message teachers (an in-app notice in a teacher's
+//   Comms, plus email through Postmark's broadcast stream to teachers who opted in to product
+//   updates; the unsubscribe link is weeklyReportOff with k=updates). Teachers only, never a
+//   student. Admin allowlist; each call audited. Behaviour lives in teacher-messages.js.
+//
+// teacherDeleteClass (AA-75) — Mission Control's "Delete class", for the class's own teacher
+//   (admin-users.js). Not an admin function.
+//
 // teacherWelcomeEmail / classCodeEmail / weeklyClassReport / weeklyReportOff (AA-40) — the
 //   teacher service emails: welcome when an account becomes a real teacher, the class code at
 //   their first class, a Friday class report (Fridays 3 PM New York, skipped when nobody
@@ -198,6 +207,9 @@ exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [
 exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });
 // Insider > Tools > Delete a class (AA-69). A preview unless the caller types DELETE <code>.
 exports.adminDeleteClass = adminCallable('deleteClass', { timeoutSeconds: 540, memory: '512MiB' });
+// Mission Control > Delete class (AA-75). NOT admin-only: the class's own teacher, checked
+// inside admin-users.js (teacherDeleteClass). Class-level deletes only, never a student's records.
+exports.teacherDeleteClass = adminCallable('teacherDeleteClass', { timeoutSeconds: 300, memory: '512MiB' });
 
 // ---- Insider rollups (rollups.js) ---------------------------------------------------------
 let rollups = null;
@@ -379,6 +391,33 @@ exports.classCodeEmail = onDocumentCreated({ ...EMAIL_TRIGGER_OPTS, timeoutSecon
     if (!data) return;
     await teacherEmails().onClassroomCreated(event.params.code, data);
 });
+
+// ---- Insider > Ops > Inbox actions and Message teachers (AA-75): teacher-messages.js -------
+let teacherMsgs = null;
+function teacherMessages() {
+    if (!teacherMsgs) {
+        const { createTeacherMessages } = require('./teacher-messages');
+        teacherMsgs = createTeacherMessages({
+            db: getFirestore(), auth: getAuth(), appId: APP_ID, FieldValue, send: sendEmail, log: logger,
+            offUrl: WEEKLY_OFF_URL, getLinkKey: () => secretOr(EMAIL_LINK_KEY),
+        });
+    }
+    return teacherMsgs;
+}
+function messagesCallable(name, opts = {}) {
+    return onCall({ region: 'us-central1', memory: '256MiB', maxInstances: 2, ...opts }, async (request) => {
+        try { return await teacherMessages()[name](request); } catch (e) {
+            if (e instanceof AdminError) throw new HttpsError(e.code, e.message, e.details);
+            logger.error(`${name} failed`, e);
+            throw new HttpsError('internal', 'Something went wrong on the server. Check the function log.');
+        }
+    });
+}
+// Batch delete, mark as test, and the read flag (readAt) on inbox messages. Admins only.
+exports.adminUpdateMessages = messagesCallable('updateMessages');
+// William's note to teachers: an in-app notice in their Comms, and email to the opted-in.
+// Admins only; refuses any recipient who is not a teacher.
+exports.adminMessageTeachers = messagesCallable('messageTeachers', { timeoutSeconds: 300, secrets: [POSTMARK_SERVER_TOKEN, EMAIL_LINK_KEY] });
 
 let weekly = null;
 function weeklyReport() {
