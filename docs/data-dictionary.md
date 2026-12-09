@@ -227,8 +227,8 @@ All Admin-readable; a teacher reads their own document. No student data. Kept un
 |---|---|---|---|---|
 | `pageviews_daily/{id}` `{day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count}` | Anonymous, cookie-free page-view counter per day and path (`pageview.js`, `pageview-hub.js`). | Reach; which hubs are visited. | Admin | 2 years from `day` |
 | `article_daily/{day}_{slug}` `{reads, up, down, down_*, try_clicks}` | How I Build article counters (`article.js`). | Which articles work. | Admin | 2 years from `day` |
-| `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages (`functions/rollups.js`). | Insider loads fast. | Admin | Rewritten hourly |
-| `class_summary/{code}` `{students, active7, assigned, started, completed, items, activeMs, asOf}` | A class's roll-up. `active7` uses the code's own "active" rule (see differences). | Mission Control's class tiles. | Admin · Teacher (own class) | Rewritten hourly; ⚠ not deleted with the class |
+| `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages (`functions/rollups.js`), the only producer of their figures. `insider_summary/test_{page}` is the same with test data in, for "Show test data" (AA-77). | Insider loads fast. | Admin | Rewritten hourly |
+| `class_summary/{code}` `{students, active7, assigned, started, completed, items, activeMs, asOf}` | A class's roll-up. `active7` is **Active** and `completed` is **Finished** (definitions below). | Mission Control's class tiles. | Admin · Teacher (own class) | Rewritten hourly; ⚠ not deleted with the class |
 | `social_weekly`, `tpt_monthly`, `channels_daily`, `channel_config` | Reach and revenue the admin types in or a function pulls. | Channels page. | Admin | Until deleted |
 
 ## 9. Outside Firestore
@@ -244,18 +244,23 @@ All Admin-readable; a teacher reads their own document. No student data. Kept un
 
 ## Metric definitions
 
-- **Active** (a student, in a window; default 7 days): did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something. Opening a page, signing in or leaving a tab open doesn't count. Teachers and test accounts never count. Source: `lastSeenAt` since AA-67 (2026-12-09); a `lastActionAt` field is planned.
-- **Finished** (a student, a module): reached the module's last screen at least once. Score doesn't matter. Replays count as plays, not extra finishes.
+The code for every definition below is `public/js/metrics.js` (AA-77): Insider's rollup and drill-downs, Mission Control and the Friday email all call it, and `tests/metrics.test.mjs` fails if they disagree on one fixture.
+
+- **Active** (a student, in a window; default 7 days): did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something. Opening a page, signing in or leaving a tab open doesn't count. Teachers and test accounts never count. Source: a session's `lastSeenAt` (since AA-67, 2026-12-09) and a saved score's `lastUpdated`; a `lastActionAt` field is planned (X2).
+- **New** (a student, in a window): their first learning action ever falls in the window. Signing in again is not new.
+- **Finished** (a student, a module): reached the module's last screen at least once (`completed === true` on a session or a score). Score doesn't matter. Replays count as plays, not extra finishes.
 - **Mastered** (a student, a module): finished, and met that module's written mastery rule on a first full attempt. The rule comes from the module's Phase 0 evidence map. Only Challenges have one today (the badge threshold). Everything else shows "not measured yet".
 - **Struggling** (a student, a module): evidence of difficulty, not silence. Right on fewer than half of the module's graded first tries, after at least 3 graded first tries. Silence is "Quiet": no learning action for 4 or more days.
-- **Time on screen** (not "time spent"): visible time on a module page. It can include idle time until an idle cut-off ships.
+- **Time on screen** (not "time spent"): visible time on a module page, the sum of `sessions.activeMs`. It can include idle time until an idle cut-off ships.
 
 ## Where today's code differs from these definitions
 
-- **Finished, for a Challenge.** Insider counts a Challenge as finished only at the badge score (`public/insider/registry.js`, `badgeThreshold`), while Mission Control counts it when all scenarios are answered (`game_scores.completed`, `functions/shared/mc-derive.mjs`). Under the definition it is finished either way; the badge score is *mastered*.
-- **Active and new users in Insider** use `users.lastLogin` (`public/insider/index.html`: "Last login", `newInRange`), which is the first tap of a page load: opening a page counts, and a saved student's visits don't.
+Fixed by AA-77 (2026-12-09): Insider's Challenge "finished" at the badge score (now *mastered*), Insider's active and new users from `users.lastLogin`, and the rollup's separate copy of these rules. See `docs/insider-analytics.md` §0.
+
+- **Insider's Users list** still sorts and shows "Last active" as the last sign of life of any kind, sign-ins included (the guest clean-up uses it). Its **Active 7d** filter is the definition above.
+- **Español stories** also count a story as finished when its `module_progress` says `finished: true` (Insider's per-student story table and Mission Control's Español report), not only `completed`.
 - **Mission Control's "needs attention" / "at risk"** (`mc-derive.mjs` `deriveStatus`: 4 and 8 days) measure silence, not difficulty. Under these definitions that is **Quiet**, not **Struggling**; no surface computes Struggling yet.
-- **Time on task.** Mission Control and Insider label `activeMs` "time on task" / "active time"; it is **time on screen**, idle included.
+- **Time on task.** Some labels still say "time on task" / "active time" for `activeMs`; it is **time on screen**, idle included. (Insider's Overview tile says "on screen" since AA-77.)
 
 ## How to add a field or event
 

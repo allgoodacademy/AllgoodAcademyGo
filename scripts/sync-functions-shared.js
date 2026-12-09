@@ -13,19 +13,25 @@
 //     (the Friday class report email computes with Mission Control's own code, AA-40)
 //   public/data/how-i-build-articles.json -> functions/shared/how-i-build-articles.json
 //     (the How I build articles, in hub order, for insider_summary/blog, AA-41)
+//   public/js/metrics.js                  -> functions/shared/metrics.mjs
+//     (the metric definitions, AA-77: registry.js and derive.js import it, and their copies
+//      here import ./metrics.mjs instead of ../js/metrics.js)
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const header = (from) => `// GENERATED COPY of ${from} (scripts/sync-functions-shared.js). Edit that file, then re-run the script.\n`;
 const HEADER = header('public/insider/registry.js');
+// The site's copies import ../js/metrics.js; the functions' copies sit next to metrics.mjs.
+const localMetrics = (s) => s.replace(/from '\.\.\/js\/metrics\.js'/g, "from './metrics.mjs'");
 const PAIRS = [
   ['public/data/modules-registry.json', 'functions/shared/modules-registry.json', (s) => s],
-  ['public/insider/registry.js', 'functions/shared/insider-registry.mjs', (s) => HEADER + s],
-  ['public/mission-control/derive.js', 'functions/shared/mc-derive.mjs', (s) => header('public/mission-control/derive.js') + s],
+  ['public/insider/registry.js', 'functions/shared/insider-registry.mjs', (s) => HEADER + localMetrics(s)],
+  ['public/mission-control/derive.js', 'functions/shared/mc-derive.mjs', (s) => header('public/mission-control/derive.js') + localMetrics(s)],
   ['public/mission-control/module-data.js', 'functions/shared/module-data.mjs', (s) => header('public/mission-control/module-data.js') + s],
   ['public/mission-control/plan-config.js', 'functions/shared/plan-config.mjs', (s) => header('public/mission-control/plan-config.js') + s],
   ['public/data/how-i-build-articles.json', 'functions/shared/how-i-build-articles.json', (s) => s],
+  ['public/js/metrics.js', 'functions/shared/metrics.mjs', (s) => header('public/js/metrics.js') + s],
 ];
 const check = process.argv.includes('--check');
 let stale = 0;

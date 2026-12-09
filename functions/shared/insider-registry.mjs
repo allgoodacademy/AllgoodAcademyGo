@@ -7,8 +7,11 @@
 // Now the registry is the only list. What stays here is presentation only: labels, the
 // funnel's bucket size, and the names of each Español fork's options.
 //
-// Plain ES module with no imports, so the browser page and Node (scripts/check-modules.js,
-// tests/insider-registry.test.mjs) run the same code.
+// Plain ES module whose one import is the metric definitions (/js/metrics.js: pure, no
+// imports of its own), so the browser page and Node (scripts/check-modules.js,
+// tests/insider-registry.test.mjs, the rollup through functions/shared/) run the same code.
+// scripts/sync-functions-shared.js rewrites that import for functions/shared/.
+import * as metrics from './metrics.mjs';
 
 const CATEGORY = { challenge: 'Challenge', lab: "Jodi's Schoolhouse lab", game: 'Game' };
 
@@ -52,22 +55,16 @@ const num = (v) => (typeof v === 'number' ? v : null);
 function courseFrom(m) {
     const id = m.telemetryModule || m.id;
     const steps = num(m.stepsTotal) || 0;
-    const threshold = num(m.badgeThreshold);
-    const passed = (d) => threshold !== null && typeof d.finalScore === 'number' && d.finalScore >= threshold;
-    const flagged = (d) => d.completed === true || d.complete === true;
-    let isComplete, scoreOf, progressStep;
+    // FINISHED and MASTERED are metrics.js's (AA-77): finished is completed === true whatever
+    // the score; a Challenge's badge threshold is its mastery rule, not its finish line.
+    let scoreOf, progressStep;
     if (m.type === 'challenge') {
-        // A live Challenge is done at its badge threshold, the same bar its page and the
-        // dashboard use. A retired one also counts its old completion flags.
-        isComplete = m.retired ? (d) => flagged(d) || passed(d) : passed;
         scoreOf = (d) => (typeof d.percentage === 'number' ? d.percentage : null);
         progressStep = (p) => Object.keys(p.answeredScenarioScores || {}).length;
     } else if (m.type === 'lab') {
-        isComplete = (d) => d.completed === true;
         scoreOf = () => null;
         progressStep = (p) => (typeof p.highestUnlocked === 'number' ? p.highestUnlocked + 1 : 0);
     } else {
-        isComplete = (d) => d.completed === true;
         scoreOf = (d) => (typeof d.percentage === 'number' ? d.percentage : null);
         progressStep = m.stream ? () => 0 : (p) => (p.completed === true ? steps : 0);
     }
@@ -80,7 +77,9 @@ function courseFrom(m) {
         scored: m.type === 'challenge' || !!m.stream,
         // A game on its own telemetry stream stays out of every core figure.
         offFunnel: !!m.stream,
-        isComplete, scoreOf, progressStep,
+        // The module's mastery rule ({ field, atLeast }), or null: "not measured yet".
+        mastery: metrics.masteryRule(m),
+        scoreOf, progressStep,
     };
 }
 
@@ -125,10 +124,10 @@ export function buildCatalog(registryJson) {
         return {
             module, name: m.reportName || m.name, kind, url: m.hidden ? null : m.url,
             gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
-            stepsTotal: num(m.stepsTotal), ...(GAME_DETAIL[module] ? { detail: GAME_DETAIL[module] } : {}),
+            stepsTotal: num(m.stepsTotal), mastery: metrics.masteryRule(m), ...(GAME_DETAIL[module] ? { detail: GAME_DETAIL[module] } : {}),
         };
     });
-    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES, teacherActivity };
+    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES, teacherActivity, metrics };
 }
 
 // The data-only view of the catalog (no functions), for scripts/check-modules.js.

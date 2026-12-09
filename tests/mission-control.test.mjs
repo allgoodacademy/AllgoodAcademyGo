@@ -245,12 +245,15 @@ test('classAverage covers only scored modules and returns null when there are no
     assert.equal(classAverage([], assigned), null);
 });
 
-test('countActiveThisWeek uses a seven-day window', () => {
-    const mk = (uid, d) => buildStudent({
-        ...base, row: { uid, displayName: 'A B' },
-        progress: { 'social-intelligence': { highestUnlocked: 1, lastUpdated: daysAgo(d) } },
-    }, NOW);
+test('countActiveThisWeek uses a seven-day window, on learning actions (metrics.js isActive)', () => {
+    // A session or a saved score is a learning action; module progress alone is not (AA-77).
+    const mk = (uid, d) => studentFromRaw({
+        row: { uid, displayName: 'A B' }, scores: [], attempts: [], progress: {}, gameSessions: [],
+        sessions: [{ uid, module: 'social-intelligence', startedAt: daysAgo(d), lastSeenAt: daysAgo(d), activeMs: 1000 }],
+    }, assignmentForStudent({ assignedModules: assigned }, null, MODULE_DATA), MODULE_DATA, NOW);
     assert.equal(countActiveThisWeek([mk('a', 1), mk('b', 6), mk('c', 8)], NOW), 2);
+    const progressOnly = studentFromRaw({ row: { uid: 'p', displayName: 'P' }, scores: [], attempts: [], sessions: [], gameSessions: [], progress: { 'social-intelligence': { highestUnlocked: 1, lastUpdated: daysAgo(1) } } }, assignmentForStudent({ assignedModules: assigned }, null, MODULE_DATA), MODULE_DATA, NOW);
+    assert.equal(countActiveThisWeek([progressOnly], NOW), 0);
 });
 
 /* ── choice text ──────────────────────────────────────────────────────────── */
@@ -1565,10 +1568,11 @@ test('Presentar: the player and the checks both wait for that answer, never the 
     const SIM = { id: 'water-cycle', name: 'Where rain comes from', type: 'sim', stream: 'water-cycle', eventPrefix: 'wc', stepsTotal: 6, url: '/simulations/watercycle/' };
     const items = { 'water-cycle': itemFromRegistry(SIM, 'water-cycle', MODULE_DATA) };
     const raw = (uid, sessions = [], extra = {}) => ({ row: { uid, displayName: `Nick ${uid}` }, scores: [], attempts: [], progress: {}, sessions, gameSessions: [], ...extra });
-    const sess = (uid, ms, maxStep) => ({ uid, module: 'watercycle', stream: 'water-cycle', maxStep, startedAt: ms, lastSeenAt: ms, activeMs: 1000 });
+    // A visit that reached the last step calls Telemetry.complete(), which sets completed: true.
+    const sess = (uid, ms, maxStep) => ({ uid, module: 'watercycle', stream: 'water-cycle', maxStep, startedAt: ms, lastSeenAt: ms, activeMs: 1000, ...(maxStep >= 6 ? { completed: true } : {}) });
     const mk = (r) => { const s = studentFromRaw(r, assignmentForStudent({ assignedSims: ['water-cycle'] }, null, MODULE_DATA), MODULE_DATA, NOW); s.events = []; return s; };
 
-    test('itemFromRegistry/itemStatus: a simulation is finished at its last step', () => {
+    test('itemFromRegistry/itemStatus: a simulation is finished when its visit completed (metrics.js)', () => {
         const it = items['water-cycle'];
         assert.equal(it.type, 'sim');
         assert.equal(it.kind, 'sim');

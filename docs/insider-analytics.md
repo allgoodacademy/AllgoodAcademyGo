@@ -37,6 +37,28 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **2026-12-09 (AA-77): one set of definitions, one producer.** Every figure for active,
+  new, finished, mastered and time on screen now comes from `public/js/metrics.js`, the
+  definitions in `docs/data-dictionary.md`. What moves on this date:
+  - **"New learners" before 2026-12-09 counted returning students.** The figure was "New
+    sign-ins", `users.lastLogin` in the range, so a student who came back counted again (and
+    so did teachers). It is now **New learners**: students whose *first learning action ever*
+    falls in the range. Expect it to drop. Older `insider_daily` documents keep `newUsers`
+    (the lastLogin count); days rewritten from this date carry `newLearners`.
+  - **Finished, for a Challenge, no longer needs the badge score.** Insider counted a
+    Challenge as completed only at its badge threshold; it is now finished when every
+    scenario is answered (`completed === true`), as Mission Control always counted it. The
+    badge score on the **first full attempt** is shown separately as **Mastered**. Every other
+    module shows Mastered as "not measured yet". Challenge "completed" counts go up.
+  - **Active** counts learners only (no teachers) and only learning actions (sessions and
+    saved scores): a sign-in, a dashboard launch or saved module progress alone no longer
+    makes a student active. Insider's "Active (7d)" and a class's "active this week" can drop.
+  - **Simulations in Mission Control** are finished when the visit completed
+    (`completed === true`), not when its furthest step equals the step count.
+  - **Show test data** now shows the rollup's with-test-data variant
+    (`insider_summary/test_*`, same hour) instead of recomputing in the browser, so its
+    figures are no longer capped. (Dated the day the PR opened; Insider changes on the day it
+    merges and the rollup has run once.)
 - **2026-12-09 (AA-67): an open tab is not activity.** Before this change, a session's
   `lastSeenAt` kept advancing while its tab was hidden (`telemetry.js` rewrote the session
   doc roughly once a minute, from the browser's throttled background timer, even when nothing
@@ -527,13 +549,14 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 
 | Document | What it holds |
 |---|---|
-| `insider_summary/overview` | accounts by type, active 24h / 7d, and per range: visits, completions, time, new sign-ins, students who played a game / used a simulation / started a lesson; per course: learners, completion, average score, median time, funnel, entry and device mix, visits per week |
-| `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range |
+| `insider_summary/overview` | accounts by type, active learners 24h / 7d, and per range: visits, completions, time on screen, new learners (AA-77; `newUsers` before), students who played a game / used a simulation / started a lesson; per course: learners, finished, mastered (Challenges; `null` = not measured yet), average score, median time, funnel, entry and device mix, visits per week |
+| `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range (a Challenge row also: players who finished, players who mastered) |
+| `insider_summary/test_<name>` | the same documents (and `test_meta`) **with test data in**, from the same run (AA-77). "Show test data" reads these |
 | `insider_summary/sources` | sessions and finishes per source and campaign, per range |
 | `insider_summary/teachers` | the teacher funnel and where each teacher stopped |
 | `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41) |
 | `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
-| `insider_daily/{yyyy-mm-dd}` | one document per UTC day: sessions, completions, active time, learners, new sign-ins, by module, source, device and entry |
+| `insider_daily/{yyyy-mm-dd}` | one document per UTC day: sessions, completions, time on screen, learners, new learners (by first action; `newUsers` on days written before AA-77), by module, source, device and entry |
 | `class_summary/{code}` | counts for one class, for Mission Control |
 
 - **Ranges.** A stored total cannot be re-filtered by date, so every range-dependent figure is
@@ -543,9 +566,14 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
   `adminRefreshRollup` callable). Overview now reads about 50 documents. Drill-downs (one
   course, one game, one user, the selected simulation or story) still query live, as do
   Users, Classrooms, Inbox, Feedback and Tools.
-- **Fallback.** If the rollup has never run, or **Show test data** is on (the rollup never
-  includes test data), those pages use the live queries exactly as before, capped badges
-  included. The drawing code is shared, so both paths show the same figures.
+- **One producer (AA-77).** The rollup is the only producer of the list pages' figures; the
+  browser no longer recomputes them. **Show test data** switches those pages to the
+  with-test-data variant (`insider_summary/test_*`), whose as-of time the strip shows. Until a
+  variant has been written, a list page says so and offers **Run the rollup now**.
+- **Definitions.** Active, new, finished, mastered and time on screen are
+  `public/js/metrics.js` (copied to `functions/shared/metrics.mjs`), the same functions
+  Insider's drill-downs, Mission Control and the Friday email call. `tests/metrics.test.mjs`
+  runs one fixture (`tests/fixtures/metrics/`) through all three and fails if they disagree.
 - **Teachers** (`#/teachers`): signed up → accepted the teacher terms → created a class →
   first student joined → first assignment → Pro, and the first step each teacher has not done.
 - **Learning** (`#/learning`): aggregates only. No student is named, and a class with fewer

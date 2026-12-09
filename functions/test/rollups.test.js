@@ -37,13 +37,14 @@ async function seed() {
         const at = NOW - (i % 100) * DAY - 3600e3;
         w.set(root.collection('sessions').doc(`bulk${i}`), { uid: `v${i % 400}`, module: 'privacy-security', gameName: 'Privacy & Security', stream: 'core', sessionId: `bulk${i}`, startedAt: ts(at), lastSeenAt: ts(at + 60e3), activeMs: 120000, maxStep: 1 + (i % 6), stepsTotal: 6, completed: i % 6 === 5, device: 'desktop', entry: 'direct', source: i % 2 ? { src: 'email' } : {} });
     }
-    // Class work: three of six finish Social Intelligence; two finish the DDC at the badge threshold.
+    // Class work: three of six finish Social Intelligence; two finish the DDC, one of them at the
+    // badge threshold (68: mastered) and one a point under it (finished, not mastered).
     for (let i = 0; i < 6; i++) {
         w.set(root.collection('users').doc(`s${i}`).collection('game_scores').doc(`si${i}`), { gameName: 'Social Intelligence', completed: i < 3, lastUpdated: ts(NOW - 2 * DAY) });
         w.set(root.collection('users').doc(`s${i}`).collection('module_progress').doc('el-viaje'), { checks: { v: 1, emb: [1, 0, 0, 1, 0], adu: [1, 1, 0, 1, 1], embDone: true, aduDone: true }, lastUpdated: ts(NOW - DAY) });
     }
-    w.set(root.collection('users').doc('s0').collection('game_scores').doc('d0'), { gameName: 'Digital Decisions Challenge', finalScore: 68, percentage: 81, lastUpdated: ts(NOW - DAY) });
-    w.set(root.collection('users').doc('s1').collection('game_scores').doc('d1'), { gameName: 'Digital Decisions Challenge', finalScore: 67, percentage: 80, lastUpdated: ts(NOW - DAY) });
+    w.set(root.collection('users').doc('s0').collection('game_scores').doc('d0'), { gameName: 'Digital Decisions Challenge', completed: true, finalScore: 68, percentage: 81, lastUpdated: ts(NOW - DAY) });
+    w.set(root.collection('users').doc('s1').collection('game_scores').doc('d1'), { gameName: 'Digital Decisions Challenge', completed: true, finalScore: 67, percentage: 80, lastUpdated: ts(NOW - DAY) });
     w.set(root.collection('sessions').doc('wc0'), { uid: 's0', module: 'water-cycle', stream: 'water-cycle', sessionId: 'wc0', startedAt: ts(NOW - DAY), lastSeenAt: ts(NOW - DAY), activeMs: 300000, completed: true, source: { src: 'tpt' } });
     w.set(root.collection('events').doc('wc0e'), { uid: 's0', stream: 'water-cycle', sessionId: 'wc0', event: 'wc_reveal', meta: { matched: true }, ts: ts(NOW - DAY) });
     w.set(root.collection('sessions').doc('ev0'), { uid: 's1', module: 'el-viaje', stream: 'espanol', sessionId: 'ev0', startedAt: ts(NOW - DAY), lastSeenAt: ts(NOW - DAY), activeMs: 900000, completed: true, summary: { mode: 'class' } });
@@ -83,7 +84,11 @@ test('the rollup reads every document (no caps) and writes the summaries, the da
     assert.ok(ps.completionRate > 0 && ps.completed <= 400);
     assert.equal(ps.device.desktop, SESSIONS);
     assert.equal(o.courses['social-intelligence'].completed, 3);
-    assert.equal(o.courses['digital-decisions'].completed, 1, 'the DDC is complete at the registry badge threshold (68), not at 67');
+    assert.equal(o.courses['digital-decisions'].completed, 2, 'finished is completed === true, whatever the score (AA-77)');
+    assert.equal(o.courses['digital-decisions'].mastered, 1, 'mastered at the registry badge threshold (68), not at 67');
+    assert.equal(o.courses['social-intelligence'].mastered, null, 'a lab has no mastery rule: not measured yet');
+    assert.equal(typeof o.ranges['7'].newLearners, 'number');
+    assert.ok(!('newUsers' in o.ranges['7']), 'the lastLogin count is gone');
     assert.equal(o.daily.length, 30);
 
     const days = await root.collection('insider_daily').get();
@@ -104,12 +109,29 @@ test('the rollup reads every document (no caps) and writes the summaries, the da
     assert.equal((await get('games')).ranges['0'].games['digital-decisions'].players, 2);
 });
 
+test('the with-test-data variant (AA-77): insider_summary/test_*, test data in, same as-of', async () => {
+    const S = root.collection('insider_summary');
+    const [plain, withTest, meta, metaTest] = await Promise.all(['overview', 'test_overview', 'meta', 'test_meta'].map(async (id) => (await S.doc(id).get()).data()));
+    assert.ok(withTest && metaTest, 'the variant is written');
+    assert.equal(metaTest.withTest, true);
+    assert.equal(withTest.asOf, plain.asOf, 'both variants come from the same run');
+    assert.equal(metaTest.asOf, meta.asOf);
+    assert.equal(plain.users.total, 9);
+    assert.equal(withTest.users.total, 10, 'the test account is an account in this variant');
+    assert.equal(withTest.ranges['0'].sessions, plain.ranges['0'].sessions + 2, 'the test account\'s session and the isTest row count; the ?src=test visit is Español, off the core funnel');
+    for (const k of ['games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog']) assert.ok((await S.doc(`test_${k}`).get()).exists, `test_${k}`);
+    const src = (await S.doc('test_sources').get()).data().ranges['0'].rows;
+    assert.ok(src.some((r) => r.key === 'test'), 'a ?src=test visit is in the variant');
+    // insider_daily and class_summary are never written from the variant.
+    assert.ok(!(await root.collection('insider_daily').where('withTest', '==', true).get()).size);
+});
+
 test('class_summary holds counts only, for Mission Control', async () => {
     const c = (await root.collection('class_summary').doc('CLASS1').get()).data();
     assert.equal(c.students, 6);
     assert.equal(c.teacherUid, 't1');
     assert.deepEqual(c.items['social-intelligence'], { started: 6, completed: 3 });
-    assert.deepEqual(c.items.ddc, { started: 2, completed: 1 });
+    assert.deepEqual(c.items.ddc, { started: 2, completed: 2 }, 'both finished; one under the badge score (finished is not mastered)');
     assert.deepEqual(c.items['water-cycle'], { started: 1, completed: 1 });
     assert.deepEqual(c.items['el-viaje'], { started: 1, completed: 1 });
     const text = JSON.stringify(c);

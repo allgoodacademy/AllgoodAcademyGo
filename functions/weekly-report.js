@@ -9,7 +9,9 @@
 // THE FIGURES ARE MISSION CONTROL'S. Students are built with the same code the dashboard
 // runs (public/mission-control/derive.js, synced to functions/shared/mc-derive.mjs) from the
 // same documents it reads; derive.js weekForClass() picks what was played this week and the
-// one "Worth five minutes" sentence with Mission Control's own worthFiveMinutes(). The free
+// one "Worth five minutes" sentence with Mission Control's own worthFiveMinutes(). Active, finished,
+// mastered and time come from public/js/metrics.js (synced to functions/shared/metrics.mjs) through
+// derive.js, the same definitions as Insider's rollup (AA-77). The free
 // plan's 30-student view applies, exactly as on the dashboard; students past it are only a
 // count ("N more students played this week; see everyone with Pro").
 //

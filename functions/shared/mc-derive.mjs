@@ -4,6 +4,10 @@
 // any DOM or network access so it can be exercised directly by tests/mission-control.test.mjs
 // — this is where the subtle mistakes live (a 1-based index read as 0-based, a lab's
 // highestUnlocked read as a step count), and none of them are visible by looking at the page.
+//
+// ACTIVE, FINISHED, MASTERED and TIME ON SCREEN are not defined here: they come from
+// /js/metrics.js (AA-77), the one file Insider's rollup and the Friday email also use.
+import { isActive, isFinished, isMastered, masteryRule, timeOnScreen } from './metrics.mjs';
 
 export const DAY = 24 * 60 * 60 * 1000;
 
@@ -131,8 +135,8 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
         const mSessions = sessions.filter((s) => s.module === meta.slug);
         const mProgress = progress[meta.slug] || null;
 
-        const completed = mScores.some((s) => s.completed === true);
-        const activeMs = mSessions.reduce((n, s) => n + (Number(s.activeMs) || 0), 0);
+        const completed = isFinished(mScores);
+        const activeMs = timeOnScreen(mSessions);
 
         const seen = Math.max(
             0,
@@ -219,8 +223,11 @@ export function classAverage(students, assigned) {
     return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
 }
 
+/* Active this week (metrics.js isActive): a learning action in the last 7 days, read from the
+   student's own sessions and scores (studentFromRaw keeps them in s.raw). */
+export const learnerRecord = (s) => ({ sessions: (s && s.raw && s.raw.sessions) || [], scores: (s && s.raw && s.raw.scores) || [] });
 export function countActiveThisWeek(students, now = Date.now()) {
-    return students.filter((s) => s.lastActive && (now - s.lastActive) < ACTIVE_WINDOW_DAYS * DAY).length;
+    return students.filter((s) => isActive(learnerRecord(s), now, ACTIVE_WINDOW_DAYS)).length;
 }
 
 /* The four standalone games (Read the Signal, Before You Send, The Rumor Mill, Money
@@ -1233,8 +1240,8 @@ export function simProgress(student, sim) {
     const maxStep = Math.min(sim.stepsTotal || Infinity, Math.max(0, ...ss.map((x) => Number(x.maxStep) || 0)));
     return {
         maxStep,
-        completed: ss.some((x) => x.completed === true) || (sim.stepsTotal > 0 && maxStep >= sim.stepsTotal),
-        activeMs: ss.reduce((a, x) => a + (Number(x.activeMs) || 0), 0),
+        completed: isFinished(ss),
+        activeMs: timeOnScreen(ss),
         sessions: ss.length,
         lastSeen: Math.max(0, ...ss.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt))),
     };
@@ -1338,9 +1345,7 @@ export function capRoster(students = [], { limit, pro }) {
 /* Time on task in the last 7 days, from session activeMs (counted only while the tab is in
    use — see /js/telemetry.js). */
 export function activeMsThisWeek(sessions = [], now = Date.now()) {
-    return sessions
-        .filter((x) => x && (now - (toMillis(x.lastSeenAt) || toMillis(x.startedAt))) < ACTIVE_WINDOW_DAYS * DAY)
-        .reduce((a, x) => a + (Number(x.activeMs) || 0), 0);
+    return timeOnScreen(sessions.filter((x) => x && (now - (toMillis(x.lastSeenAt) || toMillis(x.startedAt))) < ACTIVE_WINDOW_DAYS * DAY));
 }
 
 /* THE CHOICE-LEVEL CSV (Pro): one row per student per scored step or scenario. */
@@ -1396,11 +1401,21 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
         stream: story ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
+        // The registry's mastery rule (metrics.js), or null: "not measured yet".
+        mastery: masteryRule(entry),
     };
 }
 
-/* Finished / started / a short label, for one student and one item (itemFromRegistry). */
+/* Finished / started / a short label, for one student and one item (itemFromRegistry).
+   `mastered` (metrics.js isMastered) is true / false for an item with a mastery rule (the
+   Challenges) and null for everything else: "not measured yet". */
 export function itemStatus(s, it) {
+    const st = itemStatusOnly(s, it);
+    if (!it.mastery) return st;
+    const scores = ((s.raw && s.raw.scores) || []).filter((x) => (it.gameNames || []).includes(x.gameName));
+    return { ...st, mastered: isMastered(it, scores) };
+}
+function itemStatusOnly(s, it) {
     if (it.type === 'sim') {
         const p = simProgress(s, it);
         return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
@@ -1414,7 +1429,7 @@ export function itemStatus(s, it) {
     if (m) return { done: m.completed, started: m.maxStep > 0, label: m.completed ? 'Finished' : (m.maxStep ? `Step ${m.maxStep} of ${m.meta.stepsTotal}` : 'Not started') };
     // A lesson Mission Control has no step data for: completion still comes from game_scores.
     const scores = (s.raw && s.raw.scores) || [];
-    const done = scores.some((x) => it.gameNames.includes(x.gameName) && x.completed === true);
+    const done = isFinished(scores.filter((x) => it.gameNames.includes(x.gameName)));
     const started = done || scores.some((x) => it.gameNames.includes(x.gameName));
     return { done, started, label: done ? 'Finished' : (started ? 'In progress' : 'Not started') };
 }
@@ -1466,8 +1481,8 @@ export function drillFor(it, students, moduleData = {}) {
    lesson a game points to (worthFiveMinutes says it). Returns null when no shown student
    did anything in the window, so the caller sends nothing for this class.
 
-   "Active this week" is anything a student's own records can date inside the window: a
-   telemetry session, module progress or a saved score. "Played" is an item with a session
+   "Active this week" is metrics.js isActive (a session or a saved score inside the window;
+   module progress alone no longer counts, AA-77). "Played" is an item with a session
    (or a saved score / progress for a lesson) inside the window. The "worth five minutes"
    sentence is worthFiveMinutes() for the played item most students touched this week that
    has one, computed over the whole shown class, as its Reports page would. */
@@ -1491,7 +1506,8 @@ export function weekForClass({ students = [], items = {}, moduleData = {}, pro =
         }
         return ids;
     };
-    const activeIn = (list) => list.filter((s) => touched(s).size > 0);
+    // Active this week is metrics.js's definition, the same as Insider's and Mission Control's.
+    const activeIn = (list) => list.filter((s) => isActive(learnerRecord(s), now, ACTIVE_WINDOW_DAYS));
 
     const { shown, hidden } = capRoster(students, { limit, pro });
     const active = activeIn(shown);
