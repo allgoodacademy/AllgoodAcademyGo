@@ -1,0 +1,94 @@
+# Data deletion runbook
+
+How to delete a student's, a teacher's or a whole district's data, and what deletion cannot
+reach. Everything here runs from **Insider → Tools**, through admin-only Cloud Functions in
+`functions/admin-users.js`. Every run, preview or real, writes a row to `admin_audit`
+(Insider → Tools → Audit log). Nothing in this runbook is scheduled; a person always types the
+confirmation.
+
+| Tool (Insider → Tools) | Function | What it deletes |
+|---|---|---|
+| **Delete a user's data** (also Users → profile drawer, and Users → Manage users for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code. Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
+| **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, and the class code on every profile that points at it. With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
+
+Always run the preview first and read the counts. The real run deletes what the preview
+counted, as long as nobody changed anything in between.
+
+## 1. A parent asks us to delete their child's data
+
+1. **Find the student.** Open **Users** and search for what the parent gave you: the nickname,
+   the class code, or both. If they gave a date ("she played on 3 March"), sort by Last active
+   or Last login and look around that day. Save codes are never stored, so they can't be
+   searched. If more than one row could be the child, don't guess: ask the parent or the
+   teacher for one more detail (the class code, the teacher's name).
+2. **Check the match.** Open the profile drawer: name, class, last active. A student under 13
+   usually has no email, so the class code plus nickname is the usual match.
+3. **Preview.** In the drawer, press **Delete**. Read the preview: one sign-in account (or none,
+   for an old guest) and the number of documents.
+4. **Delete.** Type `DELETE 1` and press **Delete for good**.
+5. **Confirm in writing.** Reply to the parent (template in the Playbook, "How to handle a data
+   deletion request"). Note the date in the Decisions & Context Log, with no student details.
+
+If you can't find the child, say so honestly and ask for another detail. Don't delete a near
+match.
+
+## 2. A teacher asks us to delete their data
+
+A teacher's request usually covers their classes as well as their own account.
+
+1. In **Users**, find the teacher by email. Find their class codes in Insider → **Classrooms**
+   (each class shows its teacher).
+2. **For each class**, in Tools → **Delete a class**: enter the code. Tick **Also delete these
+   students' data** only if the teacher (or the school) asked for the students' data to go too.
+   Without it, students keep their accounts and work; only the class is removed from them.
+   Preview, read the counts, then type `DELETE <code>`.
+3. **Then the teacher**: Users → their profile → **Delete**, preview, type `DELETE 1`.
+4. Confirm in writing, and log the date in the Decisions & Context Log.
+
+Do the classes before the teacher: deleting the teacher alone leaves their classes in place.
+
+## 3. A district's contract ends
+
+1. Get the list of class codes from the district contact, or from Insider → Classrooms
+   filtered to the district's teachers.
+2. **For each class**: Tools → **Delete a class**, tick **Also delete these students' data**,
+   preview, type `DELETE <code>`. The preview's "Kept" line counts students who are also in a
+   class outside the district (their account stays; only this class is removed from them) and
+   any teachers or admins in the class (never deleted by a class delete).
+3. **Then each teacher**: Users → profile → **Delete** (or select them all in Users → Manage
+   users and delete them together).
+4. Run the class preview again for one code at random: it should say "Nothing names class …".
+5. Confirm in writing to the district contact, listing the number of classes, students and
+   teachers deleted (the audit log has every count). Log it in the Decisions & Context Log.
+
+## What deletion cannot reach
+
+Say these plainly when you confirm a deletion:
+
+- **An admin's browser copy of Insider.** Insider keeps a copy of what it last read in the
+  browser so the next visit paints at once. It stays until that admin presses Refresh or signs
+  out (signing out removes it). After a large deletion, sign out of Insider on every browser
+  you used.
+- **GA4.** Only teachers are sent to Google Analytics (a signed-in teacher's Mission Control
+  events; students never are). GA4 keeps its own copy under its retention setting, keyed by
+  GA's own ids. To remove one teacher there, use GA4's user deletion in the GA admin.
+- **Firestore backups.** This repository sets up no Firestore backups or exports. If any have
+  been turned on in the Google Cloud console since, deleted data stays in them until they
+  expire. Check before you promise "every copy".
+- **Email.** Messages already sent (a teacher's welcome or weekly report, a contact-form email
+  to learning@) stay in the mailboxes they went to.
+
+## Under the hood
+
+- Both functions check the admin allowlist and a verified email before reading anything, and
+  write `admin_audit/{id}` with the action, the uids deleted, the counts and, for a class, the
+  code. The audit row is the record that a deletion happened; it holds no student data beyond
+  the uid.
+- `adminDeleteClass` defaults to a preview. A real run needs `dryRun: false` and
+  `confirm: 'DELETE <code>'`; the function checks the phrase itself.
+- It finds a class's leftovers even after the class document is gone, so it also cleans up
+  after a teacher's own "Delete class" in Mission Control (which can't remove a student's
+  membership, `firestore.rules` #6b).
+- A profile whose `classroomCode` named the deleted class is pointed at another class the
+  person is in or teaches, or has the field removed.
+- Tests: `functions/test/admin-users.test.js` (`npm run test:functions`).

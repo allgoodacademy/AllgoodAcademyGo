@@ -89,7 +89,7 @@ jobs:
         run: |
           if [ -z "$GMAIL_APP_PASSWORD" ]; then
             echo "GMAIL_APP_PASSWORD GitHub secret not set: deploying stripeWebhook only (no Español idea email)."
-            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels,functions:teacherWelcomeEmail,functions:classCodeEmail,functions:weeklyClassReport,functions:weeklyReportOff" >> "$GITHUB_OUTPUT"
+            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:adminDeleteClass,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels,functions:teacherWelcomeEmail,functions:classCodeEmail,functions:weeklyClassReport,functions:weeklyReportOff" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s' "$GMAIL_APP_PASSWORD" | tr -d '[:space:]' > "${{ runner.temp }}/gmail-app-password"

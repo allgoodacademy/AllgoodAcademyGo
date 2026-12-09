@@ -24,7 +24,7 @@ test('an HTTPS function never asks the deploy to grant allUsers (the org policy 
 test('the post-deploy step opens exactly the browser-called functions, never a scheduled or event one', () => {
     const fns = load(undefined);
     const names = browserCalled(fns).map((f) => f.name);
-    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers']) assert.ok(names.includes(n), n);
+    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass']) assert.ok(names.includes(n), n);
     for (const [name, fn] of Object.entries(fns)) {
         const ep = fn.__endpoint || {};
         if (ep.scheduleTrigger || ep.eventTrigger) assert.ok(!names.includes(name), `${name} is not called from a browser and must stay closed`);
@@ -34,7 +34,7 @@ test('the post-deploy step opens exactly the browser-called functions, never a s
 
 test('the functions that manage sign-in accounts run as the dedicated service account when it is configured', () => {
     const withSa = load(SA);
-    for (const n of ['adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, n);
+    for (const n of ['adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, n);
     assert.notEqual(withSa.stripeWebhook.__endpoint.serviceAccountEmail, SA, 'the webhook does not need Auth admin');
     for (const n of ['adminRunUpkeep', 'upkeepReport']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, `${n} deletes sign-in accounts`);
     assert.notEqual(withSa.insiderRollup.__endpoint.serviceAccountEmail, SA, 'the rollup only reads Firestore');

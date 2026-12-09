@@ -15,7 +15,7 @@
 //   Behaviour lives in espanol-idea-email.js.
 //
 // adminCreateUser / adminUpdateUser / adminSetPassword / adminSendPasswordReset /
-// adminDeleteUsers — Insider's "Manage users" (callable; admin allowlist + verified email,
+// adminDeleteUsers / adminDeleteClass — Insider's "Manage users" and "Delete a class" (callable; admin allowlist + verified email,
 //   checked inside admin-users.js). adminSendPasswordReset mails through the same Gmail SMTP
 //   secret as espanolIdeaEmail. Each writes admin_audit. Behaviour lives in admin-users.js.
 //
@@ -187,6 +187,8 @@ exports.adminUpdateUser = adminCallable('updateUser');
 exports.adminSetPassword = adminCallable('setPassword');
 exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [GMAIL_APP_PASSWORD] });
 exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });
+// Insider > Tools > Delete a class (AA-69). A preview unless the caller types DELETE <code>.
+exports.adminDeleteClass = adminCallable('deleteClass', { timeoutSeconds: 540, memory: '512MiB' });
 
 // ---- Insider rollups (rollups.js) ---------------------------------------------------------
 let rollups = null;

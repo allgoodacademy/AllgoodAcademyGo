@@ -24,7 +24,7 @@ initializeApp({ projectId: 'allgood-academy' });
 const sent = [];
 const deps = { db: getFirestore(), auth: getAuth(), appId: 'allgood-academy', FieldValue, Timestamp, log: console };
 const admin = createAdminUsers({ ...deps, from: 'Allgood Academy <learning@allgoodacademy.com>', sendMail: async (o) => { sent.push(o); console.log('[mail not sent, local]', o.to, o.subject); } });
-const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.updateUser, adminSetPassword: admin.setPassword, adminSendPasswordReset: admin.sendPasswordReset, adminDeleteUsers: admin.deleteUsers };
+const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.updateUser, adminSetPassword: admin.setPassword, adminSendPasswordReset: admin.sendPasswordReset, adminDeleteUsers: admin.deleteUsers, adminDeleteClass: admin.deleteClass };
 try { Object.assign(HANDLERS, require('./serve-more-functions.cjs')(deps, req)); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
 const STATUS = { 'invalid-argument': 400, 'failed-precondition': 400, 'permission-denied': 403, 'not-found': 404, 'already-exists': 409, unauthenticated: 401, internal: 500 };
 

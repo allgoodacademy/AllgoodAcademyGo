@@ -2502,7 +2502,80 @@
                         <input id="delete-uid-input" type="text" placeholder="User UID" class="flex-1 border border-slate-200 rounded px-3 py-2 text-xs font-mono focus:outline-none focus:border-red-400">
                         <button id="btn-delete-user" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded text-xs uppercase tracking-wide">Delete user's data</button>
                     </div>
-                    <p id="delete-status" class="text-xs mt-3"></p>`)}</div>`;
+                    <p id="delete-status" class="text-xs mt-3"></p>`)}</div>
+                <div class="mt-4">${deleteClassCard()}</div>`;
+        }
+
+        // ---- Tools: delete a class (functions/admin-users.js adminDeleteClass, AA-69) ------
+        // A preview first (exact counts per collection), then a dialog where DELETE <code> must
+        // be typed. The function re-checks that phrase. Runbook: docs/data-deletion.md.
+        const DELCLASS_INPUT = 'border border-slate-300 rounded px-3 py-2 text-base focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#357889]';
+        const DELCLASS_ROWS = [
+            ['classrooms', 'Class document'], ['presented_sessions', 'Presented sessions (Presentar en clase)'], ['rubric_scores', 'Rubric taps'],
+            ['classroom_members', 'Class memberships'], ['classroom_assignments', 'Per-student extras'], ['class_summary', 'Class summary (Insider rollup)'],
+            ['teacher_free_class', "Teacher's free-class marker"], ['profilesCleared', 'Profiles whose class code is cleared (not deleted)'],
+        ];
+        function deleteClassCard() {
+            return card('Delete a class', `
+                <p class="text-[11px] text-slate-500 mb-3">Removes everything that names one class code: the class, its presented sessions and rubric taps, every membership and per-student extra, its summary, and the class code on profiles that point at it. It also cleans up after a teacher's own "Delete class" in Mission Control, which leaves memberships and records behind. Preview first; nothing is deleted until you type the confirmation. Runbook: <span class="font-mono">docs/data-deletion.md</span>.</p>
+                <form id="delclass-form" class="flex flex-col gap-3" novalidate>
+                    <div class="flex flex-col gap-1">
+                        <label for="delclass-code" class="text-xs font-bold text-slate-600">Class code</label>
+                        <input id="delclass-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" aria-describedby="delclass-code-hint" class="${DELCLASS_INPUT} font-mono uppercase sm:max-w-xs">
+                        <span id="delclass-code-hint" class="text-[11px] text-slate-500">As the teacher shares it, for example ABC123.</span>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <input id="delclass-students" type="checkbox" aria-describedby="delclass-students-hint" class="mt-0.5 w-5 h-5 shrink-0 accent-red-600 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#357889]">
+                        <div><label for="delclass-students" class="text-sm text-slate-700 font-bold">Also delete these students' data</label>
+                        <p id="delclass-students-hint" class="text-[11px] text-slate-500">Each student in no other class loses their sign-in account and every record, as "Delete a user's data" does. Students in another class, teachers and admins are kept and counted.</p></div>
+                    </div>
+                    <div><button id="btn-delclass-preview" type="submit" class="${BTN} !text-xs !px-3 !py-2">Preview (deletes nothing)</button></div>
+                </form>
+                <div id="delclass-out" class="mt-3 text-xs" role="status" aria-live="polite"></div>`);
+        }
+        function delClassSummary(r) {
+            const rows = DELCLASS_ROWS.map(([k, label]) => `<tr class="border-t border-slate-100"><td class="py-1 pr-3 text-slate-600">${label}</td><td class="py-1 text-right font-bold font-mono">${(r.counts[k] || 0).toLocaleString()}</td></tr>`).join('');
+            const st = r.students;
+            const studentLine = r.includeStudents
+                ? `<p class="mt-2 text-slate-700">Students whose data ${r.dryRun ? 'would be' : 'was'} deleted: <strong>${st.purged}</strong> (${st.accounts} sign-in account${st.accounts === 1 ? '' : 's'}, ${st.documents.toLocaleString()} more document${st.documents === 1 ? '' : 's'}). Kept: <strong>${st.skippedOtherClass}</strong> in another class, <strong>${st.skippedTeacher}</strong> teacher${st.skippedTeacher === 1 ? '' : 's'} or admin${st.skippedTeacher === 1 ? '' : 's'}.</p>`
+                : `<p class="mt-2 text-slate-600">Students' own data is kept (the box was not ticked). Their accounts stay; only this class is removed from them.</p>`;
+            return `<p class="font-bold ${r.dryRun ? 'text-slate-800' : 'text-red-700'}">${r.dryRun ? 'PREVIEW, nothing deleted' : 'DELETED'} · class ${esc(r.code)}${r.classExists ? '' : ' (its class document was already gone)'} · ${r.members} member${r.members === 1 ? '' : 's'}</p>
+                <table class="mt-2 w-full max-w-md"><caption class="sr-only">Documents per collection</caption><tbody>${rows}<tr class="border-t-2 border-slate-200"><td class="py-1 pr-3 font-bold">All documents ${r.dryRun ? 'to delete' : 'deleted'}</td><td class="py-1 text-right font-bold font-mono">${r.documents.toLocaleString()}</td></tr></tbody></table>
+                ${r.freeClassMarker ? `<p class="mt-2 text-amber-800">This is the teacher's free class, so the free-class marker ${r.dryRun ? 'is' : 'was'} removed too: the teacher can make a new free class.</p>` : ''}
+                ${studentLine}`;
+        }
+        async function previewDeleteClass() {
+            const out = $('delclass-out'), code = $('delclass-code').value.trim().toUpperCase(), includeStudents = $('delclass-students').checked;
+            if (!/^[A-Za-z0-9_-]{1,64}$/.test(code)) { out.innerHTML = '<p class="text-red-700">Enter a class code (letters, numbers, - or _).</p>'; $('delclass-code').focus(); return; }
+            out.innerHTML = '<p class="text-slate-500">Counting… this can take a minute.</p>';
+            let r;
+            try { r = await callFn('adminDeleteClass', { code, includeStudents, dryRun: true }); } catch (e) { out.innerHTML = `<p class="text-red-700">Did not run: ${esc(fnError(e))}</p>`; return; }
+            if (!r.found) { out.innerHTML = `<p class="text-slate-700">Nothing names class ${esc(r.code)}. There is nothing to delete.</p>`; return; }
+            out.innerHTML = delClassSummary(r) + `<button id="btn-delclass-go" type="button" class="${BTN_DANGER} !text-xs !py-2 mt-3">Delete class ${esc(r.code)} for real…</button>`;
+            $('btn-delclass-go').onclick = () => confirmDeleteClass(r);
+        }
+        async function confirmDeleteClass(r) {
+            const phrase = `DELETE ${r.code}`;
+            const typed = await dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 text-red-600">Delete class ${esc(r.code)}?</h2>
+                <p class="text-xs text-slate-600 leading-relaxed mb-3">${r.documents.toLocaleString()} document${r.documents === 1 ? '' : 's'} will be deleted${r.includeStudents ? (r.students.purged === 1 ? ", with 1 student's sign-in account and data" : `, with ${r.students.purged} students' sign-in accounts and data`) : ''}, and ${r.counts.profilesCleared} profile${r.counts.profilesCleared === 1 ? '' : 's'} will lose this class code. This cannot be undone.</p>
+                <div class="flex flex-col gap-1"><label for="delclass-phrase" class="text-xs font-bold text-slate-600">Type <span class="font-mono">${esc(phrase)}</span> to confirm</label>
+                <input id="delclass-phrase" type="text" autocomplete="off" spellcheck="false" class="${DELCLASS_INPUT} font-mono"></div>
+                <div class="flex justify-end gap-2 mt-4"><button class="${BTN} !text-xs !px-3 !py-2" data-close>Cancel</button><button id="delclass-ok" class="${BTN_DANGER} !text-xs !py-2" disabled>Delete for good</button></div>`,
+                (finish) => {
+                    const input = $('delclass-phrase'), ok = $('delclass-ok');
+                    input.oninput = () => { ok.disabled = input.value.trim() !== phrase; };
+                    input.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) finish(input.value.trim()); };
+                    ok.onclick = () => finish(input.value.trim());
+                    input.focus();
+                });
+            if (typed !== phrase) { const go = $('btn-delclass-go'); if (go) go.focus(); return; }
+            const out = $('delclass-out');
+            out.innerHTML = '<p class="text-slate-500">Deleting… this can take a few minutes.</p>';
+            try {
+                const done = await callFn('adminDeleteClass', { code: r.code, includeStudents: r.includeStudents, dryRun: false, confirm: phrase });
+                out.innerHTML = delClassSummary(done) + '<p class="mt-2 text-slate-500">Written to the audit log. Reload Insider to see the change everywhere.</p>';
+                store.invalidate();
+            } catch (e) { out.innerHTML = `<p class="text-red-700">Stopped: ${esc(fnError(e))}. Run Preview again to see what is left.</p>`; store.invalidate(); }
         }
 
         // ------------------------------------------------------------------
@@ -2647,6 +2720,7 @@
             }
             if (page === 'tools') {
                 p.querySelectorAll('[data-export]').forEach(b => b.onclick = () => exportData(b.dataset.export, b));
+                p.querySelector('#delclass-form').onsubmit = (e) => { e.preventDefault(); previewDeleteClass(); };
                 p.querySelector('#btn-delete-user').onclick = () => { const uid = $('delete-uid-input').value.trim(); if (!uid) { $('delete-status').textContent = 'Enter a UID first.'; $('delete-status').className = 'text-xs mt-3 text-red-500'; return; } confirmDelete([uid]); };
             }
         }

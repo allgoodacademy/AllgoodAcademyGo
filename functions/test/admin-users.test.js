@@ -204,3 +204,123 @@ test('delete limits: 100 per call, never yourself, never an admin account; a gue
     assert.equal(out.accounts, 0); assert.equal(out.documents, 1);
     assert.equal((await root.collection('users').doc('old-guest').get()).exists, false);
 });
+
+// ---- AA-69: deletion closes its gaps ---------------------------------------------------------
+// Every document under artifacts/{APP} whose path or fields name `needle` (a uid or a class
+// code). admin_audit is left out on purpose: it records which class or user was deleted.
+async function docsNaming(needle) {
+    const hits = [];
+    const walk = async (ref) => {
+        for (const col of await ref.listCollections()) {
+            if (col.id === 'admin_audit') continue;
+            for (const d of await col.listDocuments()) {
+                const snap = await d.get();
+                if (snap.exists && (d.path.includes(needle) || JSON.stringify(snap.data()).includes(needle))) hits.push(d.path);
+                await walk(d);
+            }
+        }
+    };
+    await walk(root);
+    return hits;
+}
+
+test('deleting a student also removes the teacher\'s rubric taps on them', async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'RUBRIC1' });
+    const s = await call('createUser', { type: 'student', email: mail(), classCode: 'RUBRIC1' });
+    const scores = root.collection('classrooms').doc('RUBRIC1').collection('rubric_scores');
+    await scores.doc(`${s.uid}_el-viaje`).set({ uid: s.uid, story: 'el-viaje', classroomCode: 'RUBRIC1', teacherUid: t.uid, levels: { a: 2 } });
+    await scores.doc(`${s.uid}_la-habana`).set({ uid: s.uid, story: 'la-habana', classroomCode: 'RUBRIC1', teacherUid: t.uid, levels: { a: 1 } });
+    const other = scores.doc('someone-else_el-viaje'); await other.set({ uid: 'someone-else', story: 'el-viaje', classroomCode: 'RUBRIC1', teacherUid: t.uid, levels: {} });
+
+    const preview = await call('deleteUsers', { uids: [s.uid], dryRun: true });
+    assert.equal(preview.documents, 4);   // profile + membership + 2 rubric taps
+    await call('deleteUsers', { uids: [s.uid] });
+    assert.deepEqual(await docsNaming(s.uid), [], 'no document anywhere names the deleted uid');
+    assert.ok((await other.get()).exists, "a classmate's rubric tap stays");
+});
+
+// One class (CODE) with a teacher, two students (one also in KEEP, whose profile still names CODE),
+// a rubric tap, a presented session, extras, a summary and the single-class student's own data.
+async function seedClass(CODE, KEEP) {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: CODE });
+    const keepT = await call('createUser', { type: 'teacher', email: mail(), classCode: KEEP });
+    const only = await call('createUser', { type: 'student', email: mail(), classCode: CODE, displayName: 'Only here' });
+    const both = await call('createUser', { type: 'student', email: mail(), classCode: KEEP, displayName: 'In two classes' });
+    await root.collection('classroom_members').doc(`${CODE}_${both.uid}`).set({ classroomCode: CODE, uid: both.uid });
+    await root.collection('users').doc(both.uid).set({ classroomCode: CODE }, { merge: true });
+    const cls = root.collection('classrooms').doc(CODE);
+    await cls.collection('rubric_scores').doc(`${only.uid}_el-mundial`).set({ uid: only.uid, story: 'el-mundial', classroomCode: CODE, teacherUid: t.uid, levels: { a: 2 } });
+    await cls.collection('presented_sessions').doc('p1').set({ v: 1, story: 'la-selva', classroomCode: CODE, teacherUid: t.uid, puertas: {}, forks: {} });
+    await root.collection('classroom_assignments').doc(`${CODE}_${only.uid}`).set({ uid: only.uid, classroomCode: CODE, modules: ['x'] });
+    await root.collection('classroom_assignments').doc(`${CODE}_${both.uid}`).set({ uid: both.uid, classroomCode: CODE, modules: ['y'] });
+    await root.collection('class_summary').doc(CODE).set({ code: CODE, students: 2 });
+    await root.collection('users').doc(only.uid).collection('launches').doc('l1').set({ courseName: 'x' });
+    await root.collection('sessions').doc(`ses_${only.uid}`).set({ uid: only.uid });
+    return { t, keepT, only, both };
+}
+
+test('adminDeleteClass: a preview counts exactly and deletes nothing; a real run needs the typed code', async () => {
+    const CODE = 'DELCLS';
+    const { t, only, both } = await seedClass(CODE, 'KEEPCLS');
+    const out = await call('deleteClass', { code: CODE.toLowerCase() });
+    assert.equal(out.dryRun, true, 'a preview unless dryRun is false');
+    assert.equal(out.code, CODE);
+    assert.equal(out.members, 2);
+    assert.deepEqual(out.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, classroom_members: 2, classroom_assignments: 2, class_summary: 1, teacher_free_class: 1, profilesCleared: 3 });
+    assert.equal(out.documents, 9);
+    assert.equal(out.freeClassMarker, true);
+    assert.deepEqual(out.students, { purged: 0, accounts: 0, documents: 0, skippedOtherClass: 0, skippedTeacher: 0 });
+    assert.ok((await root.collection('classrooms').doc(CODE).get()).exists);
+
+    const withStudents = await call('deleteClass', { code: CODE, includeStudents: true, dryRun: true });
+    // "Only here": profile, launch, session (membership, extras and rubric tap are class-level).
+    assert.deepEqual(withStudents.students, { purged: 1, accounts: 1, documents: 3, skippedOtherClass: 1, skippedTeacher: 0 });
+    assert.equal(withStudents.counts.profilesCleared, 2, 'the purged student\'s profile is deleted, not cleared');
+    assert.equal(withStudents.documents, 12);
+
+    await assert.rejects(call('deleteClass', { code: CODE, dryRun: false }), (e) => e.code === 'failed-precondition');
+    await assert.rejects(call('deleteClass', { code: CODE, dryRun: false, confirm: 'DELETE' }), (e) => e.code === 'failed-precondition');
+    await assert.rejects(call('deleteClass', { code: 'no/slash' }), (e) => e.code === 'invalid-argument');
+    await denied(call('deleteClass', { code: CODE }, { uid: 'x', token: { email: 'teacher@school.org', email_verified: true } }));
+    assert.ok((await root.collection('users').doc(only.uid).get()).exists);
+    assert.ok(await auth.getUser(both.uid)); assert.ok(await auth.getUser(t.uid));
+});
+
+test('adminDeleteClass with includeStudents: no document names the code, only the single-class student is purged, both audit rows', async () => {
+    const CODE = 'DELCLS2', KEEP = 'KEEPCLS2';
+    const { t, keepT, only, both } = await seedClass(CODE, KEEP);
+    const preview = await call('deleteClass', { code: CODE, includeStudents: true });
+    const done = await call('deleteClass', { code: CODE, includeStudents: true, dryRun: false, confirm: `DELETE ${CODE}` });
+    assert.equal(done.documents, preview.documents, 'the real run deletes what the preview counted');
+    assert.equal(done.dryRun, false);
+    assert.equal(done.documents, 12);
+    assert.deepEqual(await docsNaming(CODE), [], 'no document under the app names the class code');
+    assert.deepEqual(await docsNaming(only.uid), [], 'the single-class student is gone');
+    await assert.rejects(auth.getUser(only.uid), (e) => e.code === 'auth/user-not-found');
+    const kept = (await root.collection('users').doc(both.uid).get()).data();
+    assert.equal(kept.classroomCode, KEEP, 'the two-class student keeps their account and points at the other class');
+    assert.ok(await auth.getUser(both.uid));
+    assert.ok((await root.collection('classroom_members').doc(`${KEEP}_${both.uid}`).get()).exists);
+    const teacher = (await root.collection('users').doc(t.uid).get()).data();
+    assert.ok(teacher && !('classroomCode' in teacher), "the teacher's profile stays, with no class code");
+    assert.ok(await auth.getUser(t.uid), 'a teacher is never purged by a class delete');
+    assert.ok((await root.collection('classrooms').doc(KEEP).get()).exists && keepT.uid);
+    const rows = (await audits('adminDeleteClass')).filter((r) => r.code === CODE);
+    assert.ok(rows.some((r) => r.dryRun === true) && rows.some((r) => r.dryRun === false && r.documents === 12 && r.targetUids.includes(only.uid)));
+
+    const again = await call('deleteClass', { code: CODE });
+    assert.equal(again.found, false); assert.equal(again.documents, 0);
+});
+
+test('adminDeleteClass finds what Mission Control\'s delete leaves behind', async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'GHOST1' });
+    const s = await call('createUser', { type: 'student', email: mail(), classCode: 'GHOST1' });
+    await root.collection('classrooms').doc('GHOST1').collection('presented_sessions').doc('p').set({ story: 'el-viaje', classroomCode: 'GHOST1', teacherUid: t.uid });
+    await root.collection('classrooms').doc('GHOST1').delete();   // what the teacher's "Delete class" does
+    const out = await call('deleteClass', { code: 'GHOST1' });
+    assert.equal(out.classExists, false); assert.equal(out.found, true);
+    assert.deepEqual(out.counts, { classrooms: 0, presented_sessions: 1, rubric_scores: 0, classroom_members: 1, classroom_assignments: 0, class_summary: 0, teacher_free_class: 1, profilesCleared: 2 });
+    await call('deleteClass', { code: 'GHOST1', dryRun: false, confirm: 'DELETE GHOST1' });
+    assert.deepEqual(await docsNaming('GHOST1'), []);
+    assert.ok((await root.collection('users').doc(s.uid).get()).exists, 'without includeStudents the student stays');
+});
