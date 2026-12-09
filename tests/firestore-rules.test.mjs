@@ -1151,6 +1151,33 @@ await it('a stamp the function wrote CANNOT be changed or cleared by the teacher
   await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: false }, { merge: true }));
 });
 
+// DELETION REQUESTS (AA-75, 2026-12-09). users/{uid}.deletionRequestedAt is set and cleared
+// only by the adminUpdateUser callable (Admin SDK; functions/test/admin-users.test.js covers
+// it). The owner can neither set nor clear it; the rest of their profile still saves.
+await it('the owner CANNOT set deletionRequestedAt on their own profile (student, guest or teacher)', async () => {
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(U(guest, 'guest_1'), { deletionRequestedAt: 1 }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { deletionRequestedAt: 1 }, { merge: true }));
+  const fresh = env.authenticatedContext('fresh_del', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(setDoc(U(fresh, 'fresh_del'), { role: 'student', deletionRequestedAt: 1 }));
+  await assertSucceeds(setDoc(U(fresh, 'fresh_del'), { role: 'student' }));
+});
+await it('a logged deletion request CANNOT be cleared or moved by the owner; the admin write (Admin SDK) can, and the rest of the profile still saves', async () => {
+  // What adminUpdateUser does: an Admin SDK write, which these rules never see.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(U(ctx.firestore(), 'student_1'), { deletionRequestedAt: Timestamp.fromMillis(1000) }, { merge: true });
+  });
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true }));
+  await assertFails(setDoc(U(student, 'student_1'), { deletionRequestedAt: Timestamp.fromMillis(5000) }, { merge: true }));
+  await assertFails(setDoc(U(admin, 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true }), 'not from a browser, not even the admin');
+  await assertSucceeds(setDoc(U(student, 'student_1'), { displayName: 'Arctic Fox Trot' }, { merge: true }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(U(ctx.firestore(), 'student_1'), { deletionRequestedAt: deleteField() }, { merge: true });
+    const after = (await getDoc(U(ctx.firestore(), 'student_1'))).data();
+    if ('deletionRequestedAt' in after) throw new Error('the admin write did not clear it');
+  });
+});
+
 // VISIT SOURCE on sessions (2026-11-25): short tokens only, fixed after create.
 const SESS = (db, id) => doc(db, 'artifacts', APP, 'sessions', id);
 await it('a session CAN carry a valid source map', async () => {
