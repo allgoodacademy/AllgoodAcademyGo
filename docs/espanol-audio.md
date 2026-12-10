@@ -2,7 +2,8 @@
 
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
 instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva`, 2026-11-28),
-El Mundial (`el-mundial`, 2026-11-28) and La Habana (`la-habana`, 2026-11-28).
+El Mundial (`el-mundial`, 2026-11-28) and La Habana (`la-habana`, 2026-11-28). El amanecer
+(`el-amanecer`, 2026-12-10) has its voices but no page yet (EA-B builds it; see below).
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
 Students' browsers never talk to ElevenLabs. `<story>` below is the story's folder name.
 
@@ -57,7 +58,10 @@ passes an expression it does not know, so a new kind of spoken line can't slip p
 
 Lines recorded before the page that says them exists go in `HELD` in the test. They skip only
 the "page no longer says" check, and the test fails if a held line leaves the source or turns up
-on the page; then take it out of `HELD`. It is empty since ¿Ser o estar? shipped (AA-66).
+on the page; then take it out of `HELD`. ¿Ser o estar?'s lines left it when the game shipped (AA-66).
+A story with a lines.json but no `public/espanol/<story>/index.html` yet skips the two page checks
+(say() coverage, the page reads its manifest) and instead must hold **every** line; El amanecer
+does today (AA-92).
 
 **A practice game uses its story's clips.** ¿Ser o estar? (`/espanol/ser-o-estar/`) has no
 lines.json and no folder of its own: every sentence and reaction it plays is a La Habana clip,
@@ -128,6 +132,23 @@ and the test both drop a leading "(…)". The transfer has no blank to read alou
 *es* or *está* says the sentence the student built: both verbs are rendered for each sentence (4
 clips). Same player as La selva (one shared `Audio`, stop-before-play, manifest fetched on load);
 there is no queued line, so no `sayQ()`.
+
+### El amanecer
+
+164 lines, 5,132 characters (first render 2026-12-10, `eleven_v4`, AA-92). Files start `ea-`.
+Rendered before its page: every line is in `HELD` until EA-B builds `/espanol/el-amanecer/`,
+adds its extractor, and takes each line out of `HELD` as the page says it. Six speakers:
+
+| Speaker | Who | Voice |
+|---|---|---|
+| `william` | William, the narrator (first person) | William's own cloned voice ("William – narration") |
+| `voz` | questions, answer options, explore labels | the same voice as `william` |
+| `katy` | Katy | Jessica |
+| `chris` | Chris | Will |
+| `adam` | Adam | Toby |
+| `argentino` | an Argentine hiker at the lookout (one line: "¡Qué copado! ¿Viste?") | Tomás (Rioplatense) |
+
+William's lines use his own cloned voice, with his approval.
 
 ## Swap a character's voice
 

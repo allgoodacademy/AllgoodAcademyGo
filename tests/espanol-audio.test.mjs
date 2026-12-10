@@ -19,8 +19,11 @@ function load(story) {
   const dir = path.join(ROOT, 'public/assets/audio/espanol', story);
   const mf = path.join(dir, 'manifest.json');
   const manifest = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null;
-  const html = fs.readFileSync(path.join(ROOT, 'public/espanol', story, 'index.html'), 'utf8');
-  const js = html.slice(html.lastIndexOf('<script>'));
+  // A story whose voices are rendered before its page is built (El amanecer, AA-92) has no page
+  // yet: html is null, and every one of its lines must be in HELD (see the loop below).
+  const page = path.join(ROOT, 'public/espanol', story, 'index.html');
+  const html = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : null;
+  const js = html ? html.slice(html.lastIndexOf('<script>')) : '';
   // The file-name prefix the render script uses (scripts/render-espanol-audio.mjs): the source's
   // own `prefix`, else 'ev'. Derived the same way here, never hard-coded per story.
   const prefix = src.prefix || 'ev';
@@ -34,8 +37,177 @@ test('every story with recorded voices is checked', () => {
 // Lines recorded ahead of the page that will say them. Each one is exempt only from the
 // "source lines the page no longer says" check, and must still be in the source with a clip.
 // When the page ships, give it an extractor (or extend the story's) and empty its entry here.
-// Empty since ¿Ser o estar? shipped (AA-66): its 22 lines are now said by the game page.
-const HELD = {};
+// ¿Ser o estar?'s 22 lines left HELD when the game shipped (AA-66).
+// El amanecer (AA-92): voices rendered before the page exists. EA-B builds the page, gives it
+// an extractor, and takes each line out of here as the page says it.
+const HELD = {
+  'el-amanecer': [
+    'Es la una de la mañana.',
+    'Estamos en El Chaltén, en la Patagonia argentina.',
+    '¡Hace mucho frío!',
+    'No hay sol. No hay luz.',
+    'Solo hay estrellas…',
+    '…y la luna.',
+    'Somos cuatro: Katy, Chris, Adam y yo.',
+    'Vamos a la Laguna de los Tres. Vamos a ver el amanecer.',
+    '¿Hay pumas aquí?',
+    'Sí, hay pumas. Tenemos que hablar en voz baja.',
+    'Está muy oscuro. ¿Dónde está el sendero?',
+    'Tenemos que cruzar el río. Saltamos de roca en roca.',
+    '¡Ya está! Ahora, el sendero.',
+    '¿Dónde está el sendero?',
+    '¡Aquí está el sendero! Empieza al lado del letrero.',
+    '¿Dónde está el río?',
+    'Aquí está el río. ¡Hay muchas rocas!',
+    '¿Dónde está Katy?',
+    '¡Aquí estoy! ¡Hace frío!',
+    'Caminamos y caminamos.',
+    'El sendero está al lado de un acantilado.',
+    'El río está abajo. ¡Muy abajo!',
+    'Y allí está la montaña, con la luna.',
+    '¡Qué bonito!',
+    'Shh… ¿Escuchan?',
+    'Hay algo en los arbustos. Hay dos ojos.',
+    'Es un animal. Es grande. Es marrón. Come plantas.',
+    '¡Es un guanaco!',
+    '¡Qué susto!',
+    'Ahora hay árboles. Son lengas.',
+    'Con la linterna, las hojas son rojas.',
+    'Tengo que sacar una foto.',
+    'Esta es mi foto favorita.',
+    'Las hojas rojas, la montaña y la luna.',
+    'Bueno. Tenemos que seguir.',
+    '¿Qué animal es?',
+    'Es grande. Es marrón. Come plantas.',
+    'un puma',
+    'un guanaco',
+    'un zorro',
+    '¡Sí! Es un guanaco.',
+    'No. Es un guanaco. ¡Come plantas!',
+    'Son las cuatro de la mañana. Todavía hay estrellas.',
+    'Es el campamento. Hay una cabaña, hay carpas y hay mulas.',
+    '¡Tengo hambre! Tenemos que comer.',
+    'Comemos galletitas y tomamos agua.',
+    '¡Me duelen los pies!',
+    'Voy a poner los pies en el río.',
+    '¡Ay! ¡El agua está muy fría!',
+    '¡Brrr! Pero está perfecta.',
+    '¿Dónde está el basurero?',
+    'No hay basureros aquí. ¡No hay!',
+    'Los trabajadores suben la comida en mulas…',
+    '…y bajan la basura en mulas.',
+    'Bueno. Una hora más. ¡Vamos!',
+    'No hay basureros.',
+    'Tenemos que llevar la basura.',
+    'Las mulas bajan la basura.',
+    'Explora el campamento. Toca 4 cosas.',
+    'la cabaña',
+    'las carpas',
+    'las mulas',
+    'el río',
+    'las galletitas',
+    'la botella de agua',
+    'la bolsa de basura',
+    '¿Qué tenemos que hacer con la basura?',
+    'llevarla en la mochila',
+    'tirarla al río',
+    'dejarla en el campamento',
+    '¡Sí! Tenemos que llevar la basura.',
+    'No. No hay basureros. Tenemos que llevar la basura.',
+    'Ahora el sendero sube y sube.',
+    'Hay rocas. Muchas rocas.',
+    'Es el último kilómetro. ¡Es muy difícil!',
+    '¿Qué hora es?',
+    'Son las cinco y cuarto.',
+    '¡No vamos a llegar a tiempo!',
+    'Adam y Chris corren. ¡Corren muy rápido!',
+    '¡Vamos! ¡Vamos!',
+    'Katy y yo no corremos. Subimos despacio.',
+    'Las rocas pequeñas se mueven. ¡Sube a la roca grande!',
+    'Sí. La roca grande no se mueve.',
+    'Ahora, sube a la roca gris.',
+    '¡Muy bien! Subimos.',
+    '¡Mira! El cielo no está negro. Está azul.',
+    '¡Vamos a llegar!',
+    '¡Ya casi llegamos!',
+    'Toca la roca grande.',
+    '¿Qué roca dice Katy? Tócala.',
+    '¡Sí! La roca grande.',
+    'No. Esa no es la roca grande.',
+    'Toca la roca gris.',
+    '¿Qué roca dice Katy ahora? Tócala.',
+    '¡Sí! La roca gris.',
+    'No. Esa roca no es gris.',
+    '¡Llegamos! Son las seis y media.',
+    '¡Llegamos veinte minutos antes del amanecer!',
+    '¡Hola! ¡Llegaron!',
+    'No hay mucha gente. Hace mucho frío. Tenemos que esperar.',
+    'Aquí, la montaña se llama el Chaltén. También se llama Fitz Roy.',
+    '¿Dónde está el sol?',
+    '¡Miren! ¡El Chaltén!',
+    'Está rojo…',
+    '…ahora está anaranjado…',
+    '…y ahora está dorado.',
+    '¡Qué copado! ¿Viste?',
+    '¡Sí! ¡Muy copado!',
+    'Diez minutos de luz. Diez minutos perfectos.',
+    'Ahora hay mucha gente.',
+    'Tenemos que bajar. ¡Pero qué bonito!',
+    'Mira alrededor. Toca 4 cosas.',
+    'el Chaltén',
+    'la laguna',
+    'el glaciar',
+    'la luna',
+    'mis amigos',
+    'los excursionistas',
+    'Ahora bajamos. Hay sol.',
+    '¡Ahora hay mucha gente en el sendero!',
+    '¡Hay tráfico!',
+    'Bajamos por el bosque. Y luego…',
+    '¡Miren! ¡Allí!',
+    'Hay un puma. Tiene un guanaco.',
+    'Miramos desde lejos, en silencio.',
+    'El puma come. No nos mira.',
+    'Bajamos despacio…',
+    'Ahora vamos en la camioneta.',
+    'Adiós, Chaltén.',
+    'En la ruta hay guanacos. ¡Muchos guanacos!',
+    '¡Cuidado!',
+    'Tenemos que esperar.',
+    'Es la caminata más difícil de mi vida…',
+    '…y la más bonita.',
+    '¿Qué tenemos que hacer?',
+    'acercarnos para sacar una foto',
+    'gritar',
+    'mirar desde lejos',
+    '¡Sí! Tenemos que mirar desde lejos.',
+    '¡No! Es peligroso. Tenemos que mirar desde lejos.',
+    'Hace mucho frío. ¿Qué tenemos que llevar?',
+    'una chaqueta',
+    'un traje de baño',
+    'unas sandalias',
+    '¡Sí! Una chaqueta.',
+    'No. Hace frío: una chaqueta.',
+    'No hay luz. ¿Qué tenemos que usar?',
+    'la linterna',
+    'las gafas de sol',
+    'la botella',
+    '¡Sí! La linterna.',
+    'No. No hay luz: la linterna.',
+    'En el parque no hay basureros. ¿Dónde ponemos la basura?',
+    'en la mochila',
+    'en el río',
+    'en el sendero',
+    '¡Sí! En la mochila.',
+    'No. En la mochila.',
+    'Vamos a ver el amanecer. ¿Cuándo es el amanecer?',
+    'por la mañana',
+    'por la tarde',
+    'por la noche',
+    '¡Sí! El amanecer es por la mañana.',
+    'No. El amanecer es por la mañana, cuando sale el sol.',
+  ],
+};
 
 // Practice games that speak a story's lines from that story's manifest (registry
 // `practiceFor`). Their sentences count as lines "the page says": every one must have a clip,
@@ -81,6 +253,23 @@ for (const story of STORIES) {
     for (const l of S.src.lines) assert.ok(S.src.cast[l.speaker], `no voice for ${l.speaker}`);
   });
 
+  test(`${story}: every held line is still in the source and not yet on the page`, () => {
+    const src = new Set(S.src.lines.map(l => norm(l.text)));
+    const lines = S.html && EXTRACT[story] ? EXTRACT[story](S) : new Set();
+    if (PRACTICE[story]) for (const t of PRACTICE[story]()) lines.add(t);
+    assert.deepEqual([...held].filter(t => !src.has(t)), [], 'held lines missing from the source');
+    assert.deepEqual([...held].filter(t => lines.has(t)), [], 'the page says these now: take them out of HELD');
+  });
+
+  // No page yet (voices rendered first): nothing to check against it, so every line must be held.
+  if (S.html === null) {
+    test(`${story}: no page yet, so every source line is held`, () => {
+      assert.deepEqual(S.src.lines.map(l => norm(l.text)).filter(t => !held.has(t)), [],
+        `public/espanol/${story}/index.html does not exist: hold these lines in HELD until the page says them`);
+    });
+    continue;
+  }
+
   test(`${story}: every say() string in the page is in the manifest`, () => {
     const extract = EXTRACT[story];
     assert.ok(extract, `no page extractor for "${story}" in tests/espanol-audio.test.mjs: add one, so a line the page says without a clip fails here`);
@@ -94,14 +283,6 @@ for (const story of STORIES) {
     for (const t of game) lines.add(t);
     const stale = S.src.lines.map(l => norm(l.text)).filter(t => !lines.has(t) && !held.has(t));
     assert.deepEqual(stale, [], 'source lines the page no longer says');
-  });
-
-  test(`${story}: every held line is still in the source and not yet on the page`, () => {
-    const src = new Set(S.src.lines.map(l => norm(l.text)));
-    const lines = EXTRACT[story] ? EXTRACT[story](S) : new Set();
-    if (PRACTICE[story]) for (const t of PRACTICE[story]()) lines.add(t);
-    assert.deepEqual([...held].filter(t => !src.has(t)), [], 'held lines missing from the source');
-    assert.deepEqual([...held].filter(t => lines.has(t)), [], 'the page says these now: take them out of HELD');
   });
 
   test(`${story}: the page never calls ElevenLabs`, () => {
