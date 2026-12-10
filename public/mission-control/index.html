@@ -193,7 +193,7 @@ body.present .nav-shell.activity{display:none}
      teacher without Google. Students never see this: they join at /join/. -->
 <div class="screen" id="screen-signin" hidden>
   <div class="eyebrow">Mission Control</div>
-  <div class="screen-title">Teacher sign in</div>
+  <div class="screen-title" id="signin-title">Teacher sign in</div>
   <div class="screen-body">Sign in to Mission Control, your teacher dashboard: your classes and what you've assigned. Students don't sign in. They join your class with your class code at allgoodacademy.com/join.</div>
   <button class="screen-link" id="btn-teacher-google" type="button">Continue with Google</button>
   <div class="signin-or">or</div>
@@ -369,13 +369,20 @@ function showSignIn() {
     const modeBtn = $('btn-email-mode');
     let mode = 'signin';
     const say = (el, text) => { el.textContent = text; el.hidden = !text; };
+    const SIGNIN_TITLE = $('signin-title').textContent;
     modeBtn.onclick = () => {
         mode = mode === 'signin' ? 'create' : 'signin';
         submit.textContent = mode === 'create' ? 'Create teacher account' : 'Sign in with email';
         modeBtn.textContent = mode === 'create' ? 'Already have an account? Sign in' : 'New here? Create a teacher account';
         pwEl.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
+        // WL1: the screen says which one it is. Google works the same either way: a new Google
+        // account goes on to the first-class screen.
+        $('signin-title').textContent = mode === 'create' ? 'Create a teacher account' : SIGNIN_TITLE;
         say(err, ''); say(okNote, '');
     };
+    // WL1 (AA-89): "Make my free class" on the dashboard links here as ?new=1, which opens
+    // straight in create mode.
+    if (NEW_ACCOUNT && mode === 'signin') modeBtn.onclick();
     $('email-form').onsubmit = async (e) => {
         e.preventDefault();
         say(err, ''); say(okNote, '');
@@ -463,6 +470,10 @@ function track(name, params) {
     try { window.gtag('event', name, { ...(params || {}), transport_type: 'beacon' }); } catch (e) { /* never break the page */ }
 }
 
+// ?new=1: opened from the dashboard's "Make my free class" (WL1). It only picks the sign-in
+// screen's starting mode, and is dropped from the address the teacher lands on (/#class).
+const NEW_ACCOUNT = new URLSearchParams(window.location.search).get('new') === '1';
+const landingSearch = () => { const q = new URLSearchParams(window.location.search); q.delete('new'); const t = q.toString(); return t ? `?${t}` : ''; };
 const createClass = (user, name, opts) => createClassShared(user, name, { ...opts, track });
 
 async function showSetup(user) {
@@ -525,7 +536,7 @@ async function load() {
             setTimeout(resolve, 1500);
         });
     }
-    window.location.replace(`/${window.location.search}#class`);
+    window.location.replace(`/${landingSearch()}#class`);
 }
 
 load().catch((err) => {

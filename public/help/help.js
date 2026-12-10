@@ -70,7 +70,9 @@ function telStart() {
     if (TEL.started) return; TEL.started = true;
     const go = () => {
         try {
-            window.Telemetry.init({ module: 'help', gameName: 'Help Center', stream: 'help' });
+            // Only the /help/ page is a page load; the panel (and its tours) on the dashboard or a
+            // module page must not count a view of that page (WL1).
+            window.Telemetry.init({ module: 'help', gameName: 'Help Center', stream: 'help', pageView: MODE === 'page' });
             if (MODE === 'page' && window.AuthCore && window.AuthCore.anonymousSessionOnly) window.AuthCore.anonymousSessionOnly().catch(() => {});
             TEL.ready = true; const q = TEL.queue; TEL.queue = []; q.forEach(([n, m]) => window.Telemetry.track(n, m));
         } catch (e) { /* telemetry never breaks help */ }
@@ -81,6 +83,9 @@ function telStart() {
 }
 function track(name, meta) {
     telStart();
+    // A tour's progress is also announced on window ('agh:tour', detail { tour, event, step }),
+    // so the dashboard can follow its own tours (WL1: the teacher tour's welcome counts).
+    if (name === 'help_tour') { try { window.dispatchEvent(new CustomEvent('agh:tour', { detail: { tour: meta.tour, event: meta.event, step: meta.step } })); } catch (e) { /* old browser */ } }
     const m = Object.assign({ mode: MODE, view: MODE === 'panel' ? currentView() : 'help-page', role: MODE === 'panel' ? (isTeacherPage() ? 'teacher' : 'student') : 'unknown' }, meta || {});
     if (TEL.ready) { try { window.Telemetry.track(name, m); } catch (e) {} } else TEL.queue.push([name, m]);
 }
@@ -331,13 +336,20 @@ function startTour(id, src) {
     TOUR.card.focus();
     TOUR.timer = setInterval(tick, 250);
 }
+// A step can also be a plain "look at this" (WL1): `title` (a heading line), `next` (a button
+// that moves on) and `actions` (its last buttons: { label, href } goes there, { label, end: true }
+// ends the tour). A step with actions has no Exit button: its actions are the ways out.
 function drawStep(note) {
     const t = TOURS[TOUR.id], st = t.steps[TOUR.idx];
+    const acts = (st.actions || []).map((a, k) => (a.href
+        ? `<a class="agh-btn${a.teal ? ' teal' : ''}" href="${esc(a.href)}" data-agh-act="${k}" style="min-height:44px">${esc(a.label)}</a>`
+        : `<button class="agh-btn ghost" type="button" data-agh-act="${k}" style="min-height:44px">${esc(a.label)}</button>`)).join('');
     TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)} · Step ${TOUR.idx + 1} of ${t.steps.length}</div>
+        ${st.title ? `<div class="agh-tt"><b>${esc(st.title)}</b></div>` : ''}
         <div>${md(st.text)}</div>
         ${note ? `<div class="agh-nq">${esc(note)}</div>` : ''}
         ${st.mine ? '<div class="agh-mine">This one\'s yours to press.</div>' : ''}
-        <div class="agh-tr">${TOUR.idx ? '<button class="agh-link" type="button" data-agh-t="back">Back</button>' : ''}<span class="sp"></span>${st.skip ? `<button class="agh-link" type="button" data-agh-t="skip">${esc(st.skip)}</button>` : ''}<button class="agh-btn ghost" type="button" data-agh-t="exit" style="min-height:38px">Exit tour</button></div>`;
+        <div class="agh-tr">${TOUR.idx ? '<button class="agh-link" type="button" data-agh-t="back">Back</button>' : ''}<span class="sp"></span>${st.skip ? `<button class="agh-link" type="button" data-agh-t="skip">${esc(st.skip)}</button>` : ''}${acts || '<button class="agh-btn ghost" type="button" data-agh-t="exit" style="min-height:38px">Exit tour</button>'}${st.next ? `<button class="agh-btn" type="button" data-agh-t="next" style="min-height:38px">${esc(st.next)}</button>` : ''}</div>`;
     position();
 }
 // Keep the ring and the card on top: inside the open modal dialog, if there is one.
@@ -411,10 +423,21 @@ function endTour(how) {
     if (hadFocus) { const back = firstVisible(['#sc-help', '#sc-main']); if (back) back.focus(); }
 }
 function onCardClick(e) {
+    const act = e.target.closest('[data-agh-act]');
+    if (act) {
+        const a = (TOURS[TOUR.id].steps[TOUR.idx].actions || [])[+act.dataset.aghAct];
+        if (!a) return;
+        track('help_tour', { tour: TOUR.id, event: 'done', step: TOUR.idx + 1 });
+        TOUR.active = false;
+        // A link goes where it points (the tour is over); "end" just closes the card.
+        if (!a.href) endTour('done');
+        return;
+    }
     const b = e.target.closest('[data-agh-t]'); if (!b) return;
     const k = b.dataset.aghT;
     if (k === 'exit') endTour('exit');
     else if (k === 'close') endTour('closed');
+    else if (k === 'next') next();
     else if (k === 'back') { TOUR.idx = Math.max(0, TOUR.idx - 1); TOUR.lastStepAt = Date.now(); drawStep(); }
     else if (k === 'skip') { track('help_tour', { tour: TOUR.id, event: 'skip', step: TOUR.idx + 1 }); next(); }
 }
@@ -426,6 +449,8 @@ document.addEventListener('click', (e) => {
     // Pressing what's ringed (opening the class pill, say), using its menu, or anything the
     // step lists in `also` (ticking one more student) isn't a miss.
     if ((st.also || []).some((sel) => e.target.closest(sel))) return;
+    // A "look at this" step (next / actions) asks nothing of the page: no "Not quite".
+    if (st.next || st.actions) return;
     if (tourZone().some((z) => z.contains(e.target)) || allVisible(st.target).some((el) => el.contains(e.target))) return;
     if (!st.done && firstVisible(st.target)) { TOUR.missT = 2; drawStep('Not quite. Look for the ring.'); }
 }, true);
@@ -453,11 +478,12 @@ if (MODE === 'page') {
         const ready = () => {
             const t = tourId && TOURS[tourId];
             const teacherReady = isTeacherPage() && !!(window.agTeacher && window.agTeacher.ready);
-            const needTeacher = (t && t.who === 'teacher') || (doId && SHORTCUTS[doId] && SHORTCUTS[doId].who === 'teacher');
+            // A tour marked `preview` (WL1's teacher tour) runs in a teacher preview too.
+            const needTeacher = (t && t.who === 'teacher' && !t.preview) || (doId && SHORTCUTS[doId] && SHORTCUTS[doId].who === 'teacher');
             const meReady = !!(window.agDash && window.agDash.ready) && !!document.getElementById('sc-help');
             if ((needTeacher ? teacherReady : meReady) || ++tries > 60) {
                 strip();
-                if (t) { if (t.who === 'teacher' && !teacherReady) { openPanel(t.article); return; } startTour(tourId, 'help-page'); }
+                if (t) { if (needTeacher && !teacherReady) { openPanel(t.article); return; } startTour(tourId, 'help-page'); }
                 else if (doId) doShortcut(doId, 'help-page');
                 else if (artId) openPanel(artId);
                 return;

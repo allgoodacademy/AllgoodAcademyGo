@@ -480,6 +480,21 @@ previews or staging), and automated browsers are skipped. **Sources** now reads
 page views → sessions → finishes per source (views come from the hourly rollup). Counting
 started on 2026-11-28, so older sessions have no views beside them.
 
+**Welcome, tour and reminder paths (virtual).** The dashboard at `/` counts no view of its own;
+it counts what its welcome flow is used for, through the same counter and rule, as paths no page
+lives at: `/welcome/` (card shown), `/welcome/student/` and `/welcome/teacher/` (picks, AA-45),
+and since WL1 (AA-89, 2026-12-10) `/welcome/join/` (class code on the card),
+`/welcome/tour/1/`, `/2/`, `/3/` and `/welcome/tour/skip/` (the `teacher-welcome` tour),
+`/welcome/remind/<teacher|student>/` (the return-visit strip shown) and
+`/welcome/remind/<teacher|student>/<signup|signin|save|later>/` (its buttons), and
+`/welcome/switch/<student|teacher>/` (the account menu's switch). Read them as a funnel:
+`/welcome/teacher/` → `/welcome/tour/3/` → `/welcome/remind/teacher/signup/`, beside the
+teachers who accepted the terms. Each path counts at most once per page load, so two switches
+in one visit count as one. The full list is in `docs/data-dictionary.md` §8.
+Only a real page load counts a view: Help's panel starts telemetry with `pageView: false`, so a
+tour on the dashboard (from the welcome card, the switch or Help) counts no view of `/`; the
+`/help/` page itself still counts (`tests/telemetry-pageview.test.mjs`).
+
 **Channels** (`#/channels`). Per platform and ISO week: posts, reach (or views), followers and
 link clicks, typed into `social_weekly/{yyyy-Www}` from the form on the page, beside the
 sessions tagged `?src=<platform>` that week (from `insider_daily`). Numbers only, admin-only.

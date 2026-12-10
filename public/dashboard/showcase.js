@@ -13,8 +13,11 @@
 // renaming and Comms (/js/message-hq.js, here in a drawer). The launch log is that page's
 // too: every Start button is an <a data-name>, which it records.
 //
-// Not here, on purpose: the welcome screen (unchanged, it still runs once per device, moved
-// out of the hidden tablet by index.html).
+// Not here, on purpose: the welcome card (index.html, once per device) and the rest of the
+// welcome path (WL1, AA-89: the return-visit strip, the save nudge and the teacher tour, all in
+// /dashboard/welcome.js). This file only gives them places to stand: the teacher preview's
+// "＋ Make my free class" pill (#sc-mkclass), the strip's slot under the top bar (#wl-strip), the
+// preview's Home hero (Assign to a class) and the avatar menu's role switch.
 //
 // TEACHERS (AA-58, SC3): a signed-in teacher or a teacher preview gets this Showcase too, with
 // its teacher face (html.ag-sc-teacher): a Class tab second (Mission Control), the class
@@ -41,6 +44,7 @@
 
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import { dueLabel } from '/js/due-date.js';
+import { count as wlCount, SIGN_UP } from '/dashboard/welcome-core.js';
 
 const html = document.documentElement;
 let TCH = null;                         // /dashboard/showcase-teacher.js, once loaded
@@ -232,6 +236,7 @@ function frame() {
         <div class="sc-me">
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
             <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
+            <a class="sc-mkpill sc-tonly" id="sc-mkclass" href="${SIGN_UP}" hidden><span aria-hidden="true">＋</span><span class="t">Make my free class</span></a>
             <button class="sc-iconbtn" type="button" id="sc-help" aria-haspopup="dialog" aria-label="Help on this page">${UI.help}</button>
             <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
@@ -239,6 +244,7 @@ function frame() {
         <div class="sc-acct" id="sc-acct" role="group" aria-labelledby="sc-acct-name" hidden></div>
         <div class="sc-acct sc-clsmenu" id="sc-clsmenu" role="group" aria-labelledby="sc-clsmenu-h" hidden></div>
     </header>
+    <section class="wl-strip" id="wl-strip" aria-label="Welcome back" hidden></section>
     <div class="sc-asbanner" id="sc-asbanner" hidden><span tabindex="-1"></span><button class="sc-mini" type="button" data-ascancel>Cancel<span class="sr"> assigning</span></button></div>
     <dialog class="sc-sheet" id="sc-assign" aria-labelledby="sc-as-t"></dialog>
     <dialog class="sc-drawer" id="comms-drawer" aria-labelledby="comms-title"></dialog>
@@ -341,6 +347,9 @@ function startLink(i, label, cls = 'sc-btn go') {
     const es = i.type === 'story' && /^(Empezar|Continuar|Otra vez)$/.test(label) ? ' lang="es"' : '';
     return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(i.name)}">${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
 }
+// A teacher preview (WL1) sees the students' own hero: what students see, with the main button
+// reading Assign to a class (the sign-up path) and Try it beside it.
+const previewing = () => isT() && D().teacherMode === 'preview';
 function renderHero() {
     const inEl = $('sc-hero-in');
     const nav = $('sc-hero-nav');
@@ -361,7 +370,9 @@ function renderHero() {
                 <p class="sc-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
                 <p class="sc-blurb">${esc(i.blurb)}</p>
                 ${p && p.state === 'go' ? `<div class="sc-hprog">${p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(line)}</span></div>` : (line ? `<p class="sc-hline">${esc(line)}</p>` : '')}
-                <div class="sc-btns">${startLink(i, h.cta)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
+                <div class="sc-btns">${previewing()
+                    ? `<a class="sc-btn go" href="${SIGN_UP}">Assign to a class<span class="sr">: ${esc(i.name)}. Make a free class first</span></a>${startLink(i, 'Try it', 'sc-btn ghost')}`
+                    : startLink(i, h.cta)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
             </div>
             <div class="sc-hero-art sc-art" aria-hidden="true">${artHTML(i)}</div>
         </div>`;
@@ -381,7 +392,11 @@ function keepGoing() {
     return ITEMS.map((i) => ({ i, p: progressOf(i) })).filter((x) => x.p && x.p.state === 'go').sort((a, b) => (b.p.at || 0) - (a.p.at || 0)).map((x) => x.i);
 }
 function renderHome() {
-    if (TCH && isT()) { TCH.renderHero(); $('sc-home-rows').innerHTML = TCH.homeRows(); return; }
+    if (TCH && isT()) {
+        if (previewing()) renderHero(); else TCH.renderHero();
+        $('sc-home-rows').innerHTML = TCH.homeRows();
+        return;
+    }
     renderHero();
     const d = D();
     const ci = d.classInfo;
@@ -535,6 +550,7 @@ function acctHTML() {
         ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai" type="button" data-acct="help">${UI.help}Help</button>
+        <button class="sc-ai" type="button" data-acct="switch">${UI.class}I'm a teacher, switch</button>
         <button class="sc-ai out" type="button" data-acct="signout">${UI.out}Sign out on this device</button>`;
 }
 function openAcct() {
@@ -637,6 +653,9 @@ function renderTop() {
     av.setAttribute('aria-label', `${d.name || 'You'}: account menu`);
     // The save pill: only once there is something worth keeping (today's AA-44 rule).
     $('sc-savepill').hidden = !!d.saveState || d.teacher || !d.status.size;
+    // WL1: a teacher preview's pill, where a student's "Save my progress" sits. A signed-in
+    // teacher keeps the class switcher (showcase-teacher.js).
+    $('sc-mkclass').hidden = d.teacherMode !== 'preview';
     if (TCH && isT()) TCH.renderTop();
 }
 
@@ -848,7 +867,22 @@ function acctAction(a) {
         return;
     }
     if (a === 'help') { openHelp(); return; }
+    if (a === 'switch') { switchRole(); return; }
     if (a === 'signout') d.openSignOut($('sc-av'));
+}
+// WL1: "I'm a teacher, switch" / "I'm a student, switch". Sets ag_role (the dashboard's own
+// 'ag:role' listener stores it and redraws); switching to teacher starts the teacher tour
+// (/dashboard/welcome.js). Counted as /welcome/switch/<role>/.
+function switchRole() {
+    const role = isT() ? 'student' : 'teacher';
+    wlCount('switch', role);
+    if (role === 'teacher') { try { sessionStorage.setItem('ag_wl_tour', '1'); } catch (e) { /* storage blocked */ } window.agWlTour = true; }
+    window.dispatchEvent(new CustomEvent('ag:role', { detail: { role, via: 'switch' } }));
+    $('sc-live').textContent = role === 'teacher' ? 'Switched to teacher preview.' : 'Switched to the student dashboard.';
+    window.scrollTo({ top: 0 });
+    const h = $('sc-hero-title');
+    if (VIEW !== 'home') { history.replaceState(null, '', '#home'); show('home'); }
+    requestAnimationFrame(() => { const h2 = $('sc-hero-title'); if (h2) h2.focus({ preventScroll: true }); else if (h) h.focus(); });
 }
 // The ? panel is /help/help.js (loaded by index.html after this module).
 function openHelp() { if (window.AgHelp) window.AgHelp.open(); }

@@ -1590,6 +1590,16 @@ console.log('\nPostcard rubric taps:');
       await assertSucceeds(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2 }));
     }
   });
+  // WL1 (AA-89): the welcome path's new virtual paths, up to four segments deep
+  // (/welcome/remind/teacher/signup/). No rules change: they fit #18's path pattern.
+  await it('the WL1 welcome paths (join, tour, remind, switch) CAN be counted', async () => {
+    for (const path of ['/welcome/join/', '/welcome/tour/1/', '/welcome/tour/skip/', '/welcome/remind/teacher/',
+      '/welcome/remind/teacher/signup/', '/welcome/remind/student/save/', '/welcome/switch/student/']) {
+      const r = row({ path, src: '', utmCampaign: '', device: 'mobile' });
+      await assertSucceeds(setDoc(PV(anonymous, idOf(r)), r));
+      await assertSucceeds(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2 }));
+    }
+  });
   await it('a counter CANNOT start above 1, jump, go down or have its fields changed', async () => {
     const r = row({ device: 'tablet' });
     await assertFails(setDoc(PV(anonymous, idOf(r)), { ...r, count: 50 }));

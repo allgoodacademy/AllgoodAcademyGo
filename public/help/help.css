@@ -78,3 +78,7 @@
 .agh-page .agh-art h3{font-size:32px}
 @media (max-width:760px){.agh-cols{grid-template-columns:1fr}.agh-page .agh-art{padding:20px}}
 @media (max-width:820px){.agh-tcard{left:8px;right:8px;bottom:8px;width:auto}}
+.agh-tcard .agh-tt{font-family:var(--font-display);font-size:19px;line-height:1.2;margin:-2px 0 -4px}
+.agh-tcard .agh-tt b{font-weight:400}
+.agh-btn.teal{background:var(--color-teal);border-color:var(--color-teal);color:#fff}
+.agh-btn.teal:hover{background:var(--color-teal-deep);border-color:var(--color-teal-deep)}

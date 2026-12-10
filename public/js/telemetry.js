@@ -485,7 +485,7 @@ function listenForAuth() {
 }
 
 // --- public API ---
-function init({ module: moduleSlug, gameName, stepsTotal, stream } = {}) {
+function init({ module: moduleSlug, gameName, stepsTotal, stream, pageView = true } = {}) {
     if (state.configured) return;
     state.configured = true;
     state.module = moduleSlug || window.location.pathname;
@@ -499,7 +499,10 @@ function init({ module: moduleSlug, gameName, stepsTotal, stream } = {}) {
     state.device = detectDevice();
     enqueue('module_open', { entry: state.entry, device: state.device });
     // One anonymous, cookie-free page-view count for this module page (no uid: /js/pageview.js).
-    import('/js/pageview.js').then((p) => p.recordPageView()).catch(() => {});
+    // `pageView: false` is for a caller that is not a page of its own: Help's panel starts
+    // telemetry on whatever page it opens on (the dashboard at /, during a tour), and that is
+    // not a page load (WL1, AA-89). Only a real page load counts.
+    if (pageView !== false) import('/js/pageview.js').then((p) => p.recordPageView()).catch(() => {});
     ['pointerdown', 'keydown'].forEach((type) => {
         document.addEventListener(type, engage, { once: true, capture: true, passive: true });
     });

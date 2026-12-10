@@ -19,6 +19,7 @@
 
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
+import { SIGN_UP } from '/dashboard/welcome-core.js';
 
 let C = null;                  // showcase.js's toolkit, from init()
 const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
@@ -26,6 +27,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const SIGN_IN = '/mission-control/';
+// WL1 (AA-89): every "Make my free class" in a teacher preview goes to Mission Control's
+// create-account mode (/mission-control/?new=1), then its first-class screen.
 const isPreview = () => !window.agTeacher && C.D() && C.D().teacherMode === 'preview';
 const ICON = {
     screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
@@ -115,7 +118,7 @@ export function acctHTML(seg, motion) {
     const sub = t ? `${t.className} · ${t.pro ? 'Pro' : 'Free plan'}` : (isPreview() ? 'Not signed in' : 'Loading your class…');
     const initial = esc(name.charAt(0).toUpperCase());
     const plan = isPreview()
-        ? `<a class="sc-ai" href="${SIGN_IN}">${ICON.card}Make my free class</a>`
+        ? `<a class="sc-ai" href="${SIGN_UP}">${ICON.plus}Make my free class</a>`
         : (t && t.pro
             ? `<a class="sc-ai" href="${esc(t.billingUrl())}" target="_blank" rel="noopener">${ICON.card}Plan &amp; billing<em>Pro</em></a>`
             : `<button class="sc-ai" type="button" data-t="plan">${ICON.card}Plan &amp; billing<em>Free</em></button>`);
@@ -123,6 +126,7 @@ export function acctHTML(seg, motion) {
         ${isPreview() ? '' : `<button class="sc-ai" type="button" data-t="guides">${ICON.book}Teacher guides</button>`}
         ${plan}
         <a class="sc-ai" href="/help/">${ICON.help}Help Center</a>
+        ${isPreview() ? `<button class="sc-ai" type="button" data-acct="switch">${C.UI.user}I'm a student, switch</button>` : ''}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai out" type="button" data-acct="signout">${C.UI.out}Sign out on this device</button>`;
 }
@@ -137,15 +141,7 @@ export function renderHero() {
     const inEl = $('sc-hero-in');
     $('sc-hero-nav').innerHTML = '';
     const t = T();
-    if (isPreview()) {
-        inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
-            <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · Teacher preview</p>
-            <h1 id="sc-hero-title" tabindex="-1">You're looking around as a teacher.</h1>
-            <p class="sc-blurb">Nothing here is saved to a class yet. Make a free class to get a code for the board, assign lessons and see who finished.</p>
-            <div class="sc-btns"><a class="sc-btn go" href="${SIGN_IN}">Make my free class</a><a class="sc-btn ghost" href="${SIGN_IN}">I have an account</a></div>
-        </div></div>`;
-        return;
-    }
+    // A teacher preview's hero is the students' own (showcase.js renderHero, WL1).
     if (!t) {
         inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt"><p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · Your class</p>
             <h1 id="sc-hero-title" tabindex="-1">Loading your class…</h1></div></div>`;
@@ -214,8 +210,9 @@ export function cardOpts(i) {
 // The Class tab before teacher.js is in (a preview, or still loading).
 export function classPlaceholder() {
     if (isPreview()) {
-        return `<div class="sc-tempty"><h2>Your class lives here</h2><p>Make a free class to get a code for the board. Then this tab shows who joined, what they finished and what to reteach tomorrow.</p>
-            <a class="sc-btn go" href="${SIGN_IN}">Make my free class</a></div>`;
+        return `<div class="sc-tempty sc-tcenter"><h2>Make a free class to see this</h2><p>Your class code, what you've assigned, and who's quiet or needs support. It takes about a minute.</p>
+            <a class="sc-btn go" href="${SIGN_UP}">Make my free class</a>
+            <p class="sc-tsign">Already have one? <a href="${SIGN_IN}">Sign in</a></p></div>`;
     }
     return '<p class="sc-tempty" role="status">Loading your class…</p>';
 }
@@ -227,7 +224,7 @@ export function detailButtons(i) {
     const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(i.name)}">${ICON.screen}<span>${i.type === 'game' ? 'Show on screen' : 'Present'}</span><span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
     const tryIt = `<a class="sc-btn ghost" href="${esc(i.url)}" data-name="${esc(i.name)}">${C.UI.play}<span>Try it</span><span class="sr"> ${esc(i.name)}</span></a>`;
     let assign = '';
-    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_IN}">Assign…<span class="sr"> ${esc(i.name)}: make a free class first</span></a>`;
+    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_UP}">Assign… (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
     else if (!t) assign = '<button class="sc-btn go" type="button" disabled>Assign…</button>';
     else if (t.readOnly) assign = '';
     else {

@@ -531,3 +531,56 @@ html.ag-showcase .mcx .wall .wall-k{display:block}
   #sc-class-host{padding:8px 12px 0}
   html.ag-showcase .mcx .wall-in{padding:28px 20px}
 }
+
+/* ======================================================================================
+   THE WELCOME PATH (WL1, AA-89). The teacher preview's "＋ Make my free class" pill (where a
+   student's save pill sits), the return-visit strip under the top bar (/dashboard/welcome.js
+   fills it), the one-line toast, and the preview's Class tab panel. Tokens only: orange for a
+   student's action, teal for anything teacher. Every control is at least 44px tall.
+   ====================================================================================== */
+.sc-mkpill{display:flex;align-items:center;gap:7px;min-height:44px;background:var(--color-teal);color:#fff;border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.sc-mkpill:hover{background:var(--color-teal-deep)}
+.sc-mkpill[hidden]{display:none}
+.sc-mkpill:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* The strip: in the page's flow under the (sticky) top bar, so it scrolls away and never sits
+   on top of the hero's buttons; the hero and page headings keep their own space below it. */
+.wl-strip{position:relative;z-index:29;border-bottom:1px solid var(--sc-line);color:var(--sc-text);font-size:14.5px;line-height:1.45}
+.wl-strip.teacher{background:color-mix(in srgb,var(--color-teal) 34%,var(--sc-night))}
+.wl-strip.student{background:color-mix(in srgb,var(--color-orange) 26%,var(--sc-night))}
+.wl-strip.saved{background:color-mix(in srgb,var(--color-teal) 16%,var(--sc-night))}
+.wl-in{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:8px var(--sc-pad)}
+.wl-msg{margin:0;flex:1 1 320px;min-width:0}
+.wl-msg b{font-weight:700;color:#fff}
+.wl-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.wl-btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:999px;font:inherit;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;border:0;white-space:nowrap}
+.wl-btn.teal{background:var(--color-teal);color:#fff}
+.wl-btn.teal:hover{background:var(--color-teal-deep)}
+.wl-btn.orange{background:var(--color-orange);color:#fff}
+.wl-btn.orange:hover{background:var(--color-orange-deep)}
+.wl-btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.wl-btn.ghost:hover{background:rgba(255,255,255,.12)}
+.wl-link{min-height:44px;background:none;border:0;padding:0 6px;font:inherit;font-weight:700;font-size:14px;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.wl-btn:focus-visible,.wl-link:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* The hero slides under the top bar (margin-top:-72px); with the strip there it starts below it. */
+html.wl-strip-on .sc-hero{margin-top:0}
+html.wl-strip-on .sc-hero-in{padding-top:44px}
+html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
+
+.wl-toast{position:fixed;z-index:2200;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--color-surface);color:var(--color-ink);border-radius:14px;padding:12px 18px;font-size:14.5px;font-weight:700;box-shadow:0 18px 40px -14px rgba(0,0,0,.7)}
+.wl-toast[hidden],.wl-toast:empty{display:none}
+
+/* The preview's Class tab: "Make a free class to see this", centered. */
+.sc-tempty.sc-tcenter{margin:28px auto;text-align:center}
+.sc-tcenter .sc-btn{min-height:44px}
+.sc-tsign{margin:14px 0 0!important}
+.sc-tsign a{color:#fff;font-weight:700}
+
+@media (max-width:900px){.sc-mkpill .t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sc-mkpill{padding:9px 15px;font-size:17px}}
+@media (max-width:640px){
+  .wl-in{padding:10px var(--sc-pad);gap:6px 12px}
+  .wl-msg{flex-basis:100%}
+  .wl-toast{bottom:84px}
+  html.wl-strip-on .sc-hero-in{padding-top:28px}
+}
+@media (prefers-reduced-motion:reduce){.wl-strip,.wl-toast{transition:none}}
