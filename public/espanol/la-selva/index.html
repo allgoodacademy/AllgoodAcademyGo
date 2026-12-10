@@ -985,7 +985,7 @@ gate({id:'g3',n:3,found:'¡ESTÁ CONTENTO!',heard:'«tres pedazos»',
  $('#b-bajar2').onclick=()=>{if(n>=5)return;n++;$('#art-gorge').innerHTML=gorge(n);$('#cata-count').textContent=W[n-1];say(W[n-1],'es');
   if(n===5){$('#b-bajar2').hidden=true;$('#b-bajar2').removeAttribute('data-pm-tap');const out=$('#cata-out');const l='¡Cinco cataratas! ¡Estamos mojados!';
    out.innerHTML=L('Marisol',l,'Five waterfalls! We\'re soaked!',false)+`<p class="tip-line"><i>Una catarata</i>, then <i>dos cataratas</i>: the <b>-s</b> shows up as soon as there's more than one.</p><div class="fichas">${ficha('catarata')}</div>`;
-   sayQ(l);realPhoto(out,'/assets/espanol/la-selva/waterfall.jpg','William, soaked through, leaning on a railing in front of a roaring waterfall in the cloud forest','Así quedó William.');
+   sayQ(l);
    out.insertAdjacentHTML('beforeend',go('cata-next','Sigue ↓'));$('#cata-next').onclick=()=>unlock('g4')}}}
 
 /* Puerta 4 · El lunes en clase */
