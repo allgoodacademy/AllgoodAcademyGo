@@ -1,0 +1,835 @@
+{
+  "story": "el-amanecer",
+  "prefix": "ea",
+  "model_id": "eleven_v4",
+  "cast": {
+    "william": "lH5GVgkvQMMIfryS0B6y",
+    "katy": "cgSgspJ2msm6clMCkdW9",
+    "chris": "bIHbv24MWmeRgasZH58o",
+    "adam": "9rsicjjKdYCqJToSadMQ",
+    "argentino": "gpNJzVUAYfxYn4LZQs0k",
+    "voz": "lH5GVgkvQMMIfryS0B6y"
+  },
+  "lines": [
+    {
+      "text": "Es la una de la mañana.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Estamos en El Chaltén, en la Patagonia argentina.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Hace mucho frío!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "No hay sol. No hay luz.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Solo hay estrellas…",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "…y la luna.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Somos cuatro: Katy, Chris, Adam y yo.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Vamos a la Laguna de los Tres. Vamos a ver el amanecer.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Hay pumas aquí?",
+      "speaker": "katy",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "Sí, hay pumas. Tenemos que hablar en voz baja.",
+      "speaker": "william",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "Está muy oscuro. ¿Dónde está el sendero?",
+      "speaker": "chris",
+      "tag": ""
+    },
+    {
+      "text": "Tenemos que cruzar el río. Saltamos de roca en roca.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Ya está! Ahora, el sendero.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Dónde está el sendero?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Aquí está el sendero! Empieza al lado del letrero.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Dónde está el río?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Aquí está el río. ¡Hay muchas rocas!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Dónde está Katy?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Aquí estoy! ¡Hace frío!",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "Caminamos y caminamos.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "El sendero está al lado de un acantilado.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "El río está abajo. ¡Muy abajo!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Y allí está la montaña, con la luna.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Qué bonito!",
+      "speaker": "adam",
+      "tag": ""
+    },
+    {
+      "text": "Shh… ¿Escuchan?",
+      "speaker": "katy",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "Hay algo en los arbustos. Hay dos ojos.",
+      "speaker": "william",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "Es un animal. Es grande. Es marrón. Come plantas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Es un guanaco!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Qué susto!",
+      "speaker": "chris",
+      "tag": "[relieved laugh]"
+    },
+    {
+      "text": "Ahora hay árboles. Son lengas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Con la linterna, las hojas son rojas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Tengo que sacar una foto.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Esta es mi foto favorita.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Las hojas rojas, la montaña y la luna.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Bueno. Tenemos que seguir.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Qué animal es?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Es grande. Es marrón. Come plantas.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "un puma",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "un guanaco",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "un zorro",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! Es un guanaco.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. Es un guanaco. ¡Come plantas!",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "Son las cuatro de la mañana. Todavía hay estrellas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Es el campamento. Hay una cabaña, hay carpas y hay mulas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Tengo hambre! Tenemos que comer.",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "Comemos galletitas y tomamos agua.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Me duelen los pies!",
+      "speaker": "adam",
+      "tag": ""
+    },
+    {
+      "text": "Voy a poner los pies en el río.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Ay! ¡El agua está muy fría!",
+      "speaker": "william",
+      "tag": "[gasping]"
+    },
+    {
+      "text": "¡Brrr! Pero está perfecta.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Dónde está el basurero?",
+      "speaker": "chris",
+      "tag": ""
+    },
+    {
+      "text": "No hay basureros aquí. ¡No hay!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Los trabajadores suben la comida en mulas…",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "…y bajan la basura en mulas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Bueno. Una hora más. ¡Vamos!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "No hay basureros.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Tenemos que llevar la basura.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Las mulas bajan la basura.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Explora el campamento. Toca 4 cosas.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la cabaña",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "las carpas",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "las mulas",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "el río",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "las galletitas",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la botella de agua",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la bolsa de basura",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¿Qué tenemos que hacer con la basura?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "llevarla en la mochila",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "tirarla al río",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "dejarla en el campamento",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! Tenemos que llevar la basura.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. No hay basureros. Tenemos que llevar la basura.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "Ahora el sendero sube y sube.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Hay rocas. Muchas rocas.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Es el último kilómetro. ¡Es muy difícil!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Qué hora es?",
+      "speaker": "adam",
+      "tag": ""
+    },
+    {
+      "text": "Son las cinco y cuarto.",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "¡No vamos a llegar a tiempo!",
+      "speaker": "chris",
+      "tag": "[worried]"
+    },
+    {
+      "text": "Adam y Chris corren. ¡Corren muy rápido!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Vamos! ¡Vamos!",
+      "speaker": "adam",
+      "tag": "[shouting]"
+    },
+    {
+      "text": "Katy y yo no corremos. Subimos despacio.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Las rocas pequeñas se mueven. ¡Sube a la roca grande!",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "Sí. La roca grande no se mueve.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Ahora, sube a la roca gris.",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "¡Muy bien! Subimos.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Mira! El cielo no está negro. Está azul.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Vamos a llegar!",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "¡Ya casi llegamos!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Toca la roca grande.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¿Qué roca dice Katy? Tócala.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! La roca grande.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. Esa no es la roca grande.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "Toca la roca gris.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¿Qué roca dice Katy ahora? Tócala.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! La roca gris.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. Esa roca no es gris.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "¡Llegamos! Son las seis y media.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Llegamos veinte minutos antes del amanecer!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Hola! ¡Llegaron!",
+      "speaker": "adam",
+      "tag": ""
+    },
+    {
+      "text": "No hay mucha gente. Hace mucho frío. Tenemos que esperar.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Aquí, la montaña se llama el Chaltén. También se llama Fitz Roy.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Dónde está el sol?",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "¡Miren! ¡El Chaltén!",
+      "speaker": "chris",
+      "tag": "[amazed]"
+    },
+    {
+      "text": "Está rojo…",
+      "speaker": "william",
+      "tag": "[awed, quietly]"
+    },
+    {
+      "text": "…ahora está anaranjado…",
+      "speaker": "william",
+      "tag": "[awed, quietly]"
+    },
+    {
+      "text": "…y ahora está dorado.",
+      "speaker": "william",
+      "tag": "[awed, quietly]"
+    },
+    {
+      "text": "¡Qué copado! ¿Viste?",
+      "speaker": "argentino",
+      "tag": "[excited]"
+    },
+    {
+      "text": "¡Sí! ¡Muy copado!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Diez minutos de luz. Diez minutos perfectos.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Ahora hay mucha gente.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Tenemos que bajar. ¡Pero qué bonito!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Mira alrededor. Toca 4 cosas.",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "el Chaltén",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la laguna",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "el glaciar",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la luna",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "mis amigos",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "los excursionistas",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "Ahora bajamos. Hay sol.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Ahora hay mucha gente en el sendero!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Hay tráfico!",
+      "speaker": "adam",
+      "tag": ""
+    },
+    {
+      "text": "Bajamos por el bosque. Y luego…",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Miren! ¡Allí!",
+      "speaker": "katy",
+      "tag": ""
+    },
+    {
+      "text": "Hay un puma. Tiene un guanaco.",
+      "speaker": "william",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "Miramos desde lejos, en silencio.",
+      "speaker": "william",
+      "tag": "[whispering]"
+    },
+    {
+      "text": "El puma come. No nos mira.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Bajamos despacio…",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Ahora vamos en la camioneta.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Adiós, Chaltén.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "En la ruta hay guanacos. ¡Muchos guanacos!",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¡Cuidado!",
+      "speaker": "chris",
+      "tag": "[shouting]"
+    },
+    {
+      "text": "Tenemos que esperar.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "Es la caminata más difícil de mi vida…",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "…y la más bonita.",
+      "speaker": "william",
+      "tag": ""
+    },
+    {
+      "text": "¿Qué tenemos que hacer?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "acercarnos para sacar una foto",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "gritar fuerte",
+      "speaker": "voz",
+      "tag": ""
+    },
+    {
+      "text": "mirar desde lejos",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! Tenemos que mirar desde lejos.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "¡No! Es peligroso. Tenemos que mirar desde lejos.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "Hace mucho frío. ¿Qué tenemos que llevar?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "una chaqueta",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "un traje de baño",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "unas sandalias",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! Una chaqueta.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. Hace frío: una chaqueta.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "No hay luz. ¿Qué tenemos que usar?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la linterna",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "las gafas de sol",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "la botella",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! La linterna.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. No hay luz: la linterna.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "En el parque no hay basureros. ¿Dónde ponemos la basura?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "en la mochila",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "en el río",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "en el sendero",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! En la mochila.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. En la mochila.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    },
+    {
+      "text": "Vamos a ver el amanecer. ¿Cuándo es el amanecer?",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "por la mañana",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "por la tarde",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "por la noche",
+      "speaker": "voz",
+      "tag": "[clearly]"
+    },
+    {
+      "text": "¡Sí! El amanecer es por la mañana.",
+      "speaker": "voz",
+      "tag": "[warmly]"
+    },
+    {
+      "text": "No. El amanecer es por la mañana, cuando sale el sol.",
+      "speaker": "voz",
+      "tag": "[kindly]"
+    }
+  ]
+}

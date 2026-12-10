@@ -41,6 +41,7 @@
     "audio:la-selva": "node scripts/render-espanol-audio.mjs la-selva",
     "audio:el-mundial": "node scripts/render-espanol-audio.mjs el-mundial",
     "audio:la-habana": "node scripts/render-espanol-audio.mjs la-habana",
+    "audio:el-amanecer": "node scripts/render-espanol-audio.mjs el-amanecer",
     "test:espanol-audio": "node --test tests/espanol-audio.test.mjs",
     "test:audio-play": "node --test tests/espanol-audio-play.test.mjs",
     "cut:ps-audio": "node scripts/cut-ps-audio.mjs",
