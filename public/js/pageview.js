@@ -16,7 +16,9 @@
 // built from its own fields. Used by the hubs (/js/pageview-hub.js), through telemetry.js by
 // every module page, and (AA-45) by the dashboard at the site root through three virtual
 // paths: /welcome/ when its welcome screen shows, and /welcome/student/ or /welcome/teacher/
-// when it is answered (no new collection, no new field; / itself is not counted). Insider >
+// when it is answered (no new collection, no new field; / itself is not counted). WL1 (AA-89)
+// adds /welcome/join/, /welcome/tour/..., /welcome/remind/... and /welcome/switch/... (built by
+// /dashboard/welcome-core.js; the list is in docs/data-dictionary.md §8). Insider >
 // Sources shows views -> sessions -> finishes, and the welcome screen's views and picks.
 const PROJECT = 'allgood-academy';
 const API_KEY = 'AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko';   // the site's public web key (as in auth-core.js)
@@ -62,7 +64,7 @@ export function counterDoc(pathname, now = Date.now()) {
 }
 
 // One count per path per page load. `pathname` defaults to this page's own; the dashboard
-// also passes its virtual welcome paths (/welcome/, /welcome/student/, /welcome/teacher/).
+// also passes its virtual welcome paths (/welcome/..., see the header).
 const sent = new Set();
 export function recordPageView(pathname = window.location.pathname) {
     if (sent.has(pathname)) return;

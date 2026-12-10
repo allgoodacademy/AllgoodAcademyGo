@@ -152,63 +152,59 @@ h1,h2,h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;m
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .k{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--ink-soft);text-transform:uppercase;margin:0 0 6px}
 
-/* ---------- the welcome screen (AA-45): full window, the site's dark with the brand bulb lit.
-   One click is the power-up, a 0.4s fade (none under reduced motion). Static HTML, shown only
-   when the inline script in <head> put .ag-welcome on <html>. ---------- */
+/* ---------- the welcome card (AA-45, made a card over the live dashboard in WL1 / AA-89): the
+   Showcase is drawn behind it, dimmed (a ~55% night scrim) and lightly blurred, and inert. A
+   white card, about 640px, 24px corners, its own scroll on short windows. One click is the
+   power-up, a 0.4s fade (none under reduced motion). Static HTML, shown only when the inline
+   script in <head> put .ag-welcome on <html>. ---------- */
 .pu{display:none}
 html.ag-welcome .pu{display:flex}
-.pu{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 30%,var(--color-dark-card) 0%,var(--color-dark) 62%);color:var(--color-cream);flex-direction:column;align-items:center;justify-content:safe center;padding:28px 32px;text-align:center;overflow-y:auto;transition:opacity .4s ease,visibility .4s;font-family:var(--font-ui);font-size:14px;line-height:1.5}
+.pu{position:fixed;inset:0;z-index:70;background:rgba(15,25,35,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:16px;transition:opacity .4s ease,visibility .4s;font-family:var(--font-ui);font-size:14px;line-height:1.5;color:var(--ink)}
 html.ag-welcome body{overflow:hidden}
 .pu.off{opacity:0;visibility:hidden}
-.pu .bulb{width:64px;height:auto;filter:drop-shadow(0 0 22px rgba(235,141,105,.55));margin:0 0 14px}
-.pu h1{font-size:40px;line-height:1.1;color:#fff;margin:0 0 8px;text-wrap:balance}
-.pu .lede{font-size:15.5px;color:#C9D6DA;margin:0 0 22px;max-width:520px}
-.pu .who{margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--color-orange-light)}
-.pu .roles{display:grid;grid-template-columns:repeat(2,minmax(0,280px));gap:16px;width:100%;justify-content:center}
-.role{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--color-surface);color:var(--color-ink);border:2px solid transparent;border-radius:18px;padding:20px 20px 18px;font:inherit;cursor:pointer;box-shadow:0 18px 40px -20px rgba(0,0,0,.7);transition:transform .15s,border-color .15s}
-.role:hover{transform:translateY(-2px);border-color:var(--color-orange-light)}
-.role:focus-visible{outline:3px solid var(--color-orange-light);outline-offset:3px}
-.role .ri{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin:0 0 6px}
-.role .ri svg{width:24px;height:24px}
-.role.s .ri{background:var(--orange-wash);color:var(--orange-deep)}
-.role.t .ri{background:var(--teal-wash);color:var(--teal-deep)}
+.pu-card{background:var(--surface);border-radius:24px;width:100%;max-width:640px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:30px 32px 22px;text-align:center;box-shadow:0 40px 90px -30px rgba(0,0,0,.75)}
+.pu .bulb{display:block;width:48px;height:auto;margin:0 auto 10px}
+.pu h1{font-size:32px;line-height:1.15;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.pu h1:focus{outline:none}
+.pu .lede{font-size:15.5px;color:var(--ink-soft);margin:0 auto 20px;max-width:500px}
+.pu .roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.role{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--color-hairline);border-radius:18px;padding:18px 18px 16px;font:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
+.role:hover{transform:translateY(-2px)}
+.role.s:hover{border-color:var(--orange)}.role.t:hover{border-color:var(--teal)}
+.role:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.role.t:focus-visible{outline-color:var(--teal)}
 .role b{font:400 23px/1.15 var(--font-display)}
-.role .d{font-size:13.5px;color:var(--ink-soft);line-height:1.4}
-.role .go{margin-top:8px;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
-.role.s .go{color:var(--orange-deep)}.role.t .go{color:var(--teal-deep)}
-.role .go svg{width:16px;height:16px}
-.pu .below{margin:24px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:13px;color:#C9D6DA}
-.pu .below a,.pu .lk{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.pu .lk{background:none;border:0;padding:0;font:inherit;font-weight:700;cursor:pointer}
-.pu .below a:focus-visible,.pu .lk:focus-visible{outline:3px solid var(--color-orange-light);outline-offset:2px}
-@media (max-width:1100px){.pu h1{font-size:34px}.pu .lede{margin-bottom:18px}.role{padding:16px}.role b{font-size:20px}}
-/* Short windows (a Chromebook's ~1366 x 650): all of it fits without scrolling. */
-@media (min-width:821px) and (max-height:720px){
-  .pu{padding:14px 24px}
-  .pu .bulb{width:40px;margin:0 0 6px}
-  .pu h1{font-size:30px;margin-bottom:4px}
-  .pu .lede{font-size:14.5px;margin-bottom:10px}
-  .pu .who{margin-bottom:8px}
-  .role{padding:14px 16px;gap:3px}.role .ri{width:36px;height:36px;margin-bottom:2px}.role .ri svg{width:20px;height:20px}
-  .role b{font-size:19px}.role .go{margin-top:4px}
-  .pu .below{margin-top:12px}
+.role .d{font-size:14px;color:var(--ink-soft);line-height:1.4;flex:1}
+.role .go{margin-top:8px;min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14.5px;color:#fff;display:inline-flex;align-items:center}
+.role.s .go{background:var(--orange)}.role.t .go{background:var(--teal)}
+.pu-join{margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--hairline);text-align:left}
+.pu-join label{display:block;font-weight:700;font-size:15px;margin:0 0 8px}
+.pu-join .row{flex-wrap:nowrap}
+.pu-join .inp{min-height:44px}
+.pu-join .inp.code::placeholder{text-transform:none;letter-spacing:.02em}
+.pu-join .btn{min-height:44px;padding:10px 22px;font-size:15px}
+.pu-join .msg:empty{display:none}
+.pu .below{margin:12px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;font-size:14px}
+.pu .below a,.pu .lk{display:inline-flex;align-items:center;min-height:44px;color:var(--teal-deep);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 4px;font:inherit;font-weight:700;cursor:pointer}
+html.ag-welcome .overlay{z-index:80}
+@media (max-width:559px){
+  .pu{align-items:flex-start;padding:12px}
+  .pu-card{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:22px 18px 14px}
+  .pu .bulb{width:36px;margin-bottom:6px}
+  .pu h1{font-size:26px}
+  .pu .lede{font-size:14.5px;margin-bottom:14px}
+  .pu .roles{grid-template-columns:minmax(0,1fr);gap:10px}
+  .role{padding:14px 16px 12px;gap:3px}.role b{font-size:20px}.role .go{margin-top:6px}
 }
-@media (max-width:820px){
-  .pu{padding:40px 18px;justify-content:flex-start}
-  .pu h1{font-size:28px}
-  .pu .roles{grid-template-columns:minmax(0,1fr);max-width:420px}
-}
-/* Small phones (360 x 640): the icon tiles drop so both choices and the links fit. */
-@media (max-width:820px) and (max-height:760px){
-  .pu{padding-top:24px}
-  .pu .bulb{width:36px;margin:0 0 6px}
-  .pu h1{font-size:24px;margin-bottom:4px}
-  .pu .lede{font-size:14px;margin-bottom:10px}
-  .pu .who{margin-bottom:8px}
-  .pu .roles{gap:10px}
-  .role{padding:12px 14px;gap:2px}.role .ri{display:none}
-  .role b{font-size:19px}.role .go{margin-top:4px}
-  .pu .below{margin-top:12px}
+/* Short windows (a Chromebook's ~1366 x 650): the card fits without scrolling. */
+@media (min-width:560px) and (max-height:720px){
+  .pu-card{padding:20px 28px 12px}
+  .pu .bulb{width:34px;margin-bottom:4px}
+  .pu h1{font-size:27px;margin-bottom:4px}
+  .pu .lede{margin-bottom:12px}
+  .role{padding:14px 16px 12px;gap:3px}.role .go{margin-top:4px}
+  .pu-join{margin-top:12px;padding-top:12px}
+  .pu .below{margin-top:4px}
 }
 @media (prefers-reduced-motion:reduce){.pu,.role{transition:none!important}}
 
@@ -344,47 +340,69 @@ body.present .nav-shell.activity{display:none}
 </script>
 <!-- END GENERATED NAV -->
 
-<!-- THE WELCOME SCREEN (AA-45): static, painted with the page, never after Firebase. The inline
-     script in <head> decides whether it shows; the script below runs the click. Its icons are
-     inline SVG so nothing waits for Lucide. The Showcase sits behind it, inert, until it goes. -->
-<section class="pu" id="welcome" aria-labelledby="pu-title">
-  <img class="bulb" src="/assets/brand/allgood-lightbulb.svg" alt="" width="64" height="64">
-  <h1 id="pu-title" tabindex="-1">Welcome to Allgood Academy.</h1>
-  <p class="lede">Free lessons, games, simulations and Spanish stories. Nothing to sign in to.</p>
-  <p class="who" id="who-q">Who's here today?</p>
-  <div class="roles" role="group" aria-labelledby="who-q">
-    <button class="role s" type="button" data-role="student">
-      <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 18h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></span>
-      <b>I'm a student</b>
-      <span class="d">Jump in. Your progress saves on this device.</span>
-      <span class="go">Start learning <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-    </button>
-    <button class="role t" type="button" data-role="teacher">
-      <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg></span>
-      <b>I'm a teacher</b>
-      <span class="d">See what students see, then make a free class in Mission Control, your teacher dashboard.</span>
-      <span class="go">Look around <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
-    </button>
+<!-- THE WELCOME CARD (AA-45; a card over the live dashboard since WL1 / AA-89): static, painted
+     with the page, never after Firebase. The inline script in <head> decides whether it shows;
+     the script below runs it. The Showcase is drawn behind it, dimmed, blurred and inert, until
+     it goes. A modal dialog: focus starts on its title, Tab stays inside, and Esc does nothing,
+     because there is no "no choice": every way out is a choice. -->
+<section class="pu" id="welcome">
+  <div class="pu-card" role="dialog" aria-modal="true" aria-labelledby="pu-title" aria-describedby="pu-lede">
+    <img class="bulb" src="/assets/brand/allgood-lightbulb.svg" alt="" width="48" height="48">
+    <h1 id="pu-title" tabindex="-1">Welcome to Allgood Academy.</h1>
+    <p class="lede" id="pu-lede">Free lessons, games, simulations and Spanish stories. Pick one way in. You can switch any time.</p>
+    <div class="roles" role="group" aria-label="Pick one way in">
+      <button class="role s" type="button" data-role="student">
+        <b>I'm a student</b>
+        <span class="d">Jump in. Your progress saves on this device.</span>
+        <span class="go">Start learning →</span>
+      </button>
+      <button class="role t" type="button" data-role="teacher">
+        <b>I'm a teacher</b>
+        <span class="d">See what students see, plus your free class tools.</span>
+        <span class="go">Show me around →</span>
+      </button>
+    </div>
+    <form class="pu-join" id="pu-join" novalidate>
+      <label for="pu-code">Have a class code?</label>
+      <div class="row"><input class="inp code" id="pu-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MAPLE-42"><button class="btn" type="submit">Join</button></div>
+      <p class="msg bad" id="pu-msg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="below"><button class="lk" type="button" id="pu-have">I have a save code</button><a href="/mission-control/">Teacher sign in</a></p>
   </div>
-  <p class="below"><span><button class="lk" type="button" data-a="have">I have a save code</button></span><span>Have a class? <a href="/mission-control/">Teacher sign in</a></span><span>New here? <a href="/home/">See what Allgood Academy is</a></span></p>
 </section>
 
-<!-- THE WELCOME SCREEN'S CLICK (AA-45). A plain script, not the module below, so the two
-     choices work the moment the page paints, before Firebase or the catalog load. One click is
-     the whole thing: ag_role is stored (student | teacher), the pick is counted (two virtual
-     paths through the cookie-free counter, /js/pageview.js), the screen fades out in 0.4s (at
-     once under reduced motion) and goes inert. The Showcase hears 'ag:role', draws Home for
-     that role (Teacher preview for a teacher) and moves focus to Home's heading. Also counted
-     here: each page load that shows the welcome screen, as the virtual path /welcome/ (key
-     'welcome'). / itself is not counted. No GA. -->
+<!-- THE WELCOME CARD'S SCRIPT (AA-45, WL1). A plain script, not the module below, so the card
+     works the moment the page paints, before Firebase or the catalog load. Every choice stores
+     ag_role, so the card never shows again on this device:
+       - a role: counted (/welcome/student/ or /welcome/teacher/), the card fades out in 0.4s (at
+         once under reduced motion) and the Showcase hears 'ag:role' and draws Home for that role.
+         A teacher also gets the 3-step tour (/dashboard/welcome.js starts it).
+       - Join with a class code: ag_role = student, counted (/welcome/join/), the card goes, and
+         the dashboard's own join flow runs with that code (the join-name sheet).
+       - "I have a save code" opens the save sheet ON TOP of the card; closing it comes back here.
+     Also counted: each page load that shows the card, /welcome/. Counts are virtual paths through
+     the cookie-free counter, built only by /dashboard/welcome-core.js track(). / is not counted.
+     No GA. sessionStorage ag_wl_first marks this browser session as the first visit, so the
+     return-visit strip (welcome.js) waits for the next one. -->
 <script>
 (function () {
   var html = document.documentElement, pu = document.getElementById('welcome');
+  var card = pu.querySelector('.pu-card'), title = document.getElementById('pu-title');
   function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
-  function count(path) { import('/js/pageview.js').then(function (p) { p.recordPageView(path); }).catch(function () { /* a lost count is fine */ }); }
+  function sput(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function count(action, arg) { import('/dashboard/welcome-core.js').then(function (m) { m.count(action, arg); }).catch(function () { /* a lost count is fine */ }); }
+  // The dashboard's module publishes window.agDash once the catalog is in.
+  function whenDash(fn) {
+    if (window.agDash) { fn(window.agDash); return; }
+    window.addEventListener('ag:dash', function h() { window.removeEventListener('ag:dash', h); fn(window.agDash); });
+  }
 
   var open = html.classList.contains('ag-welcome');
-  if (open) count('/welcome/'); else { pu.hidden = true; pu.inert = true; }
+  if (open) {
+    count('shown');
+    sput('ag_wl_first', '1');
+    try { title.focus({ preventScroll: true }); } catch (e) { title.focus(); }
+  } else { pu.hidden = true; pu.inert = true; }
   function close() {
     if (!open) return;
     open = false;
@@ -392,6 +410,13 @@ body.present .nav-shell.activity{display:none}
     pu.inert = true;
     var reduce = window.AG_REDUCED_MOTION || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     setTimeout(function () { pu.hidden = true; html.classList.remove('ag-welcome'); }, reduce ? 0 : 400);
+  }
+  function picked(role, via) {
+    powerOn();
+    put('ag_role', role);
+    if (role === 'teacher') { sput('ag_wl_tour', '1'); window.agWlTour = true; }
+    close();
+    try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role, via: via } })); } catch (err) { /* old browser */ }
   }
   // The old "power on" tone (sfx.powerOn, removed in #62): generated, made on the click, fails silent.
   function powerOn() {
@@ -411,21 +436,64 @@ body.present .nav-shell.activity{display:none}
       gain.gain.linearRampToValueAtTime(0, now + 0.4);
       osc.start(now); osc.stop(now + 0.4);
       osc.onended = function () { try { var c = ctx.close(); if (c && c.catch) c.catch(function () {}); } catch (e) { /* already closed */ } };
-    } catch (e) { /* no sound: the welcome screen still closes */ }
+    } catch (e) { /* no sound: the welcome card still closes */ }
   }
   pu.addEventListener('click', function (e) {
+    if (!open) return;
     var b = e.target.closest('[data-role]');
-    if (!b || !open) return;
-    var role = b.dataset.role === 'teacher' ? 'teacher' : 'student';
-    powerOn();
-    put('ag_role', role);
-    count('/welcome/' + role + '/');
-    close();
-    try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role } })); } catch (err) { /* old browser */ }
+    if (b) {
+      var role = b.dataset.role === 'teacher' ? 'teacher' : 'student';
+      count('pick', role);
+      picked(role, 'welcome');
+      return;
+    }
+    if (e.target.closest('#pu-have')) {
+      // The save sheet opens over the card; the card waits, inert, until it closes.
+      pu.inert = true;
+      whenDash(function (d) { d.openSave('have'); });
+    }
+  });
+  document.getElementById('pu-join').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!open) return;
+    var code = document.getElementById('pu-code').value.replace(/\s+/g, '').toUpperCase();
+    var msg = document.getElementById('pu-msg');
+    if (!code) { msg.textContent = 'Type the class code from the board first.'; document.getElementById('pu-code').focus(); return; }
+    msg.textContent = '';
+    count('join');
+    picked('student', 'join');
+    whenDash(function (d) { d.joinFromWelcome(code); });
+  });
+  // Back from the save sheet ("I have a save code", then closed): the card is live again.
+  var modal = document.getElementById('save-modal');
+  function watchSave() {
+    if (!modal) modal = document.getElementById('save-modal');
+    if (!modal) return;
+    new MutationObserver(function () {
+      if (open && modal.hidden && pu.inert) { pu.inert = false; document.getElementById('pu-have').focus(); }
+    }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  if (modal) watchSave(); else document.addEventListener('DOMContentLoaded', watchSave);
+  // A modal dialog: Tab cycles inside the card, focus can't wander behind it, and Esc does
+  // nothing (the card only goes with a choice).
+  var FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled])';
+  document.addEventListener('keydown', function (e) {
+    if (!open || pu.inert) return;
+    if (e.key === 'Escape') { e.preventDefault(); return; }
+    if (e.key !== 'Tab') return;
+    var list = Array.prototype.slice.call(card.querySelectorAll(FOCUSABLE));
+    if (!list.length) return;
+    var i = list.indexOf(document.activeElement);
+    e.preventDefault();
+    if (i === -1) { list[e.shiftKey ? list.length - 1 : 0].focus(); return; }
+    list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+  });
+  document.addEventListener('focusin', function (e) {
+    if (open && !pu.inert && !card.contains(e.target)) title.focus();
   });
 
   // For the module: a student found to be in a class or saved (no flag on the device yet)
-  // skips the welcome screen.
+  // skips the welcome card.
   window.agWelcome = {
     isOpen: function () { return open; },
     dismiss: close
@@ -501,6 +569,9 @@ let STATUS = new Map();   // module id -> { state: 'go' | 'done', best, frac, at
 // False until this device's progress has been read (or there is no session to read it from),
 // so a returning student never sees the new-student Home flash up first.
 let STATUS_READY = false;
+// True once everything about this visitor is known (profile, progress, class, save state), so
+// the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
+let SETTLED = false;
 let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
 
 function minutesOf(m) {
@@ -748,7 +819,7 @@ const STEPS = {
         <p class="small">Anything done on this device before you open your save stays with this device.</p>`),
     joinname: () => sheet(`<p class="step">Join your class</p><h2 id="save-title">What should your teacher call you?</h2>
         <p>Your first name or a nickname. No last names.</p>
-        <input class="inp" id="join-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname">
+        <input class="inp" id="join-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname" value="${esc(chosenName())}">
         <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
         <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="joinname">Join my class</button></div>`),
 };
@@ -930,6 +1001,15 @@ $('save-sheet').addEventListener('keydown', (e) => {
     if (btn) { e.preventDefault(); btn.click(); }
 });
 
+// --- The save nudge (WL1): once per device, after a not-saved student's first finish. --------
+async function openNudge(name, lang) {
+    lastOpener = document.activeElement;
+    if (!SAVE) { try { SAVE = await studentSave(); } catch (e) { console.error('[Dashboard] save module', e); return; } }
+    sheet(`<p class="step">Save your progress</p><h2 id="save-title">You finished <span${lang ? ` lang="${esc(lang)}"` : ''}>${esc(name)}</span>.</h2>
+        <p>Right now it only lives on this device. Save it so you can pick up anywhere.</p>
+        <div class="row"><button class="btn" type="button" data-a="save">Save my progress</button><button class="btn ghost" type="button" data-a="close">Maybe later</button></div>`);
+}
+
 // --- Launch log: what Insider's "dashboard launches" counts. Never blocks the navigation. --
 document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-name]');
@@ -999,6 +1079,7 @@ function publish() {
             db, appId, get uid() { return (auth.currentUser || {}).uid || ''; },
             get status() { return STATUS; },
             get ready() { return STATUS_READY; },
+            get settled() { return SETTLED; },
             get profile() { return PROFILE; },
             get name() { return currentName; },
             get chosenName() { return chosenName(); },
@@ -1020,6 +1101,11 @@ function publish() {
                 openSave('joinname', { code });
                 return false;
             },
+            // WL1: the welcome card's "Have a class code?" row. Always the join-name sheet, with
+            // the name already chosen (if any) filled in.
+            joinFromWelcome: (code) => openSave('joinname', { code }),
+            // WL1: the one-time "You finished …" save nudge (welcome.js decides when).
+            nudge: (name, lang) => openNudge(name, lang),
             leaveClass: () => { const u = auth.currentUser; if (u && PROFILE.classroomCode) leaveClass(u.uid, PROFILE.classroomCode); },
             rename: async (raw) => { const name = cleanName(raw); if (!name) return false; const ok = await saveName(name); if (ok) await refresh(); return ok; },
         };
@@ -1059,11 +1145,12 @@ async function refresh() {
     const known = profile.role === 'teacher' || !!profile.classroomCode || (!!SAVE_STATE && SAVE_STATE !== 'account');
     if (known && profile.role !== 'teacher' && !ROLE) { ROLE = 'student'; writeFlag('ag_role', 'student'); }
     if (known && window.agWelcome && window.agWelcome.isOpen()) window.agWelcome.dismiss();
+    SETTLED = true;
     publish();
 }
 const user = await window.AuthCore.startSession();
 // No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
-if (!user) { STATUS_READY = true; publish(); }
+if (!user) { STATUS_READY = true; SETTLED = true; publish(); }
 if (user) {
     await refresh();
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
@@ -1072,5 +1159,6 @@ if (user) {
 </script>
 <script type="module" src="/dashboard/showcase.js"></script>
 <script type="module" src="/help/help.js"></script>
+<script type="module" src="/dashboard/welcome.js"></script>
 </body>
 </html>

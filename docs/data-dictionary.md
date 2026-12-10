@@ -230,13 +230,27 @@ All Admin-readable; a teacher reads their own document. No student data. Kept un
 
 | Record | Meaning | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
-| `pageviews_daily/{id}` `{day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count}` | Anonymous, cookie-free page-view counter per day and path (`pageview.js`, `pageview-hub.js`). | Reach; which hubs are visited. | Admin | 2 years from `day` |
+| `pageviews_daily/{id}` `{day, path, src, utmSource, utmMedium, utmCampaign, refHost, device, count}` | Anonymous, cookie-free page-view counter per day and path (`pageview.js`, `pageview-hub.js`). The dashboard also counts **virtual paths** (no page behind them, same fields, see the list below). | Reach; which hubs are visited; how the welcome card, teacher tour and reminders are used. | Admin | 2 years from `day` |
 | `article_daily/{day}_{slug}` `{reads, up, down, down_*, try_clicks}` | How I Build article counters (`article.js`). | Which articles work. | Admin | 2 years from `day` |
 | `insider_summary/{page}`, `insider_daily/{day}` | Hourly roll-ups for Insider's list pages, Today (`insider_summary/today`, AA-72), Learning (`insider_summary/modules`) and Growth (`insider_summary/growth`, AA-73) (`functions/rollups.js`), the only producer of their figures. `insider_summary/test_{page}` is the same with test data in, for "Show test data" (AA-77). | Insider loads fast. | Admin | Rewritten hourly (`insider_daily`: the last 35 days); a deleted class's code is taken out of every one at delete time (AA-75) |
 | `class_summary/{code}` `{students, active7, assigned, started, completed, items, activeMs, asOf}` | A class's roll-up. `active7` is **Active** and `completed` is **Finished** (definitions below). | Mission Control's class tiles. | Admin · Teacher (own class) | Rewritten hourly; deleted with the class |
 | `insider_alltime/folded`, `insider_alltime/live` `{students, modules{m: {learners, finishers, plays, finishes, activeMs}}, ratings{game: {s1..s5}}, questions{m__vV__qI: {first{a: n}, all{a: n}}}, months{yyyy-mm: {newLearners, activeLearners, finishes}}}` (+ `asOf`, `by` on `live`) | The anonymous all-time totals (AA-86, `functions/retention.js`). `folded`: the contributions of students deleted by the 2-year retention job, only ever incremented. `live`: the same totals over everything still stored, replaced by the backfill and after each deleting run (`asOf` is its high-water time). All time = folded + live. An answer `a` is `c<choiceIndex>`, `right`/`wrong` or `score<N>`, never the answer's text. **No uid, nickname, class code or typed text** (`functions/test/retention.test.js` scans for them). Teachers and test accounts never count. | History that survives deletion: students served, finishes, ratings, answer counts. Insider's Today → All time and Learning → All time. | Admin (rule #17b) | Kept indefinitely (anonymous) |
 | `config/retention` `{mode, updatedAt, updatedBy, lastRun{at, atMs, by, mode, cutoff, expired, inactive, neverActed, deleted, documents, failed, keptTeachers, keptTest, keptAdmins, scanned, emailed}}` | The retention job's mode (`preview` \| `delete`, set by the admin in Insider → Ops → Data health) and its last run (counts only, written by the function). | Whether the monthly job deletes; whether it ran. | Admin (rule #17b; the admin may change `mode` only) | Rewritten each run |
 | `social_weekly`, `tpt_monthly`, `channels_daily`, `channel_config` | Reach and revenue the admin types in or a function pulls. | Channels page. | Admin | Until deleted |
+
+**The dashboard's virtual paths** (`path` in `pageviews_daily`). Each is one +1 when a visitor does the thing, never anything about who. Built by `public/dashboard/welcome-core.js` (`pathFor`), counted at most once per path per page load.
+
+| Path | Counted when |
+|---|---|
+| `/welcome/` | The welcome card shows (AA-45). |
+| `/welcome/student/`, `/welcome/teacher/` | A choice is picked on the card (AA-45). |
+| `/welcome/join/` | Join is pressed with a class code on the card (WL1, AA-89). The code itself is never counted. |
+| `/welcome/tour/1/` … `/welcome/tour/3/` | The `teacher-welcome` tour shows step 1, 2 or 3. |
+| `/welcome/tour/skip/` | The tour is left before it ends (Exit or Esc). "Keep looking" and "Make my free class" on step 3 finish it and are not skips. |
+| `/welcome/remind/teacher/`, `/welcome/remind/student/` | The return-visit strip shows (teal teacher preview, or orange unsaved student). The quiet "Welcome back, {name}" strip for a saved student is not counted. |
+| `/welcome/remind/teacher/signup/`, `…/signin/`, `…/later/` | A button on the teacher strip: Make my free class, Sign in, Not now. |
+| `/welcome/remind/student/save/`, `…/later/` | A button on the student strip: Save my progress, Not now. |
+| `/welcome/switch/student/`, `/welcome/switch/teacher/` | The account menu's "I'm a …, switch". |
 
 ## 9. Outside Firestore
 

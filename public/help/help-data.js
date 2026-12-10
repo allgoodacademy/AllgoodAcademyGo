@@ -180,6 +180,19 @@ export const ARTICLES = [
         shortcuts: ['open-comms'],
         words: 'message contact help question bug problem report feedback note hq comms email support',
     },
+    // WL1 (AA-89): the 3-step tour a new teacher gets after "I'm a teacher" on the welcome card,
+    // kept here so it can be played again.
+    {
+        id: 'teacher-tour', who: 'teacher', group: 'Getting started', read: '3-step tour',
+        title: 'Take the 3-step teacher tour',
+        steps: [
+            'Home shows exactly what your students see. Open anything to try it the way a student would.',
+            '**Class** is Mission Control: your class code, what you\'ve assigned, and who\'s quiet or needs support.',
+            'When you\'re ready, press **Make my free class** at the top. It takes about a minute: sign in with Google or email, name your class, get a code.',
+        ],
+        tour: 'teacher-welcome',
+        words: 'tour welcome preview look around new teacher start show me first time',
+    },
 
     /* ---------- students ---------- */
     {
@@ -330,5 +343,17 @@ export const TOURS = {
             { target: '#big-code', text: 'This is your save code. Take a photo or write it down, then press **I saved it**.', click: ['#saved-it'], mine: true, check: ['id="big-code"', 'id="saved-it"'] },
         ],
         doneText: 'Saved. Your progress is safe, even on a different computer.',
+    },
+    // WL1 (AA-89): "look at this" steps (title, next, actions: see help.js drawStep). It runs in a
+    // teacher preview (`preview`), with no class yet. /dashboard/welcome.js starts it after
+    // "I'm a teacher" and counts its steps (/welcome/tour/<step>/, /welcome/tour/skip/).
+    'teacher-welcome': {
+        who: 'teacher', preview: true, article: 'teacher-tour', title: 'Welcome, teacher', view: 'home',
+        steps: [
+            { target: ['#sc-hero-in .sc-slide:not([hidden])', '#sc-hero'], title: 'This is exactly what your students see', text: 'Every Lab, game, simulation and story is free and open. Click anything to try it the way a student would.', next: 'Next', check: ['id="sc-hero-in"'] },
+            { target: TAB('class'), title: 'Class is Mission Control', text: 'Your class code, what you\'ve assigned, and who\'s quiet or needs support. It lives right here in the same dashboard.', next: 'Next', click: [TAB('class')], check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
+            { target: '#sc-mkclass', title: 'Make a free class when you\'re ready', text: 'About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.', actions: [{ label: 'Keep looking', end: true }, { label: 'Make my free class', href: '/mission-control/?new=1', teal: true }], check: ['id="sc-mkclass"'] },
+        ],
+        doneText: 'The tour lives under the ? button any time.',
     },
 };
