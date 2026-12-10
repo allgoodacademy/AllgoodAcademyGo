@@ -1,9 +1,9 @@
 ---
 id: insider-guide
-title: How Insider works (what every page means)
+title: How Insider works (the five sections)
 type: insider
-summary: Plain-English guide to every Insider page and number.
-verified: 2026-12-08
+summary: Today, Learning, Growth, People and Ops, and what each one is for.
+verified: 2026-12-09
 help:
 draft: false
 public: false
@@ -11,22 +11,16 @@ public: false
 
 ## In plain English
 
-Insider is the owner-only view of what's happening. The range picker (7d, 30d, 90d, All) filters activity like visits and time. Completion rates and funnels are always all-time, so a student who finished last month still counts. "Users" counts browsers, not people: a student who plays on two devices without saving counts twice, so it runs high. Test accounts and test visits are left out unless **Show test data** is on.
+Insider is the owner-only view of what's happening, in five sections down the left: **Today**, **Learning**, **Growth**, **People** and **Ops**. Learning and Growth follow the range picker (7d, 30d, 90d, All); Today always shows the last 7 days beside the 7 days before. Every number uses one set of definitions, the same ones Mission Control and the Friday email use: "What Insider's numbers mean" in this Playbook says what each one counts. Teachers and test accounts never count as learners, and test data stays out unless **Show test data** is on.
 
 ## Steps
 
-- **Overview**: the pulse (accounts, active learners, visits, completions, recent activity).
-- **Users**: find anyone by name, email, uid or class code, and open their full profile (lessons under Course progress, and an Español table for any story they played).
-- **Courses**: per-lesson completion, time, ratings, and the funnel showing where people quit.
-- **Games**, **Simulations** and **Español**: each product on its own numbers, story by story.
-- **Help**: what people search for, read, and whether it helped.
-- **Playbook**: this page. How things work, replies ready to send, and the Help signals.
-- **Sources** and **Channels**: where visits come from, social and store numbers, revenue.
-- **Teachers** and **Learning**: the teacher funnel, and growth across lessons (including the Español before-and-after checks).
-- **Classrooms**: every class with a status grid per student. A story the class played gets a column even if it wasn't assigned (teal header = assigned, plain = played).
-- **Inbox** and **Feedback**: messages and ratings, linked to the sender. On Feedback, the **Español** chip shows only the stories' ratings and comments.
-- **Tools**: CSV exports, upkeep jobs and the deletion tool.
+- **Today**: five figures for this week next to last week (Active learners, New learners, Finishes, Classes with activity, Teachers signed up), the **Busiest modules**, and **Needs you** (unread messages, deletion requests waiting). The **This week** / **All time** switch shows the kept all-time totals instead.
+- **Learning**: one table of every lab, Challenge, game, simulation and Español story: learners, Finished, Mastered, median time on screen, rating. Open a module for its funnel and its questions (hardest first), open a question to see each answer's share (**First tries** or **All tries**), then **Who picked** an answer. The range picker also has **All time**.
+- **Growth**: one funnel (visits, teacher sign-ups, classes, classes with activity, Pro) and where visits come from. Sources, channels, the blog and teachers open from there.
+- **People**: everyone in one list, with filters for Students, Teachers, **Classes** and Test. Tick rows for the batch bar (**Mark as test**, **Delete…**, **Delete class…**, and More actions such as **Log a deletion request**). Choose a name for their profile drawer.
+- **Ops**: **Data health** (is the data arriving, and the monthly Retention switch), **Inbox** (messages, and **Message teachers…**), **Feedback** (ratings and comments), **Tools** (exports, upkeep, the deletion tools), **Audit log**, **Playbook** (this) and **Help** (how the Help Center is doing).
 
 ## What's actually happening
 
-The list pages read an hourly rollup of every document (`insider_summary`, written by the `insiderRollup` function), with live queries as a fallback and for drill-downs. Live queries load the most recent 5,000 sessions and 3,000 events (5,000 / 10,000 per product page); a red "capped" badge says when a figure hit a limit. Full technical version: `docs/insider-analytics.md`.
+Five sections since AA-72 (2026-12-09), in `SECTIONS` in `public/insider/index.html`. Old links still open: `#/overview` lands on Today, `#/users` on People, `#/classrooms` on People → Classes, and the old per-module pages (`#/courses/<id>`, `#/games/<id>`, `#/simulations/<stream>`, `#/espanol/<story>`) land on Learning's module drill-down. Every list page reads the hourly rollup (`insider_summary/*`, written by `insiderRollup` in `functions/rollups.js`), which computes with `public/js/metrics.js`; only the drill-downs (one person, one class, Who picked) query live. Definitions: `docs/data-dictionary.md` §"Metric definitions". Full technical version: `docs/insider-analytics.md` and `docs/architecture.md`.

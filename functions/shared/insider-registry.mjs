@@ -117,6 +117,8 @@ export function buildCatalog(registryJson) {
         module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,
         gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
         gates: num(m.gates) || 0, forks: STORY_FORKS[m.id] || [],
+        // The story's mastery rule, or null: "not measured yet" (La Habana has one, AA-74).
+        mastery: metrics.masteryRule(m),
     }));
     // Every game (hidden ones too: Pattern Lab is reported, never linked) plus the live Challenges.
     const GAMES = [

@@ -1180,7 +1180,7 @@ function classSummaryHtml() {
     const stats = `<div class="stats">
         <div class="stat"><div class="k">Students in this class</div><div class="n">${n}${cap}</div>
           ${state.plan.pro ? '<div class="s">Everyone who joined with your code</div>' : `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(n / FREE_STUDENT_LIMIT * 100))}%"></i></div>`}</div>
-        <div class="stat"><div class="k">Active this week</div><div class="n">${active} <small>of ${n}</small></div><div class="s">Opened anything in the last 7 days</div></div>
+        <div class="stat"><div class="k">Active this week</div><div class="n">${active} <small>of ${n}</small></div><div class="s">Did some work in the last 7 days</div></div>
         <div class="stat"><div class="k">Finished at least one</div><div class="n">${finishedOne} <small>of ${n}</small></div><div class="s">Of the work you assigned them</div></div>
         <div class="stat"><div class="k">Time on task this week</div><div class="n">${state.sessionsReadable ? (() => { const [v, u] = fmtMins(weekMs).split(' '); return `${esc(v)} <small>${esc(u)}</small>`; })() : '—'}</div><div class="s">Only while the tab was in use</div></div>
       </div>`;
@@ -1917,7 +1917,8 @@ function renderPanel(uid) {
         const st = statusFor(s, id);
         const pill = (st.done ? '<span class="tag ok">Finished</span>' : (st.started ? '<span class="tag new">In progress</span>' : '<span class="tag grey">Not started</span>'))
             // Mastered (metrics.js, AA-77): only an item with a mastery rule (a Challenge's badge
-            // score on the first full attempt). Finished and mastered are separate facts.
+            // score, or La Habana's 3 of 4 Puertas, on the first full attempt; AA-74). Finished
+            // and mastered are separate facts.
             + (st.done && st.mastered === true ? ' <span class="tag ok">Mastered</span>' : st.done && st.mastered === false ? ' <span class="tag grey">Not mastered</span>' : '');
         return `<details class="as"><summary><span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
             <span><b style="font-size:13.5px">${esc(it.name)}</b><div class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'}${extraSet.has(id) ? ' · just for them' : ''}</div></span>${pill}</summary>

@@ -15,7 +15,7 @@ Help data is a design feedback loop. An article's Helped % is how often someone 
 
 ## Steps
 
-1. Open **Playbook**. The **Help signals** card lists the top teacher searches that found nothing, the count of student searches that found nothing, and the five lowest Helped % articles with at least 5 opens.
+1. Open **Ops** → **Playbook**. The **Help signals** card lists the top teacher searches that found nothing, the count of student searches that found nothing, and the five lowest Helped % articles with at least 5 opens.
 2. Mark each one **UI fix**, **Write help** or **Playbook**. The call is saved, so it shows on every computer you sign in to Insider from.
 3. UI fixes go to the Chief of Staff's Next prompt. Articles get written text-first.
 

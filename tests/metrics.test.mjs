@@ -290,3 +290,46 @@ test('Mission Control\'s "Active this week" tile equals the Friday email\'s coun
     assert.equal((src.match(/activeThisWeekOf\(/g) || []).length, 2, 'both the tile and agTeacher.activeThisWeek() use it');
     assert.doesNotMatch(src, /s\.lastSeen\)\s*<\s*ACTIVE_WINDOW_DAYS/, 'no lastSeen-based active count left');
 });
+
+/* ── La Habana's mastery rule (AA-74): the first written rule for a historia ───── */
+
+const H = require('./fixtures/metrics/la-habana.cjs');
+
+test('La Habana: the registry rule is firstTryPuertas at least 3 of 4, with an evidence map; other historias stay null', () => {
+    const hab = registry.modules.find((m) => m.id === 'la-habana');
+    assert.deepEqual(M.masteryRule(hab), { field: 'firstTryPuertas', atLeast: 3 });
+    assert.ok(hab.evidence.filter((e) => e.event === 'choice').length === 4, 'one claim per Puerta, each proved by its choice event');
+    for (const m of registry.modules.filter((x) => x.type === 'story' && x.id !== 'la-habana')) assert.equal(m.mastery, null, `${m.id} has no rule yet`);
+});
+
+test('La Habana isMastered: 3 of 4 masters, 2 of 4 finishes only, class-mode answers never count', () => {
+    const hab = registry.modules.find((m) => m.id === 'la-habana');
+    const p = (d, right, cls = false) => ({ lastUpdated: H.NOW - d * H.DAY, completed: true, finalScore: right, ...(cls ? {} : { firstTryPuertas: right }) });
+    assert.equal(M.isMastered(hab, [p(1, 3)]), true, '3 of 4: mastered');
+    assert.equal(M.isMastered(hab, [p(1, 4)]), true);
+    assert.equal(M.isMastered(hab, [p(1, 2)]), false, '2 of 4: finished, not mastered');
+    assert.equal(M.isFinished([p(1, 2)]), true);
+    assert.equal(M.isMastered(hab, [p(1, 4, true)]), false, 'a class-mode play, even 4 of 4, is not the student\'s attempt');
+    assert.equal(M.isMastered(hab, [p(5, 4, true), p(1, 3)]), true, 'the class-mode play is passed over; her own first play counts');
+    assert.equal(M.isMastered(hab, [p(5, 1), p(1, 4)]), false, 'a later replay does not make it mastered');
+    // A play saved before the rule (no firstTryPuertas) is passed over the same way.
+    assert.equal(M.isMastered(hab, [{ lastUpdated: H.NOW - 9 * H.DAY, completed: true, finalScore: 4 }]), false);
+});
+
+test('La Habana: Insider Learning (the rollup) and Mission Control show the same Mastered from one fixture', () => {
+    const out = compute(H.rollupRaw(), buildCatalog(registry), H.NOW);
+    const row = out.modules.rows.find((r) => r.id === 'la-habana');
+    assert.equal(row.mastery, true, 'Learning shows a Mastered column, not "not measured yet"');
+    assert.equal(row.ranges['0'].learners, H.UIDS.length);
+    assert.equal(row.ranges['0'].finished, H.EXPECT.finished.length);
+    assert.equal(row.ranges['0'].mastered, H.EXPECT.mastered.length);
+    assert.equal(out.modules.rows.find((r) => r.id === 'la-selva').mastery, false, 'another historia: not measured yet');
+    const mineH = MC.assignmentForStudent(H.classroom, null, MODULE_DATA);
+    const hRaw = (uid) => { const r = H.mcRaw(uid); return { ...r, gameSessions: MC.gameSessionsFromTelemetry(r.sessions) }; };
+    const studs = H.UIDS.map((uid) => MC.studentFromRaw(hRaw(uid), mineH, MODULE_DATA, H.NOW));
+    const it = MC.itemFromRegistry(registry.modules.find((m) => m.id === 'la-habana'), 'la-habana', MODULE_DATA);
+    assert.deepEqual(it.mastery, { field: 'firstTryPuertas', atLeast: 3 });
+    const who = (pred) => studs.filter(pred).map((s) => s.uid).sort();
+    assert.deepEqual(who((s) => MC.itemStatus(s, it).mastered === true), H.EXPECT.mastered);
+    assert.deepEqual(who((s) => MC.itemStatus(s, it).mastered === false), H.EXPECT.finished.filter((u) => !H.EXPECT.mastered.includes(u)));
+});

@@ -37,6 +37,15 @@ stopped signing in at all (founder decision, 2026-11-23, Decisions & Context Log
 
 Later cutovers, newest first:
 
+- **2026-12-09 (AA-74): La Habana is the first historia with a mastery rule.** Its score row
+  now carries `firstTryPuertas` (Puertas right, each on its one and only try), written only
+  on a play the student made on their own (never in class mode), and the registry's rule is
+  `firstTryPuertas` ≥ 3 of 4. Plays saved before this date have no `firstTryPuertas`, so a
+  student who played before it has no measured attempt until they play again; La Habana's
+  Mastered starts at zero on this date and is not comparable with anything earlier. The
+  Learning table and Mission Control show Mastered for La Habana instead of "not measured yet".
+  (Dated the day the PR opened; the change reaches students on the day it merges.)
+
 - **2026-12-09 (AA-80): the module reporting contract v1, and one session doc per visit.**
   Session counts before this date include some empty duplicates: a first visit that tapped
   the page while the account was still loading wrote one empty `sessions` doc and then the
@@ -49,7 +58,7 @@ Later cutovers, newest first:
   `public/js/event-meta.js` (strings up to 120 characters, numbers, booleans, and size-capped
   lists or maps on a few named keys); `firestore.rules` refuses anything else, and the page
   drops an unknown key before it writes. Each registry row now lists the `events` its page
-  sends, a `mastery` rule (Challenges only, from `badgeThreshold`) and `evidence` (empty for
+  sends, a `mastery` rule (Challenges only at the time, from `badgeThreshold`; La Habana since AA-74) and `evidence` (empty for
   now); `check-modules` fails a page that sends an event its row doesn't list. (Dated the day
   the PR opened; the change reaches students on the day it merges.)
 - **2026-12-09 (AA-78): time on screen excludes idle time.** Time on screen (`activeMs`)
