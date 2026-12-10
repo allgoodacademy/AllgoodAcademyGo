@@ -274,45 +274,36 @@ const EXTRACT = {
   },
 };
 
-test('El Viaje: say() keeps the speechSynthesis fallback and the existing telemetry call', () => {
-  const { js } = load('el-viaje');
-  assert.match(js, /function say\(t\)\{T\('ev_audio_play',\{t\}\);/);
-  assert.match(js, /function sayTTS\(t\)\{if\(!hasTTS\)return;try\{speechSynthesis\.cancel\(\);const u=new SpeechSynthesisUtterance\(t\);u\.lang=VOICE\?VOICE\.lang:'es-MX';if\(VOICE\)u\.voice=VOICE;u\.rate=\.92;speechSynthesis\.speak\(u\)\}catch\(_\)\{\}\}/);
-});
+// AA-60 (VS-1): no story ever uses the browser voice. A line with no clip, or a clip that won't
+// play, shows its text and waits its time instead (tests/espanol-audio-play.test.mjs plays that
+// in a browser). Every story fetches its manifest as the page loads and unlocks its one Audio
+// element on the first tap or key, so a clip that starts after a wait still plays on iPhone.
+const NO_VOICE = /speechSynthesis|SpeechSynthesisUtterance|\bsayTTS\b/;
 
-test('La selva: one shared Audio element, stop-before-play, browser speech as the fallback', () => {
-  const { js } = load('la-selva');
-  assert.match(js, /let a=AUD\.el;if\(!a\)\{a=AUD\.el=new Audio\(\);a\.preload='none'\}/, 'one shared Audio element');
-  assert.match(js, /try\{a\.pause\(\)\}catch\(e\)\{\}/, 'stops what was playing before the next clip');
-  assert.match(js, /const u=m\[k\];if\(!u\)\{tts\(\);return\}/, 'a line missing from the manifest falls back to the browser voice');
-  assert.match(js, /function sayTTS\(t,lang\)\{if\(!hasTTS\)return;try\{speechSynthesis\.cancel\(\);speechSynthesis\.speak\(utter\(t,lang\)\)\}catch\(e\)\{\}\}/);
-  assert.match(js, /\naudManifest\(\);\n/, 'the manifest is fetched as the page loads, so the first tap plays at once');
-});
+for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana']) {
+  test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
+    const { html, js } = load(story);
+    assert.ok(!NO_VOICE.test(html), 'the page must never call speechSynthesis (no robot voice)');
+    assert.match(js, /\naudManifest\(\);\n/, 'the manifest is fetched as the page loads, so the first tap plays at once');
+    assert.match(js, /function audEl\(\)\{if\(!AUD\.el&&typeof Audio==='function'\)\{AUD\.el=new Audio\(\);AUD\.el\.preload='none'\}return AUD\.el\}/, 'one shared Audio element');
+    assert.match(js, /addEventListener\('pointerdown',audUnlock,\{capture:true,once:true\}\);addEventListener\('keydown',audUnlock,\{capture:true,once:true\}\);/, 'the Audio element is unlocked on the first tap or key');
+    assert.match(js, /a\.muted=true;a\.src=SILENT;const q=a\.play\(\)/, 'the unlock is a muted play of a silent clip');
+    assert.match(js, /try\{a\.pause\(\)\}catch\((?:e|_)\)\{\}/, 'stops what was playing before the next clip');
+    assert.match(js, /const u=m\[k\];if\(!u\)\{quiet\(\);return\}/, 'a line missing from the manifest shows its text');
+    assert.match(js, /const fail=\(\)=>\{if\(n===AUD\.n\)\{AUD\.n\+\+;quiet\(\)\}\};/, 'a clip that fails shows its text');
+    assert.match(js, /const quiet=\(\)=>\{showLine\(k?\);setTimeout\(done,est\)\};/, 'a line that is not heard waits its estimated time');
+  });
+}
 
-test('El Mundial: one shared Audio element, stop-before-play, browser speech as the fallback, telemetry kept', () => {
-  const { js } = load('el-mundial');
-  assert.match(js, /let a=AUD\.el;if\(!a\)\{a=AUD\.el=new Audio\(\);a\.preload='none'\}/, 'one shared Audio element');
-  assert.match(js, /try\{a\.pause\(\)\}catch\(_\)\{\}/, 'stops what was playing before the next clip');
-  assert.match(js, /const u=m\[k\];if\(!u\)\{tts\(\);return\}/, 'a line missing from the manifest falls back to the browser voice');
-  assert.match(js, /function say\(t,lang\)\{T\('ev_audio_play',\{\}\);/, 'say() keeps the ev_audio_play telemetry call');
-  assert.match(js, /function sayTTS\(t,lang\)\{if\(!hasTTS\)return;try\{speechSynthesis\.cancel\(\);/);
-  assert.equal((js.match(/speechSynthesis\.speak\(/g) || []).length, 1, 'only sayTTS() may use the browser voice');
-  assert.match(js, /\naudManifest\(\);\n/, 'the manifest is fetched as the page loads, so the first tap plays at once');
-});
-
-test('La Habana: one shared Audio element, stop-before-play, browser speech as the fallback', () => {
-  const { js } = load('la-habana');
-  assert.match(js, /let a=AUD\.el;if\(!a\)\{a=AUD\.el=new Audio\(\);a\.preload='none'\}/, 'one shared Audio element');
-  assert.match(js, /try\{a\.pause\(\)\}catch\(e\)\{\}/, 'stops what was playing before the next clip');
-  assert.match(js, /const u=m\[k\];if\(!u\)\{tts\(\);return\}/, 'a line missing from the manifest falls back to the browser voice');
-  assert.equal((js.match(/speechSynthesis\.speak\(/g) || []).length, 1, 'only sayTTS() may use the browser voice');
-  assert.match(js, /\naudManifest\(\);\n/, 'the manifest is fetched as the page loads, so the first tap plays at once');
+test('El Viaje and El Mundial: say() keeps the ev_audio_play telemetry call', () => {
+  assert.match(load('el-viaje').js, /function say\(t\)\{T\('ev_audio_play',\{t\}\);/);
+  assert.match(load('el-mundial').js, /function say\(t,lang\)\{T\('ev_audio_play',\{\}\);/);
 });
 
 test('¿Ser o estar? (La Habana práctica): looks clips up in La Habana\'s manifest, never the browser voice', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public/espanol/ser-o-estar/index.html'), 'utf8');
   assert.ok(html.includes('/assets/audio/espanol/la-habana/manifest.json'), 'the game does not read La Habana\'s manifest');
-  assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(html), 'the game must never use the browser voice');
+  assert.ok(!NO_VOICE.test(html), 'the game must never call speechSynthesis (no robot voice)');
   assert.ok(!/elevenlabs\.io/i.test(html), 'the game must not call ElevenLabs');
   assert.ok(PRACTICE['la-habana']().size >= 45, 'the game\'s sentences and reactions were not all read');
 });

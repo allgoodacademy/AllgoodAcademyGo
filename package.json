@@ -41,6 +41,7 @@
     "audio:el-mundial": "node scripts/render-espanol-audio.mjs el-mundial",
     "audio:la-habana": "node scripts/render-espanol-audio.mjs la-habana",
     "test:espanol-audio": "node --test tests/espanol-audio.test.mjs",
+    "test:audio-play": "node --test tests/espanol-audio-play.test.mjs",
     "cut:ps-audio": "node scripts/cut-ps-audio.mjs",
     "cut:dc-audio": "node scripts/cut-dc-audio.mjs",
     "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
