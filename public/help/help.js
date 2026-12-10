@@ -70,7 +70,9 @@ function telStart() {
     if (TEL.started) return; TEL.started = true;
     const go = () => {
         try {
-            window.Telemetry.init({ module: 'help', gameName: 'Help Center', stream: 'help' });
+            // Only the /help/ page is a page load; the panel (and its tours) on the dashboard or a
+            // module page must not count a view of that page (WL1).
+            window.Telemetry.init({ module: 'help', gameName: 'Help Center', stream: 'help', pageView: MODE === 'page' });
             if (MODE === 'page' && window.AuthCore && window.AuthCore.anonymousSessionOnly) window.AuthCore.anonymousSessionOnly().catch(() => {});
             TEL.ready = true; const q = TEL.queue; TEL.queue = []; q.forEach(([n, m]) => window.Telemetry.track(n, m));
         } catch (e) { /* telemetry never breaks help */ }
