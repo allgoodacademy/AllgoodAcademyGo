@@ -1247,8 +1247,15 @@
       "stepsTotal": 14,
       "durationMinutes": 20,
       "events": ["choice", "class_mode", "ev_aduana", "ev_audio_play", "ev_embarque", "ev_transfer", "explore", "module_complete", "module_open", "step", "transfer"],
-      "mastery": null,
-      "evidence": [],
+      "mastery": { "field": "firstTryPuertas", "atLeast": 3 },
+      "evidence": [
+        { "claim": "Puerta 1: chooses ser for where someone is from (Soy de Georgia)", "event": "choice" },
+        { "claim": "Puerta 2: chooses estar for how something is right now, not what it is (¡Está rica!: tasty, not rich)", "event": "choice" },
+        { "claim": "Puerta 3: chooses estar for where something is (¿Dónde está el wifi?)", "event": "choice" },
+        { "claim": "Puerta 4: chooses estar for a passing state, not a lasting trait (Yoel está aburrido: bored, not boring)", "event": "choice" },
+        { "claim": "Uses ser and estar in two new sentences after the story (supporting, not in the rule)", "event": "transfer" },
+        { "claim": "Embarque before and Aduana after show growth on the same four ideas (supporting, not in the rule)", "event": "ev_aduana" }
+      ],
       "skillTags": [],
       "status": "reviewed"
     }

@@ -905,7 +905,9 @@ function buildFin(){const E=S.emb.reduce((a,b)=>a+b,0),A=S.adu.reduce((a,b)=>a+b
   $('#fin-photos').innerHTML=[...new Set(all)].map(src=>`<img src="${PH}${src}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:4px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.2)">`).join('');
   const c=S.gates.filter(g=>g.ok).length;
   TM.complete({finalScore:c,percentage:c*25,summary:{gates:gatesNow(),path:{f1:S.fork||null},mode:S.mode,score:c,checks:checksNow()}});
-  if(ST)ST.logCompletion('La Habana',{score:c,finalScore:c,maxScore:4});else dlog('game_scores',{gameName:'La Habana',completed:true,score:c});saveProgress(true)}
+  /* firstTryPuertas (AA-74): the Puertas right, each on its one and only try. It is what the mastery rule reads
+     (registry: at least 3 of 4), so it is left off a class-mode play, where the answers are the class's. */
+  if(ST)ST.logCompletion('La Habana',Object.assign({score:c,finalScore:c,maxScore:4},S.mode==='class'?{}:{firstTryPuertas:c}));else dlog('game_scores',{gameName:'La Habana',completed:true,score:c});saveProgress(true)}
 }
 </script>
 <!-- Presentar en clase: does nothing unless a signed-in teacher opened the page with ?mode=presentar, or from the

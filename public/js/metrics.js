@@ -115,7 +115,10 @@ export function isFinished(plays) {
 
 /* MASTERY RULE. Written per module in the registry (public/data/modules-registry.json): a
    `mastery` object when a module has one, else, for a Challenge, its badge threshold on
-   finalScore. null when the module has no rule: shown as "not measured yet". */
+   finalScore. null when the module has no rule: shown as "not measured yet".
+   Today: the three Challenges (finalScore at the badge) and La Habana (AA-74, 2026-12-09:
+   firstTryPuertas at least 3 of its 4 Puertas, written only on a play the student made on
+   their own, never in class mode). */
 export function masteryRule(module) {
     if (!module) return null;
     const m = module.mastery;
@@ -124,19 +127,22 @@ export function masteryRule(module) {
     return null;
 }
 
-/* MASTERED: finished, and the FIRST full attempt (the earliest finished play) met the
-   module's mastery rule. A later replay that clears the bar does not make it mastered.
+/* MASTERED: finished, and the FIRST full attempt (the earliest finished play that carries
+   the rule's field) met the module's mastery rule. A later replay that clears the bar does
+   not make it mastered. A finished play WITHOUT the field is not an attempt the rule can read
+   and is passed over: La Habana leaves firstTryPuertas off a class-mode play (the answers are
+   the class's) and off every play saved before the rule (2026-12-09). A Challenge's finished
+   play always carries finalScore, so for them nothing changes.
    Returns null when the module has no rule ("not measured yet"); otherwise true or false.
    `module` is a registry entry, or anything carrying `mastery` (catalog courses do).
    `scores` are this learner's game_scores rows for this module. */
 export function isMastered(module, scores) {
     const rule = masteryRule(module);
     if (!rule) return null;
-    const first = list(scores).filter(finishedPlay)
+    const first = list(scores).filter((p) => finishedPlay(p) && typeof p[rule.field] === 'number')
         .sort((a, b) => toMs(a.lastUpdated) - toMs(b.lastUpdated))[0];
     if (!first) return false;
-    const v = first[rule.field];
-    return typeof v === 'number' && v >= rule.atLeast;
+    return first[rule.field] >= rule.atLeast;
 }
 
 /* STRUGGLING: right on fewer than half of the graded first tries, after at least 3.

@@ -513,7 +513,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             ss: sessionsAll.filter((s) => s.module === c.id), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === c.id) }; }),
         ...SIMS.map((x) => ({ c: { id: x.stream, registryId: x.id, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames || [x.name], mastery: null }, id: x.stream, type: 'sim', link: `#/simulations/${x.stream}`, sim: x,
             ss: sessionsAll.filter((s) => s.stream === x.stream), sc: [], pr: [] })),
-        ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
+        ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
     ];
     const moduleRows = defs.map((d) => {
