@@ -34,6 +34,10 @@
 //      comms_receipts.readAt were records about a child that nothing read, and were
 //      stopped (AA-79, 2026-12-09). No page may call the kept-but-retired writers again
 //      unless a reader ships in the same PR (then update this check).
+//  13. Help names only what is live — the Help Center, the Playbook and Insider's Help and
+//      Playbook pages never name a retired Insider route or page, a retired Mission Control
+//      status word, the yearly cleanup or a cancelled panel (AA-74, 2026-12-09; the list is
+//      scripts/lib/stale-help.js)
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -744,6 +748,27 @@ function isScheduled(file) {
   if (/\breadAt\b/.test(body)) {
     fail('retired', `${AUTH}: recordCommsReceipt writes readAt again. It was always null and had no ` +
       `reader (retired 2026-12-09, AA-79).`);
+  }
+}
+
+// --- 13. Help names only what is live ----------------------------------------------
+{
+  const vm = require('vm');
+  const { scan, surfaces } = require('./lib/stale-help.js');
+  // Every file under dir (walk() above keeps only .html and .js).
+  const list = (dir, out = []) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = path.join(dir, e.name);
+      if (e.isDirectory()) list(rel, out); else out.push(rel);
+    }
+    return out;
+  };
+  if (list('docs/playbook').filter((f) => f.endsWith('.md')).length < 5) fail('help-words', 'docs/playbook/ has almost no entries: the check is reading the wrong folder.');
+  for (const { file, text, missing } of surfaces({ read, list, vm })) {
+    if (missing) { fail('help-words', `${file}: the "// PAGE: HELP CENTER" … "// PAGE: ESPAÑOL" markers are gone, so the check can't find the pages. Update scripts/lib/stale-help.js.`); continue; }
+    for (const h of scan(text)) {
+      fail('help-words', `${file}${/\.md$/.test(file) ? `:${h.line}` : ''}: "${h.match}" is ${h.why}. Describe what is live now.`);
+    }
   }
 }
 

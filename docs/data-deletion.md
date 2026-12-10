@@ -8,7 +8,7 @@ confirmation.
 
 | Tool (Insider → Tools) | Function | What it deletes |
 |---|---|---|
-| **Delete a user's data** (also Users → profile drawer, and Users → Manage users for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code, and a teacher's notices from Allgood Academy (`teacher_notices`, AA-75). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
+| **Delete a user's data** (also People → profile drawer → **Delete**, and People → tick rows → **Delete…** for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code, and a teacher's notices from Allgood Academy (`teacher_notices`, AA-75). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
 | **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, the class code on every profile that points at it, and the code wherever the stored Insider summaries (`insider_summary/*`) and daily history (`insider_daily/*`) name it (those documents are edited, not deleted; AA-75). With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
 
 Always run the preview first and read the counts. The real run deletes what the preview
@@ -45,7 +45,7 @@ PR's Steward notes (AA-86).
 
 ## 1. A parent asks us to delete their child's data
 
-1. **Find the student.** Open **Users** and search for what the parent gave you: the nickname,
+1. **Find the student.** Open **People** and search for what the parent gave you: the nickname,
    the class code, or both. If they gave a date ("she played on 3 March"), sort by Last active
    or Last login and look around that day. Save codes are never stored, so they can't be
    searched. If more than one row could be the child, don't guess: ask the parent or the
@@ -65,27 +65,27 @@ match.
 
 A teacher's request usually covers their classes as well as their own account.
 
-1. In **Users**, find the teacher by email. Find their class codes in Insider → **Classrooms**
+1. In **People**, find the teacher by email. Find their class codes in People → **Classes**
    (each class shows its teacher).
 2. **For each class**, in Tools → **Delete a class**: enter the code. Tick **Also delete these
    students' data** only if the teacher (or the school) asked for the students' data to go too.
    Without it, students keep their accounts and work; only the class is removed from them.
    Preview, read the counts, then type `DELETE <code>`.
-3. **Then the teacher**: Users → their profile → **Delete**, preview, type `DELETE 1`.
+3. **Then the teacher**: People → their profile → **Delete**, preview, type `DELETE 1`.
 4. Confirm in writing, and log the date in the Decisions & Context Log.
 
 Do the classes before the teacher: deleting the teacher alone leaves their classes in place.
 
 ## 3. A district's contract ends
 
-1. Get the list of class codes from the district contact, or from Insider → Classrooms
-   filtered to the district's teachers.
+1. Get the list of class codes from the district contact, or from Insider → People →
+   Classes, filtered to the district's teachers.
 2. **For each class**: Tools → **Delete a class**, tick **Also delete these students' data**,
    preview, type `DELETE <code>`. The preview's "Kept" line counts students who are also in a
    class outside the district (their account stays; only this class is removed from them) and
    any teachers or admins in the class (never deleted by a class delete).
-3. **Then each teacher**: Users → profile → **Delete** (or select them all in Users → Manage
-   users and delete them together).
+3. **Then each teacher**: People → profile → **Delete** (or tick them all in People and press
+   **Delete…** to delete them together).
 4. Run the class preview again for one code at random: it should say "Nothing names class …".
 5. Confirm in writing to the district contact, listing the number of classes, students and
    teachers deleted (the audit log has every count). Log it in the Decisions & Context Log.

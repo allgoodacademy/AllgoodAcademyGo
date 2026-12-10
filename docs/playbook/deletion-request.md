@@ -1,9 +1,9 @@
 ---
 id: deletion-request
-title: How to handle a data deletion request
+title: How to handle a data deletion request (a student, a class, messages)
 type: how
-summary: Find the UID in Users, delete it in Tools. It can't be undone.
-verified: 2026-11-29
+summary: A student from People, a class from People → Classes, messages from Ops → Inbox. No undo.
+verified: 2026-12-09
 help:
 draft: false
 public: false
@@ -11,15 +11,16 @@ public: false
 
 ## In plain English
 
-If a parent, teacher or student asks us to delete their data, find the person in Insider and use the deletion tool. It wipes everything tied to that ID and there's no undo, so double-check the match first. If you can't find them, say so honestly.
+If a parent, teacher or student asks us to delete data, find it in Insider and delete it there. Every delete shows a preview first, asks you to type a confirmation, and can't be undone, so check the match before you confirm. If you can't find the person, say so honestly and ask for one more detail. A hand deletion also takes that student out of Insider's All-time totals (see "How the monthly cleanup works").
 
 ## Steps
 
-1. Open **Users** and search by the name, email, uid or class code they gave you. (Save codes are never stored, so they can't be searched.)
-2. Open their profile and copy the uid.
-3. Go to **Tools**, find "Delete a user's data", paste the uid and press **Delete user's data**. Read the preview, type DELETE and press **Delete for good**.
-4. If a teacher or a school asks for a whole class to go, use Tools → **Delete a class** instead (full steps in `docs/data-deletion.md`).
-5. Reply to let them know it's done, and note the date in the Decisions & Context Log (no student details).
+1. A student: open **People**, search by the name, email, uid or class code they gave you (save codes are never stored, so they can't be searched). Choose the name to open their drawer and check the match. Then tick them and press **Delete…** (or **Delete** in the drawer). Read the preview, type the confirmation and press **Delete for good**.
+2. If the request has to wait (you need one more detail), tick them and use More actions → **Log a deletion request**. Today's **Needs you** counts it down until it's answered.
+3. A whole class: in **People**, filter to **Classes**, tick the one class and press **Delete class…**. Tick **Also delete these students' data** only if the teacher or school asked for the students' data to go too. The same tool is in **Ops** → **Tools** → **Delete a class**.
+4. A teacher can delete their own class themselves in Mission Control (the class pill, **Delete this class**). That removes the class, its roster, rubric marks and class reports; their students keep their own accounts and work. Their only class and their free class can't be deleted.
+5. Messages: **Ops** → **Inbox**, tick the messages and press **Delete…** (at most 100 at a time).
+6. Reply to let them know it's done, and note the date in the Decisions & Context Log (no student details).
 
 ## Reply to a customer
 
@@ -27,4 +28,4 @@ Thanks for reaching out. We've deleted all data connected to that account, inclu
 
 ## What's actually happening
 
-The `adminDeleteUsers` function (`functions/admin-users.js`) deletes the sign-in, every subcollection under `users/{uid}` (module_progress, game_scores with scenario_attempts, launches, continuity_bank), their messages, course feedback, topic selections, telemetry sessions and events, class memberships and assignments, the teacher's rubric taps on them, recruit code, plan records and the profile. It keeps classes a teacher owns, and refuses admin accounts. Anonymous visitors with no name or class usually can't be matched to a request.
+A student or teacher: `adminDeleteUsers` (`functions/admin-users.js`) deletes the sign-in, every subcollection under `users/{uid}`, their messages, course feedback, telemetry sessions and events, class memberships and assignments, the teacher's rubric taps on them, plan records, a teacher's `teacher_notices`, and the profile. It keeps classes a teacher owns and refuses admin accounts. A class from Insider: `adminDeleteClass`. A teacher's own Delete class: `teacherDeleteClass` (AA-75; never deletes students). Messages: `adminUpdateMessages`. Every call, preview or real, is in **Ops** → **Audit log**. Full runbook: `docs/data-deletion.md`. Anonymous visitors with no name or class usually can't be matched to a request.

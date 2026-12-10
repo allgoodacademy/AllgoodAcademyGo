@@ -1180,7 +1180,7 @@ function classSummaryHtml() {
     const stats = `<div class="stats">
         <div class="stat"><div class="k">Students in this class</div><div class="n">${n}${cap}</div>
           ${state.plan.pro ? '<div class="s">Everyone who joined with your code</div>' : `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, Math.round(n / FREE_STUDENT_LIMIT * 100))}%"></i></div>`}</div>
-        <div class="stat"><div class="k">Active this week</div><div class="n">${active} <small>of ${n}</small></div><div class="s">Opened anything in the last 7 days</div></div>
+        <div class="stat"><div class="k">Active this week</div><div class="n">${active} <small>of ${n}</small></div><div class="s">Did some work in the last 7 days</div></div>
         <div class="stat"><div class="k">Finished at least one</div><div class="n">${finishedOne} <small>of ${n}</small></div><div class="s">Of the work you assigned them</div></div>
         <div class="stat"><div class="k">Time on task this week</div><div class="n">${state.sessionsReadable ? (() => { const [v, u] = fmtMins(weekMs).split(' '); return `${esc(v)} <small>${esc(u)}</small>`; })() : '—'}</div><div class="s">Only while the tab was in use</div></div>
       </div>`;

@@ -11,6 +11,13 @@
     <script src="/js/reduced-motion.js"></script>
     <link rel="stylesheet" href="/assets/css/fonts.css">
     <style>
+        /* WCAG 2.1 AA contrast on the Help and Playbook pages (AA-74): their small grey labels
+           (slate-400, 2.6:1) and notes on the page grey (slate-500, 4.1:1) fell short of 4.5:1.
+           Darker greys and teal here only; the layout is unchanged. */
+        #page[data-page="help"] .text-slate-400, #page[data-page="playbook"] .text-slate-400,
+        #page[data-page="help"] .text-slate-500, #page[data-page="playbook"] .text-slate-500,
+        #page[data-page="help"] .text-slate-300, #page[data-page="playbook"] .text-slate-300 { color: #475569; }
+        #page[data-page="help"] .text-\[\#357889\], #page[data-page="playbook"] .text-\[\#357889\] { color: #2a6271; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Verdana, sans-serif; }
         ::-webkit-scrollbar { width: 10px; height: 10px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -1040,6 +1047,7 @@
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
             const out = typeof render === 'function' ? render() : '';
+            $('page').dataset.page = page;
             $('page').innerHTML = typeof out === 'function' ? out() : out;
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
