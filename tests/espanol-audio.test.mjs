@@ -178,7 +178,7 @@ const HELD = {
     '…y la más bonita.',
     '¿Qué tenemos que hacer?',
     'acercarnos para sacar una foto',
-    'gritar',
+    'gritar fuerte',
     'mirar desde lejos',
     '¡Sí! Tenemos que mirar desde lejos.',
     '¡No! Es peligroso. Tenemos que mirar desde lejos.',
