@@ -1015,27 +1015,32 @@ $$('img[data-jodi]').forEach(i=>i.src=JODI[i.dataset.jodi]);
 ['lights','lights2','lights3','lights4'].forEach(id=>{const g=document.getElementById(id);if(!g)return;let h='';for(let i=0;i<16;i++){const x=40+i*75,y=110+Math.sin(i*0.8)*28+ (i%2?18:0);h+=`<circle cx="${x}" cy="${y}" r="7"><animate attributeName="opacity" values="1;.45;1" dur="${2+(i%4)*.6}s" repeatCount="indefinite"/></circle>`}g.innerHTML=h});
 
 /* ---------- audio ---------- */
-let VOICE=null;const hasTTS='speechSynthesis' in window;
-function pickVoice(){if(!hasTTS)return;const v=speechSynthesis.getVoices();VOICE=v.find(x=>/es[-_]MX/i.test(x.lang))||v.find(x=>/es[-_]US/i.test(x.lang))||v.find(x=>/^es/i.test(x.lang))||null}
-if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}else document.body.classList.add('showtext');
-function sayTTS(t){if(!hasTTS)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:'es-MX';if(VOICE)u.voice=VOICE;u.rate=.92;speechSynthesis.speak(u)}catch(_){}}
-/* recorded voices (ElevenLabs, pre-rendered to /assets/audio/espanol/el-viaje/). Manifest fetched once on the first say(); each clip loads on tap. Any miss or load error falls back to sayTTS. */
-const AUD={m:null,p:null,el:null,n:0};
+/* recorded voices (ElevenLabs, pre-rendered to /assets/audio/espanol/el-viaje/; docs/espanol-audio.md).
+   The manifest is fetched as the page loads, and the one shared Audio element is unlocked (a muted
+   play) on the first tap or key, as on /espanol/ser-o-estar/: so a clip that starts after a wait
+   still plays on iPhone Safari. There is NO browser voice (AA-60): if a line has no clip, or its
+   clip won't play, its text is shown (body.showtext) and the story waits the line's time. */
+const AUD={m:null,p:null,el:null,n:0,ok:0};
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function audManifest(){return AUD.p||(AUD.p=fetch('/assets/audio/espanol/el-viaje/manifest.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>AUD.m=m||{}))}
-/* say() resolves when this line is over: clip ended, replaced by a newer say(), or a time cap (browser voice: an estimate). Timed sequences wait on it so lines aren't cut off. */
+audManifest();
+function audEl(){if(!AUD.el&&typeof Audio==='function'){AUD.el=new Audio();AUD.el.preload='none'}return AUD.el}
+function audUnlock(){if(AUD.ok)return;AUD.ok=1;try{const a=audEl();if(!a)return;a.muted=true;a.src=SILENT;const q=a.play();const end=()=>{if(a.src===SILENT){try{a.pause()}catch(_){}a.muted=false}};if(q&&q.then)q.then(end,end);else end()}catch(_){}}
+addEventListener('pointerdown',audUnlock,{capture:true,once:true});addEventListener('keydown',audUnlock,{capture:true,once:true});
+/* A line that can't be heard is read instead: the same switch as "Always show the Spanish text". */
+function showLine(){document.body.classList.add('showtext');const c=document.getElementById('setText');if(c)c.checked=true}
+/* say() resolves when this line is over: clip ended, replaced by a newer say(), or a time cap (no clip: an estimate). Timed sequences wait on it so lines aren't cut off. */
 function say(t){T('ev_audio_play',{t});
   const k=String(t).replace(/[“”]/g,'').replace(/\s+/g,' ').trim(),n=++AUD.n,est=900+k.length*75;
   let done;const p=new Promise(r=>{done=r});
   const live=()=>{if(n!==AUD.n){done();return 0}return 1};
-  const tts=()=>{sayTTS(t);setTimeout(done,est)};
-  if(hasTTS)try{speechSynthesis.cancel()}catch(_){}
-  if(typeof Audio!=='function'){tts();return p}
-  let a=AUD.el;if(!a){a=AUD.el=new Audio();a.preload='none'}
+  const quiet=()=>{showLine();setTimeout(done,est)};
+  const a=audEl();if(!a){quiet();return p}
   try{a.pause()}catch(_){}
   if(AUD.end)AUD.end();AUD.end=done;
-  const go=m=>{if(!live())return;const u=m[k];if(!u){tts();return}
-    const fail=()=>{if(n===AUD.n){AUD.n++;tts()}};
-    a.onerror=fail;a.onended=()=>{if(n===AUD.n)done()};a.src=u;setTimeout(done,est+4000);
+  const go=m=>{if(!live())return;const u=m[k];if(!u){quiet();return}
+    const fail=()=>{if(n===AUD.n){AUD.n++;quiet()}};
+    a.onerror=fail;a.onended=()=>{if(n===AUD.n)done()};a.muted=false;a.src=u;setTimeout(done,est+4000);
     try{const q=a.play();if(q&&q.catch)q.catch(e=>{if(!e||e.name!=='AbortError')fail()})}catch(_){fail()}};
   if(AUD.m)go(AUD.m);else audManifest().then(go);
   return p}

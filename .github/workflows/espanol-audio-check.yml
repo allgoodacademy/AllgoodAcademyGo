@@ -2,7 +2,8 @@
 # El Viaje, La selva, …) says a line that has no recorded clip, or its clip folder and manifest drift
 # from its lines.json. It only reads committed files: no ElevenLabs key, no network. To fix a failure,
 # update <story>.lines.json and run `npm run audio:<story>` from a session on the AllgoodAcademyGo
-# environment (see CLAUDE.md and docs/espanol-audio.md).
+# environment (see CLAUDE.md and docs/espanol-audio.md). It also plays every story in headless Chromium
+# (tests/espanol-audio-play.test.mjs): no page may use the browser voice (AA-60).
 name: Español audio check
 
 on:
@@ -13,6 +14,7 @@ on:
       - 'scripts/espanol-audio/**'
       - 'scripts/render-espanol-audio.mjs'
       - 'tests/espanol-audio.test.mjs'
+      - 'tests/espanol-audio-play.test.mjs'
       - '.github/workflows/espanol-audio-check.yml'
 
 jobs:
@@ -24,3 +26,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm run test:espanol-audio
+      # AA-60: each story in headless Chromium: MP3s only, never the browser voice, and the
+      # line's text when play() is refused.
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:audio-play

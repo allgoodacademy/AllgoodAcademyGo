@@ -580,28 +580,30 @@ const wait=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,60):ms));
    Every spoken line is an ElevenLabs clip pre-rendered to /assets/audio/espanol/la-habana/ and
    looked up in its manifest by its text (curly quotes stripped, spaces collapsed). One shared
    Audio element: each say() stops whatever was playing. The manifest is fetched as the page
-   loads, so the first ▶ plays at once. A line missing from the manifest, or a clip that fails,
-   falls back to the browser's speech voice. */
-let voices=[];const hasTTS='speechSynthesis' in window;const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
-function utter(t,lang){const u=new SpeechSynthesisUtterance(t);const pref=lang==='en'?['en-GB','en-US','en']:['es-US','es-MX','es-419','es'];
-  let v=null;for(const p of pref){v=voices.find(x=>x.lang&&x.lang.replace('_','-').startsWith(p));if(v)break}
-  u.lang=lang==='en'?'en-US':'es-MX';if(v)u.voice=v;u.rate=lang==='en'?1:.85;return u}
-function sayTTS(t,lang){if(!hasTTS)return;try{speechSynthesis.cancel();speechSynthesis.speak(utter(t,lang))}catch(e){}}
-const AUD={m:null,p:null,el:null,n:0,end:null};
+   loads, so the first ▶ plays at once, and the Audio element is unlocked (a muted play) on the
+   first tap or key, as on /espanol/ser-o-estar/, so a clip that starts after a wait still plays
+   on iPhone Safari. There is NO browser voice (AA-60): a line missing from the manifest, or a clip
+   that won't play, has its text shown (its blurred line is cleared) and the story waits its time. */
+const AUD={m:null,p:null,el:null,n:0,end:null,ok:0};
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function audManifest(){return AUD.p||(AUD.p=fetch('/assets/audio/espanol/la-habana/manifest.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>AUD.m=m||{}))}
 audManifest();
+function audEl(){if(!AUD.el&&typeof Audio==='function'){AUD.el=new Audio();AUD.el.preload='none'}return AUD.el}
+function audUnlock(){if(AUD.ok)return;AUD.ok=1;try{const a=audEl();if(!a)return;a.muted=true;a.src=SILENT;const q=a.play();const end=()=>{if(a.src===SILENT){try{a.pause()}catch(e){}a.muted=false}};if(q&&q.then)q.then(end,end);else end()}catch(e){}}
+addEventListener('pointerdown',audUnlock,{capture:true,once:true});addEventListener('keydown',audUnlock,{capture:true,once:true});
+const audKey=t=>String(t).replace(/[“”]/g,'').replace(/\s+/g,' ').trim();
+/* A line that can't be heard is read instead: its blurred line (if any) is cleared, as a tap on it does. */
+function showLine(k){document.querySelectorAll('.line .es.blur').forEach(es=>{if(audKey(es.dataset.es)!==k)return;const ln=es.closest('.line'),h=ln.querySelector('.hint');es.classList.remove('blur');ln.classList.remove('unheard');if(h)h.remove()})}
 /* say() resolves when the line is over: the clip ended, a newer line replaced it, or a time cap. */
-function say(t,lang){const k=String(t).replace(/[“”]/g,'').replace(/\s+/g,' ').trim(),n=++AUD.n,est=900+k.length*75;
+function say(t,lang){const k=audKey(t),n=++AUD.n,est=900+k.length*75;
   let done;const p=new Promise(r=>{done=r});
-  const tts=()=>{sayTTS(t,lang);setTimeout(done,est)};
-  if(hasTTS)try{speechSynthesis.cancel()}catch(e){}
+  const quiet=()=>{showLine(k);setTimeout(done,est)};
   if(AUD.end)AUD.end();AUD.end=done;
-  if(typeof Audio!=='function'){tts();return p}
-  let a=AUD.el;if(!a){a=AUD.el=new Audio();a.preload='none'}
+  const a=audEl();if(!a){quiet();return p}
   try{a.pause()}catch(e){}
-  const go=m=>{if(n!==AUD.n){done();return}const u=m[k];if(!u){tts();return}
-    const fail=()=>{if(n===AUD.n){AUD.n++;tts()}};
-    a.onerror=fail;a.onended=()=>{if(n===AUD.n)done()};a.src=u;setTimeout(done,est+4000);
+  const go=m=>{if(n!==AUD.n){done();return}const u=m[k];if(!u){quiet();return}
+    const fail=()=>{if(n===AUD.n){AUD.n++;quiet()}};
+    a.onerror=fail;a.onended=()=>{if(n===AUD.n)done()};a.muted=false;a.src=u;setTimeout(done,est+4000);
     try{const q=a.play();if(q&&q.catch)q.catch(e=>{if(!e||e.name!=='AbortError')fail()})}catch(e){fail()}};
   if(AUD.m)go(AUD.m);else audManifest().then(go);
   return p}

@@ -24,9 +24,18 @@ a new file name, so the one-year cache on `/assets/audio/**/*.mp3` never serves 
 `manifest.json` (served no-cache) maps the normalized text (curly quotes stripped, whitespace
 collapsed) to the file.
 
-In the page, `say(t)` normalizes `t`, looks it up in the manifest (fetched once, on the first
-`say()`), and plays it in one shared `Audio` element, stopping whatever was playing. If the line
-is not in the manifest or the file fails to load, it falls back to the old speechSynthesis voice.
+In the page, `say(t)` normalizes `t`, looks it up in the manifest (fetched once, as the page
+loads), and plays it in one shared `Audio` element, stopping whatever was playing. The first tap
+or key unlocks that element with a muted play of a silent clip (the pattern ¿Ser o estar? uses),
+so a clip that starts after an `await` still plays on iPhone Safari.
+
+**No browser voice (AA-60, 2026-12-09).** No story calls `speechSynthesis`. If a line is not in
+the manifest, or its clip fails or `play()` is refused, the line's text is shown instead (El Viaje
+and El Mundial turn on `body.showtext`, the "Always show the Spanish text" setting; La selva and
+La Habana clear that line's blur) and `say()` resolves after the line's estimated time
+(900 ms + 75 ms a character), so timed scenes carry on. `tests/espanol-audio.test.mjs` fails if
+any story page or ¿Ser o estar? mentions `speechSynthesis`; `npm run test:audio-play` plays the
+stories in headless Chromium, with `play()` working and with it refused.
 
 ## Re-render
 
@@ -62,7 +71,9 @@ Habana. The game never uses the browser voice.
 
 1. Add `scripts/espanol-audio/<story>.lines.json` and an `audio:<story>` script in package.json.
 2. Render it (see Auth below), and wire the page's `say()` to its manifest as El Viaje and La selva
-   do: one shared `Audio` element, stop-before-play, the browser voice as the fallback.
+   do: manifest fetched on load, one shared `Audio` element unlocked on the first gesture,
+   stop-before-play, and the line's text (never the browser voice) when a clip won't play.
+   Add the story to `STORIES` and `LINES` in `tests/espanol-audio-play.test.mjs`.
 3. Add the story's extractor to `EXTRACT` in `tests/espanol-audio.test.mjs`. Until then the test fails.
 
 ### La selva
@@ -97,8 +108,7 @@ template fails until it is rendered. Puerta 5 says nothing but its chips.
 
 Same player as La selva: the manifest is fetched as the page loads, `say()` stops what is playing,
 and `sayQ()` queues a Puerta's replies behind the line before them (the bubbles keep their timing;
-only the voice waits). English lines (`data-lang="en"`, Olga) use the same lookup; the browser
-fallback reads them as en-US.
+only the voice waits). English lines (`data-lang="en"`, Olga) use the same lookup.
 
 ### La Habana
 
