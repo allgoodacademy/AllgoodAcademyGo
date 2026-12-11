@@ -647,7 +647,8 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 | `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range (a Challenge row also: players who finished, players who mastered) |
 | `insider_summary/test_<name>` | the same documents (and `test_meta`) **with test data in**, from the same run (AA-77). "Show test data" reads these |
 | `insider_summary/sources` | sessions and finishes per source and campaign, per range |
-| `insider_summary/teachers` | the teacher funnel and where each teacher stopped |
+| `insider_summary/teachers` | the teacher funnel and where each teacher stopped (still written; People reads `insider_people` since ON1) |
+| `insider_people/{chunk}` | (ON1, AA-100) one row per non-test person for People: when they joined, last active, visits and days active, and the date of each getting-started step (below). Chunks `c000`, `c001`… of at most 400 rows. Counts only: no list of visits or sign-ins |
 | `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41) |
 | `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
 | `insider_summary/modules` | (AA-73) one row per registry module per range: learners, finished, mastered, median time on screen, the funnel by step, the biggest drop-off, ratings; per lab and Challenge every question's answer counts on the first try and over all tries (`questionSplits`, from every `scenario_attempts` doc, Present mode, teachers and test accounts out); per simulation each prediction's first-reveal right rate. Counts only: no uid, no name |
@@ -670,8 +671,11 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
   `public/js/metrics.js` (copied to `functions/shared/metrics.mjs`), the same functions
   Insider's drill-downs, Mission Control and the Friday email call. `tests/metrics.test.mjs`
   runs one fixture (`tests/fixtures/metrics/`) through all three and fails if they disagree.
-- **Teachers** (`#/teachers`): signed up → accepted the teacher terms → created a class →
-  first student joined → first assignment → Pro, and the first step each teacher has not done.
+- **People** (`#/people`, ON1 / AA-100): every teacher and student, newest joined first, with
+  **Joined**, **Last active**, **Visits · 30d** and **Onboarding** (definitions in "People:
+  joined, visits and getting started" below). **Teachers** shows the teacher funnel with dates
+  and "Where they are now"; `#/teachers` opens People with Teachers selected (the standalone
+  Teachers page is gone).
 - **Learning** (`#/learning`): aggregates only. No student is named, and a class with fewer
   than 5 students is counted in the totals but never listed by itself.
 - **Mission Control** reads `class_summary/{code}` first and shows it while each student's
@@ -755,8 +759,8 @@ and the re-run skipped the function as unchanged. The workflow now checks every 
 function after each deploy (`cloud-run-access.js schedules`), deletes and redeploys any whose
 job is missing, and fails if one is still missing. You can see them in Google Cloud console →
 Cloud Scheduler: `firebase-schedule-insiderRollup-us-central1`. Until the rollup has run
-once, Insider shows live numbers and no "Figures as of"; **Refresh now** on the Teachers page
-runs it by hand.
+once, Insider shows live numbers and no "Figures as of"; **Refresh now** (or Ops → Data health →
+Run it now) runs it by hand.
 
 Insider asks whether a rollup exists when the page opens **and on every Refresh**. Before
 2026-11-28 it only asked on opening, so a tab opened before the first rollup kept showing
@@ -965,3 +969,61 @@ Insider → **Sources** groups sessions (core and off-funnel) by `src`, else `ut
 | Facebook post | `?src=facebook` |
 | TPT facilitator guide | `?src=tpt` (already on the simulation links) |
 | LinkedIn | `?src=linkedin` |
+
+
+## People: joined, visits and getting started (ON1, AA-100)
+
+Insider → People reads `insider_people/*`, which the hourly rollup (`functions/rollups.js`,
+`peopleRows`) writes for every non-test profile. The rollup also reads the Firebase Auth
+accounts (`listUsers`, 1,000 a page) for the account dates; if that read fails the run goes on,
+People says the account dates are missing and Data health warns.
+
+**Columns**
+
+| Column | Teacher | Student |
+|---|---|---|
+| Name | display name, then email | nickname, then how the progress is kept: "save code", "Google", "email" or "guest" |
+| Joined | Auth account created | Auth account created; with no account, the first session |
+| Last active | latest of last sign-in, `lastLogin` and their own visits | last learning action (`metrics.js` `lastActionMs`) |
+| Visits · 30d | their own visits (`sessions` they started, the teacher rows kept out of learner figures) · days they visited | sessions started in the last 30 days · days with a learning action. Hidden under 1280 px wide |
+| Onboarding | dots for the steps done, then the next step not done | same |
+
+Joined, Last active, Visits and Name sort when you click the header. **New** (with a 7 / 30 days
+toggle) lists everyone who joined in that window.
+
+**Steps.** Each step is stored as a date (ms), `'unknown'` (done, no date recorded) or `null`
+(not yet).
+
+| Teacher step | Done when | Chip when it is the next step |
+|---|---|---|
+| `join` | the account exists (Auth created) | |
+| `terms` | `teacherConsent.acceptedAt` | Terms not accepted |
+| `class` | earliest `classrooms.createdAt` of theirs | No class yet |
+| `student` | earliest `classroom_members.joinedAt` in their classes | Class made · no students |
+| `assign` | earliest `classrooms.firstAssignedAt`; `'unknown'` when a class has assignments but no date (classes from before ON1 are never backfilled) | Students · nothing assigned |
+| `active` | a learner in one of their classes had a session in the last 7 days (the date of the latest) | Assigned · students quiet |
+
+| Student step | Done when | Chip when it is the next step |
+|---|---|---|
+| `join` | Auth created, else the first session | |
+| `start` | first session (`'unknown'` with scores and no session) | Hasn't started |
+| `finish` | first finished module (`metrics.js` `isFinished`) | Started · nothing finished |
+| `klass` | earliest `classroom_members.joinedAt` (`'unknown'` with a `classroomCode` and no membership doc) | Not in a class |
+| `save` | the account has a save code or Google sign-in (`'unknown'`: no date is recorded, and no field was added) | Progress not saved |
+
+The chip is green "All steps" when every step is done; **amber with "· Nd"** when the last step
+done was 3 or more days ago; teal otherwise. The text always says it (never colour alone).
+The profile drawer shows the same steps as a timeline with dates, "+N days" between steps 2+
+days apart, and "Not yet · N days since the last step" on the first step not done, plus days
+active per week for the last 8 weeks.
+
+**Students: counts only.** A row holds `visits30`, `days30` and `weeks` (8 numbers, days active
+per week, oldest first), never a list of visits or sign-in times
+(`functions/test/people.test.js` scans the rows for one).
+
+**Today.** "Needs you" starts with "N new teachers stuck 3+ days with a class and no students
+yet" (joined in the last 30 days, next step `student`, last step 3+ days ago); "See them"
+opens People → Teachers filtered to them.
+
+**Data health** warns when a rollup run takes more than 60 s longer than its baseline
+(`meta.baselineMs`, the first run's time after ON1, kept from run to run).

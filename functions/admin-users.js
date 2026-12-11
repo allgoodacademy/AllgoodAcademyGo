@@ -340,6 +340,21 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         if (profile.exists) refs.push(profile.ref);
         return { refs, profile: profile.exists ? profile.data() : null };
     }
+    // ON1 (AA-100): a deleted person's row leaves Insider's People rollup (insider_people/*,
+    // functions/rollups.js) at once, not at the next hourly run. Rows are edited, not chunks deleted.
+    async function dropPeopleRows(uids) {
+        const gone = new Set(uids);
+        if (!gone.size) return 0;
+        let n = 0;
+        const writer = db.bulkWriter();
+        for (const d of (await root.collection('insider_people').get()).docs) {
+            const rows = Array.isArray(d.data().rows) ? d.data().rows : [];
+            const keep = rows.filter((r) => !(r && gone.has(r.uid)));
+            if (keep.length !== rows.length) { n += rows.length - keep.length; writer.update(d.ref, { rows: keep }); }
+        }
+        await writer.close();
+        return n;
+    }
     async function deleteUsers(request) {
         const d = guard(request);
         const uids = Array.isArray(d.uids) ? [...new Set(d.uids)] : [];
@@ -361,6 +376,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
                 await writer.close();
                 if (rec) await auth.deleteUser(uid);
             }
+            if (!dryRun) await dropPeopleRows([uid]);
             documents += refs.length; if (rec) accounts += 1;
             // classesKept: classes this teacher owns are left in place (their students' work is not this user's data).
             results.push({ uid, documents: refs.length, account: !!rec, name: profile ? (profile.displayName || '') : '', classesKept: classes });
@@ -379,6 +395,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             refs.forEach((r) => writer.delete(r));
             await writer.close();
             await auth.deleteUser(uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
+            await dropPeopleRows([uid]);
         }
         return { uid, documents: refs.length };
     }
@@ -524,6 +541,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             for (const x of scrubbed) writer.set(x.ref, x.data);
             await writer.close();
             for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
+            await dropPeopleRows([...purged]);
         }
         await audit(request, action, [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
             { dryRun, code, documents, accounts: students.accounts, members: memberUids.size, ...(action === 'teacherDeleteClass' ? { teacherUid } : {}) });

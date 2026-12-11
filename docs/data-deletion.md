@@ -129,4 +129,10 @@ Say these plainly when you confirm a deletion:
   rebuilds from memberships and profiles that no longer name it (tested).
 - A profile whose `classroomCode` named the deleted class is pointed at another class the
   person is in or teaches, or has the field removed.
-- Tests: `functions/test/admin-users.test.js` (`npm run test:functions`).
+- **Insider People rows (ON1, AA-100).** Every user delete (`purgeUser`, so also the monthly
+  job; the batch delete; a class deleted with its students) removes the person's row from
+  `insider_people/*` at once, without waiting for the next hourly rollup. A rollup already
+  running when the delete happens can write the row back once; the run after that drops it,
+  because the profile is gone.
+- Tests: `functions/test/admin-users.test.js` and `functions/test/people.test.js`
+  (`npm run test:functions`).

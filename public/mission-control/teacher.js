@@ -2070,8 +2070,26 @@ $('pane-assign').addEventListener('click', (e) => {
  * own step count, reads from sessions rather than module_progress, and would sit there as
  * untracked dead weight — exactly the reasons games got their own array. All three are
  * fields on the same document: no extra read or write. */
+/* FIRST ASSIGNED (ON1, AA-100). The first time a class gets any assignment (class-wide, or
+   extras for one student), the class doc gets firstAssignedAt, the server's time, once.
+   Insider's People shows it as the teacher's "assigned" step. firestore.rules lets it be
+   added only while absent and never changed. A class that already has assignments and no
+   date (from before ON1) is left without it: never backfilled or estimated. Read BEFORE the
+   write, from the state as it stood. */
+function firstAssignedPatch() {
+    const c = state.classroom || {};
+    if (!state.code || c.firstAssignedAt) return null;
+    const hadClass = ['assignedModules', 'assignedGames', 'assignedSims'].some((f) => (c[f] || []).length > 0);
+    const hadExtras = Object.values(state.extrasByUid || {}).some((x) => ((x && x.modules) || []).length + ((x && x.games) || []).length + ((x && x.sims) || []).length > 0);
+    return hadClass || hadExtras ? null : { firstAssignedAt: serverTimestamp() };
+}
+function noteFirstAssigned(patch) {
+    if (patch && state.classroom) state.classroom = { ...state.classroom, firstAssignedAt: Timestamp.now() };
+}
+
 async function saveAssignments() {
     const btn = $('btn-save-assign');
+    const firstPatch = firstAssignedPatch();
     if (btn) btn.disabled = true;
     const scoped = state.scope && state.scope.length;
     try {
@@ -2090,6 +2108,10 @@ async function saveAssignments() {
                 }
                 return writeExtras(uid, next);
             }));
+            if (firstPatch && KINDS.some((k) => added[k].length)) {
+                await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), firstPatch, { merge: true });
+                noteFirstAssigned(firstPatch);
+            }
             const who = scopeNames();
             const count = state.scope.length;
             state.scope = null;
@@ -2104,8 +2126,10 @@ async function saveAssignments() {
             const next = { assignedModules: [...state.draft.modules], assignedGames: [...state.draft.games], assignedSims: [...state.draft.sims] };
             // A due date goes with its item: unassigned here, its date goes too (AA-58).
             const dropped = KINDS.flatMap((k) => [...state.draftBase[k]].filter((id) => !state.draft[k].has(id)));
-            const write = dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next;
+            const any = next.assignedModules.length + next.assignedGames.length + next.assignedSims.length > 0;
+            const write = { ...(dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next), ...(firstPatch && any ? firstPatch : {}) };
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
+            if (firstPatch && any) noteFirstAssigned(firstPatch);
             const assignedDue = dueMapOf(state.classroom.assignedDue);
             dropped.forEach((id) => { delete assignedDue[id]; });
             state.classroom = { ...state.classroom, ...next, assignedDue };
@@ -2170,8 +2194,10 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
     const remove = !whole && !uids.length;
     const nextField = whole ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id);
     const dueVal = whole && isDueDay(due) ? due : null;
+    const firstPatch = !remove ? firstAssignedPatch() : null;
     await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code),
-        { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() } }, { merge: true });
+        { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() }, ...(firstPatch || {}) }, { merge: true });
+    noteFirstAssigned(firstPatch);
     const assignedDue = { ...dueMapOf(state.classroom.assignedDue) };
     if (dueVal) assignedDue[id] = dueVal; else delete assignedDue[id];
     state.classroom = { ...state.classroom, [field]: nextField, assignedDue };

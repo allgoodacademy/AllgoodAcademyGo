@@ -373,6 +373,19 @@ service cloud.firestore {
         && classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid);
     }
 
+    // FIRST ASSIGNED (ON1, AA-100, 2026-12-11). classrooms/{code}.firstAssignedAt: when the
+    // class first got any assignment (class-wide, or extras for one student). Mission Control
+    // writes it with the assignment, as the server's time, only when the class had none
+    // before. Set once: while absent it may be added (and must be request.time); once there it
+    // never changes and is never removed. Older classes stay without it ("date unknown").
+    function firstAssignedAtOk() {
+      return ('firstAssignedAt' in resource.data)
+        ? ('firstAssignedAt' in request.resource.data
+           && request.resource.data.firstAssignedAt == resource.data.firstAssignedAt)
+        : (!('firstAssignedAt' in request.resource.data)
+           || request.resource.data.firstAssignedAt == request.time);
+    }
+
     // 5. NEW — Classrooms: holds each teacher's join code.
     //    - Anyone signed in can GET a specific code (needed so a student can validate a code exists)
     //    - Only a teacher can CREATE a classroom, and only naming themselves as its teacher
@@ -390,6 +403,8 @@ service cloud.firestore {
       // the same batch, naming this code. See freeMarkerPath() above.
       allow create: if request.auth != null && hasTeacherSignIn()
         && request.resource.data.teacherUid == request.auth.uid
+        // firstAssignedAt (ON1) is set by the first assignment, never at creation.
+        && !('firstAssignedAt' in request.resource.data)
         && (isProTeacher(appId, request.auth.uid)
             || (!exists(freeMarkerPath(appId, request.auth.uid))
                 && existsAfter(freeMarkerPath(appId, request.auth.uid))
@@ -397,7 +412,8 @@ service cloud.firestore {
       // Updating is the class's own teacher, and only while the class is writable on their
       // plan: an extra class becomes read-only when Pro lapses (classWritable).
       allow update: if request.auth != null && resource.data.teacherUid == request.auth.uid
-        && classWritable(appId, code, request.auth.uid);
+        && classWritable(appId, code, request.auth.uid)
+        && firstAssignedAtOk();
       // DELETING A CLASS (Mission Control, 2026-11-25): the same, and never the class the
       // teacher's free-class marker names (#14). The marker can't be moved or removed by the
       // teacher, so deleting that class would leave a free teacher with no class and no way
@@ -937,6 +953,17 @@ service cloud.firestore {
       allow get: if isAllowlistedAdmin()
         || (request.auth != null && classroomOwnedBy(appId, code, request.auth.uid));
       allow list: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+
+    // 17c. NEW (2026-12-11, ON1, AA-100) — PEOPLE. insider_people/{chunk}: up to 400 rows, one
+    //     per person (uid, role, Auth account dates, last active, visits and days active in 30
+    //     days, days active per week for 8 weeks, onboarding step dates). Counts only: no list
+    //     of visits or sign-ins. Written ONLY by the rollup (functions/rollups.js) and edited
+    //     by the delete callables (functions/admin-users.js), with the Admin SDK. The admin
+    //     allowlist reads it; nobody writes it from a browser.
+    match /artifacts/{appId}/insider_people/{chunk} {
+      allow read: if isAllowlistedAdmin();
       allow write: if false;
     }
 
