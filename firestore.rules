@@ -1065,7 +1065,7 @@ service cloud.firestore {
     //       tpt_monthly/{yyyy-mm}     Teachers Pay Teachers: units, gross and net earnings
     //       channels_daily/{id}       the same kind of numbers pulled automatically (phase E),
     //                                 written by a Cloud Function only
-    //     Numbers only. Admin allowlist reads; the admin writes the two manual collections.
+    //     Numbers only. Admin allowlist reads; the admin writes the manual collections.
     function numOk(v) { return (v is int || v is float) && v >= 0 && v < 1000000000; }
     match /artifacts/{appId}/social_weekly/{week} {
       allow read: if isAllowlistedAdmin();
@@ -1085,6 +1085,41 @@ service cloud.firestore {
         && request.resource.data.month == month
         && numOk(request.resource.data.units) && numOk(request.resource.data.gross) && numOk(request.resource.data.net)
         && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 300;
+      allow delete: if isAllowlistedAdmin();
+    }
+    //       tpt_snapshots/{yyyy-mm-dd}  (AA-96) TPT's lifetime totals on one date, typed in
+    //                                 twice a week through Insider > Channels by a scheduled
+    //                                 browser agent or by hand: whole numbers, a 0-5 rating, up
+    //                                 to 3 next actions (each tick keeps doneAt), and optionally
+    //                                 the per-listing rows of TPT's statistics CSV. Our listings'
+    //                                 numbers only; nothing about a person.
+    function tptIntOk(v) { return v is int && v >= 0 && v < 1000000000; }
+    function tptActionOk(a) {
+      return a is map && a.keys().hasOnly(['text', 'done', 'doneAt']) && a.keys().hasAll(['text', 'done'])
+        && a.text is string && a.text.size() > 0 && a.text.size() <= 200 && a.done is bool
+        && (a.get('doneAt', null) == null || a.get('doneAt', null) is timestamp);
+    }
+    function tptActionsOk(l) {
+      return l is list && l.size() <= 3
+        && (l.size() < 1 || tptActionOk(l[0])) && (l.size() < 2 || tptActionOk(l[1])) && (l.size() < 3 || tptActionOk(l[2]));
+    }
+    function tptSnapOk(d, day) {
+      return d.keys().hasOnly(['date', 'schemaVersion', 'source', 'listings', 'pageviews', 'downloads', 'wishlists', 'sales', 'reviews', 'rating', 'followers', 'actions', 'columns', 'rows', 'savedAt', 'savedBy'])
+        && d.keys().hasAll(['date', 'schemaVersion', 'source', 'listings', 'pageviews', 'downloads', 'wishlists', 'sales', 'reviews', 'followers', 'actions', 'savedAt', 'savedBy'])
+        && d.date == day && d.schemaVersion == 1 && d.source in ['agent', 'manual']
+        && tptIntOk(d.listings) && tptIntOk(d.pageviews) && tptIntOk(d.downloads) && tptIntOk(d.wishlists)
+        && tptIntOk(d.sales) && tptIntOk(d.reviews) && tptIntOk(d.followers)
+        && (!('rating' in d) || ((d.rating is int || d.rating is float) && d.rating >= 0 && d.rating <= 5))
+        && tptActionsOk(d.actions)
+        && (!('columns' in d) || (d.columns is list && d.columns.size() <= 16))
+        && (!('rows' in d) || (d.rows is list && d.rows.size() <= 200))
+        && d.savedAt is timestamp && d.savedBy is string;
+    }
+    match /artifacts/{appId}/tpt_snapshots/{day} {
+      allow read: if isAllowlistedAdmin();
+      allow create, update: if isAllowlistedAdmin()
+        && day.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && tptSnapOk(request.resource.data, day);
       allow delete: if isAllowlistedAdmin();
     }
     match /artifacts/{appId}/channels_daily/{docId} {

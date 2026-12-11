@@ -1716,6 +1716,42 @@ console.log('\nPostcard rubric taps:');
     await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'channels_daily')));
     await assertFails(setDoc(doc(admin, 'artifacts', APP, 'channels_daily', '2026-11-28_ga4'), { users: 1 }));
   });
+  // AA-96: TPT snapshots, one document per date.
+  const SNAP = (db, id) => doc(db, 'artifacts', APP, 'tpt_snapshots', id);
+  const snap = (over = {}) => ({ date: '2026-12-10', schemaVersion: 1, source: 'manual', listings: 16, pageviews: 624, downloads: 490, wishlists: 15, sales: 0, reviews: 1, rating: 4, followers: 37, actions: [{ text: 'Watch La selva: 11 views, 1 download', done: false, doneAt: null }], savedAt: serverTimestamp(), savedBy: 'balgood93@gmail.com', ...over });
+  await it('tpt_snapshots: the admin CAN save, re-save, tick a next action and read a snapshot', async () => {
+    await assertSucceeds(setDoc(SNAP(admin, '2026-12-10'), snap()));
+    await assertSucceeds(setDoc(SNAP(admin, '2026-12-10'), snap({ source: 'agent', rating: 4.5, columns: ['Product', 'Views'], rows: [{ c: ['La selva', 11] }] })));
+    await assertSucceeds(setDoc(SNAP(admin, '2026-12-10'), { actions: [{ text: 'Watch La selva: 11 views, 1 download', done: true, doneAt: Timestamp.now() }] }, { merge: true }));
+    await assertSucceeds(getDoc(SNAP(admin, '2026-12-10')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'tpt_snapshots')));
+    await assertSucceeds(setDoc(SNAP(admin, '2026-12-11'), snap({ date: '2026-12-11', actions: [] })));
+  });
+  await it('tpt_snapshots: a bad id, a wrong date, a negative or fractional count, a rating past 5, 4 actions or an extra field is refused', async () => {
+    await assertFails(setDoc(SNAP(admin, '2026-12'), snap({ date: '2026-12' })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap()));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', pageviews: -1 })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', downloads: 1.5 })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', followers: '37' })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', rating: 5.5 })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', schemaVersion: 2 })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', source: 'bot' })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', actions: ['a', 'b', 'c', 'd'].map(text => ({ text, done: false, doneAt: null })) })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', actions: [{ text: 'x', done: 'yes' }] })));
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), snap({ date: '2026-12-12', studentName: 'x' })));
+    const { listings, ...noListings } = snap({ date: '2026-12-12' });
+    await assertFails(setDoc(SNAP(admin, '2026-12-12'), noListings));
+  });
+  await it('tpt_snapshots: nobody but the admin can read or write them, an unverified admin email included', async () => {
+    const fake = env.authenticatedContext('fake_admin_tpt', { email: 'balgood93@gmail.com', email_verified: false }).firestore();
+    for (const db of [teacher, student, guest, fake, env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(SNAP(db, '2026-12-10')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'tpt_snapshots')));
+      await assertFails(setDoc(SNAP(db, '2026-12-09'), snap({ date: '2026-12-09' })));
+      await assertFails(setDoc(SNAP(db, '2026-12-10'), { actions: [] }, { merge: true }));
+      await assertFails(deleteDoc(SNAP(db, '2026-12-10')));
+    }
+  });
   await it('channel_config: the admin CAN save the GA4 property IDs (digits only) and read the status; nobody else, and never the status', async () => {
     const CFG = (db, id) => doc(db, 'artifacts', APP, 'channel_config', id);
     await assertSucceeds(setDoc(CFG(admin, 'main'), { ga4Product: '123456789', ga4Marketing: '', updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' }));
