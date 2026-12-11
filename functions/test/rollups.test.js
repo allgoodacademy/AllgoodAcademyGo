@@ -17,7 +17,12 @@ const NOW = Date.parse('2026-12-02T15:00:00Z'), DAY = 86400000;
 const ts = (ms) => Timestamp.fromMillis(ms);
 const loadCatalog = async () => (await import('../shared/insider-registry.mjs')).buildCatalog(require('../shared/modules-registry.json'));
 const loadArticles = async () => [{ slug: 'mistakes-that-teach', title: 'Nothing here gets marked wrong', label: 'Instructional design' }, { slug: 'teaching-ser-vs-estar', title: 'Ser vs. estar needs a story, not a chart', label: 'Spanish' }];
-const rollups = createRollups({ db, appId: APP, FieldValue, loadCatalog, loadArticles, now: () => NOW, log: { info() {}, error() {} } });
+// Firebase Auth as the rollup reads it (listUsers): t2 finished a teacher sign-in (Google) since
+// the identity reset and never accepted the terms, so the funnel counts them (isTeacherAccount).
+const fakeAuth = { async listUsers() {
+    return { users: [{ uid: 't2', email: 't2@school.org', metadata: { creationTime: new Date(NOW - 3 * DAY).toUTCString(), lastSignInTime: new Date(NOW - 2 * DAY).toUTCString() }, providerData: [{ providerId: 'google.com' }] }] };
+} };
+const rollups = createRollups({ db, appId: APP, FieldValue, loadCatalog, loadArticles, auth: fakeAuth, now: () => NOW, log: { info() {}, error() {} } });
 const SESSIONS = 2300;   // more than any page of a paged read, so "no caps" is actually exercised
 
 async function seed() {

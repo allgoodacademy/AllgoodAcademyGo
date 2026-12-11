@@ -51,7 +51,7 @@ function peopleFixture(NOW, ts = (ms) => ms) {
         acct('sAsg', 32, 10),
         acct('sStu', 3, 3),
         acct('sOld', 380, 1),
-        acct('sVisit', 3, 2),
+        acct('sVisit', 1, 0.5),
         acct('sEsp', 8, 1),
         acct('qa', 1, 1),
     ];
@@ -80,7 +80,7 @@ function peopleFixture(NOW, ts = (ms) => ms) {
         S('sAsg', 'as1', 10),
         S('sOld', 'ol1', 0.5),
         // Under the reporting contract (schema 1) with no lastActionAt: a visit, no learning action.
-        S('sVisit', 'vi1', 2, { schema: 1, maxStep: 0 }),
+        S('sVisit', 'vi1', 0.5, { schema: 1, maxStep: 0 }),
         // A contract visit with no action (5 days ago), then El Viaje's first action (4 days
         // ago), then the lab (2 days ago).
         S('sEsp', 'es0', 5, { schema: 1, maxStep: 0 }),

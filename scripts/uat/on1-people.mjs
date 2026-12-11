@@ -58,10 +58,15 @@ const byName = (list, n) => list.find((r) => r.name === n) || {};
   check('all-steps teacher: green "All steps"', /ob-done/.test(byName(list, 'Mr Everything').cls) && /All steps/.test(byName(list, 'Mr Everything').ob), byName(list, 'Mr Everything').ob);
   check('new teacher: "Terms not accepted"', /Terms not accepted/.test(byName(list, 'Ms Joined').ob), byName(list, 'Ms Joined').ob);
   check('student who has not started: "Hasn\'t started"', /Hasn.t started/.test(byName(list, 'Brand New Otter').ob), byName(list, 'Brand New Otter').ob);
+  // Follow-up: a visit with no learning action is not a start, and the chip names the module.
+  const mole = byName(list, 'Just Looking Mole');
+  check('a visit with no learning action: "Hasn\'t started", Last active none yet', /Hasn.t started/.test(mole.ob) && /none yet/i.test(mole.last), `${mole.ob} / ${mole.last}`);
+  const sealTip = await page.getAttribute('tr:has(a[data-open]:text("Viajera Seal")) .ob-chip', 'title');
+  check('chip tooltip names the first module: "Started El Viaje"', /Started El Viaje/.test(sealTip || ''), sealTip);
   check('starting student visits "3 · 2d"', /^3 · 2d/.test(byName(list, 'Starting Heron').visits), byName(list, 'Starting Heron').visits);
   check('quiet-class teacher: "Assigned · students quiet"', /Assigned · students quiet/.test(byName(list, 'Ms Assigned').ob), byName(list, 'Ms Assigned').ob);
   const people = list.filter((r) => r.cls);
-  check('Joined filled for every person in the rollup', people.length === 15 && people.every((r) => /\d{4}/.test(r.joined)), people.filter((r) => !/\d{4}/.test(r.joined)).map((r) => r.name).join(','));
+  check('Joined filled for every person in the rollup', people.length === 17 && people.every((r) => /\d{4}/.test(r.joined)), people.filter((r) => !/\d{4}/.test(r.joined)).map((r) => r.name).join(','));
   check('Visits column shown at 1400 px', await page.isVisible('th.col-visits'));
   await axe(page, 'People · All');
   await shot(page, 'people-all', { fullPage: true });
@@ -72,9 +77,9 @@ const byName = (list, n) => list.find((r) => r.name === n) || {};
   await page.click('[data-newdays="30"]'); await settle(page);
   const new30 = (await rows(page)).map((r) => r.name).sort();
   console.log('  New 7d:', new7.join(', ')); console.log('  New 30d:', new30.join(', '));
-  // The fixture's accounts were made 1, 2, 3, 6 and 6 days ago (7-day window) and 15, 21 and 25 days ago (30).
-  const want7 = ['Brand New Otter', 'Mr Terms', 'Ms Joined', 'Ms Stuck', 'Waiting Crane'];
-  const want30 = [...want7, 'Classy Lynx', 'Finishing Fox', 'Mr Students'].sort();
+  // The fixture's accounts were made 1, 1, 2, 3, 6 and 6 days ago (7-day window) and 8, 15, 21 and 25 days ago (30).
+  const want7 = ['Brand New Otter', 'Just Looking Mole', 'Mr Terms', 'Ms Joined', 'Ms Stuck', 'Waiting Crane'];
+  const want30 = [...want7, 'Classy Lynx', 'Finishing Fox', 'Mr Students', 'Viajera Seal'].sort();
   check('New 7d lists exactly the people who joined in the last 7 days', JSON.stringify(new7) === JSON.stringify(want7));
   check('New 30d lists exactly the people who joined in the last 30 days', JSON.stringify(new30) === JSON.stringify(want30));
   check('New chip pressed and orange', (await page.getAttribute('#p-new', 'aria-pressed')) === 'true');
@@ -121,7 +126,7 @@ const byName = (list, n) => list.find((r) => r.name === n) || {};
   await page.waitForSelector('#drawer:not(.closed) .tl');
   const drawerText = await page.innerText('#drawer');
   check('teacher drawer: facts, timeline, weeks, Message button', /Joined/.test(drawerText) && /Getting started/.test(drawerText) && /last 8 weeks/i.test(drawerText) && await page.isVisible('#btn-msg-teacher'));
-  check('teacher drawer: "Not yet · N days since the last step" once', (drawerText.match(/Not yet · \d+ days? since the last step/g) || []).length === 1, (drawerText.match(/Not yet[^\n]*/g) || []).join(' / '));
+  check('teacher drawer: "Not yet · N days since the last step" once', (drawerText.match(/Not yet · (\d+ days since the last step|since today|since yesterday)/g) || []).length === 1, (drawerText.match(/Not yet[^\n]*/g) || []).join(' / '));
   await page.waitForTimeout(500);
   await axe(page, 'drawer · teacher');
   await shot(page, 'drawer-teacher');
@@ -140,9 +145,25 @@ const byName = (list, n) => list.find((r) => r.name === n) || {};
   check('student drawer: counts-only note, once', (sText.match(/Counts only: visits and days active\. No list of individual visits is kept or shown\./g) || []).length === 1);
   check('student drawer: "3 · 2 days active (30d)"', /3 · 2 days active \(30d\)/.test(sText));
   check('student drawer: no Message button', !(await page.$('#btn-msg-teacher')));
+  check('student drawer: "Started Privacy & Security" in the timeline', /Started Privacy & Security/.test(sText));
   await page.waitForTimeout(500);
   await axe(page, 'drawer · student');
   await shot(page, 'drawer-student');
+  await page.keyboard.press('Escape'); await page.waitForSelector('#drawer.closed');
+
+  await page.focus('a[data-open]:text("Viajera Seal")'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#drawer:not(.closed) .tl');
+  const vText = await page.innerText('#drawer');
+  check('student drawer: "Started El Viaje", the first learning action (not the earlier empty visit)', /Started El Viaje/.test(vText));
+  await page.keyboard.press('Escape'); await page.waitForSelector('#drawer.closed');
+
+  await page.focus('a[data-open]:text("Just Looking Mole")'); await page.keyboard.press('Enter');
+  await page.waitForSelector('#drawer:not(.closed) .tl');
+  const mText = await page.innerText('#drawer');
+  check('visit-only drawer: "Started a module · Not yet · since yesterday" and Last active None yet', /Started a module\s*Not yet · since yesterday/.test(mText) && /None yet/.test(mText), (mText.match(/Started a module[^\n]*\n[^\n]*/) || [''])[0]);
+  await page.waitForTimeout(500);
+  await axe(page, 'drawer · visit only');
+  await shot(page, 'drawer-visit-only');
   await page.keyboard.press('Escape'); await page.waitForSelector('#drawer.closed');
 
   // Message this teacher opens Message teachers with them picked

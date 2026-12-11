@@ -3225,7 +3225,7 @@
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Email</p><p class="text-slate-700 break-all">${esc(u.email || '—')}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last active</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last seen (any visit)</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-600">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
                             ${tOwn.sessions.length || tOwn.scores.length || tOwn.launches.length ? `<p class="col-span-2 text-[11px] text-slate-500" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>` : ''}
