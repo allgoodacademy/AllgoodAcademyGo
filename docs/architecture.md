@@ -86,6 +86,7 @@ Run them all before a PR: `npm test` (unit tests + `check-modules` + `check:how-
 | `scripts/check-challenge-copy.js` | The Challenge Voice Standard (setup length, sentences, standalone options). | Yes |
 | `build-nav` / `build-founder` / `build-how-i-build` `--check` | Generated markup matches its generator. | Yes |
 | `tests/metrics.test.mjs` (AA-77) | The metric definitions in `public/js/metrics.js`, and that the rollup, Mission Control and the Friday email agree on one fixture class. | Yes (Module registry check) |
+| `tests/lab-audio-manifest.test.mjs` (AA-98) | Every clip id in a Digital Decisions Lab's `/assets/audio/<lab>/manifest.json` survives that page's own manifest filter in `audio.load()` (the page knows a line for it), including SI's computed `c7.debrief.*` ids. New Labs with a manifest join automatically. | Yes (in `npm test`) |
 | `scripts/sync-functions-shared.js --check` | `functions/shared/` matches the site files it copies. | Yes |
 | `build-css --check`, `check-js-classes` | The Tailwind bundles are current; every class built in a JS string is in the bundle its pages ship. | **No**, run them by hand. |
 | `npm run test:rules` (`tests/firestore-rules.test.mjs`, `storage-rules.test.mjs`, emulators) | Who can read and write what. | Yes, on every PR |

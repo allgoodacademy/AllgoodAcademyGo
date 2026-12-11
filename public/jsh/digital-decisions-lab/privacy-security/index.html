@@ -222,7 +222,7 @@
         .opt small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 14.5px; margin-top: 3px; }
         .opt code { background: none; padding: 0; font-size: 15.5px; }
         .opt:hover:not([aria-disabled="true"]) { border-color: var(--teal); transform: translateY(-1px); }
-        .opt[aria-pressed="true"] { border-color: var(--orange); background: var(--picked-bg); }
+        .opt[aria-pressed="true"] { border-color: var(--teal-deep); background: #E7EFF2; box-shadow: inset 0 0 0 1px var(--teal-deep); }
         .opt[aria-disabled="true"] { cursor: default; }
         /* Un-picked options stay full strength (no fade): students reread them. */
         .reveal { animation: rise .4s ease both; }
@@ -231,9 +231,9 @@
         .out { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font-size: 15.5px; }
         .case.even .out { background: var(--cream); }
         .out .tag { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
-        .out.mine { border: 2px solid var(--orange); }
+        .out.mine { border: 2px solid var(--teal-deep); }
         .case .out.works { background: var(--ok-bg); border-color: var(--ok-border); }
-        .case .out.mine.works { border-color: var(--orange); }
+        .case .out.mine.works { border-color: var(--teal-deep); }
         .take { display: flex; gap: 14px; align-items: center; background: var(--teal-deep); color: #fff; border-radius: 16px; padding: 16px 20px; margin-top: 18px; }
         .take .ico { flex: 0 0 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.15); display: flex; align-items: center; justify-content: center; font-size: 22px; }
         .take b { font-family: var(--display); font-size: 21px; display: block; }
@@ -251,7 +251,7 @@
         .nc b { display: block; font-size: 13.5px; color: var(--ink-soft); }
         .phone-scene .opts { margin-top: 12px; }
         .phone-scene .opt { background: #fff; display: flex; gap: 10px; align-items: flex-start; }
-        .phone-scene .opt[aria-pressed="true"] { background: var(--picked-bg); }
+        .phone-scene .opt[aria-pressed="true"] { background: #E7EFF2; }
         .phone-scene .opt svg.lu { font-size: 22px; margin-top: 1px; }
         .verdict { background: #fff; border-radius: 16px; padding: 14px 16px; margin-top: 12px; font-size: 15.5px; border-left: 6px solid var(--ok); }
         .verdict.look { border-left-color: #C98A1A; }
@@ -297,8 +297,8 @@
         .fish { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
         .fbox { text-align: left; border: 2px solid var(--border); background: #fff; border-radius: 14px; padding: 12px 14px 12px 46px; font-size: 16px; font-weight: 700; position: relative; min-height: 52px; }
         .fbox::before { content: ""; position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border: 2px solid #8F8270; border-radius: 5px; background: #fff; }
-        .fbox[aria-pressed="true"] { border-color: var(--orange); background: var(--picked-bg); }
-        .fbox[aria-pressed="true"]::before { background: var(--orange); border-color: var(--orange); content: "✓"; color: #fff; font-size: 14px; line-height: 17px; text-align: center; }
+        .fbox[aria-pressed="true"] { border-color: var(--teal-deep); background: #E7EFF2; }
+        .fbox[aria-pressed="true"]::before { background: var(--teal-deep); border-color: var(--teal-deep); content: "✓"; color: #fff; font-size: 14px; line-height: 17px; text-align: center; }
         .fbox[aria-disabled="true"] { cursor: default; }
         .fbox .res { display: block; font-size: 13.5px; font-weight: 400; color: var(--ink-soft); }
         .fbox.real { border-color: #7CB893; background: var(--ok-bg); }

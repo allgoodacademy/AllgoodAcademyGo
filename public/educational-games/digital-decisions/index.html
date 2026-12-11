@@ -1930,7 +1930,7 @@ function ai(sc){
 }
 function game(sc){
   return `<div class="dev game"><div class="gtop"><span>${e(sc.lobby)}</span><span class="gsc">${e(sc.score[0])} – ${e(sc.score[1])}</span></div><div class="gfield"></div>
-    <div class="gvc"><div class="gvh">Voice chat · Team</div>${sc.voice.map(v=>`<div class="gvr${v.talk?' talk':''}">${SVG.mic}<b>${e(v.name)}</b>${v.line?`<span>${e(v.line)}</span>`:''}${v.you?'':(v.name==='ZR_Vandal'?T('rep','<u>Mute</u> · <u>Report</u>','span','gvact'):'')}</div>`).join('')}</div></div>`;
+    <div class="gvc"><div class="gvh">Voice chat · Team</div>${sc.voice.map(v=>`<div class="gvr${v.talk?' talk':''}">${SVG.mic}<b>${e(v.name)}</b>${v.line?`<span>${e(v.line)}</span>`:''}${v.you?'':(v.name==='ZR_Vandal'?T('rep','<u>Block</u> · <u>Report</u>','span','gvact'):'')}</div>`).join('')}</div></div>`;
 }
 function apply(sc){
   return win(['Application'], 'apply.brightpath.org/step-3', `<div class="su"><div class="arth">${e(sc.site)}</div><p class="stp">${e(sc.step)}</p><label>${e(sc.label)}</label>
