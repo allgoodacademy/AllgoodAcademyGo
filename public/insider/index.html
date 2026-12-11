@@ -759,7 +759,9 @@
             const lastScore = newest(scores.filter(x => typeof x.score === 'number').map(x => ({ ...x, _ms: x.ms || 0 })));
             const lastGates = newest(sessions.filter(x => x.summary && x.summary.gates && typeof x.summary.gates === 'object').map(x => ({ ...x, _ms: sMs(x) })));
             let gates = null;
-            if (lastScore) gates = { right: lastScore.score, answered: st.gates };
+            // A story with no Puertas (El amanecer, EA-B: its score is the Repaso) shows no Puertas count.
+            if (!st.gates) gates = null;
+            else if (lastScore) gates = { right: lastScore.score, answered: st.gates };
             else if (lastGates) { const g = Object.values(lastGates.summary.gates); gates = { right: g.filter(v => Number(v) > 0).length, answered: g.length }; }
             else if (prog && prog.state) {   // no session in the window: the saved resume state (conf = first try right)
                 try { const sv = JSON.parse(prog.state); const g = Object.keys(sv.done || {}); if (g.length) gates = { right: g.filter(k => Number((sv.conf || {})[k]) > 0).length, answered: g.length }; } catch (e) { /* unreadable: leave it */ }

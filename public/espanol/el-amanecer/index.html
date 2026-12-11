@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El amanecer · Allgood Academy</title>
+<meta name="description" content="An interactive Spanish story set in El Chaltén, Argentina (Novato, Tenemos que + infinitivo). One in the morning, a headlamp, and a long climb in the dark to see El Chaltén turn red at sunrise. Look, listen, tap.">
+<link rel="canonical" href="https://allgoodacademy.com/espanol/el-amanecer/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="El amanecer · Allgood Academy">
+<meta property="og:description" content="An interactive Spanish story set in El Chaltén, Argentina (Novato, Tenemos que + infinitivo). One in the morning, a headlamp, and a long climb in the dark to see El Chaltén turn red at sunrise. Look, listen, tap.">
+<meta property="og:url" content="https://allgoodacademy.com/espanol/el-amanecer/">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/story-tracking.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* Historia 5: El amanecer (EA-B, AA-93). The first story on the interactive-film engine: one
+   16:9 picture that fits the screen (no scrolling), captions under it, and stops where story time
+   freezes while the scene keeps breathing (headlamp search, explore, in-scene picks, picture
+   questions). Built from the approved prototype: its look and behavior are the spec.
+   COLOUR and TYPE: night navy, cream captions, one orange action, teal for right answers;
+   Gelasio + Atkinson Hyperlegible Next (self-hosted, /assets/css/fonts.css). */
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;background:#0B0F18;color:var(--color-cream);font-family:'Atkinson Hyperlegible Next',Verdana,sans-serif;overflow:hidden}
+body{display:grid;place-items:center}
+/* fits the screen by width AND height, so nothing ever needs scrolling */
+#wrap{width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;position:relative;overflow:hidden;background:#000}
+#f{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden}
+#sv{position:absolute;inset:0;width:1280px;height:720px}
+#ov,#hs{position:absolute;inset:0;pointer-events:none}
+.cap{position:absolute;left:0;right:0;bottom:0;padding:44px 110px 24px;text-align:center;background:linear-gradient(transparent,rgba(5,7,15,.88) 34%)}
+.who{color:#F08A5D;font-weight:800;font-size:15px;letter-spacing:.12em;text-transform:uppercase;min-height:18px;margin-bottom:4px}
+.es{color:var(--color-cream);font-size:34px;font-weight:600;line-height:1.25;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.en{color:#C9D3DC;font-size:19px;margin-top:6px;font-style:italic}
+.g{border-bottom:3px dotted #F2B45A;cursor:help;pointer-events:auto;position:relative}
+.g .tip{position:absolute;left:50%;bottom:120%;transform:translateX(-50%);background:var(--color-cream);color:var(--color-dark);font-size:17px;font-style:italic;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.ttl{position:absolute;left:0;right:0;top:250px;text-align:center}
+/* A soft dark pool behind a chapter title, so it reads over a daylight sky too (WCAG AA). */
+.ttl::before{content:'';position:absolute;left:50%;top:50%;width:760px;height:230px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(5,7,15,.62),rgba(5,7,15,0));z-index:-1}
+.ttl .k{font-size:17px;letter-spacing:.2em;text-transform:uppercase;color:#F08A5D;font-weight:800}
+.ttl .t{font-family:Gelasio,Georgia,serif;font-weight:700;font-size:62px;margin-top:6px;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+.panel{position:absolute;left:50%;top:56px;transform:translateX(-50%);width:820px;background:rgba(251,246,238,.97);border-radius:18px;padding:20px 26px;box-shadow:0 14px 40px rgba(0,0,0,.45);color:var(--color-dark);pointer-events:auto}
+.panel .h{font-size:13px;font-weight:800;letter-spacing:.16em;color:var(--color-orange-deep)}
+.panel .q{font-family:Gelasio,Georgia,serif;font-weight:700;font-size:33px;margin:4px 0 6px}
+.panel .hint{font-size:20px;color:var(--color-teal-deep);margin-bottom:10px}
+.opts{display:flex;gap:12px;margin-top:8px}
+.opt{flex:1;border:3px solid var(--color-teal);border-radius:14px;padding:8px 8px 10px;text-align:center;font:inherit;font-size:20px;font-weight:700;color:var(--color-teal-deep);background:#fff;cursor:pointer}
+.opt svg{display:block;width:100%;height:92px}
+.opt:hover:not([disabled]){background:#EAF3F4}
+.opt.ok{background:var(--color-teal-deep);border-color:var(--color-teal-deep);color:#fff}.opt.no{border-color:var(--color-orange);color:var(--color-orange-deep)}.opt.dim{opacity:.4}
+.fb{font-size:22px;font-weight:700;margin-top:12px;min-height:28px}.fb.ok{color:var(--color-teal-deep)}.fb.no{color:var(--color-orange-deep)}
+.go{float:right;margin-top:-4px;background:var(--color-orange);color:#fff;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.chip{position:absolute;left:50%;top:74px;transform:translateX(-50%);background:rgba(251,246,238,.96);color:var(--color-dark);border-radius:999px;padding:12px 24px;font-size:24px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.45);pointer-events:auto;white-space:nowrap}
+.chip small{font-weight:700;color:var(--color-teal-deep);margin-left:10px;font-size:18px}
+.chip .go{float:none;margin:0 0 0 14px;padding:6px 14px;font-size:17px}
+.hot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:0;padding:0;background:transparent;cursor:pointer;pointer-events:auto}
+.hot.show::before{content:'';position:absolute;inset:30%;border-radius:50%;background:var(--color-orange);border:4px solid var(--color-cream);box-shadow:0 0 0 0 rgba(207,70,22,.6);animation:pulse 1.6s infinite}
+.hot.found::before{background:var(--color-teal-deep);animation:none}
+.hot.pick:hover{outline:4px dashed rgba(251,246,238,.8);outline-offset:-8px}
+.hot:focus-visible{outline:4px solid #F2B45A}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(207,70,22,0)}100%{box-shadow:0 0 0 0 rgba(207,70,22,0)}}
+.tag{position:absolute;transform:translate(-50%,-100%);background:var(--color-cream);color:var(--color-orange-deep);border-radius:12px;padding:8px 14px;font-size:22px;font-weight:800;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.tag small{display:block;font-size:14px;color:#4A5560;font-weight:600;font-style:italic}
+.tag::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:var(--color-cream);border-bottom:0}
+.cue{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,160,.55),rgba(255,210,130,.22) 55%,rgba(255,200,120,0));mix-blend-mode:screen;animation:cuep 1.6s ease-in-out infinite}
+@keyframes cuep{50%{opacity:.75}}
+.card{position:absolute;left:50%;top:86px;transform:translateX(-50%);width:640px;background:rgba(251,246,238,.97);border-radius:18px;padding:22px 30px;color:var(--color-dark);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.card .h{font-size:13px;font-weight:800;letter-spacing:.16em;color:var(--color-orange-deep)}.card .t{font-family:Gelasio,Georgia,serif;font-weight:700;font-size:38px;margin:4px 0 10px}
+.card p{font-size:26px;font-weight:700;color:var(--color-teal-deep);margin:0 0 8px}.card p small{display:block;font-size:16px;color:#4A5560;font-weight:500;font-style:italic}
+.pol{position:absolute;background:var(--color-cream);padding:14px 14px 50px;box-shadow:0 18px 40px rgba(0,0,0,.55);border-radius:4px}
+.pol img{display:block;width:520px;height:390px;object-fit:cover}.pol div{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:Gelasio,Georgia,serif;font-size:22px;color:#3A2A22}
+/* The chapter badge sits on its own dark pill: the sky behind it turns light at sunrise. */
+.badge{position:absolute;top:16px;right:20px;color:var(--color-cream);font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(11,15,24,.62);border-radius:999px;padding:6px 12px}
+/* The end-of-story rating box (/js/story-rating.js, opened by StoryTrack.logCompletion) sits under
+   the Repaso result, inside the scaled frame. */
+#rate{position:absolute;left:50%;top:330px;transform:translateX(-50%);width:560px;display:none;z-index:4}#rate.on{display:block}#rate .story-rating{margin:0 auto}
+.end{display:flex;gap:14px;justify-content:center;margin-top:22px;pointer-events:auto}
+.end a,.end button{font:inherit;font-weight:800;font-size:20px;border-radius:12px;padding:10px 20px;cursor:pointer;text-decoration:none}
+.end button{background:var(--color-orange);color:#fff;border:0}.end a{background:var(--color-cream);color:var(--color-dark)}
+#big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:110px;height:110px;border-radius:50%;border:0;background:var(--color-orange);color:#fff;font-size:44px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+#hud{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;background:rgba(11,15,24,.62);backdrop-filter:blur(4px);transition:opacity .4s;z-index:6}
+#hud.hide{opacity:0;pointer-events:none}
+#hud:focus-within{opacity:1;pointer-events:auto}
+#hud button,#hud a{background:transparent;color:var(--color-cream);border:0;border-radius:999px;min-width:36px;height:36px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;display:inline-grid;place-items:center;text-decoration:none}
+#hud button:hover,#hud a:hover{background:rgba(251,246,238,.14)}#hud #enb[aria-pressed=false]{color:#B9C2CC}
+#dots{display:flex;gap:6px;padding:0 4px}
+#dots button{min-width:0;width:14px;height:14px;padding:0;border-radius:50%;background:#6A7688}
+#dots button.done{background:#4FA3B6}#dots button.cur{background:var(--color-orange);box-shadow:0 0 0 3px rgba(207,70,22,.35)}
+:focus-visible{outline:3px solid #F2B45A;outline-offset:2px}
+#hud :focus-visible{outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<main id="wrap" aria-label="Historia 5: El amanecer"><div id="f"><svg id="sv" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="Lpre"></g><g id="Lbg"></g><g id="Lmid"></g><g id="Lfg"></g><g id="Lpost"></g></svg><div id="hs"></div><div id="ov"></div><div id="rate" lang="en" data-story-rating></div><button id="big" aria-label="Empezar">▶</button></div>
+<!-- data-step is the chapter TM.step() reports (7 in all; scripts/check-modules.js counts them). -->
+<div id="hud"><a id="back" href="/espanol/" aria-label="Volver a las historias" title="Volver a las historias">←</a><button id="pp" aria-label="Pausa">❚❚</button><div id="dots" role="group" aria-label="Capítulos"><button data-step="1"></button><button data-step="2"></button><button data-step="3"></button><button data-step="4"></button><button data-step="5"></button><button data-step="6"></button><button data-step="7"></button></div><button id="enb" aria-pressed="false" title="English captions">EN</button><button id="fs" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div>
+<div id="sr" class="sr" aria-live="polite"></div></main>
+
+<script src="/espanol/el-amanecer/script.js"></script><script src="/espanol/el-amanecer/scenes.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- telemetry: the shared Telemetry API through /js/story-tracking.js, stream 'espanol' ----------
+   Only fixed keys, chapter ids, item ids and 0/1 answers are sent; nothing in this story is typed.
+   #debug logs every call to the console. */
+const DBG=location.hash==='#debug';
+function dlog(k,o){if(!DBG)return;try{console.log('[el-amanecer]',k,o)}catch(e){}}
+const STK=window.StoryTrack||null;
+if(STK&&DBG)STK.setDebug(dlog);
+const TM=STK?STK.TM:{init:o=>dlog('init',o),step:n=>dlog('step',{n}),complete:o=>dlog('complete',o),track:(e,m)=>dlog('track:'+e,m||{})};
+TM.init({module:'el-amanecer',gameName:'El amanecer',stream:'espanol',stepsTotal:7});
+const EVENTS=[];
+const T=(e,d)=>{const m=Object.assign({v:'1.0'},d||{});EVENTS.push(Object.assign({type:e,t:+ST.T.toFixed(1)},m));return TM.track(e,m)};
+
+const TL=[];let acc=0;CH.forEach(c=>{TL.push({c,start:acc});acc+=c.dur});const TOTAL=acc;
+const ST={T:0,A:0,playing:false,stop:null,done:{},qa:{},en:false,lamp:{x:800,y:450},last:performance.now(),reached:0,fin:false,kb:false};
+const quizNow=()=>{const v=Object.values(ST.qa);return [v.filter(Boolean).length,v.length]};
+function fit(){$('f').style.transform='scale('+($('wrap').clientWidth/1280)+')'}addEventListener('resize',fit);fit();
+const RM=()=>!!window.AG_REDUCED_MOTION;
+[...$('dots').children].forEach((b,i)=>{const x=TL[i];b.title=x.c.n+'. '+x.c.title;b.setAttribute('aria-label','Capítulo '+x.c.n+': '+x.c.title);b.onclick=()=>{seek(x.start+.01);ST.playing=true;reach(i);updBig()}});
+function cur(T=ST.T){for(const x of TL)if(T>=x.start&&T<x.start+x.c.dur)return x;return TL[TL.length-1]}
+const key=(x,s)=>x.c.id+'@'+s.t;
+function gloss(txt){return txt.replace(/\{([^|}]+)\|([^}]+)\}/g,(m,a,b)=>`<span class="g" data-en="${b.replace(/"/g,'&quot;')}" tabindex="0" role="button">${a}</span>`)}
+function plain(txt){return txt.replace(/\{([^|}]+)\|[^}]+\}/g,'$1')}
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+// an explore label says its word without the bracket: 'el Chaltén (Fitz Roy)' speaks as 'el Chaltén'
+const exploreWord=l=>l.replace(/ \(.*\)$/,'');
+
+/* ---------- voices: recorded clips, as in La selva (docs/espanol-audio.md) ----------
+   Every spoken line is an ElevenLabs clip pre-rendered to /assets/audio/espanol/el-amanecer/ and
+   looked up in its manifest by its text (curly quotes stripped, spaces collapsed). One shared
+   Audio element: each say() stops whatever was playing. The manifest is fetched as the page
+   loads, and the Audio element is unlocked (a muted play) on the first tap or key, so a clip that
+   starts on the story clock still plays on iPhone Safari. There is NO browser voice (AA-60): a line
+   missing from the manifest, or a clip that won't play, is read instead (captions always show;
+   Katy's listening lines and the "listen" prompts go back to their text). Once the manifest is in,
+   window.AUDIO_READY is true. */
+const AUD={m:null,p:null,el:null,n:0,end:null,ok:0,miss:new Set(),blocked:false};
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function audManifest(){return AUD.p||(AUD.p=fetch('/assets/audio/espanol/el-amanecer/manifest.json').then(r=>r.ok?r.json():{}).catch(()=>({})).then(m=>{AUD.m=m||{};if(Object.keys(AUD.m).length)window.AUDIO_READY=true;lastOv='';return AUD.m}))}
+audManifest();
+function audEl(){if(!AUD.el&&typeof Audio==='function'){AUD.el=new Audio();AUD.el.preload='none'}return AUD.el}
+function audUnlock(){if(AUD.ok)return;AUD.ok=1;try{const a=audEl();if(!a)return;a.muted=true;a.src=SILENT;const q=a.play();const end=()=>{if(a.src===SILENT){try{a.pause()}catch(e){}a.muted=false}};if(q&&q.then)q.then(end,end);else end()}catch(e){}}
+addEventListener('pointerdown',audUnlock,{capture:true,once:true});addEventListener('keydown',audUnlock,{capture:true,once:true});
+const audKey=t=>String(t).replace(/[“”]/g,'').replace(/\s+/g,' ').trim();
+/* A line that can't be heard is read instead: it is marked, so a listening line shows its words,
+   and the story clock does not wait for a clip that isn't playing. */
+function showLine(k){AUD.miss.add(k);if(SPK.k===k)SPK.busy=0;lastOv=''}
+const heard=()=>!!window.AUDIO_READY&&!AUD.blocked;
+/* play() resolves when the line is over: the clip ended, a newer line replaced it, or a time cap. */
+function play(t){const k=audKey(t),n=++AUD.n,est=900+k.length*75;
+  let done;const p=new Promise(r=>{done=r});
+  const quiet=()=>{showLine(k);setTimeout(done,est)};
+  if(AUD.end)AUD.end();AUD.end=done;
+  const a=audEl();if(!a){quiet();return p}
+  try{a.pause()}catch(e){}
+  const go=m=>{if(n!==AUD.n){done();return}const u=m[k];if(!u){quiet();return}
+    const fail=()=>{if(n===AUD.n){AUD.n++;quiet()}};
+    a.onerror=()=>{AUD.blocked=true;fail()};a.onended=()=>{if(n===AUD.n)done()};a.muted=false;a.src=u;setTimeout(done,est+4000);
+    try{const q=a.play();if(q&&q.catch)q.catch(e=>{if(!e||e.name!=='AbortError'){AUD.blocked=true;fail()}})}catch(e){AUD.blocked=true;fail()}};
+  if(AUD.m)go(AUD.m);else audManifest().then(go);
+  return p}
+function say(t){return play(t)}
+function hush(){AUD.n++;if(AUD.end)AUD.end();AUD.end=null;try{if(AUD.el)AUD.el.pause()}catch(e){}}
+
+/* ---------- the clock waits for the voice ----------
+   A caption says its clip when it starts. If the clip runs past the caption's slot (or into a
+   stop), story time holds at the end of the slot until the clip ends, so no line is ever cut off;
+   the scene keeps breathing meanwhile. SPK.stretch records how long each caption was held. */
+const SPK={id:0,busy:0,k:'',holdAt:Infinity,capKey:'',cardKey:'',gen:0,stretch:{}};
+function sayTimed(t,holdAt){const id=++SPK.id;SPK.busy=id;SPK.k=audKey(t);SPK.holdAt=holdAt;const p=say(t);p.then(()=>{if(SPK.busy===id)SPK.busy=0});return p}
+function nextStopAt(x,t0){let m=Infinity;for(const s of (x.c.stops||[]))if(!ST.done[key(x,s)]&&s.t>=t0)m=Math.min(m,s.t);return m}
+function voiceCheck(){const x=cur(),t=ST.T-x.start,c=x.c;
+ const q=c.caps.find(q=>t>=q[0]&&t<q[1]);const k=q?c.id+'@'+q[0]:'';
+ if(k!==SPK.capKey){SPK.capKey=k;const txt=q?plain(q[3]):'';
+  if(q&&!/^\(/.test(txt))sayTimed(txt,x.start+Math.min(q[1],nextStopAt(x,q[0]))-.02)}
+ // the culture card reads its three lines, one after another
+ if(c.card&&t>=c.card.t0&&t<c.card.t1&&SPK.cardKey!==c.id){SPK.cardKey=c.id;const g=SPK.gen,hold=x.start+Math.min(c.card.t1,nextStopAt(x,c.card.t0))-.02;
+  (async()=>{for(const l of c.card.lines){if(g!==SPK.gen)return;await sayTimed(l[0],hold)}})()}}
+function voiceReset(){SPK.gen++;SPK.busy=0;SPK.capKey='';SPK.cardKey='';hush()}
+/* Stop voices: one line or a short sequence, dropped if the stop has moved on. */
+function stopSay(st,lines){const g=SPK.gen;return lines.reduce((p,l)=>p.then(()=>(ST.stop===st&&g===SPK.gen&&l)?say(l):null),Promise.resolve())}
+
+// ---------- render ----------
+// layers: static ones (bg/fg) are parsed once per key; each frame only their transform changes
+const LK={};function setL(n,v){const el=document.getElementById('L'+n);
+ if(v==null||typeof v==='string'){if(v==null){if(LK[n]!==null){el.innerHTML='';el.removeAttribute('transform');LK[n]=null}return}
+  if(LK[n]!==v){el.innerHTML=v;LK[n]=v}return}
+ if(LK[n]!==v.key){el.innerHTML=v.svg;LK[n]=v.key}el.setAttribute('transform',v.tf||'')}
+let lastOv='',lastSr='';
+function draw(){const x=cur(),t=ST.T-x.start,c=x.c;
+ const I={cues:{}};if(ST.stop&&ST.stop.s.type==='lamp')I.lamp=ST.lamp;
+ // visual cues: when a line names something, it lights up in the scene
+ if(!ST.stop){for(const q of c.caps){if(!q[5]||t<q[0]||t>=q[1])continue;for(const cu of q[5]){const [id,d]=cu.split('@');const st0=q[0]+(+d||0);if(t<st0)continue;I.cues[id]=Math.max(I.cues[id]||0,seg(t,st0,st0+.4)*(1-seg(t,q[1]-.4,q[1])))}}}
+ ST.cues=I.cues;
+ const r=SC[c.id](t,ST.A,I);const fade=`<rect width="1600" height="900" fill="#000" opacity="${Math.max(1-seg(t,0,1),seg(t,c.dur-1,c.dur)).toFixed(3)}"/>`;
+ if(r.svg!=null){setL('pre',r.svg+fade);setL('bg',null);setL('mid','');setL('fg',null);setL('post','')}
+ else{setL('pre',r.pre||'');setL('bg',r.bg);setL('mid',r.mid||'');setL('fg',r.fg);setL('post',(r.post||'')+fade)}
+ ST.spots=r.spots;
+ // overlay (only rebuild when text changes)
+ let h='',srt='';
+ if(t<3.4&&c.id!=='c7'){const k=seg(t,0,.6)*(1-seg(t,2.6,3.4));h+=`<div class="ttl" style="opacity:${k.toFixed(2)}">${c.n===1?'<div class="s" style="font-size:20px;color:#C9D3DC;margin-bottom:14px">Historia 5 · <b style="color:#FBF6EE">El amanecer</b> · El Chaltén, Argentina</div>':''}<div class="k">Capítulo ${c.n}</div><div class="t">${c.title}</div></div>`;srt='Capítulo '+c.n+': '+c.title}
+ const st=ST.stop;
+ if(!st||st.s.type==='lamp'||st.s.type==='explore'||st.s.type==='pick'){
+  const cap=c.caps.find(q=>t>=q[0]&&t<q[1]);
+  let who='',es='',en='';
+  if(st&&st.s.type==='lamp'){const it=st.s.items[st.i];es=it?it.q:'';who='';if(st.msg)es=st.msg}
+  else if(cap&&(cap[3])){who=cap[2];es=gloss(cap[3]);en=cap[4];
+   // listening lines: once the story is voiced, students hear these instead of reading them
+   if(heard()&&cap[5]&&cap[5].includes('!listen')&&!AUD.miss.has(audKey(plain(cap[3])))){es='🔊 <i>Escucha…</i>';en=''}}
+  if(es){h+=`<div class="cap"><div class="who">${who}</div><div class="es">${es}</div>${ST.en&&en?`<div class="en">${en}</div>`:''}</div>`;srt=(who?who+': ':'')+es.replace(/<[^>]+>/g,'')}}
+ if(c.card&&t>=c.card.t0&&t<c.card.t1){h+=`<div class="card"><div class="h">CULTURA</div><div class="t">${c.card.head}</div>${c.card.lines.map(l=>`<p>${l[0]}${ST.en?`<small>${l[1]}</small>`:''}</p>`).join('')}</div>`;srt='Cultura: '+c.card.head+'. '+c.card.lines.map(l=>l[0]).join(' ')}
+ if(c.id==='c2'&&t>81&&t<98){const k=seg(t,81,83)*(1-seg(t,96,98));h+=`<div class="pol" style="left:${L(1400,640,seg(t,81,83)).toFixed(0)}px;top:${L(300,40,seg(t,81,83)).toFixed(0)}px;transform:rotate(${L(14,-3,seg(t,81,83)).toFixed(1)}deg);opacity:${k.toFixed(2)}"><img src="/assets/espanol/el-amanecer/leaves.jpg" alt="Foto de William: hojas rojas de lenga y la montaña de noche"><div>Mi foto favorita</div></div>`}
+ if(c.id==='c6'&&t>102){const k=seg(t,102,104);h+=`<div style="position:absolute;left:50%;top:120px;transform:translateX(-50%) rotate(-8deg) scale(${L(2.2,1,k).toFixed(2)});opacity:${k.toFixed(2)};border:7px solid #B23A0F;border-radius:24px;padding:22px 44px;color:#B23A0F;text-align:center;background:rgba(251,246,238,.94)"><div style="font-size:20px;letter-spacing:.2em;font-weight:800">REPÚBLICA ARGENTINA</div><div style="font-family:Gelasio,Georgia,serif;font-weight:700;font-size:54px">El Chaltén</div><div style="font-size:18px;font-weight:700;letter-spacing:.12em">LAGUNA DE LOS TRES</div></div>`}
+ if(c.id==='c7'&&t>6){const [ok,n]=quizNow();h+=`<div class="ttl"${ST.fin?' style="top:70px"':''}><div class="k">Repaso</div><div class="t">${n?'¡Muy bien!':'¡Fin!'}</div>${n?`<div style="font-size:28px;margin-top:10px">${ok} de ${n} respuestas correctas</div>`:''}${ST.fin?'<div class="end"><button data-again="1">↺ Otra vez</button><a href="/espanol/">Más historias</a></div>':''}</div>`;if(n)srt='Repaso: '+ok+' de '+n+' respuestas correctas'}
+ for(const id in ST.cues){const p=ST.spots&&ST.spots[id];const k=ST.cues[id];if(!p||k<.02)continue;h+=`<div class="cue" style="left:${p[0]/16}%;top:${p[1]/9}%;width:${p[2]*2/16}%;height:${p[2]*2/9}%;opacity:${k.toFixed(2)}"></div>`}
+ if(st){h+=stopUI(st);srt=stopText(st)}
+ h+=`<div class="badge">Historia 5 · ${c.n}/${CH.length}</div>`;
+ if(h!==lastOv){const ae=document.activeElement,inOv=$('ov').contains(ae)&&ae!==$('ov');const was=inOv?(ae.dataset.opt!=null?'[data-opt="'+ae.dataset.opt+'"]':ae.dataset.go?'[data-go]':ae.dataset.again?'[data-again]':null):null;
+  $('ov').innerHTML=h;lastOv=h;
+  // keep the keyboard where it was across a redraw; after an answer, land on "Seguir"
+  if(inOv){const el=$('ov').querySelector('[data-go]')||(was&&$('ov').querySelector(was));if(el)el.focus()}}
+ $('rate').classList.toggle('on',ST.fin&&c.id==='c7');
+ if(srt!==lastSr){lastSr=srt;$('sr').textContent=srt}
+ hotspots();
+ [...$('dots').children].forEach((b,i)=>{b.className=TL[i]===x?'cur':(TL[i].start<x.start?'done':'');if(TL[i]===x)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')})}
+
+// ---------- stops ----------
+function stopUI(st){const s=st.s;
+ if(s.type==='choose'){const a=st.pick;return `<div class="panel" role="group" aria-label="${s.quiz?'Repaso':'Pausa'}"><div class="h">PAUSA${s.quiz?' · REPASO':''}</div><div class="q">${s.q}</div>${s.hint?`<div class="hint">${s.hint}</div>`:''}<div class="opts">${s.opts.map((o,i)=>`<button class="opt ${a==null?'':(i==s.ans?'ok':(i==a?'no':'dim'))}" data-opt="${i}" ${a!=null?'disabled':''}>${icon(o[1])}${o[0]}</button>`).join('')}</div><div class="fb ${a==null?'':(a==s.ans?'ok':'no')}" aria-live="polite">${a==null?'':(a==s.ans?s.ok:s.no)}${a!=null?'<button class="go" data-go="1">Seguir ▶</button>':''}</div></div>`}
+ if(s.type==='explore'){const n=st.found.size,need=s.need;return `<div class="chip">${s.q}<small>${n} / ${need}</small>${n>=need?'<button class="go" data-go="1">Seguir ▶</button>':''}</div>`+st.tags.map(id=>{const p=ST.spots[id];if(!p)return'';return `<div class="tag" style="left:${p[0]/16}%;top:${(p[1]-p[2]*.7)/9}%">${p[3]}${ST.en?`<small>${p[4]}</small>`:''}</div>`}).join('')}
+ if(s.type==='pick'){return `<div class="chip">${(heard()&&s.qListen)||s.q}${st.msg?`<small>${st.msg}</small>`:''}</div>`}
+ if(s.type==='lamp'){return `<div class="chip">🔦 Mueve la linterna. ${st.i<s.items.length?s.items[st.i].q:''}<small>${st.i} / ${s.items.length}</small></div>`}
+ return ''}
+function stopText(st){const s=st.s;
+ if(s.type==='choose')return s.q+(s.hint?' '+s.hint:'')+(st.pick!=null?' '+(st.pick==s.ans?s.ok:s.no):'');
+ if(s.type==='lamp')return 'Mueve la linterna con las flechas, o usa Tab. '+(st.msg||(s.items[st.i]?s.items[st.i].q:''));
+ if(s.type==='pick')return ((heard()&&s.qListen)||s.q)+(st.msg?' '+st.msg:'');
+ return s.q+' '+st.found.size+' de '+s.need+'.'+(st.tags.length?' '+ST.spots[st.tags[st.tags.length-1]][3]+'.':'')}
+let hsSig='';
+function hotspots(){const st=ST.stop;let list=[];
+ if(st&&(st.s.type==='explore'||st.s.type==='pick'||st.s.type==='lamp')){
+  let ids=Object.keys(ST.spots||{});if(st.s.type==='lamp')ids=st.s.items.map(i=>i.spot);
+  list=ids.filter(id=>ST.spots[id]).map(id=>{const p=ST.spots[id];return {id,p}})
+  // smaller targets on top: a big area ("las rocas") must never cover the rock inside it
+  list.sort((a,b)=>b.p[2]-a.p[2])}
+ const sig=JSON.stringify(list.map(o=>[o.id,Math.round(o.p[0]),Math.round(o.p[1])]))+(st?st.found.size+st.s.type:'');
+ if(sig===hsSig)return;hsSig=sig;
+ const ae=document.activeElement,was=$('hs').contains(ae)?ae.dataset.spot:null;
+ $('hs').innerHTML=list.map(({id,p})=>{const d=p[2]*2;const cls=st.s.type==='explore'?('show'+(st.found.has(id)?' found':'')):(st.s.type==='pick'?'pick':'lampspot');return `<button class="hot ${cls}" data-spot="${id}" aria-label="${st.s.type==='lamp'?'¿aquí?':p[3]}" style="left:${p[0]/16}%;top:${p[1]/9}%;width:${d/16}%;height:${d/9}%"></button>`}).join('');
+ if(was){const el=$('hs').querySelector('[data-spot="'+was+'"]');if(el)el.focus()}}
+const STOPEV={lamp:'lamp',explore:'explore',pick:'pick',choose:'choose'};
+function startStop(x,s){ST.stop={x,s,i:0,found:new Set(),tags:[],pick:null,msg:''};ST.T=x.start+s.t;SPK.busy=0;
+ T('historia_stop_open',{part:x.c.id,itemType:STOPEV[s.type]});
+ if(s.type==='lamp')ST.lamp={x:800,y:420};
+ const st=ST.stop;
+ if(s.type==='lamp')stopSay(st,[s.items[0].q]);
+ if(s.type==='choose')stopSay(st,[s.q,s.hint]);
+ if(s.type==='explore')stopSay(st,[s.q]);
+ if(s.type==='pick')stopSay(st,[heard()&&s.qListen?s.qListen:s.q]);
+ // keyboard players land on the stop itself
+ if(ST.kb)setTimeout(()=>{if(ST.stop!==st)return;const el=document.querySelector('#ov [data-opt],#hs [data-spot]');if(el)el.focus()},60);
+ updBig()}
+function endStop(){const st=ST.stop;ST.done[key(st.x,st.s)]=true;T('historia_stop_done',{part:st.x.c.id,itemType:STOPEV[st.s.type],found:st.found.size});ST.stop=null;ST.T+=.15;ST.playing=true;ST.last=performance.now();hsSig='';if($('ov').contains(document.activeElement)||$('hs').contains(document.activeElement))$('pp').focus();updBig()}
+$('ov').addEventListener('click',e=>{const st=ST.stop;const g=e.target.closest('.g');
+ if(g){const tip=g.querySelector('.tip');if(tip)tip.remove();else{g.insertAdjacentHTML('beforeend',`<span class="tip">${g.dataset.en}</span>`);T('historia_gloss_tap',{part:cur().c.id,item:g.firstChild.textContent})}return}
+ if(e.target.closest('[data-again]')){again();return}
+ if(!st)return;const o=e.target.closest('[data-opt]');
+ if(o&&st.s.type==='choose'&&st.pick==null){st.pick=+o.dataset.opt;const ok=st.pick==st.s.ans;if(st.s.quiz&&!(key(st.x,st.s) in ST.qa))ST.qa[key(st.x,st.s)]=ok;
+  T('historia_pause_answer',{part:st.x.c.id,itemType:'choose',question:st.s.q,pick:st.s.opts[st.pick][1],correct:ok});
+  stopSay(st,[st.s.opts[st.pick][0],ok?st.s.ok:st.s.no]);lastOv='';return}
+ if(e.target.closest('[data-go]'))endStop()});
+$('ov').addEventListener('keydown',e=>{const g=e.target.closest('.g');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();g.click()}});
+$('hs').addEventListener('click',e=>{const b=e.target.closest('[data-spot]');const st=ST.stop;if(!b||!st)return;const id=b.dataset.spot,p=ST.spots[id];
+ if(st.s.type==='explore'){say(exploreWord(p[3]));if(!st.found.has(id)){st.found.add(id);st.tags.push(id);T('historia_scene_explore',{part:st.x.c.id,item:id})}lastOv=''}
+ if(st.s.type==='pick'){if(st.won)return;const ok=id===st.s.ans;st.msg=ok?st.s.ok:st.s.no;T('historia_pause_answer',{part:st.x.c.id,itemType:'pick',question:st.s.q,pick:id,correct:ok});
+  const said=say(ok?st.s.ok:st.s.no);if(ok){st.won=true;Promise.all([said,delay(1300)]).then(()=>{if(ST.stop===st)endStop()})}lastOv=''}
+ if(st.s.type==='lamp'){const it=st.s.items[st.i];if(!it||st.wait)return;const lit=Math.hypot(ST.lamp.x-p[0],ST.lamp.y-p[1])<170+p[2];
+  if(!lit){st.msg='Está muy oscuro. Mueve la linterna.';lastOv='';return}
+  if(id===it.spot){st.found.add(id);st.msg=it.ok;st.wait=true;T('historia_scene_explore',{part:'c1',item:id});const i0=st.i;
+   Promise.all([say(it.ok.replace(/^Katy: /,'')),delay(1700)]).then(()=>{if(ST.stop===st&&st.i===i0){st.i++;st.msg='';st.wait=false;lastOv='';if(st.i>=st.s.items.length)endStop();else stopSay(st,[st.s.items[st.i].q])}})}
+  else{st.msg='No. '+it.q;say(it.q)}lastOv=''}});
+$('f').addEventListener('pointermove',e=>{if(!ST.stop||ST.stop.s.type!=='lamp')return;const r=$('f').getBoundingClientRect();ST.lamp={x:(e.clientX-r.left)/r.width*1600,y:(e.clientY-r.top)/r.height*900}});
+$('hs').addEventListener('focusin',e=>{const b=e.target.closest('[data-spot]');if(b&&ST.stop&&ST.stop.s.type==='lamp'){const p=ST.spots[b.dataset.spot];ST.lamp={x:p[0],y:p[1]}}});
+
+// ---------- progress, chapters, the end ----------
+/* module_progress/el-amanecer: the dashboard's In progress pill. `state` is one string so each
+   save replaces it whole. */
+function saveProgress(fin){const d={v:'1.0',finished:!!fin,state:JSON.stringify({ch:ST.reached+1,repaso:quizNow()})};if(STK)STK.saveProgress('el-amanecer',d);else dlog('saveModuleProgress',d)}
+function reach(i){if(i+1>ST.reached){ST.reached=i+1;TM.step(i+1);if(i>0)saveProgress(false)}}
+function chapterDone(i){T('historia_chapter_done',{part:TL[i].c.id,step:i+1})}
+function finish(){if(ST.fin)return;ST.fin=true;chapterDone(TL.length-1);const [ok,n]=quizNow();
+ T('historia_done',{score:ok,maxScore:n,percentage:n?Math.round(ok/n*100):0});
+ TM.complete({finalScore:ok,percentage:n?Math.round(ok/n*100):0,summary:{score:ok,repaso:n}});
+ if(STK)STK.logCompletion('El amanecer',{score:ok,finalScore:ok,maxScore:n});else dlog('game_scores',{gameName:'El amanecer',completed:true,score:ok});
+ saveProgress(true);lastOv=''}
+function again(){ST.qa={};ST.fin=false;seek(0);ST.playing=true;updBig()}
+
+// ---------- clock ----------
+function updBig(){const b=$('big');b.style.display=(ST.playing||ST.stop||ST.fin)?'none':'block';$('pp').textContent=ST.playing?'❚❚':'▶';$('pp').setAttribute('aria-label',ST.playing?'Pausa':'Seguir');poke()}
+// controls fade out while playing; any mouse move, tap or key brings them back
+let hudT=0;function poke(){$('hud').classList.remove('hide');clearTimeout(hudT);if(ST.playing&&!ST.stop)hudT=setTimeout(()=>$('hud').classList.add('hide'),2500)}
+['pointermove','pointerdown','keydown'].forEach(e=>addEventListener(e,poke));
+addEventListener('keydown',()=>{ST.kb=true},{capture:true});addEventListener('pointerdown',()=>{ST.kb=false},{capture:true});
+$('fs').onclick=()=>{const w=$('wrap');if(document.fullscreenElement)document.exitFullscreen();else (w.requestFullscreen||w.webkitRequestFullscreen).call(w)};
+addEventListener('fullscreenchange',()=>setTimeout(fit,50));
+function tick(now){const dt=Math.min(.1,(now-ST.last)/1000);ST.last=now;
+ // reduced motion: the ambient clock stands still (no sway, drifting clouds or twinkle)
+ if(!RM())ST.A+=dt;
+ if(ST.playing&&!ST.stop){let nt=ST.T+dt;const x=cur();
+  // a clip still speaking holds the clock at the end of its slot
+  if(SPK.busy&&nt>SPK.holdAt){const h=Math.max(ST.T,SPK.holdAt);SPK.stretch[SPK.capKey||SPK.k]=(SPK.stretch[SPK.capKey||SPK.k]||0)+(nt-h);nt=h}
+  for(const s of (x.c.stops||[])){const at=x.start+s.t;if(!ST.done[key(x,s)]&&ST.T<=at&&nt>=at){startStop(x,s);nt=at;break}}
+  if(!ST.stop){if(nt>=TOTAL){nt=TOTAL-.01;ST.playing=false;ST.T=nt;finish();updBig()}
+   else{const i0=TL.indexOf(x);ST.T=nt;const i1=TL.indexOf(cur());if(i1!==i0){chapterDone(i0);reach(i1)}}
+   if(ST.playing)voiceCheck()}}
+ // low-power devices: if frames run long, draw every other frame (30 fps) instead of stuttering
+ const d0=performance.now();if(!(ST.slow&&(ST.fr=(ST.fr||0)+1)%2)){draw();const dt2=performance.now()-d0;ST.avg=(ST.avg||8)*.95+dt2*.05;ST.slow=ST.avg>14}
+ requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+function seek(T){ST.stop=null;ST.fin=false;hsSig='';voiceReset();ST.T=Math.max(0,Math.min(TOTAL-.01,T));for(const x of TL)for(const s of (x.c.stops||[]))if(x.start+s.t>=ST.T)delete ST.done[key(x,s)];lastOv='';updBig()}
+// pausing stops the voice; playing again says the line in progress from its start
+$('pp').onclick=()=>{if(ST.stop||ST.fin)return;ST.playing=!ST.playing;if(!ST.playing)voiceReset();updBig()};
+$('big').onclick=()=>{ST.playing=true;reach(TL.indexOf(cur()));updBig();$('pp').focus()};
+$('enb').onclick=()=>{ST.en=!ST.en;$('enb').setAttribute('aria-pressed',ST.en);lastOv=''};
+addEventListener('keydown',e=>{if(/SELECT|INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='Space'&&!ST.stop&&!e.target.closest('button,a,.g')){e.preventDefault();$('pp').click()}
+ if(ST.stop&&ST.stop.s.type==='lamp'&&/^Arrow/.test(e.key)){e.preventDefault();const d=40;if(e.key=='ArrowLeft')ST.lamp.x-=d;if(e.key=='ArrowRight')ST.lamp.x+=d;if(e.key=='ArrowUp')ST.lamp.y-=d;if(e.key=='ArrowDown')ST.lamp.y+=d;return}
+ if(ST.stop&&ST.stop.s.type==='choose'&&/^[123]$/.test(e.key)){const b=document.querySelector('[data-opt="'+(+e.key-1)+'"]');b&&b.click()}});
+window.ST=ST;window.seek=seek;window.TL=TL;window.TOTAL=TOTAL;window.EVENTS=EVENTS;window.SPK=SPK;
+updBig();
+</script>
+</body>
+</html>

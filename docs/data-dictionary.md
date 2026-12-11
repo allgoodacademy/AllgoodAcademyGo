@@ -127,7 +127,7 @@ Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a pa
 
 ### Español stories (`TM.track` through each story's `T()`, and `espanol-checks.js`)
 
-Every story event carries `v` (the story's version).
+Every story event carries `v` (the story's version). No story event carries typed text: El amanecer has nothing to type.
 
 | Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
@@ -150,6 +150,13 @@ Every story event carries `v` (the story's version).
 | `save_open` | The story's save panel was opened. | Whether save is found. | Admin · Teacher | 2 years |
 | `class_mode` | Presentar (class) mode used at a gate (`gate`). | How often stories are projected. | Admin · Teacher | 2 years |
 | `class_vote` | A class vote was tallied at a gate (`gate`; counts only). | Same. | Admin · Teacher | 2 years |
+| `historia_stop_open` | El amanecer (EA-B): story time stopped for a stop (`part`: chapter id `c1`…`c7`, `itemType`: `lamp` / `explore` / `pick` / `choose`). | Which stops students reach. | Admin · Teacher | 2 years |
+| `historia_pause_answer` | El amanecer: a stop was answered (`part`, `itemType` `choose` or `pick`, `question`: the story's own fixed Spanish question, `pick`: the option or picture id, `correct`). Every try is sent; the first per stop is the first try. | Which questions are hard. | Admin · Teacher | 2 years |
+| `historia_scene_explore` | El amanecer: a thing in the scene was found (`part`, `item`: a fixed scene id such as `cabana`); also each headlamp find in chapter 1. | Which words students look at. | Admin · Teacher | 2 years |
+| `historia_gloss_tap` | El amanecer: a dotted key phrase was tapped for its English (`part`, `item`: the Spanish phrase, from the script). | Which phrases students need. | Admin · Teacher | 2 years |
+| `historia_stop_done` | El amanecer: a stop was finished (`part`, `itemType`, `found`: things found in it). | Drop-off inside a stop. | Admin · Teacher | 2 years |
+| `historia_chapter_done` | El amanecer: a chapter played to its end (`part`, `step`: chapter number). | Drop-off between chapters. | Admin · Teacher | 2 years |
+| `historia_done` | El amanecer: the story ended (`score`: right first answers in the Repaso, `maxScore`, `percentage`). Sent beside `module_complete`. | Finishes, and how the Repaso went. | Admin · Teacher | 2 years |
 
 ### ¿Ser o estar? (practice game)
 

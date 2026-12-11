@@ -2,8 +2,8 @@
 
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
 instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva`, 2026-11-28),
-El Mundial (`el-mundial`, 2026-11-28) and La Habana (`la-habana`, 2026-11-28). El amanecer
-(`el-amanecer`, 2026-12-10) has its voices but no page yet (EA-B builds it; see below).
+El Mundial (`el-mundial`, 2026-11-28), La Habana (`la-habana`, 2026-11-28) and El amanecer
+(`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below).
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
 Students' browsers never talk to ElevenLabs. `<story>` below is the story's folder name.
 
@@ -61,7 +61,7 @@ the "page no longer says" check, and the test fails if a held line leaves the so
 on the page; then take it out of `HELD`. ¿Ser o estar?'s lines left it when the game shipped (AA-66).
 A story with a lines.json but no `public/espanol/<story>/index.html` yet skips the two page checks
 (say() coverage, the page reads its manifest) and instead must hold **every** line; El amanecer
-does today (AA-92).
+did until its page shipped (AA-92 → EA-B, when its `HELD` list emptied).
 
 **A practice game uses its story's clips.** ¿Ser o estar? (`/espanol/ser-o-estar/`) has no
 lines.json and no folder of its own: every sentence and reaction it plays is a La Habana clip,
@@ -136,8 +136,8 @@ there is no queued line, so no `sayQ()`.
 ### El amanecer
 
 164 lines, 5,132 characters (first render 2026-12-10, `eleven_v4`, AA-92). Files start `ea-`.
-Rendered before its page: every line is in `HELD` until EA-B builds `/espanol/el-amanecer/`,
-adds its extractor, and takes each line out of `HELD` as the page says it. Six speakers:
+Rendered before its page; the page (`/espanol/el-amanecer/`, EA-B, 2026-12-11) says every line, so
+its `HELD` list is empty. Six speakers:
 
 | Speaker | Who | Voice |
 |---|---|---|
@@ -149,6 +149,26 @@ adds its extractor, and takes each line out of `HELD` as the page says it. Six s
 | `argentino` | an Argentine hiker at the lookout (one line: "¡Qué copado! ¿Viste?") | Tomás (Rioplatense) |
 
 William's lines use his own cloned voice, with his approval.
+
+**The player (EA-B).** El amanecer is an interactive film, not a page of lines: its text lives in
+`public/espanol/el-amanecer/script.js` (`CH`), its pictures in `scenes.js`. Same player as La selva
+(manifest fetched on load, one shared `Audio` unlocked on the first gesture, stop-before-play, the
+text when a clip won't play, never the browser voice), with two additions:
+
+- **The story clock waits for the voice.** A caption says its clip when it starts (`voiceCheck()`;
+  the stage directions "(viento)" and "(silencio)" say nothing). If the clip runs past the
+  caption's slot, or into a stop, story time holds at the end of the slot until the clip ends,
+  so no line is ever cut off; the scene keeps moving meanwhile (`SPK.stretch` records each hold).
+  Pausing stops the clip; playing again says the line in progress from its start. The culture card
+  in chapter 3 reads its three lines one after another the same way.
+- **Stops speak through the `voz` clips**: the headlamp questions and finds ("Katy: " is not
+  spoken), each choose question and hint, the option a student taps and its feedback, the pick
+  prompts and feedback, the explore prompt, and each explore word as it is tapped
+  ("el Chaltén (Fitz Roy)" speaks as "el Chaltén").
+
+Once the manifest has loaded the page sets `window.AUDIO_READY = true`: Katy's two `!listen`
+captions then show "🔊 Escucha…" and the pick prompts use `qListen`. If audio is unavailable, or a
+clip is refused (`AUD.blocked`), those lines show their words and the prompts their text.
 
 ## Swap a character's voice
 

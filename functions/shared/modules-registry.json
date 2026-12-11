@@ -1258,6 +1258,26 @@
       ],
       "skillTags": [],
       "status": "reviewed"
+    },
+    {
+      "id": "el-amanecer",
+      "name": "El amanecer",
+      "gates": 0,
+      "stepLabel": "sections reached",
+      "type": "story",
+      "icon": "travel",
+      "thumb": "/assets/thumbs/el-amanecer-v1.svg",
+      "pack": "espanol",
+      "url": "/espanol/el-amanecer/",
+      "gameNames": ["El amanecer"],
+      "stream": "espanol",
+      "stepsTotal": 7,
+      "durationMinutes": 15,
+      "events": ["historia_chapter_done", "historia_done", "historia_gloss_tap", "historia_pause_answer", "historia_scene_explore", "historia_stop_done", "historia_stop_open", "module_complete", "module_open", "step"],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "status": "reviewed"
     }
   ]
 }

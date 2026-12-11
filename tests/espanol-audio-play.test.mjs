@@ -4,7 +4,10 @@
 //   - a tapped line plays its MP3, and the browser voice (speechSynthesis) is never used;
 //   - when play() is refused (as Safari does once a clip starts outside a tap) or a line has no
 //     clip, the line's text shows instead (body.showtext on El Viaje and El Mundial; the blurred
-//     line clears on La selva and La Habana), and say() still resolves so the story carries on.
+//     line clears on La selva and La Habana; on El amanecer a listening line shows its words), and
+//     say() still resolves so the story carries on.
+// El amanecer is a film, not a page of lines: its "lines" are the first three captions, said by
+// the story clock as each one starts (the test moves the clock to each with the page's seek()).
 //
 // Needs Playwright with Chromium (pre-installed in Claude Code cloud sessions; elsewhere
 // `npx playwright install chromium`). Skips without it. Run: npm run test:audio-play
@@ -23,7 +26,7 @@ try { ({ chromium } = require('playwright')); } catch { chromium = null; }
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const STORIES = ['el-viaje', 'la-selva', 'el-mundial', 'la-habana'];
+const STORIES = ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer'];
 const CHROMEBOOK = { width: 1366, height: 768 };
 
 function serve() {
@@ -87,7 +90,12 @@ const LINES = {
     'el-mundial': [['.prompt .say', 0], ['.prompt .say', 1], ['.prompt .say', 2]],
     'la-selva': [['.line .play', 0], ['.narr .play', 0], ['.line .play', 1]],
     'la-habana': [['.line .play', 0], ['.narr .play', 0], ['.line .play', 1]],
+    // story times (seconds) of the first three spoken captions
+    'el-amanecer': [[9.01], [15.01], [21.01]],
 };
+// El amanecer: start the film with a real press on ▶, then jump the clock to a caption.
+const filmAt = (page, T) => page.evaluate((t) => { seek(t); ST.playing = true; return t; }, T);
+const startFilm = async (page) => { const b = await page.locator('#big').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
 const tap = (page, sel, i) => page.evaluate(([s, n]) => { const el = document.querySelectorAll(s)[n]; if (!el) return null; el.click(); return el.dataset.say || el.dataset.es || null; }, [sel, i]);
 
 test('Español stories: recorded voices only, and the text shows when a clip will not play', { skip: !chromium && 'Playwright not installed' }, async (t) => {
@@ -107,9 +115,10 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                 const { ctx, page, errors } = await open(browser, base, slug, { refuse: false });
                 await page.mouse.click(5, 5);
                 const said = [];
+                if (slug === 'el-amanecer') await startFilm(page);
                 for (const [sel, n] of LINES[slug]) {
-                    said.push(await tap(page, sel, n));
-                    await page.waitForTimeout(300);
+                    said.push(slug === 'el-amanecer' ? await filmAt(page, sel) : await tap(page, sel, n));
+                    await page.waitForTimeout(slug === 'el-amanecer' ? 500 : 300);
                 }
                 assert.ok(said.every(Boolean), `a line was not found: ${JSON.stringify(said)}`);
                 const plays = (await page.evaluate(() => window.__plays)).filter((s) => !s.startsWith('data:'));
@@ -132,6 +141,15 @@ test('Español stories: recorded voices only, and the text shows when a clip wil
                     assert.equal(r.filter, 'none', 'the line is still blurred');
                     assert.ok(r.box, '"Always show the Spanish text" does not show that it is on');
                     if (slug === 'el-viaje') { await tap(page, '.phone .b', 0); await page.waitForTimeout(300); }
+                } else if (slug === 'el-amanecer') {
+                    // Katy's listening line shows "Escucha…" while the story is voiced; when its clip
+                    // won't play, its words show instead, and the pick prompt goes back to its text.
+                    await startFilm(page);
+                    assert.equal(await page.evaluate(() => window.AUDIO_READY), true, 'AUDIO_READY was not set once the manifest loaded');
+                    await filmAt(page, await page.evaluate(() => TL[3].start + 56.01));
+                    await page.waitForTimeout(500);
+                    const cap = await page.evaluate(() => document.querySelector('#ov .cap .es').textContent);
+                    assert.match(cap, /Las rocas pequeñas se mueven/, `the listening line did not show its words: ${cap}`);
                 } else {
                     // A still-blurred line, said by the story (not tapped): its text clears.
                     assert.ok(await page.evaluate(() => {

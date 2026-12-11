@@ -1,0 +1,12 @@
+{
+  "_comment": [
+    "What Mission Control's Español report (Reports > Español) shows for El amanecer (EA-B, 2026-12-11).",
+    "El amanecer is the first story on the interactive-film engine: it has no Puertas, so nothing here is",
+    "scored per Puerta (registry gates: 0). Its stops report through historia_* events instead",
+    "(historia_pause_answer, historia_scene_explore, historia_done with the Repaso score); see",
+    "docs/data-dictionary.md. scripts/check-modules.js reads this file to check `gates`."
+  ],
+  "story": "el-amanecer",
+  "focus": "Tenemos que + infinitivo · hay / no hay · ¿dónde está?",
+  "puertas": []
+}
