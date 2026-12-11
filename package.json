@@ -49,6 +49,7 @@
     "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
     "test:dc-walk": "node --test tests/digital-citizenship-walk.test.mjs",
     "test:pb-walk": "node --test tests/professional-brand-walk.test.mjs",
+    "test:rating-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rating-walk.test.mjs\"",
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs",
     "audio:the-dig": "node scripts/render-dig-audio.mjs",
     "check:links": "node scripts/check-external-links.mjs",

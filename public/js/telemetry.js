@@ -562,6 +562,16 @@ function track(event, meta) {
     enqueue(name, meta || {});
 }
 
+/* Something the student did was NOT saved (RT1, AA-101: a rating, today). One `error` event
+ * with codes only, from the /js/event-meta.js keys (failReason, source): never the text the
+ * student typed, never the rating itself. Not a learning action: it sets no lastActionAt.
+ * Queued like every event until the page has a session, so a failure with no session at all
+ * reaches only the console (the caller logs it there too). */
+function error(meta) {
+    if (!state.configured) return;
+    enqueue('error', meta || {});
+}
+
 function step(n, meta) {
     if (!state.configured || typeof n !== 'number') return;
     // Step 1 is "the page opened at its first step" — every GoodBlock reports it on load —
@@ -639,7 +649,7 @@ function complete(meta) {
 }
 
 window.Telemetry = {
-    init, plan, restart, track, step, choice, complete, summary,
+    init, plan, restart, track, step, choice, complete, summary, error,
     get stream() { return state.stream; },
     flush: () => flushSession(true),
     get sessionId() { return state.sessionId; },

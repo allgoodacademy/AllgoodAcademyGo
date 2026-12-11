@@ -113,6 +113,7 @@ Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a pa
 | `step` | ⚠ **No reader that computes with it** (only Insider's "Recent activity" feed lists it). The learner reached step N (`step`). Step 1 is sent on load and is not evidence of a person. | None beyond the feed; drop-off comes from `sessions.maxStep`. | Admin · Teacher | 2 years |
 | `choice` | An answer. Labs: `scenarioIndex`, `choiceIndex`, `score`, `effectiveness`, `question`, `labVersion`. Challenges and games: `scenarioIndex`, `scenarioId`, `choice`/`answer`, `correct`, `category`. Stories: `category` (`gate` / `fork`), `scenarioIndex`, `score`. | Question difficulty; a student's answers in the drill-down; **Struggling**. | Admin · Teacher | 2 years |
 | `module_complete` | Reached the end (`finalScore`, `maxScore`, `percentage`, `rank`, `activeMs`). | **Finished**; completion rate. | Admin · Teacher | 2 years |
+| `error` | Something the student did was **not saved** (RT1, AA-101). `failReason` is a code: `rating_no_session` (no session could start), `rating_unconfirmed` (the server had not confirmed the write after 20 s; it may still land), `rating_<Firestore code>` (the write was refused); `source` is where the rating was asked (`lesson`, `end-prompt`). Never the rating or any text. Sent by `AuthCore.submitCourseFeedback` through `Telemetry.error()`; it also logs to the console. | Ratings that were lost, and why. | Admin · Teacher | 2 years |
 
 ### Labs and games
 

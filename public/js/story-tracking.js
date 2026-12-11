@@ -267,9 +267,14 @@
                     gameName: gameName,
                     rated: !!(saved && saved.rated === true),
                     submit: function (rating, feedback) {
+                        // `ready` is null when the page's session did not start; AuthCore, if it
+                        // loaded at all, still tries (and reports a failure) rather than the
+                        // rating vanishing here without a word (RT1, AA-101).
                         return ready.then(function (core) {
+                            core = core || window.AuthCore;
                             if (core && core.submitCourseFeedback) return core.submitCourseFeedback({ gameName: gameName, rating: rating, feedback: feedback });
-                            return undefined;
+                            try { console.error('[StoryTrack] rating not saved: AuthCore did not load'); } catch (e) { /* ignore */ }
+                            return false;
                         });
                     },
                     markRated: function () { return markRated(slug); },
