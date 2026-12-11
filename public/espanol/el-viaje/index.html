@@ -359,6 +359,8 @@ body .nav-shell{z-index:61;transition:transform .25s ease}
 body .nav-shell.nav-away{transform:translateY(-100%)}
 .hud,.bar{transition:top .25s ease}
 </style>
+<style>:root{--hl-page:#16272F}</style>
+<link rel="stylesheet" href="/assets/css/historia-look-v1.css">
 </head>
 <body>
 <!-- BEGIN GENERATED NAV -->
@@ -485,11 +487,11 @@ set();})();
 </script>
 <div class="bar" id="bar"></div>
 <header class="hud">
-  <a class="brand" href="/espanol/" aria-label="Back to the Español hub" title="Back to the Español hub"><span class="back" aria-hidden="true">←</span>El <b>Viaje</b></a>
+  <a class="brand" href="/espanol/" aria-label="Back to the Español hub" title="Back to the Español hub"><span class="back" aria-hidden="true">←</span><span><b>Allgood Academy</b> · Español · Intermedio</span></a>
   <span class="sp"></span>
   <button class="hbtn" id="openGuide" aria-haspopup="dialog" aria-controls="guide" aria-label="Guía de Jodi"><img data-jodi="neutral" alt="" class="javatar"><span>Guía de Jodi</span></button>
   <button class="avbtn" id="openSave" aria-haspopup="dialog" aria-controls="savepop" aria-label="Your profile"><span class="av" id="hav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span></button>
-  <div class="pass" aria-label="Pasaporte">PASAPORTE <span id="dots"><i></i> <i></i> <i></i> <i></i> <i></i></span></div>
+  <div class="pass" aria-label="Pasaporte: 5 Puertas"><span class="bk"><span>Pasaporte</span><span id="dots"><i></i> <i></i> <i></i> <i></i> <i></i></span></span></div>
 </header>
 
 <main id="story">
@@ -506,9 +508,11 @@ set();})();
   <div class="in">
     <div class="kick">Allgood Academy · Español · Intermedio</div>
     <h1>El <span>Viaje</span></h1>
+    <p class="place">Monterrey, México</p>
     <p>Te invitan a Monterrey para la entrevista final de una pasantía. Lo que digas, y cómo lo digas, decide lo que pasa.</p>
     <div class="namebox">
-      <input id="nm" placeholder="¿Cómo te llamas?" aria-label="Tu nombre" maxlength="24">
+      <input id="nm" type="hidden" value="">
+      <span class="meta"><span class="chip-lv">Intermedio</span> 5 Puertas · una clase</span>
       <button class="cta" id="start">Empezar el viaje</button>
     </div>
     <div class="note">Voices: recorded with AI voices (ElevenLabs).</div>
@@ -610,7 +614,7 @@ set();})();
     </svg>
     <div class="nc fade" id="email" style="position:absolute;right:7vw;top:22%;max-width:420px;background:#fff;color:#333;z-index:2">
       <div style="font-size:12px;color:#888">De: Valeria Garza · Norte Studio, Monterrey<br>Asunto: Entrevista final · Pasantía de verano</div>
-      <p style="font:18px/1.55 var(--font-display);margin-top:10px">Hola, <span class="uname">—</span>:<br>Nos da mucho gusto invitarle a la entrevista final para nuestra <span class="gl" data-en="internship" tabindex="0">pasantía</span> de verano. La entrevista es el jueves a las 9:00.<br><br>Saludos,<br>Valeria</p>
+      <p style="font:18px/1.55 var(--font-display);margin-top:10px">Hola:<br>Nos da mucho gusto invitarle a la entrevista final para nuestra <span class="gl" data-en="internship" tabindex="0">pasantía</span> de verano. La entrevista es el jueves a las 9:00.<br><br>Saludos,<br>Valeria</p>
     </div>
   </div>
   <div class="steps">
@@ -641,7 +645,7 @@ set();})();
         <div class="turnlabel">Tu reporte · toca el verbo para cambiarlo</div>
         <p class="sent">“Yo <button class="chip" id="g1chip" aria-label="Cambiar verbo">facturé</button> la maleta cuando anunciaron el cambio de puerta.”</p>
         <p class="hint">Think about what actually happened at the Atlanta counter.</p>
-        <div class="cv" data-g="1"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten manos</button><div class="cv-panel" hidden></div></div>
+        <div class="cv" data-g="1"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten las manos</button><div class="cv-panel" hidden></div></div>
         <button class="go" id="g1go">Enviar reporte</button>
         <div class="screen" id="g1scr" hidden></div>
         <div id="g1rep"></div>
@@ -726,7 +730,7 @@ set();})();
           <button class="opt" data-k="B"><b>B</b>“¡Hola, Valeria! Súper bien, ¿y tú?”</button>
           <button class="opt" data-k="C"><b>C</b>“Es un gran honor conocerla, distinguida directora.”</button>
         </div>
-        <div class="cv" data-g="2"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten manos</button><div class="cv-panel" hidden></div></div>
+        <div class="cv" data-g="2"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten las manos</button><div class="cv-panel" hidden></div></div>
         <button class="go" id="g2go" disabled>Decirlo</button>
         <div id="g2rep"></div>
       </div>
@@ -753,13 +757,13 @@ set();})();
       <div class="who"><div data-person="valeria" data-mouth="g3m"></div><div class="nm"><span>Valeria</span></div></div>
       <div class="panel">
         <div class="prompt"><button class="say" data-say="Una pregunta: ¿qué haría usted si un cliente no estuviera contento con su diseño?">Escuchar</button><span class="ptxt blur">“Una pregunta: ¿qué <b>haría</b> usted si un cliente no estuviera contento con su diseño?”</span></div>
-        <div class="turnlabel">Tu respuesta · same words, different tense</div>
+        <div class="turnlabel">Tu respuesta · same verbs, different tense</div>
         <div class="opts" id="g3o">
           <button class="opt" data-k="A"><b>A</b>“Escucharía sus comentarios y haría cambios.”</button>
           <button class="opt" data-k="B"><b>B</b>“Escuché sus comentarios e hice cambios.”</button>
           <button class="opt" data-k="C"><b>C</b>“Escucho sus comentarios y hago cambios.”</button>
         </div>
-        <div class="cv" data-g="3"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten manos</button><div class="cv-panel" hidden></div></div>
+        <div class="cv" data-g="3"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten las manos</button><div class="cv-panel" hidden></div></div>
         <button class="go" id="g3go" disabled>Decirlo</button>
         <div id="g3rep"></div>
         <div id="g3fix"></div>
@@ -836,7 +840,7 @@ set();})();
       <div class="panel" id="g4a">
         <div class="turnlabel">Turno 1</div>
         <div class="prompt"><button class="say" data-say="¿Es su primera vez en México?">Escuchar</button><span class="ptxt blur">“¿Es su primera vez en México?”</span></div>
-        <div class="cv" data-g="4"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten manos</button><div class="cv-panel" hidden></div></div>
+        <div class="cv" data-g="4"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten las manos</button><div class="cv-panel" hidden></div></div>
         <div class="opts" id="g4o1">
           <button class="opt" data-k="u"><b>A</b>“Sí, es mi primera vez. ¿Usted es de aquí?”</button>
           <button class="opt" data-k="t"><b>B</b>“Sí, es mi primera vez. ¿Tú eres de aquí?”</button>
@@ -877,7 +881,7 @@ set();})();
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px">
           <button class="acc">á</button><button class="acc">é</button><button class="acc">í</button><button class="acc">ó</button><button class="acc">ú</button><button class="acc">ñ</button>
         </div>
-        <div class="cv" data-g="5"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten manos</button><div class="cv-panel" hidden></div></div>
+        <div class="cv" data-g="5"><button class="cv-link" aria-expanded="false">¿Juegan en clase? Cuenten las manos</button><div class="cv-panel" hidden></div></div>
         <button class="go" id="g5go">Decirlo</button>
         <p class="small" id="g5hint" style="margin:10px 0 0"></p>
         <div id="g5rep"></div>
@@ -893,7 +897,7 @@ set();})();
   <div class="gin">
     <div class="mail">
       <div class="from">De: Valeria Garza · Norte Studio<br>Asunto: ¡Tu pasantía!</div>
-      <h2>¡Hola, <span class="uname">—</span>!</h2>
+      <h2>¡Hola!</h2>
       <p>Tu maleta ya llegó al hotel. (¡Por fin!)</p>
       <p id="offer"></p>
       <p>Un abrazo,<br>Valeria</p>
@@ -1472,7 +1476,7 @@ const CV=(()=>{
     const cfg=CV_CFG[n],b=box(n);if(!cfg||!b)return;
     const p=b.querySelector('.cv-panel');
     p.innerHTML=cfg.map((r,ri)=>`<div class="cv-row" data-r="${ri}">${r.label?`<span class="cv-l">${r.label}</span>`:''}${r.opts.map(o=>`<span class="cv-o" data-o="${o[0]}"><span class="cv-w">${o[1]}</span><button class="cv-b" data-d="-1" aria-label="Una mano menos: ${o[1]}">−</button><span class="cv-n" aria-live="polite">0</span><button class="cv-b" data-d="1" aria-label="Una mano más: ${o[1]}">+</button></span>`).join('')}</div>`).join('')
-      +`<p class="cv-note">Cuenten las manos y toquen +. Luego elijan la respuesta de la clase, como siempre. <span class="ent">Count hands and tap +, then choose the class's answer as usual. Nothing about any student is saved.</span></p><div class="cv-res" hidden></div>`;
+      +`<p class="cv-note">Cuenten las manos y toquen +. Luego elijan la respuesta de la clase. <span class="ent">Count hands and tap +, then choose the class's answer. Nothing about any student is saved.</span></p><div class="cv-res" hidden></div>`;
     counts[n]=cfg.map(r=>Object.fromEntries(r.opts.map(o=>[o[0],0])));
     p.querySelectorAll('.cv-b').forEach(btn=>btn.addEventListener('click',()=>{
       if(S.done[n])return;
