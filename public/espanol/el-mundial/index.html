@@ -386,6 +386,8 @@ body .nav-shell{z-index:61;transition:transform .25s ease}
 body .nav-shell.nav-away{transform:translateY(-100%)}
 .hud,.bar{transition:top .25s ease}
 </style>
+<style>:root{--hl-page:#141A2E}</style>
+<link rel="stylesheet" href="/assets/css/historia-look-v1.css">
 </head>
 <body>
 <!-- BEGIN GENERATED NAV -->
@@ -512,11 +514,11 @@ set();})();
 </script>
 <div class="bar" id="bar"></div>
 <header class="hud">
-  <a class="brand" href="/espanol/" aria-label="Back to the Español hub" title="Back to the Español hub"><span class="back" aria-hidden="true">←</span>El <b>Mundial</b></a>
+  <a class="brand" href="/espanol/" aria-label="Back to the Español hub" title="Back to the Español hub"><span class="back" aria-hidden="true">←</span><span><b>Allgood Academy</b> · Español · Intermedio</span></a>
   <span class="sp"></span>
   <button class="hbtn" id="openGuide" aria-haspopup="dialog" aria-controls="guide" aria-label="Guía de Jodi"><img data-jodi="neutral" alt="" class="javatar"><span>Guía de Jodi</span></button>
   <button class="avbtn" id="openSave" aria-haspopup="dialog" aria-controls="savepop" aria-label="Your profile"><span class="av" id="hav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg></span></button>
-  <div class="pass" aria-label="Pasaporte">PASAPORTE <span id="dots"><i></i> <i></i> <i></i> <i></i> <i></i></span></div>
+  <div class="pass" aria-label="Pasaporte: 5 Puertas"><span class="bk"><span>Pasaporte</span><span id="dots"><i></i> <i></i> <i></i> <i></i> <i></i></span></span></div>
 </header>
 
 <main id="story">
@@ -535,13 +537,15 @@ set();})();
   <div class="in">
     <div class="kick">Allgood Academy · Español · Intermedio</div>
     <h1>El <span>Mundial</span></h1>
+    <p class="place">Moscú y Saransk, Rusia · 2018</p>
     <p>Verano de 2018. Cinco días en <span class="gl" data-en="Russia" tabindex="0">Rusia</span> para la <span class="gl" data-en="the soccer World Cup" tabindex="0">Copa del Mundo</span>: un hostal lleno de <span class="gl" data-en="people from Argentina" tabindex="0">argentinos</span>, un tren nocturno a <span class="gl" data-en="a city east of Moscow, one night away by train" tabindex="0">Saransk</span> y un estadio rojo y blanco. Cuéntalo bien… porque el pasado que elijas cambia la historia.</p>
     <div class="namebox">
-      <input id="nm" placeholder="¿Cómo te llamas?" aria-label="Tu nombre" maxlength="24">
+      <input id="nm" type="hidden" value="">
+      <span class="meta"><span class="chip-lv">Intermedio</span> 5 Puertas · una clase</span>
       <button class="cta" id="start">Empezar el viaje</button>
     </div>
     <div class="note2">Inspired by William's trip to the 2018 World Cup.</div>
-    <div class="note">For now, the audio uses your browser's Spanish voice (native recordings come later)</div>
+    <div class="note">Voices: recorded with AI voices (ElevenLabs).</div>
   </div>
 </section>
 
@@ -602,7 +606,7 @@ set();})();
     </svg>
     <div class="nc fade" id="fanid" style="position:absolute;right:5vw;bottom:9%;max-width:340px;background:#fff;color:#333;z-index:2">
       <div style="font:11px var(--font-ui);letter-spacing:.14em;color:#D91023">PASAPORTE DEL HINCHA · 2018</div>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div style="width:64px;height:76px;background:#e9e1d4;border-radius:6px"></div><div style="font:15px var(--font-display);line-height:1.5">Nombre: <span class="uname">—</span><br>Partido: Perú – Dinamarca <small style="color:#666">(Peru vs. Denmark)</small><br>Ciudad: Saransk</div></div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px"><div style="width:64px;height:76px;background:#e9e1d4;border-radius:6px"></div><div style="font:15px var(--font-display);line-height:1.5">Nombre: —<br>Partido: Perú – Dinamarca <small style="color:#666">(Peru vs. Denmark)</small><br>Ciudad: Saransk</div></div>
     </div>
   </div>
   <div class="steps">
@@ -829,7 +833,7 @@ set();})();
         <p>En Moscú <button class="chip" data-slot="51" data-a="conocí" data-b="conocía">conocía</button> a unos argentinos increíbles.</p>
         <p>En el tren a Saransk, una señora no <button class="chip" data-slot="52" data-a="tenía" data-b="tuvo">tuvo</button> los boletos… ¡yo <button class="chip" data-slot="53" data-a="fui" data-b="era">era</button> el intérprete!</p>
         <p>Cuando <button class="chip" data-slot="54" data-a="llegamos" data-b="llegábamos">llegábamos</button> al estadio, <button class="chip" data-slot="55" data-a="llovía" data-b="llovió">llovió</button> un poquito, pero a nadie le importó.</p>
-        <p>Un abrazo, <span class="uname">—</span></p>
+        <p>Un abrazo</p>
       </div>
     </div>
     <p class="hint" style="color:#cfcfcf;margin-top:10px">Tap each verb to switch it, then send.</p>
@@ -846,7 +850,7 @@ set();})();
   <div class="gin">
     <div class="mail">
       <div class="from">Diario del viaje · Rusia 2018</div>
-      <h2>¡Buen viaje, <span class="uname">—</span>!</h2>
+      <h2>¡Buen viaje!</h2>
       <p id="endline"></p>
       <div class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="small" id="mlab" style="margin-top:6px"></div>
@@ -868,7 +872,7 @@ set();})();
     <div class="tiles" id="tiles"></div>
     <div data-story-rating></div>
     <div class="endcta"><a class="cta" id="hub" href="/espanol/">Elige otra historia · back to Español</a><button class="cta2" id="again">Juega otra vez · elige otro camino</button></div>
-    <p class="proto">Allgood Academy · El Mundial · browser voice for audio · characters are invented; the match facts are real (Peru 0–1 Denmark, Saransk, June 16, 2018).</p>
+    <p class="proto">Allgood Academy · El Mundial · recorded voices (ElevenLabs) · characters are invented; the match facts are real (Peru 0–1 Denmark, Saransk, June 16, 2018).</p>
   </div>
 </section>
 
@@ -1117,7 +1121,7 @@ const WORDS=[['el Mundial','the World Cup'],['el hincha / la hinchada','fan / th
 const RULES=[{k:3,t:'Pretérito vs. imperfecto: two tracks',d:'<b>Imperfect</b> = background, what <i>was going on</i>. <b>Preterite</b> = events, what <i>happened</i>. A story needs both.',ex:'<b>Llovía</b> cuando <b>llegamos</b>.<br><small>It was raining (background) when we arrived (event).</small>'},
  {k:2,t:'Verbs that change meaning',d:'In the preterite some verbs mean something new:',ex:'<b>tenía</b> = had · <b>tuvo</b> = got<br><b>conocía</b> = knew · <b>conocí</b> = met<br><b>sabía</b> = knew · <b>supe</b> = found out<br><b>quería</b> = wanted · <b>quise</b> = tried'},
  {k:4,t:'Conocer: knew vs. met',d:'Use the imperfect for knowing someone over time, and the preterite for the moment you met.',ex:'No <b>conocía</b> a nadie. Hoy <b>conocí</b> a Rosa.'},
- {k:1,t:'Vos (Argentina, Uruguay…)',d:'<b>Vos</b> replaces <b>tú</b>. Most present-tense forms stress the last syllable.',ex:'vos <b>sos</b> (eres) · vos <b>tenés</b> (tienes) · vos <b>querés</b> (quieres) · <b>vení</b> (ven)'},
+ {k:1,t:'Vos (Argentina, Uruguay, much of Central America…)',d:'<b>Vos</b> replaces <b>tú</b>. Most present-tense forms stress the last syllable. You\'ll hear it in Costa Rica too.',ex:'vos <b>sos</b> (eres) · vos <b>tenés</b> (tienes) · vos <b>querés</b> (quieres) · <b>vení</b> (ven)'},
  {k:0,t:'Clue words',d:'Some words lean one way. Use them as hints, not rules.',ex:'Imperfect: <i>siempre, todavía, mientras, cada día</i><br>Preterite: <i>ayer, de repente, una vez, al final</i>'}];
 $('#wordlist').innerHTML=WORDS.map(([es,en])=>`<div class="wrow" data-q="${(es+' '+en).toLowerCase()}"><b>${es}</b><span>${en}</span><button aria-label="Escuchar ${es}" data-say="${es}">${SPK}</button></div>`).join('');
 $$('#wordlist button').forEach(b=>b.addEventListener('click',()=>say(b.dataset.say)));
@@ -1157,7 +1161,7 @@ const CV=(()=>{
     const cfg=CV_CFG[n],b=box(n);if(!cfg||!b)return;
     const p=b.querySelector('.cv-panel');
     p.innerHTML=cfg.map((r,ri)=>`<div class="cv-row" data-r="${ri}">${r.label?`<span class="cv-l">${r.label}</span>`:''}${r.opts.map(o=>`<span class="cv-o" data-o="${o[0]}"><span class="cv-w">${o[1]}</span><button class="cv-b" data-d="-1" aria-label="Una mano menos: ${o[1]}">−</button><span class="cv-n" aria-live="polite">0</span><button class="cv-b" data-d="1" aria-label="Una mano más: ${o[1]}">+</button></span>`).join('')}</div>`).join('')
-      +`<p class="cv-note">Cuenten las manos y toquen +. Luego elijan la respuesta de la clase, como siempre. <span class="ent">Count hands and tap +, then choose the class's answer as usual. Nothing about any student is saved.</span></p><div class="cv-res" hidden></div>`;
+      +`<p class="cv-note">Cuenten las manos y toquen +. Luego elijan la respuesta de la clase. <span class="ent">Count hands and tap +, then choose the class's answer. Nothing about any student is saved.</span></p><div class="cv-res" hidden></div>`;
     counts[n]=cfg.map(r=>Object.fromEntries(r.opts.map(o=>[o[0],0])));
     p.querySelectorAll('.cv-b').forEach(btn=>btn.addEventListener('click',()=>{
       if(S.done[n])return;
