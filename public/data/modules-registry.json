@@ -657,7 +657,7 @@
         "Professional Brand"
       ],
       "topic": "How you come across",
-      "blurb": "What a stranger decides about you in six seconds.",
+      "blurb": "What turns up when someone looks you up.",
       "durationMinutes": 15,
       "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
