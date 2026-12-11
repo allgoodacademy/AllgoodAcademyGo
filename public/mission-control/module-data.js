@@ -1341,7 +1341,141 @@ export const MODULE_DATA = {
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 7,
+        "steps": [
+          {
+            "title": "Hey there",
+            "category": null,
+            "choices": [
+              {
+                "text": "Yep",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Kinda",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Not yet",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "The group chat",
+            "category": null,
+            "choices": [
+              {
+                "text": "Call him out",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Screenshot it",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Message privately",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Same words, two rooms",
+            "category": null,
+            "choices": [
+              {
+                "text": "Group chat",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Private message",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "No difference",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "What do you actually say?",
+            "category": null,
+            "choices": [
+              {
+                "text": "Clear ask",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Threat",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Give up",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Sarah's big day",
+            "category": null,
+            "choices": [
+              {
+                "text": "Jump in with Jordan",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Report + message Sarah",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Stay out of it",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Three seconds",
+            "category": null,
+            "choices": [
+              {
+                "text": "Send it",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Give it three seconds",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Debrief",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   },
   "privacy-security": {
     "id": "privacy-security",
