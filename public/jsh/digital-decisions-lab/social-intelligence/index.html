@@ -8,7 +8,7 @@
     <!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
          save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
     <link rel="stylesheet" href="/assets/css/tailwind.min.css">
-    <!-- Lucide Icons (navbar only: anything injected after load is inline SVG) -->
+    <!-- Lucide Icons (navbar only: anything injected after load is inline SVG, see ICONS) -->
     <script src="/assets/js/lucide.min.js"></script>
 
     <!-- Shared identity/login module — see /js/auth-core.js. Must load before the inline
@@ -44,7 +44,8 @@
                 window.currentUserEmail = user.email || "";
 
                 // Restore real progress for a returning visit, from the canonical
-                // module_progress doc, so leaving mid-lab doesn't restart it from Case 1.
+                // module_progress doc, so leaving mid-lab doesn't restart it from Case 1
+                // (and a reload keeps the same shuffled order: the deal is saved with it).
                 if (window.AuthCore && window.AuthCore.loadModuleProgress) {
                     const progress = await window.AuthCore.loadModuleProgress('social-intelligence');
                     if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
@@ -107,20 +108,23 @@
     <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/fonts.css">
     <style>
-        /* Social Intelligence v2 (AA-37): Jodi-led, one full-width card per Case, recurring
-           cast. Layout and script from social-intelligence-v1.5-lesson.html (storyboard v1.5).
-           Brand values come from design-tokens.css; the short names below are this page's. */
+        /* Social Intelligence v3: the AA-37 lab on the house chassis (one full-width card per
+           Case, Jodi teaches, recurring cast). Brand values come from design-tokens.css;
+           short names below. */
         :root {
             --orange: var(--color-orange); --orange-deep: var(--color-orange-deep);
             --teal: var(--color-teal); --teal-deep: var(--color-teal-deep);
             --ink: var(--color-ink); --ink-soft: var(--color-ink-soft);
             --cream: var(--color-cream); --border: var(--color-cream-border);
-            --frame: #F5E6D3; --wood-deep: #6E5236; --brass: #D4AF6A;
-            --ok-bg: #E8F3EC; --ok-border: #BFDCC8; --picked-bg: #FFF3EC;
+            --frame: #F5E6D3; --wood: #8B6A46; --wood-deep: #6E5236; --brass: #D4AF6A;
+            --ok: #2F7D4F; --ok-bg: #E8F3EC; --ok-border: #BFDCC8; --picked-bg: #FFF3EC;
+            --look: #8A5A0B; --look-bg: #FFF6E8; --look-border: #E8C89A;
             --bubble: #F3EEE6; --star-on: #A86F0A;
             --display: var(--font-display); --body: var(--font-ui);
         }
         *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
         body { margin: 0; font-family: var(--body); color: var(--ink); background: var(--cream); font-size: 17px; line-height: 1.55; }
         h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.2; font-weight: 700; }
         p { margin: 0; }
@@ -128,6 +132,7 @@
         button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
         .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
         [hidden] { display: none !important; }
+        svg.lu { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
         /* /js/message-hq.js opens and closes the Comms modal only by toggling these two, so
            the page must define them (check:js-classes), or its closed overlay eats every tap. */
         .modal-transition { transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out; }
@@ -200,15 +205,14 @@
         .scene { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; box-shadow: 0 4px 16px rgba(74,53,32,.07); margin-bottom: 22px; }
         .case.even .scene { background: var(--cream); }
         .scene .hd { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid #EFE6D8; padding-bottom: 8px; margin-bottom: 12px; }
-        .scene.quote { text-align: center; font-size: 19px; }
         .msg { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
         .av { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--frame); overflow: hidden; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
         .av img { width: 100%; height: 100%; display: block; }
+        .av.sq { border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--teal-deep); }
+        .av.mom { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; background: var(--wood); }
         .bub { background: var(--bubble); border-radius: 4px 16px 16px 16px; padding: 8px 13px; font-size: 16px; max-width: 560px; overflow-wrap: anywhere; }
         .bub b.nm { display: block; font-size: 12px; color: var(--teal-deep); }
-        .msg.me { flex-direction: row-reverse; } .msg.me .bub { background: var(--teal-deep); color: #fff; border-radius: 16px 4px 16px 16px; }
-        .msg.me .bub b.nm { color: #E3F1F4; }
-        .ctx { background: var(--frame); border-radius: 12px; padding: 10px 14px; font-size: 16px; margin-top: 6px; }
+        code { font-family: ui-monospace, 'Cousine', Menlo, monospace; font-size: .92em; background: #F1EADF; border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
 
         /* ---- choices ---- */
         .ask { font-family: var(--display); font-size: 22px; margin: 4px 0 14px; }
@@ -216,11 +220,11 @@
         .opts.two { grid-template-columns: repeat(2, 1fr); }
         .opt { text-align: left; border: 2px solid var(--border); background: #fff; border-radius: 16px; padding: 14px 16px; font-size: 16.5px; font-weight: 700; transition: border-color .15s, transform .15s; min-height: 64px; }
         .opt small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 14.5px; margin-top: 3px; }
+        .opt code { background: none; padding: 0; font-size: 15.5px; }
         .opt:hover:not([aria-disabled="true"]) { border-color: var(--teal); transform: translateY(-1px); }
-        .opt[aria-pressed="true"], .draft[aria-pressed="true"] { border-color: var(--orange); background: var(--picked-bg); }
-        .opt[aria-disabled="true"], .draft[aria-disabled="true"] { cursor: default; }
-        /* Un-picked options stay full strength (no fade): students reread them, and faded
-           subtext fell to 3:1. The picked one carries the orange border instead. */
+        .opt[aria-pressed="true"] { border-color: var(--orange); background: var(--picked-bg); }
+        .opt[aria-disabled="true"] { cursor: default; }
+        /* Un-picked options stay full strength (no fade): students reread them. */
         .reveal { animation: rise .4s ease both; }
         @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         .outs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
@@ -230,59 +234,25 @@
         .out.mine { border: 2px solid var(--orange); }
         .case .out.works { background: var(--ok-bg); border-color: var(--ok-border); }
         .case .out.mine.works { border-color: var(--orange); }
-        .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-        .room { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
-        .case.even .room { background: var(--cream); }
-        .room .rh { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
-        .rx { font-size: 14px; color: var(--ink-soft); margin: -4px 0 10px 50px; }
         .take { display: flex; gap: 14px; align-items: center; background: var(--teal-deep); color: #fff; border-radius: 16px; padding: 16px 20px; margin-top: 18px; }
         .take .ico { flex: 0 0 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.15); display: flex; align-items: center; justify-content: center; font-size: 22px; }
         .take b { font-family: var(--display); font-size: 21px; display: block; }
-        .works-line { font-size: 15px; color: var(--ink-soft); margin-top: 8px; }
-
-        /* ---- Case 4: two drafts, the annotated draft ---- */
-        .drafts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .draft { text-align: left; border: 2px solid var(--border); background: #fff; border-radius: 16px; padding: 16px; font-size: 16.5px; font-weight: 400; line-height: 1.55; }
-        .draft .lab { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
-        .draft:hover:not([aria-disabled="true"]) { border-color: var(--teal); }
-        .anno { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; font-size: 18px; line-height: 1.9; margin-top: 14px; }
-        .case.even .anno { background: var(--cream); }
-        .hl { border-radius: 6px; padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-        .hl.a { background: #D9ECEF; box-shadow: inset 0 -3px 0 var(--teal); }
-        .hl.b { background: #FBE1D5; box-shadow: inset 0 -3px 0 var(--orange-deep); }
-        .hl.c { background: #EFE2CE; box-shadow: inset 0 -3px 0 var(--wood-deep); }
-        .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
-        .legend div { font-size: 14.5px; border-radius: 12px; padding: 10px 12px; }
-        .legend b { display: block; font-size: 15.5px; }
-        .legend .a { background: #D9ECEF; } .legend .b { background: #FBE1D5; } .legend .c { background: #EFE2CE; }
-        .try { margin-top: 26px; }
-
-        /* ---- Case 5: the post ---- */
-        .post .who2 { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
-        .post .who2 small { display: block; color: var(--ink-soft); font-size: 13px; }
-        .post .body { font-size: 18px; margin-bottom: 10px; }
-        .cmt { background: #F6F1EA; border-radius: 12px; padding: 8px 12px; font-size: 15.5px; margin-top: 6px; }
-        .cmt b { font-size: 13px; }
-
-        /* ---- Case 6: three seconds ---- */
-        .breathe { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 0; }
-        .ring { width: 130px; height: 130px; border-radius: 50%; border: 6px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 44px; color: var(--teal-deep); }
-        .ring.go { animation: pulse 1s ease-in-out 3; }
-        @keyframes pulse { 50% { transform: scale(1.08); border-color: var(--teal); } }
-        .breathe-cap { font-size: 15px; color: var(--ink-soft); }
-        .draftbox { background: #fff; border: 2px dashed var(--border); border-radius: 14px; padding: 12px 14px; font-size: 16.5px; margin: 10px 0 4px; }
-        .draftbox .lab { font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; }
+        .take small.src { display: block; font-size: 13.5px; margin-top: 6px; font-style: italic; color: #E3F1F4; }
+        .score { font-size: 15px; color: var(--ink-soft); margin: 14px 0 0; }
+        .checkrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+        .cont[disabled] { background: #8F8270; box-shadow: none; cursor: not-allowed; }
+        .checkhint { font-size: 14.5px; color: var(--ink-soft); }
 
         /* ---- Case 7: debrief, badge, rating ---- */
-        .cards4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+        .cards5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+        .cards5 .tk:last-child { grid-column: 1 / -1; }
         .tk { background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--teal); border-radius: 12px; padding: 14px 16px; }
         .tk b { font-family: var(--display); font-size: 18px; display: block; }
         .tk span { font-size: 15px; color: var(--ink-soft); }
         .tk.t2 { border-left-color: var(--orange-deep); } .tk.t3 { border-left-color: var(--wood-deep); } .tk.t4 { border-left-color: var(--brass); }
         .badge { text-align: center; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin-top: 26px; }
-        .badge .medal { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; background: var(--frame); border: 4px solid var(--brass); display: flex; align-items: center; justify-content: center; font-size: 36px; }
+        .badge .medal { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; background: var(--frame); border: 4px solid var(--brass); display: flex; align-items: center; justify-content: center; font-size: 38px; color: var(--teal-deep); }
         .badge h3 { font-size: 24px; }
-        .badge .covers { font-size: 15px; color: var(--ink-soft); margin: 6px auto 0; max-width: 480px; }
         .rate-q { color: var(--ink-soft); margin: 14px 0 4px; }
         .rate-q span { font-size: 14px; }
         .stars { display: flex; justify-content: center; gap: 4px; margin: 6px 0 4px; }
@@ -300,7 +270,7 @@
         .next { display: flex; justify-content: center; margin-top: 34px; }
         .cont { display: inline-flex; align-items: center; gap: 10px; background: var(--orange); color: #fff; border: none; border-radius: 999px; padding: 14px 28px; font-size: 16px; font-weight: 700; box-shadow: 0 6px 16px rgba(207,70,22,.25); }
         .cont small { font-weight: 400; }
-        .cont:hover { background: var(--orange-deep); }
+        .cont:hover:not([disabled]) { background: var(--orange-deep); }
         .cont.ghost:hover { background: var(--cream); }
 
         /* ---- modals (Home, Jump to a Case / Menu) ---- */
@@ -344,16 +314,68 @@
             .jodi .face { width: 64px; height: 64px; }
             .jodi .line { font-size: 16px; padding: 11px 13px; }
             .jodi.small { grid-template-columns: 52px 1fr; } .jodi.small .face { width: 52px; height: 52px; }
-            .opts, .outs, .split, .drafts, .legend, .cards4, .opts.two { grid-template-columns: 1fr; }
+            .opts, .outs, .cards5, .opts.two { grid-template-columns: 1fr; }
             .ask { font-size: 19px; }
             .scene { padding: 14px; }
-            .anno { font-size: 16.5px; }
             .take b { font-size: 18px; }
             .cont { width: 100%; justify-content: center; }
+            .checkrow .cont { width: auto; }
             .crew { grid-template-columns: repeat(2, 1fr); } .mate img { width: 72px; height: 72px; }
-            .rx { margin-left: 0; }
         }
         @media (max-width: 360px) { .pill-case { display: none; } }
+        /* ---- Social Intelligence v3 scenes (from AA-37) ---- */
+        .scene.quote { text-align: center; font-size: 19px; }
+        .msg.me { flex-direction: row-reverse; } .msg.me .bub { background: var(--teal-deep); color: #fff; border-radius: 16px 4px 16px 16px; }
+        .msg.me .bub b.nm { color: #E3F1F4; }
+        .ctx { background: var(--frame); border-radius: 12px; padding: 10px 14px; font-size: 16px; margin-top: 6px; }
+        .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+        .room { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+        .case.even .room { background: var(--cream); }
+        .room .rh { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
+        .rx { font-size: 14px; color: var(--ink-soft); margin: -4px 0 10px 50px; }
+        .works-line { font-size: 15px; color: var(--ink-soft); margin-top: 8px; }
+        /* ---- Case 4: two drafts, the annotated draft ---- */
+        .drafts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .draft { text-align: left; border: 2px solid var(--border); background: #fff; border-radius: 16px; padding: 16px; font-size: 16.5px; font-weight: 400; line-height: 1.55; }
+        .draft .lab { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+        .draft:hover:not([aria-disabled="true"]) { border-color: var(--teal); }
+        .anno { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; font-size: 18px; line-height: 1.9; margin-top: 14px; }
+        .case.even .anno { background: var(--cream); }
+        .hl { border-radius: 6px; padding: 2px 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        .hl.a { background: #D9ECEF; box-shadow: inset 0 -3px 0 var(--teal); }
+        .hl.b { background: #FBE1D5; box-shadow: inset 0 -3px 0 var(--orange-deep); }
+        .hl.c { background: #EFE2CE; box-shadow: inset 0 -3px 0 var(--wood-deep); }
+        .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+        .legend div { font-size: 14.5px; border-radius: 12px; padding: 10px 12px; }
+        .legend b { display: block; font-size: 15.5px; }
+        .legend .a { background: #D9ECEF; } .legend .b { background: #FBE1D5; } .legend .c { background: #EFE2CE; }
+        .try { margin-top: 26px; }
+
+        /* ---- Case 5: the post ---- */
+        .post .who2 { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .post .who2 small { display: block; color: var(--ink-soft); font-size: 13px; }
+        .post .body { font-size: 18px; margin-bottom: 10px; }
+        .cmt { background: #F6F1EA; border-radius: 12px; padding: 8px 12px; font-size: 15.5px; margin-top: 6px; }
+        .cmt b { font-size: 13px; }
+
+        /* ---- Case 6: three seconds ---- */
+        .breathe { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 0; }
+        .ring { width: 130px; height: 130px; border-radius: 50%; border: 6px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 44px; color: var(--teal-deep); }
+        .ring.go { animation: pulse 1s ease-in-out 3; }
+        @keyframes pulse { 50% { transform: scale(1.08); border-color: var(--teal); } }
+        .breathe-cap { font-size: 15px; color: var(--ink-soft); }
+        .draftbox { background: #fff; border: 2px dashed var(--border); border-radius: 14px; padding: 12px 14px; font-size: 16.5px; margin: 10px 0 4px; }
+        .draftbox .lab { font-size: 12px; font-weight: 700; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; }
+        .cards4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 8px; }
+        .badge .medal { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; background: var(--frame); border: 4px solid var(--brass); display: flex; align-items: center; justify-content: center; font-size: 36px; }
+        /* Your pick is teal, not orange: orange reads as "wrong" before any result shows.
+           Green (.works) still marks the strongest move once outcomes show. */
+        .opt[aria-pressed="true"], .draft[aria-pressed="true"] { border-color: var(--teal-deep); background: #E7EFF2; box-shadow: inset 0 0 0 1px var(--teal-deep); }
+        .draft[aria-disabled="true"] { cursor: default; }
+        .out.mine, .case .out.mine.works { border: 2px solid var(--teal-deep); }
+        .badge .medal svg.lu { font-size: 36px; color: var(--teal-deep); }
+        @media (max-width: 700px) { .split, .drafts, .legend, .cards4 { grid-template-columns: 1fr; } }
+        @media (prefers-reduced-motion: reduce) { .ring.go { animation: none; } }
     </style>
 </head>
 <body>
@@ -651,9 +673,9 @@ body.present .nav-shell.activity{display:none}
    <div class="tk t4"><b>Reread before you send.</b><span>Three seconds gives you a shot at catching the line you'd regret.</span></div>
   </div>
   <div class="badge">
-   <div class="medal" aria-hidden="true">💡</div>
+   <div class="medal" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="message-circle"></svg></div>
    <h3>Social Intelligence: done</h3>
-   <p class="covers">Covers the principles behind <strong>7 scenarios</strong> in the Digital Decisions Challenge.</p>
+   <!-- No scenario count on this badge: scripts/check-modules.js lists it in BADGE_WITHOUT_COUNT. -->
    <!-- RATING: optional. Insider → Feedback reads the comment (course_feedback.feedback). -->
    <div id="case7-rating">
     <p class="rate-q" id="rate-q">How was this one? <span>(optional)</span></p>
@@ -715,12 +737,15 @@ body.present .nav-shell.activity{display:none}
 
 <script>
     // ── STEP NAMES + CHOICE TEXT (Mission Control reads these) ─────────────────────
-    // scripts/build-mission-control-data.js extracts both arrays into
+    // scripts/build-mission-control-data.js extracts these arrays into
     // public/mission-control/module-data.js, which turns a stored choiceIndex back into the
     // words the student saw. One entry per Case, in Case order; each choice list is in the
-    // order the handlers below pass as choiceIndex. `null` = a Case with nothing to commit.
-    // Social Intelligence v2 (AA-37, 2026-11-29). Replaced, not versioned: every v1 record
-    // was test data and is wiped by .github/workflows/reset-test-data.yml.
+    // CANONICAL order the handlers below pass as choiceIndex, which is tied to each option's
+    // data-v and never to where the shuffle put it on screen. `null` = nothing to commit.
+    // Social Intelligence v3 (storyboard v1.0, 2026-12-10): the AA-37 lab on the house
+    // chassis, with answer shuffling and source lines. The Cases, choices and Jodi's words
+    // are unchanged, so v2 records (no labVersion) read the same either way.
+    const LAB_VERSION = 2;
     const CASE_TITLES = ["Hey there", "The group chat", "Same words, two rooms", "What do you actually say?", "Sarah's big day", "Three seconds", "Debrief"];
     const CASE_CHOICES = [
         ["Yep", "Kinda", "Not yet"],
@@ -731,9 +756,19 @@ body.present .nav-shell.activity{display:none}
         ["Send it", "Give it three seconds"],
         null
     ];
+    // v1 = the AA-37 build (2026-11-29 to this release): attempts without labVersion.
+    const CASE_TITLES_V1 = ["Hey there", "The group chat", "Same words, two rooms", "What do you actually say?", "Sarah's big day", "Three seconds", "Debrief"];
+    const CASE_CHOICES_V1 = [
+        ["Yep", "Kinda", "Not yet"],
+        ["Call him out", "Screenshot it", "Message privately"],
+        ["Group chat", "Private message", "No difference"],
+        ["Clear ask", "Threat", "Give up"],
+        ["Jump in with Jordan", "Report + message Sarah", "Stay out of it"],
+        ["Send it", "Give it three seconds"],
+        null
+    ];
 
     // value → [choiceIndex, score]. Best option 3, others 0–1 (the Challenge's scale).
-    // Case 1 is ungraded: no score is written at all.
     const COMMIT = {
         c1: { yep: [0, null], kinda: [1, null], nope: [2, null] },
         c2: { call: [0, 0], vent: [1, 1], dm: [2, 3] },
@@ -744,9 +779,10 @@ body.present .nav-shell.activity{display:none}
     };
 
     // ── EVERY JODI LINE, BY STABLE ID ──────────────────────────────────────────────
-    // The script is final (storyboard v1.5); text here is word for word. An id is the
-    // key into /assets/audio/social-intelligence/manifest.json. Change a line's words and
-    // its clip must be re-rendered. `node scripts/list-si-audio-lines.js` prints them all.
+    // Word for word from the AA-37 script (Jodi v1.0, storyboard v1.1). An id is the key
+    // into /assets/audio/social-intelligence/manifest.json. Every voiced line is a fixed
+    // clip: nothing is ever spliced into one. Change a line's words and its clip must be
+    // re-rendered.
     const JODI_LINES = {
         "c1.intro": "Well hey there. Today's about one thing: how to say the hard thing without setting the whole place on fire. And you've got company. Meet the crew.",
         "c1.yep": "Then you already know that hot-in-the-face feeling. Good. We're gonna put it to work.",
@@ -783,7 +819,7 @@ body.present .nav-shell.activity{display:none}
     };
     // Case 7's line is the callback: it names the Case 1 answer and the Case 2 first move.
     // Every combination is its own id (c7.debrief.<creditStory>.<firstMove>, "x" = unknown),
-    // so each one can have its own clip.
+    // so each one has its own clip.
     const DEBRIEF_ONE = { yep: "you told me somebody's taken credit for your work before", kinda: "you told me 'kinda,' and I said hang onto that story", nope: "you told me nobody's taken credit for your work yet", x: "you started this with me" };
     const DEBRIEF_GUT = { call: "your first instinct was to call him out, which is honest; most folks' is", vent: "your first instinct was to screenshot it and vent, which is honest; most folks' is", dm: "your first instinct was a private message", x: "you made your first call" };
     function debriefId(c1, c2) { return `c7.debrief.${DEBRIEF_ONE[c1] ? c1 : 'x'}.${DEBRIEF_GUT[c2] ? c2 : 'x'}`; }
@@ -793,6 +829,49 @@ body.present .nav-shell.activity{display:none}
         return JODI_LINES[id];
     }
 
+    // ── ICONS (Lucide, inline) ─────────────────────────────────────────────────────
+    // Copied from the bundled /assets/js/lucide.min.js.
+    const ICONS = {
+        "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>",
+        "heart-handshake": "<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>",
+        "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>",
+        "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>",
+        "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>"
+    };
+    const icon = (name) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+    function fillIcons(root = document) { root.querySelectorAll('svg[data-icon]').forEach((s) => { s.innerHTML = ICONS[s.dataset.icon] || ''; }); }
+
+    // ── THE DEAL (answer-order rule) ───────────────────────────────────────────────
+    // No guessable answer patterns. Option order is shuffled once per playthrough and saved
+    // with module_progress, so a reload never reshuffles mid-Case. Across the run, the best
+    // answer's position never repeats three times in a row (the Challenge's rule).
+    // Kept fixed on purpose: Case 1 (no right answer), Case 4's two drafts (Jodi's line
+    // names them Draft 1 and Draft 2), and the two-option Case 6 steps.
+    const DEALT = { c2: ['call', 'vent', 'dm'], c3: ['group', 'dm', 'same'], c4b: ['good', 'threat', 'vague'], c5: ['pile', 'quiet', 'skip'] };
+    const BEST = { c2: 'dm', c3: 'dm', c4b: 'good', c5: 'quiet' };
+    function shuffled(arr, rnd) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(rnd() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+    const samePerm = (a, b) => Array.isArray(a) && a.length === b.length && [...a].sort().join() === [...b].sort().join();
+    function bestRunOk(d) {
+        const pos = Object.keys(BEST).map((q) => d[q].indexOf(BEST[q]));
+        return !pos.some((p, i) => i > 1 && p === pos[i - 1] && p === pos[i - 2]);
+    }
+    function dealOk(d) {
+        return !!d && Object.keys(DEALT).every((q) => samePerm(d[q], DEALT[q])) && bestRunOk(d);
+    }
+    function newDeal(rnd = Math.random) {
+        let d;
+        do { d = Object.fromEntries(Object.keys(DEALT).map((q) => [q, shuffled(DEALT[q], rnd)])); } while (!bestRunOk(d));
+        return d;
+    }
+    // ── end of the deal ──
+
     // ── small helpers ──────────────────────────────────────────────────────────────
     const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -801,18 +880,25 @@ body.present .nav-shell.activity{display:none}
     const JODI = (mood) => `/assets/jodi/jodi-${mood}.svg`;
     const CAST = { you: 'you-name-tent-chat', 'you-card': 'you-name-tent' };
     const castSrc = (k) => `/assets/cast/${CAST[k] || k}-v1.svg`;
+    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
     const TOTAL_PAGES = 7;
     let highestUnlocked = 0;                     // 0-based index of the furthest Case reached
     let pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
-    let S = {};                                   // answers by question id (c1, c2, c3, c4, c4b, c5, c6, c6b)
+    let S = {};                                   // answers by question id
+    let DEAL = newDeal();                         // this playthrough's shuffles (saved with progress)
+    let creditStory = null;                       // kept in module_progress: Case 1 (yep/kinda/nope)
     let firstExploredReaction = null;             // kept in module_progress: Case 2 first move (call/vent/dm)
-    let creditStory = null;                       // kept in module_progress: Case 1 answer (yep/kinda/nope)
     let busy = false;                             // a Case's reveal sequence is still running
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
     function msg(k, name, text, me) { return `<div class="msg ${me ? 'me' : ''} reveal">${av(k)}<div class="bub"><b class="nm">${name}</b>${text}</div></div>`; }
-    function takeaway(icon, head, body) { return `<div class="take reveal"><div class="ico" aria-hidden="true">${icon}</div><div><b>${head}</b>${body}</div></div>`; }
+    function takeaway(ico, head, body, src) {
+        return `<div class="take reveal"><div class="ico" aria-hidden="true">${icon(ico)}</div><div><b>${head}</b>${body}${src ? `<small class="src">${src}</small>` : ''}</div></div>`;
+    }
+    function outs(order, O, mine, good) {
+        return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? 'mine' : ''} ${x === good ? 'works' : ''}"><div class="tag">${O[x][0]}${x === mine ? ' · your pick' : ''}</div>${O[x][1]}</div>`).join('')}</div>`;
+    }
     function jodiRow(id, mood, big) {
         const hasClip = Voice.has(id);
         return `<div class="jodi ${big ? '' : 'small'} reveal" data-line="${id}"><div class="face"><img src="${JODI(mood)}" alt="" data-mood="${mood}"></div>`
@@ -834,7 +920,8 @@ body.present .nav-shell.activity{display:none}
     // ── LISTEN / READ ──────────────────────────────────────────────────────────────
     // Pre-rendered Jodi v1.0 mp3s, self-hosted. Nothing calls ElevenLabs at runtime.
     // No manifest (or an empty one) → no start card, no speaker toggle, no Hear buttons:
-    // the lab runs in Read mode. The choice is remembered per device.
+    // the lab runs in Read mode. The choice is remembered per device (shared with
+    // Social Intelligence: it's the student's preference, not the lab's).
     const VOICE_KEY = 'aa_jodi_voice';
     const MANIFEST_URL = '/assets/audio/social-intelligence/manifest.json';
     const Voice = {
@@ -900,12 +987,15 @@ body.present .nav-shell.activity{display:none}
         },
         halt() { try { this.el.pause(); } catch (e) { /* nothing playing */ } this.end(); },
         stop() { this.list = []; this.blocked = null; this.halt(); },
-        // The line a student would expect: the latest Jodi line in the furthest open Case.
+        // The lines a student would expect: the latest Jodi line in the furthest open Case
+        // (both halves of the debrief in Case 7).
         current() {
             const sec = document.getElementById(`page-${highestUnlocked + 1}`);
             const rows = sec ? $$('.jodi', sec).filter((r) => this.has(r.dataset.line)) : [];
-            return rows[rows.length - 1] || null;
+            if (highestUnlocked === TOTAL_PAGES - 1) return rows.filter((r) => /^c7\./.test(r.dataset.line));
+            return rows.slice(-1);
         },
+        playRows(rows) { if (!rows.length) return; this.playNow(rows[0]); rows.slice(1).forEach((r) => this.list.push(r)); },
         async load() {
             this.el = $('#jodi-audio');
             this.el.addEventListener('ended', () => { this.end(); this.next(); });
@@ -916,7 +1006,7 @@ body.present .nav-shell.activity{display:none}
                 if (res.ok) m = await res.json();
             } catch (e) { m = null; }
             const clips = m && typeof m === 'object' && !Array.isArray(m)
-                ? Object.fromEntries(Object.entries(m).filter(([k, v]) => typeof v === 'string' && v && (JODI_LINES[k] || /^c7\.debrief\./.test(k))))
+                ? Object.fromEntries(Object.entries(m).filter(([k, v]) => typeof v === 'string' && v && JODI_LINES[k]))
                 : {};
             if (!Object.keys(clips).length) return;      // Read mode, nothing audio shows
             this.manifest = clips; this.available = true;
@@ -928,7 +1018,7 @@ body.present .nav-shell.activity{display:none}
             const saved = this.saved();
             if (saved === 'listen' || saved === 'read') this.set(saved === 'listen');
             if (!Object.keys(S).length && highestUnlocked === 0) StartCard.open();
-            else if (this.on) { const r = this.current(); if (r) this.playNow(r); }
+            else if (this.on) this.playRows(this.current());
         }
     };
     // First tap or key after a blocked autoplay plays the line that was waiting.
@@ -969,14 +1059,15 @@ body.present .nav-shell.activity{display:none}
             Voice.set(mode === 'listen', 'start');
             const first = $('#page-1 [data-v]');
             if (first) first.focus();
-            if (Voice.on) { const r = Voice.current(); if (r) Voice.playNow(r); }
+            if (Voice.on) Voice.playRows(Voice.current());
         }
     };
     document.addEventListener('keydown', (e) => StartCard.keydown(e), true);
 
     // ── TELEMETRY + PROGRESS ───────────────────────────────────────────────────────
     // One commit per Case. Repeats (after a restart) carry replay: true, so Mission Control
-    // shows the answer the student settled on without losing that they revised it.
+    // shows the answer the student settled on without losing that they revised it. Every
+    // commit carries labVersion: 2 (see CASE_CHOICES_V1).
     const caseCommitted = {};
     function commitCase(caseIndex, choiceIndex, score, meta) {
         const replay = !!caseCommitted[caseIndex];
@@ -988,19 +1079,22 @@ body.present .nav-shell.activity{display:none}
             choiceIndex: choiceIndex,
             ...(graded ? { score: score, effectiveness: ['Missed', 'Fair', 'Good', 'Best'][score] || 'Missed' } : {}),
             question: CASE_TITLES[caseIndex],
+            labVersion: LAB_VERSION,
             ...(replay ? { replay: true } : {}),
             ...(meta || {})
         });
     }
-    function commit(q, v, meta) {
-        const caseIndex = { c1: 0, c2: 1, c3: 2, c4b: 3, c5: 4, c6: 5 }[q];
+    function commit(q, v, caseIndex, meta) {
         const [choiceIndex, score] = COMMIT[q][v];
         commitCase(caseIndex, choiceIndex, score, meta);
     }
+    // The whole run is one JSON string: module_progress is written with merge, and a string
+    // replaces cleanly where a nested map would keep a restarted run's old answers.
     function saveProgress() {
         if (window.AuthCore && window.AuthCore.saveModuleProgress) {
             window.AuthCore.saveModuleProgress('social-intelligence', {
-                v: 2, highestUnlocked, pageCompletion, answers: { ...S }, firstExploredReaction, creditStory,
+                v: 2, highestUnlocked, pageCompletion, creditStory, firstExploredReaction,
+                state: JSON.stringify({ answers: S, deal: DEAL }),
             });
         }
     }
@@ -1031,7 +1125,7 @@ body.present .nav-shell.activity{display:none}
         window.scrollTo({ top: Math.max(0, top), behavior: reduced() ? 'auto' : 'smooth' });
         if (focus) { const h = $('h2', sec); if (h) h.focus({ preventScroll: true }); }
     }
-    // A Case's one required choice is done: Next appears (unless the next Case is already open).
+    // A Case is done: Next appears (unless the next Case is already open).
     function ready(pageIndex) {
         pageCompletion[pageIndex] = true;
         const n = $(`#page-${pageIndex + 1} .next`);
@@ -1055,63 +1149,71 @@ body.present .nav-shell.activity{display:none}
         Voice.stop();
         requestAnimationFrame(() => {
             scrollToCase(pageNum + 1, true);
-            const intro = $(`#page-${pageNum + 1} .jodi`);
-            if (intro) Voice.queue(intro);
+            // Every Jodi line already in the Case: its intro (Case 7: both debrief lines).
+            $$(`#page-${pageNum + 1} .jodi`).forEach((row) => Voice.queue(row));
         });
     };
 
     // ── THE CASES ──────────────────────────────────────────────────────────────────
     // Each handler takes (value, restoring). Restoring replays a saved answer instantly,
-    // with no audio, no pauses and no second telemetry write.
+    // with no audio, no pauses and no second telemetry write. Jodi's words are the AA-37
+    // script, unchanged, so every clip in the manifest still matches its line.
     const CASES = {};
+    const pause = (r) => (ms) => (r ? null : wait(ms));
 
+    // Source lines under the takeaways (rechecked 2026-12-10; table in the storyboard).
+    const SRC = {
+        c3: 'Girlshealth.gov, from the U.S. Department of Health and Human Services, says to find a private time to talk a conflict through.',
+        c4b: 'Girlshealth.gov says to keep your voice calm, say what you feel and want instead of blaming, and get a trusted adult, like a teacher, if you need help.',
+        c5: 'StopBullying.gov says not to respond to cyberbullying, to report it to the site, and to check in privately with the person it was aimed at.',
+        c6: 'Girlshealth.gov says to cool off before you deal with a conflict, even by counting down from 10. The FTC says to slow down before you send a message.'
+    };
+
+    // Case 1: warm-up, ungraded; the answer comes back in the debrief.
     CASES.c1 = async (v, r) => {
-        const out = $('#c1-out');
         const L = { yep: 'encouraging', kinda: 'listening', nope: 'happy' };
-        say(out, `c1.${v}`, L[v], { silent: r });
-        if (!r) {
-            creditStory = v;
-            commit('c1', v);
-        }
+        say($('#c1-out'), `c1.${v}`, L[v], { silent: r });
+        if (!r) { creditStory = v; commit('c1', v, 0); }
         ready(0);
     };
 
+    // Case 2: first move, then all three outcomes side by side.
     CASES.c2 = async (v, r) => {
-        const out = $('#c2-out'), w = (ms) => (r ? null : wait(ms));
+        const out = $('#c2-out'), w = pause(r);
         const L = { call: 'thinking', vent: 'listening', dm: 'encouraging' };
         say(out, `c2.${v}`, L[v], { silent: r }); await w(600);
-        const O = { call: ["Call him out", "Marcus gets defensive in front of the whole class. Your name's still missing."],
-                    vent: ["Screenshot it", "Your friends are on your side. Marcus never hears about it. Your name's still missing."],
-                    dm: ["Message privately", "Marcus: \"oh dang, my bad, fixing it.\" Your name's back by 4:10."] };
-        out.insertAdjacentHTML('beforeend', `<div class="outs reveal">${['call', 'vent', 'dm'].map((x) => `<div class="out ${x === v ? 'mine' : ''} ${x === 'dm' ? 'works' : ''}"><div class="tag">${O[x][0]}${x === v ? ' · your pick' : ''}</div>${O[x][1]}</div>`).join('')}</div>`);
+        const O = { call: ['Call him out', 'Marcus gets defensive in front of the whole class. Your name’s still missing.'],
+                    vent: ['Screenshot it', 'Your friends are on your side. Marcus never hears about it. Your name’s still missing.'],
+                    dm: ['Message privately', 'Marcus: “oh dang, my bad, fixing it.” Your name’s back by 4:10.'] };
+        out.insertAdjacentHTML('beforeend', outs(DEAL.c2, O, v, 'dm'));
         await w(500);
         say(out, 'c2.wrap', 'neutral', { silent: r });
         if (!r) {
-            if (!firstExploredReaction) {
-                firstExploredReaction = v;
-            }
-            commit('c2', v);
+            if (!firstExploredReaction) firstExploredReaction = v;
+            commit('c2', v, 1);
         }
         ready(1);
     };
 
+    // Case 3: predict which room works, then see both rooms.
     CASES.c3 = async (v, r) => {
-        const out = $('#c3-out'), w = (ms) => (r ? null : wait(ms));
+        const out = $('#c3-out'), w = pause(r);
         const L = { group: 'thinking', dm: 'proud', same: 'thinking' };
         say(out, `c3.${v}`, L[v], { silent: r }); await w(600);
-        const m = "hey, my name's missing from slide 1. can you add it back?";
+        const m = 'hey, my name’s missing from slide 1. can you add it back?';
         out.insertAdjacentHTML('beforeend', `<div class="split reveal">
     <div class="room"><div class="rh"><span># bio-period-4</span><span>👀 seen by 28</span></div>${msg('you', 'You', m, true)}${msg('marcus-upset', 'Marcus', 'i literally did most of it??')}<div class="rx">😬 12 · 💀 7</div>${msg('jordan', 'Jordan', 'yikes')}</div>
     <div class="room"><div class="rh"><span>Marcus</span><span>👀 seen by 1</span></div>${msg('you', 'You', m, true)}${msg('marcus', 'Marcus', 'dang, my bad. fixed 👍')}</div></div>`);
         await w(600);
         say(out, 'c3.wrap', 'encouraging', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('👀', 'Less audience, less to defend.', 'If you want somebody to fix something, give them a way to do it without losing face.'));
-        if (!r) commit('c3', v);
+        out.insertAdjacentHTML('beforeend', takeaway('lock', 'Less audience, less to defend.', 'If you want somebody to fix something, give them a way to do it without losing face.', SRC.c3));
+        if (!r) commit('c3', v, 2);
         ready(2);
     };
 
+    // Case 4: pick the draft (rides in meta), then fix Jordan's ask (the commit).
     CASES.c4 = async (v, r) => {
-        const out = $('#c4-out'), w = (ms) => (r ? null : wait(ms));
+        const out = $('#c4-out'), w = pause(r);
         say(out, v === 'clean' ? 'c4.clean' : 'c4.hot', v === 'clean' ? 'proud' : 'thinking', { silent: r });
         await w(500);
         out.insertAdjacentHTML('beforeend', `<div class="anno reveal"><span class="hl a">Hey Marcus, my name got left off slide 1.</span> <span class="hl b">I want us both to get credit from Mr. Davis.</span> <span class="hl c">Can you add it back before Friday?</span></div>
@@ -1120,38 +1222,37 @@ body.present .nav-shell.activity{display:none}
         say(out, 'c4.teacher', 'encouraging', { silent: r });
         await w(400);
         $('#c4-try').hidden = false;
-        // Case 4 commits once, on Jordan's fix (below); this draft pick rides in its meta.
     };
-
     CASES.c4b = async (v, r) => {
         const out = $('#c4b-out');
         if (v === 'good') {
-            out.insertAdjacentHTML('beforeend', `<div class="scene reveal" style="margin-top:14px">${msg('jordan-happy', 'Jordan', 'ok sent the nice version 😌')}${msg('jordan-happy', 'Jordan', 'he said "my bad, adding you now." huh.')}</div>`);
+            out.insertAdjacentHTML('beforeend', `<div class="scene reveal" style="margin-top:14px">${msg('jordan-happy', 'Jordan', 'ok sent the nice version 😌')}${msg('jordan-happy', 'Jordan', 'he said “my bad, adding you now.” huh.')}</div>`);
             say(out, 'c4b.good', 'proud', { silent: r });
         } else {
-            out.insertAdjacentHTML('beforeend', `<div class="scene reveal" style="margin-top:14px">${msg('jordan', 'Jordan', v === 'threat' ? 'sent it. he just replied "lol ok" 🙄' : "...so i just don't get credit? 😐")}</div>`);
+            out.insertAdjacentHTML('beforeend', `<div class="scene reveal" style="margin-top:14px">${msg('jordan', 'Jordan', v === 'threat' ? 'sent it. he just replied “lol ok” 🙄' : '...so i just don’t get credit? 😐')}</div>`);
             say(out, v === 'threat' ? 'c4b.threat' : 'c4b.vague', 'thinking', { silent: r });
-            out.insertAdjacentHTML('beforeend', `<p class="works-line">The one that works: <b>"Can you add my name before Friday?"</b></p>`);
+            out.insertAdjacentHTML('beforeend', `<p class="works-line">The one that works: <b>“Can you add my name before Friday?”</b></p>`);
         }
-        out.insertAdjacentHTML('beforeend', takeaway('✍️', 'What happened, why it matters, what you want.', 'Three parts. No name-calling, no threats.'));
-        if (!r) commit('c4b', v, { draft: S.c4 || null });
+        out.insertAdjacentHTML('beforeend', takeaway('pencil', 'What happened, why it matters, what you want.', 'Three parts. No name-calling, no threats.', SRC.c4b));
+        if (!r) commit('c4b', v, 3, { draft: S.c4 || null });
         ready(3);
     };
 
+    // Case 5: what helps Sarah, then all three outcomes.
     CASES.c5 = async (v, r) => {
-        const out = $('#c5-out'), w = (ms) => (r ? null : wait(ms));
+        const out = $('#c5-out'), w = pause(r);
         const L = { pile: 'listening', quiet: 'encouraging', skip: 'thinking' };
         say(out, `c5.${v}`, L[v], { silent: r }); await w(600);
-        const O = { pile: ["Clap back", "The thread blows up to 60 comments. Sarah's post is now about the fight, not her campaign."],
-                    quiet: ["Report + message Sarah", "The comment's gone by lunch. Sarah: \"thank you. I needed that 🥹\""],
-                    skip: ["Stay out of it", "The comment sits there all day. Sarah sees it every time she checks."] };
-        out.insertAdjacentHTML('beforeend', `<div class="outs reveal">${['pile', 'quiet', 'skip'].map((x) => `<div class="out ${x === v ? 'mine' : ''} ${x === 'quiet' ? 'works' : ''}"><div class="tag">${O[x][0]}${x === v ? ' · your pick' : ''}</div>${O[x][1]}</div>`).join('')}</div>`);
+        const O = { pile: ['Clap back', 'The thread blows up to 60 comments. Sarah’s post is now about the fight, not her campaign.'],
+                    quiet: ['Report + message Sarah', 'The comment’s gone by lunch. Sarah: “thank you. I needed that 🥹”'],
+                    skip: ['Stay out of it', 'The comment sits there all day. Sarah sees it every time she checks.'] };
+        out.insertAdjacentHTML('beforeend', outs(DEAL.c5, O, v, 'quiet'));
         await w(600);
         say(out, 'c5.twist', 'neutral', { silent: r });
         await w(400);
         say(out, 'c5.adult', 'concerned', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('🤝', 'Help the person, not the fight.', 'Report it, check on them yourself, and bring in an adult if it keeps up.'));
-        if (!r) commit('c5', v);
+        out.insertAdjacentHTML('beforeend', takeaway('heart-handshake', 'Help the person, not the fight.', 'Report it, check on them yourself, and bring in an adult if it keeps up.', SRC.c5));
+        if (!r) commit('c5', v, 4);
         ready(4);
     };
 
@@ -1163,10 +1264,10 @@ body.present .nav-shell.activity{display:none}
             const ring = $('.ring', out);
             const done = () => {
                 out.insertAdjacentHTML('beforeend', `<p class="ask reveal" id="q-c6b" style="margin-top:6px">Reread it. Want to send something else?</p>
-      <div class="opts two reveal" data-q="c6b" role="group" aria-labelledby="q-c6b"><button type="button" class="opt" data-v="calm">"That stung. Can we talk about what went wrong tomorrow?"</button><button type="button" class="opt" data-v="orig">Send the original anyway</button></div><div id="c6b-out" aria-live="polite"></div>`);
+      <div class="opts two reveal" data-q="c6b" role="group" aria-labelledby="q-c6b"><button type="button" class="opt" data-v="calm">“That stung. Can we talk about what went wrong tomorrow?”</button><button type="button" class="opt" data-v="orig">Send the original anyway</button></div><div id="c6b-out" aria-live="polite"></div>`);
                 resolve();
             };
-            if (r) { done(); return; }
+            if (r || reduced()) { ring.textContent = '✓'; done(); return; }
             ring.classList.add('go');
             let n = 3;
             const t = setInterval(async () => {
@@ -1176,9 +1277,9 @@ body.present .nav-shell.activity{display:none}
         });
     }
     CASES.c6 = async (v, r) => {
-        const out = $('#c6-out'), w = (ms) => (r ? null : wait(ms));
+        const out = $('#c6-out'), w = pause(r);
         if (v === 'send') {
-            out.insertAdjacentHTML('beforeend', `<div class="scene reveal">${msg('you', 'You', 'I ruined it?? YOU showed up 20 min late with no flash drive!', true)}${msg('jordan-upset', 'Jordan', "oh so it's MY fault now")}${msg('jordan-upset', 'Jordan', 'unbelievable')}</div>`);
+            out.insertAdjacentHTML('beforeend', `<div class="scene reveal">${msg('you', 'You', 'I ruined it?? YOU showed up 20 min late with no flash drive!', true)}${msg('jordan-upset', 'Jordan', 'oh so it’s MY fault now')}${msg('jordan-upset', 'Jordan', 'unbelievable')}</div>`);
             await w(500); say(out, 'c6.send', 'thinking', { silent: r });
             await w(700); await breathe(out, true, r);
         } else {
@@ -1194,19 +1295,19 @@ body.present .nav-shell.activity{display:none}
             o.insertAdjacentHTML('beforeend', `<div class="scene reveal" style="margin-top:12px">${msg('you', 'You', 'I ruined it?? YOU showed up 20 min late with no flash drive!', true)}${msg('jordan-upset', 'Jordan', 'wow. ok.')}</div>`);
             say(o, 'c6b.orig', 'thinking', { silent: r });
         }
-        o.insertAdjacentHTML('beforeend', takeaway('⏳', 'Reread before you send.', "Three seconds gives you a shot at catching the line you'd regret."));
-        if (!r) commit('c6', S.c6, { reread: v });
+        o.insertAdjacentHTML('beforeend', takeaway('clock', 'Reread before you send.', 'Three seconds gives you a shot at catching the line you’d regret.', SRC.c6));
+        if (!r) commit('c6', S.c6, 5, { reread: v });
         ready(5);
     };
 
-    // Case 7: Jodi calls back the Case 1 answer and the Case 2 first move.
+    // Case 7: Jodi calls back the Case 1 answer and the Case 2 first move (one clip per combination).
     function buildDebrief() {
         const box = $('#c7-jodi');
         box.innerHTML = '';
         say(box, debriefId(S.c1 || creditStory, S.c2 || firstExploredReaction), 'proud', { big: true, silent: true });
     }
 
-    // One click handler for every choice, so restarting can simply re-render the markup.
+    // One click handler for every choice, so restarting can simply re-render.
     async function answer(q, v, r) {
         const group = $(`[data-q="${q}"]`);
         const btn = group && $(`[data-v="${v}"]`, group);
@@ -1217,28 +1318,24 @@ body.present .nav-shell.activity{display:none}
         await CASES[q](v, r);
         if (!r) saveProgress();
     }
+    function run(fn) { if (busy) return; busy = true; Promise.resolve().then(fn).finally(() => { busy = false; }); }
     document.addEventListener('click', (e) => {
-        const opt = e.target.closest('[data-q] [data-v]');
-        if (opt) {
-            if (busy) return;
-            const q = opt.closest('[data-q]').dataset.q;
-            busy = true;
-            answer(q, opt.dataset.v, false).finally(() => { busy = false; });
-            return;
-        }
-        const nxt = e.target.closest('[data-from]');
+        const t = e.target;
+        const opt = t.closest('[data-q] [data-v]');
+        if (opt && opt.tagName === 'BUTTON') { const q = opt.closest('[data-q]').dataset.q; run(() => answer(q, opt.dataset.v, false)); return; }
+        const nxt = t.closest('[data-from]');
         if (nxt) { window.advanceFromPage(Number(nxt.dataset.from)); return; }
-        const hear = e.target.closest('.hear');
+        const hear = t.closest('.hear');
         if (hear) {
             const row = hear.closest('.jodi');
             if (Voice.row === row) Voice.stop(); else Voice.playNow(row);
             return;
         }
-        const sb = e.target.closest('.start-btn');
+        const sb = t.closest('.start-btn');
         if (sb) { StartCard.choose(sb.dataset.mode); return; }
-        const star = e.target.closest('#stars [data-star]');
+        const star = t.closest('#stars [data-star]');
         if (star) { window.selectCaseRating(Number(star.dataset.star)); return; }
-        if (e.target.closest('#case7-submit-btn')) window.finalizeCaseRating();
+        if (t.closest('#case7-submit-btn')) window.finalizeCaseRating();
     });
 
     // Everything inside #lab is rebuilt by restartModule(), so nothing in it may carry a
@@ -1247,26 +1344,47 @@ body.present .nav-shell.activity{display:none}
         if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'case7-feedback-text') { e.preventDefault(); window.finalizeCaseRating(); }
     });
 
+    // Puts this playthrough's deal on screen (option order).
+    function applyDeal() {
+        for (const q of Object.keys(DEALT)) {
+            const g = $(`[data-q="${q}"]`);
+            DEAL[q].forEach((v) => g.appendChild($(`[data-v="${v}"]`, g)));
+        }
+    }
+
     // ── RESTORE / RESTART ──────────────────────────────────────────────────────────
-    // Rehydrates a returning visit: every answered Case re-renders instantly, and the page
-    // jumps to wherever the student left off. Only v2 progress is read; v1 was test data.
+    // Rehydrates a returning visit with its saved deal: every answered Case re-renders
+    // instantly in the same order, and the page jumps to wherever the student left off.
+    // Reads this build's progress (a JSON `state` string) and the AA-37 build's (an
+    // `answers` map, no deal): the Cases and answers mean the same in both.
     window.restoreModuleProgress = async function (data) {
         if (!data || data.v !== 2 || Object.keys(S).length) return;
-        const answers = data.answers || {};
+        let saved = null;
+        if (typeof data.state === 'string') { try { saved = JSON.parse(data.state); } catch (e) { return; } }
+        else if (data.answers && typeof data.answers === 'object') saved = { answers: data.answers };
+        if (!saved) return;
+        const a = saved.answers || {};
+        if (dealOk(saved.deal)) DEAL = saved.deal;
+        applyDeal();
         highestUnlocked = Math.min(Math.max(0, Number(data.highestUnlocked) || 0), TOTAL_PAGES - 1);
-        firstExploredReaction = data.firstExploredReaction || answers.c2 || null;
-        creditStory = data.creditStory || answers.c1 || null;
+        creditStory = data.creditStory || a.c1 || null;
+        firstExploredReaction = data.firstExploredReaction || a.c2 || null;
         window.renderLocks();
-        for (const q of ['c1', 'c2', 'c3', 'c4', 'c4b', 'c5', 'c6', 'c6b']) {
-            if (answers[q]) { await answer(q, answers[q], true); caseCommitted[{ c1: 0, c2: 1, c3: 2, c4b: 3, c5: 4, c6b: 5 }[q]] = true; }
-        }
+        if (a.c1) { await answer('c1', a.c1, true); caseCommitted[0] = true; }
+        if (a.c2) { await answer('c2', a.c2, true); caseCommitted[1] = true; }
+        if (a.c3) { await answer('c3', a.c3, true); caseCommitted[2] = true; }
+        if (a.c4) await answer('c4', a.c4, true);
+        if (a.c4b) { await answer('c4b', a.c4b, true); caseCommitted[3] = true; }
+        if (a.c5) { await answer('c5', a.c5, true); caseCommitted[4] = true; }
+        if (a.c6) await answer('c6', a.c6, true);
+        if (a.c6b) { await answer('c6b', a.c6b, true); caseCommitted[5] = true; }
         if (highestUnlocked === TOTAL_PAGES - 1) buildDebrief();
         if (data.rated) { $('#case7-rating').hidden = true; $('#case7-thanks').hidden = false; }
         if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
                 if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
-                if (Voice.on) { const row = Voice.current(); if (row) Voice.playNow(row); }
+                if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
         }
     };
@@ -1275,9 +1393,10 @@ body.present .nav-shell.activity{display:none}
     window.restartModule = () => {
         Voice.stop();
         $('#lab').innerHTML = MAIN_HTML;
-        S = {}; highestUnlocked = 0; firstExploredReaction = null; creditStory = null; busy = false;
+        S = {}; highestUnlocked = 0; creditStory = null; firstExploredReaction = null; busy = false;
         pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
         selectedStars = 0; _agRated = false;
+        DEAL = newDeal();                           // a new playthrough gets a new deal
         renderIntros();
         window.closeSystemMenu(); window.closeCaseMenu();
         window.renderLocks();
@@ -1290,8 +1409,9 @@ body.present .nav-shell.activity{display:none}
         $$('[data-jodi]').forEach((slot) => {
             slot.outerHTML = jodiRow(slot.dataset.jodi, slot.dataset.mood, slot.hasAttribute('data-big')).replace(' reveal"', '"');
         });
+        fillIcons($('#lab'));
+        applyDeal();
     }
-
     // ── RATING (optional) ──────────────────────────────────────────────────────────
     let selectedStars = 0;
     window.selectCaseRating = (stars) => {
@@ -1397,7 +1517,7 @@ body.present .nav-shell.activity{display:none}
         $('#menu-toggle').addEventListener('click', () => window.openCaseMenu(true));
         $('#voice').addEventListener('click', () => {
             Voice.set(!Voice.on, 'toggle');
-            if (Voice.on) { const r = Voice.current(); if (r) Voice.playNow(r); }
+            if (Voice.on) Voice.playRows(Voice.current());
         });
 
         window.renderLocks();
