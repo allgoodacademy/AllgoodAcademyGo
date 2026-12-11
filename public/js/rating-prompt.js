@@ -106,8 +106,11 @@ const CSS = '#ag-rating{position:fixed;z-index:2147483000;box-sizing:border-box;
     + '#ag-rating .agr-saved{margin:4px 0 0;font-size:13px;font-weight:700;color:#0f5f5c}#ag-rating .agr-saved:empty{margin:0}'
     // Narrow screens: one slim row docked full width (question, stars, ×), about 56 px tall, so
     // it clears the buttons a result screen keeps near the bottom.
-    + '@media (max-width:480px){#ag-rating{max-width:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding:6px 6px 6px 12px}'
-    + '#ag-rating .agr-saved{order:3;flex-basis:100%;margin:0 0 2px;text-align:center}'
+    + '@media (max-width:480px){#ag-rating{max-width:none;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px}'
+    // RT3: once saved, "Saved. Change it anytime." takes the question's place in the one row
+    // (two short lines), so the docked card stays the same height and clears the same buttons.
+    + '#ag-rating .agr-saved{order:0;flex:0 1 104px;margin:0;font-size:12px;line-height:1.25;text-align:left}#ag-rating .agr-saved:empty{flex-basis:0}'
+    + '#ag-rating[data-ag-rated] #ag-rating-q{display:none}'
     + '#ag-rating .agr-top{display:contents}#ag-rating #ag-rating-q{order:0;flex:none}'
     + '#ag-rating .agr-stars{order:1;flex:1;justify-content:center;margin:0;gap:0}#ag-rating #ag-rating-x{order:2}}';
 
