@@ -68,13 +68,19 @@ test('no runtime call to ElevenLabs; audio comes from the self-hosted manifest',
 test('no element inside #lab gets a listener of its own (Restart would drop it)', () => {
   const lab = src.slice(src.indexOf('<main id="lab">'), src.indexOf('</main>'));
   const ids = [...lab.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(ids.includes('case7-submit-btn') && ids.length > 20, 'found the ids inside #lab');
+  assert.ok(ids.includes('c7-jodi') && ids.length > 20, 'found the ids inside #lab');
   for (const id of ids) {
     const esc = id.replace(/[-]/g, '\\-');
     const direct = new RegExp(`(\\$\\('#${esc}'\\)|getElementById\\('${esc}'\\))\\s*\\.(addEventListener|on[a-z]+\\s*=)`);
     assert.doesNotMatch(src, direct, `#${id} is inside #lab: handle its events on the document`);
   }
-  assert.match(lab, /id="case7-submit-btn" hidden>Send my rating</, 'Send my rating starts hidden until a star is picked');
+  // The rating box is the shared end screen (RT2): rendered into #lab before Restart keeps its
+  // copy, with its clicks and keys on the document.
+  assert.match(lab, /data-lab-end>/, 'Case 7 mounts the shared end screen');
+  const end = fs.readFileSync(new URL('../public/jsh/shared/lab-end.js', import.meta.url), 'utf8');
+  assert.match(end, /id="case7-submit-btn" hidden>Send my rating</, 'Send my rating starts hidden until a star is picked');
+  assert.match(end, /document\.addEventListener\('click', onClick\)/);
+  assert.doesNotMatch(end, /getElementById\('[^']+'\)\s*\.(addEventListener|on[a-z]+\s*=)/, 'no listener on an element');
 });
 
 // AA-37 audio: Jodi v1.0 clips, cut from William's three recorded FLACs. Every line id has a

@@ -26,6 +26,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { playLab, next } from './helpers/lab-walk.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -84,50 +85,12 @@ async function open(opts = {}) {
     await page.waitForTimeout(150); // the manifest fetch settles
     return { ctx, page, errors };
 }
-const next = async (page, n) => {
-    await page.waitForSelector(`#page-${n} .next:not([hidden])`, { timeout: 15000 });
-    await page.click(`#page-${n} [data-from]`);
-};
+// The click-walker is shared with the other v2 labs and the rating walk: tests/helpers/lab-walk.mjs.
 const label = (page, sel) => page.$eval(sel, (b) => b.firstChild.textContent.trim() || b.textContent.trim());
-// Clicks the option at ON-SCREEN position `pos` of a question and returns its data-v.
-async function pickAt(page, q, pos) {
-    const btns = await page.$$(`[data-q="${q}"] [data-v]`);
-    const v = await btns[pos].getAttribute('data-v');
-    await btns[pos].click();
-    return v;
-}
-
-// Plays the whole lab. `p` = on-screen positions to pick (so a different shuffle means a
-// different answer), `calls` = Case 2 strategy, `perms`, `flags`. Returns what was clicked.
-async function playThrough(page, p = {}) {
-    const clicked = {};
-    clicked.c1 = p.c1v ? (await page.click(`[data-q="c1"] [data-v="${p.c1v}"]`), p.c1v) : await pickAt(page, 'c1', p.c1 ?? 0);
-    await next(page, 1);
-    for (let i = 0; i < 5; i++) {
-        const call = p.calls ? p.calls(i) : 'scam';
-        await page.click(`#sort-btns [data-call="${call}"]`);
-        if (i < 4) await page.click('[data-sort-next]');
-    }
-    clicked.c2order = await page.evaluate(() => DEAL.c2.slice());
-    await next(page, 2);
-    const perms = p.perms || { camera: 'deny', torch: 'allow', contacts: 'deny', location: 'deny', mic: 'deny' };
-    for (const [k, a] of Object.entries(perms)) await page.click(`#perms .prow[data-p="${k}"] [data-a="${a}"]`);
-    await page.click('#perm-check');
-    await next(page, 3);
-    clicked.c4 = p.c4v ? (await page.click(`[data-q="c4"] [data-v="${p.c4v}"]`), p.c4v) : await pickAt(page, 'c4', p.c4 ?? 0);
-    await page.waitForSelector('#c4-more:not([hidden])');
-    clicked.c4b = await pickAt(page, 'c4b', p.c4b ?? 2);
-    await next(page, 4);
-    for (const f of p.flags || ['school', 'alone', 'where']) await page.click(`#fish [data-f="${f}"]`);
-    await page.click('#fish-check');
-    await page.waitForSelector('#c5-more:not([hidden])');
-    clicked.c5b = await pickAt(page, 'c5b', p.c5b ?? 0);
-    await next(page, 5);
-    clicked.c6 = await pickAt(page, 'c6', p.c6 ?? 0);
-    await next(page, 6);
-    await page.waitForSelector('#page-7:not([hidden]) #c7-jodi .jodi');
-    return clicked;
-}
+// Plays the whole lab (tests/helpers/lab-walk.mjs). `p` = on-screen positions to pick (so a
+// different shuffle means a different answer), `calls` = Case 2 strategy, `perms`, `flags`.
+// Returns what was clicked.
+const playThrough = (page, p = {}) => playLab(page, 'privacy-security', p);
 
 test('no manifest: no start card, no toggle, no Hear buttons, and every Case completes', { skip: !chromium }, async () => {
     const { ctx, page, errors } = await open();
@@ -243,6 +206,7 @@ test('Case 4: the measured bars', { skip: !chromium }, async () => {
     assert.deepEqual(await read('#c4-out'), [['Tr0ub4dor&3', 'Instantly'], ['purple tractor mango stapler', 'About 93 days']]);
     assert.match(await page.textContent('#c4-out .fine'), /10 billion guesses a second/);
     await page.click('[data-q="c4b"] [data-v="x10"]');
+    await page.waitForFunction(() => document.querySelectorAll('#c4b-out .jodi').length >= 2, null, { timeout: 5000 }).catch(() => {});   // Jodi's lines land a beat after the bars
     assert.deepEqual(await read('#c4b-out'), [['purple tractor mango stapler', 'About 93 days'], ['purple tractor mango stapler window', 'About 5,000 years']]);
     assert.deepEqual(await page.$$eval('#c4b-out .jodi', (r) => r.map((x) => x.dataset.line)), ['c4b.other', 'c4.tips']);
     await ctx.close();

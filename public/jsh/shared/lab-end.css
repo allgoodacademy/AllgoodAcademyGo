@@ -1,0 +1,53 @@
+/* THE LAB END SCREEN (RT2, AA-102): styles for ./lab-end.js, shared by the four v2 Digital
+   Decisions labs. The colours are each lab's own custom properties (the v2 chassis defines
+   all of them), falling back to the design tokens.
+
+   Case 7 opens with this: a compact "done" line and the rating box, so the stars are on the
+   first screen at 1366×768 and 390×844 without scrolling (tests/rating-walk.test.mjs checks). */
+.lab-end {
+    text-align: center;
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--border, var(--color-cream-border));
+    border-radius: 20px;
+    padding: 14px 22px 18px;
+    margin: 14px 0 20px;
+}
+.lab-end .le-done { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.lab-end .le-medal {
+    width: 48px; height: 48px; flex: none; border-radius: 50%;
+    background: var(--frame, var(--color-cream)); border: 3px solid var(--brass, var(--color-orange));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: var(--teal-deep, var(--color-teal-deep));
+}
+.lab-end .le-done h3 { font-size: 22px; margin: 0; }
+.lab-end .rate-q { color: var(--ink-soft, var(--color-ink-soft)); margin: 10px 0 2px; }
+.lab-end .rate-q span { font-size: 14px; }
+.lab-end .stars { display: flex; justify-content: center; gap: 4px; margin: 4px 0; }
+.lab-end .stars button {
+    border: none; background: none; font-size: 32px; line-height: 1;
+    color: var(--ink-soft, var(--color-ink-soft)); padding: 4px; min-width: 44px; min-height: 44px; cursor: pointer; border-radius: 8px;
+}
+.lab-end .stars button[aria-pressed="true"] { color: var(--star-on, var(--color-ink)); }
+.lab-end .rate-box { max-width: 460px; margin: 6px auto 0; }
+.lab-end .rate-box label { display: block; font-size: 14px; color: var(--ink-soft, var(--color-ink-soft)); text-align: left; margin-bottom: 4px; }
+.lab-end .rate-box textarea {
+    display: block; width: 100%; box-sizing: border-box; border: 1px solid var(--border, var(--color-cream-border)); border-radius: 12px;
+    padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; color: var(--ink, var(--color-ink)); background: var(--color-surface, #fff);
+}
+.lab-end .rate-send {
+    margin-top: 10px; background: var(--teal-deep, var(--color-teal-deep)); color: var(--color-surface, #fff); border: none;
+    border-radius: 999px; padding: 10px 22px; font-size: 15px; font-weight: 700; min-height: 44px; cursor: pointer;
+}
+.lab-end .rate-thanks { color: var(--teal-deep, var(--color-teal-deep)); font-weight: 700; margin: 12px 0 0; }
+.lab-end [hidden] { display: none !important; }
+.lab-end button:focus-visible, .lab-end textarea:focus-visible {
+    outline: 3px solid var(--teal-deep, var(--color-teal-deep)); outline-offset: 2px;
+}
+.lab-end-nav .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+
+@media (max-width: 700px) {
+    .lab-end { padding: 10px 14px 14px; margin: 10px 0 18px; }
+    .lab-end .le-medal { width: 40px; height: 40px; font-size: 20px; }
+    .lab-end .le-done h3 { font-size: 19px; }
+    .lab-end .stars button { font-size: 30px; }
+}

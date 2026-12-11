@@ -796,11 +796,11 @@ fill('aduana',`
 fill('fin',`
  <div class="card gin" style="margin-top:0;text-align:center"><span class="eyebrow">LA HABANA · 2016</span><h2>¡Hasta pronto, Habana!</h2>
  ${L('Doña Caridad','¡Vuelvan pronto, mis niños! Aquí siempre están en casa.','Come back soon, my dears! You\'ll always have a home here.',false)}
+ <div data-story-rating></div>
  <div id="fin-score"></div>
  <h3 style="font:700 16px var(--font-ui);color:var(--teal-d);margin:18px 0 6px;text-align:left">Tus fotos</h3>
  <div id="fin-photos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px"></div>
- <p class="based">Every photo here is William's, from the real trip.</p></div>
- <div data-story-rating></div>`);
+ <p class="based">Every photo here is William's, from the real trip.</p></div>`);
 
 /* start */
 $('#start').onclick=()=>{if(!$('#embarque').classList.contains('locked'))return;unlock('embarque');buildEmb()};
