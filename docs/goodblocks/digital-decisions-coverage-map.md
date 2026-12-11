@@ -12,7 +12,7 @@
 
 **Professional Brand v2 (AA-54, 2026-12-07).** The Professional Brand section was rewritten from the v2 Cases upward, with a Sources & standards table (FTC *Heads Up* and *Net Cetera*, CISA, Google, Wikipedia's CC BY-SA attribution rule) and the 2026 CSTA codes (summaries). Claims unchanged.
 
-**Privacy & Security CSTA re-map (AA-53, 2026-12-11).** The Privacy & Security standards table drops the 2017 CSTA codes 2-NI-05 and 2-IC-23 for the 2026 codes MS-SYS-SE-33, MS-DAT-IM-28 and MS-SOC-HU-43 (summaries). Claims unchanged.
+**Privacy & Security CSTA re-map (AA-53, 2026-12-11).** The Privacy & Security standards table drops the 2017 CSTA codes 2-NI-05 and 2-IC-23 for the 2026 codes MS-SYS-SE-33, MS-DAT-IM-28 and MS-SOC-HU-43. Claims unchanged.
 
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
@@ -113,12 +113,12 @@ The small italic line under four of the takeaway cards (Cases 2–5) is quoted i
 |---|---|---|
 | ISTE Students 2b | Positive, safe, legal and ethical behavior online | 5, 6 |
 | ISTE Students 2d | Manage personal data to maintain digital privacy and security; be aware of data-collection technology | 3, 4, 5, 6 |
-| CSTA (2026 PK–12) MS-SYS-SE-33 | Summary — confirm against CSTA's text: evaluate common cyberattacks and how to prevent them | 2, 4, 6 |
-| CSTA (2026 PK–12) MS-DAT-IM-28 | Summary — confirm against CSTA's text: benefits and risks of collecting personal data, including ownership and privacy | 3, 5 |
-| CSTA (2026 PK–12) MS-SOC-HU-43 | Summary — confirm against CSTA's text: ethical and social consequences of human choices when using technology | 5, 6 |
+| CSTA (2026 PK–12) MS-SYS-SE-33 | Evaluate common types of cyber attacks and preventions. | 2, 4, 6 |
+| CSTA (2026 PK–12) MS-DAT-IM-28 | Explain the benefits and risks of allowing personal data and metadata to be collected and used in datasets, including issues of data ownership, privacy, and sovereignty. | 3, 5 |
+| CSTA (2026 PK–12) MS-SOC-HU-43 | Analyze how the decisions humans make when using computing technologies have ethical and social consequences. | 5, 6 |
 | CASEL | Responsible Decision-Making | all |
 
-Re-mapped to the 2026 CSTA PK–12 standards on 2026-12-11 (AA-53). The three CSTA rows are summaries, not CSTA's wording: CSTA's published 2026 text couldn't be read from the build session (csteachers.org was unreachable). Confirm against it before quoting the codes to a teacher. Recheck the agency pages yearly; they move.
+Re-mapped to the 2026 CSTA PK–12 standards; the codes and their wording were checked against CSTA's published 2026 text on 2026-12-11 (AA-53). Recheck the agency pages yearly; they move.
 
 ### Trait confirmation
 
