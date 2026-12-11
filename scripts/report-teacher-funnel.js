@@ -10,7 +10,7 @@
 //
 // It takes everyone the rollup counted as a teacher BEFORE this fix (the `old` rule below,
 // from functions/rollups.js) and puts each in the first bucket that fits, then shows how many
-// the new rule (functions/rollups.js isTeacherAccount) keeps.
+// the new rule (functions/rollups.js isTeacherAccount) keeps (rows starting "kept:").
 
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -76,7 +76,8 @@ async function main() {
     const p = providers.includes('google.com') ? 'Google' : providers.includes('password') ? 'email + password' : providers.length ? providers.join('+') : 'no provider';
     const kk = `${k} · ${p}`;
     keep.set(kk, (keep.get(kk) || 0) + 1);
-    if (isTeacherAccount(u, owns.has(u.uid))) kept++;
+    const acct = a ? { email: a.email || '', providers, lastSignInMs: Date.parse(a.metadata.lastSignInTime) || 0 } : null;
+    if (isTeacherAccount(u, owns.has(u.uid), acct)) { kept++; const kk2 = `kept: ${k}`; keep.set(kk2, (keep.get(kk2) || 0) + 1); }
   }
 
   const lines = [];
@@ -92,7 +93,7 @@ async function main() {
   lines.push('|---|---|');
   [...keep].sort((x, y) => (x[0] < y[0] ? -1 : 1)).forEach(([k, n]) => lines.push(`| ${k} | ${n} |`));
   lines.push('');
-  lines.push(`Counted as teachers by the new rule (isTeacherAccount): **${kept}**.`);
+  lines.push(`Counted as teachers by the new rule (isTeacherAccount in functions/rollups.js): **${kept}** (test and admin accounts included here; Insider leaves them out of the funnel).`);
   console.log(lines.join('\n'));
 }
 

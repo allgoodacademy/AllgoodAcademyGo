@@ -42,11 +42,32 @@ test('teachers: every step with its date, "unknown" for an old class assigned be
     assert.equal(R.tOld.role, 'teacher');
 });
 
+test('a visit with no learning action is not a start (metrics.js firstActionMs, the same rule as Last active)', async () => {
+    const R = await rows();
+    assert.equal(R.sVisit.visits30, 1, 'the visit still counts as a visit');
+    assert.equal(R.sVisit.lastActiveMs, null, 'no learning action: Last active "None yet"');
+    assert.equal(R.sVisit.days30, 0);
+    assert.equal(R.sVisit.steps.start, null, 'so not started either');
+    assert.equal(R.sVisit.startModule, null);
+    assert.equal(R.sVisit.createdMs, ago(3));
+    // The first visit had no action; the first action was in El Viaje.
+    assert.equal(R.sEsp.steps.start, ago(4));
+    assert.equal(R.sEsp.startModule, 'El Viaje');
+    assert.equal(R.sEsp.visits30, 3);
+    assert.equal(R.sEsp.days30, 2);
+    // Every student row: started exactly when metrics.js says the first learning action was,
+    // and Last active is set exactly when started is.
+    for (const r of Object.values(R).filter((x) => x.role === 'student')) {
+        assert.equal(r.steps.start === null, r.lastActiveMs === null, `${r.uid}: started and Last active agree`);
+    }
+});
+
 test('students: join, start, finish, class and save; Joined falls back to the first session without an Auth account', async () => {
     const R = await rows();
     assert.deepEqual(Object.keys(R.sNew.steps), STUDENT_STEPS);
     assert.deepEqual(R.sNew.steps, { join: ago(2), start: null, finish: null, klass: null, save: null });
     assert.equal(R.sStart.steps.start, ago(40)); assert.equal(R.sStart.steps.finish, null);
+    assert.equal(R.sStart.startModule, 'Privacy & Security');
     assert.equal(typeof R.sFin.steps.finish, 'number'); assert.equal(R.sFin.steps.klass, null);
     assert.equal(R.sClass.steps.klass, ago(20)); assert.equal(R.sClass.steps.save, null);
     assert.equal(R.sSaved.steps.save, 'unknown', 'a save code: done; the account keeps no date for it');
@@ -76,7 +97,7 @@ test('visits and days active: counts only, 30 days and 8 weeks; a teacher\'s own
 
 test('no row holds a list of visit or sign-in times: only the fields below, and weeks is 8 small counts', async () => {
     const R = await rows();
-    const ALLOWED = new Set(['uid', 'role', 'via', 'createdMs', 'lastSignInMs', 'lastActiveMs', 'visits30', 'days30', 'weeks', 'steps']);
+    const ALLOWED = new Set(['uid', 'role', 'via', 'createdMs', 'lastSignInMs', 'lastActiveMs', 'visits30', 'days30', 'weeks', 'steps', 'startModule']);
     for (const r of Object.values(R)) {
         for (const [k, v] of Object.entries(r)) {
             assert.ok(ALLOWED.has(k), `${r.uid}.${k} is not an allowed field`);

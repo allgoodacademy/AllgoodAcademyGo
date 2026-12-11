@@ -26,6 +26,10 @@ function peopleFixture(NOW, ts = (ms) => ms) {
         { uid: 'sAsg', role: 'student', displayName: 'Quiet Wren', isGuest: true, classroomCode: 'CLASG1' },
         { uid: 'sStu', role: 'student', displayName: 'Waiting Crane', isGuest: true, classroomCode: 'CLSTU1' },
         { uid: 'sOld', role: 'student', displayName: 'Old Timer Owl', isGuest: true, classroomCode: 'CLOLD1' },
+        // A visit with no learning action (opened by a tap, nothing done): not started.
+        { uid: 'sVisit', role: 'student', displayName: 'Just Looking Mole', isGuest: true },
+        // Started in El Viaje (a story), then a lab: Started El Viaje.
+        { uid: 'sEsp', role: 'student', displayName: 'Viajera Seal', isGuest: true },
         // A test account: never a row.
         { uid: 'qa', role: 'student', displayName: 'QA', isTest: true },
     ];
@@ -47,6 +51,8 @@ function peopleFixture(NOW, ts = (ms) => ms) {
         acct('sAsg', 32, 10),
         acct('sStu', 3, 3),
         acct('sOld', 380, 1),
+        acct('sVisit', 3, 2),
+        acct('sEsp', 8, 1),
         acct('qa', 1, 1),
     ];
     const classrooms = [
@@ -73,6 +79,13 @@ function peopleFixture(NOW, ts = (ms) => ms) {
         S('sSaved', 'sv1', 45, { completed: true, maxStep: 6 }), S('sSaved', 'sv2', 1),
         S('sAsg', 'as1', 10),
         S('sOld', 'ol1', 0.5),
+        // Under the reporting contract (schema 1) with no lastActionAt: a visit, no learning action.
+        S('sVisit', 'vi1', 2, { schema: 1, maxStep: 0 }),
+        // A contract visit with no action (5 days ago), then El Viaje's first action (4 days
+        // ago), then the lab (2 days ago).
+        S('sEsp', 'es0', 5, { schema: 1, maxStep: 0 }),
+        S('sEsp', 'es1', 4, { schema: 1, module: 'el-viaje', gameName: 'El Viaje', stream: 'espanol', lastActionAt: d(3.99) }),
+        S('sEsp', 'es2', 2, { schema: 1, lastActionAt: d(1.99) }),
         // A teacher's own preview: theirs, never a learner's.
         S('tAll', 'tp1', 2, { role: 'teacher' }), S('tAll', 'tp2', 2.2, { role: 'teacher' }),
         S('qa', 'qa1', 1, { completed: true }),
