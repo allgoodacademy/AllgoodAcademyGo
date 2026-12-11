@@ -365,10 +365,53 @@ async function sendMessage({ text, source, replyTo, teaches, pilot }) {
 // No age field: since the 2026-11 identity reset every student session is treated as a
 // child's, so a parent's deletion request is answered by uid (Insider's delete tool), the
 // same way for everyone.
+//
+// NO SILENT FAILURES (RT1, AA-101, 2026-12-11). Until then this returned without a word when
+// the page had no signed-in session, and a rejected write surfaced nowhere (the lessons did
+// not await it; the story box and the corner prompt swallowed it), so "0 ratings" could not
+// be told apart from "the write failed". Now:
+//   - no session yet: wait for the page's own one (the same anonymous session every page
+//     starts on load) before giving up;
+//   - any failure is logged to the console and reported as one telemetry `error` event
+//     carrying only codes (failReason 'rating_<code>', source), never the rating or comment;
+//   - a write the server has not confirmed in RATING_ACK_MS is reported as
+//     'rating_unconfirmed' (it may still land: Firestore keeps retrying it while the tab is open).
+// Resolves true once the row is written, false otherwise. It never throws, so no caller can
+// leave an unhandled rejection behind.
+const RATING_ACK_MS = 20000;
+function reportRatingFailure(code, source, err) {
+    const reason = 'rating_' + String(code || 'unknown').replace(/[^a-z0-9_-]/gi, '_').slice(0, 60);
+    console.error(`[AuthCore] rating not saved (${reason})`, err || '');
+    try {
+        if (window.Telemetry && window.Telemetry.error) window.Telemetry.error({ failReason: reason, source: source || 'lesson' });
+    } catch (e) { /* reporting must never throw */ }
+}
+
 async function submitCourseFeedback({ gameName, rating, feedback, source }) {
-    const user = auth.currentUser;
-    if (!user) return;
-    await addDoc(collection(db, 'artifacts', appId, 'course_feedback'), {
+    let user = auth.currentUser;
+    if (!user) {
+        try { user = await anonymousSessionOnly(); } catch (e) { user = null; }
+    }
+    if (!user) { reportRatingFailure('no_session', source); return false; }
+    let timer = null;
+    try {
+        const write = addDoc(collection(db, 'artifacts', appId, 'course_feedback'), buildFeedbackRow(user, { gameName, rating, feedback, source }));
+        const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), RATING_ACK_MS); });
+        if (await Promise.race([write, late]) === 'late') {
+            reportRatingFailure('unconfirmed', source);
+            await write;   // it can still land; nothing more to report if it does
+        }
+        return true;
+    } catch (e) {
+        reportRatingFailure((e && e.code) || 'write_failed', source, e);
+        return false;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
+    return {
         uid: user.uid,
         name: user.displayName || 'Anonymous',
         gameName,
@@ -381,7 +424,7 @@ async function submitCourseFeedback({ gameName, rating, feedback, source }) {
         // the seven GoodBlocks so there is one place to change and no call site can forget.
         source: source || 'lesson',
         timestamp: serverTimestamp(),
-    });
+    };
 }
 
 // --- TOPIC SELECTIONS: what a student said they want to get better at ---------------

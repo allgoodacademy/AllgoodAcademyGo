@@ -32,19 +32,22 @@ export async function maybeAsk({ module: moduleId, gameName, stream } = {}) {
     if (/present/i.test(window.location.hash) || document.documentElement.classList.contains('presentar') || document.body.classList.contains('presentar')) return;
     const core = window.AuthCore;
     const user = core && core.auth && core.auth.currentUser;
-    if (!user || !core.submitCourseFeedback) return;
+    if (!user || !core.submitCourseFeedback) { console.warn('[rating-prompt] not asked: no session on this page'); return; }
     if (!user.isAnonymous) { try { const a = await core.getAccount(user.uid); if (a && a.role === 'teacher') return; } catch (e) { return; } }
     try {
         const reg = await fetch('/data/modules-registry.json').then((r) => r.json());
         const m = (reg.modules || []).find((x) => x.id === moduleId || x.telemetryModule === moduleId);
-        if (!m || OWN_PROMPT.has(m.type)) return;   // unknown module, or one that asks on its own last screen
-    } catch (e) { return; }
-    remember(moduleId);   // asked once, answered or not
-    setTimeout(() => show({ gameName: gameName || moduleId }), HOLD_MS);
+        if (!m) { console.warn(`[rating-prompt] not asked: ${moduleId} is not in the module registry`); return; }
+        if (OWN_PROMPT.has(m.type)) return;   // a module that asks on its own last screen
+    } catch (e) { console.warn('[rating-prompt] not asked: the module registry could not be read', e); return; }
+    // Asked once, answered or not, but only once the card is really on screen (RT1, AA-101):
+    // until 2026-12-11 the module was marked asked before the hold, so a student who left the
+    // page in those 2.5 s was never asked again.
+    setTimeout(() => { if (show({ gameName: gameName || moduleId })) remember(moduleId); }, HOLD_MS);
 }
 
 function show({ gameName }) {
-    if (document.getElementById('ag-rating')) return;
+    if (document.getElementById('ag-rating')) return false;
     const box = document.createElement('div');
     box.id = 'ag-rating';
     box.setAttribute('role', 'group');
@@ -68,10 +71,12 @@ function show({ gameName }) {
             const rating = Number(b.dataset.star);
             clearTimeout(timer); paint(rating);
             stars.forEach((s) => { s.disabled = true; });
-            try { await window.AuthCore.submitCourseFeedback({ gameName, rating, source: 'end-prompt' }); } catch (e) { /* a lost rating is fine */ }
+            // submitCourseFeedback reports its own failures (console + a telemetry `error` event).
+            try { await window.AuthCore.submitCourseFeedback({ gameName, rating, source: 'end-prompt' }); } catch (e) { console.error('[rating-prompt] rating not saved', e); }
             box.querySelector('#ag-rating-q').textContent = 'Thanks!';
             setTimeout(close, 1500);
         };
     });
     box.querySelector('#ag-rating-stars').onmouseleave = () => paint(0);
+    return true;
 }

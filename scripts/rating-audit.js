@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+// RATINGS AUDIT (RT1, AA-101, 2026-12-11). READ-ONLY, COUNTS ONLY.
+//
+// Why finishes are not producing ratings: for each module finished in the last N days
+// (default 30), how many of those finishes were solo or class mode, by whom (student,
+// teacher, test account), on what device, and how many of the finishing students have a
+// course_feedback row for that module. It prints numbers and module names only: never a
+// uid, a name, a comment or any other field of any row.
+//
+// It reads; it never writes, updates or deletes anything. There is no flag that changes that.
+//
+//   GOOGLE_APPLICATION_CREDENTIALS=sa.json node scripts/rating-audit.js [--days=30] [--summary=$GITHUB_STEP_SUMMARY]
+//
+// Run by .github/workflows/rating-audit.yml (workflow_dispatch, and on a PR that changes this
+// file), with the Firestore-reading credential (FIREBASE_SERVICE_ACCOUNT || ..._ALLGOOD_ACADEMY).
+'use strict';
+const fs = require('fs');
+const { initializeApp, applicationDefault } = require('firebase-admin/app');
+const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+
+const APP = 'allgood-academy';
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const DAYS = Math.max(1, parseInt(arg('days', '30'), 10) || 30);
+const SUMMARY = arg('summary', '');
+
+const toMs = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : 0));
+const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '—');
+
+async function main() {
+    initializeApp({ credential: applicationDefault(), projectId: APP });
+    const db = getFirestore();
+    const base = db.collection('artifacts').doc(APP);
+    const since = Date.now() - DAYS * 86400000;
+
+    const [sessSnap, fbSnap] = await Promise.all([
+        base.collection('sessions').where('startedAt', '>=', Timestamp.fromMillis(since)).get(),
+        base.collection('course_feedback').get(),
+    ]);
+    const sessions = sessSnap.docs.map((d) => d.data());
+    const feedback = fbSnap.docs.map((d) => d.data()).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: toMs(f.timestamp) }));
+
+    const done = sessions.filter((s) => s.completed === true);
+    const byModule = new Map();
+    done.forEach((s) => { const k = s.module || '(none)'; if (!byModule.has(k)) byModule.set(k, []); byModule.get(k).push(s); });
+    // gameNames each module's sessions were filed under: how course_feedback rows are matched.
+    const namesOf = (k) => new Set(sessions.filter((s) => s.module === k).map((s) => s.gameName).filter(Boolean));
+
+    // Do the finishing students have a profile doc? (A missing profile is not a rating cause by
+    // itself, but it says whether the page's session ever got past its first write.)
+    const uids = [...new Set(done.map((s) => s.uid).filter(Boolean))];
+    const profiles = new Map();
+    for (let i = 0; i < uids.length; i += 200) {
+        const refs = uids.slice(i, i + 200).map((u) => base.collection('users').doc(u));
+        (await db.getAll(...refs)).forEach((snap) => profiles.set(snap.id, snap.exists ? snap.data() : null));
+    }
+
+    const out = [];
+    const line = (s = '') => { out.push(s); console.log(s); };
+    line(`# Ratings audit, last ${DAYS} days (read-only, counts only)`);
+    line('');
+    line(`Sessions started in range: ${sessions.length}. Finished (completed: true): ${done.length}. course_feedback rows, all time: ${feedback.length}; in range: ${feedback.filter((f) => f.ms >= since).length}.`);
+    line('');
+    line('## Finishes per module, and who rated');
+    line('');
+    line('| Module | Finishes | Solo | Class mode | Teacher | Test | Desktop / mobile / tablet | Finishing students (solo, not teacher/test) | …with a rating for it, ever | …rated in range | Ratings in range (all) | Last rating |');
+    line('|---|---|---|---|---|---|---|---|---|---|---|---|');
+    const rows = [...byModule.entries()].sort((a, b) => b[1].length - a[1].length);
+    for (const [k, list] of rows) {
+        const names = namesOf(k);
+        const fb = feedback.filter((f) => names.has(f.gameName));
+        const cls = list.filter((s) => s.summary && s.summary.mode === 'class').length;
+        const teacher = list.filter((s) => s.role === 'teacher').length;
+        const test = list.filter((s) => s.isTest === true).length;
+        const dev = ['desktop', 'mobile', 'tablet'].map((d) => list.filter((s) => s.device === d).length).join(' / ');
+        const soloStudents = new Set(list.filter((s) => s.role !== 'teacher' && s.isTest !== true && !(s.summary && s.summary.mode === 'class')).map((s) => s.uid));
+        const ratedEver = [...soloStudents].filter((u) => fb.some((f) => f.uid === u)).length;
+        const ratedRange = [...soloStudents].filter((u) => fb.some((f) => f.uid === u && f.ms >= since)).length;
+        const last = fb.reduce((m, f) => Math.max(m, f.ms), 0);
+        line(`| ${k} | ${list.length} | ${list.length - cls} | ${cls} | ${teacher} | ${test} | ${dev} | ${soloStudents.size} | ${ratedEver} | ${ratedRange} | ${fb.filter((f) => f.ms >= since).length} | ${day(last)} |`);
+    }
+    line('');
+
+    // El Mundial in detail: the solo vs class count AA-101 asks for.
+    const em = byModule.get('el-mundial') || [];
+    const emSolo = em.filter((s) => !(s.summary && s.summary.mode === 'class'));
+    line('## El Mundial');
+    line('');
+    line(`Finishes: ${em.length}. Solo: ${emSolo.length}. Class mode (the class vote was opened): ${em.length - emSolo.length}. By a teacher account: ${em.filter((s) => s.role === 'teacher').length}. Test accounts: ${em.filter((s) => s.isTest === true).length}.`);
+    line(`Distinct students finishing: ${new Set(em.map((s) => s.uid)).size}. Entry: ${Object.entries(em.reduce((m, s) => { m[s.entry || '—'] = (m[s.entry || '—'] || 0) + 1; return m; }, {})).map(([e, n]) => `${e} ${n}`).join(', ') || '—'}.`);
+    let ratedFlag = 0, progRead = 0;
+    for (const u of new Set(emSolo.map((s) => s.uid).filter(Boolean))) {
+        const p = await base.collection('users').doc(u).collection('module_progress').doc('el-mundial').get();
+        progRead++;
+        if (p.exists && p.data().rated === true) ratedFlag++;
+    }
+    line(`Solo finishers whose own module_progress/el-mundial says rated: ${ratedFlag} of ${progRead}.`);
+    line('');
+
+    // Take the Bait: Insider counts a session finished when ANY level ended (functions/rollups.js
+    // ttbEnded); the game calls Telemetry.complete(), which is what opens the rating card, only
+    // on a Level 5 win. How many sessions are which.
+    const ttbSessions = sessions.filter((s) => s.module === 'take-the-bait');
+    const ttbIds = new Set(ttbSessions.map((s) => s.sessionId));
+    const ev = await base.collection('events').where('module', '==', 'take-the-bait').get();
+    const ended = new Set(ev.docs.map((d) => d.data()).filter((e) => e.event === 'level_end' && ttbIds.has(e.sessionId)).map((e) => e.sessionId));
+    line('## Take the Bait');
+    line('');
+    line(`Sessions: ${ttbSessions.length}. With a level_end (Insider's "finished"): ${ended.size}. With completed: true (a Level 5 win, the only thing that opens the rating card): ${ttbSessions.filter((s) => s.completed === true).length}.`);
+    line('');
+
+    line('## Finishing students and their profile');
+    line('');
+    const noProfile = uids.filter((u) => !profiles.get(u)).length;
+    line(`Finishing uids: ${uids.length}. With no users/{uid} profile doc: ${noProfile}. Teachers: ${uids.filter((u) => (profiles.get(u) || {}).role === 'teacher').length}.`);
+    line('');
+
+    line('## course_feedback rows by source, all time');
+    line('');
+    const bySrc = feedback.reduce((m, f) => { m[f.source] = (m[f.source] || 0) + 1; return m; }, {});
+    Object.entries(bySrc).forEach(([s, n]) => line(`- ${s}: ${n}`));
+    line('');
+    line('## course_feedback rows by gameName (count, last row)');
+    line('');
+    const byName = new Map();
+    feedback.forEach((f) => { const k = f.gameName || '(none)'; const x = byName.get(k) || { n: 0, last: 0 }; x.n++; x.last = Math.max(x.last, f.ms); byName.set(k, x); });
+    [...byName.entries()].sort((a, b) => b[1].last - a[1].last).forEach(([k, x]) => line(`- ${k}: ${x.n} (last ${day(x.last)})`));
+
+    if (SUMMARY) fs.appendFileSync(SUMMARY, out.join('\n') + '\n');
+}
+
+main().then(() => process.exit(0)).catch((e) => { console.error('rating audit failed:', e && e.message ? e.message : e); process.exit(1); });

@@ -1026,13 +1026,14 @@
             // AA-73: Learning and Growth are one page each (one table; one funnel and one table).
             // Their older pages still open from those pages' links and by their old hashes.
             { key: 'learning', label: 'Learning', tabs: [] },
-            // AA-99: TPT growth per listing is its own tab after Channels.
-            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT']] },
+            // AA-99: TPT growth per listing is its own tab after Channels. The How I build
+            // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
+            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
-        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', blog: 'growth' };
+        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
@@ -1066,7 +1067,7 @@
             if (!sec.tabs.length) { wrap.classList.add('hidden'); bar.innerHTML = ''; main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); return; }
             const on = TAB_OF[page] || page;
             bar.setAttribute('aria-label', `${sec.label} pages`);
-            bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}" aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
+            bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}"${r === on ? ' aria-current="page"' : ''} aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
             wrap.classList.remove('hidden');
             main.setAttribute('role', 'tabpanel'); main.setAttribute('aria-labelledby', `tab-${on}`);
             if (hadFocus) { const t = $(`tab-${on}`); if (t) t.focus(); }
@@ -3453,6 +3454,14 @@
         const metaFor = (row) => Object.values(MODULE_DATA).find(m => m.slug === row.id || m.id === row.registryId) || null;
         const shareText = (n, of) => (of >= MIN_SHARE ? `${pct(n, of)}%` : `${n} of ${of}`);
 
+        // Learning's "Rating rate" (RT1, AA-101): functions/rollups.js ratingRate, null under
+        // its 5 solo finishes. A rollup written before the column existed has no soloFinishes.
+        const MIN_RATE_FINISHES = 5;
+        function rateCell(c) {
+            if (typeof c.soloFinishes !== 'number') return dash;
+            const of = `<span class="block text-xs v2-soft">${c.soloFinishes} solo finish${c.soloFinishes === 1 ? '' : 'es'}</span>`;
+            return (c.ratingRate == null ? dash : `${Math.round(c.ratingRate * 100)}%`) + of;
+        }
         function renderModules() {
             if (rangeDays < 0) return renderModulesAllTime();
             const d = modDoc();
@@ -3463,10 +3472,11 @@
                 name: r => r.name.toLowerCase(), type: r => TYPE_ORDER.indexOf(r.type), learners: r => r.cur.learners || 0,
                 finished: r => (r.cur.learners ? r.cur.finished / r.cur.learners : -1), mastered: r => (r.mastery && r.cur.learners ? r.cur.mastered / r.cur.learners : -1),
                 time: r => r.cur.medianMs || -1, drop: r => (r.cur.drop ? r.cur.drop.n : -1), rating: r => (r.cur.rating == null ? -1 : r.cur.rating),
+                rate: r => (r.cur.ratingRate == null ? -1 : r.cur.ratingRate),
             };
             const f = val[learnView.sort] || val.learners, sgn = learnView.dir === 'asc' ? 1 : -1;
             rows.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * sgn || a.name.localeCompare(b.name); });
-            const COLS = [['name', 'Module', 'left'], ['type', 'Type', 'left'], ['learners', 'Learners'], ['finished', 'Finished'], ['mastered', 'Mastered'], ['time', 'Median time on screen'], ['drop', 'Biggest drop-off', 'left'], ['rating', 'Average rating']];
+            const COLS = [['name', 'Module', 'left'], ['type', 'Type', 'left'], ['learners', 'Learners'], ['finished', 'Finished'], ['mastered', 'Mastered'], ['time', 'Median time on screen'], ['drop', 'Biggest drop-off', 'left'], ['rating', 'Average rating'], ['rate', 'Rating rate']];
             const th = ([k, label, align]) => {
                 const on = learnView.sort === k, sort = on ? (learnView.dir === 'asc' ? 'ascending' : 'descending') : 'none';
                 return `<th scope="col" aria-sort="${sort}" class="${align === 'left' ? 'text-left' : 'text-right'}"><button type="button" class="sortbtn" data-sort="${k}">${label}<span aria-hidden="true">${on ? (learnView.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="sr-only">${on ? `, sorted ${sort}` : ', sort'}</span></button></th>`;
@@ -3482,15 +3492,16 @@
                     <td class="num">${r.mastery ? share(c.mastered || 0) : '<span class="v2-soft italic">not measured yet</span>'}</td>
                     <td class="num">${c.medianMs ? fmtDuration(c.medianMs) : dash}</td>
                     <td>${c.drop ? `${esc(stepName(r, c.drop.step))}<span class="block text-xs v2-soft">${c.drop.n} stopped here (${pct(c.drop.n, L)}% of learners)</span>` : dash}</td>
-                    <td class="num">${c.rating != null ? `${c.rating.toFixed(1)} ★<span class="block text-xs v2-soft">${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}</span>` : dash}</td></tr>`;
+                    <td class="num">${c.rating != null ? `${c.rating.toFixed(1)} ★` : dash}<span class="block text-xs v2-soft">${c.ratingCount || 0} rating${c.ratingCount === 1 ? '' : 's'}</span></td>
+                    <td class="num">${rateCell(c)}</td></tr>`;
             };
             const opt = (v, label, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${label}</option>`;
             const filters = `<div class="flex flex-wrap items-end gap-3 mb-3">
                 <label class="text-sm font-bold v2-ink">Type<select id="learn-type" class="fselect">${opt('all', 'Every type', learnView.type)}${TYPE_ORDER.map(t => opt(t, TYPE_LABEL[t] + 's', learnView.type)).join('')}</select></label>
                 <label class="text-sm font-bold v2-ink">Lab Pack<select id="learn-pack" class="fselect">${opt('all', 'Every pack', learnView.pack)}${packs.map(p => opt(p, esc(packName(p)), learnView.pack)).join('')}</select></label>
                 <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · ${rangeLabel()}</p></div>`;
-            const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, ${rangeLabel()}"><table class="v2-table"><caption class="sr-only">Every module, ${rangeLabel()}. Column headers sort the table.</caption><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(cell).join('') || `<tr><td colspan="8" class="v2-soft">No module matches these filters.</td></tr>`}</tbody></table></div>`;
-            const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
+            const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, ${rangeLabel()}"><table class="v2-table"><caption class="sr-only">Every module, ${rangeLabel()}. Column headers sort the table.</caption><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(cell).join('') || `<tr><td colspan="9" class="v2-soft">No module matches these filters.</td></tr>`}</tbody></table></div>`;
+            const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Rating rate: ratings in the range ÷ solo finishes in the range (finished plays that were not class mode or Present mode); "—" under ${MIN_RATE_FINISHES} solo finishes. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
             return `${errorStrip()}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}</section>`;
         }
 

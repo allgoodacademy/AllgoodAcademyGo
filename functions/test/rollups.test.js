@@ -339,3 +339,37 @@ test('modules (AA-73): one row per registry module, and Professional Brand answe
     assert.equal(g.sources.find((x) => x.group === 'blog').teacherSignups, 1, 'credited to the article they signed up from');
     assert.equal(g.sources.find((x) => x.group === 'blog').classes, 1);
 });
+
+test('modules (RT1, AA-101): Rating rate is ratings ÷ solo finishes in the range, null under 5', async () => {
+    const catalog = await loadCatalog();
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const em = (uid, extra = {}) => ({ uid, module: 'el-mundial', stream: 'espanol', sessionId: `em_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, completed: true, ...extra });
+    const wc = (uid) => ({ uid, module: 'water-cycle', gameName: 'Water Cycle', stream: 'water-cycle', sessionId: `wc_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, completed: true });
+    const students = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'];
+    const raw = {
+        ...blank,
+        users: students.map((uid) => ({ uid, role: 'student' })),
+        sessions: [
+            // El Mundial: six solo finishes, two class-mode ones (the class vote was opened), one
+            // unfinished, and one finished 40 days ago (outside the 30-day range).
+            ...['a', 'b', 'c', 'd', 'e', 'f'].map((u) => em(u)),
+            em('g', { summary: { mode: 'class' } }), em('h', { summary: { mode: 'class' } }),
+            em('i', { completed: false }),
+            { ...em('a'), sessionId: 'em_a_old', startedAt: d(40), lastSeenAt: d(40) },
+            // Water cycle: four finishes, one of them in Present mode (a class event on its session).
+            ...['a', 'b', 'c', 'd'].map(wc),
+        ],
+        events: [{ uid: 'd', sessionId: 'wc_d', stream: 'water-cycle', module: 'water-cycle', event: 'wc_step_start', meta: { step: 1, mode: 'class' }, ts: d(2) }],
+        feedback: [
+            { uid: 'a', gameName: 'El Mundial', rating: 5, timestamp: d(2) }, { uid: 'b', gameName: 'El Mundial', rating: 3, timestamp: d(2) },
+            { uid: 'a', gameName: 'Water Cycle', rating: 4, source: 'end-prompt', timestamp: d(2) },
+        ],
+    };
+    const rows = compute(raw, catalog, NOW).modules.rows;
+    const em30 = rows.find((r) => r.id === 'el-mundial').ranges['30'];
+    assert.deepEqual([em30.soloFinishes, em30.ratingCount, em30.ratingRate], [6, 2, 0.333], 'class-mode, unfinished and out-of-range plays are not solo finishes');
+    assert.equal(rows.find((r) => r.id === 'el-mundial').ranges['0'].soloFinishes, 7, 'all time includes the old play');
+    const wc30 = rows.find((r) => r.id === 'water-cycle').ranges['30'];
+    assert.deepEqual([wc30.soloFinishes, wc30.ratingCount, wc30.ratingRate], [3, 1, null], 'Present mode is out; under 5 solo finishes there is no rate');
+});

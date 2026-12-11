@@ -1,0 +1,47 @@
+# Rating walk (RT1, AA-101): every module type (an Español story, a game, a simulation, the four
+# v2 labs and an older lab) finishes and rates in headless Chromium against the LOCAL auth +
+# Firestore emulators, and exactly one course_feedback row must land per walk. Also checks that
+# a rating with no session reports an error instead of returning quietly. Nothing reaches the
+# real Firebase project: auth-core.js is served pointed at the emulators and every other host
+# but the Firebase SDK is blocked.
+name: Rating walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/rating-prompt.js'
+      - 'public/js/story-rating.js'
+      - 'public/js/story-tracking.js'
+      - 'public/espanol/**'
+      - 'public/jsh/**'
+      - 'public/educational-games/**'
+      - 'public/simulations/**'
+      - 'public/data/modules-registry.json'
+      - 'firestore.rules'
+      - 'tests/rating-walk.test.mjs'
+      - '.github/workflows/rating-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:rating-walk

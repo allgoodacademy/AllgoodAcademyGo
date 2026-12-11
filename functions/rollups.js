@@ -50,6 +50,8 @@
 
 const DAY = 86400000;
 const RANGES = [7, 30, 90, 0];
+// Fewer solo finishes than this in a range and Learning's "Rating rate" says "—" (RT1, AA-101).
+const MIN_RATE_FINISHES = 5;
 const MIN_CLASS = 5;   // the Learning page hides any class smaller than this
 
 const toMs = (t) => (!t ? 0 : typeof t === 'number' ? t : typeof t.toMillis === 'function' ? t.toMillis() : t.seconds ? t.seconds * 1000 : 0);
@@ -543,6 +545,14 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
     ];
+    // RATING RATE (RT1, AA-101, 2026-12-11): course_feedback rows on the module in the range ÷
+    // its SOLO finishes in the range (a finished session that started in the range, not a
+    // class play: a story whose class vote was opened, summary.mode 'class', or a simulation
+    // session with a Present-mode event). Teachers and test accounts are already out of
+    // d.ss. null under MIN_RATE_FINISHES: Insider shows "—" rather than a rate off 1 or 2 plays.
+    // Take the Bait counts a Level 5 win (completed), the only finish that asks for a rating.
+    const classPlay = new Set(events.filter((e) => e.meta && e.meta.mode === 'class' && e.sessionId).map((e) => e.sessionId));
+    const isClassPlay = (s) => (s.summary && s.summary.mode === 'class') || classPlay.has(s.sessionId);
     const moduleRows = defs.map((d) => {
         const { c } = d, N = c.stepsTotal || 0;
         const names = pickNames([...c.gameNames, c.id, c.name, ...d.ss.map((s) => s.gameName)]);
@@ -568,6 +578,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 if (n && (!drop || n > drop.n)) drop = { step: k, n };
             }
             const rated = fb.filter((f) => f.ms >= a);
+            const soloFinishes = d.ss.filter((s) => s.startMs >= a && M.isFinished(s) && !isClassPlay(s)).length;
             ranges[r] = {
                 learners: ls.length, finished: done,
                 mastered: c.mastery ? ls.filter((x) => M.isMastered(c, x.scores) === true).length : null,
@@ -575,6 +586,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 funnel, drop,
                 rating: rated.length ? Number(mean(rated.map((f) => f.rating)).toFixed(1)) : null, ratingCount: rated.length,
                 ratingDist: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, rated.filter((f) => Math.round(f.rating) === k).length])),
+                soloFinishes,
+                ratingRate: soloFinishes >= MIN_RATE_FINISHES ? Number((rated.length / soloFinishes).toFixed(3)) : null,
             };
         }
         return { id: safeKey(d.id), registryId: c.registryId || d.id, name: c.name, type: d.type, pack: c.pack || null, stepsTotal: N, link: d.link, mastery: !!c.mastery, ranges };
