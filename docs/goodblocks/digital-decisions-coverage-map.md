@@ -12,6 +12,8 @@
 
 **Professional Brand v2 (AA-54, 2026-12-07).** The Professional Brand section was rewritten from the v2 Cases upward, with a Sources & standards table (FTC *Heads Up* and *Net Cetera*, CISA, Google, Wikipedia's CC BY-SA attribution rule) and the 2026 CSTA codes (summaries). Claims unchanged.
 
+**Privacy & Security CSTA re-map (AA-53, 2026-12-11).** The Privacy & Security standards table drops the 2017 CSTA codes 2-NI-05 and 2-IC-23 for the 2026 codes MS-SYS-SE-33, MS-DAT-IM-28 and MS-SOC-HU-43 (summaries). Claims unchanged.
+
 **Frameworks referenced:**
 - **CASEL** — the five core competencies of the CASEL 5 (Self-Awareness, Self-Management, Social Awareness, Relationship Skills, Responsible Decision-Making).
 - **ISTE Standards for Students (2016)**, Standards 2 and 3 — *Digital Citizen* (2a–2d) and *Knowledge Constructor* (3b, evaluating accuracy, perspective, credibility and relevance of information). The For Teachers page now says "maps to ISTE Standards 2 and 3": four Digital Citizenship items (DC-1, DC-4, DC-5, DC-7 in the v2 Challenge bank) are 3b work, not 2-series work, and the claim has to cover them. The edition matters: ISTE renumbered in later revisions, so this document states which edition it means.
@@ -111,11 +113,12 @@ The small italic line under four of the takeaway cards (Cases 2–5) is quoted i
 |---|---|---|
 | ISTE Students 2b | Positive, safe, legal and ethical behavior online | 5, 6 |
 | ISTE Students 2d | Manage personal data to maintain digital privacy and security; be aware of data-collection technology | 3, 4, 5, 6 |
-| CSTA 2-NI-05 (grades 6–8) | Explain how physical and digital security measures protect electronic information | 3, 4, 6 |
-| CSTA 2-IC-23 (grades 6–8) | Describe tradeoffs between allowing information to be public and keeping information private and secure | 3, 5 |
+| CSTA (2026 PK–12) MS-SYS-SE-33 | Summary — confirm against CSTA's text: evaluate common cyberattacks and how to prevent them | 2, 4, 6 |
+| CSTA (2026 PK–12) MS-DAT-IM-28 | Summary — confirm against CSTA's text: benefits and risks of collecting personal data, including ownership and privacy | 3, 5 |
+| CSTA (2026 PK–12) MS-SOC-HU-43 | Summary — confirm against CSTA's text: ethical and social consequences of human choices when using technology | 5, 6 |
 | CASEL | Responsible Decision-Making | all |
 
-CSTA is revising its K–12 standards and plans to add a cybersecurity strand, so the 2-NI / 2-IC codes may be renumbered. Recheck the agency pages yearly; they move.
+Re-mapped to the 2026 CSTA PK–12 standards on 2026-12-11 (AA-53). The three CSTA rows are summaries, not CSTA's wording: CSTA's published 2026 text couldn't be read from the build session (csteachers.org was unreachable). Confirm against it before quoting the codes to a teacher. Recheck the agency pages yearly; they move.
 
 ### Trait confirmation
 
@@ -180,8 +183,6 @@ What the sources do and don't say, so nobody reads more into the lines than is t
 | Common Core W.6–8.8 | "Assess the credibility and accuracy of each source" | 2, 3 |
 | CSTA (2026 PK–12) MS-PRO-PD-14, MS-SOC-ET-40, MS-SOC-HU-43 | As cited by storyboard v1.2. Their wording and a per-Case split are not reproduced here: confirm against CSTA's published 2026 text before quoting them to a teacher. | 2–6 |
 | CASEL | Responsible Decision-Making · Social Awareness | 2–6 |
-
-**CSTA 2026, and a follow-up for Privacy & Security.** CSTA published new 2026 PK–12 standards, and Digital Citizenship v2 cites the 2026 codes. The Privacy & Security rows above still cite 2017 codes (2-NI-05, 2-IC-23), so they need re-mapping to the 2026 set. That's a follow-up; this PR (AA-50) doesn't change them.
 
 ### Trait confirmation
 
