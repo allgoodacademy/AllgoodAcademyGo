@@ -15,4 +15,4 @@ if [ ! -d functions/node_modules ]; then
 fi
 
 node_modules/.bin/firebase emulators:exec --only firestore,auth --project allgood-functions-test \
-  "node --test --test-concurrency=1 functions/test/stripe-webhook.test.js functions/test/espanol-idea-email.test.js functions/test/admin-users.test.js functions/test/deploy-shape.test.js functions/test/rollups.test.js functions/test/upkeep.test.js functions/test/retention.test.js functions/test/channel-pulls.test.js functions/test/teacher-emails.test.js functions/test/teacher-messages.test.js"
+  "node --test --test-concurrency=1 functions/test/stripe-webhook.test.js functions/test/espanol-idea-email.test.js functions/test/admin-users.test.js functions/test/deploy-shape.test.js functions/test/rollups.test.js functions/test/people.test.js functions/test/upkeep.test.js functions/test/retention.test.js functions/test/channel-pulls.test.js functions/test/teacher-emails.test.js functions/test/teacher-messages.test.js"

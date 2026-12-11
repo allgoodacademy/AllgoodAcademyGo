@@ -217,6 +217,8 @@ function rollup() {
     if (!rollups) {
         rollups = createRollups({
             db: getFirestore(), appId: APP_ID, FieldValue, log: logger,
+            // ON1 (AA-100): Firebase Auth's account dates for People (listUsers, read only).
+            auth: getAuth(),
             // The same registry and the same list-building code Insider's page uses
             // (functions/shared/, kept in step by scripts/sync-functions-shared.js).
             loadCatalog: async () => (await import('./shared/insider-registry.mjs')).buildCatalog(require('./shared/modules-registry.json')),
@@ -224,7 +226,9 @@ function rollup() {
     }
     return rollups;
 }
-const ROLLUP_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1 };
+// ON1: the rollup also lists Auth accounts (read only), so it runs as the account that
+// manages sign-in accounts when that exists, like retention.
+const ROLLUP_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1, ...ADMIN_RUN_AS };
 exports.insiderRollup = onSchedule({ ...ROLLUP_OPTS, schedule: 'every 60 minutes', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
     await rollup().run({ by: 'schedule' });
 });

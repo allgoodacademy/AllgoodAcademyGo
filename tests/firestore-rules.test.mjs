@@ -1524,6 +1524,63 @@ console.log('\nPostcard rubric taps:');
   });
 }
 
+// PEOPLE (#17c, ON1, AA-100): insider_people admin-read-only, nobody writes it from a browser;
+// classrooms.firstAssignedAt set once, by the class's own teacher, as the server's time.
+{
+  console.log('\nPEOPLE (17c) — insider_people admin-read-only; firstAssignedAt set once by the class\'s teacher');
+  const PPL = (db, id) => doc(db, 'artifacts', APP, 'insider_people', id);
+  // A teacher with no free-class marker (so both classes are writable on their plan).
+  const faT = env.authenticatedContext('teacher_fa1', { email: 'fa1@school.org' }).firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(PPL(db, 'c000'), { rows: [{ uid: 'student_1', role: 'student', createdMs: 1, visits30: 2, days30: 1, weeks: [0, 0, 0, 0, 0, 0, 0, 1], steps: { join: 1 } }], chunk: 0, asOf: 1 });
+    await setDoc(CLASS(db, 'FAONE1'), { teacherUid: 'teacher_fa1', teacherName: 'Ms First', createdAt: 1 });
+    await setDoc(CLASS(db, 'FAOLD1'), { teacherUid: 'teacher_fa1', teacherName: 'Ms First', createdAt: 1, assignedModules: ['ddc'] });
+  });
+  await it('the admin CAN read insider_people (one chunk and the whole collection)', async () => {
+    await assertSucceeds(getDoc(PPL(admin, 'c000')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'insider_people')));
+  });
+  await it('a teacher, a student and a guest CANNOT read insider_people', async () => {
+    for (const db of [teacher, student, guest]) {
+      await assertFails(getDoc(PPL(db, 'c000')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'insider_people')));
+    }
+  });
+  await it('NOBODY can write or delete insider_people from a browser, the admin included', async () => {
+    for (const db of [admin, teacher, student, guest]) {
+      await assertFails(setDoc(PPL(db, 'c000'), { rows: [] }));
+      await assertFails(setDoc(PPL(db, 'c999'), { rows: [] }));
+      await assertFails(setDoc(PPL(db, 'c000'), { rows: [] }, { merge: true }));
+      await assertFails(deleteDoc(PPL(db, 'c000')));
+    }
+  });
+  await it('the class\'s teacher CAN set firstAssignedAt (server time) with the first assignment', async () => {
+    await assertSucceeds(setDoc(CLASS(faT, 'FAONE1'), { assignedModules: ['ddc'], firstAssignedAt: serverTimestamp() }, { merge: true }));
+  });
+  await it('firstAssignedAt CANNOT change once set: not a new server time, not a typed time, not removed', async () => {
+    await assertFails(setDoc(CLASS(faT, 'FAONE1'), { assignedGames: ['money-moves'], firstAssignedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(CLASS(faT, 'FAONE1'), { firstAssignedAt: Timestamp.fromMillis(1) }, { merge: true }));
+    await assertFails(setDoc(CLASS(faT, 'FAONE1'), { firstAssignedAt: deleteField() }, { merge: true }));
+  });
+  await it('a later assignment that leaves firstAssignedAt alone still saves', async () => {
+    await assertSucceeds(setDoc(CLASS(faT, 'FAONE1'), { assignedGames: ['money-moves'] }, { merge: true }));
+    await assertSucceeds(setDoc(CLASS(faT, 'FAONE1'), { name: 'Period 3' }, { merge: true }));
+  });
+  await it('firstAssignedAt must be the server time: a typed (backdated) time is refused', async () => {
+    await assertFails(setDoc(CLASS(faT, 'FAOLD1'), { firstAssignedAt: Timestamp.fromMillis(1000) }, { merge: true }));
+    await assertFails(setDoc(CLASS(faT, 'FAOLD1'), { firstAssignedAt: 5 }, { merge: true }));
+  });
+  await it('another teacher, a student and a guest CANNOT set firstAssignedAt on a class', async () => {
+    for (const db of [teacher, student, guest]) await assertFails(setDoc(CLASS(db, 'FAOLD1'), { firstAssignedAt: serverTimestamp() }, { merge: true }));
+  });
+  await it('a class CANNOT be created with firstAssignedAt already on it (the same create without it succeeds)', async () => {
+    const fresh = env.authenticatedContext('teacher_fa2', { email: 'fa2@school.org', firebase: { sign_in_provider: 'password', identities: { email: ['fa2@school.org'] } } }).firestore();
+    await assertFails(createClass(fresh, 'teacher_fa2', 'FANEW1', { firstAssignedAt: serverTimestamp() }));
+    await assertSucceeds(createClass(fresh, 'teacher_fa2', 'FANEW1', {}));
+  });
+}
+
 // RETENTION (#17b, AA-86): the all-time totals admin-read-only; the admin may change only the mode.
 {
   console.log('\nRETENTION (17b) — insider_alltime admin-read-only; config/retention: the admin may set the mode, nothing else');

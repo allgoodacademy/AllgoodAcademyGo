@@ -16,6 +16,9 @@
 //                                beside the same figures a week earlier, and the busiest modules
 //   insider_daily/{yyyy-mm-dd}   one document per UTC day: visits, completions, time, mixes
 //   class_summary/{code}         one per class, for Mission Control's first paint
+//   insider_people/{chunk}       ON1 (AA-100): one row per non-test profile, at most 400 rows a
+//                                document: Joined, Last active, Visits and the onboarding steps
+//                                with dates, for Insider -> People. Counts only (peopleRows).
 //
 // RANGES. Insider's range picker (7d / 30d / 90d / All) cannot be applied to a stored total,
 // so every range-dependent figure is stored four times, keyed '7', '30', '90' and '0' (all).
@@ -351,8 +354,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const classesByTeacher = new Map();
     raw.classrooms.forEach((cl) => { if (!cl.teacherUid) return; if (!classesByTeacher.has(cl.teacherUid)) classesByTeacher.set(cl.teacherUid, []); classesByTeacher.get(cl.teacherUid).push(cl); });
     const STAGES = ['signed_up', 'consent', 'class_created', 'first_student', 'first_assignment', 'pro'];
-    const teacherRows = users.filter((u) => u.role === 'teacher' || u.teacherConsent || classesByTeacher.has(u.uid)
-        || (u.email && !String(u.email).endsWith(SAVE_DOMAIN) && u.isGuest === false && !u.ageTier)).map((u) => {
+    // Who counts as a teacher in the funnel (and in People's onboarding steps, ON1).
+    const isTeacherish = (u) => u.role === 'teacher' || !!u.teacherConsent || classesByTeacher.has(u.uid)
+        || !!(u.email && !String(u.email).endsWith(SAVE_DOMAIN) && u.isGuest === false && !u.ageTier);
+    const teacherRows = users.filter(isTeacherish).map((u) => {
         const cls = classesByTeacher.get(u.uid) || [];
         const has = {
             signed_up: true, consent: !!(u.teacherConsent && u.teacherConsent.acceptedAt), class_created: cls.length > 0,
@@ -627,8 +632,142 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         };
     }
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, classSummaries, daily, teacherHidden };
+    // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
+    const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish });
+
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, classSummaries, daily, teacherHidden, people: people2 };
 }
+
+/* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
+   Insider → People's Joined, Last active, Visits and Onboarding columns and the drawer's
+   "Getting started" timeline. COUNTS AND STEP DATES ONLY: no list of visits or sign-ins is
+   ever stored (tests/… and functions/test/rollups.test.js check the shape).
+
+     uid, role ('teacher' | 'student'), via ('google' | 'code' | 'email' | 'guest')
+     createdMs      the Auth account's creation (a student with no account: their first session)
+     lastSignInMs   the Auth account's last sign-in, or null
+     lastActiveMs   a student: metrics.js lastActionMs; a teacher: their last sign-in or own visit
+     visits30       sessions started in the last 30 days (a teacher: their own, kept apart from
+                    every learner figure as everywhere else)
+     days30         distinct UTC days in the last 30 days with a learning action (a teacher: a visit)
+     weeks          8 numbers, oldest first: days active in each of the last 8 weeks
+     steps          per step: a ms date, 'unknown' (done, no date kept) or null (not yet)
+       teacher  join (Auth created), terms (teacherConsent.acceptedAt), class (earliest
+                classrooms.createdAt of theirs), student (earliest classroom_members.joinedAt
+                in their classes), assign (earliest classrooms.firstAssignedAt; 'unknown' when a
+                class has assignments and no date), active (the latest learning action of a
+                learner in one of their classes, when within 7 days)
+       student  join, start (first session), finish (first finished, metrics.js isFinished),
+                klass (earliest classroom_members.joinedAt), save (a save code or Google on the
+                Auth account: 'unknown', no date is kept) */
+const TEACHER_STEPS = ['join', 'terms', 'class', 'student', 'assign', 'active'];
+const STUDENT_STEPS = ['join', 'start', 'finish', 'klass', 'save'];
+function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish }) {
+    const accounts = new Map((raw.accounts || []).map((a) => [a.uid, a]));
+    const minMs = (list) => { const v = list.filter((x) => typeof x === 'number' && x > 0); return v.length ? Math.min(...v) : null; };
+    const D30 = now - 30 * DAY, WEEK = 7 * DAY;
+    // Days active: a Set of UTC day keys per uid, from the given moments.
+    const weeksOf = (moments) => {
+        const w = new Array(8).fill(0), seen = new Set();
+        moments.forEach((ms) => {
+            if (!ms || ms > now) return;
+            const i = 7 - Math.floor((now - ms) / WEEK);
+            if (i < 0 || i > 7) return;
+            const k = dayKey(ms);
+            if (seen.has(k)) return;
+            seen.add(k); w[i]++;
+        });
+        return w;
+    };
+    const days30Of = (moments) => new Set(moments.filter((ms) => ms >= D30 && ms <= now).map(dayKey)).size;
+    // classroom_members.joinedAt per uid and per class code (the earliest).
+    const joinedByUid = new Map(), joinedByCode = new Map();
+    raw.members.forEach((m) => {
+        const t = toMs(m.joinedAt);
+        if (!m.uid || !m.classroomCode) return;
+        if (!joinedByUid.has(m.uid)) joinedByUid.set(m.uid, []);
+        joinedByUid.get(m.uid).push(t);
+        if (!joinedByCode.has(m.classroomCode)) joinedByCode.set(m.classroomCode, []);
+        if (!T.uids.has(m.uid)) joinedByCode.get(m.classroomCode).push(t);
+    });
+    // A teacher's own visits (previews, Presentar), which never reach a learner figure.
+    const ownSessions = new Map();
+    (raw.sessions || []).forEach((s) => {
+        if (!s.uid || s.isTest === true || isTestVisit(s) || !T.isTeacherRow(s)) return;
+        if (!ownSessions.has(s.uid)) ownSessions.set(s.uid, []);
+        ownSessions.get(s.uid).push(s);
+    });
+    const hasAssignments = (cl) => (cl.assignedModules || []).length + (cl.assignedGames || []).length + (cl.assignedSims || []).length > 0 || (extrasByClass.get(cl.code) || 0) > 0;
+    const viaOf = (u, acct) => {
+        const p = (acct && acct.providers) || [];
+        if (p.includes('google.com')) return 'google';
+        const email = String((acct && acct.email) || u.email || '');
+        if (email.endsWith(SAVE_DOMAIN)) return 'code';
+        if (email && u.isGuest !== true) return 'email';
+        return 'guest';
+    };
+    const rows = [];
+    for (const u of users) {
+        const acct = accounts.get(u.uid) || null;
+        const teacher = isTeacherish(u);
+        const lastSignInMs = (acct && acct.lastSignInMs) || null;
+        let row;
+        if (teacher) {
+            const cls = classesByTeacher.get(u.uid) || [];
+            const own = ownSessions.get(u.uid) || [];
+            const ownStarts = own.map((s) => toMs(s.startedAt)).filter(Boolean);
+            const kidsJoined = cls.flatMap((cl) => joinedByCode.get(cl.code) || []);
+            const anyStudent = cls.some((cl) => (classUids[cl.code] || []).length > 0);
+            const assigned = cls.filter(hasAssignments);
+            const assignDates = cls.map((cl) => toMs(cl.firstAssignedAt)).filter(Boolean);
+            const undated = assigned.some((cl) => !toMs(cl.firstAssignedAt));
+            const learnerLast = Math.max(0, ...cls.flatMap((cl) => (classUids[cl.code] || []).map((uid) => (U.get(uid) ? M.lastActionMs(U.get(uid).rec) : 0))));
+            const consent = toMs(u.teacherConsent && u.teacherConsent.acceptedAt);
+            const createdMs = (acct && acct.createdMs) || null;
+            const steps = {
+                join: createdMs || 'unknown',
+                terms: consent || (u.teacherConsent ? 'unknown' : null),
+                class: cls.length ? (minMs(cls.map((cl) => toMs(cl.createdAt))) || 'unknown') : null,
+                student: anyStudent ? (minMs(kidsJoined) || 'unknown') : null,
+                assign: undated ? 'unknown' : (minMs(assignDates) || (assigned.length ? 'unknown' : null)),
+                active: learnerLast && now - learnerLast <= 7 * DAY ? learnerLast : null,
+            };
+            row = {
+                uid: u.uid, role: 'teacher', via: viaOf(u, acct), createdMs, lastSignInMs,
+                lastActiveMs: Math.max(lastSignInMs || 0, toMs(u.lastLogin), ...own.map((s) => Math.max(toMs(s.lastSeenAt), toMs(s.startedAt)))) || null,
+                visits30: ownStarts.filter((ms) => ms >= D30 && ms <= now).length,
+                days30: days30Of(ownStarts), weeks: weeksOf(ownStarts), steps,
+            };
+        } else {
+            const x = U.get(u.uid);
+            const rec = x ? x.rec : { sessions: [], scores: [] };
+            const starts = rec.sessions.map((s) => toMs(s.startedAt)).filter(Boolean);
+            const actions = [...rec.sessions.map((s) => M.sessionActionMs(s)), ...rec.scores.map((s) => toMs(s.lastUpdated))].filter(Boolean);
+            const finishedAt = minMs([...rec.sessions.filter((s) => M.isFinished(s)).map((s) => M.sessionActionMs(s) || toMs(s.startedAt)), ...rec.scores.filter((s) => M.isFinished(s)).map((s) => toMs(s.lastUpdated))]);
+            const anyFinished = rec.sessions.some((s) => M.isFinished(s)) || rec.scores.some((s) => M.isFinished(s));
+            const firstStart = minMs(starts);
+            const createdMs = (acct && acct.createdMs) || firstStart || null;
+            const inClass = joinedByUid.has(u.uid) || !!u.classroomCode;
+            const via = viaOf(u, acct);
+            row = {
+                uid: u.uid, role: 'student', via, createdMs, lastSignInMs,
+                lastActiveMs: M.lastActionMs(rec) || null,
+                visits30: starts.filter((ms) => ms >= D30 && ms <= now).length,
+                days30: days30Of(actions), weeks: weeksOf(actions),
+                steps: {
+                    join: createdMs || 'unknown',
+                    start: firstStart || (rec.scores.length ? 'unknown' : null),
+                    finish: anyFinished ? (finishedAt || 'unknown') : null,
+                    klass: inClass ? (minMs(joinedByUid.get(u.uid) || []) || 'unknown') : null,
+                    save: via === 'code' || via === 'google' ? 'unknown' : null,
+                },
+            };
+        }
+        rows.push(row);
+    }
+    return rows.sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0) || (a.uid < b.uid ? -1 : 1));
+}
+const PEOPLE_CHUNK = 400;
 function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 
 // ---------------------------------------------------------------------------------------
@@ -640,7 +779,7 @@ const defaultArticles = async () => require('./shared/how-i-build-articles.json'
 const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
-function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, now = Date.now, log = console }) {
+function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, auth = null, now = Date.now, log = console }) {
     const root = db.collection('artifacts').doc(appId);
     async function all(query, map) {
         const out = [];
@@ -676,6 +815,29 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         ]);
         return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts };
     }
+    // Firebase Auth's account dates (ON1): created, last sign-in, and how the account signs in.
+    // 1,000 per page, every page. Without Auth (tests, or a permission error) People falls
+    // back to the first session for "Joined" and says the account dates are missing.
+    async function readAccounts() {
+        if (!auth) return { accounts: null, error: 'no Auth client' };
+        const out = []; let token;
+        try {
+            do {
+                const page = await auth.listUsers(1000, token);
+                page.users.forEach((u) => out.push({
+                    uid: u.uid, email: u.email ? u.email.toLowerCase() : '',
+                    createdMs: toMs(u.metadata && u.metadata.creationTime) || Date.parse((u.metadata && u.metadata.creationTime) || '') || 0,
+                    lastSignInMs: Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0,
+                    providers: (u.providerData || []).map((p) => p.providerId),
+                }));
+                token = page.pageToken;
+            } while (token);
+        } catch (e) {
+            log.error('insiderRollup: listUsers failed, People uses first sessions for Joined', e);
+            return { accounts: null, error: e.message || String(e) };
+        }
+        return { accounts: out, error: null };
+    }
     // The simulations' own events (Present mode, guess matched): one equality query per stream.
     async function readSimEvents(catalog) {
         const lists = await Promise.all(catalog.SIMS.map((sim) => all(root.collection('events').where('stream', '==', sim.stream), (d) => d.data())));
@@ -691,6 +853,8 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const raw = await read();
         raw.events = [...raw.events, ...await readSimEvents(catalog)];
         const docsRead = Object.values(raw).reduce((a, l) => a + l.length, 0);
+        const acc = await readAccounts();
+        raw.accounts = acc.accounts || [];
         const out = compute(raw, catalog, t0);
         // The "Show test data" variant (AA-77): the same figures with test accounts and visits in.
         const outTest = compute(raw, catalog, t0, { withTest: true });
@@ -714,16 +878,30 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const days = first ? out.daily : out.daily.filter((d) => d.date >= cut);
         days.forEach((d) => put(root.collection('insider_daily').doc(d.date), { ...d, asOf: t0 }));
         Object.values(out.classSummaries).forEach((c) => put(root.collection('class_summary').doc(c.code), { ...c, asOf: t0 }));
+        // People (ON1): chunks of at most PEOPLE_CHUNK rows, so no document nears 1 MB. A chunk
+        // the people no longer fill (someone was deleted) is removed.
+        const P = root.collection('insider_people');
+        const chunkIds = [];
+        for (let i = 0; i * PEOPLE_CHUNK < out.people.length; i++) {
+            const id = `c${String(i).padStart(3, '0')}`;
+            chunkIds.push(id);
+            put(P.doc(id), { rows: out.people.slice(i * PEOPLE_CHUNK, (i + 1) * PEOPLE_CHUNK), chunk: i, asOf: t0, accountDates: !acc.error });
+        }
+        for (const ref of await P.listDocuments()) if (!chunkIds.includes(ref.id)) w.delete(ref).catch((e) => lost.push(`${ref.path}: ${e.message}`));
         const tookMs = now() - t0;
         await w.close();
         if (lost.length) throw new Error(`insiderRollup: ${lost.length} document(s) were not written. ${lost.slice(0, 5).join(' | ')}`);
         // Last, and only when everything else is in: meta is what tells Insider a rollup exists.
         await S.doc(TEST_PREFIX + 'meta').set({ ...metaTest, tookMs });
-        await S.doc('meta').set({ ...meta, tookMs, days: days.length, classes: Object.keys(out.classSummaries).length });
+        // The run-time baseline (ON1): the first run that writes People sets it, and Data health
+        // warns when a run takes more than a minute longer than that.
+        const prevMeta = (await S.doc('meta').get()).data() || null;
+        const baselineMs = prevMeta && typeof prevMeta.baselineMs === 'number' ? prevMeta.baselineMs : tookMs;
+        await S.doc('meta').set({ ...meta, tookMs, baselineMs, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, accountDates: !acc.error, ...(acc.error ? { accountDatesError: String(acc.error).slice(0, 300) } : {}) });
         log.info(`insiderRollup: ${docsRead} docs read, ${days.length} day(s), ${Object.keys(out.classSummaries).length} class(es), ${tookMs} ms (${by})`);
-        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, tookMs };
+        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, tookMs };
     }
     return { run };
 }
 
-module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX };
+module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
