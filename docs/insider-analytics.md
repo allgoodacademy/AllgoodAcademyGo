@@ -435,7 +435,7 @@ counts are stored but not shown yet.
   entry point and device mix, hardest scenarios by average score, learner roster, written
   feedback.
 - **Teachers**: the teacher funnel and where each teacher stopped (hourly rollup).
-- **Blog** (`#/blog`, AA-41): one table per How I build article, in hub order: page views,
+- **Blog** (Growth → Blog, `#/blog`, AA-41): one table per How I build article, in hub order: page views,
   reads, read rate (reads ÷ views), 👍 / 👎 with the three reason counts, Try it in class
   clicks, the sessions those clicks started (`src=blog`, campaign = slug) and how many
   finished, and teacher sign-ups by `signupSource`. Reads `insider_summary/blog` (hourly

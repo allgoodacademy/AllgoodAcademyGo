@@ -1026,13 +1026,14 @@
             // AA-73: Learning and Growth are one page each (one table; one funnel and one table).
             // Their older pages still open from those pages' links and by their old hashes.
             { key: 'learning', label: 'Learning', tabs: [] },
-            // AA-99: TPT growth per listing is its own tab after Channels.
-            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT']] },
+            // AA-99: TPT growth per listing is its own tab after Channels. The How I build
+            // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
+            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
-        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', blog: 'growth' };
+        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
@@ -1066,7 +1067,7 @@
             if (!sec.tabs.length) { wrap.classList.add('hidden'); bar.innerHTML = ''; main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); return; }
             const on = TAB_OF[page] || page;
             bar.setAttribute('aria-label', `${sec.label} pages`);
-            bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}" aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
+            bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}"${r === on ? ' aria-current="page"' : ''} aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
             wrap.classList.remove('hidden');
             main.setAttribute('role', 'tabpanel'); main.setAttribute('aria-labelledby', `tab-${on}`);
             if (hadFocus) { const t = $(`tab-${on}`); if (t) t.focus(); }

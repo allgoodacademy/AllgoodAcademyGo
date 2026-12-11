@@ -1,0 +1,49 @@
+// INSIDER NAV CHECK. Every Insider page must have a way in: a side-nav section, a sub-tab, or
+// a drill-down named here on purpose. The How I build articles' stats (#/blog) kept working
+// after AA-73 / AA-99 but lost their only link; this check would have caught that.
+// It reads public/insider/index.html's own SECTIONS / TAB_OF / SECTION_OF / TITLES.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../public/insider/index.html', import.meta.url), 'utf8');
+
+function slice(from, to) {
+    const a = html.indexOf(from), b = html.indexOf(to, a);
+    assert.ok(a >= 0 && b > a, `index.html no longer has "${from}" … "${to}"`);
+    return html.slice(a, b);
+}
+const nav = new Function(`${slice('const TITLES = {', '\n')}\n${slice('const SECTIONS = [', 'const tabHref')}\nreturn { TITLES, SECTIONS, TAB_OF, SECTION_OF };`)();
+const ALIAS = new Function(`${slice('const ALIAS = {', '\n')}\nreturn ALIAS;`)();
+const sideNav = new Set([...html.matchAll(/<a href="#\/([a-z]+)" data-section="([a-z]+)" class="nav-link/g)].map((m) => ALIAS[m[1]] || m[1]));
+const tabs = new Set(nav.SECTIONS.flatMap((s) => s.tabs.map(([r]) => r)));
+
+// Pages reached only from a link on another page (drill-downs), or old hashes kept so
+// bookmarks still open. A new page goes here only if that is really how it is reached.
+const DRILL_DOWNS = {
+    module: 'Learning row → drill-down',
+    learning: 'old page, linked from the drill-down',
+    courses: 'old list hash → Learning', games: 'old list hash → Learning',
+    simulations: 'old list hash → Learning', espanol: 'old list hash → Learning',
+    takethebait: 'Games drill-down', classrooms: 'People → one class',
+    sources: "Growth's Where visits come from", teachers: 'People → Teachers link',
+};
+
+test('every Insider page has a way in', () => {
+    for (const page of Object.keys(nav.TITLES)) {
+        const way = sideNav.has(page) || tabs.has(page) || page in nav.TAB_OF || page in DRILL_DOWNS;
+        assert.ok(way, `#/${page} has no side-nav link, sub-tab or listed drill-down`);
+    }
+});
+
+test('Growth has Growth, Channels, TPT and Blog tabs; Blog highlights Growth', () => {
+    const growth = nav.SECTIONS.find((s) => s.key === 'growth');
+    assert.deepEqual(growth.tabs.map(([r]) => r), ['growth', 'channels', 'tpt', 'blog']);
+    assert.equal(nav.SECTION_OF.blog, 'growth');
+    assert.ok(!('blog' in nav.TAB_OF), '#/blog is its own tab, not a drill-down under Growth');
+    assert.ok(!('blog' in DRILL_DOWNS));
+});
+
+test('the open sub-tab carries aria-current="page"', () => {
+    assert.match(html, /aria-selected="\$\{r === on\}"\$\{r === on \? ' aria-current="page"' : ''\}/);
+});
