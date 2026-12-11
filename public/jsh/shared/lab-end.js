@@ -12,15 +12,19 @@
 //     <div id="c7-jodi"></div>, the takeaway cards     ← the lab's own ending, unchanged
 //     <div data-lab-end-nav></div>                     ← Back to the Lab Pack / the Challenge
 //
-// THE BOX is the lessons' box, unchanged: "How was this one? (optional)", five stars, an
-// optional comment, "Send my rating" once a star is picked (Enter sends, Shift+Enter is a new
-// line), then "Thanks! That helps us make the next one better." The ids are the ones the labs
-// always had (#case7-rating, #stars, #case7-feedback-text, #case7-submit-btn, #case7-thanks).
+// THE BOX is the lessons' box: "How was this one? (optional)", five stars, an optional
+// comment, "Send comment" once a star is picked (Enter sends, Shift+Enter is a new line), then
+// "Thanks! That helps us make the next one better." The ids are the ones the labs always had
+// (#case7-rating, #stars, #case7-feedback-text, #case7-submit-btn, #case7-thanks).
 //
-// WHAT IT SAVES: one course_feedback row through AuthCore.submitCourseFeedback({ gameName,
-// rating, feedback }), then `rated` merged into the student's own module_progress/{lab}. No new
-// field. Completion is NOT logged here: each lab logs it on reaching Case 7 (advanceFromPage),
-// rated or not (scripts/check-invariants.js, "completion").
+// WHAT IT SAVES (RT3, AA-105): a star tap saves at once, through AuthCore.saveCourseRating
+// (about 600 ms of debounce, so a quick 4 → 5 is one write; leaving the page sends it), onto
+// the student's ONE course_feedback document for this lab; changing the star saves again on
+// the same document. After the first save, "Saved. Change it anytime." is announced once
+// (#case7-saved, aria-live polite); focus does not move. "Send comment" saves the comment onto
+// that same document. `rated` is merged into the student's own module_progress/{lab} on the
+// first save. No new field. Completion is NOT logged here: each lab logs it on reaching
+// Case 7 (advanceFromPage), rated or not (scripts/check-invariants.js, "completion").
 //
 // RESTART: a lab's restartModule() rebuilds everything inside <main id="lab"> from the HTML it
 // kept at load, so this file renders its markup synchronously in init() (before the lab keeps
@@ -52,8 +56,10 @@
             + '<div class="rate-box">'
             + '<label for="case7-feedback-text">Anything you want to tell us? (optional)</label>'
             + '<textarea id="case7-feedback-text" rows="2" maxlength="1000"></textarea>'
-            + '<button type="button" class="rate-send" id="case7-submit-btn" hidden>Send my rating</button>'
+            + '<button type="button" class="rate-send" id="case7-submit-btn" hidden>Send comment</button>'
             + '</div>'
+            // Empty until the first save; then "Saved. Change it anytime." once (RT3).
+            + '<p class="rate-saved" id="case7-saved" aria-live="polite"></p>'
             + '</div>'
             + '<p class="rate-thanks" id="case7-thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>';
     }
@@ -66,7 +72,8 @@
 
     var cfg = null;
     var picked = 0;
-    var rated = false;
+    var rated = false;      // a star has been saved this run
+    var sent = false;       // the comment was sent: the thanks line took the box's place
     var $ = function (sel) { return document.querySelector(sel); };
 
     function pick(n) {
@@ -76,31 +83,49 @@
         });
         var send = $('#case7-submit-btn');
         if (send) send.hidden = false;
+        save(n);
     }
 
-    // The thank-you takes the box's place. `rated` goes to the student's own module_progress,
-    // the one place they can read back about their run.
+    // Every tap saves (debounced in AuthCore). The first save says so, once, and marks the
+    // lab rated in the student's own module_progress, the one place they can read back.
+    function save(n) {
+        var core = window.AuthCore;
+        if (!core || !core.saveCourseRating) return;
+        core.saveCourseRating({ gameName: cfg.gameName, rating: n }).then(function (ok) {
+            if (!ok || rated) return;
+            rated = true;
+            var line = $('#case7-saved');
+            if (line && !sent) line.textContent = 'Saved. Change it anytime.';
+            // Answered: the save card (/js/save-offer.js) may come once the box is off screen.
+            var box = $('#case7-rating');
+            if (box) box.setAttribute('data-ag-rated', '');
+            if (core.saveModuleProgress) core.saveModuleProgress(cfg.moduleId, { rated: true });
+        });
+    }
+
+    // After Send comment, the thank-you takes the box's place.
     function thank() {
         var thanks = $('#case7-thanks');
         if (!thanks || !thanks.hidden) return;
         var box = $('#case7-rating');
         if (box) box.hidden = true;
         thanks.hidden = false;
-        if (window.AuthCore && window.AuthCore.saveModuleProgress) {
-            window.AuthCore.saveModuleProgress(cfg.moduleId, { rated: rated });
-        }
     }
 
+    // Send comment: the comment (and the current star) onto the same document, now.
     function send() {
-        if (!picked || rated) return;
+        if (!picked || sent) return;
         var text = $('#case7-feedback-text');
         var feedback = String((text && text.value) || '').slice(0, 1000);
         // course_feedback: Insider → Feedback shows the stars and this optional comment.
-        // submitCourseFeedback reports its own failures (console + a telemetry `error` event).
-        if (window.AuthCore && window.AuthCore.submitCourseFeedback) {
-            window.AuthCore.submitCourseFeedback({ gameName: cfg.gameName, rating: picked, feedback: feedback });
+        // AuthCore reports its own failures (console + a telemetry `error` event).
+        var core = window.AuthCore;
+        if (core && core.saveCourseRating) {
+            core.saveCourseRating({ gameName: cfg.gameName, rating: picked, feedback: feedback }, { delayMs: 0 }).then(function (ok) {
+                if (ok && !rated && core.saveModuleProgress) { rated = true; core.saveModuleProgress(cfg.moduleId, { rated: true }); }
+            });
         }
-        rated = true;
+        sent = true;
         thank();
     }
 
@@ -145,7 +170,7 @@
     window.LabEnd = {
         init: init,
         // After restartModule(): the markup is back as it loaded; forget this run's stars.
-        reset: function () { picked = 0; rated = false; },
+        reset: function () { picked = 0; rated = false; sent = false; },
         // A returning student who already rated this lab sees the thanks line instead.
         showRated: function () {
             var box = $('#case7-rating');

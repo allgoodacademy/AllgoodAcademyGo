@@ -38,6 +38,8 @@
     margin-top: 10px; background: var(--teal-deep, var(--color-teal-deep)); color: var(--color-surface, #fff); border: none;
     border-radius: 999px; padding: 10px 22px; font-size: 15px; font-weight: 700; min-height: 44px; cursor: pointer;
 }
+.lab-end .rate-saved { color: var(--teal-deep, var(--color-teal-deep)); font-size: 14px; font-weight: 700; margin: 8px 0 0; }
+.lab-end .rate-saved:empty { margin: 0; }   /* stays in the tree: a live region must exist before it speaks */
 .lab-end .rate-thanks { color: var(--teal-deep, var(--color-teal-deep)); font-weight: 700; margin: 12px 0 0; }
 .lab-end [hidden] { display: none !important; }
 .lab-end button:focus-visible, .lab-end textarea:focus-visible {

@@ -48,6 +48,8 @@
 // name, no uid, nothing a student typed. Nothing here is readable by a student.
 'use strict';
 
+const { latestPerStudent, savedMs } = require('./ratings');
+
 const DAY = 86400000;
 const RANGES = [7, 30, 90, 0];
 // Fewer solo finishes than this in a range and Learning's "Rating rate" says "—" (RT1, AA-101).
@@ -134,7 +136,9 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const scoresAll = raw.scores.filter(keep()).map((s) => ({ ...s, ms: toMs(s.lastUpdated) }));
     const launches = raw.launches.filter(keep()).map((l) => ({ ...l, ms: toMs(l.timestamp) }));
     const progress = raw.progress.filter(keep()).map((p) => ({ ...p, ms: toMs(p.lastUpdated) }));
-    const feedback = raw.feedback.filter(keep()).map((f) => ({ ...f, ms: toMs(f.timestamp) }));
+    // RATINGS (RT3, AA-105): each student's latest row per gameName only (functions/ratings.js),
+    // so rows from before one-document-per-module never double-count; `ms` is its last save.
+    const feedback = latestPerStudent(raw.feedback.filter(keep())).map((f) => ({ ...f, ms: savedMs(f) }));
     const events = raw.events.filter(keep());
 
     // ---- the funnel split (stream 'core' only), as on Insider ----
@@ -226,7 +230,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const courses = {};
     for (const c of COURSES) {
         const learners = [...U.values()].filter((u) => u.st[c.id] && u.st[c.id].status !== 'not_started');
-        const cs = sessions.filter((s) => s.course === c), cl = launches.filter((l) => l.course === c), csc = scores.filter((s) => s.course === c), cf = feedback.filter((f) => f.course === c);
+        const cs = sessions.filter((s) => s.course === c), cl = launches.filter((l) => l.course === c), csc = scores.filter((s) => s.course === c), cf = latestPerStudent(feedback.filter((f) => f.course === c), () => c.id, (f) => f.ms);
         const timed = cs.filter((s) => (s.activeMs || 0) > 0).map((s) => s.activeMs);
         const timedDone = cs.filter((s) => M.isFinished(s) && (s.activeMs || 0) > 0).map((s) => s.activeMs);
         const best = learners.map((u) => u.st[c.id].best).filter((v) => v !== null);
@@ -545,7 +549,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
     ];
-    // RATING RATE (RT1, AA-101, 2026-12-11): course_feedback rows on the module in the range ÷
+    // RATING RATE (RT1, AA-101, 2026-12-11): distinct students who rated the module in the range
+    // (their latest rating, RT3: one per student even when the module has several gameNames) ÷
     // its SOLO finishes in the range (a finished session that started in the range, not a
     // class play: a story whose class vote was opened, summary.mode 'class', or a simulation
     // session with a Present-mode event). Teachers and test accounts are already out of
@@ -556,7 +561,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const moduleRows = defs.map((d) => {
         const { c } = d, N = c.stepsTotal || 0;
         const names = pickNames([...c.gameNames, c.id, c.name, ...d.ss.map((s) => s.gameName)]);
-        const fb = feedback.filter((f) => typeof f.rating === 'number' && names.has(f.gameName));
+        const fb = latestPerStudent(feedback.filter((f) => typeof f.rating === 'number' && names.has(f.gameName)), () => d.id, (f) => f.ms);
         const per = new Map();   // uid -> { acts, done, step, scores, sessions }
         const L = (uid) => per.get(uid) || per.set(uid, { last: 0, done: false, step: 0, scores: [], sessions: [] }).get(uid);
         d.ss.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.startMs, s.lastMs || 0); x.sessions.push(s); if (M.isFinished(s)) x.done = true; x.step = Math.max(x.step, s.maxStep || 0); });

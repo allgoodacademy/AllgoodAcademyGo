@@ -373,3 +373,54 @@ test('modules (RT1, AA-101): Rating rate is ratings ÷ solo finishes in the rang
     const wc30 = rows.find((r) => r.id === 'water-cycle').ranges['30'];
     assert.deepEqual([wc30.soloFinishes, wc30.ratingCount, wc30.ratingRate], [3, 1, null], 'Present mode is out; under 5 solo finishes there is no rate');
 });
+
+test('ratings (RT3, AA-105): the latest row per student and module counts once, old random-id rows mixed in', async () => {
+    const catalog = await loadCatalog();
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const em = (uid) => ({ uid, module: 'el-mundial', stream: 'espanol', sessionId: `em_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, completed: true });
+    const students = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const raw = {
+        ...blank,
+        users: students.map((uid) => ({ uid, role: 'student' })),
+        sessions: students.map(em),
+        feedback: [
+            // a: two pre-RT3 random-id rows (tapped 2, then 3 a day later) and the RT3 document,
+            // created 3 days ago at 4 and changed yesterday to 5. Only the 5 counts.
+            { uid: 'a', gameName: 'El Mundial', rating: 2, timestamp: d(5) },
+            { uid: 'a', gameName: 'El Mundial', rating: 3, timestamp: d(4) },
+            { uid: 'a', gameName: 'El Mundial', rating: 5, timestamp: d(3), updatedAt: d(1) },
+            // b: a pre-RT3 row only (never rated again): it still counts.
+            { uid: 'b', gameName: 'El Mundial', rating: 1, timestamp: d(2) },
+            // c: an old row 40 days ago and a newer one in range: one rater, rating 4.
+            { uid: 'c', gameName: 'El Mundial', rating: 2, timestamp: d(40) },
+            { uid: 'c', gameName: 'El Mundial', rating: 4, timestamp: d(2) },
+            // d: an RT3 document saved 40 days ago and not changed since: out of the 30-day range.
+            { uid: 'd', gameName: 'El Mundial', rating: 3, timestamp: d(40), updatedAt: d(40) },
+        ],
+    };
+    const out = compute(raw, catalog, NOW);
+    const row = out.modules.rows.find((r) => r.id === 'el-mundial');
+    const r30 = row.ranges['30'];
+    assert.equal(r30.ratingCount, 3, 'a, b and c: one each, however many rows they left');
+    assert.equal(r30.rating, Number(((5 + 1 + 4) / 3).toFixed(1)), 'each student\'s latest rating only');
+    assert.deepEqual(r30.ratingDist, { 1: 1, 2: 0, 3: 0, 4: 1, 5: 1 });
+    assert.equal(r30.soloFinishes, 6);
+    assert.equal(r30.ratingRate, 0.5, 'distinct raters ÷ solo finishes: 3 / 6');
+    const all = row.ranges['0'];
+    assert.equal(all.ratingCount, 4, 'all time: a, b, c, d once each');
+    assert.equal(all.rating, Number(((5 + 1 + 4 + 3) / 4).toFixed(1)));
+});
+
+test('ratings (RT3): latestPerStudent keeps the latest save per uid + key, and keeps rows with no uid', () => {
+    const { latestPerStudent } = require('../ratings');
+    const rows = [
+        { uid: 'a', gameName: 'X', rating: 2, timestamp: 1 },
+        { uid: 'a', gameName: 'Y', rating: 4, timestamp: 1 },
+        { gameName: 'X', rating: 3, timestamp: 2 },
+        { uid: 'a', gameName: 'X', rating: 5, timestamp: 1, updatedAt: 9 },
+        { uid: 'a', gameName: 'X', rating: 1, timestamp: 5 },
+    ];
+    assert.deepEqual(latestPerStudent(rows).map((f) => f.rating), [4, 3, 5], 'X: the save at 9 beats the row created at 5; Y separate; no-uid row kept');
+    assert.deepEqual(latestPerStudent(rows, () => 'one').map((f) => f.rating), [3, 5], 'keyed by module: one per student');
+});

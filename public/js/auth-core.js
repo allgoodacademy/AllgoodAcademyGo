@@ -378,6 +378,20 @@ async function sendMessage({ text, source, replyTo, teaches, pilot }) {
 //     'rating_unconfirmed' (it may still land: Firestore keeps retrying it while the tab is open).
 // Resolves true once the row is written, false otherwise. It never throws, so no caller can
 // leave an unhandled rejection behind.
+// ONE RATING PER STUDENT PER MODULE, THE LAST SAVE WINS (RT3, AA-105, 2026-12-11). Until RT3
+// every save was a new row (addDoc), so a student who tapped 4 then 5 on the corner card left
+// two ratings. Now each student has one document per module, course_feedback/{uid}_{slug}
+// (feedbackDocId: the gameName lowercased, accents dropped, anything outside a-z0-9 a hyphen),
+// written with set(…, { merge: true }):
+//   - the FIRST write from this page sends the full row (uid, name, gameName, rating, feedback,
+//     source, timestamp, updatedAt). If the document already exists (the student rated this
+//     module on an earlier visit), firestore.rules #8 treats that as an update, which may not
+//     touch timestamp or name, and refuses it; the save then goes again as an update;
+//   - every later write sends only what an update may change: rating, source, updatedAt, and
+//     feedback only when a comment is sent (a star tap never wipes an earlier comment).
+// Writes to one document go one after another (ratingChain), so a refused-then-retried first
+// write can never land after a newer one. Rows written before RT3 have random ids and stay;
+// the rollup and scripts/rating-audit.js count the latest row per student and module.
 const RATING_ACK_MS = 20000;
 function reportRatingFailure(code, source, err) {
     const reason = 'rating_' + String(code || 'unknown').replace(/[^a-z0-9_-]/gi, '_').slice(0, 60);
@@ -387,27 +401,62 @@ function reportRatingFailure(code, source, err) {
     } catch (e) { /* reporting must never throw */ }
 }
 
+// The id charset firestore.rules #8 checks the prefix of: `${uid}_` then the module's slug.
+function feedbackDocId(uid, gameName) {
+    const slug = String(gameName || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'module';
+    return `${uid}_${slug}`;
+}
+
+const ratingSeen = new Set();      // doc ids this page has already written (or tried to)
+const ratingChain = new Map();     // doc id -> the promise of its last write
+
+async function writeWithAck(ref, data, source) {
+    let timer = null;
+    try {
+        const write = setDoc(ref, data, { merge: true });
+        const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), RATING_ACK_MS); });
+        if (await Promise.race([write, late]) === 'late') {
+            reportRatingFailure('unconfirmed', source);
+            await write;   // it can still land; nothing more to report if it does
+        }
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 async function submitCourseFeedback({ gameName, rating, feedback, source }) {
     let user = auth.currentUser;
     if (!user) {
         try { user = await anonymousSessionOnly(); } catch (e) { user = null; }
     }
     if (!user) { reportRatingFailure('no_session', source); return false; }
-    let timer = null;
-    try {
-        const write = addDoc(collection(db, 'artifacts', appId, 'course_feedback'), buildFeedbackRow(user, { gameName, rating, feedback, source }));
-        const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), RATING_ACK_MS); });
-        if (await Promise.race([write, late]) === 'late') {
-            reportRatingFailure('unconfirmed', source);
-            await write;   // it can still land; nothing more to report if it does
+    const id = feedbackDocId(user.uid, gameName);
+    const ref = doc(db, 'artifacts', appId, 'course_feedback', id);
+    const first = !ratingSeen.has(id);
+    ratingSeen.add(id);
+    const run = async () => {
+        try {
+            if (first) {
+                try {
+                    await writeWithAck(ref, buildFeedbackRow(user, { gameName, rating, feedback, source }), source);
+                    return true;
+                } catch (e) {
+                    // Rated on an earlier visit: the full row is an update the rules refuse.
+                    if (!e || e.code !== 'permission-denied') throw e;
+                }
+            }
+            await writeWithAck(ref, buildFeedbackUpdate(user, { gameName, rating, feedback, source }), source);
+            return true;
+        } catch (e) {
+            reportRatingFailure((e && e.code) || 'write_failed', source, e);
+            return false;
         }
-        return true;
-    } catch (e) {
-        reportRatingFailure((e && e.code) || 'write_failed', source, e);
-        return false;
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    };
+    const prev = ratingChain.get(id) || Promise.resolve();
+    const next = prev.then(run, run);
+    ratingChain.set(id, next);
+    return next;
 }
 
 function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
@@ -424,8 +473,46 @@ function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
         // the seven GoodBlocks so there is one place to change and no call site can forget.
         source: source || 'lesson',
         timestamp: serverTimestamp(),
+        updatedAt: serverTimestamp(),
     };
 }
+// What an update may change (firestore.rules #8): rating, feedback, source, updatedAt. uid and
+// gameName go along unchanged so the merged document still passes the uid check.
+function buildFeedbackUpdate(user, { gameName, rating, feedback, source }) {
+    const row = { uid: user.uid, gameName, source: source || 'lesson', updatedAt: serverTimestamp() };
+    if (typeof rating === 'number') row.rating = rating;
+    if (typeof feedback === 'string') row.feedback = feedback;
+    return row;
+}
+
+// SAVE ON TAP (RT3). The rating UIs call this on every star tap: it waits RATING_DEBOUNCE_MS
+// for the next tap, so a quick 4 → 5 is one write of 5, then saves. `delayMs: 0` (Send
+// comment) saves now. Every call for one module shares the pending save, and each caller's
+// promise resolves with its result. Leaving the page (pagehide, or the tab going hidden)
+// sends whatever is pending at once, so the final tap is never lost.
+const RATING_DEBOUNCE_MS = 600;
+const ratingPending = new Map();   // gameName -> { args, timer, waiters }
+function saveCourseRating(args, { delayMs = RATING_DEBOUNCE_MS } = {}) {
+    const key = String(args.gameName || '');
+    const p = ratingPending.get(key) || { args: {}, timer: null, waiters: [] };
+    // The newest tap wins; a comment sent earlier in the same burst is kept.
+    p.args = { ...p.args, ...Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined)) };
+    ratingPending.set(key, p);
+    const done = new Promise((resolve) => p.waiters.push(resolve));
+    if (p.timer) clearTimeout(p.timer);
+    p.timer = setTimeout(() => flushCourseRating(key), Math.max(0, delayMs));
+    return done;
+}
+function flushCourseRating(key) {
+    const p = ratingPending.get(key);
+    if (!p) return;
+    ratingPending.delete(key);
+    if (p.timer) clearTimeout(p.timer);
+    submitCourseFeedback(p.args).then((ok) => p.waiters.forEach((w) => w(ok)));
+}
+function flushCourseRatings() { [...ratingPending.keys()].forEach(flushCourseRating); }
+window.addEventListener('pagehide', flushCourseRatings);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushCourseRatings(); });
 
 // --- TOPIC SELECTIONS: what a student said they want to get better at ---------------
 // NOT CALLED. Retired 2026-12-09 (AA-79): nothing read it. Comms no longer records the
@@ -583,7 +670,7 @@ window.AuthCore = {
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,
     hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport,
-    sendMessage, submitCourseFeedback, recordTopicSelection,
+    sendMessage, submitCourseFeedback, saveCourseRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
     onAuthStateChanged, signOut,

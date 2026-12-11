@@ -17,13 +17,14 @@
 const fs = require('fs');
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+// RT3 (AA-105): the same "latest row per student and module" rule the rollup counts by.
+const { latestPerStudent, savedMs } = require('../functions/ratings');
 
 const APP = 'allgood-academy';
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const DAYS = Math.max(1, parseInt(arg('days', '30'), 10) || 30);
 const SUMMARY = arg('summary', '');
 
-const toMs = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : 0));
 const day = (ms) => (ms ? new Date(ms).toISOString().slice(0, 10) : '—');
 
 async function main() {
@@ -37,7 +38,12 @@ async function main() {
         base.collection('course_feedback').get(),
     ]);
     const sessions = sessSnap.docs.map((d) => d.data());
-    const feedback = fbSnap.docs.map((d) => d.data()).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: toMs(f.timestamp) }));
+    // Since RT3 each student has one document per module and the last save wins; rows from
+    // before it (random ids) may hold several per student. Count each student's latest row per
+    // gameName only, as functions/rollups.js does; `ms` is that row's last save.
+    const rawRows = fbSnap.docs.map((d) => d.data());
+    const feedback = latestPerStudent(rawRows).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: savedMs(f) }));
+    const oneDocIds = fbSnap.docs.filter((d) => { const u = d.get('uid'); return u && d.id.startsWith(`${u}_`); }).length;
 
     const done = sessions.filter((s) => s.completed === true);
     const byModule = new Map();
@@ -58,7 +64,7 @@ async function main() {
     const line = (s = '') => { out.push(s); console.log(s); };
     line(`# Ratings audit, last ${DAYS} days (read-only, counts only)`);
     line('');
-    line(`Sessions started in range: ${sessions.length}. Finished (completed: true): ${done.length}. course_feedback rows, all time: ${feedback.length}; in range: ${feedback.filter((f) => f.ms >= since).length}.`);
+    line(`Sessions started in range: ${sessions.length}. Finished (completed: true): ${done.length}. course_feedback rows, all time: ${rawRows.length} (${oneDocIds} one-per-module documents since RT3); counted (each student's latest per module): ${feedback.length}; in range: ${feedback.filter((f) => f.ms >= since).length}.`);
     line('');
     line('## Finishes per module, and who rated');
     line('');

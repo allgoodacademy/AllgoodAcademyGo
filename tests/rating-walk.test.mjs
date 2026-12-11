@@ -32,6 +32,19 @@
 // Plus: with no session possible, submitCourseFeedback reports an `error` event and a console
 // error instead of returning quietly.
 //
+// SAVE ON TAP, LAST SAVE WINS (RT3, AA-105). For a v2 lab (all four), a story (El Mundial, El
+// Viaje), Take the Bait and the sim, at both sizes:
+//   - tap 4 then 5 quickly → exactly one course_feedback document, at {uid}_{slug}, rating 5,
+//     written once (the debounce: its timestamp and updatedAt are the same save);
+//   - "Saved. Change it anytime." appears in an aria-live="polite" region, set once however
+//     many taps follow (a MutationObserver counts its text changes), focus stays on the star;
+//   - the saved state is axe-clean;
+//   - the document exists with no Send at all (the lab and story check it before Send; the
+//     corner card has no Send); a separate walk taps and leaves the page;
+//   - lab and story: a comment and "Send comment" → the same document now has the comment.
+// RATING_SHOTS_MATCH=<regex> keeps only the screenshots whose name matches (RT3's saved state:
+// RATING_SHOTS=docs/pr-assets/rt3 RATING_SHOTS_MATCH=saved).
+//
 // auth-core.js has no emulator switch, so it is served with connectAuthEmulator /
 // connectFirestoreEmulator added (the same rewrite as scripts/uat/). Only this server, the
 // Firebase SDK on www.gstatic.com and the two emulators are reachable; everything else is
@@ -59,6 +72,7 @@ const skip = !chromium ? 'Playwright with Chromium is not installed'
     : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:rating-walk)' : false;
 const SHOTS = process.env.RATING_SHOTS || process.env.RT1_SHOTS || '';
 const ONLY = process.env.RATING_ONLY || '';
+const SHOTS_MATCH = process.env.RATING_SHOTS_MATCH ? new RegExp(process.env.RATING_SHOTS_MATCH) : null;
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
@@ -142,7 +156,48 @@ const place = (page, sel, targets) => page.evaluate(([s, t]) => {
 
 async function rows(uid) {
     const s = await db.collection('artifacts/allgood-academy/course_feedback').where('uid', '==', uid).get();
-    return s.docs.map((d) => d.data());
+    return s.docs.map((d) => ({ ...d.data(), id: d.id }));
+}
+const slugOf = (g) => g.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// RT3: one document, at {uid}_{slug}, with this rating (and comment). Waits for it to settle.
+async function expectOneDoc(uid, gameName, want) {
+    const id = `${uid}_${slugOf(gameName)}`;
+    let got = [];
+    for (let i = 0; i < 60; i++) {
+        got = await rows(uid);
+        if (got.length === 1 && got[0].rating === want.rating && (want.feedback === undefined || got[0].feedback === want.feedback)) break;
+        await sleep(250);
+    }
+    await sleep(500);
+    got = await rows(uid);
+    assert.equal(got.length, 1, `exactly one course_feedback document for this student (got ${got.length})`);
+    const [r] = got;
+    assert.equal(r.id, id, 'one document per student per module: {uid}_{slug}');
+    assert.equal(r.gameName, gameName);
+    assert.equal(r.rating, want.rating, 'the last tap wins');
+    if (want.source) assert.equal(r.source, want.source);
+    if (want.feedback !== undefined) assert.equal(r.feedback, want.feedback, 'the comment is on the same document');
+    if (want.once) assert.equal(r.updatedAt.toMillis(), r.timestamp.toMillis(), 'a quick 4 → 5 is one write (debounced)');
+    return r;
+}
+// Tap 4 then 5 the way a student changes their mind, then wait for the "Saved" line: it must be
+// in a polite live region, set once, and focus must stay on the star tapped.
+async function tapFourThenFive(page, starSel, savedSel) {
+    await page.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        window.__savedSets = 0;
+        new MutationObserver(() => { window.__savedSets++; }).observe(el, { childList: true, characterData: true, subtree: true });
+    }, savedSel);
+    await page.click(`${starSel} [data-star="4"]`);
+    await page.click(`${starSel} [data-star="5"]`);
+    await page.waitForFunction((sel) => /Saved\. Change it anytime\./.test(document.querySelector(sel).textContent), savedSel, { timeout: 15000 });
+    assert.equal(await page.$eval(savedSel, (el) => el.getAttribute('aria-live')), 'polite', 'the Saved line is a polite live region');
+    assert.equal(await page.evaluate((sel) => document.activeElement && document.activeElement.matches(`${sel} [data-star="5"]`), starSel), true, 'focus stays on the star');
+}
+async function savedAnnouncedOnce(page, starSel) {
+    await page.click(`${starSel} [data-star="5"]`);   // one more save: no second announcement
+    await sleep(1500);
+    assert.equal(await page.evaluate(() => window.__savedSets), 1, '"Saved. Change it anytime." is announced once');
 }
 async function expectOneRow(uid, gameName, rating, source) {
     let got = [];
@@ -155,7 +210,7 @@ async function expectOneRow(uid, gameName, rating, source) {
     assert.equal(got[0].source, source);
 }
 async function shot(page, name) {
-    if (!SHOTS) return;
+    if (!SHOTS || (SHOTS_MATCH && !SHOTS_MATCH.test(name))) return;
     await sleep(300);
     await page.screenshot({ path: join(SHOTS, `${name}.png`) });
 }
@@ -206,10 +261,16 @@ for (const lab of LABS) {
         await sleep(1500);   // Case 7's own scroll lands
         await onArrival(page, name, '#case7-rating #stars', '[data-star]', '#page-7');
         await noSaveCardYet(page, name);
-        await page.click('#stars [data-star="4"]');
+        await tapFourThenFive(page, '#stars', '#case7-saved');
+        await expectOneDoc(uid, LAB_NAMES[lab], { rating: 5, source: 'lesson', feedback: '', once: true });   // saved with no Send
+        assert.equal(await page.textContent('#case7-submit-btn'), 'Send comment');
+        await shot(page, `${name}-saved`);
+        await axe(page, `${name} (saved)`, '#page-7');
+        await savedAnnouncedOnce(page, '#stars');
+        await page.fill('#case7-feedback-text', 'Loved the cases');
         await page.click('#case7-submit-btn');
         await page.waitForSelector('#case7-thanks:not([hidden])');
-        await expectOneRow(uid, LAB_NAMES[lab], 4, 'lesson');
+        await expectOneDoc(uid, LAB_NAMES[lab], { rating: 5, source: 'lesson', feedback: 'Loved the cases' });
         await saveCardAfter(page, name);
         await shot(page, `${name}-after-send`);
         noRatingErrors(logs);
@@ -245,10 +306,16 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El V
         await sleep(1500);   // the end screen's own scroll lands
         await onArrival(page, name, '.story-rating .sr-stars', '[data-star]', '.story-rating');
         await noSaveCardYet(page, name);
-        await page.click('.story-rating [data-star="4"]');
+        await tapFourThenFive(page, '.story-rating .sr-stars', '.story-rating .sr-saved');
+        await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: '', once: true });   // saved with no Send
+        assert.equal(await page.textContent('.story-rating .sr-send'), 'Send comment');
+        await shot(page, `${name}-saved`);
+        await axe(page, `${name} (saved)`, '.story-rating');
+        await savedAnnouncedOnce(page, '.story-rating .sr-stars');
+        await page.fill('.story-rating textarea', 'Me gustó');
         await page.click('.story-rating .sr-send');
         await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
-        await expectOneRow(uid, gameName, 4, 'lesson');
+        await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: 'Me gustó' });
         await saveCardAfter(page, name);
         await shot(page, `${name}-after-send`);
         noRatingErrors(logs);
@@ -265,7 +332,7 @@ const overlaps = (page, a, b) => page.evaluate(([x, y]) => {
         return r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
     });
 }, [a, b]);
-async function corner(page, name, mainButtons) {
+async function corner(page, name, mainButtons, uid, gameName) {
     await page.waitForSelector('#ag-rating', { timeout: 15000 }).catch(() => null);
     if (!(await has(page, '#ag-rating'))) { await shot(page, `${name}-on-arrival`); assert.fail(`${name}: no rating card appeared`); }
     await sleep(400);
@@ -275,9 +342,13 @@ async function corner(page, name, mainButtons) {
         const dock = await page.$eval('#ag-rating', (el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) }; });
         assert.ok(dock.left <= 12 && dock.right <= 12, `${name}: on a narrow screen the card docks full width (${JSON.stringify(dock)})`);
     }
-    await page.click('#ag-rating [data-star="4"]');
-    await page.waitForFunction(() => { const q = document.getElementById('ag-rating-q'); return q && /Thanks/.test(q.textContent); });
-    await shot(page, `${name}-after-send`);
+    await tapFourThenFive(page, '#ag-rating', '#ag-rating-saved');
+    await expectOneDoc(uid, gameName, { rating: 5, source: 'end-prompt', once: true });   // before the extra tap below
+    await shot(page, `${name}-saved`);
+    await axe(page, `${name} (saved)`, '#ag-rating');
+    if (mainButtons) assert.equal(await overlaps(page, '#ag-rating', mainButtons), false, `${name}: with the Saved line the card still covers none of the result screen's buttons`);
+    await savedAnnouncedOnce(page, '#ag-rating');
+    assert.equal(await has(page, '#ag-rating'), true, 'the card stays open after a tap, so the star can still change');
 }
 
 path('game-take-the-bait-game-over', async (size, name) => {
@@ -293,8 +364,10 @@ path('game-take-the-bait-game-over', async (size, name) => {
     }
     await page.waitForSelector('#result:not(.hide)');
     assert.match(await page.textContent('#resCard h2'), /held on/, 'the level was lost');
-    await corner(page, name, '#resCard .row .btn');
-    await expectOneRow(uid, 'Take the Bait', 4, 'end-prompt');
+    await corner(page, name, '#resCard .row .btn', uid, 'Take the Bait');
+    await expectOneDoc(uid, 'Take the Bait', { rating: 5, source: 'end-prompt' });
+    await page.click('#ag-rating-x');
+    assert.equal(await has(page, '#ag-rating'), false, 'closed with ×');
     assert.equal(await has(page, '#ag-save-offer'), false, 'no save card for a game');
     noRatingErrors(logs);
     assert.deepEqual(errors, []);
@@ -308,9 +381,11 @@ path('sim-water-cycle', async (size, name) => {
     await page.evaluate(() => window.Telemetry.complete({ summary: { predictionsMatched: 2, hintsUsed: 0, attemptsStep3: 1, explanationBest: true, transferBest: true } }));
     await page.waitForSelector('#ag-rating', { timeout: 15000 });
     const saveFirst = await has(page, '#ag-save-offer');
-    await corner(page, name);
+    await corner(page, name, null, uid, 'Water Cycle');
     assert.equal(saveFirst, false, `${name}: the save card waits for the corner card`);
-    await expectOneRow(uid, 'Water Cycle', 4, 'end-prompt');
+    await expectOneDoc(uid, 'Water Cycle', { rating: 5, source: 'end-prompt' });
+    assert.equal(await has(page, '#ag-save-offer'), false, `${name}: the save card waits while the corner card is open`);
+    await page.click('#ag-rating-x');
     await saveCardAfter(page, name);
     noRatingErrors(logs);
     assert.deepEqual(errors, []);
@@ -323,6 +398,43 @@ for (const { name, fn } of paths) {
         test(`${full}: the rating is in view on arrival and writes one course_feedback row`, { skip: skip || (ONLY && !full.includes(ONLY) ? 'RATING_ONLY' : false) }, () => fn(size, full));
     }
 }
+
+// RT3: a tap, then the student leaves (no Send, no ×): the rating is there. And a tap followed
+// at once by pagehide is sent by the flush, before the ~600 ms debounce would have sent it.
+test('RT3: tap a star and leave without Send: the document exists (story and sim)', { skip: skip || (ONLY && !'rt3-leave'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
+    {
+        const { ctx, page, uid } = await open('/espanol/el-mundial/', 'desktop');
+        await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
+        await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
+        await page.click('.story-rating [data-star="3"]');
+        await sleep(1500);
+        await page.goto('about:blank');   // leaves the story
+        await expectOneDoc(uid, 'El Mundial', { rating: 3, feedback: '' });
+        await ctx.close();
+    }
+    {
+        const { ctx, page, uid } = await open('/simulations/watercycle/', 'phone');
+        await page.waitForFunction(() => window.Telemetry && window.Telemetry.sessionId !== undefined);
+        await page.evaluate(() => window.Telemetry.complete({ summary: { predictionsMatched: 1 } }));
+        await page.waitForSelector('#ag-rating', { timeout: 15000 });
+        await page.click('#ag-rating [data-star="2"]');
+        await sleep(1500);
+        await page.goto('about:blank');
+        await expectOneDoc(uid, 'Water Cycle', { rating: 2, source: 'end-prompt' });
+        await ctx.close();
+    }
+});
+
+test('RT3: pagehide sends a pending tap at once (the final tap is never lost)', { skip: skip || (ONLY && !'rt3-pagehide'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
+    const { ctx, page, uid } = await open('/espanol/el-viaje/', 'desktop');
+    await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
+    await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
+    // A long debounce, so only the flush can send it in time.
+    await page.evaluate(() => { window.AuthCore.saveCourseRating({ gameName: 'El Viaje', rating: 4 }, { delayMs: 60000 }); });
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
+    await expectOneDoc(uid, 'El Viaje', { rating: 4 });
+    await ctx.close();
+});
 
 test('corner card: stays until the student rates or closes it (no timeout)', { skip: skip || (ONLY && !'corner-card'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
     const { ctx, page } = await open('/simulations/watercycle/', 'desktop');
