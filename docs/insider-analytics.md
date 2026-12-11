@@ -509,6 +509,21 @@ event since 2026-11-28; an earlier payment shows as "+1?" and is not in the tota
 units, gross and earnings typed in once a month into `tpt_monthly/{yyyy-mm}`. Before Stripe's
 fees; Stripe's own dashboard is the record for tax and payouts.
 
+**TPT snapshots** (card on Channels, AA-96). TPT's Product Statistics shows only lifetime
+totals, so growth is the difference between two snapshots. A scheduled browser agent reads
+TPT every Tue and Fri at 7:17 PM ET and types a snapshot into the form (every input has a
+fixed id: `tpt-snap-date`, `tpt-snap-source`, `tpt-snap-listings`, `tpt-snap-pageviews`,
+`tpt-snap-downloads`, `tpt-snap-wishlists`, `tpt-snap-sales`, `tpt-snap-reviews`,
+`tpt-snap-rating`, `tpt-snap-followers`, `tpt-snap-actions`, `tpt-snap-csv`, button
+`tpt-snap-save`, status `tpt-snap-status`). One document per date,
+`tpt_snapshots/{yyyy-mm-dd}`; saving a date again replaces it, keeping the tick on any next
+action whose wording did not change. The card shows pageviews and downloads over time, the
+change since the previous snapshot by date (pageviews, downloads, followers, reviews, named
+with both dates), and downloads per view for that window: new downloads ÷ new pageviews, a
+dash when there were no new views, and "3 of 6 views" instead of a percentage under 10 views.
+The latest snapshot's next actions are a checklist; a tick saves `done` and `doneAt` on that
+action. No email or notification of any kind.
+
 **Upkeep** (`functions/upkeep.js`, card on Tools). The two retention scripts as functions:
 activity logs past the window (`prune`), and student accounts with no activity inside it
 (`guests`; never a teacher, an admin or a test account). The window is the policy's 2 years and

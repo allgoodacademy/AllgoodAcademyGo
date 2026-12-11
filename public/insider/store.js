@@ -52,6 +52,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         // Channels and revenue (numbers only; firestore.rules #15 and #19).
         social_weekly: { limit: 120, run: (n) => getDocs(query(col('social_weekly'), orderBy('week', 'desc'), limit(n))), map: (d) => d.data() },
         tpt_monthly: { limit: 60, run: (n) => getDocs(query(col('tpt_monthly'), orderBy('month', 'desc'), limit(n))), map: (d) => d.data() },
+        // TPT snapshots (AA-96): TPT's lifetime totals, one document per date (firestore.rules #19).
+        tpt_snapshots: { limit: 200, run: (n) => getDocs(query(col('tpt_snapshots'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
         stripe_events: { limit: 2000, run: (n) => getDocs(query(col('stripe_events'), orderBy('receivedAt', 'desc'), limit(n))), map: plain },
         // The rollup's per-day documents: the last 120 days (noCap: it is a window, not a truncation).
         insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },

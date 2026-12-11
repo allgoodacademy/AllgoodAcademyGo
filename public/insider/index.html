@@ -575,7 +575,7 @@
                 case 'playbook': return ['playbook', 'playbook_signals', evOf('module', 'help')];
                 case 'sources': return [M, S('sources'), 'pageviews_welcome'];
                 case 'blog': return [M, S('blog')];
-                case 'channels': return ['social_weekly', 'tpt_monthly', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
+                case 'channels': return ['social_weekly', 'tpt_monthly', 'tpt_snapshots', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'teachers': return [M, S('teachers')];
                 case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
@@ -2062,6 +2062,7 @@
             const form = `<form id="social-form" class="text-xs"><div class="overflow-x-auto"><table class="w-full"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="text-left font-bold py-1 px-1">${l}</th>`).join('')}</tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr><td class="py-1 pr-2 font-bold text-slate-700">${label}</td>${METRICS.map(([m]) => { const t = ((manual[wk] || {})[p] || {})[m]; return `<td class="px-1 py-1"><input type="number" min="0" step="1" inputmode="numeric" data-p="${p}" data-m="${m}" value="${typeof t === 'number' ? t : ''}" class="${INPUT} w-24" aria-label="${label} ${m}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><div class="flex items-center gap-2 mt-3"><button class="${BTN_PRIMARY}" type="submit">Save week ${wk}</button><span id="social-status" class="text-[11px]"></span></div><p class="text-[10px] text-slate-400 mt-2">Leave a box empty for "not recorded". Followers is the total at the end of the week; the others are that week's totals. Numbers only: nothing here is about a person.</p></form>`;
             return `${errorStrip()}
                 ${revenueCard()}
+                ${tptSnapshotsCard()}
                 <div class="flex flex-wrap items-center gap-2 my-4"><label class="text-[10px] uppercase text-slate-400 font-bold">Week</label><input id="channel-week" type="week" value="${wk}" max="${thisWeek}" class="${INPUT}"><span class="text-[11px] text-slate-500">${wk === thisWeek ? 'this week (so far)' : ''}</span></div>
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">
                     ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the hourly rollup has run.</p>'))}
@@ -2203,6 +2204,154 @@
                 store.set('tpt_monthly', [...store.rows('tpt_monthly').filter(x => x.month !== month), { ...data, updatedAt: Date.now() }]);
                 route();
             } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; }
+        }
+
+        /* TPT SNAPSHOTS (AA-96). TPT's Product Statistics only shows lifetime totals, so growth
+           is the difference between two snapshots. A scheduled browser agent types one in every
+           Tue and Fri (7:17 PM ET) through this form; William can too. One document per date,
+           tpt_snapshots/{yyyy-mm-dd}: re-saving a date replaces it. Numbers about our own
+           listings only, nothing about a person (firestore.rules #19). Every input has a fixed
+           id and a visible label so the agent can find it. */
+        const TPT_SNAP_FIELDS = [['listings', 'Listings live'], ['pageviews', 'Total pageviews'], ['downloads', 'Total downloads'], ['wishlists', 'Wish lists'], ['sales', 'Sales'], ['reviews', 'Review count'], ['followers', 'Followers']];
+        const TPT_SNAP_IDS = { listings: 'tpt-snap-listings', pageviews: 'tpt-snap-pageviews', downloads: 'tpt-snap-downloads', wishlists: 'tpt-snap-wishlists', sales: 'tpt-snap-sales', reviews: 'tpt-snap-reviews', followers: 'tpt-snap-followers' };
+        const TPT_CSV_MAX_ROWS = 200, TPT_CSV_MAX_COLS = 16;
+        const snapDayLabel = (day) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        const tptSnaps = () => store.rows('tpt_snapshots').filter(s => s && /^\d{4}-\d\d-\d\d$/.test(s.date || '')).slice().sort((a, b) => a.date.localeCompare(b.date));
+        // The change between the two most recent snapshots, and the conversion over that window.
+        function tptDeltas(prev, cur) {
+            if (!prev || !cur) return null;
+            const d = (k) => (typeof cur[k] === 'number' && typeof prev[k] === 'number' ? cur[k] - prev[k] : null);
+            const out = { from: prev.date, to: cur.date, pageviews: d('pageviews'), downloads: d('downloads'), followers: d('followers'), reviews: d('reviews') };
+            // Δdownloads / Δpageviews: a dash when no new views; never a percentage on < 10 views.
+            out.conversion = out.pageviews == null || out.downloads == null || out.pageviews <= 0 ? { kind: 'none' }
+                : out.pageviews < 10 ? { kind: 'raw', downloads: out.downloads, pageviews: out.pageviews }
+                    : { kind: 'pct', pct: Math.round((out.downloads / out.pageviews) * 1000) / 10, downloads: out.downloads, pageviews: out.pageviews };
+            return out;
+        }
+        // Two lines (pageviews, downloads) on one axis from 0: both are counts of the same listings.
+        // Pageviews solid brand teal, downloads dashed orange, each named at its line end.
+        function tptLineChart(snaps) {
+            if (!snaps.length) return emptyMsg('No snapshot yet.');
+            const W = 400, H = 150, padL = 34, padR = 96, padT = 10, padB = 18, plotW = W - padL - padR, plotH = H - padT - padB;
+            const t = snaps.map(s => Date.parse(`${s.date}T12:00:00Z`)), t0 = t[0], t1 = t[t.length - 1];
+            const max = Math.max(1, ...snaps.flatMap(s => [s.pageviews || 0, s.downloads || 0]));
+            const step = Math.pow(10, Math.floor(Math.log10(max))); const top = Math.ceil(max / step) * step;
+            const x = (ms) => padL + (t1 === t0 ? plotW / 2 : ((ms - t0) / (t1 - t0)) * plotW);
+            const y = (v) => padT + plotH - (v / top) * plotH;
+            const series = [['pageviews', 'Pageviews', BRAND, ''], ['downloads', 'Downloads', '#C2410C', '5 3']];
+            const grid = [0, 0.5, 1].map(f => { const yy = y(top * f).toFixed(1); return `<line x1="${padL}" x2="${padL + plotW}" y1="${yy}" y2="${yy}" stroke="${f === 0 ? '#cbd5e1' : '#e2e8f0'}" stroke-width="${f === 0 ? 1 : 0.8}"></line><text x="${padL - 4}" y="${(+yy + 3).toFixed(1)}" font-size="8" text-anchor="end" fill="#64748b">${Math.round(top * f).toLocaleString()}</text>`; }).join('');
+            const ends = series.map(([k]) => y(snaps[snaps.length - 1][k] || 0));
+            if (Math.abs(ends[0] - ends[1]) < 11) { const mid = (ends[0] + ends[1]) / 2; ends[0] = mid - 6; ends[1] = mid + 6; }
+            const lines = series.map(([k, label, color, dash], si) => {
+                const pts = snaps.map((s, i) => `${x(t[i]).toFixed(1)},${y(s[k] || 0).toFixed(1)}`).join(' ');
+                const dots = snaps.map((s, i) => `<circle cx="${x(t[i]).toFixed(1)}" cy="${y(s[k] || 0).toFixed(1)}" r="4" fill="${color}" stroke="#fff" stroke-width="2" data-tip="${esc(`${label} · ${s.date}: ${(s[k] || 0).toLocaleString()} (lifetime)`)}"></circle>`).join('');
+                const last = snaps[snaps.length - 1][k] || 0;
+                return `${snaps.length > 1 ? `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="${dash}" stroke-linejoin="round" stroke-linecap="round"></polyline>` : ''}${dots}<text x="${(x(t1) + 8).toFixed(1)}" y="${(ends[si] + 3).toFixed(1)}" font-size="8" fill="#334155" font-weight="700">${label} ${last.toLocaleString()}</text>`;
+            }).join('');
+            const xl = [...new Set([0, snaps.length - 1])].map(i => `<text x="${x(t[i]).toFixed(1)}" y="${H - 4}" font-size="8" text-anchor="${snaps.length === 1 ? 'middle' : i === 0 ? 'start' : 'end'}" fill="#64748b">${esc(snapDayLabel(snaps[i].date))}</text>`).join('');
+            const legend = `<div class="flex gap-4 text-[10px] text-slate-600 mb-1" aria-hidden="true"><span class="flex items-center gap-1"><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="${BRAND}" stroke-width="2"></line></svg>Pageviews</span><span class="flex items-center gap-1"><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="#C2410C" stroke-width="2" stroke-dasharray="5 3"></line></svg>Downloads</span></div>`;
+            const table = `<details class="mt-1 text-[11px]"><summary class="cursor-pointer text-slate-600">Chart as a table</summary><table class="w-full mt-1"><caption class="sr-only">TPT lifetime totals by snapshot date</caption><thead class="text-slate-500 text-[10px] uppercase"><tr><th scope="col" class="text-left py-1">Date</th><th scope="col" class="text-right px-2">Pageviews</th><th scope="col" class="text-right px-2">Downloads</th></tr></thead><tbody>${snaps.map(s => `<tr class="border-t border-slate-50"><td class="py-1 font-mono">${esc(s.date)}</td><td class="text-right px-2">${(s.pageviews || 0).toLocaleString()}</td><td class="text-right px-2">${(s.downloads || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></details>`;
+            const summary = `TPT lifetime pageviews and downloads, ${snaps.length} snapshot${snaps.length === 1 ? '' : 's'} from ${snaps[0].date} to ${snaps[snaps.length - 1].date}. Latest: ${(snaps[snaps.length - 1].pageviews || 0)} pageviews, ${(snaps[snaps.length - 1].downloads || 0)} downloads.`;
+            return `${legend}<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${esc(summary)}">${grid}${lines}${xl}</svg>${snaps.length === 1 ? '<p class="text-[10px] text-slate-600">The lines start with the second snapshot.</p>' : ''}${table}`;
+        }
+        function tptSnapshotsCard() {
+            const snaps = tptSnaps(), cur = snaps[snaps.length - 1] || null, prev = snaps[snaps.length - 2] || null;
+            const dl = tptDeltas(prev, cur);
+            const sign = (n) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString()}`);
+            const deltaTile = (label, n) => `<div class="border border-slate-100 rounded p-2"><p class="text-[10px] uppercase text-slate-600 font-bold">${label}</p><p class="text-lg font-bold text-slate-800">${dl ? sign(n) : '—'}</p></div>`;
+            const conv = !dl ? '—' : dl.conversion.kind === 'none' ? '—' : dl.conversion.kind === 'raw' ? `${dl.conversion.downloads} of ${dl.conversion.pageviews} views` : `${dl.conversion.pct}%`;
+            const since = dl ? `since ${esc(snapDayLabel(dl.from))} (${esc(dl.from)} → ${esc(dl.to)})` : 'since last snapshot';
+            const deltas = `<div><p class="text-[10px] uppercase text-slate-600 font-bold mb-2">Growth ${since}</p>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${deltaTile('Pageviews', dl && dl.pageviews)}${deltaTile('Downloads', dl && dl.downloads)}${deltaTile('Followers', dl && dl.followers)}${deltaTile('Reviews', dl && dl.reviews)}<div class="border border-slate-100 rounded p-2"><p class="text-[10px] uppercase text-slate-600 font-bold">Downloads per view</p><p class="text-lg font-bold text-slate-800">${conv}</p></div></div>
+                <p class="text-[10px] text-slate-600 mt-1">${dl ? 'The difference between two snapshots of TPT\'s lifetime totals. Downloads per view is new downloads ÷ new pageviews in that window: a dash when there were no new views, and a count instead of a percentage under 10 views.' : 'Growth shows once there are two snapshots.'}</p></div>`;
+            const acts = cur && Array.isArray(cur.actions) ? cur.actions : [];
+            const checklist = `<div><p class="text-[10px] uppercase text-slate-600 font-bold mb-2">Next actions${cur ? ` · from ${esc(snapDayLabel(cur.date))}` : ''}</p>${acts.length ? `<ul class="space-y-1">${acts.map((a, i) => `<li><label class="flex items-start gap-2 text-xs text-slate-700 min-h-[24px]"><input type="checkbox" class="mt-0.5 w-4 h-4" id="tpt-act-${i}" data-tpt-act="${i}" ${a.done ? 'checked' : ''}><span class="${a.done ? 'line-through text-slate-500' : ''}">${esc(a.text)}</span>${a.done && a.doneAt ? `<span class="text-[10px] text-slate-500 whitespace-nowrap">done ${esc(fmtDateTime(toMs(a.doneAt)))}</span>` : ''}</label></li>`).join('')}</ul><p id="tpt-act-status" class="text-[11px] mt-1" role="status" aria-live="polite"></p>` : emptyMsg('No next actions on the latest snapshot.')}</div>`;
+            const latest = cur ? `<p class="text-[11px] text-slate-600 mb-3">Latest snapshot <strong class="font-mono text-slate-800">${esc(cur.date)}</strong> · lifetime totals (TPT): ${TPT_SNAP_FIELDS.map(([k, l]) => `${l.toLowerCase()} <strong class="text-slate-800">${typeof cur[k] === 'number' ? cur[k].toLocaleString() : '—'}</strong>`).join(' · ')} · average rating <strong class="text-slate-800">${typeof cur.rating === 'number' ? cur.rating.toFixed(1) : '—'}</strong> · entered by ${cur.source === 'agent' ? 'the scheduled agent' : 'hand'}${Array.isArray(cur.rows) && cur.rows.length ? ` · ${cur.rows.length} listing row${cur.rows.length === 1 ? '' : 's'} from the CSV` : ''}</p>` : '';
+            const num = (k, label) => field(label, `<input id="${TPT_SNAP_IDS[k]}" name="${k}" type="number" min="0" step="1" inputmode="numeric" required class="${INPUT}">`);
+            const form = `<form id="tpt-snap-form" class="text-xs grid gap-2 content-start" novalidate>
+                <p class="text-[10px] uppercase text-slate-600 font-bold">Add a snapshot · lifetime totals (TPT)</p>
+                <div class="grid grid-cols-2 gap-2">${field('Date', `<input id="tpt-snap-date" name="date" type="date" value="${localDay(Date.now())}" max="${localDay(Date.now())}" required class="${INPUT}">`)}${field('Entered by', `<select id="tpt-snap-source" name="source" class="${INPUT}"><option value="manual">By hand</option><option value="agent">Scheduled agent</option></select>`)}</div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${TPT_SNAP_FIELDS.map(([k, l]) => num(k, l)).join('')}${field('Average rating (0–5)', `<input id="tpt-snap-rating" name="rating" type="number" min="0" max="5" step="0.1" inputmode="decimal" class="${INPUT}">`)}</div>
+                ${field('Next actions (one per line, up to 3)', `<textarea id="tpt-snap-actions" name="actions" rows="3" maxlength="700" class="${INPUT}"></textarea>`)}
+                <details><summary class="cursor-pointer text-[11px] text-slate-600">Paste TPT CSV (optional)</summary>${field('TPT CSV (Statistics → Download)', `<textarea id="tpt-snap-csv" name="csv" rows="4" class="${INPUT} font-mono"></textarea>`, `Kept as per-listing rows on this date's snapshot (up to ${TPT_CSV_MAX_ROWS} rows, ${TPT_CSV_MAX_COLS} columns).`)}</details>
+                <div><button id="tpt-snap-save" class="${BTN_PRIMARY}" type="submit">Save snapshot</button> <span id="tpt-snap-status" class="text-[11px]" role="status" aria-live="polite"></span></div>
+                <p class="text-[10px] text-slate-600">From TPT → Dashboard → Product Statistics. Whole numbers only; rating to one decimal. Saving a date again replaces that date's snapshot (ticks on the same next action are kept).</p>
+            </form>`;
+            const rowsTable = cur && Array.isArray(cur.rows) && cur.rows.length && Array.isArray(cur.columns) ? `<details class="mt-4 text-[11px]"><summary class="cursor-pointer text-slate-600">Per-listing rows from the ${esc(cur.date)} CSV (${cur.rows.length})</summary><div class="overflow-x-auto"><table class="w-full mt-1"><thead class="text-slate-500 text-[10px] uppercase"><tr>${cur.columns.map(c => `<th scope="col" class="text-left px-1 py-1">${esc(c)}</th>`).join('')}</tr></thead><tbody>${cur.rows.map(r => `<tr class="border-t border-slate-50">${cur.columns.map((c, i) => `<td class="px-1 py-1">${esc((r.c || [])[i] == null ? '' : r.c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : '';
+            return `<div class="mb-4">${card('TPT snapshots · lifetime totals (TPT)', `${latest}<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 grid gap-4 content-start">${tptLineChart(snaps)}${deltas}${checklist}</div>${form}</div>${rowsTable}`, '', cap('tpt_snapshots'))}</div>`;
+        }
+        // CSV → { columns, rows: [{ c: [...] }] }. Quoted fields and "" escapes; numbers kept as numbers.
+        function parseTptCsv(text) {
+            const out = []; let row = [], f = '', q = false;
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+                else if (ch === '"') q = true;
+                else if (ch === ',') { row.push(f); f = ''; }
+                else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(x => x.trim() !== '')) out.push(row); row = []; }
+                else f += ch;
+            }
+            row.push(f); if (row.some(x => x.trim() !== '')) out.push(row);
+            if (out.length < 2) return null;
+            const columns = out[0].slice(0, TPT_CSV_MAX_COLS).map(c => c.trim().slice(0, 60));
+            const cell = (v) => { const s = String(v).trim(); const n = s.replace(/[$,]/g, ''); return /^-?\d+(\.\d+)?$/.test(n) ? Number(n) : s.slice(0, 200); };
+            return { columns, rows: out.slice(1, TPT_CSV_MAX_ROWS + 1).map(r => ({ c: columns.map((_, i) => cell(r[i] == null ? '' : r[i])) })), dropped: Math.max(0, out.length - 1 - TPT_CSV_MAX_ROWS) };
+        }
+        async function saveTptSnapshot() {
+            const st = $('tpt-snap-status');
+            const bad = (msg, id) => { st.textContent = msg; st.className = 'text-[11px] text-red-600'; if (id && $(id)) $(id).focus(); };
+            const date = $('tpt-snap-date').value;
+            if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`))) return bad('Pick a date.', 'tpt-snap-date');
+            if (date > localDay(Date.now())) return bad('The date cannot be in the future.', 'tpt-snap-date');
+            const source = $('tpt-snap-source').value === 'agent' ? 'agent' : 'manual';
+            const data = { date, schemaVersion: 1, source };
+            for (const [k, l] of TPT_SNAP_FIELDS) {
+                const raw = $(TPT_SNAP_IDS[k]).value.trim();
+                if (!/^\d+$/.test(raw) || Number(raw) >= 1e9) return bad(`${l}: a whole number, 0 or more.`, TPT_SNAP_IDS[k]);
+                data[k] = Number(raw);
+            }
+            const r = $('tpt-snap-rating').value.trim();
+            if (r !== '') {
+                if (!/^\d(\.\d)?$/.test(r) || Number(r) > 5) return bad('Average rating: 0 to 5, one decimal (e.g. 4.0).', 'tpt-snap-rating');
+                data.rating = Math.round(Number(r) * 10) / 10;
+            }
+            const lines = $('tpt-snap-actions').value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (lines.length > 3) return bad('Up to 3 next actions, one per line.', 'tpt-snap-actions');
+            if (lines.some(s => s.length > 200)) return bad('Each next action: 200 characters at most.', 'tpt-snap-actions');
+            // Re-saving a date keeps the tick on a next action whose wording did not change.
+            const before = tptSnaps().find(s => s.date === date);
+            const old = new Map(((before && before.actions) || []).filter(a => a.done).map(a => [a.text, a]));
+            data.actions = lines.map(text => (old.has(text) ? { text, done: true, doneAt: toMs(old.get(text).doneAt) ? Timestamp.fromMillis(toMs(old.get(text).doneAt)) : Timestamp.now() } : { text, done: false, doneAt: null }));
+            const csvText = ($('tpt-snap-csv') && $('tpt-snap-csv').value.trim()) || '';
+            let dropped = 0;
+            if (csvText) {
+                const csv = parseTptCsv(csvText);
+                if (!csv) return bad('The CSV needs a header row and at least one listing row.', 'tpt-snap-csv');
+                data.columns = csv.columns; data.rows = csv.rows; dropped = csv.dropped;
+            }
+            data.savedAt = serverTimestamp(); data.savedBy = auth.currentUser.email;
+            st.textContent = 'Saving…'; st.className = 'text-[11px] text-slate-500';
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'tpt_snapshots', date), data);
+                store.set('tpt_snapshots', [...store.rows('tpt_snapshots').filter(x => x.date !== date), { ...data, savedAt: Date.now() }]);
+                await route();
+                const s2 = $('tpt-snap-status'); if (s2) { s2.textContent = `Saved ${date}.${dropped ? ` ${dropped} CSV row${dropped === 1 ? '' : 's'} past ${TPT_CSV_MAX_ROWS} not kept.` : ''}`; s2.className = 'text-[11px] text-emerald-700'; }
+            } catch (e) { bad(`Not saved: ${e.code || e.message}`); }
+        }
+        // A tick saves on the latest snapshot: done and doneAt on that one action.
+        async function tickTptAction(i, done) {
+            const st = $('tpt-act-status');
+            const snaps = tptSnaps(), cur = snaps[snaps.length - 1];
+            if (!cur || !Array.isArray(cur.actions) || !cur.actions[i]) return;
+            const actions = cur.actions.map((a, j) => (j === i ? { text: a.text, done, doneAt: done ? Timestamp.now() : null } : { text: a.text, done: !!a.done, doneAt: a.done && toMs(a.doneAt) ? Timestamp.fromMillis(toMs(a.doneAt)) : null }));
+            st.textContent = 'Saving…'; st.className = 'text-[11px] text-slate-500';
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'tpt_snapshots', cur.date), { actions }, { merge: true });
+                store.set('tpt_snapshots', [...store.rows('tpt_snapshots').filter(x => x.date !== cur.date), { ...cur, actions }]);
+                await route();
+                const s2 = $('tpt-act-status'); if (s2) { s2.textContent = done ? 'Marked done.' : 'Marked not done.'; s2.className = 'text-[11px] text-emerald-700'; }
+                const box = $(`tpt-act-${i}`); if (box) box.focus();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; const box = $(`tpt-act-${i}`); if (box) box.checked = !done; }
         }
 
         // ---- Tools: upkeep (functions/upkeep.js) -------------------------------------------
@@ -3549,6 +3698,8 @@
                 p.querySelectorAll('[data-week]').forEach(a => a.onclick = (e) => { e.preventDefault(); channelWeek = a.dataset.week; route(); });
                 p.querySelector('#social-form').onsubmit = (e) => { e.preventDefault(); saveSocialWeek(wkInput.value); };
                 p.querySelector('#tpt-form').onsubmit = (e) => { e.preventDefault(); saveTptMonth(); };
+                p.querySelector('#tpt-snap-form').onsubmit = (e) => { e.preventDefault(); saveTptSnapshot(); };
+                p.querySelectorAll('[data-tpt-act]').forEach(b => b.onchange = () => tickTptAction(Number(b.dataset.tptAct), b.checked));
                 p.querySelector('#ga-form').onsubmit = (e) => { e.preventDefault(); saveGaIds(); };
                 p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
             }
