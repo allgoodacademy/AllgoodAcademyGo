@@ -61,6 +61,28 @@ const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const isTestVisit = (x) => !!(x && x.source && String(x.source.src || '').startsWith('test'));
 const safeKey = (k) => String(k).replace(/[.~*/[\]]/g, '_').slice(0, 80) || 'unknown';
 const SAVE_DOMAIN = '@save.allgoodacademy.com';
+/* WHO IS A TEACHER (ON1 follow-up, 2026-12-11): the teacher funnel, People's teacher rows and
+   their onboarding steps, everywhere the rollup asks. Someone is a teacher when they
+     - have role 'teacher' (set when they make a class), or accepted the teacher terms, or own a
+       class; or
+     - finished a TEACHER SIGN-IN since the identity reset (2026-11-23), which lands on the
+       terms screen: a real Google or email sign-in (not a save code) on a non-guest profile,
+       not a pre-2026-11 student account (ageTier, recruitCode), whose Auth account last signed
+       in on or after the reset. Since the reset only teachers sign in: a student who saves
+       keeps isGuest true, and a save code is a save.allgoodacademy.com address.
+   Before this, any non-guest profile with an email counted, and 174 of the 185 "teachers" were
+   students who had signed in with Google before the reset (scripts/report-teacher-funnel.js).
+   `acct` is the Auth account as the rollup reads it ({lastSignInMs, providers, email}); without
+   it (the Auth read failed) only the first rule applies. */
+const IDENTITY_RESET_MS = Date.parse('2026-11-23T00:00:00Z');
+function isTeacherAccount(u, ownsClass, acct = null) {
+    if (!u) return false;
+    if (u.role === 'teacher' || !!u.teacherConsent || !!ownsClass) return true;
+    if (!acct || u.isGuest !== false || u.ageTier || u.recruitCode) return false;
+    const email = String(u.email || acct.email || '');
+    const real = (acct.providers || []).some((p) => p === 'google.com' || p === 'password');
+    return real && !!email && !email.endsWith(SAVE_DOMAIN) && (acct.lastSignInMs || 0) >= IDENTITY_RESET_MS;
+}
 
 function userType(u) {
     if (u.role === 'teacher') return 'Teacher';
@@ -355,8 +377,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     raw.classrooms.forEach((cl) => { if (!cl.teacherUid) return; if (!classesByTeacher.has(cl.teacherUid)) classesByTeacher.set(cl.teacherUid, []); classesByTeacher.get(cl.teacherUid).push(cl); });
     const STAGES = ['signed_up', 'consent', 'class_created', 'first_student', 'first_assignment', 'pro'];
     // Who counts as a teacher in the funnel (and in People's onboarding steps, ON1).
-    const isTeacherish = (u) => u.role === 'teacher' || !!u.teacherConsent || classesByTeacher.has(u.uid)
-        || !!(u.email && !String(u.email).endsWith(SAVE_DOMAIN) && u.isGuest === false && !u.ageTier);
+    const accountByUid = new Map((raw.accounts || []).map((a) => [a.uid, a]));
+    const isTeacherish = (u) => isTeacherAccount(u, classesByTeacher.has(u.uid), accountByUid.get(u.uid) || null);
     const teacherRows = users.filter(isTeacherish).map((u) => {
         const cls = classesByTeacher.get(u.uid) || [];
         const has = {
@@ -633,7 +655,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     }
 
     // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
-    const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish });
+    const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName: moduleNamer(catalog) });
 
     return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, classSummaries, daily, teacherHidden, people: people2 };
 }
@@ -644,25 +666,40 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
    ever stored (tests/… and functions/test/rollups.test.js check the shape).
 
      uid, role ('teacher' | 'student'), via ('google' | 'code' | 'email' | 'guest')
-     createdMs      the Auth account's creation (a student with no account: their first session)
+     createdMs      the Auth account's creation (a student with no account: their first visit)
      lastSignInMs   the Auth account's last sign-in, or null
      lastActiveMs   a student: metrics.js lastActionMs; a teacher: their last sign-in or own visit
      visits30       sessions started in the last 30 days (a teacher: their own, kept apart from
                     every learner figure as everywhere else)
      days30         distinct UTC days in the last 30 days with a learning action (a teacher: a visit)
      weeks          8 numbers, oldest first: days active in each of the last 8 weeks
+     startModule    a student: the module of their first learning action (a registry name), or null
      steps          per step: a ms date, 'unknown' (done, no date kept) or null (not yet)
        teacher  join (Auth created), terms (teacherConsent.acceptedAt), class (earliest
                 classrooms.createdAt of theirs), student (earliest classroom_members.joinedAt
                 in their classes), assign (earliest classrooms.firstAssignedAt; 'unknown' when a
                 class has assignments and no date), active (the latest learning action of a
                 learner in one of their classes, when within 7 days)
-       student  join, start (first session), finish (first finished, metrics.js isFinished),
+       student  join, start (first LEARNING ACTION, metrics.js firstActionMs: a visit with no
+                learning action is not a start), finish (first finished, metrics.js isFinished),
                 klass (earliest classroom_members.joinedAt), save (a save code or Google on the
                 Auth account: 'unknown', no date is kept) */
 const TEACHER_STEPS = ['join', 'terms', 'class', 'student', 'assign', 'active'];
 const STUDENT_STEPS = ['join', 'start', 'finish', 'klass', 'save'];
-function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish }) {
+/* A session's or score's module name, from the registry (the names Insider's other pages
+   show): by registry id or telemetry module, a simulation's stream, or a game_scores
+   gameName. null when the registry doesn't know it. */
+function moduleNamer(catalog) {
+    const byKey = new Map(), byStream = new Map();
+    const put = (k, name) => { if (k && name && !byKey.has(k)) byKey.set(k, name); };
+    [...(catalog.COURSES || []), ...(catalog.OFF_FUNNEL_COURSES || []), ...(catalog.GAMES || []), ...(catalog.ESPANOL || [])].forEach((c) => {
+        [c.id, c.module, c.registryId, ...(c.gameNames || [])].forEach((k) => put(k, c.name));
+    });
+    (catalog.SIMS || []).forEach((c) => { [c.id, ...(c.gameNames || [])].forEach((k) => put(k, c.name)); if (c.stream) byStream.set(c.stream, c.name); });
+    return (r) => (r && (byKey.get(r.module) || byKey.get(r.gameName) || byStream.get(r.stream))) || null;
+}
+
+function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName = () => null }) {
     const accounts = new Map((raw.accounts || []).map((a) => [a.uid, a]));
     const minMs = (list) => { const v = list.filter((x) => typeof x === 'number' && x > 0); return v.length ? Math.min(...v) : null; };
     const D30 = now - 30 * DAY, WEEK = 7 * DAY;
@@ -747,16 +784,24 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
             const anyFinished = rec.sessions.some((s) => M.isFinished(s)) || rec.scores.some((s) => M.isFinished(s));
             const firstStart = minMs(starts);
             const createdMs = (acct && acct.createdMs) || firstStart || null;
+            // STARTED = the first LEARNING ACTION (metrics.js firstActionMs, Insider's "New"
+            // rule; the same actions as Last active), not the first visit: a session opened by a
+            // tap with nothing done is a visit, not a start. startModule names what it was in.
+            const firstAction = M.firstActionMs(rec) || null;
+            const firstHit = !firstAction ? null
+                : rec.sessions.find((s) => M.firstActionMs({ sessions: [s], scores: [] }) === firstAction)
+                || rec.scores.find((s) => toMs(s.lastUpdated) === firstAction) || null;
             const inClass = joinedByUid.has(u.uid) || !!u.classroomCode;
             const via = viaOf(u, acct);
             row = {
                 uid: u.uid, role: 'student', via, createdMs, lastSignInMs,
                 lastActiveMs: M.lastActionMs(rec) || null,
+                startModule: firstHit ? moduleName(firstHit) : null,
                 visits30: starts.filter((ms) => ms >= D30 && ms <= now).length,
                 days30: days30Of(actions), weeks: weeksOf(actions),
                 steps: {
                     join: createdMs || 'unknown',
-                    start: firstStart || (rec.scores.length ? 'unknown' : null),
+                    start: firstAction,
                     finish: anyFinished ? (finishedAt || 'unknown') : null,
                     klass: inClass ? (minMs(joinedByUid.get(u.uid) || []) || 'unknown') : null,
                     save: via === 'code' || via === 'google' ? 'unknown' : null,
@@ -904,4 +949,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { isTeacherAccount, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };

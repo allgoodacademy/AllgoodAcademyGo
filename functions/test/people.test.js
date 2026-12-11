@@ -42,11 +42,69 @@ test('teachers: every step with its date, "unknown" for an old class assigned be
     assert.equal(R.tOld.role, 'teacher');
 });
 
+test('a visit with no learning action is not a start (metrics.js firstActionMs, the same rule as Last active)', async () => {
+    const R = await rows();
+    assert.equal(R.sVisit.visits30, 1, 'the visit still counts as a visit');
+    assert.equal(R.sVisit.lastActiveMs, null, 'no learning action: Last active "None yet"');
+    assert.equal(R.sVisit.days30, 0);
+    assert.equal(R.sVisit.steps.start, null, 'so not started either');
+    assert.equal(R.sVisit.startModule, null);
+    assert.equal(R.sVisit.createdMs, ago(1));
+    // The first visit had no action; the first action was in El Viaje.
+    assert.equal(R.sEsp.steps.start, ago(4));
+    assert.equal(R.sEsp.startModule, 'El Viaje');
+    assert.equal(R.sEsp.visits30, 3);
+    assert.equal(R.sEsp.days30, 2);
+    // Every student row: started exactly when metrics.js says the first learning action was,
+    // and Last active is set exactly when started is.
+    for (const r of Object.values(R).filter((x) => x.role === 'student')) {
+        assert.equal(r.steps.start === null, r.lastActiveMs === null, `${r.uid}: started and Last active agree`);
+    }
+});
+
+test('who is a teacher (isTeacherAccount): role, terms, a class, or a teacher sign-in since the identity reset; never an old student Google sign-in', () => {
+    const { isTeacherAccount } = require('../rollups.js');
+    const RESET = Date.parse('2026-11-23T00:00:00Z');
+    const g = (lastSignInMs, extra = {}) => ({ providers: ['google.com'], email: 'x@gmail.com', lastSignInMs, ...extra });
+    assert.equal(isTeacherAccount({ role: 'teacher' }, false), true);
+    assert.equal(isTeacherAccount({ role: 'student', teacherConsent: { acceptedAt: 1 } }, false), true);
+    assert.equal(isTeacherAccount({ role: 'student' }, true), true, 'owns a class');
+    const oldStudent = { role: 'student', isGuest: false, email: 'kid@gmail.com' };
+    assert.equal(isTeacherAccount(oldStudent, false, g(RESET - DAY)), false, 'a student who signed in with Google before the reset');
+    assert.equal(isTeacherAccount(oldStudent, false, null), false, 'no Auth account read: not a teacher');
+    assert.equal(isTeacherAccount(oldStudent, false, g(RESET + DAY)), true, 'a teacher sign-in since the reset: reached the terms screen');
+    assert.equal(isTeacherAccount({ ...oldStudent, ageTier: '13plus' }, false, g(RESET + DAY)), false, 'a legacy 13+ account');
+    assert.equal(isTeacherAccount({ ...oldStudent, recruitCode: 'ABC' }, false, g(RESET + DAY)), false, 'a legacy Recruit account');
+    assert.equal(isTeacherAccount({ ...oldStudent, isGuest: true }, false, g(RESET + DAY)), false, 'a student who saved with Google stays a guest');
+    assert.equal(isTeacherAccount({ ...oldStudent, email: 'h@save.allgoodacademy.com' }, false, { providers: ['password'], email: 'h@save.allgoodacademy.com', lastSignInMs: RESET + DAY }), false, 'a save code');
+    assert.equal(isTeacherAccount(oldStudent, false, { providers: ['anonymous'], email: '', lastSignInMs: RESET + DAY }), false);
+});
+
+test('the teacher funnel and People count only real teachers: an old student Google sign-in is a student', async () => {
+    const fx = peopleFixture(NOW, ts);
+    const users = [...fx.users, { uid: 'sLegacy', role: 'student', displayName: 'Old Google Kid', email: 'kid@gmail.com', isGuest: false },
+        { uid: 'tNewSignIn', role: 'student', displayName: 'Mx Signed In', email: 'new@school.org', isGuest: false }];
+    const accounts = [...fx.accounts,
+        { uid: 'sLegacy', createdMs: ago(60), lastSignInMs: ago(30), providers: ['google.com'], email: 'kid@gmail.com' },
+        { uid: 'tNewSignIn', createdMs: ago(1), lastSignInMs: ago(1), providers: ['google.com'], email: 'new@school.org' }];
+    const sessions = [...fx.sessions, { uid: 'sLegacy', sessionId: 'lg1', module: 'privacy-security', stream: 'core', startedAt: ts(ago(31)), lastSeenAt: ts(ago(31)) }];
+    const out = compute({ ...blank, ...fx, users, accounts, sessions }, await loadCatalog(), NOW);
+    const R = Object.fromEntries(out.people.map((r) => [r.uid, r]));
+    assert.equal(R.sLegacy.role, 'student');
+    assert.equal(R.tNewSignIn.role, 'teacher');
+    assert.equal(R.tNewSignIn.steps.terms, null, 'signed in, terms not accepted yet');
+    const funnel = out.teachers;
+    const tUids = JSON.stringify(funnel);
+    assert.ok(!tUids.includes('sLegacy'), 'the old student is not in the teacher funnel');
+    assert.ok(tUids.includes('tNewSignIn'));
+});
+
 test('students: join, start, finish, class and save; Joined falls back to the first session without an Auth account', async () => {
     const R = await rows();
     assert.deepEqual(Object.keys(R.sNew.steps), STUDENT_STEPS);
     assert.deepEqual(R.sNew.steps, { join: ago(2), start: null, finish: null, klass: null, save: null });
     assert.equal(R.sStart.steps.start, ago(40)); assert.equal(R.sStart.steps.finish, null);
+    assert.equal(R.sStart.startModule, 'Privacy & Security');
     assert.equal(typeof R.sFin.steps.finish, 'number'); assert.equal(R.sFin.steps.klass, null);
     assert.equal(R.sClass.steps.klass, ago(20)); assert.equal(R.sClass.steps.save, null);
     assert.equal(R.sSaved.steps.save, 'unknown', 'a save code: done; the account keeps no date for it');
@@ -76,7 +134,7 @@ test('visits and days active: counts only, 30 days and 8 weeks; a teacher\'s own
 
 test('no row holds a list of visit or sign-in times: only the fields below, and weeks is 8 small counts', async () => {
     const R = await rows();
-    const ALLOWED = new Set(['uid', 'role', 'via', 'createdMs', 'lastSignInMs', 'lastActiveMs', 'visits30', 'days30', 'weeks', 'steps']);
+    const ALLOWED = new Set(['uid', 'role', 'via', 'createdMs', 'lastSignInMs', 'lastActiveMs', 'visits30', 'days30', 'weeks', 'steps', 'startModule']);
     for (const r of Object.values(R)) {
         for (const [k, v] of Object.entries(r)) {
             assert.ok(ALLOWED.has(k), `${r.uid}.${k} is not an allowed field`);

@@ -978,6 +978,19 @@ Insider → People reads `insider_people/*`, which the hourly rollup (`functions
 accounts (`listUsers`, 1,000 a page) for the account dates; if that read fails the run goes on,
 People says the account dates are missing and Data health warns.
 
+**Who is a teacher** (follow-up, 2026-12-11; `isTeacherAccount` in `functions/rollups.js`, the
+one rule for the teacher funnel, People's Teachers filter and the onboarding chips): role
+`teacher` (set when they make a class), accepted the teacher terms, owns a class, **or** finished
+a teacher sign-in since the identity reset (2026-11-23), which lands on the terms screen: a
+non-guest profile signed in with Google or an email and password (not a save code, not a
+pre-2026-11 13+ or Recruit account) whose Auth account last signed in on or after the reset.
+Before this, any non-guest profile with an email counted. The funnel said 185 teacher
+accounts, 175 of whom never accepted the terms; `scripts/report-teacher-funnel.js` (read-only,
+counts only; Actions → "Teacher accounts report") found that 174 of those 175 were students
+who had signed in with Google before the reset, and 1 a real teacher whose class predates the
+terms screen. The rule keeps 11 accounts: 7 teachers and 4 test or admin accounts, which the
+funnel leaves out.
+
 **Columns**
 
 | Column | Teacher | Student |
@@ -1006,7 +1019,7 @@ toggle) lists everyone who joined in that window.
 | Student step | Done when | Chip when it is the next step |
 |---|---|---|
 | `join` | Auth created, else the first session | |
-| `start` | first session (`'unknown'` with scores and no session) | Hasn't started |
+| `start` | first **learning action** (`metrics.js` `firstActionMs`, the rule behind Insider's "New" and the same actions as Last active). A visit with no learning action (a session under the reporting contract with no `lastActionAt`) is a visit, not a start. The row's `startModule` names the module it was in: "Started El Viaje" in the drawer and the chip's tooltip | Hasn't started |
 | `finish` | first finished module (`metrics.js` `isFinished`) | Started · nothing finished |
 | `klass` | earliest `classroom_members.joinedAt` (`'unknown'` with a `classroomCode` and no membership doc) | Not in a class |
 | `save` | the account has a save code or Google sign-in (`'unknown'`: no date is recorded, and no field was added) | Progress not saved |
@@ -1014,7 +1027,8 @@ toggle) lists everyone who joined in that window.
 The chip is green "All steps" when every step is done; **amber with "· Nd"** when the last step
 done was 3 or more days ago; teal otherwise. The text always says it (never colour alone).
 The profile drawer shows the same steps as a timeline with dates, "+N days" between steps 2+
-days apart, and "Not yet · N days since the last step" on the first step not done, plus days
+days apart, and "Not yet · N days since the last step" ("since today", "since yesterday") on
+the first step not done, plus days
 active per week for the last 8 weeks.
 
 **Students: counts only.** A row holds `visits30`, `days30` and `weeks` (8 numbers, days active

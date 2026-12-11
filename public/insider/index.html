@@ -2871,13 +2871,19 @@
             const days = lastMs ? Math.floor((now - lastMs) / DAY) : null;
             const all = nextIdx < 0;
             const tone = all ? 'done' : days !== null && days >= OB_STUCK_DAYS ? 'amber' : 'teal';
-            return { kind: row.role === 'teacher' ? 'teacher' : 'student', def, done, nextKey: all ? 'done' : def.steps[nextIdx][0], label: all ? 'All steps' : def.next[def.steps[nextIdx][0]], lastMs, days, tone, doneN: done.filter(Boolean).length };
+            // The module of a student's first learning action (the rollup's startModule).
+            const startModule = row.role !== 'teacher' && stepDone(row.steps.start) && row.startModule ? String(row.startModule) : null;
+            return { kind: row.role === 'teacher' ? 'teacher' : 'student', def, done, startModule, nextKey: all ? 'done' : def.steps[nextIdx][0], label: all ? 'All steps' : def.next[def.steps[nextIdx][0]], lastMs, days, tone, doneN: done.filter(Boolean).length };
         }
+        // "Not yet · since today" / "since yesterday" / "N days since the last step".
+        const sinceLastStep = (d) => (d <= 0 ? 'since today' : d === 1 ? 'since yesterday' : `${d} days since the last step`);
         function obChip(ob) {
             if (!ob) return '<span class="v2-soft" title="Not in the hourly rollup yet">—</span>';
             const dots = ob.done.map(d => `<span class="ob-dot${d ? ' on' : ''}"></span>`).join('');
             const late = ob.tone === 'amber' ? ` · ${ob.days}d` : '';
-            return `<span class="ob-chip ob-${ob.tone}"><span class="ob-dots" aria-hidden="true">${dots}</span><span>${esc(ob.label)}${late}</span><span class="sr-only">, ${ob.doneN} of ${ob.done.length} steps done${late ? `, ${ob.days} days since the last step` : ''}</span></span>`;
+            const started = ob.startModule ? `Started ${ob.startModule}` : '';
+            const tip = `${ob.doneN} of ${ob.done.length} steps done${started ? ` · ${started}` : ''}`;
+            return `<span class="ob-chip ob-${ob.tone}" title="${esc(tip)}"><span class="ob-dots" aria-hidden="true">${dots}</span><span>${esc(ob.label)}${late}</span><span class="sr-only">, ${ob.doneN} of ${ob.done.length} steps done${late ? `, ${ob.days} days since the last step` : ''}${started ? `. ${esc(started)}` : ''}</span></span>`;
         }
         // "jane@school.org", or how a student keeps their progress.
         const VIA_WORDS = { code: 'save code', google: 'Google', guest: 'guest', email: 'email' };
@@ -2900,8 +2906,10 @@
         function peopleRows() {
             const now = Date.now(), idx = peopleIndex();
             const users = Object.values(userIndex).filter(u => !u.orphan).map(u => {
-                const teacher = u.role === 'teacher';
                 const p = idx.get(u.uid) || null;
+                // Who is a teacher: the rollup's rule (functions/rollups.js isTeacherAccount) when
+                // the person has a row, so the list, the funnel and the chips agree.
+                const teacher = p ? p.role === 'teacher' : u.role === 'teacher';
                 const delAt = toMs(u.deletionRequestedAt);
                 const live = teacher ? u.lastLoginMs : lastActionMs(u.rec);
                 const ob = onboarding(p, now);
@@ -3165,15 +3173,17 @@
                 ${fact('Last active', p.lastActiveMs ? fmtAgo(p.lastActiveMs) : 'None yet', p.lastActiveMs ? fmtDate(p.lastActiveMs) : '')}
                 ${fact('Visits', `${p.visits30} · ${p.days30} day${p.days30 === 1 ? '' : 's'} active (30d)`)}</dl>`;
             let prev = 0, firstNot = true;
-            const items = ob.def.steps.map(([k, label]) => {
+            const items = ob.def.steps.map(([k, stepLabel]) => {
                 const v = p.steps[k];
+                // "Started El Viaje": the module of the first learning action, when the rollup has it.
+                const label = k === 'start' && ob.startModule ? `Started ${ob.startModule}` : stepLabel;
                 let when, cls = '';
                 if (typeof v === 'number') {
                     const gap = prev ? Math.floor((v - prev) / DAY) : 0;
                     when = `${fmtDate(v)}${gap >= 2 ? ` <span class="v2-soft">· +${gap} days</span>` : ''}`;
                     prev = v;
                 } else if (v === 'unknown') when = 'Done · date unknown';
-                else { cls = ' not'; when = firstNot && ob.days !== null ? `Not yet · ${ob.days} day${ob.days === 1 ? '' : 's'} since the last step` : 'Not yet'; firstNot = false; }
+                else { cls = ' not'; when = firstNot && ob.days !== null ? `Not yet · ${sinceLastStep(ob.days)}` : 'Not yet'; firstNot = false; }
                 return `<li><span class="tl-dot${cls}" aria-hidden="true"></span><span class="font-bold">${esc(label)}</span><span class="block text-xs ${cls ? 'v2-soft' : 'v2-ink'}">${when}</span></li>`;
             }).join('');
             const max = Math.max(1, ...p.weeks);
@@ -3215,7 +3225,7 @@
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Email</p><p class="text-slate-700 break-all">${esc(u.email || '—')}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last active</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last seen (any visit)</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-600">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
                             <div><p class="text-[10px] uppercase text-slate-600 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
                             ${tOwn.sessions.length || tOwn.scores.length || tOwn.launches.length ? `<p class="col-span-2 text-[11px] text-slate-500" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>` : ''}
