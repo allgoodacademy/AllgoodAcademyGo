@@ -522,7 +522,24 @@ change since the previous snapshot by date (pageviews, downloads, followers, rev
 with both dates), and downloads per view for that window: new downloads ÷ new pageviews, a
 dash when there were no new views, and "3 of 6 views" instead of a percentage under 10 views.
 The latest snapshot's next actions are a checklist; a tick saves `done` and `doneAt` on that
-action. No email or notification of any kind.
+action. No email or notification of any kind. The card links to **See growth per listing →**.
+
+**TPT growth per listing** (Growth → TPT, `#/tpt`, AA-99). Built from the CSV pasted into
+each snapshot (`public/insider/tpt.js`). A listing is matched across snapshots by its TPT
+product ID (an `id` / `product id` / `item id` / `product_id` column), else the digits of a
+`/Product/...-12345` URL column, else its normalized title. `tpt_listings/{key}` keeps the
+hub (guessed from the title once, then William's), paid (guessed from a price column), up to
+10 old titles, up to 30 dated notes, and first seen / last seen / removed. Saving a snapshot
+that carries CSV rows updates those records; so does **Rebuild from snapshots**. Figures:
+Views, Downloads and Listings live are TPT's lifetime totals on the snapshots; the download
+rate (new downloads ÷ new views, free listings only) and every per-listing figure come from
+the CSV. The period is Since last snapshot / Last 2 weeks (the latest snapshot at least 14
+days before the newest) / Since tracking began, and every gain names the snapshot it
+compares with. No percentage on fewer than 10 new views; paid listings never get a download
+rate. "Whole store, per week" is each gap between snapshots scaled to 7 days (gain ÷ days ×
+7), with a dotted mark where the store log has a change. The store log (added, removed,
+renamed) is derived from the snapshots. Fixed ids for an agent: `tpt-rebuild`,
+`tpt-range-last` / `tpt-range-2w` / `tpt-range-all`, `tpt-note-input`, `tpt-note-add`.
 
 **Upkeep** (`functions/upkeep.js`, card on Tools). The two retention scripts as functions:
 activity logs past the window (`prune`), and student accounts with no activity inside it

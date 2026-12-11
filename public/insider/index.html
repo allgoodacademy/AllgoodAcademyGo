@@ -92,6 +92,19 @@
         .mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; }
         .pchip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
         .batch-bar { position: sticky; top: 0; z-index: 10; }
+        /* AA-99: Insider > TPT. Gains are green/red (Tailwind emerald-700 / red-700); the chart
+           colors are set on the SVG in the page script. */
+        .tpt-tag { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+        .tpt-tag-new { color: #1E7B4A; border-color: #8CC4A3; background: #F1F9F4; }
+        .tpt-tag-gone { color: var(--color-ink-soft); border-color: var(--color-hairline); background: var(--color-light); }
+        .tpt-row { cursor: pointer; }
+        .tpt-row:hover { background: var(--color-teal-wash); }
+        .tpt-row.tpt-sel { background: var(--color-teal-wash); }
+        .tpt-row.tpt-gone, .tpt-row.tpt-gone .tpt-name { color: var(--color-ink-soft); font-weight: 400; }
+        .tpt-row td.num { vertical-align: middle; font-variant-numeric: tabular-nums; }
+        .tpt-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+        .tpt-x .tpt-xl { opacity: 0; }
+        .tpt-x:hover .tpt-xl { opacity: .3; }
     </style>
 </head>
 <body class="min-h-screen">
@@ -188,7 +201,7 @@
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
@@ -200,6 +213,8 @@
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
+        // TPT growth per listing (AA-99): listing keys, reconcile, gains. Pure, tested in Node.
+        import * as TPT from './tpt.js';
 
         const firebaseConfig = {
             apiKey: "AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko",
@@ -576,6 +591,7 @@
                 case 'sources': return [M, S('sources'), 'pageviews_welcome'];
                 case 'blog': return [M, S('blog')];
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'tpt_snapshots', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
+                case 'tpt': return ['tpt_snapshots', 'tpt_listings'];
                 case 'teachers': return [M, S('teachers')];
                 case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
@@ -963,7 +979,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -973,16 +989,17 @@
             // AA-73: Learning and Growth are one page each (one table; one funnel and one table).
             // Their older pages still open from those pages' links and by their old hashes.
             { key: 'learning', label: 'Learning', tabs: [] },
-            { key: 'growth', label: 'Growth', tabs: [] },
+            // AA-99: TPT growth per listing is its own tab after Channels.
+            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT']] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
-        const TAB_OF = { takethebait: 'games', classrooms: 'users' };
+        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', blog: 'growth', teachers: 'growth' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
-        ['growth', 'sources', 'channels', 'blog', 'teachers'].forEach(r => { SECTION_OF[r] = 'growth'; });
+        ['growth', 'sources', 'channels', 'tpt', 'blog', 'teachers'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         function currentRoute() {
@@ -1035,7 +1052,7 @@
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
             // The range picker does nothing on pages with fixed windows.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help'].includes(page));
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
@@ -1047,7 +1064,7 @@
             derive();
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1057,7 +1074,7 @@
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
             updateOpsBadge();
-            if (page === 'users' && arg) openUserDrawer(arg); else closeDrawer();
+            if (page === 'users' && arg) openUserDrawer(arg); else if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
             showLoadedAt(page);
         }
@@ -2278,7 +2295,8 @@
                 <p class="text-[10px] text-slate-600">From TPT → Dashboard → Product Statistics. Whole numbers only; rating to one decimal. Saving a date again replaces that date's snapshot (ticks on the same next action are kept).</p>
             </form>`;
             const rowsTable = cur && Array.isArray(cur.rows) && cur.rows.length && Array.isArray(cur.columns) ? `<details class="mt-4 text-[11px]"><summary class="cursor-pointer text-slate-600">Per-listing rows from the ${esc(cur.date)} CSV (${cur.rows.length})</summary><div class="overflow-x-auto"><table class="w-full mt-1"><thead class="text-slate-500 text-[10px] uppercase"><tr>${cur.columns.map(c => `<th scope="col" class="text-left px-1 py-1">${esc(c)}</th>`).join('')}</tr></thead><tbody>${cur.rows.map(r => `<tr class="border-t border-slate-50">${cur.columns.map((c, i) => `<td class="px-1 py-1">${esc((r.c || [])[i] == null ? '' : r.c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : '';
-            return `<div class="mb-4">${card('TPT snapshots · lifetime totals (TPT)', `${latest}<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 grid gap-4 content-start">${tptLineChart(snaps)}${deltas}${checklist}</div>${form}</div>${rowsTable}`, '', cap('tpt_snapshots'))}</div>`;
+            const perListing = `<p class="text-xs mb-3"><a class="tlink" href="#/tpt" id="tpt-see-listings">See growth per listing →</a></p>`;
+            return `<div class="mb-4">${card('TPT snapshots · lifetime totals (TPT)', `${perListing}${latest}<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 grid gap-4 content-start">${tptLineChart(snaps)}${deltas}${checklist}</div>${form}</div>${rowsTable}`, '', cap('tpt_snapshots'))}</div>`;
         }
         // CSV → { columns, rows: [{ c: [...] }] }. Quoted fields and "" escapes; numbers kept as numbers.
         function parseTptCsv(text) {
@@ -2334,9 +2352,15 @@
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'tpt_snapshots', date), data);
                 store.set('tpt_snapshots', [...store.rows('tpt_snapshots').filter(x => x.date !== date), { ...data, savedAt: Date.now() }]);
-                await route();
-                const s2 = $('tpt-snap-status'); if (s2) { s2.textContent = `Saved ${date}.${dropped ? ` ${dropped} CSV row${dropped === 1 ? '' : 's'} past ${TPT_CSV_MAX_ROWS} not kept.` : ''}`; s2.className = 'text-[11px] text-emerald-700'; }
-            } catch (e) { bad(`Not saved: ${e.code || e.message}`); }
+            } catch (e) { return bad(`Not saved: ${e.code || e.message}`); }
+            // AA-99: a snapshot with CSV rows updates the per-listing records (Insider > TPT).
+            let listed = '';
+            if (data.rows) {
+                try { const n = await reconcileTptListings(); listed = ` Listings updated (${n} changed).`; }
+                catch (e) { listed = ` The listings were not updated (${e.code || e.message}): open TPT and press Rebuild from snapshots.`; }
+            }
+            await route();
+            const s2 = $('tpt-snap-status'); if (s2) { s2.textContent = `Saved ${date}.${dropped ? ` ${dropped} CSV row${dropped === 1 ? '' : 's'} past ${TPT_CSV_MAX_ROWS} not kept.` : ''}${listed}`; s2.className = `text-[11px] ${listed.includes('not updated') ? 'text-red-700' : 'text-emerald-700'}`; }
         }
         // A tick saves on the latest snapshot: done and doneAt on that one action.
         async function tickTptAction(i, done) {
@@ -2352,6 +2376,297 @@
                 const s2 = $('tpt-act-status'); if (s2) { s2.textContent = done ? 'Marked done.' : 'Marked not done.'; s2.className = 'text-[11px] text-emerald-700'; }
                 const box = $(`tpt-act-${i}`); if (box) box.focus();
             } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-[11px] text-red-600'; const box = $(`tpt-act-${i}`); if (box) box.checked = !done; }
+        }
+
+        /* TPT GROWTH PER LISTING (AA-99), #/tpt. The snapshots stay the source of truth; the
+           per-listing figures come from each snapshot's pasted CSV (./tpt.js), and
+           tpt_listings/{key} keeps what the CSV cannot: the hub, paid or free, old titles,
+           notes, and when a listing was first seen and removed (firestore.rules #19).
+           Every gain is the difference between two snapshots and names the one it compares
+           with; no percentage on fewer than 10 new views; paid listings get no download rate.
+           Stable ids for the scheduled agent: tpt-rebuild, tpt-range-*, tpt-note-input, tpt-note-add. */
+        const TPT_VIEWS = '#00819E', TPT_DL = '#CF4616';   // checked for colorblind separation: do not swap
+        const tptView = { range: '2w', hub: 'all', q: '', sort: 'dv', dir: -1, open: null };
+        const TPT_RANGES = [['last', 'Since last snapshot'], ['2w', 'Last 2 weeks'], ['all', 'Since tracking began']];
+        const TPT_NEXT = 'Growth shows after the next snapshot (Tue or Fri).';
+        // An attribute value: esc() leaves quotes alone.
+        const attr = (v) => esc(v).replace(/"/g, '&quot;');
+        const tptSign = (n) => (n == null ? '—' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(Math.round(n)).toLocaleString()}`);
+        const tptGainCls = (n) => (n == null || n === 0 ? 'text-slate-600' : n > 0 ? 'text-emerald-700' : 'text-red-700');
+        const tptGain = (n) => `<span class="font-bold tabular-nums ${tptGainCls(n)}">${tptSign(n)}</span>`;
+        const tptSince = (base) => (base ? `since ${snapDayLabel(base.date)}` : '');
+        const tptRateTip = 'Shown once a free listing gets 10 or more new views in the period';
+        function tptDocs() { return new Map(store.rows('tpt_listings').filter(d => d && d.id).map(d => [d.id, d])); }
+        function tptData() {
+            const snaps = tptSnaps();
+            const table = TPT.listingTable(snaps, tptDocs(), tptView.range);
+            const latest = snaps[snaps.length - 1] || null, base = TPT.pickBase(snaps, tptView.range);
+            return { snaps, latest, base, table, log: TPT.storeLog(snaps) };
+        }
+        // A small line, no axes (KPI tiles and table rows). null breaks the line.
+        function tptSpark(vals, color, w = 96, h = 26) {
+            const pts = vals.map((v, i) => [i, v]).filter(([, v]) => v != null);
+            if (pts.length < 2) return `<svg width="${w}" height="${h}" aria-hidden="true" focusable="false"></svg>`;
+            const mn = Math.min(...pts.map(p => p[1])), mx = Math.max(...pts.map(p => p[1])), sp = mx - mn || 1;
+            const X = (i) => 2 + (i * (w - 6)) / Math.max(1, vals.length - 1), Y = (v) => h - 3 - ((v - mn) / sp) * (h - 8);
+            let d = '', on = false;
+            vals.forEach((v, i) => { if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; });
+            const [li, lv] = pts[pts.length - 1];
+            return `<svg width="${w}" height="${h}" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="${X(li).toFixed(1)}" cy="${Y(lv).toFixed(1)}" r="2.5" fill="${color}"></circle></svg>`;
+        }
+        // Two lines on one axis with a crosshair: each point is a hover band (CSS draws the
+        // vertical line, the shared tooltip shows its data-tip) and the chart has a table twin.
+        function tptLines({ pts, series, marks = [], W = 640, H = 230, padR = 14, endLabels = false, label, xLabel }) {
+            const padL = 40, padT = 12, padB = 26, plotW = W - padL - padR, plotH = H - padT - padB;
+            const vals = pts.flatMap(p => series.map(s => p[s.k])).filter(v => v != null);
+            const raw = Math.max(4, ...vals), step = Math.pow(10, Math.floor(Math.log10(raw))) / 2, top = Math.ceil((raw * 1.05) / step) * step;
+            const n = pts.length, X = (i) => padL + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1)), Y = (v) => padT + plotH - (v / top) * plotH;
+            const grid = [0, 1, 2, 3].map(g => { const v = (top * g) / 3, y = Y(v).toFixed(1); return `<line x1="${padL}" x2="${padL + plotW}" y1="${y}" y2="${y}" stroke="${g ? '#EEF0F2' : '#D5DADE'}"></line><text x="${padL - 6}" y="${(+y + 4).toFixed(1)}" font-size="11" text-anchor="end" fill="#4A555D">${Math.round(v).toLocaleString()}</text>`; }).join('');
+            const every = Math.max(1, Math.ceil(n / 6));
+            const xl = pts.map((p, i) => (i % every === 0 || i === n - 1) ? `<text x="${X(i).toFixed(1)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#4A555D">${esc(xLabel(p))}</text>` : '').join('');
+            const mk = marks.map(i => `<line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${padT}" y2="${padT + plotH}" stroke="#8A949B" stroke-dasharray="2 3"></line>`).join('');
+            const lines = series.map(s => {
+                let d = '', on = false;
+                pts.forEach((p, i) => { const v = p[s.k]; if (v == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; });
+                const dots = pts.map((p, i) => (p[s.k] == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[s.k]).toFixed(1)}" r="3.5" fill="${s.color}" stroke="#fff" stroke-width="2"></circle>`)).join('');
+                return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>${dots}`;
+            }).join('');
+            let ends = '';
+            if (endLabels) {
+                const e = series.map(s => { const i = pts.map(p => p[s.k]).map(v => v != null).lastIndexOf(true); return i < 0 ? null : { y: Y(pts[i][s.k]), x: X(i), v: pts[i][s.k], name: s.name }; }).filter(Boolean).sort((a, b) => a.y - b.y);
+                if (e.length === 2 && e[1].y - e[0].y < 16) { const mid = (e[0].y + e[1].y) / 2; e[0].y = mid - 8; e[1].y = mid + 8; }
+                ends = e.map(o => `<text x="${(o.x + 8).toFixed(1)}" y="${(o.y + 4).toFixed(1)}" font-size="12" fill="#1B2328"><tspan font-weight="700">${Math.round(o.v).toLocaleString()}</tspan> ${esc(o.name.toLowerCase())}</text>`).join('');
+            }
+            const bw = n === 1 ? plotW : plotW / (n - 1);
+            const bands = pts.map((p, i) => `<g class="tpt-x"><line class="tpt-xl" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${padT}" y2="${padT + plotH}" stroke="#1B2328"></line><rect x="${Math.max(padL, X(i) - bw / 2).toFixed(1)}" y="${padT}" width="${Math.min(bw, plotW).toFixed(1)}" height="${plotH}" fill="transparent" data-tip="${attr(p.tip)}"></rect></g>`).join('');
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${attr(label)}">${grid}${mk}${lines}${ends}${xl}${bands}</svg>`;
+        }
+        function tptKpis(d) {
+            const { snaps, latest, base, table } = d;
+            const sr = TPT.storeRate(table.rows);
+            const tile = (label, value, sub, spark = '') => `<div class="v2-card p-4"><p class="text-xs font-bold text-slate-600">${label}</p><p class="text-2xl font-bold v2-ink tabular-nums mt-1">${value}</p><p class="text-xs text-slate-600 mt-0.5">${sub}</p>${spark}</div>`;
+            const totalTile = (k, label, color) => {
+                const v = latest && typeof latest[k] === 'number' ? latest[k] : null;
+                const g = base && v != null && typeof base[k] === 'number' ? v - base[k] : null;
+                return tile(label, v == null ? '—' : v.toLocaleString(), base ? `${tptGain(g)} gained ${tptSince(base)}` : TPT_NEXT, `<div class="mt-2">${tptSpark(snaps.map(s => (typeof s[k] === 'number' ? s[k] : null)), color, 220, 34)}</div>`);
+            };
+            const tb = table.base;
+            const rate = !tb ? '—' : sr.rate == null ? `<span title="${attr(tptRateTip)}">—</span>` : `${sr.rate}%`;
+            const rateSub = !tb ? TPT_NEXT : sr.rate == null ? `${sr.dd.toLocaleString()} of ${sr.dv.toLocaleString()} new views, free listings, ${tptSince(tb)}` : `new downloads ÷ new views, free listings, ${tptSince(tb)}`;
+            const live = latest && typeof latest.listings === 'number' ? latest.listings : null;
+            const lg = base && live != null && typeof base.listings === 'number' ? live - base.listings : null;
+            return `<section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4" aria-label="Store totals">${totalTile('pageviews', 'Views', TPT_VIEWS)}${totalTile('downloads', 'Downloads', TPT_DL)}${tile('Download rate', rate, rateSub)}${tile('Listings live', live == null ? '—' : live.toLocaleString(), base ? `${tptGain(lg)} net change ${tptSince(base)}` : TPT_NEXT)}</section>`;
+        }
+        function tptWeeklyChart(d) {
+            const g = TPT.weeklyGains(d.snaps);
+            const head = `<div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-base font-bold v2-ink">Whole store, per week</h2><span class="text-xs text-slate-600">gains between snapshots, scaled to 7 days</span></div>`;
+            if (!g.length) return `<section class="v2-card p-4">${head}<p class="text-sm text-slate-600 mt-3">${TPT_NEXT}</p></section>`;
+            const changes = d.log.filter(e => e.kind !== 'began');
+            const say = (e) => `${e.kind === 'added' ? 'Added' : e.kind === 'removed' ? 'Removed' : 'Renamed'}: ${e.title}`;
+            const pts = g.map(p => { const ch = changes.filter(e => e.date === p.to); return { ...p, v: p.views, dl: p.downloads, tip: `${snapDayLabel(p.from)} → ${snapDayLabel(p.to)}: ${Math.round(p.views)} views/week · ${Math.round(p.downloads)} downloads/week${ch.length ? ` · ${ch.map(say).join(' · ')}` : ''}` }; });
+            const marks = pts.map((p, i) => (changes.some(e => e.date === p.to) ? i : -1)).filter(i => i >= 0);
+            const legend = `<div class="flex flex-wrap gap-4 text-xs text-slate-600 mt-2" aria-hidden="true"><span class="flex items-center gap-1"><span class="tpt-sw" style="background:${TPT_VIEWS}"></span>Views gained</span><span class="flex items-center gap-1"><span class="tpt-sw" style="background:${TPT_DL}"></span>Downloads gained</span><span>┆ a store change</span></div>`;
+            const summary = `Views and downloads gained per week across the store, ${pts.length} period${pts.length === 1 ? '' : 's'} from ${d.snaps[0].date} to ${d.snaps[d.snaps.length - 1].date}. Latest: ${Math.round(pts[pts.length - 1].views)} views and ${Math.round(pts[pts.length - 1].downloads)} downloads a week.`;
+            const svg = tptLines({ pts, series: [{ k: 'v', name: 'Views', color: TPT_VIEWS }, { k: 'dl', name: 'Downloads', color: TPT_DL }], marks, label: summary, xLabel: (p) => snapDayLabel(p.to) });
+            const table = `<details class="mt-1 text-xs"><summary class="cursor-pointer text-slate-600">Chart as a table</summary><table class="w-full mt-1"><caption class="sr-only">Gains per week between snapshots</caption><thead class="text-slate-600"><tr><th scope="col" class="text-left py-1">Between</th><th scope="col" class="text-right px-2">Views/week</th><th scope="col" class="text-right px-2">Downloads/week</th><th scope="col" class="text-left px-2">Store changes</th></tr></thead><tbody>${pts.map(p => `<tr class="border-t border-slate-100"><td class="py-1 font-mono">${esc(p.from)} → ${esc(p.to)}</td><td class="text-right px-2">${Math.round(p.views)}</td><td class="text-right px-2">${Math.round(p.downloads)}</td><td class="px-2">${esc(changes.filter(e => e.date === p.to).map(say).join('; '))}</td></tr>`).join('')}</tbody></table></details>`;
+            return `<section class="v2-card p-4">${head}${legend}${svg}${table}</section>`;
+        }
+        function tptWorth(d) {
+            const tb = d.table.base;
+            const head = `<div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-base font-bold v2-ink">Worth a look</h2>${tb ? `<span class="text-xs text-slate-600">${esc(tptSince(tb))}</span>` : ''}</div>`;
+            if (!tb) return `<section class="v2-card p-4">${head}<p class="text-sm text-slate-600 mt-3">${TPT_NEXT}</p></section>`;
+            const w = TPT.worthALook(d.table.rows);
+            const item = (r, why) => `<li class="flex justify-between gap-3 py-1"><button type="button" class="tlink text-sm" data-tpt-open="${attr(r.key)}">${esc(r.title)}</button><span class="text-xs text-slate-600 whitespace-nowrap">${why}</span></li>`;
+            const more = (list, n) => (list.length > n ? `<li class="text-xs text-slate-600 py-1">and ${list.length - n} more in the table</li>` : '');
+            const grp = (title, list, why, note, emptyText) => `<div class="py-2 border-t border-slate-100 first:border-t-0"><h3 class="text-xs font-bold uppercase tracking-wide text-slate-600">${title}</h3>${list.length ? `<ul>${list.slice(0, 3).map(r => item(r, why(r))).join('')}${more(list, 3)}</ul>` : `<p class="text-sm text-slate-600 py-1">${emptyText}</p>`}${note ? `<p class="text-xs text-slate-600">${note}</p>` : ''}</div>`;
+            return `<section class="v2-card p-4">${head}<div class="mt-2">
+                ${grp('Growing fastest', w.growing, r => `${tptSign(r.dv)} views`, '', 'No listing gained views in this period.')}
+                ${grp('Seen but not downloaded', w.leaking, r => `${r.rate}% download rate`, 'People open the page and leave: check the cover and first lines.', 'No free listing under 45% with 10 or more new views.')}
+                ${grp('Barely seen', w.quiet, r => `${tptSign(r.dv)} views`, 'Not being found: title, tags, or feature it.', 'Every live listing gained 3 or more views.')}
+            </div></section>`;
+        }
+        function tptTable(d) {
+            const { table } = d, tb = table.base;
+            const q = tptView.q.trim().toLowerCase();
+            let rows = table.rows.filter(r => (tptView.hub === 'all' || r.hub === tptView.hub) && (!q || r.title.toLowerCase().includes(q) || r.aliases.some(a => a.toLowerCase().includes(q))));
+            const k = tptView.sort, dir = tptView.dir;
+            rows.sort((a, b) => {
+                if (k === 'title') return a.title.localeCompare(b.title) * -dir;
+                const A = a[k], B = b[k];
+                if (A == null && B == null) return a.title.localeCompare(b.title);
+                if (A == null) return 1; if (B == null) return -1;
+                return (A - B) * dir || a.title.localeCompare(b.title);
+            });
+            const hubs = ['all', 'Labs', 'Simulations', 'Spanish', 'Unplugged'];
+            const tools = `<div class="flex flex-wrap items-center gap-2 mb-3"><div role="group" aria-label="Filter by hub" class="flex flex-wrap gap-2">${hubs.map(h => `<button type="button" class="fchip" id="tpt-hub-${h.toLowerCase()}" data-tpt-hub="${h}" aria-pressed="${tptView.hub === h}">${h === 'all' ? 'All' : h}</button>`).join('')}</div><span class="flex-1"></span><label class="sr-only" for="tpt-search">Find a listing</label><input id="tpt-search" type="search" class="people-search" style="max-width:16rem" placeholder="Find a listing" value="${attr(tptView.q)}"></div>`;
+            const cols = [['title', 'Listing', 'text-left'], ['views', 'Views'], ['dv', 'Views gained'], ['downloads', 'Downloads'], ['dd', 'Downloads gained'], ['rate', 'Download rate']];
+            const th = cols.map(([key, label, cls = 'text-right']) => `<th scope="col" class="${cls}"${tptView.sort === key ? ` aria-sort="${tptView.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" class="sortbtn" data-tpt-sort="${key}">${label}${tptView.sort === key ? (tptView.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('') + '<th scope="col" class="text-right">Views trend</th>';
+            const dash = (tip) => `<span class="text-slate-600" title="${attr(tip)}">—</span>`;
+            const noBase = 'No earlier snapshot to compare with yet';
+            const body = rows.map(r => {
+                const gone = !r.live;
+                const tag = r.isNew ? `<span class="tpt-tag tpt-tag-new">New ${esc(snapDayLabel(r.firstSeen))}</span>` : gone && r.removedOn ? `<span class="tpt-tag tpt-tag-gone">Removed ${esc(snapDayLabel(r.removedOn))}</span>` : '';
+                const rate = r.paid ? dash('Paid listings get no download rate') : r.rate == null ? dash(tb ? tptRateTip : noBase) : `${r.rate}%`;
+                return `<tr data-tpt-row="${attr(r.key)}" class="tpt-row ${gone ? 'tpt-gone' : ''} ${tptView.open === r.key ? 'tpt-sel' : ''}">
+                    <th scope="row" class="text-left"><button type="button" class="tlink tpt-name" data-tpt-open="${attr(r.key)}">${esc(r.title)}</button>${tag}<span class="block text-xs text-slate-600 font-normal">${esc(r.hub)}${r.paid ? ' · paid' : ''}</span></th>
+                    <td class="num">${r.views == null ? '—' : r.views.toLocaleString()}</td>
+                    <td class="num">${r.dv == null ? dash(gone ? 'Removed from TPT' : noBase) : tptGain(r.dv)}</td>
+                    <td class="num">${r.paid ? '<span class="text-slate-600">paid</span>' : r.downloads == null ? '—' : r.downloads.toLocaleString()}</td>
+                    <td class="num">${r.dd == null ? dash(r.paid ? 'Paid listing' : gone ? 'Removed from TPT' : noBase) : tptGain(r.dd)}</td>
+                    <td class="num">${rate}</td>
+                    <td class="num">${tptSpark(r.trend, gone ? '#8A949B' : TPT_VIEWS)}</td></tr>`;
+            }).join('');
+            const caption = `One row per TPT listing${tb ? `, gains ${tptSince(tb)} (${tb.date} → ${table.latest.date})` : ''}`;
+            return `<section class="v2-card p-4" aria-labelledby="tpt-table-h"><h2 id="tpt-table-h" class="text-base font-bold v2-ink mb-3">Listings</h2>${tools}${rows.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Listings"><table class="v2-table"><caption class="sr-only">${esc(caption)}</caption><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>` : `<p class="text-sm text-slate-600">${table.rows.length ? 'No listing matches.' : 'No listing rows yet: paste TPT\'s CSV into a snapshot on Channels.'}</p>`}<p class="text-xs text-slate-600 mt-2">${tb ? `Gains are the difference between the ${esc(tb.date)} and ${esc(table.latest.date)} CSV snapshots, never a TPT number. A download rate needs 10 or more new views; paid listings get none.` : TPT_NEXT}</p></section>`;
+        }
+        function tptLogCard(d) {
+            const tag = (e) => e.kind === 'added' ? '<span class="tpt-tag tpt-tag-new">Added</span>' : e.kind === 'removed' ? '<span class="tpt-tag tpt-tag-gone">Removed</span>' : e.kind === 'renamed' ? '<span class="tpt-tag tpt-tag-gone">Renamed</span>' : '';
+            const text = (e) => e.kind === 'began' ? `Tracking began with ${e.count} listing${e.count === 1 ? '' : 's'}` : e.kind === 'renamed' ? `${esc(e.from)} → ${esc(e.title)} (same TPT ID, one history)` : esc(e.title);
+            const items = d.log.slice(0, 40).map(e => `<li class="flex gap-3 py-2 border-t border-slate-100 first:border-t-0 text-sm"><time class="text-slate-600 w-16 shrink-0" datetime="${attr(e.date)}">${esc(snapDayLabel(e.date))}</time><span>${tag(e)} ${text(e)}</span></li>`).join('');
+            return `<section class="v2-card p-4"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-base font-bold v2-ink">Store changes</h2><span class="text-xs text-slate-600">found by matching TPT listing IDs between snapshots</span></div>${items ? `<ul class="mt-2">${items}</ul>` : `<p class="text-sm text-slate-600 mt-2">Nothing yet: changes show once a snapshot carries TPT's CSV.</p>`}</section>`;
+        }
+        function renderTpt() {
+            const d = tptData();
+            const caps = cap('tpt_snapshots', 'tpt_listings');
+            const meta = d.latest ? `Last snapshot ${esc(snapDayLabel(d.latest.date))} · updates Tue &amp; Fri at 7:17 PM · lifetime totals from TPT` : 'No snapshot yet: add one on Channels.';
+            const seg = `<div role="group" aria-label="Compare period" class="flex flex-wrap gap-2">${TPT_RANGES.map(([k, l]) => `<button type="button" class="fchip" id="tpt-range-${k}" data-tpt-range="${k}" aria-pressed="${tptView.range === k}">${l}</button>`).join('')}</div>`;
+            const docsN = store.rows('tpt_listings').length, csvN = TPT.csvSnaps(d.snaps).length;
+            const rebuild = `<div class="flex flex-wrap items-center gap-2 text-xs text-slate-600"><button type="button" class="pill pill-quiet" id="tpt-rebuild">Rebuild from snapshots</button><span id="tpt-rebuild-status" role="status" aria-live="polite">${docsN} listing record${docsN === 1 ? '' : 's'} · ${csvN} snapshot${csvN === 1 ? '' : 's'} with CSV rows</span></div>`;
+            return `<div class="space-y-4" id="tpt-page">
+                <header class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-2xl font-bold v2-ink">TPT growth${caps}</h2><p class="text-sm text-slate-600 mt-1">${meta}</p></div>${seg}</header>
+                ${tptKpis(d)}
+                <div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2">${tptWeeklyChart(d)}</div>${tptWorth(d)}</div>
+                ${tptTable(d)}
+                ${tptLogCard(d)}
+                ${rebuild}
+                <p class="text-xs text-slate-600">Snapshots are added on <a class="tlink" href="#/channels">Channels</a> (TPT snapshots card). Views, downloads and listings live are TPT's own lifetime totals on each snapshot; the download rate and every per-listing figure come from the CSV pasted into the snapshot.</p>
+            </div>`;
+        }
+        function bindTpt() {
+            const p = $('page');
+            const keep = (sel) => setTimeout(() => { const el = $('page').querySelector(sel); if (el) el.focus(); }, 0);
+            p.querySelectorAll('[data-tpt-range]').forEach(b => b.onclick = () => { tptView.range = b.dataset.tptRange; paint('tpt'); keep(`#tpt-range-${tptView.range}`); });
+            p.querySelectorAll('[data-tpt-hub]').forEach(b => b.onclick = () => { tptView.hub = b.dataset.tptHub; paint('tpt'); keep(`#tpt-hub-${tptView.hub.toLowerCase()}`); });
+            p.querySelectorAll('[data-tpt-sort]').forEach(b => b.onclick = () => { const k = b.dataset.tptSort; tptView.dir = tptView.sort === k ? -tptView.dir : (k === 'title' ? 1 : -1); tptView.sort = k; paint('tpt'); keep(`[data-tpt-sort="${k}"]`); });
+            const q = $('tpt-search'); let t; if (q) q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { tptView.q = q.value; paint('tpt'); }, 200); });
+            p.querySelectorAll('[data-tpt-open]').forEach(b => b.onclick = (e) => { e.stopPropagation(); lastOpener = b; openTptPanel(b.dataset.tptOpen, true); });
+            p.querySelectorAll('[data-tpt-row]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('button,a,input')) return; const b = tr.querySelector('[data-tpt-open]'); lastOpener = b; openTptPanel(tr.dataset.tptRow, true); });
+            const rb = $('tpt-rebuild'); if (rb) rb.onclick = rebuildTpt;
+        }
+        // Writes what reconcile() says changed, in one batch. Returns how many documents changed.
+        async function reconcileTptListings() {
+            await store.load(['tpt_listings'], { force: true });
+            const existing = tptDocs();
+            const writes = TPT.reconcile(tptSnaps(), existing);
+            if (!writes.length) return 0;
+            for (let i = 0; i < writes.length; i += 400) {
+                const batch = writeBatch(db);
+                writes.slice(i, i + 400).forEach(w => batch.set(doc(db, 'artifacts', appId, 'tpt_listings', w.key), { ...w.data, updatedAt: serverTimestamp() }));
+                await batch.commit();
+            }
+            const byKey = new Map(writes.map(w => [w.key, w.data]));
+            const rows = store.rows('tpt_listings').filter(r => !byKey.has(r.id)).concat(writes.map(w => ({ id: w.key, ...w.data, updatedAt: Date.now() })));
+            store.set('tpt_listings', rows);
+            return writes.length;
+        }
+        async function rebuildTpt() {
+            const b = $('tpt-rebuild'), st = $('tpt-rebuild-status');
+            b.disabled = true; st.textContent = 'Rebuilding from the snapshots…'; st.className = '';
+            try {
+                const n = await reconcileTptListings();
+                paint('tpt');
+                const s2 = $('tpt-rebuild-status'); if (s2) { s2.textContent = n ? `Done: ${n} listing record${n === 1 ? '' : 's'} written.` : 'Done: every listing record was already up to date.'; s2.className = 'text-emerald-700'; }
+                const b2 = $('tpt-rebuild'); if (b2) b2.focus();
+            } catch (e) { st.textContent = `Not rebuilt: ${e.code || e.message}`; st.className = 'text-red-700'; b.disabled = false; }
+        }
+        // The side panel for one listing, in the shared drawer. focus: move focus into it.
+        function openTptPanel(key, focus) {
+            const d = tptData(), r = d.table.rows.find(x => x.key === key);
+            const drawer = $('drawer');
+            if (!r) { closeDrawer(); return; }
+            tptView.open = key;
+            $('page').querySelectorAll('[data-tpt-row]').forEach(tr => tr.classList.toggle('tpt-sel', tr.dataset.tptRow === key));
+            const tb = d.table.base, hasDoc = tptDocs().has(key);
+            const mini = (label, value, sub) => `<div class="border border-slate-200 rounded-lg p-2"><p class="text-xs font-bold text-slate-600">${label}</p><p class="text-xl font-bold v2-ink tabular-nums">${value}</p><p class="text-xs">${sub}</p></div>`;
+            const rateV = r.paid ? '—' : r.rate == null ? `<span title="${attr(tb ? tptRateTip : TPT_NEXT)}">—</span>` : `${r.rate}%`;
+            const h = r.history;
+            const pts = h.map(x => ({ ...x, v: x.views, dl: x.downloads, tip: `${snapDayLabel(x.date)}: ${x.views == null ? 'not listed' : `${x.views.toLocaleString()} views${r.paid ? '' : ` · ${(x.downloads == null ? 0 : x.downloads).toLocaleString()} downloads`}`}` }));
+            const series = [{ k: 'v', name: 'Views', color: TPT_VIEWS }, ...(r.paid ? [] : [{ k: 'dl', name: 'Downloads', color: TPT_DL }])];
+            const chart = h.length > 1 ? tptLines({ pts, series, W: 480, H: 220, padR: 110, endLabels: true, label: `Lifetime views${r.paid ? '' : ' and downloads'} for ${r.title}, ${h[0].date} to ${h[h.length - 1].date}`, xLabel: (p) => snapDayLabel(p.date) }) : `<p class="text-sm text-slate-600">${TPT_NEXT}</p>`;
+            const chartTable = `<details class="mt-1 text-xs"><summary class="cursor-pointer text-slate-600">Chart as a table</summary><table class="w-full mt-1"><caption class="sr-only">Lifetime totals for ${esc(r.title)} by snapshot</caption><thead class="text-slate-600"><tr><th scope="col" class="text-left py-1">Date</th><th scope="col" class="text-right px-2">Views</th>${r.paid ? '' : '<th scope="col" class="text-right px-2">Downloads</th>'}</tr></thead><tbody>${h.map(x => `<tr class="border-t border-slate-100"><td class="py-1 font-mono">${esc(x.date)}</td><td class="text-right px-2">${x.views == null ? '—' : x.views}</td>${r.paid ? '' : `<td class="text-right px-2">${x.downloads == null ? '—' : x.downloads}</td>`}</tr>`).join('')}</tbody></table></details>`;
+            const legend = `<div class="flex gap-4 text-xs text-slate-600" aria-hidden="true"><span class="flex items-center gap-1"><span class="tpt-sw" style="background:${TPT_VIEWS}"></span>Views</span>${r.paid ? '' : `<span class="flex items-center gap-1"><span class="tpt-sw" style="background:${TPT_DL}"></span>Downloads</span>`}</div>`;
+            // What changed: William's notes plus what the snapshots show (listed, renamed, removed).
+            const events = [
+                ...r.notes.map(n => ({ date: n.date, text: n.text, auto: false })),
+                ...d.log.filter(e => e.key === key).map(e => ({ date: e.date, text: e.kind === 'added' ? 'Listed on TPT (first in a snapshot)' : e.kind === 'removed' ? 'Gone from the TPT export' : `Renamed from "${e.from}"`, auto: true })),
+            ].sort((a, b) => b.date.localeCompare(a.date));
+            const full = r.notes.length >= TPT.MAX_NOTES;
+            drawer.innerHTML = `
+                <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
+                    <div class="min-w-0"><h2 id="tpt-panel-h" class="font-bold v2-ink text-lg leading-tight" tabindex="-1">${esc(r.title)}</h2>
+                    <p class="text-xs text-slate-600 mt-1">${esc(r.hub)}${r.paid ? ' · paid' : ''} · tracked since ${esc(snapDayLabel(r.firstSeen))}${!r.live && r.removedOn ? ` · removed ${esc(snapDayLabel(r.removedOn))}` : ''}${/^\d+$/.test(r.key) ? ` · TPT ID <span class="font-mono">${esc(r.key)}</span>` : ''}</p>${r.aliases.length ? `<p class="text-xs text-slate-600 mt-1">Was: ${r.aliases.map(esc).join(' · ')}</p>` : ''}</div>
+                    <button type="button" id="drawer-close" class="pill pill-quiet" aria-label="Close the listing panel">Close</button>
+                </div>
+                <div class="p-5 space-y-5">
+                    <div class="grid grid-cols-3 gap-2">${mini('Views', r.views == null ? '—' : r.views.toLocaleString(), tb && r.dv != null ? tptGain(r.dv) : '<span class="text-slate-600">—</span>')}${mini('Downloads', r.paid ? '—' : r.downloads == null ? '—' : r.downloads.toLocaleString(), r.paid ? '<span class="text-slate-600">paid listing</span>' : r.dd != null ? tptGain(r.dd) : '<span class="text-slate-600">—</span>')}${mini('Download rate', rateV, `<span class="text-slate-600">${tb ? esc(tptSince(tb)) : 'needs two snapshots'}</span>`)}</div>
+                    <div><h3 class="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">Lifetime growth</h3>${legend}${chart}${chartTable}</div>
+                    <div><h3 class="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">What changed on this listing</h3>
+                        ${events.length ? `<ul>${events.map(e => `<li class="flex gap-3 py-1.5 border-t border-slate-100 first:border-t-0 text-sm"><time class="text-slate-600 w-16 shrink-0" datetime="${attr(e.date)}">${esc(snapDayLabel(e.date))}</time><span>${esc(e.text)}${e.auto ? ' <span class="text-xs text-slate-600">(from the snapshots)</span>' : ''}</span></li>`).join('')}</ul>` : '<p class="text-sm text-slate-600">Nothing logged yet.</p>'}
+                        <form id="tpt-note-form" class="mt-3 flex flex-wrap items-end gap-2" novalidate>
+                            <label class="flex-1 min-w-[12rem] text-xs font-bold text-slate-600" for="tpt-note-input">Add a note (today, ${esc(localDay(Date.now()))})</label>
+                            <div class="w-full flex gap-2"><input id="tpt-note-input" type="text" maxlength="${TPT.NOTE_MAX}" class="people-search" placeholder="e.g. New cover, featured" ${full ? 'disabled' : ''}><button type="submit" id="tpt-note-add" class="pill pill-primary" ${full ? 'disabled' : ''}>Add</button></div>
+                            <p id="tpt-note-status" class="text-xs w-full" role="status" aria-live="polite">${full ? `This listing has ${TPT.MAX_NOTES} notes, the most it keeps.` : ''}</p>
+                        </form>
+                    </div>
+                    <div><h3 class="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">Hub and price</h3>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <label class="text-xs font-bold text-slate-600" for="tpt-hub-select">Hub <select id="tpt-hub-select" class="fselect">${TPT.HUBS.map(x => `<option value="${x}" ${x === r.hub ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+                            <label class="tick-cell text-sm v2-ink flex items-center"><input id="tpt-paid" type="checkbox" ${r.paid ? 'checked' : ''}> Paid listing</label>
+                        </div>
+                        <p id="tpt-meta-status" class="text-xs mt-1" role="status" aria-live="polite">${hasDoc ? '' : 'Saving a note, hub or price first creates this listing\'s record from the snapshots.'}</p>
+                    </div>
+                </div>`;
+            drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true'); drawer.setAttribute('aria-labelledby', 'tpt-panel-h');
+            drawer.classList.remove('closed');
+            $('drawer-backdrop').classList.remove('hidden');
+            $('drawer-close').onclick = closeDrawer;
+            $('tpt-note-form').onsubmit = (e) => { e.preventDefault(); addTptNote(key); };
+            $('tpt-hub-select').onchange = () => saveTptMeta(key, { hub: $('tpt-hub-select').value }, 'tpt-hub-select');
+            $('tpt-paid').onchange = () => saveTptMeta(key, { paid: $('tpt-paid').checked }, 'tpt-paid');
+            if (focus) $('tpt-panel-h').focus();
+        }
+        // A note, the hub or paid: a merge on the listing's record (created from the snapshots first).
+        async function tptWrite(key, patch) {
+            if (!tptDocs().has(key)) await reconcileTptListings();
+            if (!tptDocs().has(key)) throw new Error('This listing has no record (it is not in any snapshot CSV).');
+            await setDoc(doc(db, 'artifacts', appId, 'tpt_listings', key), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+            store.set('tpt_listings', store.rows('tpt_listings').map(r => (r.id === key ? { ...r, ...patch, updatedAt: Date.now() } : r)));
+        }
+        async function addTptNote(key) {
+            const input = $('tpt-note-input'), st = $('tpt-note-status');
+            const text = input.value.trim();
+            if (!text) { st.textContent = 'Type what changed first.'; st.className = 'text-xs w-full text-red-700'; input.focus(); return; }
+            if (text.length > TPT.NOTE_MAX) { st.textContent = `${TPT.NOTE_MAX} characters at most.`; st.className = 'text-xs w-full text-red-700'; input.focus(); return; }
+            const cur = (tptDocs().get(key) || {}).notes || [];
+            if (cur.length >= TPT.MAX_NOTES) { st.textContent = `This listing has ${TPT.MAX_NOTES} notes, the most it keeps.`; st.className = 'text-xs w-full text-red-700'; return; }
+            st.textContent = 'Saving…'; st.className = 'text-xs w-full text-slate-600';
+            try {
+                const now = (tptDocs().get(key) || {}).notes || [];
+                await tptWrite(key, { notes: [...now, { date: localDay(Date.now()), text }] });
+                paint('tpt'); openTptPanel(key, false);
+                const s2 = $('tpt-note-status'); if (s2) { s2.textContent = 'Note added.'; s2.className = 'text-xs w-full text-emerald-700'; }
+                const i2 = $('tpt-note-input'); if (i2) i2.focus();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-xs w-full text-red-700'; }
+        }
+        async function saveTptMeta(key, patch, focusId) {
+            const st = $('tpt-meta-status');
+            st.textContent = 'Saving…'; st.className = 'text-xs mt-1 text-slate-600';
+            try {
+                await tptWrite(key, patch);
+                paint('tpt'); openTptPanel(key, false);
+                const s2 = $('tpt-meta-status'); if (s2) { s2.textContent = 'Saved.'; s2.className = 'text-xs mt-1 text-emerald-700'; }
+                const f = $(focusId); if (f) f.focus();
+            } catch (e) { st.textContent = `Not saved: ${e.code || e.message}`; st.className = 'text-xs mt-1 text-red-700'; }
         }
 
         // ---- Tools: upkeep (functions/upkeep.js) -------------------------------------------
@@ -2865,10 +3180,15 @@
             return card(`Pro teachers · ${rows.filter(planIsPro).length} active`, body);
         }
         function closeDrawer() {
+            const wasTpt = tptView.open;
+            tptView.open = null;
+            $('drawer').removeAttribute('role'); $('drawer').removeAttribute('aria-modal'); $('drawer').removeAttribute('aria-labelledby');
+            if (wasTpt && $('page').dataset.page === 'tpt') $('page').querySelectorAll('[data-tpt-row]').forEach(tr => tr.classList.remove('tpt-sel'));
             $('drawer').classList.add('closed');
             $('drawer-backdrop').classList.add('hidden');
             if (/^#\/(users|people)\//.test(location.hash)) history.replaceState(null, '', '#/people');
             if (lastOpener && document.contains(lastOpener)) { lastOpener.focus(); lastOpener = null; }
+            else if (wasTpt) { const b = [...$('page').querySelectorAll('[data-tpt-open]')].find(x => x.dataset.tptOpen === wasTpt); if (b) b.focus(); lastOpener = null; }
         }
         $('drawer-backdrop').onclick = closeDrawer;
 
@@ -3703,6 +4023,7 @@
                 p.querySelector('#ga-form').onsubmit = (e) => { e.preventDefault(); saveGaIds(); };
                 p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
             }
+            if (page === 'tpt') bindTpt();
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
             if (page === 'today') p.querySelectorAll('[data-today-view]').forEach(b => b.onclick = () => { todayView = b.dataset.todayView; route(); });
             if (page === 'health') {
@@ -3794,6 +4115,8 @@
                 (finish) => { $('dlg-ok').onclick = () => finish(true); $('dlg-ok').focus(); });
         }
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').classList.contains('hidden') && !$('cred-done')) closeModal(); });
+        // Esc closes the side panel (the TPT listing panel, a user's profile) when no modal is open.
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal').classList.contains('hidden') && !$('drawer').classList.contains('closed')) closeDrawer(); });
         const afterChange = () => { store.invalidate(); route(); };
         const field = (label, inner, hint = '') => `<label class="flex flex-col gap-1 text-xs"><span class="text-[10px] uppercase text-slate-600 font-bold">${label}</span>${inner}${hint ? `<span class="text-[10px] text-slate-600">${hint}</span>` : ''}</label>`;
         const INPUT = 'border border-slate-200 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-[#357889]';

@@ -1122,6 +1122,47 @@ service cloud.firestore {
         && tptSnapOk(request.resource.data, day);
       allow delete: if isAllowlistedAdmin();
     }
+    //       tpt_listings/{key}  (AA-99) one of our own TPT listings, rebuilt from the snapshots'
+    //                           CSV rows by Insider > TPT: the TPT product ID (digits), or
+    //                           "t-" + the normalized title when the CSV has no ID. Its title,
+    //                           a hub, paid or free, up to 10 old titles, up to 30 dated notes
+    //                           the admin types about the listing, and when it was first and
+    //                           last seen / removed. Our listings only; nothing about a person.
+    function tlDayOk(v) { return v is string && v.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$'); }
+    function tlStrOk(v) { return v is string && v.size() > 0 && v.size() <= 200; }
+    function tlAliasAt(l, i) { return l.size() <= i || tlStrOk(l[i]); }
+    function tlAliasesOk(l) {
+      return l is list && l.size() <= 10
+        && tlAliasAt(l, 0) && tlAliasAt(l, 1) && tlAliasAt(l, 2) && tlAliasAt(l, 3) && tlAliasAt(l, 4)
+        && tlAliasAt(l, 5) && tlAliasAt(l, 6) && tlAliasAt(l, 7) && tlAliasAt(l, 8) && tlAliasAt(l, 9);
+    }
+    // A missing date or text is an error on read, and an error denies.
+    function tlNoteOk(n) { return n is map && n.keys().hasOnly(['date', 'text']) && tlDayOk(n.date) && tlStrOk(n.text); }
+    // Notes start empty (a listing is created with none) and grow one at a time: on update the
+    // list is either unchanged or one note longer with the old ones untouched, up to 30. Checking
+    // a full list note by note would pass the rules engine's 1000-expression limit.
+    function tlNotesUpdateOk(n, o) {
+      return n == o || (n is list && o is list && n.size() == o.size() + 1 && n.size() <= 30
+        && (o.size() == 0 || n[0:o.size()] == o) && tlNoteOk(n[o.size()]));
+    }
+    function tptListingOk(d) {
+      return d.keys().hasOnly(['schemaVersion', 'title', 'hub', 'paid', 'aliases', 'notes', 'firstSeen', 'lastSeen', 'removedOn', 'updatedAt'])
+        && d.keys().hasAll(['schemaVersion', 'title', 'hub', 'paid', 'aliases', 'notes', 'firstSeen', 'lastSeen', 'removedOn', 'updatedAt'])
+        && d.schemaVersion == 1 && tlStrOk(d.title)
+        && d.hub in ['Labs', 'Simulations', 'Spanish', 'Unplugged', 'Other'] && d.paid is bool
+        && tlAliasesOk(d.aliases)
+        && tlDayOk(d.firstSeen) && tlDayOk(d.lastSeen) && (d.removedOn == null || tlDayOk(d.removedOn))
+        && d.updatedAt is timestamp;
+    }
+    match /artifacts/{appId}/tpt_listings/{key} {
+      allow read: if isAllowlistedAdmin();
+      allow create: if isAllowlistedAdmin()
+        && key.matches('^([0-9]{1,15}|t-[a-z0-9-]{1,80})$')
+        && tptListingOk(request.resource.data) && request.resource.data.notes == [];
+      allow update: if isAllowlistedAdmin()
+        && tptListingOk(request.resource.data) && tlNotesUpdateOk(request.resource.data.notes, resource.data.notes);
+      allow delete: if isAllowlistedAdmin();
+    }
     match /artifacts/{appId}/channels_daily/{docId} {
       allow read: if isAllowlistedAdmin();
       allow write: if false;

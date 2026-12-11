@@ -1752,6 +1752,67 @@ console.log('\nPostcard rubric taps:');
       await assertFails(deleteDoc(SNAP(db, '2026-12-10')));
     }
   });
+  // AA-99: one document per TPT listing, keyed by its TPT product ID (or "t-" + title).
+  const LST = (db, id) => doc(db, 'artifacts', APP, 'tpt_listings', id);
+  const listing = (over = {}) => ({ schemaVersion: 1, title: 'La selva class playbook', hub: 'Spanish', paid: false, aliases: [], notes: [], firstSeen: '2026-12-10', lastSeen: '2026-12-10', removedOn: null, updatedAt: serverTimestamp(), ...over });
+  await it('tpt_listings: the admin CAN create, rename, mark removed, add notes, change hub and paid, and read listings', async () => {
+    await assertSucceeds(setDoc(LST(admin, '18577989'), listing()));
+    await assertSucceeds(setDoc(LST(admin, 't-the-dig-guide'), listing({ title: 'The Dig guide', hub: 'Simulations' })));
+    await assertSucceeds(setDoc(LST(admin, '18577989'), listing({ title: 'La selva playbook', aliases: ['La selva class playbook'], lastSeen: '2026-12-15' })));
+    await assertSucceeds(setDoc(LST(admin, '18577989'), listing({ removedOn: '2026-12-18', lastSeen: '2026-12-15' })));
+    await assertSucceeds(setDoc(LST(admin, '18577989'), { notes: [{ date: '2026-12-11', text: 'Cover redone' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(setDoc(LST(admin, '18577989'), { notes: [{ date: '2026-12-11', text: 'Cover redone' }, { date: '2026-12-12', text: 'In Note to Followers' }], updatedAt: serverTimestamp() }, { merge: true }));
+    const n29 = Array.from({ length: 29 }, (_, i) => ({ date: '2026-12-11', text: `Note ${i}` }));
+    await assertSucceeds(setDoc(LST(admin, '18577969'), listing()));
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(LST(ctx.firestore(), '18577969'), { notes: n29 }, { merge: true }); });
+    await assertSucceeds(setDoc(LST(admin, '18577969'), { notes: [...n29, { date: '2026-12-12', text: 'Note 29' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(LST(admin, '18577969'), { notes: [...n29, { date: '2026-12-12', text: 'Note 29' }, { date: '2026-12-12', text: 'Note 30' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(setDoc(LST(admin, '18577989'), { hub: 'Other', paid: true, updatedAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(setDoc(LST(admin, '18500658'), listing({ title: 'Simulation Facilitator Guides Bundle', hub: 'Simulations', paid: true, aliases: Array.from({ length: 10 }, (_, i) => `Old title ${i}`) })));
+    await assertSucceeds(getDoc(LST(admin, '18577989')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'tpt_listings')));
+  });
+  await it('tpt_listings: a bad key, an unknown hub, 11 aliases, a 31st note, a note on create, a long or undated note, a rewritten note, a missing field or an extra field is refused', async () => {
+    await assertFails(setDoc(LST(admin, 'La selva'), listing()));
+    await assertFails(setDoc(LST(admin, 'x-123'), listing()));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ hub: 'Math' })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ paid: 'no' })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ title: '' })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ schemaVersion: 2 })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ aliases: Array.from({ length: 11 }, (_, i) => `Old ${i}`) })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ aliases: [42] })));
+    // A listing is created with no notes; they are added one at a time afterwards.
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ notes: [{ date: '2026-12-11', text: 'x' }] })));
+    await assertSucceeds(setDoc(LST(admin, '18577993'), listing()));
+    const add = (n) => setDoc(LST(admin, '18577993'), { notes: [n], updatedAt: serverTimestamp() }, { merge: true });
+    await assertFails(add({ date: '2026-12-11', text: 'x'.repeat(201) }));
+    await assertFails(add({ date: '2026-12-11', text: '' }));
+    await assertFails(add({ text: 'no date' }));
+    await assertFails(add({ date: 'Dec 11', text: 'x' }));
+    await assertFails(add({ date: '2026-12-11', text: 'x', by: 'someone' }));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ firstSeen: '12/10/2026' })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ removedOn: 'yesterday' })));
+    await assertFails(setDoc(LST(admin, '18577990'), listing({ buyerEmail: 'x@y.org' })));
+    // An update may only append one note and must leave the earlier ones as they were.
+    await assertSucceeds(setDoc(LST(admin, '18577992'), listing()));
+    await assertSucceeds(setDoc(LST(admin, '18577992'), { notes: [{ date: '2026-12-11', text: 'First' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(LST(admin, '18577992'), { notes: [{ date: '2026-12-11', text: 'Rewritten' }, { date: '2026-12-12', text: 'Second' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(LST(admin, '18577992'), { notes: [{ date: '2026-12-11', text: 'First' }, { date: '2026-12-12', text: 'x'.repeat(201) }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(LST(admin, '18577992'), { notes: [{ date: '2026-12-11', text: 'First' }, { date: '2026-12-12', text: 'a' }, { date: '2026-12-12', text: 'b' }], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(LST(admin, '18577992'), { hub: 'Math', updatedAt: serverTimestamp() }, { merge: true }));
+    const { lastSeen, ...noLastSeen } = listing();
+    await assertFails(setDoc(LST(admin, '18577990'), noLastSeen));
+  });
+  await it('tpt_listings: nobody but the admin can read or write them, an unverified admin email included', async () => {
+    const fake = env.authenticatedContext('fake_admin_tl', { email: 'balgood93@gmail.com', email_verified: false }).firestore();
+    for (const db of [teacher, student, guest, fake, env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(LST(db, '18577989')));
+      await assertFails(getDocs(collection(db, 'artifacts', APP, 'tpt_listings')));
+      await assertFails(setDoc(LST(db, '18577991'), listing()));
+      await assertFails(setDoc(LST(db, '18577989'), { hub: 'Labs', updatedAt: serverTimestamp() }, { merge: true }));
+      await assertFails(deleteDoc(LST(db, '18577989')));
+    }
+  });
   await it('channel_config: the admin CAN save the GA4 property IDs (digits only) and read the status; nobody else, and never the status', async () => {
     const CFG = (db, id) => doc(db, 'artifacts', APP, 'channel_config', id);
     await assertSucceeds(setDoc(CFG(admin, 'main'), { ga4Product: '123456789', ga4Marketing: '', updatedAt: serverTimestamp(), updatedBy: 'balgood93@gmail.com' }));
