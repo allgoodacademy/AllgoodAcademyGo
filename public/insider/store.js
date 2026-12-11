@@ -54,6 +54,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         tpt_monthly: { limit: 60, run: (n) => getDocs(query(col('tpt_monthly'), orderBy('month', 'desc'), limit(n))), map: (d) => d.data() },
         // TPT snapshots (AA-96): TPT's lifetime totals, one document per date (firestore.rules #19).
         tpt_snapshots: { limit: 200, run: (n) => getDocs(query(col('tpt_snapshots'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
+        // TPT listings (AA-99): one record per TPT listing, rebuilt from the snapshots' CSV rows.
+        tpt_listings: { limit: 500, run: (n) => getDocs(query(col('tpt_listings'), limit(n))), map: plain },
         stripe_events: { limit: 2000, run: (n) => getDocs(query(col('stripe_events'), orderBy('receivedAt', 'desc'), limit(n))), map: plain },
         // The rollup's per-day documents: the last 120 days (noCap: it is a window, not a truncation).
         insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
