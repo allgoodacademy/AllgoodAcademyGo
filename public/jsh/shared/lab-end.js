@@ -1,0 +1,161 @@
+// THE LAB END SCREEN (RT2, AA-102, 2026-12-11): one piece for the four v2 Digital Decisions
+// labs (Privacy & Security, Digital Citizenship, Professional Brand, Social Intelligence),
+// the way /js/story-rating.js serves every Español story. Styles: ./lab-end.css.
+//
+// Why it exists: RT1 (AA-101) found the labs' stars 60–320 px below the fold on Case 7, under
+// Jodi's debrief and the takeaways, so students finished and never saw them. Each lab carried
+// its own copy of the box. Now Case 7 opens with a compact "done" line and the rating box, and
+// the lab's own ending (Jodi's debrief, the takeaways) follows it:
+//
+//   <section id="page-7">  kicker, h2
+//     <div class="lab-end" data-lab-end></div>        ← done line + rating box (this file)
+//     <div id="c7-jodi"></div>, the takeaway cards     ← the lab's own ending, unchanged
+//     <div data-lab-end-nav></div>                     ← Back to the Lab Pack / the Challenge
+//
+// THE BOX is the lessons' box, unchanged: "How was this one? (optional)", five stars, an
+// optional comment, "Send my rating" once a star is picked (Enter sends, Shift+Enter is a new
+// line), then "Thanks! That helps us make the next one better." The ids are the ones the labs
+// always had (#case7-rating, #stars, #case7-feedback-text, #case7-submit-btn, #case7-thanks).
+//
+// WHAT IT SAVES: one course_feedback row through AuthCore.submitCourseFeedback({ gameName,
+// rating, feedback }), then `rated` merged into the student's own module_progress/{lab}. No new
+// field. Completion is NOT logged here: each lab logs it on reaching Case 7 (advanceFromPage),
+// rated or not (scripts/check-invariants.js, "completion").
+//
+// RESTART: a lab's restartModule() rebuilds everything inside <main id="lab"> from the HTML it
+// kept at load, so this file renders its markup synchronously in init() (before the lab keeps
+// that copy), never attaches a listener to an element inside #lab (clicks and keys are handled
+// on the document), and the lab calls LabEnd.reset() after a restart.
+//
+// The save card (/js/save-offer.js) waits while #case7-rating (data-ag-rating) is showing.
+(function () {
+    if (window.LabEnd) return;
+
+    var STARS = [1, 2, 3, 4, 5].map(function (n) {
+        return '<button type="button" data-star="' + n + '" aria-pressed="false" aria-label="' + n + ' star' + (n === 1 ? '' : 's') + '">★</button>';
+    }).join('');
+
+    function esc(s) {
+        return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+    }
+
+    function topHTML(cfg) {
+        return ''
+            + '<div class="le-done">'
+            + '<span class="le-medal" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="' + esc(cfg.icon) + '"></svg></span>'
+            + '<h3>' + esc(cfg.title) + '</h3>'
+            + '</div>'
+            // RATING: optional. Insider → Feedback reads the comment (course_feedback.feedback).
+            + '<div id="case7-rating" data-ag-rating>'
+            + '<p class="rate-q" id="rate-q">How was this one? <span>(optional)</span></p>'
+            + '<div class="stars" id="stars" role="group" aria-labelledby="rate-q">' + STARS + '</div>'
+            + '<div class="rate-box">'
+            + '<label for="case7-feedback-text">Anything you want to tell us? (optional)</label>'
+            + '<textarea id="case7-feedback-text" rows="2" maxlength="1000"></textarea>'
+            + '<button type="button" class="rate-send" id="case7-submit-btn" hidden>Send my rating</button>'
+            + '</div>'
+            + '</div>'
+            + '<p class="rate-thanks" id="case7-thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>';
+    }
+
+    var NAV = ''
+        + '<div class="end-btns">'
+        + '<button type="button" class="cont" data-lab-end-go="pack">Back to the Lab Pack →</button>'
+        + '<button type="button" class="cont ghost" data-lab-end-go="challenge">Try the Digital Decisions Challenge</button>'
+        + '</div>';
+
+    var cfg = null;
+    var picked = 0;
+    var rated = false;
+    var $ = function (sel) { return document.querySelector(sel); };
+
+    function pick(n) {
+        picked = n;
+        Array.prototype.forEach.call(document.querySelectorAll('#stars [data-star]'), function (b) {
+            b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n));
+        });
+        var send = $('#case7-submit-btn');
+        if (send) send.hidden = false;
+    }
+
+    // The thank-you takes the box's place. `rated` goes to the student's own module_progress,
+    // the one place they can read back about their run.
+    function thank() {
+        var thanks = $('#case7-thanks');
+        if (!thanks || !thanks.hidden) return;
+        var box = $('#case7-rating');
+        if (box) box.hidden = true;
+        thanks.hidden = false;
+        if (window.AuthCore && window.AuthCore.saveModuleProgress) {
+            window.AuthCore.saveModuleProgress(cfg.moduleId, { rated: rated });
+        }
+    }
+
+    function send() {
+        if (!picked || rated) return;
+        var text = $('#case7-feedback-text');
+        var feedback = String((text && text.value) || '').slice(0, 1000);
+        // course_feedback: Insider → Feedback shows the stars and this optional comment.
+        // submitCourseFeedback reports its own failures (console + a telemetry `error` event).
+        if (window.AuthCore && window.AuthCore.submitCourseFeedback) {
+            window.AuthCore.submitCourseFeedback({ gameName: cfg.gameName, rating: picked, feedback: feedback });
+        }
+        rated = true;
+        thank();
+    }
+
+    function onClick(e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var star = t.closest('#stars [data-star]');
+        if (star) { pick(Number(star.getAttribute('data-star'))); return; }
+        if (t.closest('#case7-submit-btn')) { send(); return; }
+        var go = t.closest('[data-lab-end-go]');
+        if (go) {
+            var to = go.getAttribute('data-lab-end-go');
+            // Relative on purpose: an absolute production URL would throw a student off a
+            // preview channel and onto the live site.
+            if (to === 'pack') window.location.href = cfg.packUrl;
+            else if (to === 'challenge') window.location.href = cfg.challengeUrl;
+        }
+    }
+    function onKey(e) {
+        if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'case7-feedback-text') { e.preventDefault(); send(); }
+    }
+
+    // opts: { moduleId, gameName, title, icon, packUrl?, challengeUrl? }
+    function init(opts) {
+        if (cfg) return;
+        cfg = {
+            moduleId: opts.moduleId,
+            gameName: opts.gameName,
+            title: opts.title,
+            icon: opts.icon,
+            packUrl: opts.packUrl || '/jsh/digital-decisions-lab/',
+            challengeUrl: opts.challengeUrl || '/educational-games/digital-decisions/',
+        };
+        var top = $('[data-lab-end]');
+        if (top) top.innerHTML = topHTML(cfg);
+        var nav = $('[data-lab-end-nav]');
+        if (nav) nav.innerHTML = NAV;
+        document.addEventListener('click', onClick);
+        document.addEventListener('keydown', onKey);
+    }
+
+    window.LabEnd = {
+        init: init,
+        // After restartModule(): the markup is back as it loaded; forget this run's stars.
+        reset: function () { picked = 0; rated = false; },
+        // A returning student who already rated this lab sees the thanks line instead.
+        showRated: function () {
+            var box = $('#case7-rating');
+            var thanks = $('#case7-thanks');
+            if (box) box.hidden = true;
+            if (thanks) thanks.hidden = false;
+        },
+        get rated() { return rated; },
+        // For tests and the debrief: pick a star / send, exactly as a click would.
+        pick: pick,
+        send: send,
+    };
+})();

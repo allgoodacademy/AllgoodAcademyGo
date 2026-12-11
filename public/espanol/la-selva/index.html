@@ -638,7 +638,7 @@ sec('g4','Puerta 4',`${sign('PUERTA 4','HEREDIA · LUNES','El lunes en clase','g
 sec('fin','Tus fotos y la aduana',`<div class="card wide gin"><div class="eyebrow">El fin del viaje</div><h2>Tus fotos</h2><p>Every photo here is real: William took them on May 6, 2015.</p><div class="roll-grid" id="roll-grid"></div>
  <h2 style="margin-top:22px">Lo que tu español hizo</h2><div class="recap" id="recap"></div></div>
  <div class="ea-aduana" id="aduana"><div class="bpass" style="margin-top:22px"><div class="bp-top"><b>Aduana · De vuelta a casa</b><span class="dots" aria-hidden="true"><i id="a0"></i><i id="a1"></i><i id="a2"></i></span></div><div class="bp-body" id="adu"></div></div>
- <div id="passport"></div><div data-story-rating></div></div>`);
+ <div id="rate-mount" data-story-rating></div><div id="passport"></div></div>`);
 
 /* ---------- ART ---------- */
 /* ===== ART (Art Director pass v1.1b): detailed flat, one shade tone per color, gradients only for sky, light and mist ===== */
@@ -1015,7 +1015,7 @@ function passport(){T('ev_aduana',{phase:'done',form:'B',res:S.adu});pmWait($('#
   return `<div class="pb-row">${st}<div><b>${s[0]}</b>${a?'':`<p>${s[1]}</p>`}</div></div>`}).join('')}
  ${jodi(A===3?'Look at that. You heard "more than one" in the endings, not just in the numbers. That\'s the whole trick.':A>E?'You grew on this trip. Keep listening to the ends of words: that\'s where Spanish tells you how many.':'Listening to the ends of words takes practice. Play again and listen for <i>-s</i>, <i>-es</i> and <i>las</i>.',A===3||A>E)}
  <div class="row"><button class="ghost" id="b-replay" style="color:#FBF6EE;border-color:#FBF6EE">Juega otra vez · elige otro camino</button></div></div>`;
- $('#b-replay').onclick=()=>{location.href=location.pathname+location.search};$('#passport').scrollIntoView({block:'start'});
+ $('#b-replay').onclick=()=>{location.href=location.pathname+location.search};($('#rate-mount')||$('#passport')).scrollIntoView({block:'start'});
  const c=S.gates.filter(g=>g.ok).length;
  TM.complete({finalScore:c,percentage:c*25,summary:{gates:gatesNow(),path:{f1:S.fork||null},mode:S.mode,score:c,checks:checksNow()}});
  if(ST)ST.logCompletion('La selva',{score:c,finalScore:c,maxScore:4});else dlog('game_scores',{gameName:'La selva',completed:true,score:c});saveProgress(true)}

@@ -257,6 +257,10 @@
         if (ratingOffered) return Promise.resolve(false);
         ratingOffered = true;
         var slug = slugNow();
+        // The save card (/js/save-offer.js) waits while the box is on its way (RT2), at most 10 s.
+        var hold = (window.__agRatingPending = window.__agRatingPending || {});
+        hold.story = Date.now() + 10000;
+        function release(v) { hold.story = 0; return v; }
         return presentar.then(function (on) {
             if (on || prog.classMode || projected()) return false;
             return Promise.all([whenRatingLoaded(), loadProgress(slug)]).then(function (r) {
@@ -281,7 +285,7 @@
                 });
                 return true;
             });
-        }).catch(function () { return false; });
+        }).then(release, function () { return release(false); });
     }
 
     // Only `rated`: never step, state or anything else the story resumes from.

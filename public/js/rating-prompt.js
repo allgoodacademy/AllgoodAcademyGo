@@ -13,18 +13,31 @@
 // (admin-read-only, firestore.rules #8).
 // WHEN: once per module per browser, a moment after the module is finished. Never while a
 // class is watching a projector (Present mode / Presentar), never for Pattern Lab, and never
-// for a signed-in teacher trying a module out. It is a small card in a corner: it covers no
-// result screen, can be closed, and goes away by itself.
+// for a signed-in teacher trying a module out. Take the Bait also calls maybeAsk() itself
+// after a game over (a lost level), so a student who never wins Level 5 is asked too (RT2).
+// WHERE (RT2, AA-102): a small card in a corner that STAYS until the student rates or closes
+// it (until 2026-12-11 it left after 45 s, before most students looked). It never covers a
+// result screen's buttons: it takes the first corner where it overlaps none, and re-checks
+// as the screen changes. On a narrow screen (≤ 480 px) it docks full width to the bottom, or
+// to the top if the bottom has the buttons.
 const KEY = 'ag_rated_modules';
 const HOLD_MS = 2500;      // let the module's own finish screen land first
-const LEAVE_MS = 45000;    // then get out of the way
 
 function rated() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return null; } }   // null: storage blocked, so never ask
 function remember(id) { try { const list = rated() || []; if (!list.includes(id)) localStorage.setItem(KEY, JSON.stringify([...list, id].slice(-80))); } catch (e) { /* ignore */ } }
 
 const OWN_PROMPT = new Set(['lab', 'challenge', 'story']);   // each asks on its own last screen
 
-export async function maybeAsk({ module: moduleId, gameName, stream } = {}) {
+// telemetry.js sets window.__agRatingPending.prompt (a time) before calling maybeAsk(); the save card
+// (save-offer.js) waits on it. Every way out of maybeAsk() clears it; a shown card then holds
+// the save card back by itself (#ag-rating).
+function settled() { if (window.__agRatingPending) window.__agRatingPending.prompt = 0; }
+
+export async function maybeAsk(opts = {}) {
+    try { await decide(opts); } finally { settled(); }
+}
+
+async function decide({ module: moduleId, gameName, stream } = {}) {
     if (!moduleId || stream === 'pattern-lab') return;
     const done = rated();
     if (!done || done.includes(moduleId)) return;
@@ -43,25 +56,79 @@ export async function maybeAsk({ module: moduleId, gameName, stream } = {}) {
     // Asked once, answered or not, but only once the card is really on screen (RT1, AA-101):
     // until 2026-12-11 the module was marked asked before the hold, so a student who left the
     // page in those 2.5 s was never asked again.
-    setTimeout(() => { if (show({ gameName: gameName || moduleId })) remember(moduleId); }, HOLD_MS);
+    await new Promise((r) => setTimeout(r, HOLD_MS));
+    if (show({ gameName: gameName || moduleId })) remember(moduleId);
 }
+
+// Where the card may sit, in order of preference. Each is a full set of edges.
+const WIDE = [
+    { right: '16px', bottom: '16px', left: 'auto', top: 'auto' },
+    { left: '16px', bottom: '16px', right: 'auto', top: 'auto' },
+    { right: '16px', top: '16px', left: 'auto', bottom: 'auto' },
+    { left: '16px', top: '16px', right: 'auto', bottom: 'auto' },
+];
+const NARROW = [
+    { left: '8px', right: '8px', bottom: 'calc(8px + env(safe-area-inset-bottom))', top: 'auto' },
+    { left: '8px', right: '8px', top: 'calc(8px + env(safe-area-inset-top))', bottom: 'auto' },
+];
+// The buttons and links on screen that the card would cover.
+function covers(box) {
+    const r = box.getBoundingClientRect();
+    return Array.prototype.filter.call(document.querySelectorAll('button, a[href], [role="button"], input[type="submit"]'), (el) => {
+        if (box.contains(el) || !el.getClientRects().length) return false;
+        const q = el.getBoundingClientRect();
+        if (q.width === 0 || q.height === 0 || getComputedStyle(el).visibility === 'hidden') return false;
+        return r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
+    }).length;
+}
+function place(box) {
+    const narrow = window.innerWidth <= 480;   // the same width as the CSS's one-row layout
+    let best = null;
+    for (const spot of narrow ? NARROW : WIDE) {
+        Object.assign(box.style, spot);
+        const n = covers(box);
+        if (n === 0) return;
+        if (!best || n < best.n) best = { spot, n };
+    }
+    Object.assign(box.style, best.spot);   // every spot covers something: the one that covers least
+}
+
+const CSS = '#ag-rating{position:fixed;z-index:2147483000;box-sizing:border-box;max-width:260px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:12px 14px;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Verdana,sans-serif}'
+    + '#ag-rating .agr-top{display:flex;justify-content:space-between;align-items:start;gap:12px}'
+    + '#ag-rating #ag-rating-q{font-size:14px}'
+    + '#ag-rating #ag-rating-x{background:none;border:0;font-size:18px;line-height:1;color:#64748b;cursor:pointer;padding:2px 4px;min-width:32px;min-height:32px}'
+    + '#ag-rating .agr-stars{display:flex;gap:4px;margin-top:6px}'
+    // Narrow screens: one slim row docked full width (question, stars, ×), about 56 px tall, so
+    // it clears the buttons a result screen keeps near the bottom.
+    + '@media (max-width:480px){#ag-rating{max-width:none;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px}'
+    + '#ag-rating .agr-top{display:contents}#ag-rating #ag-rating-q{order:0;flex:none}'
+    + '#ag-rating .agr-stars{order:1;flex:1;justify-content:center;margin:0;gap:0}#ag-rating #ag-rating-x{order:2}}';
 
 function show({ gameName }) {
     if (document.getElementById('ag-rating')) return false;
+    if (!document.getElementById('ag-rating-css')) {
+        const st = document.createElement('style');
+        st.id = 'ag-rating-css';
+        st.textContent = CSS;
+        document.head.appendChild(st);
+    }
     const box = document.createElement('div');
     box.id = 'ag-rating';
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Rate this');
-    box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483000;max-width:260px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:12px 14px;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Verdana,sans-serif';
-    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:start;gap:12px"><strong id="ag-rating-q" style="font-size:14px">How was it?</strong>'
-        + '<button type="button" id="ag-rating-x" aria-label="Close" style="background:none;border:0;font-size:18px;line-height:1;color:#64748b;cursor:pointer;padding:2px 4px">×</button></div>'
-        + '<div id="ag-rating-stars" style="display:flex;gap:4px;margin-top:6px">'
+    box.innerHTML = '<div class="agr-top"><strong id="ag-rating-q">How was it?</strong>'
+        + '<button type="button" id="ag-rating-x" aria-label="Close">×</button></div>'
+        + '<div id="ag-rating-stars" class="agr-stars">'
         + [1, 2, 3, 4, 5].map((n) => `<button type="button" data-star="${n}" aria-label="${n} star${n === 1 ? '' : 's'}" style="background:none;border:0;font-size:28px;line-height:1;color:#cbd5e1;cursor:pointer;padding:4px 2px;min-width:36px;min-height:44px">★</button>`).join('')
         + '</div>';
     document.body.appendChild(box);
-    const close = () => box.remove();
-    const timer = setTimeout(close, LEAVE_MS);
-    box.querySelector('#ag-rating-x').onclick = () => { clearTimeout(timer); close(); };
+    place(box);
+    // The result screen can change under it (a recap opening, a resize): keep checking.
+    const watch = setInterval(() => place(box), 1000);
+    const onResize = () => place(box);
+    window.addEventListener('resize', onResize);
+    const close = () => { clearInterval(watch); window.removeEventListener('resize', onResize); box.remove(); };
+    box.querySelector('#ag-rating-x').onclick = close;
     const stars = [...box.querySelectorAll('[data-star]')];
     const paint = (n) => stars.forEach((b) => { b.style.color = Number(b.dataset.star) <= n ? '#f59e0b' : '#cbd5e1'; });
     stars.forEach((b) => {
@@ -69,7 +136,7 @@ function show({ gameName }) {
         b.onfocus = () => paint(Number(b.dataset.star));
         b.onclick = async () => {
             const rating = Number(b.dataset.star);
-            clearTimeout(timer); paint(rating);
+            paint(rating);
             stars.forEach((s) => { s.disabled = true; });
             // submitCourseFeedback reports its own failures (console + a telemetry `error` event).
             try { await window.AuthCore.submitCourseFeedback({ gameName, rating, source: 'end-prompt' }); } catch (e) { console.error('[rating-prompt] rating not saved', e); }

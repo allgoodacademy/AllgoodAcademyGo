@@ -107,6 +107,9 @@
     <link rel="preload" href="/assets/fonts/gelasio/Gelasio-Regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/fonts.css">
+    <!-- The Case 7 end screen, shared by the four v2 labs (RT2, AA-102). -->
+    <link rel="stylesheet" href="/jsh/shared/lab-end.css">
+    <script src="/jsh/shared/lab-end.js"></script>
     <style>
         /* Privacy & Security v2 (AA-38): the Social Intelligence v2 chassis (one full-width card
            per Case, Jodi teaches, recurring cast), laid out from privacy-security-v1.3-lesson.html
@@ -321,20 +324,6 @@
         .tk b { font-family: var(--display); font-size: 18px; display: block; }
         .tk span { font-size: 15px; color: var(--ink-soft); }
         .tk.t2 { border-left-color: var(--orange-deep); } .tk.t3 { border-left-color: var(--wood-deep); } .tk.t4 { border-left-color: var(--brass); }
-        .badge { text-align: center; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 26px; margin-top: 26px; }
-        .badge .medal { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 50%; background: var(--frame); border: 4px solid var(--brass); display: flex; align-items: center; justify-content: center; font-size: 38px; color: var(--teal-deep); }
-        .badge h3 { font-size: 24px; }
-        .rate-q { color: var(--ink-soft); margin: 14px 0 4px; }
-        .rate-q span { font-size: 14px; }
-        .stars { display: flex; justify-content: center; gap: 4px; margin: 6px 0 4px; }
-        .stars button { border: none; background: none; font-size: 32px; line-height: 1; color: var(--ink-soft); padding: 4px 4px; min-width: 40px; min-height: 40px; }
-        .stars button[aria-pressed="true"] { color: var(--star-on); }
-        .rate-box { max-width: 460px; margin: 8px auto 0; }
-        .rate-box label { display: block; font-size: 14px; color: var(--ink-soft); text-align: left; margin-bottom: 4px; }
-        .rate-box textarea { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; color: var(--ink); background: #fff; }
-        .rate-send { margin-top: 10px; background: var(--teal-deep); color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-size: 15px; font-weight: 700; }
-        .rate-thanks { color: var(--teal-deep); font-weight: 700; margin-top: 12px; }
-        .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
         .cont.ghost { background: #fff; color: var(--teal-deep); border: 2px solid var(--teal-deep); box-shadow: none; }
 
         /* ---- Next ---- */
@@ -710,6 +699,10 @@ body.present .nav-shell.activity{display:none}
  <div class="inner">
   <div class="kicker">Case 7 · Debrief</div>
   <h2 id="h-7" tabindex="-1">What you're walking out with</h2>
+  <!-- RT2 (AA-102): the shared end screen (/jsh/shared/lab-end.js) opens Case 7 with a "done" line
+       and the rating box, so the stars are on the first screen; Jodi's debrief and the takeaways follow.
+       No scenario count on this badge: scripts/check-modules.js lists it in BADGE_WITHOUT_COUNT. -->
+  <div class="lab-end" data-lab-end></div>
   <div id="c7-jodi" aria-live="polite"></div>
   <div class="cards5">
    <div class="tk"><b>The hurry is the con.</b><span>A prize, a countdown, a link you can't read: they all need you to move before you look.</span></div>
@@ -718,28 +711,7 @@ body.present .nav-shell.activity{display:none}
    <div class="tk t4"><b>Name what it's fishing for.</b><span>Where you are, whether you're alone, where you go to school. Then block, report, tell an adult.</span></div>
    <div class="tk"><b>Signed in means it's you.</b><span>On anybody else's device, sign out before you leave. Every time.</span></div>
   </div>
-  <div class="badge">
-   <div class="medal" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="shield-check"></svg></div>
-   <h3>Privacy &amp; Security: done</h3>
-   <!-- No scenario count on this badge (AA-38): scripts/check-modules.js lists it in BADGE_WITHOUT_COUNT. -->
-   <!-- RATING: optional. Insider → Feedback reads the comment (course_feedback.feedback). -->
-   <div id="case7-rating">
-    <p class="rate-q" id="rate-q">How was this one? <span>(optional)</span></p>
-    <div class="stars" id="stars" role="group" aria-labelledby="rate-q">
-     <button type="button" data-star="1" aria-pressed="false" aria-label="1 star">★</button><button type="button" data-star="2" aria-pressed="false" aria-label="2 stars">★</button><button type="button" data-star="3" aria-pressed="false" aria-label="3 stars">★</button><button type="button" data-star="4" aria-pressed="false" aria-label="4 stars">★</button><button type="button" data-star="5" aria-pressed="false" aria-label="5 stars">★</button>
-    </div>
-    <div class="rate-box">
-     <label for="case7-feedback-text">Anything you want to tell us? (optional)</label>
-     <textarea id="case7-feedback-text" rows="2" maxlength="1000"></textarea>
-     <button type="button" class="rate-send" id="case7-submit-btn" hidden>Send my rating</button>
-    </div>
-   </div>
-   <p class="rate-thanks" id="case7-thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>
-   <div class="end-btns">
-    <button type="button" class="cont" onclick="window.returnToLabPack()">Back to the Lab Pack →</button>
-    <button type="button" class="cont ghost" onclick="window.launchDigitalDecisionsChallenge()">Try the Digital Decisions Challenge</button>
-   </div>
-  </div>
+  <div class="lab-end-nav" data-lab-end-nav></div>
  </div>
 </section>
 </main>
@@ -782,6 +754,9 @@ body.present .nav-shell.activity{display:none}
 <!-- MESSAGE MODAL: standardized in /js/message-hq.js, injected at runtime -->
 
 <script>
+    // The Case 7 end screen (rating box, Back to the Lab Pack): /jsh/shared/lab-end.js. Rendered now,
+    // before the page keeps its copy of #lab for Restart.
+    window.LabEnd.init({ moduleId: 'privacy-security', gameName: 'Privacy & Security', title: 'Privacy & Security: done', icon: 'shield-check' });
     // ── STEP NAMES + CHOICE TEXT (Mission Control reads these) ─────────────────────
     // scripts/build-mission-control-data.js extracts these arrays into
     // public/mission-control/module-data.js, which turns a stored choiceIndex back into the
@@ -1534,16 +1509,11 @@ body.present .nav-shell.activity{display:none}
         }
         const sb = t.closest('.start-btn');
         if (sb) { StartCard.choose(sb.dataset.mode); return; }
-        const star = t.closest('#stars [data-star]');
-        if (star) { window.selectCaseRating(Number(star.dataset.star)); return; }
-        if (t.closest('#case7-submit-btn')) window.finalizeCaseRating();
     });
 
     // Everything inside #lab is rebuilt by restartModule(), so nothing in it may carry a
     // listener of its own: clicks and keys are handled here, on the document.
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'case7-feedback-text') { e.preventDefault(); window.finalizeCaseRating(); }
-    });
+    // (The rating box's clicks and keys are handled by /jsh/shared/lab-end.js, also on the document.)
 
     // Puts this playthrough's deal on screen: option order, checklist order, first message.
     function applyDeal() {
@@ -1594,7 +1564,7 @@ body.present .nav-shell.activity{display:none}
         if (answers.c5b) { await answer('c5b', answers.c5b, true); caseCommitted[4] = true; }
         if (answers.c6) { await answer('c6', answers.c6, true); caseCommitted[5] = true; }
         if (highestUnlocked === TOTAL_PAGES - 1) buildDebrief();
-        if (data.rated) { $('#case7-rating').hidden = true; $('#case7-thanks').hidden = false; }
+        if (data.rated) window.LabEnd.showRated();
         if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
@@ -1610,7 +1580,7 @@ body.present .nav-shell.activity{display:none}
         $('#lab').innerHTML = MAIN_HTML;
         S = {}; highestUnlocked = 0; passwordHabit = null; passwordPrediction = null; busy = false;
         pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
-        selectedStars = 0; _agRated = false;
+        window.LabEnd.reset();
         DEAL = newDeal();                           // a new playthrough gets a new deal
         renderIntros();
         window.closeSystemMenu(); window.closeCaseMenu();
@@ -1628,36 +1598,8 @@ body.present .nav-shell.activity{display:none}
         applyDeal();
     }
 
-    // ── RATING (optional) ──────────────────────────────────────────────────────────
-    let selectedStars = 0;
-    window.selectCaseRating = (stars) => {
-        selectedStars = stars;
-        $$('#stars [data-star]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.star) <= stars)));
-        $('#case7-submit-btn').hidden = false;
-    };
-    // The thank-you, from Submit. `rated` is written to the student's own module_progress,
-    // the one place they can read back about their run. Completion is NOT logged here: it
-    // was logged on reaching Case 7 (advanceFromPage), whether or not they ever rate.
-    let _agRated = false;
-    window.revealCompletion = () => {
-        const thanks = $('#case7-thanks');
-        if (!thanks || !thanks.hidden) return;
-        $('#case7-rating').hidden = true;
-        thanks.hidden = false;
-        if (window.AuthCore && window.AuthCore.saveModuleProgress) {
-            window.AuthCore.saveModuleProgress('privacy-security', { rated: _agRated });
-        }
-    };
-    window.finalizeCaseRating = async () => {
-        if (!selectedStars) return;
-        const feedbackText = ($('#case7-feedback-text') || {}).value || '';
-        // course_feedback: Insider → Feedback shows the stars and this optional comment.
-        if (window.AuthCore) {
-            window.AuthCore.submitCourseFeedback({ gameName: 'Privacy & Security', rating: selectedStars, feedback: feedbackText });
-        }
-        _agRated = true;
-        window.revealCompletion();
-    };
+    // ── RATING (optional): /jsh/shared/lab-end.js (RT2). Completion is NOT logged there: it was
+    // logged on reaching Case 7 (advanceFromPage), whether or not the student ever rates.
 
     window.launchDigitalDecisionsChallenge = () => { window.location.href = '/educational-games/digital-decisions/'; };
     // Primary destination: back to the JSH Lab Pack hub, NOT directly into DDC.

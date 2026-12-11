@@ -12,7 +12,12 @@
 //     dismissed or not;
 //   - a small card pinned to the TOP of the screen, so it can never cover or block the
 //     Continue / Next button a completion screen puts at the bottom. It is not a modal:
-//     nothing behind it is blocked, and it dismisses with ×, Escape or "Not now".
+//     nothing behind it is blocked, and it dismisses with ×, Escape or "Not now";
+//   - never while a rating box is showing (RT2, AA-102): RT1 found El Mundial's card opening at
+//     the same moment as the stars. It waits until the rating is sent or closed, or the box is
+//     gone (the student left the end screen), and while the corner card (rating-prompt.js) is
+//     still deciding whether to ask. Until it has really shown, it is not marked seen, so a
+//     student who leaves first is offered it after their next finish.
 // It links to /#save (the dashboard, at the site root since AA-45), where the student chooses how to save. It collects nothing.
 // Colors are the design tokens: every page that calls Telemetry.complete() loads
 // /assets/css/design-tokens.css.
@@ -40,10 +45,26 @@ export async function maybeOffer({ module: moduleId, gameName } = {}) {
         type = m ? m.type : null;
     } catch (e) { return; }
     if (!OFFER_TYPES.has(type)) return;
-    if (seen()) return;
-    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { return; }
-    // Let the completion screen paint first.
-    setTimeout(show, 1200);
+    // Let the completion screen paint first, then wait out any rating box.
+    setTimeout(function wait() {
+        if (ratingShowing()) { setTimeout(wait, 500); return; }
+        if (seen() || document.getElementById('ag-save-offer')) return;
+        try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { return; }
+        show();
+    }, 1200);
+}
+
+// Every rating UI a finish can show: the shared ones mark themselves `data-ag-rating` (the v2
+// labs' end screen, the stories' box); the corner card is #ag-rating; the older labs' boxes are
+// #case6-rating / #case7-rating. A box counts while it is displayed (not hidden, not inside a
+// hidden Case). While a rating is on its way, its owner holds window.__agRatingPending[key] =
+// a time (telemetry.js for rating-prompt.js: 'prompt'; story-tracking.js: 'story'); each hold
+// lapses by itself, so a stuck one can only delay the card, never cancel it.
+const RATING_UI = '[data-ag-rating], #ag-rating, #case6-rating, #case7-rating';
+function ratingShowing() {
+    const holds = window.__agRatingPending || {};
+    if (Object.keys(holds).some((k) => (holds[k] || 0) > Date.now())) return true;
+    return Array.prototype.some.call(document.querySelectorAll(RATING_UI), (el) => el.getClientRects().length > 0 && !el.closest('[hidden]'));
 }
 
 function show() {

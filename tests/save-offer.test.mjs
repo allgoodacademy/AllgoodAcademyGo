@@ -18,12 +18,16 @@ function browser({ anonymous = true, seen = false } = {}) {
     globalThis.fetch = async () => ({ json: async () => REGISTRY });
     globalThis.setTimeout = (fn) => fn();
     const el = () => ({ setAttribute() {}, addEventListener() {}, remove() {}, querySelector: () => ({ addEventListener() {} }) });
+    // ratings: the rating UIs on screen (RT2: the card waits while one is displayed).
+    const ratings = [];
     globalThis.document = {
         createElement: el,
         addEventListener() {}, removeEventListener() {},
+        getElementById: () => null,
+        querySelectorAll: () => ratings,
         body: { appendChild: (n) => shown.push(n) },
     };
-    return { store, shown };
+    return { store, shown, ratings };
 }
 
 let n = 0;
@@ -70,4 +74,24 @@ test('never for a saved (non-anonymous) student, or once already seen', async ()
     b = browser({ seen: true });
     await (await load()).maybeOffer({ module: story.id });
     assert.equal(b.shown.length, 0);
+});
+
+// RT2 (AA-102): never while a rating box is showing; it waits, then shows once the box is gone,
+// and the device is not marked seen until the card has really shown.
+test('waits while a rating box is showing, and is marked seen only once shown', async () => {
+    const m = byType('lab');
+    const env = browser();
+    const box = { getClientRects: () => [1], closest: () => null };
+    env.ratings.push(box);
+    const queued = [];
+    globalThis.setTimeout = (fn) => queued.push(fn);
+    const o = await load();
+    await o.maybeOffer({ module: m.id, gameName: m.name });
+    queued.shift()();                       // the 1.2 s paint delay: a box is showing
+    assert.equal(env.shown.length, 0, 'not while the box shows');
+    assert.equal(env.store.get('ag_save_offer_seen'), undefined, 'not marked seen yet');
+    env.ratings.length = 0;                 // rated (the box hid) or the student left the end screen
+    queued.shift()();
+    assert.equal(env.shown.length, 1, 'shown once the box is gone');
+    assert.equal(env.store.get('ag_save_offer_seen'), '1');
 });

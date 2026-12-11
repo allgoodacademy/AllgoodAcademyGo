@@ -23,6 +23,12 @@
 // module_progress/{story}, and nothing else there (StoryTrack.markRated). It is optional:
 // completion was logged before the box ever shows, and closing the page sends nothing.
 // No name is read or sent by this file: the start screen's name never leaves the page.
+//
+// WHERE IT SITS (RT2, AA-102). In view on arrival: each story puts its mount right under the
+// ending's first card (El Mundial and El Viaje: under the letter; La Habana: under Doña
+// Caridad's goodbye; La selva: above the passport, where its own end scroll lands; El amanecer:
+// over the Repaso result), above the passport and photos. Nothing scrolls the page for it.
+// While the ask is showing (`data-ag-rating`), the save card (/js/save-offer.js) waits.
 (function () {
     if (window.StoryRating) return;
 
@@ -60,7 +66,7 @@
     }).join('');
 
     var HTML = ''
-        + '<div class="sr-ask">'
+        + '<div class="sr-ask" data-ag-rating>'
         + '<p class="sr-q" id="sr-q">How was this one? <span>(optional)</span></p>'
         + '<div class="sr-stars" role="group" aria-labelledby="sr-q">' + STARS + '</div>'
         + '<div class="sr-box">'

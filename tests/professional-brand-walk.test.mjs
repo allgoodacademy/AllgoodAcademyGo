@@ -27,6 +27,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { playLab, next, pick, pbCase5 } from './helpers/lab-walk.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -84,64 +85,14 @@ async function open(o = {}) {
     await page.waitForTimeout(150); // the manifest fetch settles
     return { ctx, page, errors };
 }
-const next = async (page, n) => {
-    await page.waitForSelector(`#page-${n} .next:not([hidden])`, { timeout: 15000 });
-    await page.click(`#page-${n} [data-from]`);
-    await page.waitForSelector(`#page-${n + 1}:not([hidden])`);
-};
-// Picks one option of question q: { v } by its data-v, or { pos } by its ON-SCREEN position.
-async function pick(page, q, how) {
-    const btns = await page.$$(`[data-q="${q}"] button[data-v]`);
-    let btn = btns[0];
-    if (how && how.v) btn = await page.$(`[data-q="${q}"] [data-v="${how.v}"]`);
-    else if (how && typeof how.pos === 'number') btn = btns[how.pos];
-    const v = await btn.getAttribute('data-v');
-    await btn.click();
-    await page.waitForFunction(([qq, vv]) => document.querySelector(`[data-q="${qq}"] [data-v="${vv}"]`).getAttribute('aria-pressed') === 'true', [q, v]);
-    return v;
-}
-// Case 5: watch `watches` times, then message Theo (unless three watches already ended it).
-async function case5(page, watches) {
-    for (let i = 0; i < watches; i++) {
-        await page.click('#keep-watching');
-        if (i + 1 < 3) await page.waitForFunction((n) => document.querySelectorAll('#steplog .stp').length === n, i + 1);
-    }
-    if (watches < 3) await page.click('#msg-theo');
-    await page.waitForSelector('#c5b-out .take');
-}
+// next, pick, Case 5 (pbCase5) and the click-walker are shared with the other v2 labs:
+// tests/helpers/lab-walk.mjs.
+const case5 = pbCase5;
 const BEST = { c1: 'unsure', c2a: 'rant', c2b: 'review', c3a: 'anyone', c3b: 'bug', c4a: 'credit', c4b: 'offer', c5a: 'everyone', c5w: 0, c6a: 'tag', c6b: 'both', c6c: 'no' };
 const MISS = { c1: 'nothing', c2a: 'nothing', c2b: 'leave', c3a: 'users', c3b: 'tag', c4a: 'free', c4b: 'later', c5a: 'six', c5w: 3, c6a: 'search', c6b: 'sink', c6c: 'yes' };
 
 // Plays the whole lab. `how(q)` says what to pick for each question. Returns what was clicked.
-async function playThrough(page, how = (q) => ({ v: BEST[q] }), watches = 0) {
-    const c = {};
-    c.c1 = await pick(page, 'c1', how('c1'));
-    await next(page, 1);
-    c.c2a = await pick(page, 'c2a', how('c2a'));
-    await page.waitForSelector('#c2-more:not([hidden])');
-    c.c2b = await pick(page, 'c2b', how('c2b'));
-    await next(page, 2);
-    c.c3a = await pick(page, 'c3a', how('c3a'));
-    await page.waitForSelector('#c3-more:not([hidden])');
-    c.c3b = await pick(page, 'c3b', how('c3b'));
-    await next(page, 3);
-    c.c4a = await pick(page, 'c4a', how('c4a'));
-    await page.waitForSelector('#c4-more:not([hidden])');
-    c.c4b = await pick(page, 'c4b', how('c4b'));
-    await next(page, 4);
-    c.c5a = await pick(page, 'c5a', how('c5a'));
-    await page.waitForSelector('#c5-steps:not([hidden])');
-    await case5(page, watches);
-    await next(page, 5);
-    c.c6a = await pick(page, 'c6a', how('c6a'));
-    await page.waitForSelector('#c6-more:not([hidden])');
-    c.c6b = await pick(page, 'c6b', how('c6b'));
-    await page.waitForSelector('#c6-del:not([hidden])');
-    c.c6c = await pick(page, 'c6c', how('c6c'));
-    await next(page, 6);
-    await page.waitForSelector('#page-7:not([hidden]) #c7-jodi .jodi');
-    return c;
-}
+const playThrough = (page, how = (q) => ({ v: BEST[q] }), watches = 0) => playLab(page, 'professional-brand', { how, watches });
 const lines = (page, sel) => page.$$eval(`${sel} .jodi`, (r) => r.map((x) => x.dataset.line));
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -370,6 +321,8 @@ test('keyboard only: Tab reaches the options, Enter answers, focus is visible, N
     }
     await page.keyboard.press('Enter');
     await page.waitForSelector('#page-2:not([hidden])');
+    // Focus moves on the next animation frame (advanceFromPage → scrollToCase): wait for it.
+    await page.waitForFunction(() => { const s = document.activeElement.closest('section'); return s && s.id === 'page-2'; }, null, { timeout: 3000 }).catch(() => {});
     assert.equal(await page.evaluate(() => document.activeElement.closest('section') && document.activeElement.closest('section').id), 'page-2', 'focus moved into Case 2');
     // the reveals are announced
     assert.equal(await page.$$eval('[id$="-out"], #c7-jodi, #steplog', (o) => o.every((x) => x.getAttribute('aria-live') === 'polite')), true);

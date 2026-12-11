@@ -462,7 +462,12 @@ function showResults(){state="result";const won=b.over==="win",stars=b.stars;
     '<p class="sub" style="margin:4px 0 8px;text-align:left"><b style="color:var(--ink)">Jodi’s recap</b></p><ul class="recap">'+quiz.log.map(li).join("")+'</ul><div class="row">'+(next?'<button class="btn" id="rNext">Next level</button>':"")+
     '<button class="btn '+(next?"alt":"")+'" id="rRetry">'+(won?"Play again":"Try again")+'</button><button class="btn alt" id="rHome">Home</button></div>'+
     '<a class="cta" href="https://allgoodacademy.com" target="_blank" rel="noopener">Teachers: run this with your class for free →</a>';
-  show("result");if(next)$("rNext").onclick=()=>startLevel(L+1);$("rRetry").onclick=()=>startLevel(L);$("rHome").onclick=goHome;($("rNext")||$("rRetry")).focus();}
+  show("result");if(next)$("rNext").onclick=()=>startLevel(L+1);$("rRetry").onclick=()=>startLevel(L);$("rHome").onclick=goHome;($("rNext")||$("rRetry")).focus();
+  if(!won)askRating();}
+/* The rating card (RT2, AA-102): asked when the game ends for any reason. A Level 5 win asks
+   through Telemetry.complete() (rating-prompt.js); a game over (a lost level) asks here. Once
+   per browser either way (rating-prompt remembers). `complete` still means a Level 5 win only. */
+function askRating(){if(!T_())return;import("/js/rating-prompt.js").then(r=>r.maybeAsk({module:"take-the-bait",gameName:"Take the Bait",stream:"take-the-bait"})).catch(()=>{});}
 /* level_end, the session roll-up Mission Control reads, game_scores, complete() on Level 5 */
 function levelTelemetry(won){
   TM.visit.right+=quiz.score;TM.visit.total+=quiz.items.length;if(won)TM.visit.won.add(L+1);

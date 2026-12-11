@@ -1,55 +1,74 @@
-// RATING WALK (RT1, AA-101, 2026-12-11): every module type finishes and rates in the real
-// page, against the LOCAL Firebase emulators, and exactly one course_feedback row lands.
+// RATING WALK (RT1, AA-101; RT2, AA-102, 2026-12-11): every module type finishes and rates in
+// the real page, against the LOCAL Firebase emulators, and exactly one course_feedback row lands.
 //
 // Why: from 2026-11-28 to 2026-12-11 the games and simulations wrote no rating at all and the
-// Español stories never one since 2026-12-07, and nothing said so. A rating failure now
-// reports itself (AuthCore.submitCourseFeedback); this proves the happy path end to end,
-// per module type, so a page that stops writing fails CI instead of going quiet.
+// Español stories never one since 2026-12-07, and nothing said so (RT1). Then RT1 found that
+// the ratings that do save are rarely asked where a student can see them: El Mundial's stars
+// 519 px below the fold under an opening "Save your progress?" card, the v2 labs' 60–320 px
+// below, the corner card gone after 45 s, Take the Bait asking only after a Level 5 win. RT2
+// moved them; this proves, per path and at two sizes, that they stay where a student sees them.
 //
 //   npm run test:rating-walk      (starts the auth + firestore emulators, runs this file)
 //
-// Each walk is a fresh anonymous student in a fresh browser context at 1366×768 (a
-// Chromebook): not Presentar, not class mode, no teacher. The modules:
-//   - story  El Mundial: the Continue after Puerta 5 (the story's own finish), then the
-//            end-of-story box: a star, Send.
-//   - game   Take the Bait: Telemetry.complete({ level: 5 }), exactly the call its Level 5
-//            win makes, then the corner card's star.
+// Each walk is a fresh anonymous student in a fresh browser context, at 1366×768 (a
+// Chromebook) and at 390×844 (a phone): not Presentar, not class mode, no teacher. Per path:
+//   - the rating UI is IN THE VIEWPORT ON ARRIVAL, before anyone scrolls, and nothing covers
+//     its stars (each star's centre hit-tests to that star: no navbar, no save card on top);
+//   - the "Save your progress?" card does not open while the rating box is showing, and does
+//     open once the rating is sent (the modules it is offered for: labs, stories, sims);
+//   - axe (WCAG 2.0/2.1/2.2 A + AA): 0 violations on the end screen;
+//   - a rating writes exactly one course_feedback row.
+// The paths:
+//   - labs   the four v2 Digital Decisions labs, played Case 1 to Case 7 with real clicks
+//            (tests/helpers/lab-walk.mjs), then the shared end screen (public/jsh/shared/
+//            lab-end.js); Ten Voices, One Source (the older chassis) through each Case's
+//            Continue call (advanceFromPage), then Case 6's box.
+//   - story  El Mundial and El Viaje: the Continue after Puerta 5 (the story's own finish),
+//            then the end-of-story box (/js/story-rating.js).
+//   - game   Take the Bait after a GAME OVER (a lost level), then the corner card, which must
+//            not cover the result screen's main button.
 //   - sim    Where rain comes from (water-cycle): Telemetry.complete({ summary }), the call its
-//            step 6 makes through its telemetry bridge, then the corner card's star.
-//   - labs   the four v2 Digital Decisions labs, played Case 1 to Case 7 with real clicks,
-//            then Case 7's box; Ten Voices, One Source (the older chassis) through each
-//            Case's Continue call (advanceFromPage), then Case 6's box.
+//            step 6 makes through its telemetry bridge, then the corner card.
 // Plus: with no session possible, submitCourseFeedback reports an `error` event and a console
 // error instead of returning quietly.
 //
 // auth-core.js has no emulator switch, so it is served with connectAuthEmulator /
 // connectFirestoreEmulator added (the same rewrite as scripts/uat/). Only this server, the
 // Firebase SDK on www.gstatic.com and the two emulators are reachable; everything else is
-// blocked. Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST.
-// RT1_SHOTS=<dir> also saves a screenshot of each rating UI (docs/pr-assets/rt1/).
-import { test, before, after } from 'node:test';
+// blocked. Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST; the axe
+// check is skipped (with a note) only if axe-core is not installed.
+// RATING_SHOTS=<dir> saves each end screen on arrival and after Send (docs/pr-assets/rt2/).
+// RATING_ONLY=<substring> runs only the matching paths.
+import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { playLab, LABS } from './helpers/lab-walk.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { chromium = null; }
+let AXE = null;
+try { AXE = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { AXE = null; }
 const EMU = process.env.FIRESTORE_EMULATOR_HOST || '';
 const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const skip = !chromium ? 'Playwright with Chromium is not installed'
     : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:rating-walk)' : false;
-const SHOTS = process.env.RT1_SHOTS || '';
+const SHOTS = process.env.RATING_SHOTS || process.env.RT1_SHOTS || '';
+const ONLY = process.env.RATING_ONLY || '';
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const VIEW = { width: 1366, height: 768 };
+const SIZES = { desktop: { width: 1366, height: 768 }, phone: { width: 390, height: 844 } };
+// Never hand Playwright handles to assert: printing one on a failure walks the whole client.
+const has = (page, sel) => page.evaluate((s) => !!document.querySelector(s), sel);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let srv, base, browser, db, authCore;
+const live = new Set();   // open contexts: closed after each test, pass or fail (memory)
 
 before(async () => {
     if (skip) return;
@@ -80,9 +99,12 @@ before(async () => {
     if (SHOTS) await mkdir(SHOTS, { recursive: true });
 });
 after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
+afterEach(async () => { for (const c of live) await c.close().catch(() => {}); live.clear(); });
 
-async function open(path, { manifest404 } = {}) {
-    const ctx = await browser.newContext({ viewport: VIEW, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 });
+async function open(path, size, { manifest404 } = {}) {
+    const viewport = SIZES[size];
+    const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: size === 'phone' });
+    live.add(ctx);
     const emuHosts = new Set([EMU, AUTH_EMU]);
     await ctx.route('**/*', (r) => {
         const u = new URL(r.request().url());
@@ -101,15 +123,22 @@ async function open(path, { manifest404 } = {}) {
     let uid = null;
     for (let i = 0; i < 80 && !uid; i++) { uid = await page.evaluate(() => (window.AuthCore && window.AuthCore.auth.currentUser && window.AuthCore.auth.currentUser.uid) || null); if (!uid) await sleep(250); }
     assert.ok(uid, 'the page started an anonymous session');
-    await page.mouse.click(4, VIEW.height - 4);   // the first interaction: telemetry opens its session
+    await page.mouse.click(4, viewport.height - 4);   // the first interaction: telemetry opens its session
     return { ctx, page, uid, errors, logs };
 }
 
-// Where the rating UI is the moment it appears, before anyone scrolls.
-const place = (page, sel) => page.$eval(sel, (el) => {
+// Where the rating UI is the moment it appears, before anyone scrolls, and whether anything
+// sits on top of it: each target's centre must hit-test to the target itself.
+const place = (page, sel, targets) => page.evaluate(([s, t]) => {
+    const el = document.querySelector(s);
     const r = el.getBoundingClientRect();
-    return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight, inView: r.bottom <= window.innerHeight && r.top >= 0, below: Math.max(0, Math.round(r.bottom - window.innerHeight)) };
-});
+    const covered = [...el.querySelectorAll(t)].filter((b) => {
+        const q = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+        return !(hit && (hit === b || b.contains(hit)));
+    }).length;
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight, inView: r.bottom <= window.innerHeight && r.top >= 0, below: Math.max(0, Math.round(r.bottom - window.innerHeight)), covered };
+}, [sel, targets]);
 
 async function rows(uid) {
     const s = await db.collection('artifacts/allgood-academy/course_feedback').where('uid', '==', uid).get();
@@ -125,178 +154,192 @@ async function expectOneRow(uid, gameName, rating, source) {
     assert.equal(got[0].rating, rating);
     assert.equal(got[0].source, source);
 }
-async function shot(page, name, sel) {
+async function shot(page, name) {
     if (!SHOTS) return;
-    if (sel) await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
     await sleep(300);
     await page.screenshot({ path: join(SHOTS, `${name}.png`) });
 }
-const report = (name, p) => console.log(`# ${name}: stars ${p.inView ? 'in view' : `end ${p.below}px below the fold`} when they appeared (${p.top}–${p.bottom} of a ${p.vh}px window)`);
+const report = (name, p) => console.log(`# ${name}: stars ${p.inView ? 'in view' : `end ${p.below}px below the fold`}${p.covered ? `, ${p.covered} covered` : ''} on arrival (${p.top}–${p.bottom} of a ${p.vh}px window)`);
 const noRatingErrors = (logs) => assert.deepEqual(logs.filter((l) => /rating not saved|not asked/.test(l)), [], 'no rating failure reported');
 
-// ---- the corner card (games, simulations) ----
-async function corner(page, name) {
-    await page.waitForSelector('#ag-rating', { timeout: 15000 });
-    const p = await place(page, '#ag-rating');
+// The rating UI on arrival: in view, uncovered, axe-clean; saved as <name>-on-arrival.png.
+async function onArrival(page, name, sel, targets, axeScope) {
+    const p = await place(page, sel, targets);
     report(name, p);
-    await shot(page, name);
-    await page.click('#ag-rating [data-star="4"]');
-    await page.waitForFunction(() => /Thanks/.test(document.getElementById('ag-rating-q').textContent));
+    await shot(page, `${name}-on-arrival`);
+    assert.ok(p.inView, `${name}: the rating UI is in the viewport on arrival (it ends ${p.below}px below the fold)`);
+    assert.equal(p.covered, 0, `${name}: nothing covers the stars`);
+    await axe(page, name, axeScope || sel);
     return p;
 }
-
-test('story: El Mundial writes one rating from the end-of-story box', { skip }, async () => {
-    const { ctx, page, uid, errors, logs } = await open('/espanol/el-mundial/');
-    await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());   // the Continue after Puerta 5
-    await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
-    await sleep(1500);   // the end screen's own scroll lands
-    const p = await place(page, '.story-rating .sr-stars');
-    report('el-mundial', p);
-    await shot(page, 'story-el-mundial-on-arrival');
-    await page.$eval('.story-rating', (el) => el.scrollIntoView({ block: 'center' }));
-    await page.click('.story-rating [data-star="4"]');
-    await page.click('.story-rating .sr-send');
-    await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
-    await shot(page, 'story-el-mundial', '.story-rating');
-    await expectOneRow(uid, 'El Mundial', 4, 'lesson');
-    noRatingErrors(logs);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-});
-
-test('game: Take the Bait writes one rating from the corner card', { skip }, async () => {
-    const { ctx, page, uid, errors, logs } = await open('/educational-games/takethebait/');
-    await page.evaluate(() => window.Telemetry.complete({ level: 5, summary: { ttb: { level: 5, won: true } } }));   // what a Level 5 win calls
-    await corner(page, 'game-take-the-bait');
-    await expectOneRow(uid, 'Take the Bait', 4, 'end-prompt');
-    noRatingErrors(logs);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-});
-
-test('sim: Where rain comes from writes one rating from the corner card', { skip }, async () => {
-    const { ctx, page, uid, errors, logs } = await open('/simulations/watercycle/');
-    await page.waitForFunction(() => window.Telemetry && window.Telemetry.sessionId !== undefined);
-    // Reaching step 6 sends send('complete', …), which its bridge passes straight to this call.
-    await page.evaluate(() => window.Telemetry.complete({ summary: { predictionsMatched: 2, hintsUsed: 0, attemptsStep3: 1, explanationBest: true, transferBest: true } }));
-    await corner(page, 'sim-water-cycle');
-    await expectOneRow(uid, 'Water Cycle', 4, 'end-prompt');
-    noRatingErrors(logs);
-    assert.deepEqual(errors, []);
-    await ctx.close();
-});
-
-// ---- the v2 labs: real clicks, Case 1 to Case 7 ----
-const nextCase = async (page, n) => {
-    await page.waitForSelector(`#page-${n} .next:not([hidden])`, { timeout: 15000 });
-    await page.click(`#page-${n} [data-from]`);
-    await page.waitForSelector(`#page-${n + 1}:not([hidden])`);
-};
-async function pick(page, q, v) {
-    const btn = v ? await page.$(`[data-q="${q}"] [data-v="${v}"]`) : (await page.$$(`[data-q="${q}"] button[data-v]`))[0];
-    await btn.click();
+async function axe(page, name, scope) {
+    if (!AXE) { console.log(`# ${name}: axe-core not installed, accessibility check skipped`); return; }
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(async (s) => {
+        const r = await window.axe.run({ include: [[s]] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        return r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+    }, scope);
+    assert.deepEqual(v, [], `${name}: axe finds no WCAG A/AA violation on the end screen`);
 }
-const LABS = {
-    'social-intelligence': {
-        gameName: 'Social Intelligence',
-        async play(page) {
-            await pick(page, 'c1', 'yep'); await nextCase(page, 1);
-            await pick(page, 'c2', 'dm'); await nextCase(page, 2);
-            await pick(page, 'c3', 'dm'); await nextCase(page, 3);
-            await pick(page, 'c4', 'clean'); await page.waitForSelector('#c4-try:not([hidden])'); await pick(page, 'c4b', 'good'); await nextCase(page, 4);
-            await pick(page, 'c5', 'quiet'); await nextCase(page, 5);
-            await pick(page, 'c6', 'wait'); await page.waitForSelector('[data-q="c6b"] [data-v="calm"]', { timeout: 15000 }); await pick(page, 'c6b', 'calm'); await nextCase(page, 6);
-        },
-    },
-    'privacy-security': {
-        gameName: 'Privacy & Security',
-        async play(page) {
-            await pick(page, 'c1'); await nextCase(page, 1);
-            for (let i = 0; i < 5; i++) { await page.click('#sort-btns [data-call="scam"]'); if (i < 4) await page.click('[data-sort-next]'); }
-            await nextCase(page, 2);
-            for (const [k, a] of Object.entries({ camera: 'deny', torch: 'allow', contacts: 'deny', location: 'deny', mic: 'deny' })) await page.click(`#perms .prow[data-p="${k}"] [data-a="${a}"]`);
-            await page.click('#perm-check'); await nextCase(page, 3);
-            await pick(page, 'c4'); await page.waitForSelector('#c4-more:not([hidden])'); await pick(page, 'c4b'); await nextCase(page, 4);
-            for (const f of ['school', 'alone', 'where']) await page.click(`#fish [data-f="${f}"]`);
-            await page.click('#fish-check'); await page.waitForSelector('#c5-more:not([hidden])'); await pick(page, 'c5b'); await nextCase(page, 5);
-            await pick(page, 'c6'); await nextCase(page, 6);
-        },
-    },
-    'digital-citizenship': {
-        gameName: 'Digital Citizenship',
-        async play(page) {
-            await pick(page, 'c1', 'check'); await nextCase(page, 1);
-            await pick(page, 'c2a', 'newtab'); await page.waitForSelector('#c2-more:not([hidden])'); await pick(page, 'c2b', 'district'); await nextCase(page, 2);
-            await pick(page, 'c3', 'cant');
-            for (const k of ['real', 'other', 'fake']) { await page.click(`#srcs [data-look="${k}"]`); await page.waitForSelector(`#srcs [data-s="${k}"] .res`); }
-            await nextCase(page, 3);
-            await pick(page, 'c4a', 'no');
-            for (let i = 1; i <= 3; i++) { await page.click('#trace-back'); await page.waitForFunction((n) => document.querySelectorAll('#trace2 .hop').length === n, i); }
-            await page.waitForSelector('#c4-more:not([hidden])'); await pick(page, 'c4b', 'share');
-            await page.waitForSelector('#c4-slide:not([hidden])'); await pick(page, 'c4c', 'filter'); await nextCase(page, 4);
-            await pick(page, 'c5a', 'cant');
-            for (const k of ['ask', 'irs', 'img']) { await page.click(`#checks [data-run="${k}"]`); await page.waitForSelector(`#checks [data-c="${k}"] .res`); }
-            await page.waitForSelector('#c5-more:not([hidden])'); await pick(page, 'c5b', 'private'); await nextCase(page, 5);
-            await pick(page, 'c6a', 'report'); await page.waitForSelector('#c6-more:not([hidden])'); await pick(page, 'c6b', 'block'); await nextCase(page, 6);
-        },
-    },
-    'professional-brand': {
-        gameName: 'Professional Brand',
-        async play(page) {
-            await pick(page, 'c1', 'unsure'); await nextCase(page, 1);
-            await pick(page, 'c2a', 'rant'); await page.waitForSelector('#c2-more:not([hidden])'); await pick(page, 'c2b', 'review'); await nextCase(page, 2);
-            await pick(page, 'c3a', 'anyone'); await page.waitForSelector('#c3-more:not([hidden])'); await pick(page, 'c3b', 'bug'); await nextCase(page, 3);
-            await pick(page, 'c4a', 'credit'); await page.waitForSelector('#c4-more:not([hidden])'); await pick(page, 'c4b', 'offer'); await nextCase(page, 4);
-            await pick(page, 'c5a', 'everyone'); await page.waitForSelector('#c5-steps:not([hidden])');
-            await page.click('#msg-theo'); await page.waitForSelector('#c5b-out .take'); await nextCase(page, 5);
-            await pick(page, 'c6a', 'tag'); await page.waitForSelector('#c6-more:not([hidden])'); await pick(page, 'c6b', 'both');
-            await page.waitForSelector('#c6-del:not([hidden])'); await pick(page, 'c6c', 'no'); await nextCase(page, 6);
-        },
-    },
-};
-for (const [lab, L] of Object.entries(LABS)) {
-    test(`lab (v2): ${L.gameName} writes one rating from Case 7`, { skip }, async () => {
-        const { ctx, page, uid, errors, logs } = await open(`/jsh/digital-decisions-lab/${lab}/`, { manifest404: lab });
+// The save card must not open while the rating box is showing. Its own delay is 1.2 s after
+// completion; wait well past that.
+async function noSaveCardYet(page, name) {
+    await sleep(2800);
+    assert.equal(await has(page, '#ag-save-offer'), false, `${name}: no "Save your progress?" card while the rating box is showing`);
+}
+async function saveCardAfter(page, name) {
+    await page.waitForSelector('#ag-save-offer', { timeout: 10000 }).catch(() => null);
+    assert.equal(await has(page, '#ag-save-offer'), true, `${name}: the save card opens once the rating is sent`);
+}
+
+const paths = [];
+const path = (name, fn) => paths.push({ name, fn });
+
+// ---- the v2 labs: real clicks, Case 1 to Case 7, then the shared end screen ----
+const LAB_NAMES = { 'social-intelligence': 'Social Intelligence', 'privacy-security': 'Privacy & Security', 'digital-citizenship': 'Digital Citizenship', 'professional-brand': 'Professional Brand' };
+for (const lab of LABS) {
+    path(`lab-${lab}`, async (size, name) => {
+        const { ctx, page, uid, errors, logs } = await open(`/jsh/digital-decisions-lab/${lab}/`, size, { manifest404: lab });
         await page.waitForSelector('#page-1 [data-q]');
-        await L.play(page);
+        await playLab(page, lab);
         await page.waitForSelector('#page-7:not([hidden]) #case7-rating');
         await sleep(1500);   // Case 7's own scroll lands
-        const p = await place(page, '#case7-rating #stars');
-        report(lab, p);
-        await shot(page, `lab-${lab}-on-arrival`);
-        await page.$eval('#case7-rating', (el) => el.scrollIntoView({ block: 'center' }));
+        await onArrival(page, name, '#case7-rating #stars', '[data-star]', '#page-7');
+        await noSaveCardYet(page, name);
         await page.click('#stars [data-star="4"]');
         await page.click('#case7-submit-btn');
         await page.waitForSelector('#case7-thanks:not([hidden])');
-        await shot(page, `lab-${lab}`, '#case7-thanks');
-        await expectOneRow(uid, L.gameName, 4, 'lesson');
+        await expectOneRow(uid, LAB_NAMES[lab], 4, 'lesson');
+        await saveCardAfter(page, name);
+        await shot(page, `${name}-after-send`);
         noRatingErrors(logs);
         assert.deepEqual(errors, []);
         await ctx.close();
     });
 }
 
-test('lab (older chassis): Ten Voices, One Source writes one rating from Case 6', { skip }, async () => {
-    const { ctx, page, uid, errors, logs } = await open('/jsh/room-to-think-lab/ten-voices-one-source/');
+path('lab-ten-voices-one-source', async (size, name) => {
+    const { ctx, page, uid, errors, logs } = await open('/jsh/room-to-think-lab/ten-voices-one-source/', size);
     await page.waitForFunction(() => typeof window.advanceFromPage === 'function');
     for (let n = 1; n <= 5; n++) { await page.evaluate((k) => window.advanceFromPage(k), n); await sleep(400); }   // each Case's Continue
     await sleep(1500);
-    const p = await place(page, '#case6-rating .star-btn');
-    report('ten-voices-one-source', p);
-    await shot(page, 'lab-ten-voices-one-source-on-arrival');
-    await page.$eval('#case6-rating', (el) => el.scrollIntoView({ block: 'center' }));
+    await onArrival(page, name, '#case6-rating', '.star-btn', '#case6-rating');
+    await noSaveCardYet(page, name);
     await page.click('#case6-rating [data-star="4"]');
     await page.click('#case6-submit-btn');
     await page.waitForSelector('#case6-reveal:not(.hidden)');
-    await shot(page, 'lab-ten-voices-one-source', '#case6-reveal');
     await expectOneRow(uid, 'Ten Voices, One Source', 4, 'lesson');
+    await saveCardAfter(page, name);
+    await shot(page, `${name}-after-send`);
     noRatingErrors(logs);
     assert.deepEqual(errors, []);
     await ctx.close();
 });
 
-test('no silent failure: with no session possible, the rating reports an error event and a console error', { skip }, async () => {
-    const { ctx, page, uid, logs } = await open('/espanol/el-mundial/');
+// ---- the stories: the Continue after Puerta 5, then the end-of-story box ----
+for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El Viaje']]) {
+    path(`story-${slug}`, async (size, name) => {
+        const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
+        await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());   // the Continue after Puerta 5
+        await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
+        await sleep(1500);   // the end screen's own scroll lands
+        await onArrival(page, name, '.story-rating .sr-stars', '[data-star]', '.story-rating');
+        await noSaveCardYet(page, name);
+        await page.click('.story-rating [data-star="4"]');
+        await page.click('.story-rating .sr-send');
+        await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
+        await expectOneRow(uid, gameName, 4, 'lesson');
+        await saveCardAfter(page, name);
+        await shot(page, `${name}-after-send`);
+        noRatingErrors(logs);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+// ---- the corner card (games, simulations) ----
+const overlaps = (page, a, b) => page.evaluate(([x, y]) => {
+    const r = document.querySelector(x).getBoundingClientRect();
+    return [...document.querySelectorAll(y)].filter((e) => e.getClientRects().length).some((e) => {
+        const q = e.getBoundingClientRect();
+        return r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
+    });
+}, [a, b]);
+async function corner(page, name, mainButtons) {
+    await page.waitForSelector('#ag-rating', { timeout: 15000 }).catch(() => null);
+    if (!(await has(page, '#ag-rating'))) { await shot(page, `${name}-on-arrival`); assert.fail(`${name}: no rating card appeared`); }
+    await sleep(400);
+    await onArrival(page, name, '#ag-rating', '[data-star]', '#ag-rating');
+    if (mainButtons) assert.equal(await overlaps(page, '#ag-rating', mainButtons), false, `${name}: the card covers none of the result screen's buttons`);
+    if (page.viewportSize().width <= 480) {
+        const dock = await page.$eval('#ag-rating', (el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) }; });
+        assert.ok(dock.left <= 12 && dock.right <= 12, `${name}: on a narrow screen the card docks full width (${JSON.stringify(dock)})`);
+    }
+    await page.click('#ag-rating [data-star="4"]');
+    await page.waitForFunction(() => { const q = document.getElementById('ag-rating-q'); return q && /Thanks/.test(q.textContent); });
+    await shot(page, `${name}-after-send`);
+}
+
+path('game-take-the-bait-game-over', async (size, name) => {
+    const { ctx, page, uid, errors, logs } = await open('/educational-games/takethebait/', size);
+    // A real game over: Play, and never fire. The spam bots reach the cannon (about 17 s).
+    await page.waitForFunction(() => window.Telemetry);
+    await page.click('#play');
+    await page.waitForSelector('#quiz:not(.hide)', { timeout: 60000 });
+    for (let i = 0; i < 40 && !(await page.$('#result:not(.hide)')); i++) {
+        if (await page.$('#qReal')) await page.click('#qReal');
+        else if (await page.$('#qNext')) await page.click('#qNext');
+        await sleep(100);
+    }
+    await page.waitForSelector('#result:not(.hide)');
+    assert.match(await page.textContent('#resCard h2'), /held on/, 'the level was lost');
+    await corner(page, name, '#resCard .row .btn');
+    await expectOneRow(uid, 'Take the Bait', 4, 'end-prompt');
+    assert.equal(await has(page, '#ag-save-offer'), false, 'no save card for a game');
+    noRatingErrors(logs);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+path('sim-water-cycle', async (size, name) => {
+    const { ctx, page, uid, errors, logs } = await open('/simulations/watercycle/', size);
+    await page.waitForFunction(() => window.Telemetry && window.Telemetry.sessionId !== undefined);
+    // Reaching step 6 sends send('complete', …), which its bridge passes straight to this call.
+    await page.evaluate(() => window.Telemetry.complete({ summary: { predictionsMatched: 2, hintsUsed: 0, attemptsStep3: 1, explanationBest: true, transferBest: true } }));
+    await page.waitForSelector('#ag-rating', { timeout: 15000 });
+    const saveFirst = await has(page, '#ag-save-offer');
+    await corner(page, name);
+    assert.equal(saveFirst, false, `${name}: the save card waits for the corner card`);
+    await expectOneRow(uid, 'Water Cycle', 4, 'end-prompt');
+    await saveCardAfter(page, name);
+    noRatingErrors(logs);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+for (const { name, fn } of paths) {
+    for (const size of Object.keys(SIZES)) {
+        const full = `${name}-${size}`;
+        test(`${full}: the rating is in view on arrival and writes one course_feedback row`, { skip: skip || (ONLY && !full.includes(ONLY) ? 'RATING_ONLY' : false) }, () => fn(size, full));
+    }
+}
+
+test('corner card: stays until the student rates or closes it (no timeout)', { skip: skip || (ONLY && !'corner-card'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
+    const { ctx, page } = await open('/simulations/watercycle/', 'desktop');
+    await page.clock.install();
+    await page.waitForFunction(() => window.Telemetry && window.Telemetry.sessionId !== undefined);
+    await page.evaluate(() => window.Telemetry.complete({ summary: { predictionsMatched: 1 } }));
+    for (let i = 0; i < 40 && !(await page.$('#ag-rating')); i++) { await page.clock.runFor(500); await sleep(100); }
+    assert.equal(await has(page, '#ag-rating'), true, 'the card showed');
+    await page.clock.runFor(120000);   // two minutes later
+    assert.equal(await has(page, '#ag-rating'), true, 'still there two minutes later');
+    await page.click('#ag-rating-x');
+    assert.equal(await has(page, '#ag-rating'), false, 'closed with ×');
+    await ctx.close();
+});
+
+test('no silent failure: with no session possible, the rating reports an error event and a console error', { skip: skip || (ONLY ? 'RATING_ONLY' : false) }, async () => {
+    const { ctx, page, uid, logs } = await open('/espanol/el-mundial/', 'desktop');
     await page.evaluate(() => {
         window.__tracked = [];
         const real = window.Telemetry.error.bind(window.Telemetry);
