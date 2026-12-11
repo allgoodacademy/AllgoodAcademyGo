@@ -422,7 +422,7 @@ export const MODULE_DATA = {
         "category": "digital_citizenship",
         "choices": [
           {
-            "text": "Mute and report them, then keep playing.",
+            "text": "Block and report them, then keep playing.",
             "score": 3,
             "effectiveness": "most-effective"
           },
