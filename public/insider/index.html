@@ -104,6 +104,44 @@
         .tpt-row td.num { vertical-align: middle; font-variant-numeric: tabular-nums; }
         .tpt-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
         .tpt-x .tpt-xl { opacity: 0; }
+        /* ON1 (AA-100): People's onboarding chip, the New filter, "Where they are now", the
+           drawer's timeline and weekly bars. Brand tokens only; green is Tailwind's emerald,
+           the same as the Active chip it replaces. Words always carry the state. */
+        .ob-chip { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .6rem; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px solid transparent; }
+        .ob-teal { background: var(--color-teal-wash); color: var(--color-teal-deep); border-color: var(--color-teal); }
+        .ob-amber { background: var(--color-rwr-wash); color: var(--color-ink); border-color: var(--color-rwr); }
+        .ob-done { background: rgb(209 250 229); color: rgb(6 95 70); border-color: rgb(4 120 87); }
+        .ob-dots { display: inline-flex; gap: 2px; }
+        .ob-dot { width: 7px; height: 7px; border-radius: 9999px; border: 1px solid currentColor; }
+        .ob-dot.on { background: currentColor; }
+        .fchip-new[aria-pressed="true"] { background: var(--color-orange); border-color: var(--color-orange); color: #fff; }
+        .new-count { display: inline-block; min-width: 1.5rem; margin-left: .4rem; padding: 0 .35rem; border-radius: 9999px; background: var(--color-light); color: var(--color-ink); font-size: 12px; text-align: center; }
+        .seg { display: inline-flex; border: 1px solid var(--color-hairline); border-radius: 9999px; overflow: hidden; background: var(--color-surface); }
+        .segb { min-height: 44px; padding: 0 .9rem; font-size: 14px; font-weight: 700; color: var(--color-ink); background: none; border: 0; }
+        .segb[aria-pressed="true"] { background: var(--color-teal); color: #fff; }
+        .nowrow { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: .75rem; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); font-size: 14px; text-align: left; }
+        .nowrow:hover { border-color: var(--color-teal); background: var(--color-teal-wash); }
+        .nowrow[aria-pressed="true"] { border-color: var(--color-teal); background: var(--color-teal); color: #fff; }
+        .tl { list-style: none; margin: 0; padding: 0; }
+        .tl li { position: relative; padding: 0 0 .9rem 1.6rem; font-size: 14px; color: var(--color-ink); }
+        .tl li::before { content: ''; position: absolute; left: .42rem; top: .9rem; bottom: 0; width: 2px; background: var(--color-hairline); }
+        .tl li:last-child::before { display: none; }
+        .tl-dot { position: absolute; left: 0; top: .2rem; width: 1rem; height: 1rem; border-radius: 9999px; background: var(--color-teal); border: 2px solid var(--color-teal); }
+        .tl-dot.not { background: var(--color-surface); border-style: dashed; border-color: var(--color-ink-soft); }
+        .wk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .4rem; align-items: end; height: 6.5rem; }
+        .wk-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 12px; color: var(--color-ink); }
+        .wk-bar { width: 100%; max-width: 2rem; background: var(--color-teal); border-radius: 4px 4px 0 0; }
+        .wk-lab { font-size: 11px; color: var(--color-ink-soft); margin-top: .2rem; white-space: nowrap; }
+        @media (max-width: 1279px) { .col-visits { display: none; } }
+        /* 390 px: each row stacks into a card; the labels come back from data-label. */
+        @media (max-width: 640px) {
+            .ptable thead { display: none; }
+            .ptable tr.prow { display: grid; grid-template-columns: 44px 1fr; padding: .5rem 0; }
+            .ptable tr.prow td { display: block; padding: .15rem .75rem; }
+            .ptable tr.prow td.tick-cell { grid-row: span 7; padding: 0; }
+            .ptable tr.prow td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; color: var(--color-ink-soft); font-size: 12px; }
+            .ptable tr.prow td.col-visits { display: block; }
+        }
         .tpt-x:hover .tpt-xl { opacity: .3; }
     </style>
 </head>
@@ -430,7 +468,7 @@
             'Teacher': 'bg-indigo-100 text-indigo-700',
             'Learner Recruit': 'bg-emerald-100 text-emerald-700',
             '13+ Account': 'bg-sky-100 text-sky-700',
-            'Guest': 'bg-slate-100 text-slate-500',
+            'Guest': 'bg-slate-100 text-slate-700',
         };
         function typeBadge(t) { return `<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase whitespace-nowrap ${TYPE_STYLE[t] || TYPE_STYLE.Guest}">${esc(t)}</span>`; }
         // Mastered (metrics.js): a count or yes/no where the module has a mastery rule (the
@@ -571,7 +609,7 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'today': return [M, S('today'), ...ATTENTION_KEYS, ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
+                case 'today': return [M, S('today'), ...ATTENTION_KEYS, 'insider_people', ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
                 case 'modules': return [M, S('modules'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
@@ -579,7 +617,7 @@
                 case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
                 case 'health': return [M, S('today'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
                 case 'audit': return ['users', 'admin_audit'];
-                case 'users': return [...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms'];
+                case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 case 'classrooms': return [...CORE, 'classrooms'];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
@@ -592,7 +630,6 @@
                 case 'blog': return [M, S('blog')];
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'tpt_snapshots', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'tpt': return ['tpt_snapshots', 'tpt_listings'];
-                case 'teachers': return [M, S('teachers')];
                 case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
                 case 'feedback': return ['course_feedback'];
@@ -995,11 +1032,11 @@
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
-        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', blog: 'growth', teachers: 'growth' };
+        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', blog: 'growth' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
-        ['growth', 'sources', 'channels', 'tpt', 'blog', 'teachers'].forEach(r => { SECTION_OF[r] = 'growth'; });
+        ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         function currentRoute() {
@@ -1064,7 +1101,7 @@
             derive();
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, teachers: renderTeachers, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1092,6 +1129,9 @@
             if (mainView.classList.contains('hidden') || !store) return;
             const first = location.hash.replace(/^#\/?/, '').split('/');
             if (OLD_LIST[first[0]] !== undefined && !first[1]) { learnView.type = OLD_LIST[first[0]]; history.replaceState(null, '', '#/modules'); }
+            // ON1: the Teachers page is People with Teachers selected; #/teachers/<next> also
+            // filters to a "Where they are now" step (Today's "See them" uses #/teachers/stuck).
+            if (first[0] === 'teachers') { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
             const { page, arg } = currentRoute();
             const seq = ++routeSeq;
             if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
@@ -1172,6 +1212,7 @@
         // ---- what needs the owner (Today's list and the Ops badge) ----
         const DELETION_DAYS = 30;   // the promise: a deletion request is answered within 30 days
         const ROLLUP_LATE_MS = 2 * 3600e3;   // hourly, so two hours without a run is late
+        const ROLLUP_SLOWER_MS = 60e3;       // ON1: warn when a run is a minute over its baseline
         // Unread (AA-75): a message with no readAt. readAt is set on the message itself, by the
         // audited adminUpdateMessages callable, when an admin opens it in the Inbox, so it is the
         // same on every browser. A message marked as test is never counted.
@@ -1209,6 +1250,10 @@
         }
         function needsCard() {
             const n = needsYou(), rows = [];
+            // ON1: new teachers (joined in the last 30 days) with a class and no students, the
+            // last step 3+ days ago. From insider_people; "See them" opens People → Teachers.
+            const stuck = stuckNewTeachers();
+            if (stuck.length) rows.push(needsRow('user-round-x', `<strong>${stuck.length} new teacher${stuck.length === 1 ? '' : 's'} stuck ${OB_STUCK_DAYS}+ days</strong> with a class and no students yet.`, '#/teachers/stuck', 'See them'));
             if (n.unread) rows.push(needsRow('inbox', `${n.unread} unread message${n.unread === 1 ? '' : 's'} in the Inbox.`, '#/inbox', 'Open Inbox'));
             n.deletions.forEach(x => rows.push(needsRow('user-x', `Deletion requested for <strong>${esc(x.name)}</strong> on ${fmtDate(x.at)}: ${x.left > 0 ? `${x.left} day${x.left === 1 ? '' : 's'} left of ${DELETION_DAYS}` : x.left === 0 ? 'due today' : `${-x.left} day${x.left === -1 ? '' : 's'} overdue`}.`, `#/people/${encodeURIComponent(x.uid)}`, 'Open profile')));
             n.jobs.forEach(j => rows.push(needsRow('clock', esc(j.text), j.href, j.act)));
@@ -1400,10 +1445,16 @@
                     <div><dt class="v2-soft text-xs">Last run</dt><dd class="font-bold v2-ink">${fmtDateTime(toMs(meta.asOf))} <span class="v2-soft font-normal">(${fmtAgo(toMs(meta.asOf))})</span></dd></div>
                     <div><dt class="v2-soft text-xs">Started by</dt><dd class="font-bold v2-ink">${esc(meta.by || 'schedule')}</dd></div>
                     <div><dt class="v2-soft text-xs">Documents read</dt><dd class="font-bold v2-ink">${(meta.docsRead || 0).toLocaleString()}</dd></div>
-                    <div><dt class="v2-soft text-xs">Took</dt><dd class="font-bold v2-ink">${meta.tookMs ? (meta.tookMs / 1000).toFixed(1) + ' s' : '—'}</dd></div></dl>
+                    <div><dt class="v2-soft text-xs">Took</dt><dd class="font-bold v2-ink">${meta.tookMs ? (meta.tookMs / 1000).toFixed(1) + ' s' : '—'}${typeof meta.baselineMs === 'number' ? ` <span class="v2-soft font-normal">(baseline ${(meta.baselineMs / 1000).toFixed(1)} s)</span>` : ''}</dd></div></dl>
                     <p class="text-sm v2-ink mt-3">${Date.now() - toMs(meta.asOf) > ROLLUP_LATE_MS ? '<strong>Late.</strong> It runs every hour; check the insiderRollup function log, or run it now.' : 'On time. It runs every hour.'}</p>`
                 : `<p class="text-sm v2-ink">${store.fresh(S('meta')) ? 'The hourly rollup has never run.' : 'Checking…'}</p>`;
             const warn = [...n.jobs, ...n.health];
+            // ON1: the rollup now also lists every sign-in account (People). Warn when a run
+            // takes more than a minute longer than the first run that did (meta.baselineMs).
+            if (meta && typeof meta.tookMs === 'number' && typeof meta.baselineMs === 'number' && meta.tookMs > meta.baselineMs + ROLLUP_SLOWER_MS)
+                warn.push({ text: `The hourly rollup is getting slower: the last run took ${(meta.tookMs / 1000).toFixed(1)} s, more than a minute over its ${(meta.baselineMs / 1000).toFixed(1)} s baseline. It stops at 540 s.`, href: '#/health', act: 'Refresh' });
+            if (meta && meta.accountDates === false)
+                warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
                 <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Hourly rollup</h2><button class="pill pill-quiet" id="btn-rollup-now">Run it now</button></div>${rollup}<p id="rollup-status" class="text-xs v2-soft mt-2" role="status"></p></section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
@@ -1964,32 +2015,10 @@
                 </div>`;
         }
 
-        // ------------------------------------------------------------------
-        // PAGE: TEACHERS (rollup only: insider_summary/teachers)
-        // signed up -> consent -> class created -> first student joined -> first assignment -> Pro
-        // ------------------------------------------------------------------
-        const TEACHER_STAGES = { signed_up: 'Signed up', consent: 'Accepted the teacher terms', class_created: 'Created a class', first_student: 'First student joined', first_assignment: 'First assignment', pro: 'Pro' };
-        const STOPPED_AT = { consent: 'Has not accepted the teacher terms', class_created: 'Has not created a class', first_student: 'No student has joined', first_assignment: 'Has not assigned anything', pro: 'On the free plan', done: 'Pro, all steps done' };
-        let teacherFilter = 'all';
+        // (The Teachers page is People with Teachers selected since ON1: see teacherFunnelCards.)
         // A list page before the rollup has written its variant: there are no live figures to fall back to (AA-77).
         function noRollup(what) {
             return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the hourly rollup, which has not written ${showTest ? 'its with-test-data figures (<span class="font-mono">insider_summary/test_*</span>)' : 'its figures'} yet.</p><button class="${BTN_PRIMARY} mt-3" id="btn-rollup-now">Run the rollup now</button> <span id="rollup-status" class="text-[11px] text-slate-500 ml-2"></span>`)}`;
-        }
-        function renderTeachers() {
-            const d = sumDoc('teachers');
-            if (!d) return noRollup('Teachers');
-            const top = d.stages[0] ? d.stages[0].count : 0;
-            const funnel = d.stages.map((s, i) => ({ label: TEACHER_STAGES[s.stage] || s.stage, count: s.count, pct: pct(s.count, top), tip: `${s.count} of ${top} teachers${i ? ` · ${pct(s.count, d.stages[i - 1].count)}% of the step before` : ''}` }));
-            const rows = d.rows.filter(t => teacherFilter === 'all' || t.stopped === teacherFilter);
-            const chips = [['all', `All ${d.total}`], ...Object.keys(STOPPED_AT).map(k => [k, `${STOPPED_AT[k]} · ${d.stopped[k] || 0}`])];
-            const tick = (v) => (v ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-slate-300">·</span>');
-            return `${errorStrip()}${sumStrip(d)}
-                <div class="grid lg:grid-cols-2 gap-4 mb-4">
-                    ${card('Teacher funnel · all time', `<div class="[&_.w-28]:w-48">${funnelChart(funnel)}</div><p class="text-[10px] text-slate-400 mt-2">Each bar is every teacher who has done that step, whatever order they did them in. A teacher is anyone with a teacher sign-in (email or Google, never a student save code). Test accounts are left out.</p>`)}
-                    ${card('Where teachers stopped', `<div class="space-y-1.5 text-xs">${Object.keys(STOPPED_AT).map(k => `<div class="flex items-center justify-between border-b border-slate-50 py-1"><a href="#/teachers" data-stop="${k}" class="text-slate-600 hover:underline">${STOPPED_AT[k]}</a><span class="font-bold text-slate-700">${d.stopped[k] || 0} <span class="text-slate-400 font-normal">(${pct(d.stopped[k] || 0, d.total)}%)</span></span></div>`).join('')}</div><p class="text-[10px] text-slate-400 mt-2">The first step each teacher has not done yet. Click one to list those teachers.</p>`)}
-                </div>
-                ${card(`Teachers · ${rows.length}`, `<div class="flex flex-wrap gap-1 mb-3" id="teacher-filters">${chips.map(([k, l]) => `<button data-stop="${k}" class="chip border border-slate-200 rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${teacherFilter === k ? 'active' : ''}">${esc(l)}</button>`).join('')}</div>
-                    ${rows.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-center font-bold py-1 px-1">Terms</th><th class="text-center font-bold py-1 px-1">Class</th><th class="text-center font-bold py-1 px-1">Student</th><th class="text-center font-bold py-1 px-1">Assigned</th><th class="text-center font-bold py-1 px-1">Pro</th><th class="text-right font-bold py-1 px-2">Classes</th><th class="text-right font-bold py-1 px-2">Students</th><th class="text-left font-bold py-1 px-2">Stopped at</th><th class="text-right font-bold py-1 pl-2">Last sign-in</th></tr></thead><tbody>${rows.slice(0, 300).map(t => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(t.uid)}'"><td class="py-1.5"><span class="font-bold text-slate-700">${esc(t.name || '—')}</span><span class="block text-[10px] text-slate-400">${esc(t.email)}</span></td><td class="text-center">${tick(t.has.consent)}</td><td class="text-center">${tick(t.has.class_created)}</td><td class="text-center">${tick(t.has.first_student)}</td><td class="text-center">${tick(t.has.first_assignment)}</td><td class="text-center">${tick(t.has.pro)}</td><td class="text-right px-2">${t.classes}</td><td class="text-right px-2">${t.students}</td><td class="px-2 text-slate-500">${esc(STOPPED_AT[t.stopped] || t.stopped)}</td><td class="pl-2 text-right text-slate-400 whitespace-nowrap">${fmtAgo(t.lastLoginMs)}</td></tr>`).join('')}</tbody></table></div>${rows.length > 300 ? `<p class="text-[10px] text-slate-400 mt-2">Showing 300 of ${rows.length}.</p>` : ''}` : emptyMsg('No teachers here.')}`)}`;
         }
         // The as-of strip for a page that only ever shows the rollup.
         function sumStrip(d) {
@@ -2796,23 +2825,88 @@
            class (#/classrooms/CODE). "Last learning action" is metrics.js lastActionMs. */
         const PEOPLE_FILTERS = [['all', 'All'], ['students', 'Students'], ['teachers', 'Teachers'], ['classes', 'Classes'], ['test', 'Test']];
         const PEOPLE_PAGE = 200, DELETE_AT_ONCE = 100;
-        let peopleView = { filter: 'all', search: '', selected: new Set() };   // keys 'u:<uid>' | 'c:<code>'
+        // keys 'u:<uid>' | 'c:<code>'. ON1: sort (Joined, Last active, Visits, Name), the New
+        // filter (joined in the last 7 or 30 days) and, with Teachers, a "Where they are now" step.
+        let peopleView = { filter: 'all', search: '', selected: new Set(), sort: 'joined', dir: 'desc', newOn: false, newDays: 7, next: null, returnTo: null };
         const P_CHIP = {
-            active: ['Active', 'bg-emerald-100 text-emerald-800', 'A learning action in the last 7 days'],
-            quiet: ['Quiet', 'bg-slate-200 text-slate-800', 'No learning action in the last 7 days'],
             test: ['Test', 'bg-fuchsia-100 text-fuchsia-800', 'A test account: left out of every figure'],
             deletion: ['Deletion requested', 'bg-red-100 text-red-800', 'A deletion request is logged'],
-            signedin: ['Active', 'bg-emerald-100 text-emerald-800', 'Signed in during the last 7 days'],
         };
         const pChip = (k, extra = '') => { const [l, cls, tip] = P_CHIP[k]; return `<span class="pchip ${cls}" title="${esc(tip)}">${l}${extra}</span>`; };
+
+        /* ONBOARDING (ON1, AA-100). insider_people/* (functions/rollups.js peopleRows): per
+           person, Auth's account dates, visits and days active (counts only) and each getting-
+           started step: a date, 'unknown' (done, no date kept) or null (not yet). The chip shows
+           a dot per step done, then the first step not done; green "All steps" when every step
+           is done; amber with "· Nd" when the last step was 3 or more days ago, teal otherwise.
+           The words always say it: colour is never the only signal. */
+        const OB = {
+            teacher: {
+                steps: [['join', 'Joined'], ['terms', 'Accepted the teacher terms'], ['class', 'Made a class'], ['student', 'First student joined'], ['assign', 'First assignment'], ['active', 'Students active in the last 7 days']],
+                next: { terms: 'Terms not accepted', class: 'No class yet', student: 'Class made · no students', assign: 'Students · nothing assigned', active: 'Assigned · students quiet' },
+            },
+            student: {
+                steps: [['join', 'Joined'], ['start', 'Started a module'], ['finish', 'Finished one'], ['klass', 'Joined a class'], ['save', 'Saved their progress']],
+                next: { start: 'Hasn\'t started', finish: 'Started · nothing finished', klass: 'Not in a class', save: 'Progress not saved' },
+            },
+        };
+        const OB_STUCK_DAYS = 3;
+        let peopleIdxFor = -1, peopleIdx = new Map();
+        // uid -> the person's rollup row (insider_people), rebuilt when the store changes.
+        function peopleIndex() {
+            if (!store) return peopleIdx;
+            if (peopleIdxFor === store.version()) return peopleIdx;
+            peopleIdxFor = store.version();
+            peopleIdx = new Map();
+            store.rows('insider_people').forEach(d => (Array.isArray(d.rows) ? d.rows : []).forEach(r => { if (r && r.uid) peopleIdx.set(r.uid, r); }));
+            return peopleIdx;
+        }
+        const stepDone = (v) => v !== null && v !== undefined;
+        function onboarding(row, now = Date.now()) {
+            if (!row || !row.steps) return null;
+            const def = OB[row.role === 'teacher' ? 'teacher' : 'student'];
+            const done = def.steps.map(([k]) => stepDone(row.steps[k]));
+            const nextIdx = done.indexOf(false);
+            const lastMs = Math.max(0, ...def.steps.map(([k]) => row.steps[k]).filter(v => typeof v === 'number'));
+            const days = lastMs ? Math.floor((now - lastMs) / DAY) : null;
+            const all = nextIdx < 0;
+            const tone = all ? 'done' : days !== null && days >= OB_STUCK_DAYS ? 'amber' : 'teal';
+            return { kind: row.role === 'teacher' ? 'teacher' : 'student', def, done, nextKey: all ? 'done' : def.steps[nextIdx][0], label: all ? 'All steps' : def.next[def.steps[nextIdx][0]], lastMs, days, tone, doneN: done.filter(Boolean).length };
+        }
+        function obChip(ob) {
+            if (!ob) return '<span class="v2-soft" title="Not in the hourly rollup yet">—</span>';
+            const dots = ob.done.map(d => `<span class="ob-dot${d ? ' on' : ''}"></span>`).join('');
+            const late = ob.tone === 'amber' ? ` · ${ob.days}d` : '';
+            return `<span class="ob-chip ob-${ob.tone}"><span class="ob-dots" aria-hidden="true">${dots}</span><span>${esc(ob.label)}${late}</span><span class="sr-only">, ${ob.doneN} of ${ob.done.length} steps done${late ? `, ${ob.days} days since the last step` : ''}</span></span>`;
+        }
+        // "jane@school.org", or how a student keeps their progress.
+        const VIA_WORDS = { code: 'save code', google: 'Google', guest: 'guest', email: 'email' };
+        function nameSub(u, p) {
+            const email = String(u.email || '');
+            if (email && !email.endsWith('@save.allgoodacademy.com')) return email;
+            if (p && p.via) return VIA_WORDS[p.via] || p.via;
+            return email ? 'save code' : u.recruitCode ? 'code: ' + u.recruitCode : 'guest';
+        }
+        // Everyone who joined in the last `days` days.
+        const joinedWithin = (r, days, now = Date.now()) => r.kind === 'user' && r.joined > 0 && now - r.joined <= days * DAY;
+        // New teachers (joined in 30 days) with a class and no student, OB_STUCK_DAYS+ days on (Today).
+        function stuckNewTeachers(now = Date.now()) {
+            return [...peopleIndex().values()].filter(p => {
+                if (p.role !== 'teacher' || !(p.createdMs > 0) || now - p.createdMs > 30 * DAY) return false;
+                const ob = onboarding(p, now);
+                return ob && ob.nextKey === 'student' && ob.days !== null && ob.days >= OB_STUCK_DAYS;
+            });
+        }
         function peopleRows() {
-            const now = Date.now();
+            const now = Date.now(), idx = peopleIndex();
             const users = Object.values(userIndex).filter(u => !u.orphan).map(u => {
                 const teacher = u.role === 'teacher';
-                const last = teacher ? 0 : lastActionMs(u.rec);
+                const p = idx.get(u.uid) || null;
                 const delAt = toMs(u.deletionRequestedAt);
-                const status = delAt ? 'deletion' : u.isTest ? 'test' : teacher ? (u.lastLoginMs && now - u.lastLoginMs <= 7 * DAY ? 'signedin' : 'quiet') : (isActive(u.rec, now, 7) ? 'active' : 'quiet');
-                return { key: 'u:' + u.uid, kind: 'user', u, name: u.name || u.uid, role: teacher ? 'Teacher' : 'Student', cls: u.classroomCode || '', last, status, delAt, test: !!u.isTest,
+                const live = teacher ? u.lastLoginMs : lastActionMs(u.rec);
+                const ob = onboarding(p, now);
+                return { key: 'u:' + u.uid, kind: 'user', u, p, ob, name: u.name || u.uid, role: teacher ? 'Teacher' : 'Student', cls: u.classroomCode || '', delAt, test: !!u.isTest,
+                    joined: (p && p.createdMs) || 0, last: Math.max((p && p.lastActiveMs) || 0, live || 0), visits: p ? p.visits30 : -1,
                     find: [u.name, u.displayName, u.email, u.uid, u.classroomCode, u.recruitCode].filter(Boolean).join(' ').toLowerCase() };
             });
             const byUid = Object.fromEntries(users.map(r => [r.u.uid, r]));
@@ -2821,40 +2915,52 @@
                 const t = byUid[cl.teacherUid];
                 const last = Math.max(0, ...kids.map(r => r.last));
                 const test = !!(t && t.test);
-                const status = test ? 'test' : kids.some(r => r.status === 'active') ? 'active' : 'quiet';
                 const teacherName = cl.teacherName || (t ? t.name : '');
-                return { key: 'c:' + cl.code, kind: 'class', cl, name: cl.name || `Class ${cl.code}`, teacherName, role: 'Class', cls: cl.code, students: kids.length, last, status, test,
+                return { key: 'c:' + cl.code, kind: 'class', cl, name: cl.name || `Class ${cl.code}`, teacherName, role: 'Class', cls: cl.code, students: kids.length, last, test,
+                    joined: toMs(cl.createdAt), visits: -1, ob: null, firstAssigned: toMs(cl.firstAssignedAt),
+                    hasAssigned: ['assignedModules', 'assignedGames', 'assignedSims'].some(k => (cl[k] || []).length),
                     find: [cl.name, cl.code, teacherName, t && t.u.email].filter(Boolean).join(' ').toLowerCase() };
             });
             const f = peopleView.filter;
             let list = f === 'classes' ? classes : f === 'students' ? users.filter(r => r.role === 'Student') : f === 'teachers' ? users.filter(r => r.role === 'Teacher')
                 : f === 'test' ? [...users, ...classes].filter(r => r.test) : [...users, ...classes];
+            if (peopleView.newOn) list = list.filter(r => joinedWithin(r, peopleView.newDays, now));
+            if (f === 'teachers' && peopleView.next) {
+                const stuck = peopleView.next === 'stuck' ? new Set(stuckNewTeachers(now).map(p => p.uid)) : null;
+                list = list.filter(r => stuck ? stuck.has(r.u.uid) : r.ob && r.ob.nextKey === peopleView.next);
+            }
             const term = peopleView.search.trim().toLowerCase();
             if (term) list = list.filter(r => r.find.includes(term));
-            return list.sort((a, b) => (b.delAt ? 1 : 0) - (a.delAt ? 1 : 0) || b.last - a.last || a.name.localeCompare(b.name));
+            const k = peopleView.sort, dir = peopleView.dir === 'asc' ? 1 : -1;
+            const val = (r) => (k === 'name' ? r.name.toLowerCase() : k === 'last' ? r.last || 0 : k === 'visits' ? r.visits : r.joined || 0);
+            return list.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.name.localeCompare(b.name); });
         }
         function selectedRows() {
             const all = new Map(); const now = peopleRowsAll(); now.forEach(r => all.set(r.key, r));
             return [...peopleView.selected].map(k => all.get(k)).filter(Boolean);
         }
         // Every row whatever the filter (a selection survives changing the filter).
-        function peopleRowsAll() { const keep = { ...peopleView }; peopleView.filter = 'all'; peopleView.search = ''; const all = peopleRows(); Object.assign(peopleView, keep); return all; }
+        function peopleRowsAll() { const keep = { ...peopleView }; Object.assign(peopleView, { filter: 'all', search: '', newOn: false, next: null }); const all = peopleRows(); Object.assign(peopleView, keep); return all; }
         function peopleRow(r) {
             const checked = peopleView.selected.has(r.key);
             const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
             const href = r.kind === 'user' ? `#/people/${encodeURIComponent(r.u.uid)}` : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
-            const sub = r.kind === 'user' ? (r.u.email || (r.u.recruitCode ? 'code: ' + r.u.recruitCode : 'no email')) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
-            const lastCell = r.kind === 'user' && r.role === 'Teacher'
-                ? `<span class="v2-soft" title="Teachers are not learners">— <span class="block text-xs">signed in ${fmtAgo(r.u.lastLoginMs)}</span></span>`
-                : r.last ? `<span title="${fmtDateTime(r.last)}">${fmtAgo(r.last)}</span>` : '<span class="v2-soft">none yet</span>';
-            const statusExtra = r.status === 'deletion' ? ` · ${daysLeft(r.delAt) >= 0 ? `${daysLeft(r.delAt)}d left` : `${-daysLeft(r.delAt)}d overdue`}` : '';
-            return `<tr class="border-t border-[var(--color-hairline)] hover:bg-[var(--color-teal-wash)] cursor-pointer" data-href="${href}">
+            const sub = r.kind === 'user' ? nameSub(r.u, r.p) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
+            const flags = r.kind === 'user' ? [r.delAt ? pChip('deletion', ` · ${daysLeft(r.delAt) >= 0 ? `${daysLeft(r.delAt)}d left` : `${-daysLeft(r.delAt)}d overdue`}`) : '', r.test ? pChip('test') : '', r.u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''].filter(Boolean).join(' ')
+                : r.test ? pChip('test') : '';
+            const when = (ms) => (ms ? `<span title="${esc(fmtDateTime(ms))}">${fmtDate(ms)}</span>` : '<span class="v2-soft">—</span>');
+            const lastCell = r.last ? `<span title="${esc(fmtDateTime(r.last))}">${fmtAgo(r.last)}</span>` : '<span class="v2-soft">none yet</span>';
+            const visits = r.kind === 'user' && r.p ? `${r.p.visits30} · ${r.p.days30}d` : '<span class="v2-soft">—</span>';
+            const onb = r.kind === 'user' ? obChip(r.ob) : `<span class="text-xs v2-soft">${r.students} student${r.students === 1 ? '' : 's'}${r.firstAssigned ? ` · first assigned ${fmtDate(r.firstAssigned)}` : r.hasAssigned ? ' · first assigned: date unknown' : ''}</span>`;
+            return `<tr class="prow border-t border-[var(--color-hairline)] hover:bg-[var(--color-teal-wash)] cursor-pointer" data-href="${href}">
                 <td class="tick-cell pl-2"><label for="${id}"><input type="checkbox" id="${id}" class="p-check" data-key="${esc(r.key)}" ${checked ? 'checked' : ''} aria-label="Select ${esc(r.name)}"></label></td>
-                <td class="px-3 py-2"><a href="${href}" class="font-bold v2-ink hover:underline">${esc(r.name)}</a><span class="block text-xs v2-soft">${esc(sub)}</span></td>
-                <td class="px-3 py-2 v2-ink">${r.role}</td>
-                <td class="px-3 py-2 v2-ink">${r.kind === 'class' ? `<span class="font-mono">${esc(r.cls)}</span> <span class="block text-xs v2-soft">${r.students} student${r.students === 1 ? '' : 's'}</span>` : r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
-                <td class="px-3 py-2 v2-ink whitespace-nowrap">${lastCell}</td>
-                <td class="px-3 py-2">${pChip(r.status, statusExtra)}${r.kind === 'user' && r.u.disabled ? ' <span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</td>
+                <td class="px-3 py-2 pname"><a href="${href}" class="font-bold v2-ink hover:underline" data-open="${esc(r.key)}">${esc(r.name)}</a><span class="block text-xs v2-soft">${esc(sub)}</span>${flags ? `<span class="flex flex-wrap gap-1 mt-1">${flags}</span>` : ''}</td>
+                <td class="px-3 py-2 v2-ink" data-label="Role">${r.role}</td>
+                <td class="px-3 py-2 v2-ink" data-label="Class">${r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
+                <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="${r.kind === 'class' ? 'Created' : 'Joined'}">${when(r.joined)}</td>
+                <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="Last active">${lastCell}</td>
+                <td class="px-3 py-2 v2-ink whitespace-nowrap col-visits" data-label="Visits · 30d">${visits}</td>
+                <td class="px-3 py-2" data-label="Onboarding">${onb}</td>
             </tr>`;
         }
         function batchBar(sel) {
@@ -2882,10 +2988,50 @@
                 <span id="bulk-status" class="text-sm v2-ink w-full" role="status"></span>
             </div>`;
         }
+        // A header that sorts (ON1): a button inside the th, aria-sort on the th.
+        function peopleTh(key, label, cls = '') {
+            const on = peopleView.sort === key;
+            return `<th scope="col" class="px-3 py-2 font-bold ${cls}" aria-sort="${on ? (peopleView.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sortbtn" data-psort="${key}">${label}${on ? (peopleView.dir === 'asc' ? ' ↑' : ' ↓') : ''}<span class="sr-only">${on ? '' : ', sort'}</span></button></th>`;
+        }
+        /* With Teachers selected (ON1; was the standalone Teachers page): the funnel (teachers
+           who reached each step, with the median days from joining) and "Where they are now"
+           (each teacher's next step; choosing one filters the list). From insider_people. */
+        function teacherFunnelCards() {
+            const now = Date.now();
+            const rows = [...peopleIndex().values()].filter(p => p.role === 'teacher' && userIndex[p.uid] && !userIndex[p.uid].isTest);
+            if (!rows.length) return '';
+            const def = OB.teacher;
+            const top = rows.length;
+            const median = (a) => { if (!a.length) return null; const x = a.slice().sort((m, n) => m - n), h = Math.floor(x.length / 2); return x.length % 2 ? x[h] : (x[h - 1] + x[h]) / 2; };
+            const bars = def.steps.map(([k, label], i) => {
+                const reached = rows.filter(p => stepDone(p.steps[k]));
+                const gaps = reached.filter(p => typeof p.steps[k] === 'number' && p.createdMs).map(p => (p.steps[k] - p.createdMs) / DAY).filter(d => d >= 0);
+                const med = i && gaps.length ? median(gaps) : null;
+                const sub = i === 0 ? 'every teacher account' : med === null ? 'no dates yet' : `median ${med < 1 ? 'same day' : `${Math.round(med)} day${Math.round(med) === 1 ? '' : 's'}`} after joining`;
+                return `<li class="frow"><span class="flabel">${label}<span class="block text-xs v2-soft">${sub}</span></span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(reached.length ? 1 : 0, pct(reached.length, top))}%"></span></span><span class="fnum">${reached.length} <span class="v2-soft font-normal">(${pct(reached.length, top)}%)</span></span></li>`;
+            }).join('');
+            const obs = rows.map(p => onboarding(p, now));
+            const counts = {}; obs.forEach(o => { counts[o.nextKey] = (counts[o.nextKey] || 0) + 1; });
+            const nexts = [...Object.entries(def.next), ['done', 'All steps']];
+            const nb = (k, label) => `<li><button type="button" class="nowrow" data-tnext="${k}" aria-pressed="${peopleView.next === k}"><span>${esc(label)}</span><span class="font-bold">${counts[k] || 0}</span></button></li>`;
+            const stuck = peopleView.next === 'stuck' ? `<p class="text-sm v2-ink mt-2" role="status">Showing <strong>new teachers stuck ${OB_STUCK_DAYS}+ days</strong> with a class and no students yet.</p>` : '';
+            return `<div class="grid lg:grid-cols-2 gap-4 mb-3">
+                <section class="v2-card p-4" aria-labelledby="tf-h"><h2 id="tf-h" class="text-base font-bold v2-ink mb-3">Teacher funnel · all time</h2><ol class="space-y-2">${bars}</ol><p class="text-xs v2-soft mt-3">Each bar is every teacher who has reached that step, whatever order they did them in. Students active: a student in one of their classes had a learning action in the last 7 days. Test accounts are left out.</p></section>
+                <section class="v2-card p-4" aria-labelledby="tn-h"><div class="flex items-center justify-between gap-2 flex-wrap mb-2"><h2 id="tn-h" tabindex="-1" class="text-base font-bold v2-ink">Where they are now</h2>${peopleView.next ? '<button type="button" class="pill pill-quiet" data-tnext="">Show all teachers</button>' : ''}</div>
+                    <ul class="space-y-1">${nexts.map(([k, l]) => nb(k, l)).join('')}</ul>${stuck}<p class="text-xs v2-soft mt-2">Each teacher's next step. Choose one to list those teachers.</p></section>
+            </div>`;
+        }
         function renderPeople() {
             const list = peopleRows(), sel = selectedRows();
             const shown = list.slice(0, PEOPLE_PAGE);
             const allShown = shown.length > 0 && shown.every(r => peopleView.selected.has(r.key));
+            const now = Date.now();
+            const newCount = peopleRowsAll().filter(r => joinedWithin(r, peopleView.newDays, now)).length;
+            const meta = sumDoc('meta');
+            const ppl = store.rows('insider_people');
+            const asOf = ppl.length ? Math.max(...ppl.map(d => toMs(d.asOf) || 0)) : 0;
+            const note = !ppl.length ? (store.fresh('insider_people') ? '<p class="text-xs v2-soft">Joined, Visits and Onboarding come from the hourly rollup, which has not written them yet. They appear after its next run (Ops → Data health → Run it now).</p>' : '')
+                : `<p class="text-xs v2-soft">Joined, Visits and Onboarding as of ${fmtDateTime(asOf)} (hourly rollup)${meta && meta.accountDates === false ? '. <strong>Sign-in account dates are missing</strong> from this run, so a student\'s Joined is their first visit and a teacher\'s is unknown: see Ops → Data health' : ''}.</p>`;
             return `${errorStrip()}
                 <div class="v2-card p-4 mb-3 flex flex-col gap-3">
                     <div class="flex flex-col md:flex-row gap-2 md:items-center">
@@ -2897,27 +3043,47 @@
                             <button type="button" id="btn-new-user" class="pill pill-primary">+ New user</button>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="Show">${PEOPLE_FILTERS.map(([k, l]) => `<button type="button" class="fchip" data-pfilter="${k}" aria-pressed="${peopleView.filter === k}">${l}</button>`).join('')}</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="Show">${PEOPLE_FILTERS.map(([k, l]) => `<button type="button" class="fchip" data-pfilter="${k}" aria-pressed="${peopleView.filter === k}">${l}</button>`).join('')}</div>
+                        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="New people">
+                            <button type="button" class="fchip fchip-new" id="p-new" aria-pressed="${peopleView.newOn}">New <span class="new-count">${newCount}</span><span class="sr-only"> joined in the last ${peopleView.newDays} days</span></button>
+                            <span class="seg" role="group" aria-label="Joined in the last"><button type="button" class="segb" data-newdays="7" aria-pressed="${peopleView.newDays === 7}">7 days</button><button type="button" class="segb" data-newdays="30" aria-pressed="${peopleView.newDays === 30}">30 days</button></span>
+                        </div>
+                    </div>
+                    ${note}
                 </div>
+                ${peopleView.filter === 'teachers' ? teacherFunnelCards() : ''}
                 ${batchBar(sel)}
                 <div class="v2-card overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <caption class="sr-only">People and classes. Tick rows for batch actions; open a name for the profile.</caption>
+                    <table class="w-full text-sm ptable">
+                        <caption class="sr-only">People and classes. Tick rows for batch actions; open a name for the profile. Sorted by ${{ joined: 'Joined', last: 'Last active', visits: 'Visits', name: 'Name' }[peopleView.sort]}, ${peopleView.dir === 'asc' ? 'ascending' : 'descending'}.</caption>
                         <thead class="text-left text-xs v2-soft"><tr>
                             <th scope="col" class="tick-cell pl-2"><label for="pk-all"><input type="checkbox" id="pk-all" ${allShown ? 'checked' : ''} aria-label="Select all ${shown.length} shown"></label></th>
-                            <th scope="col" class="px-3 py-2 font-bold">Name</th><th scope="col" class="px-3 py-2 font-bold">Role</th><th scope="col" class="px-3 py-2 font-bold">Class</th>
-                            <th scope="col" class="px-3 py-2 font-bold">Last learning action</th><th scope="col" class="px-3 py-2 font-bold">Status</th></tr></thead>
-                        <tbody>${shown.map(peopleRow).join('') || '<tr><td colspan="6" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>'}</tbody>
+                            ${peopleTh('name', 'Name')}<th scope="col" class="px-3 py-2 font-bold">Role</th><th scope="col" class="px-3 py-2 font-bold">Class</th>
+                            ${peopleTh('joined', 'Joined')}${peopleTh('last', 'Last active')}${peopleTh('visits', 'Visits · 30d', 'col-visits')}<th scope="col" class="px-3 py-2 font-bold">Onboarding</th></tr></thead>
+                        <tbody>${shown.map(peopleRow).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>'}</tbody>
                     </table>
-                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Active: a learning action in the last 7 days (for a teacher: signed in). Quiet: none.${!showTest && D.testHidden && D.testHidden.users ? ` Test accounts are listed here but left out of every figure.` : ''}${isCapped('sessions') ? ` Last learning action:${cap('sessions')}` : ''}</p>
+                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Last active: a student's last learning action; a teacher's last sign-in or visit. Visits · 30d: visits started in the last 30 days · days with a learning action. Onboarding: a dot per step done, then the next step; amber when the last step was ${OB_STUCK_DAYS}+ days ago.${!showTest && D.testHidden && D.testHidden.users ? ` Test accounts are listed here but left out of every figure.` : ''}${isCapped('sessions') ? ` Last active:${cap('sessions')}` : ''}</p>
                 </div>`;
         }
         function announceSelection() { const n = peopleView.selected.size; $('sr-live').textContent = n ? `${n} selected` : 'Selection cleared'; }
         function bindPeople() {
             const p = $('page');
-            p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; route(); });
+            const refocus = (sel) => { const el = $('page').querySelector(sel); if (el) el.focus(); };
+            p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; if (peopleView.filter !== 'teachers') peopleView.next = null; route(); setTimeout(() => refocus(`[data-pfilter="${b.dataset.pfilter}"]`), 0); });
+            // ON1: sort by a header; the New filter and its 7 / 30 days; "Where they are now".
+            p.querySelectorAll('[data-psort]').forEach(b => b.onclick = () => {
+                const k = b.dataset.psort;
+                peopleView.dir = peopleView.sort === k ? (peopleView.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' ? 'asc' : 'desc');
+                peopleView.sort = k; paint('users'); refocus(`[data-psort="${k}"]`);
+            });
+            $('p-new').onclick = () => { peopleView.newOn = !peopleView.newOn; paint('users'); refocus('#p-new'); };
+            p.querySelectorAll('[data-newdays]').forEach(b => b.onclick = () => { peopleView.newDays = Number(b.dataset.newdays); paint('users'); refocus(`[data-newdays="${b.dataset.newdays}"]`); });
+            p.querySelectorAll('[data-tnext]').forEach(b => b.onclick = () => { const k = b.dataset.tnext || null; peopleView.next = peopleView.next === k ? null : k; paint('users'); refocus(k ? `[data-tnext="${k}"]` : '#tn-h'); });
+            // Opening a profile remembers the row, so closing the drawer returns focus to it.
+            p.querySelectorAll('a[data-open]').forEach(a => a.addEventListener('click', () => { peopleView.returnTo = a.dataset.open; }));
             let t; $('people-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { peopleView.search = e.target.value; route(); }, 250); });
-            p.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.tick-cell, a')) return; location.hash = tr.dataset.href; });
+            p.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.tick-cell, a')) return; const a = tr.querySelector('a[data-open]'); if (a) peopleView.returnTo = a.dataset.open; location.hash = tr.dataset.href; });
             p.querySelectorAll('.p-check').forEach(c => c.onchange = () => { if (c.checked) peopleView.selected.add(c.dataset.key); else peopleView.selected.delete(c.dataset.key); announceSelection(); route(); });
             $('pk-all').onchange = (e) => { peopleRows().slice(0, PEOPLE_PAGE).forEach(r => { if (e.target.checked) peopleView.selected.add(r.key); else peopleView.selected.delete(r.key); }); announceSelection(); route(); };
             $('btn-new-user').onclick = openNewUser;
@@ -2980,14 +3146,53 @@
         }
 
         function courseStatusTable(u) {
-            return `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Course</th><th class="text-left font-bold py-1">Status</th><th class="text-right font-bold py-1 pr-2">Mastered</th><th class="text-right font-bold py-1">Progress</th><th class="text-right font-bold py-1">Best</th><th class="text-right font-bold py-1">Time</th><th class="text-right font-bold py-1">Last</th></tr></thead><tbody>${COURSES.map(c => { const st = u.courseStatus[c.id]; return `
+            return `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Course</th><th class="text-left font-bold py-1">Status</th><th class="text-right font-bold py-1 pr-2">Mastered</th><th class="text-right font-bold py-1">Progress</th><th class="text-right font-bold py-1">Best</th><th class="text-right font-bold py-1">Time</th><th class="text-right font-bold py-1">Last</th></tr></thead><tbody>${COURSES.map(c => { const st = u.courseStatus[c.id]; return `
                 <tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(c.name)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 pr-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 text-right text-slate-600">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 text-right text-slate-600">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 text-right text-slate-600">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table>`;
         }
 
+        /* THE JOURNEY (ON1, AA-100): the top of a person's drawer, from their insider_people row.
+           Three facts, the getting-started timeline (each step's date; "+N days" when it came
+           2+ days after the step before; "Done · date unknown"; "Not yet · N days since the
+           last step" on the first step not done only) and days active per week for 8 weeks. */
+        function journeyBlock(u) {
+            const p = peopleIndex().get(u.uid) || null;
+            const teacher = u.role === 'teacher';
+            if (!p) return `<section aria-labelledby="dj-h"><h3 id="dj-h" class="font-bold v2-ink text-sm mb-1">Getting started</h3><p class="text-sm v2-soft">${u.isTest ? 'A test account: the hourly rollup leaves it out, so it has no journey here.' : 'Not in the hourly rollup yet. New people appear after its next run.'}</p></section>`;
+            const now = Date.now(), ob = onboarding(p, now);
+            const fact = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
+            const facts = `<dl class="grid grid-cols-3 gap-3">
+                ${fact('Joined', p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p.createdMs ? fmtAgo(p.createdMs) : '')}
+                ${fact('Last active', p.lastActiveMs ? fmtAgo(p.lastActiveMs) : 'None yet', p.lastActiveMs ? fmtDate(p.lastActiveMs) : '')}
+                ${fact('Visits', `${p.visits30} · ${p.days30} day${p.days30 === 1 ? '' : 's'} active (30d)`)}</dl>`;
+            let prev = 0, firstNot = true;
+            const items = ob.def.steps.map(([k, label]) => {
+                const v = p.steps[k];
+                let when, cls = '';
+                if (typeof v === 'number') {
+                    const gap = prev ? Math.floor((v - prev) / DAY) : 0;
+                    when = `${fmtDate(v)}${gap >= 2 ? ` <span class="v2-soft">· +${gap} days</span>` : ''}`;
+                    prev = v;
+                } else if (v === 'unknown') when = 'Done · date unknown';
+                else { cls = ' not'; when = firstNot && ob.days !== null ? `Not yet · ${ob.days} day${ob.days === 1 ? '' : 's'} since the last step` : 'Not yet'; firstNot = false; }
+                return `<li><span class="tl-dot${cls}" aria-hidden="true"></span><span class="font-bold">${esc(label)}</span><span class="block text-xs ${cls ? 'v2-soft' : 'v2-ink'}">${when}</span></li>`;
+            }).join('');
+            const max = Math.max(1, ...p.weeks);
+            const weekStart = (i) => now - (8 - i) * 7 * DAY;
+            const bars = p.weeks.map((n, i) => `<div class="wk-col"><span class="font-bold">${n}</span><span class="wk-bar" style="height:${Math.round((n / max) * 70)}%;${n ? '' : 'min-height:2px;opacity:.35'}"></span><span class="wk-lab">${i === 7 ? 'This wk' : new Date(weekStart(i)).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</span></div>`).join('');
+            const weekList = p.weeks.map((n, i) => `${i === 7 ? 'this week' : `week of ${fmtDate(weekStart(i))}`}: ${n} day${n === 1 ? '' : 's'}`).join('; ');
+            return `<section class="space-y-4" aria-labelledby="dj-h">
+                <h3 id="dj-h" class="sr-only">Journey</h3>
+                ${facts}
+                <div><h4 class="font-bold v2-ink text-sm mb-2">Getting started <span class="ml-1 align-middle">${obChip(ob)}</span></h4><ol class="tl">${items}</ol></div>
+                <div><h4 class="font-bold v2-ink text-sm mb-2">Days active per week · last 8 weeks</h4><div class="wk" role="img" aria-label="Days active per week, oldest first: ${esc(weekList)}">${bars}</div></div>
+                ${teacher ? `<button type="button" class="pill pill-quiet" id="btn-msg-teacher" data-uid="${esc(u.uid)}">Message this teacher</button>` : '<p class="text-xs v2-soft" id="counts-only-note">Counts only: visits and days active. No list of individual visits is kept or shown.</p>'}
+            </section>`;
+        }
         function openUserDrawer(uid) {
             const u = userIndex[uid];
             const drawer = $('drawer');
-            if (!u) { drawer.innerHTML = `<div class="p-6 text-xs text-slate-400">No user with uid ${esc(uid)}.</div>`; }
+            const wasClosed = drawer.classList.contains('closed');
+            if (!u) { drawer.innerHTML = `<div class="p-6 text-sm v2-ink flex items-start justify-between gap-3"><p>No user with uid ${esc(uid)}.</p><button id="drawer-close" type="button" class="pill pill-quiet">Close</button></div>`; }
             else {
                 // A teacher's own previews and presentations (AA-68): left out of every learner
                 // figure, still listed here.
@@ -2999,36 +3204,41 @@
                 drawer.innerHTML = `
                     <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
                         <div class="min-w-0">
-                            <h2 class="font-bold text-slate-800 text-lg leading-tight truncate">${esc(u.name)}</h2>
-                            <div class="flex items-center gap-2 mt-1 flex-wrap">${typeBadge(u.type)}${u.isTest ? testBadge() : ''}<span class="text-[10px] text-slate-400">${esc(u.role)}</span>${u.classroomCode ? `<span class="text-[10px] font-mono text-slate-500">classroom ${esc(u.classroomCode)}</span>` : ''}</div>
+                            <h2 id="drawer-name" class="font-bold text-slate-800 text-lg leading-tight truncate">${esc(u.name)}</h2>
+                            <div class="flex items-center gap-2 mt-1 flex-wrap">${typeBadge(u.type)}${u.isTest ? testBadge() : ''}<span class="text-[10px] text-slate-600">${esc(u.role)}</span>${u.classroomCode ? `<span class="text-[10px] font-mono text-slate-500">classroom ${esc(u.classroomCode)}</span>` : ''}</div>
                         </div>
-                        <button id="drawer-close" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+                        <button id="drawer-close" type="button" class="pill pill-quiet" aria-label="Close the profile">Close</button>
                     </div>
                     <div class="p-5 space-y-5">
+                        ${journeyBlock(u)}
                         <div class="grid grid-cols-2 gap-3 text-xs">
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Email</p><p class="text-slate-700 break-all">${esc(u.email || '—')}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Last active</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-400">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
-                            <div><p class="text-[10px] uppercase text-slate-400 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Email</p><p class="text-slate-700 break-all">${esc(u.email || '—')}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last active</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-600">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
+                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
                             ${tOwn.sessions.length || tOwn.scores.length || tOwn.launches.length ? `<p class="col-span-2 text-[11px] text-slate-500" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>` : ''}
-                            <div class="col-span-2"><p class="text-[10px] uppercase text-slate-400 font-bold">UID</p><p class="font-mono text-[10px] text-slate-500 break-all">${esc(u.uid)}</p></div>
+                            <div class="col-span-2"><p class="text-[10px] uppercase text-slate-600 font-bold">UID</p><p class="font-mono text-[10px] text-slate-500 break-all">${esc(u.uid)}</p></div>
                         </div>
                         <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Course progress</h3>${courseStatusTable(u)}</div>
                         ${espanolTable(u)}
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-400">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${isFinished(s) ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', isFinished(s) ? 'finished ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-400 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
+                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-600">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${isFinished(s) ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-600 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
+                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', isFinished(s) ? 'finished ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-600 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
                         ${u.messages.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : ''}
                         ${u.feedback.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Feedback given (${u.feedback.length})</h3>${u.feedback.slice(0, 5).map(f => feedbackRow(f)).join('')}</div>` : ''}
                         ${u.role === 'teacher' ? planControl(u) : ''}
                         ${accountCard(u)}
                     </div>`;
             }
+            drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true');
+            if (u) drawer.setAttribute('aria-labelledby', 'drawer-name'); else drawer.setAttribute('aria-label', 'Profile');
             drawer.classList.remove('closed');
             $('drawer-backdrop').classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
-            const closeBtn = $('drawer-close'); if (closeBtn) closeBtn.onclick = closeDrawer;
+            const closeBtn = $('drawer-close'); if (closeBtn) { closeBtn.onclick = closeDrawer; if (wasClosed) closeBtn.focus(); }
+            const msg = $('btn-msg-teacher');
+            if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; closeDrawer(); openMessageTeachers(); };
             if (u) bindAccountCard(u);
             const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
             // Monthly / Yearly: the end date follows the choice (one month or one year from today).
@@ -3078,9 +3288,9 @@
             const usedSince = uses.filter(([, t]) => since && t > since).sort((a, b) => b[1] - a[1]);
             const interval = p.interval || (paid.length || renewals.length ? (ev.find(e => e.interval) || {}).interval || 'year' : null);
             const yn = (b) => b ? '<b class="text-slate-700">yes</b>' : '<b class="text-slate-700">no</b>';
-            const usedTxt = !since ? '<span class="text-slate-400">no Stripe payment on record</span>'
-                : usedSince.length ? `${yn(true)} <span class="text-slate-400">(${esc(usedSince[0][0])}, ${fmtDate(usedSince[0][1])})</span>` : yn(false);
-            return `<p class="text-[11px] text-slate-600 mt-2 rounded bg-slate-50 border border-slate-100 px-2 py-1.5" id="refund-check"><span class="text-[10px] uppercase text-slate-400 font-bold">Refund check</span> ·
+            const usedTxt = !since ? '<span class="text-slate-600">no Stripe payment on record</span>'
+                : usedSince.length ? `${yn(true)} <span class="text-slate-600">(${esc(usedSince[0][0])}, ${fmtDate(usedSince[0][1])})</span>` : yn(false);
+            return `<p class="text-[11px] text-slate-600 mt-2 rounded bg-slate-50 border border-slate-100 px-2 py-1.5" id="refund-check"><span class="text-[10px] uppercase text-slate-600 font-bold">Refund check</span> ·
                 Plan: <b class="text-slate-700">${interval === 'month' ? 'monthly' : interval === 'year' ? 'yearly' : '—'}</b> ·
                 First paid: <b class="text-slate-700">${fmtDate(firstPaid)}</b> ·
                 Last renewal: <b class="text-slate-700">${fmtDate(lastRenewal)}</b> ·
@@ -3098,16 +3308,16 @@
                 ${refundCheck(u.uid)}
                 ${(() => { const mine = unmatchedRows().filter(r => r.user && r.user.uid === u.uid && !r.done); return mine.length ? `<div class="mt-2 rounded border border-amber-200 bg-amber-50 p-2"><p class="text-[10px] uppercase font-bold text-amber-700 mb-1">Payments to match for this email</p>${unmatchedTable(mine)}</div>` : ''; })()}
                 <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
-                    <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-400 font-bold">Plan</span>
+                    <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-600 font-bold">Plan</span>
                         <select id="plan-plan" class="border border-slate-200 rounded px-2 py-1.5"><option value="free"${p && p.plan === 'pro' ? '' : ' selected'}>Free</option><option value="pro"${p && p.plan === 'pro' ? ' selected' : ''}>Pro</option></select></label>
-                    <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-400 font-bold">Length</span>
+                    <label class="flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-600 font-bold">Length</span>
                         <select id="plan-interval" class="border border-slate-200 rounded px-2 py-1.5"><option value="year"${interval === 'month' ? '' : ' selected'}>Yearly</option><option value="month"${interval === 'month' ? ' selected' : ''}>Monthly</option></select></label>
-                    <label class="col-span-2 flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-400 font-bold">Pro until</span>
+                    <label class="col-span-2 flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-600 font-bold">Pro until</span>
                         <input id="plan-until" type="date" value="${iso}" class="border border-slate-200 rounded px-2 py-1"></label>
-                    <label class="col-span-2 flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-400 font-bold">Note</span>
+                    <label class="col-span-2 flex flex-col gap-1"><span class="text-[10px] uppercase text-slate-600 font-bold">Note</span>
                         <input id="plan-note" type="text" maxlength="500" value="${esc((p && p.note) || '')}" placeholder="Paste the Stripe payment ID or client_reference_id." class="border border-slate-200 rounded px-2 py-1.5">
-                        <span class="text-[10px] text-slate-400">Paste the Stripe payment ID or client_reference_id. Mission Control sends the teacher's uid to Stripe as client_reference_id, so it matches the UID above. Choosing Monthly or Yearly sets Pro until one month or one year from today; you can still change the date.</span></label>
-                    <label class="col-span-2 flex items-center gap-2"><input id="plan-refunded" type="checkbox"${p && p.refundedBefore === true ? ' checked' : ''}> Refunded before <span class="text-slate-400">(the 30-day money-back promise is once per teacher)</span></label>
+                        <span class="text-[10px] text-slate-600">Paste the Stripe payment ID or client_reference_id. Mission Control sends the teacher's uid to Stripe as client_reference_id, so it matches the UID above. Choosing Monthly or Yearly sets Pro until one month or one year from today; you can still change the date.</span></label>
+                    <label class="col-span-2 flex items-center gap-2"><input id="plan-refunded" type="checkbox"${p && p.refundedBefore === true ? ' checked' : ''}> Refunded before <span class="text-slate-600">(the 30-day money-back promise is once per teacher)</span></label>
                 </div>
                 <button id="plan-save" data-uid="${esc(u.uid)}" class="mt-2 bg-[#357889] hover:bg-[#2D6473] text-white font-bold py-1.5 px-3 rounded text-[10px] uppercase tracking-wide">Save plan</button>
                 <span id="plan-status" class="text-[11px] ml-2"></span>
@@ -3162,7 +3372,7 @@
         }
         function unmatchedTable(rows) {
             const money = (r) => typeof r.amount === 'number' ? `${(r.amount / 100).toFixed(2)} ${esc(String(r.currency || '').toUpperCase())}` : '—';
-            return `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Paid</th><th class="text-left font-bold py-1 px-2">Email</th><th class="text-right font-bold py-1 px-2">Amount</th><th class="text-left font-bold py-1 pl-2">Why</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50${r.user ? ' hover:bg-slate-50 cursor-pointer' : ''}"${r.user ? ` onclick="location.hash='#/users/${esc(r.user.uid)}'"` : ''}><td class="py-1.5">${fmtDate(toMs(r.date))}</td><td class="px-2"><span class="font-bold text-slate-700">${esc(r.email || '(no email)')}</span>${r.user ? `<span class="block text-[10px] text-slate-400">Account: ${esc(r.user.name || r.user.uid)}</span>` : ''}</td><td class="px-2 text-right">${money(r)}</td><td class="pl-2">${r.done ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700">Pro on</span>' : `<span class="text-slate-500">${esc(UNMATCHED_REASON[r.reason] || r.reason || '')}</span><span class="block text-[10px] text-slate-400 font-mono">${esc(r.stripeId || '')}</span>`}</td></tr>`).join('')}</tbody></table>`;
+            return `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Paid</th><th class="text-left font-bold py-1 px-2">Email</th><th class="text-right font-bold py-1 px-2">Amount</th><th class="text-left font-bold py-1 pl-2">Why</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50${r.user ? ' hover:bg-slate-50 cursor-pointer' : ''}"${r.user ? ` onclick="location.hash='#/users/${esc(r.user.uid)}'"` : ''}><td class="py-1.5">${fmtDate(toMs(r.date))}</td><td class="px-2"><span class="font-bold text-slate-700">${esc(r.email || '(no email)')}</span>${r.user ? `<span class="block text-[10px] text-slate-600">Account: ${esc(r.user.name || r.user.uid)}</span>` : ''}</td><td class="px-2 text-right">${money(r)}</td><td class="pl-2">${r.done ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700">Pro on</span>' : `<span class="text-slate-500">${esc(UNMATCHED_REASON[r.reason] || r.reason || '')}</span><span class="block text-[10px] text-slate-600 font-mono">${esc(r.stripeId || '')}</span>`}</td></tr>`).join('')}</tbody></table>`;
         }
         function paymentsToMatchCard() {
             const rows = unmatchedRows();
@@ -3175,19 +3385,22 @@
         function proTeachersCard() {
             const rows = Object.values(D.plans || {}).filter(p => p.plan === 'pro')
                 .sort((a, b) => planUntilMs(b) - planUntilMs(a));
-            const body = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-left font-bold py-1 px-2">Plan</th><th class="text-right font-bold py-1 px-2">Until</th><th class="text-left font-bold py-1 pl-2">Note</th></tr></thead><tbody>${rows.map(p => { const u = userIndex[p.uid]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(p.uid)}'"><td class="py-1.5"><span class="font-bold text-slate-700">${esc(u ? u.name : p.uid)}</span><span class="block text-[10px] text-slate-400">${esc(u && u.email ? u.email : '')}</span></td><td class="px-2">${planChip(p)}</td><td class="px-2 text-right">${planUntilMs(p) ? new Date(planUntilMs(p)).toLocaleDateString() : '—'}</td><td class="pl-2 text-slate-500">${esc(p.note || '')}</td></tr>`; }).join('')}</tbody></table>`
+            const body = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-left font-bold py-1 px-2">Plan</th><th class="text-right font-bold py-1 px-2">Until</th><th class="text-left font-bold py-1 pl-2">Note</th></tr></thead><tbody>${rows.map(p => { const u = userIndex[p.uid]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(p.uid)}'"><td class="py-1.5"><span class="font-bold text-slate-700">${esc(u ? u.name : p.uid)}</span><span class="block text-[10px] text-slate-600">${esc(u && u.email ? u.email : '')}</span></td><td class="px-2">${planChip(p)}</td><td class="px-2 text-right">${planUntilMs(p) ? new Date(planUntilMs(p)).toLocaleDateString() : '—'}</td><td class="pl-2 text-slate-500">${esc(p.note || '')}</td></tr>`; }).join('')}</tbody></table>`
                 : emptyMsg('No Pro teachers yet. Open a teacher in Users and set their plan.');
             return card(`Pro teachers · ${rows.filter(planIsPro).length} active`, body);
         }
         function closeDrawer() {
             const wasTpt = tptView.open;
             tptView.open = null;
-            $('drawer').removeAttribute('role'); $('drawer').removeAttribute('aria-modal'); $('drawer').removeAttribute('aria-labelledby');
+            $('drawer').removeAttribute('role'); $('drawer').removeAttribute('aria-modal'); $('drawer').removeAttribute('aria-labelledby'); $('drawer').removeAttribute('aria-label');
             if (wasTpt && $('page').dataset.page === 'tpt') $('page').querySelectorAll('[data-tpt-row]').forEach(tr => tr.classList.remove('tpt-sel'));
             $('drawer').classList.add('closed');
             $('drawer-backdrop').classList.add('hidden');
             if (/^#\/(users|people)\//.test(location.hash)) history.replaceState(null, '', '#/people');
+            const back = peopleView.returnTo && $('page').dataset.page === 'users' ? $('page').querySelector(`a[data-open="${CSS.escape(peopleView.returnTo)}"]`) : null;
+            peopleView.returnTo = null;
             if (lastOpener && document.contains(lastOpener)) { lastOpener.focus(); lastOpener = null; }
+            else if (back) back.focus();
             else if (wasTpt) { const b = [...$('page').querySelectorAll('[data-tpt-open]')].find(x => x.dataset.tptOpen === wasTpt); if (b) b.focus(); lastOpener = null; }
         }
         $('drawer-backdrop').onclick = closeDrawer;
@@ -3396,7 +3609,7 @@
             const cents = stripeCentsSince(rangeStart());
             const steps = [
                 ['Site visits', f.visits, 'page views of every hub and module page', '#/old/sources'],
-                ['Teacher sign-ups', f.teacherSignups, 'teachers who accepted the teacher terms', '#/teachers'],
+                ['Teacher sign-ups', f.teacherSignups, 'teachers who accepted the teacher terms', null],
                 ['Classes created', f.classesCreated, 'by any teacher', null],
                 ['Classes with activity', f.classesActive, 'of those, a student had a session or a score', null],
                 ['Pro schools', f.proTeachers, 'Pro teachers among those classes\' teachers (one teacher stands for one school)', null],
@@ -4030,7 +4243,6 @@
                 p.querySelectorAll('[data-retention-mode]').forEach(b => b.onclick = () => setRetentionMode(b.dataset.retentionMode));
                 p.querySelectorAll('[data-retention-act]').forEach(b => b.onclick = () => runRetention(b.dataset.retentionAct));
             }
-            if (page === 'teachers') p.querySelectorAll('[data-stop]').forEach(b => b.onclick = (e) => { e.preventDefault(); teacherFilter = b.dataset.stop; route(); });
             if (page === 'users') bindPeople();
             if (page === 'courses' && arg) {
                 const panel = p.querySelector('#hardest-panel'), course = courseBySlug[arg];

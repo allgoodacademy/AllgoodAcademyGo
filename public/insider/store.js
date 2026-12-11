@@ -59,6 +59,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         stripe_events: { limit: 2000, run: (n) => getDocs(query(col('stripe_events'), orderBy('receivedAt', 'desc'), limit(n))), map: plain },
         // The rollup's per-day documents: the last 120 days (noCap: it is a window, not a truncation).
         insider_daily: { limit: 120, noCap: true, run: (n) => getDocs(query(col('insider_daily'), orderBy('date', 'desc'), limit(n))), map: (d) => d.data() },
+        // People (ON1, AA-100; firestore.rules #17c): the rollup's onboarding rows, at most 400
+        // per document (insider_people/c000, c001, ...). A handful of documents, read whole.
+        insider_people: { run: () => getDocs(col('insider_people')), map: plain },
         // Which GA4 properties to pull ('main') and how the last pull went ('status').
         channel_config: { run: () => getDocs(col('channel_config')), map: plain },
         // Retention (AA-86; firestore.rules #17b): the anonymous all-time totals (deleted
