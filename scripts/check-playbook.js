@@ -35,6 +35,10 @@ const OTHER_SURFACES = {
     Growth: 'public/insider/index.html',
     People: 'public/insider/index.html',
     Ops: 'public/insider/index.html',
+    // Growth's sub-tabs (AA-99; Blog since RT1).
+    Channels: 'public/insider/index.html',
+    TPT: 'public/insider/index.html',
+    Blog: 'public/insider/index.html',
     Classes: 'public/insider/index.html',
     Joined: 'public/insider/index.html',
     'Visits · 30d': 'public/insider/index.html',
