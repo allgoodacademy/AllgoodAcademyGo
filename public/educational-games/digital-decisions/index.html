@@ -624,6 +624,9 @@ body.present .nav-shell.activity{display:none}
 // scripts/check-challenge-copy.js: keep it a plain array literal.
 // DDC scenario bank v3 (dd-v3) - board review fixes 2026-12-04. 28 items, 7 per category,
 // each scores exactly one 3, one 1, one 0. `source` = optional light credit line.
+// AA-52 (2026-12-11): DC-6's best option went from "Mute and report" to "Block and report"
+// (StopBullying.gov). Still index 0, still the 3: the same move (use the platform's tools,
+// report, keep playing), so a dd-v3 pick of it means the same thing and the version stays dd-v3.
 const SCENARIO_DATA = [
   {
     "id": "SI-1",
@@ -1300,10 +1303,10 @@ const SCENARIO_DATA = [
     },
     "choices": [
       {
-        "text": "Mute and report them, then keep playing.",
+        "text": "Block and report them, then keep playing.",
         "score": 3,
         "effectiveness": "most-effective",
-        "feedback": "**The \"Why\":** Muting fixes your match. Reporting is the part that reaches whoever gets matched with him tomorrow. Both together run you about eight seconds, and only one of them helps a soul besides you."
+        "feedback": "**The \"Why\":** Reporting is the part that reaches whoever gets matched with him tomorrow, and blocking means he can't come find you after. My own two cents: hit mute the second it starts, so you're not stuck listening while you report."
       },
       {
         "text": "Leave the match.",
@@ -1317,7 +1320,8 @@ const SCENARIO_DATA = [
         "effectiveness": "least-effective",
         "feedback": "**The Consequence:** Two people are already doing that, and it's the reason it's still going."
       }
-    ]
+    ],
+    "source": "StopBullying.gov says to block and report a player who's bullying."
   },
   {
     "id": "DC-7",
@@ -1808,7 +1812,7 @@ const TELLS = {
   'PS-4':['rules','The box asks for symbols, not length'], 'PS-5':['mut','No mutual friends'], 'PS-6':['fam','These are about your family, not you'],
   'PS-7':['acct','Still signed in as you'], 'DC-1':['auth','No author, no date'], 'DC-2':['tool','Usage rights: All'],
   'DC-3':['sig','The artist signed it'], 'DC-4':['src','Sources nobody has checked'], 'DC-5':['org','A name you\'ve never heard of'],
-  'DC-6':['rep','Mute and Report live here'], 'DC-7':['outlet','Is this outlet real?'], 'PB-1':['old','Two years unread'],
+  'DC-6':['rep','Block and Report live here'], 'DC-7':['outlet','Is this outlet real?'], 'PB-1':['old','Two years unread'],
   'PB-2':['pub','Public, under your name'], 'PB-3':['cite','Copied, brackets and all'], 'PB-4':['share','Everyone can see this'],
   'PB-5':['tag','Your name is on it'], 'PB-6':['shot','A screenshot can\'t be deleted'], 'PB-7':['follow','Your recommender follows you now']
 };

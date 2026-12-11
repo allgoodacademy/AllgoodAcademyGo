@@ -270,7 +270,7 @@ v1 of this document flagged that Self-Awareness alone didn't cover the Responsib
 
 ## Challenge v3 sources
 
-The ten `source` lines in the v3 bank, as the student reads them under the best move, and what each one stands on. The wording is the student-facing paraphrase; the link is the primary source.
+The eleven `source` lines in the v3 bank (DC-6 added by AA-52), as the student reads them under the best move, and what each one stands on. The wording is the student-facing paraphrase; the link is the primary source.
 
 | Scenario | Source line (as shown) | URL |
 |---|---|---|
@@ -283,6 +283,7 @@ The ten `source` lines in the v3 bank, as the student reads them under the best 
 | PS-5 | Homeland Security's Know2Protect says not to respond to requests from people you don't know. | [DHS Know2Protect: tips for teens](https://www.dhs.gov/sites/default/files/2024-09/24_09_20_K2P_Top-10-Tips2Protect-for-Teens.pdf) |
 | DC-3 | The U.S. Copyright Office's advice for using someone else's work: ask the owner. | [U.S. Copyright Office: fair use FAQ](https://www.copyright.gov/help/faq/faq-fairuse.html) |
 | DC-5 | The FTC says to look a charity up before you give, even when a friend shared it. | [FTC: giving to charity](https://consumer.ftc.gov/articles/giving-charity) |
+| DC-6 | StopBullying.gov says to block and report a player who's bullying. | [StopBullying.gov: Cyberbullying and Online Gaming](https://www.stopbullying.gov/cyberbullying/cyberbullying-online-gaming). The page says block and report; it doesn't mention muting. The feedback's "hit mute the second it starts" is Jodi's own labeled tip ("My own two cents"), not the guidance. Added in AA-52, 2026-12-11. |
 | PB-5 | Google says the most effective way to get something removed is to contact whoever posted it. | [Google: removal at the source](https://support.google.com/websearch/answer/13652412) |
 
 ---
