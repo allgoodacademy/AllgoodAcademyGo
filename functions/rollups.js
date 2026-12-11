@@ -61,6 +61,12 @@ const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
 const isTestVisit = (x) => !!(x && x.source && String(x.source.src || '').startsWith('test'));
 const safeKey = (k) => String(k).replace(/[.~*/[\]]/g, '_').slice(0, 80) || 'unknown';
 const SAVE_DOMAIN = '@save.allgoodacademy.com';
+/* WHO IS A TEACHER (ON1 follow-up, 2026-12-11): the teacher funnel, People's teacher rows and
+   their onboarding steps. A teacher is someone with role 'teacher' (set when they make a
+   class), who accepted the teacher terms, or who owns a class. PROVISIONAL: see the report. */
+function isTeacherAccount(u, ownsClass) {
+    return !!u && (u.role === 'teacher' || !!u.teacherConsent || !!ownsClass);
+}
 
 function userType(u) {
     if (u.role === 'teacher') return 'Teacher';
@@ -355,8 +361,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     raw.classrooms.forEach((cl) => { if (!cl.teacherUid) return; if (!classesByTeacher.has(cl.teacherUid)) classesByTeacher.set(cl.teacherUid, []); classesByTeacher.get(cl.teacherUid).push(cl); });
     const STAGES = ['signed_up', 'consent', 'class_created', 'first_student', 'first_assignment', 'pro'];
     // Who counts as a teacher in the funnel (and in People's onboarding steps, ON1).
-    const isTeacherish = (u) => u.role === 'teacher' || !!u.teacherConsent || classesByTeacher.has(u.uid)
-        || !!(u.email && !String(u.email).endsWith(SAVE_DOMAIN) && u.isGuest === false && !u.ageTier);
+    const isTeacherish = (u) => isTeacherAccount(u, classesByTeacher.has(u.uid));
     const teacherRows = users.filter(isTeacherish).map((u) => {
         const cls = classesByTeacher.get(u.uid) || [];
         const has = {
@@ -904,4 +909,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { isTeacherAccount, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
