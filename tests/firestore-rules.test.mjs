@@ -635,6 +635,71 @@ await it('teacher CAN read a classroom student\'s scenario_attempts (the drill-d
 // fix split rule #2, because the admin's list grant had been riding on that rule's
 // zero-segment {document=**} match. So assert every source, not just the interesting ones.
 console.log('\nINSIDER — the admin allowlist can read every source loadEverything() asks for');
+// COURSE FEEDBACK (RT3, AA-105): one document per student per module, {uid}_{slug}, written
+// with set(…, merge); the last save wins. Create and update only your own id and uid; an
+// update may change only rating, feedback, source and updatedAt. Read and delete: admin only.
+console.log('\nCOURSE FEEDBACK — one rating per student per module, last save wins');
+const FB = (db, id) => doc(db, 'artifacts', APP, 'course_feedback', id);
+const fbRow = (uid, extra = {}) => ({ uid, name: 'Anonymous', gameName: 'El Mundial', rating: 4, feedback: '', source: 'lesson', timestamp: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });
+await it('a student CAN create their own rating at {uid}_{slug}', async () => {
+  await assertSucceeds(setDoc(FB(student, 'student_1_el-mundial'), fbRow('student_1'), { merge: true }));
+});
+await it('a student CAN change their own rating (4 → 5) on the same document', async () => {
+  await assertSucceeds(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 5, source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+});
+await it('a student CAN add a comment to their own rating', async () => {
+  await assertSucceeds(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 5, feedback: 'Me gustó', source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+});
+await it('a guest (anonymous) CAN create and update their own', async () => {
+  await assertSucceeds(setDoc(FB(guest, 'guest_1_take-the-bait'), fbRow('guest_1', { gameName: 'Take the Bait', source: 'end-prompt' }), { merge: true }));
+  await assertSucceeds(setDoc(FB(guest, 'guest_1_take-the-bait'), { uid: 'guest_1', gameName: 'Take the Bait', rating: 2, source: 'end-prompt', updatedAt: serverTimestamp() }, { merge: true }));
+});
+await it('a student CANNOT create a rating under another student\'s id', async () => {
+  await assertFails(setDoc(FB(guest, 'student_1_el-viaje'), fbRow('guest_1'), { merge: true }));
+});
+await it('a student CANNOT create one at their own id with another uid in it', async () => {
+  await assertFails(setDoc(FB(guest, 'guest_1_el-viaje'), fbRow('student_1'), { merge: true }));
+});
+await it('a student CANNOT change another student\'s rating', async () => {
+  await assertFails(setDoc(FB(guest, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 1, source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(FB(guest, 'student_1_el-mundial'), { uid: 'guest_1', rating: 1 }, { merge: true }));
+});
+await it('a student CANNOT squat on a longer uid\'s prefix (id suffix is a slug, no underscore)', async () => {
+  const s = env.authenticatedContext('student').firestore();
+  await assertFails(setDoc(FB(s, 'student_1_the-dig'), fbRow('student'), { merge: true }));
+});
+await it('a random id (the pre-RT3 addDoc shape) is no longer accepted', async () => {
+  await assertFails(addDoc(collection(student, 'artifacts', APP, 'course_feedback'), fbRow('student_1')));
+  await assertFails(setDoc(FB(student, 'f2'), fbRow('student_1')));
+});
+await it('an update CANNOT change uid', async () => {
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'guest_1' }, { merge: true }));
+});
+await it('an update CANNOT change gameName', async () => {
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Viaje', rating: 3 }, { merge: true }));
+});
+await it('an update CANNOT rewrite the first-save timestamp or the name', async () => {
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', rating: 3, timestamp: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', rating: 3, name: 'Someone' }, { merge: true }));
+});
+await it('the full first-save row on an EXISTING doc is refused (AuthCore then retries as an update)', async () => {
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), fbRow('student_1', { rating: 3 }), { merge: true }));
+});
+await it('a student CANNOT update a pre-RT3 random-id row, even their own', async () => {
+  await assertFails(setDoc(FB(student, 'f1'), { uid: 'student_1', rating: 1 }, { merge: true }));
+});
+await it('a student CANNOT read or delete their own rating; an admin can', async () => {
+  await assertFails(getDoc(FB(student, 'student_1_el-mundial')));
+  await assertFails(deleteDoc(FB(student, 'student_1_el-mundial')));
+  await assertFails(getDocs(collection(student, 'artifacts', APP, 'course_feedback')));
+  const got = await assertSucceeds(getDoc(FB(admin, 'student_1_el-mundial')));
+  if (got.data().rating !== 5 || got.data().feedback !== 'Me gustó') throw new Error('expected rating 5 with the comment');
+});
+await it('a signed-out visitor CANNOT write a rating', async () => {
+  const anon = env.unauthenticatedContext().firestore();
+  await assertFails(setDoc(FB(anon, 'student_1_x'), fbRow('student_1'), { merge: true }));
+});
+
 // TOPIC SELECTIONS (Comms pass one). Same shape as course_feedback: a student may file a
 // selection for THEMSELVES and read none of them back. Not student-readable is the point,
 // not an oversight — a list of what a child says they are bad at is a behavioural record

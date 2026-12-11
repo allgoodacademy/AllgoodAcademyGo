@@ -1,9 +1,9 @@
 // The end-of-story rating box for the Español stories (Prompt HF, 2026-12-07).
 //
-// The same box the lessons end with (public/jsh/digital-decisions-lab/digital-citizenship/,
-// #case7-rating): "How was this one? (optional)", five stars, an optional comment, and a
-// "Send my rating" button that appears once a star is picked. Enter sends; Shift+Enter is a
-// new line. After Send, "Thanks! That helps us make the next one better." takes its place.
+// The same box the lessons end with (public/jsh/shared/lab-end.js, #case7-rating): "How was
+// this one? (optional)", five stars, an optional comment, and a "Send comment" button that
+// appears once a star is picked. Enter sends; Shift+Enter is a new line. After Send comment,
+// "Thanks! That helps us make the next one better." takes its place.
 //
 // ONE FILE FOR EVERY STORY. /js/story-tracking.js loads it, and StoryTrack.logCompletion()
 // opens it on the story's final screen, inside the page's <div data-story-rating></div>.
@@ -17,11 +17,14 @@
 // line instead: that is per account, not per browser, so a second student on a shared
 // Chromebook is asked too.
 //
-// WHAT IT SAVES. One course_feedback row through AuthCore.submitCourseFeedback({ gameName,
-// rating, feedback }), the lessons' collection and the lessons' 90-day prune (firestore.rules
-// #8 already allows the create). Then `rated: true` is merged into the student's own
-// module_progress/{story}, and nothing else there (StoryTrack.markRated). It is optional:
-// completion was logged before the box ever shows, and closing the page sends nothing.
+// WHAT IT SAVES (RT3, AA-105). A star tap saves at once (opts.submit → AuthCore.saveCourseRating,
+// debounced about 600 ms so a quick 4 → 5 is one write, and sent on leaving the page) onto the
+// student's ONE course_feedback document for this story; changing the star saves again on the
+// same document, and "Send comment" adds the comment to it (firestore.rules #8). After the
+// first save "Saved. Change it anytime." is announced once (aria-live polite) and focus stays
+// where it is; `rated: true` is merged into the student's own module_progress/{story}, and
+// nothing else there (StoryTrack.markRated). It is optional: completion was logged before the
+// box ever shows.
 // No name is read or sent by this file: the start screen's name never leaves the page.
 //
 // WHERE IT SITS (RT2, AA-102). In view on arrival: each story puts its mount right under the
@@ -50,6 +53,7 @@
         + '.story-rating textarea{display:block;width:100%;box-sizing:border-box;border:1px solid var(--sr-border);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;resize:vertical;color:var(--sr-ink);background:var(--color-surface)}'
         + '.story-rating .sr-send{margin-top:10px;background:var(--sr-accent);color:var(--color-surface);border:none;border-radius:999px;padding:10px 22px;font:inherit;font-size:15px;font-weight:700;min-height:44px;cursor:pointer}'
         + '.story-rating .sr-thanks{color:var(--sr-accent);font-weight:700;margin:12px 0 0}'
+        + '.story-rating .sr-saved{color:var(--sr-accent);font-size:14px;font-weight:700;margin:8px 0 0}.story-rating .sr-saved:empty{margin:0}'
         + '.story-rating button:focus-visible,.story-rating textarea:focus-visible,.story-rating .sr-thanks:focus-visible{outline:3px solid var(--sr-accent);outline-offset:2px}'
         + '.story-rating .sr-thanks:focus{outline:none}';
 
@@ -72,8 +76,10 @@
         + '<div class="sr-box">'
         + '<label for="sr-text">Anything you want to tell us? (optional)</label>'
         + '<textarea id="sr-text" rows="2" maxlength="1000"></textarea>'
-        + '<button type="button" class="sr-send" hidden>Send my rating</button>'
+        + '<button type="button" class="sr-send" hidden>Send comment</button>'
         + '</div>'
+        // Empty until the first save; then "Saved. Change it anytime." once (RT3).
+        + '<p class="sr-saved" aria-live="polite"></p>'
         + '</div>'
         + '<p class="sr-thanks" role="status" tabindex="-1" hidden>Thanks! That helps us make the next one better.</p>';
 
@@ -93,8 +99,10 @@
         var send = box.querySelector('.sr-send');
         var text = box.querySelector('textarea');
         var stars = Array.prototype.slice.call(box.querySelectorAll('[data-star]'));
+        var saved = box.querySelector('.sr-saved');
         var picked = 0;
         var sent = false;
+        var rated = false;
 
         function done(focus) {
             ask.hidden = true;
@@ -103,18 +111,32 @@
         }
         if (opts.rated) { done(false); return box; }   // rated on an earlier playthrough
 
+        // The first save: say so once, mark the story rated, and let the save card know the
+        // box is answered (/js/save-offer.js, `data-ag-rated`).
+        function firstSave() {
+            if (rated) return;
+            rated = true;
+            if (!sent) saved.textContent = 'Saved. Change it anytime.';
+            ask.setAttribute('data-ag-rated', '');
+            try { if (opts.markRated) opts.markRated(); } catch (e) { /* ignore */ }
+        }
+        function save(rating, feedback, now) {
+            try {
+                if (!opts.submit) return;
+                Promise.resolve(opts.submit(rating, feedback, now)).then(function (ok) { if (ok !== false) firstSave(); }, function () { /* reported by AuthCore */ });
+            } catch (e) { /* ignore */ }
+        }
         function pick(n) {
             picked = n;
             stars.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n)); });
             send.hidden = false;
+            save(n, undefined, false);
         }
         function submit() {
             if (!picked || sent) return;
             sent = true;
             send.disabled = true;
-            var feedback = String(text.value || '').slice(0, 1000);
-            try { if (opts.submit) Promise.resolve(opts.submit(picked, feedback)).catch(function () { /* a lost rating is fine */ }); } catch (e) { /* ignore */ }
-            try { if (opts.markRated) opts.markRated(); } catch (e) { /* ignore */ }
+            save(picked, String(text.value || '').slice(0, 1000), true);
             done(true);
         }
         stars.forEach(function (b) { b.addEventListener('click', function () { pick(Number(b.getAttribute('data-star'))); }); });

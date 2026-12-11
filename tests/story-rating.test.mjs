@@ -39,7 +39,7 @@ test('the corner card skips stories (they ask on their own last screen)', () => 
 
 test('the box copies the lesson box\'s words', () => {
   const box = read('public/js/story-rating.js');
-  for (const s of ['How was this one? <span>(optional)</span>', 'Anything you want to tell us? (optional)', 'maxlength="1000"', 'Send my rating', 'Thanks! That helps us make the next one better.', 'aria-pressed="false"']) {
+  for (const s of ['How was this one? <span>(optional)</span>', 'Anything you want to tell us? (optional)', 'maxlength="1000"', 'Send comment', 'Saved. Change it anytime.', 'aria-live="polite"', 'Thanks! That helps us make the next one better.', 'aria-pressed="false"']) {
     assert.ok(box.includes(s), `story-rating.js has: ${s}`);
   }
   assert.doesNotMatch(box, /localStorage/, 'asked per student account, never per browser');
@@ -88,7 +88,7 @@ function load({ presentar = false, saved = null } = {}) {
       await flush();
     }
   };
-  return { ST: window.StoryTrack, docs, writes, feedback, shown, settle };
+  return { ST: window.StoryTrack, window, docs, writes, feedback, shown, settle };
 }
 
 test('offered after the completion, with the story\'s gameName; Send writes one row and only rated', async () => {
@@ -156,4 +156,22 @@ test('Presentar (a teacher on the projector): no box, nothing written', async ()
 
 test('logCompletion opens it (stories need no code of their own)', () => {
   assert.match(SRC, /function logCompletion\(gameName, fields\) \{\s*var f = clean\(fields\);\s*offerRating\(gameName\);/);
+});
+
+test('RT3: a star tap saves through AuthCore.saveCourseRating (debounced); Send comment saves now', async () => {
+  const { ST, window, shown, settle } = load({ saved: {} });
+  const calls = [];
+  window.AuthCore.saveCourseRating = async (row, opts) => { calls.push({ row, opts }); return true; };
+  ST.TM.init({ module: 'la-habana' });
+  ST.offerRating('La Habana');
+  await settle();
+  const o = shown[0];
+  assert.equal(await o.submit(4), true, 'a tap resolves with the save result');
+  await o.submit(5);
+  await o.submit(5, 'Me gustó', true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    { row: { gameName: 'La Habana', rating: 4 } },
+    { row: { gameName: 'La Habana', rating: 5 } },
+    { row: { gameName: 'La Habana', rating: 5, feedback: 'Me gustó' }, opts: { delayMs: 0 } },
+  ], 'taps use the default debounce; Send comment saves at once, onto the same module');
 });

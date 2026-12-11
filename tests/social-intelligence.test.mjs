@@ -78,7 +78,7 @@ test('no element inside #lab gets a listener of its own (Restart would drop it)'
   // copy, with its clicks and keys on the document.
   assert.match(lab, /data-lab-end>/, 'Case 7 mounts the shared end screen');
   const end = fs.readFileSync(new URL('../public/jsh/shared/lab-end.js', import.meta.url), 'utf8');
-  assert.match(end, /id="case7-submit-btn" hidden>Send my rating</, 'Send my rating starts hidden until a star is picked');
+  assert.match(end, /id="case7-submit-btn" hidden>Send comment</, 'Send comment starts hidden until a star is picked (RT3)');
   assert.match(end, /document\.addEventListener\('click', onClick\)/);
   assert.doesNotMatch(end, /getElementById\('[^']+'\)\s*\.(addEventListener|on[a-z]+\s*=)/, 'no listener on an element');
 });

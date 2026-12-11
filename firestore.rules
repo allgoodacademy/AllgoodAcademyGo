@@ -645,8 +645,27 @@ service cloud.firestore {
 
     // 8. NEW — Course feedback (end-of-module rating + comment), also flat and top-level,
     //    kept separate from game_scores so that collection stays focused on progress/completion.
+    //
+    //    ONE DOCUMENT PER STUDENT PER MODULE (RT3, AA-105, 2026-12-11): the id is
+    //    {uid}_{module slug} (AuthCore feedbackDocId), written with set(…, merge), and the
+    //    student's last save wins. A student may create or update only a document whose id
+    //    is their own uid, an underscore and a slug of a-z, 0-9 and hyphens (so one uid can never
+    //    squat on another's prefix), and whose uid field is theirs. An update
+    //    may change only rating, feedback, source and updatedAt: never uid, gameName, name or
+    //    the first-save timestamp. Rows written before RT3 have random ids; no student can
+    //    update those (the id check), and they stay until the prune. Read and delete stay
+    //    admin-only: a student never reads a rating back.
     match /artifacts/{appId}/course_feedback/{feedbackId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      function ownFeedbackId() {
+        return feedbackId.matches('^' + request.auth.uid + '_[a-z0-9-]+$');
+      }
+      allow create: if request.auth != null && ownFeedbackId()
+                    && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null && ownFeedbackId()
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['rating', 'feedback', 'source', 'updatedAt']);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }

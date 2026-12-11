@@ -15,9 +15,10 @@
 //     nothing behind it is blocked, and it dismisses with ×, Escape or "Not now";
 //   - never while a rating box is showing (RT2, AA-102): RT1 found El Mundial's card opening at
 //     the same moment as the stars. It waits until the rating is sent or closed, or the box is
-//     gone (the student left the end screen), and while the corner card (rating-prompt.js) is
-//     still deciding whether to ask. Until it has really shown, it is not marked seen, so a
-//     student who leaves first is offered it after their next finish.
+//     gone (the student left the end screen) or, once a star is saved, scrolled off screen
+//     (RT3), and while the corner card (rating-prompt.js) is still deciding whether to ask.
+//     Until it has really shown, it is not marked seen, so a student who leaves first is
+//     offered it after their next finish.
 // It links to /#save (the dashboard, at the site root since AA-45), where the student chooses how to save. It collects nothing.
 // Colors are the design tokens: every page that calls Telemetry.complete() loads
 // /assets/css/design-tokens.css.
@@ -60,11 +61,23 @@ export async function maybeOffer({ module: moduleId, gameName } = {}) {
 // hidden Case). While a rating is on its way, its owner holds window.__agRatingPending[key] =
 // a time (telemetry.js for rating-prompt.js: 'prompt'; story-tracking.js: 'story'); each hold
 // lapses by itself, so a stuck one can only delay the card, never cancel it.
+//
+// SAVED ON TAP (RT3, AA-105): a star now saves the moment it is tapped, and the box stays open
+// so the student can change it or add a comment. Once saved, the box marks itself
+// `data-ag-rated`: it is answered, so it holds the card back only while it is on screen (the
+// card is pinned to the top and must never cover it). The corner card is fixed to the screen,
+// so it holds until it is closed.
 const RATING_UI = '[data-ag-rating], #ag-rating, #case6-rating, #case7-rating';
+function holdsCard(el) {
+    if (!el.getClientRects().length || el.closest('[hidden]')) return false;
+    if (!el.hasAttribute('data-ag-rated')) return true;
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight;
+}
 function ratingShowing() {
     const holds = window.__agRatingPending || {};
     if (Object.keys(holds).some((k) => (holds[k] || 0) > Date.now())) return true;
-    return Array.prototype.some.call(document.querySelectorAll(RATING_UI), (el) => el.getClientRects().length > 0 && !el.closest('[hidden]'));
+    return Array.prototype.some.call(document.querySelectorAll(RATING_UI), holdsCard);
 }
 
 function show() {

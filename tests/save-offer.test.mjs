@@ -81,7 +81,7 @@ test('never for a saved (non-anonymous) student, or once already seen', async ()
 test('waits while a rating box is showing, and is marked seen only once shown', async () => {
     const m = byType('lab');
     const env = browser();
-    const box = { getClientRects: () => [1], closest: () => null };
+    const box = { getClientRects: () => [1], closest: () => null, hasAttribute: () => false };
     env.ratings.push(box);
     const queued = [];
     globalThis.setTimeout = (fn) => queued.push(fn);
@@ -94,4 +94,24 @@ test('waits while a rating box is showing, and is marked seen only once shown', 
     queued.shift()();
     assert.equal(env.shown.length, 1, 'shown once the box is gone');
     assert.equal(env.store.get('ag_save_offer_seen'), '1');
+});
+
+// RT3 (AA-105): stars save on tap and the box stays open. A box marked `data-ag-rated` is
+// answered: it holds the card only while it is on screen (the card must never cover it).
+test('a saved (data-ag-rated) box holds the card only while it is on screen', async () => {
+    const m = byType('story');
+    const env = browser();
+    let top = 100;
+    const box = { getClientRects: () => [1], closest: () => null, hasAttribute: (a) => a === 'data-ag-rated', getBoundingClientRect: () => ({ top, bottom: top + 200 }) };
+    env.ratings.push(box);
+    const queued = [];
+    globalThis.setTimeout = (fn) => queued.push(fn);
+    globalThis.window.innerHeight = 800;
+    const o = await load();
+    await o.maybeOffer({ module: m.id, gameName: m.name });
+    queued.shift()();
+    assert.equal(env.shown.length, 0, 'not while the rated box is in view');
+    top = -400;                              // scrolled past it, to the debrief
+    queued.shift()();
+    assert.equal(env.shown.length, 1, 'shown once the rated box is off screen');
 });
