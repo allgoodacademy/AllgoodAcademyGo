@@ -57,7 +57,9 @@ test('labs and games: no mastery rule yet ("not measured yet")', () => {
 test('simulations, stories and the Games list', () => {
   assert.equal(cat.SIMS.length, registry.modules.filter((m) => m.type === 'sim').length);
   assert.ok(cat.SIMS.every((s) => s.stream && s.prefix && s.stepsTotal > 0));
-  assert.ok(cat.ESPANOL.every((s) => s.gates > 0 && s.forks.length > 0), 'every story has its Puertas and fork labels');
+  // El amanecer (EA-B) is a film with stops: no Puertas and no fork, so nothing to label.
+  assert.ok(cat.ESPANOL.filter((s) => s.module !== 'el-amanecer').every((s) => s.gates > 0 && s.forks.length > 0), 'every Puerta story has its Puertas and fork labels');
+  assert.deepEqual(cat.ESPANOL.filter((s) => !s.gates).map((s) => s.module), ['el-amanecer'], 'only El amanecer has no Puertas');
   const pl = cat.GAMES.find((g) => g.module === 'pattern-lab');
   assert.equal(pl.url, null, 'Pattern Lab is reported but never linked');
   assert.equal(cat.GAMES.find((g) => g.module === 'take-the-bait').detail, '#/takethebait');

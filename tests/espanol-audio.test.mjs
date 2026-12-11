@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const norm = t => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim();
@@ -31,182 +32,16 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
 // Lines recorded ahead of the page that will say them. Each one is exempt only from the
 // "source lines the page no longer says" check, and must still be in the source with a clip.
 // When the page ships, give it an extractor (or extend the story's) and empty its entry here.
 // ¿Ser o estar?'s 22 lines left HELD when the game shipped (AA-66).
-// El amanecer (AA-92): voices rendered before the page exists. EA-B builds the page, gives it
-// an extractor, and takes each line out of here as the page says it.
 const HELD = {
-  'el-amanecer': [
-    'Es la una de la mañana.',
-    'Estamos en El Chaltén, en la Patagonia argentina.',
-    '¡Hace mucho frío!',
-    'No hay sol. No hay luz.',
-    'Solo hay estrellas…',
-    '…y la luna.',
-    'Somos cuatro: Katy, Chris, Adam y yo.',
-    'Vamos a la Laguna de los Tres. Vamos a ver el amanecer.',
-    '¿Hay pumas aquí?',
-    'Sí, hay pumas. Tenemos que hablar en voz baja.',
-    'Está muy oscuro. ¿Dónde está el sendero?',
-    'Tenemos que cruzar el río. Saltamos de roca en roca.',
-    '¡Ya está! Ahora, el sendero.',
-    '¿Dónde está el sendero?',
-    '¡Aquí está el sendero! Empieza al lado del letrero.',
-    '¿Dónde está el río?',
-    'Aquí está el río. ¡Hay muchas rocas!',
-    '¿Dónde está Katy?',
-    '¡Aquí estoy! ¡Hace frío!',
-    'Caminamos y caminamos.',
-    'El sendero está al lado de un acantilado.',
-    'El río está abajo. ¡Muy abajo!',
-    'Y allí está la montaña, con la luna.',
-    '¡Qué bonito!',
-    'Shh… ¿Escuchan?',
-    'Hay algo en los arbustos. Hay dos ojos.',
-    'Es un animal. Es grande. Es marrón. Come plantas.',
-    '¡Es un guanaco!',
-    '¡Qué susto!',
-    'Ahora hay árboles. Son lengas.',
-    'Con la linterna, las hojas son rojas.',
-    'Tengo que sacar una foto.',
-    'Esta es mi foto favorita.',
-    'Las hojas rojas, la montaña y la luna.',
-    'Bueno. Tenemos que seguir.',
-    '¿Qué animal es?',
-    'Es grande. Es marrón. Come plantas.',
-    'un puma',
-    'un guanaco',
-    'un zorro',
-    '¡Sí! Es un guanaco.',
-    'No. Es un guanaco. ¡Come plantas!',
-    'Son las cuatro de la mañana. Todavía hay estrellas.',
-    'Es el campamento. Hay una cabaña, hay carpas y hay mulas.',
-    '¡Tengo hambre! Tenemos que comer.',
-    'Comemos galletitas y tomamos agua.',
-    '¡Me duelen los pies!',
-    'Voy a poner los pies en el río.',
-    '¡Ay! ¡El agua está muy fría!',
-    '¡Brrr! Pero está perfecta.',
-    '¿Dónde está el basurero?',
-    'No hay basureros aquí. ¡No hay!',
-    'Los trabajadores suben la comida en mulas…',
-    '…y bajan la basura en mulas.',
-    'Bueno. Una hora más. ¡Vamos!',
-    'No hay basureros.',
-    'Tenemos que llevar la basura.',
-    'Las mulas bajan la basura.',
-    'Explora el campamento. Toca 4 cosas.',
-    'la cabaña',
-    'las carpas',
-    'las mulas',
-    'el río',
-    'las galletitas',
-    'la botella de agua',
-    'la bolsa de basura',
-    '¿Qué tenemos que hacer con la basura?',
-    'llevarla en la mochila',
-    'tirarla al río',
-    'dejarla en el campamento',
-    '¡Sí! Tenemos que llevar la basura.',
-    'No. No hay basureros. Tenemos que llevar la basura.',
-    'Ahora el sendero sube y sube.',
-    'Hay rocas. Muchas rocas.',
-    'Es el último kilómetro. ¡Es muy difícil!',
-    '¿Qué hora es?',
-    'Son las cinco y cuarto.',
-    '¡No vamos a llegar a tiempo!',
-    'Adam y Chris corren. ¡Corren muy rápido!',
-    '¡Vamos! ¡Vamos!',
-    'Katy y yo no corremos. Subimos despacio.',
-    'Las rocas pequeñas se mueven. ¡Sube a la roca grande!',
-    'Sí. La roca grande no se mueve.',
-    'Ahora, sube a la roca gris.',
-    '¡Muy bien! Subimos.',
-    '¡Mira! El cielo no está negro. Está azul.',
-    '¡Vamos a llegar!',
-    '¡Ya casi llegamos!',
-    'Toca la roca grande.',
-    '¿Qué roca dice Katy? Tócala.',
-    '¡Sí! La roca grande.',
-    'No. Esa no es la roca grande.',
-    'Toca la roca gris.',
-    '¿Qué roca dice Katy ahora? Tócala.',
-    '¡Sí! La roca gris.',
-    'No. Esa roca no es gris.',
-    '¡Llegamos! Son las seis y media.',
-    '¡Llegamos veinte minutos antes del amanecer!',
-    '¡Hola! ¡Llegaron!',
-    'No hay mucha gente. Hace mucho frío. Tenemos que esperar.',
-    'Aquí, la montaña se llama el Chaltén. También se llama Fitz Roy.',
-    '¿Dónde está el sol?',
-    '¡Miren! ¡El Chaltén!',
-    'Está rojo…',
-    '…ahora está anaranjado…',
-    '…y ahora está dorado.',
-    '¡Qué copado! ¿Viste?',
-    '¡Sí! ¡Muy copado!',
-    'Diez minutos de luz. Diez minutos perfectos.',
-    'Ahora hay mucha gente.',
-    'Tenemos que bajar. ¡Pero qué bonito!',
-    'Mira alrededor. Toca 4 cosas.',
-    'el Chaltén',
-    'la laguna',
-    'el glaciar',
-    'la luna',
-    'mis amigos',
-    'los excursionistas',
-    'Ahora bajamos. Hay sol.',
-    '¡Ahora hay mucha gente en el sendero!',
-    '¡Hay tráfico!',
-    'Bajamos por el bosque. Y luego…',
-    '¡Miren! ¡Allí!',
-    'Hay un puma. Tiene un guanaco.',
-    'Miramos desde lejos, en silencio.',
-    'El puma come. No nos mira.',
-    'Bajamos despacio…',
-    'Ahora vamos en la camioneta.',
-    'Adiós, Chaltén.',
-    'En la ruta hay guanacos. ¡Muchos guanacos!',
-    '¡Cuidado!',
-    'Tenemos que esperar.',
-    'Es la caminata más difícil de mi vida…',
-    '…y la más bonita.',
-    '¿Qué tenemos que hacer?',
-    'acercarnos para sacar una foto',
-    'gritar fuerte',
-    'mirar desde lejos',
-    '¡Sí! Tenemos que mirar desde lejos.',
-    '¡No! Es peligroso. Tenemos que mirar desde lejos.',
-    'Hace mucho frío. ¿Qué tenemos que llevar?',
-    'una chaqueta',
-    'un traje de baño',
-    'unas sandalias',
-    '¡Sí! Una chaqueta.',
-    'No. Hace frío: una chaqueta.',
-    'No hay luz. ¿Qué tenemos que usar?',
-    'la linterna',
-    'las gafas de sol',
-    'la botella',
-    '¡Sí! La linterna.',
-    'No. No hay luz: la linterna.',
-    'En el parque no hay basureros. ¿Dónde ponemos la basura?',
-    'en la mochila',
-    'en el río',
-    'en el sendero',
-    '¡Sí! En la mochila.',
-    'No. En la mochila.',
-    'Vamos a ver el amanecer. ¿Cuándo es el amanecer?',
-    'por la mañana',
-    'por la tarde',
-    'por la noche',
-    '¡Sí! El amanecer es por la mañana.',
-    'No. El amanecer es por la mañana, cuando sale el sol.',
-  ],
+  // El amanecer's lines left HELD when its page shipped (EA-B, AA-93).
+  'el-amanecer': [],
 };
 
 // Practice games that speak a story's lines from that story's manifest (registry
@@ -339,6 +174,58 @@ const EXTRACT = {
   // HTML tags), field cards and Embarque / Aduana items ({es:'…'}), the counting arrays, and the
   // Puerta replies. Every say() / sayQ() call site must pass one of the expressions below, so a
   // new kind of spoken line fails here until it is covered.
+  // El amanecer (EA-B): an interactive film. The page's own script.js (CH: every caption, card
+  // and stop) and scenes.js (the scene things a student can tap at an explore stop) are run here
+  // in a sandbox, so the test reads the same data the page plays. What the page says:
+  //   - each caption's Spanish with its {phrase|gloss} braces dropped, when the caption starts
+  //     (not the stage directions "(viento)", "(silencio)");
+  //   - the culture card's lines; every stop's question, hint, options, feedback, the pick
+  //     prompts (q and qListen) and the headlamp finds ("Katy: " not spoken);
+  //   - each explore label at its stop, without its bracket ("el Chaltén (Fitz Roy)" → el Chaltén).
+  // Every say() / sayTimed() / stopSay() call site must pass one of the expressions below.
+  'el-amanecer': ({ js }) => {
+    const out = new Set();
+    const add = t => out.add(norm(t));
+    const dir = path.join(ROOT, 'public/espanol/el-amanecer');
+    const box = { window: {}, console };
+    vm.createContext(box);
+    vm.runInContext(fs.readFileSync(path.join(dir, 'script.js'), 'utf8') + ';this.CH=CH;', box);
+    vm.runInContext(fs.readFileSync(path.join(dir, 'scenes.js'), 'utf8') + ';this.SC=SC;', box);
+    const { CH, SC } = box;
+    assert.ok(Array.isArray(CH) && CH.length === 7, 'script.js CH not found');
+    const plain = t => t.replace(/\{([^|}]+)\|[^}]+\}/g, '$1');
+    // the page's own rules, read from the page so the test follows them
+    assert.ok(js.includes("if(q&&!/^\\(/.test(txt))sayTimed(txt,"), 'captions are no longer said the way this test reads them');
+    assert.ok(js.includes("const exploreWord=l=>l.replace(/ \\(.*\\)$/,'');"), 'explore words are no longer said the way this test reads them');
+    const exploreWord = l => l.replace(/ \(.*\)$/, '');
+    for (const c of CH) {
+      for (const q of c.caps) { const t = plain(q[3]); if (!/^\(/.test(t)) add(t); }
+      if (c.card) for (const l of c.card.lines) add(l[0]);
+      for (const s of c.stops || []) {
+        if (s.type === 'lamp') for (const it of s.items) { add(it.q); add(it.ok.replace(/^Katy: /, '')); }
+        if (s.type === 'choose') { add(s.q); if (s.hint) add(s.hint); s.opts.forEach(o => add(o[0])); add(s.ok); add(s.no); }
+        if (s.type === 'pick') { add(s.q); add(s.qListen); add(s.ok); add(s.no); }
+        if (s.type === 'explore') {
+          add(s.q);
+          const r = SC[c.id](s.t, 0, { cues: {} });
+          const labels = Object.values(r.spots || {}).map(p => p[3]);
+          assert.ok(labels.length >= s.need, `${c.id}: the explore stop has ${labels.length} things to tap`);
+          labels.forEach(l => add(exploreWord(l)));
+        }
+      }
+    }
+    const OK = new Set(['t', 'l', 'exploreWord(p[3])', "it.ok.replace(/^Katy: /,'')", 'ok?st.s.ok:st.s.no', 'it.q']);
+    const sites = [...js.matchAll(/\bsay\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(m => m[1].trim()).filter(a => a && a !== 't,lang');
+    assert.ok(sites.length >= 6, 'say() call sites not found');
+    assert.deepEqual(sites.filter(a => !OK.has(a)), [], 'say() is passed something this test does not know how to read: teach the el-amanecer extractor about it');
+    const STOP = new Set(['s.items[0].q', 's.q,s.hint', 's.q', 'heard()&&s.qListen?s.qListen:s.q', 'st.s.opts[st.pick][0],ok?st.s.ok:st.s.no', 'st.s.items[st.i].q']);
+    const stopSites = [...js.matchAll(/\bstopSay\(st,\[([^\]]*(?:\[[^\]]*\][^\]]*)*)\]\)/g)].map(m => m[1]);
+    assert.ok(stopSites.length >= 6, 'stopSay() call sites not found');
+    assert.deepEqual(stopSites.filter(a => !STOP.has(a)), [], 'stopSay() is passed something this test does not know how to read');
+    const timed = [...js.matchAll(/\bsayTimed\(([^,()]+),/g)].map(m => m[1]);
+    assert.deepEqual([...new Set(timed)].sort(), ['l[0]', 't', 'txt'], 'sayTimed() is passed something this test does not know how to read');
+    return out;
+  },
   'la-selva': ({ js }) => {
     const out = new Set();
     const un = s => s.replace(/\\'/g, "'");
@@ -461,7 +348,7 @@ const EXTRACT = {
 // element on the first tap or key, so a clip that starts after a wait still plays on iPhone.
 const NO_VOICE = /speechSynthesis|SpeechSynthesisUtterance|\bsayTTS\b/;
 
-for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana']) {
+for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer']) {
   test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
     const { html, js } = load(story);
     assert.ok(!NO_VOICE.test(html), 'the page must never call speechSynthesis (no robot voice)');

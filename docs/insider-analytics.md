@@ -273,6 +273,7 @@ the moments that matter. Steps per module:
 | El Mundial | sections reached | 10 |
 | La selva | sections reached | 11 |
 | La Habana | sections reached | 14 |
+| El amanecer | sections reached | 7 |
 
 The table above is hand-written but no longer hand-*checked*: `node scripts/check-modules.js`
 verifies every row against the shared registry (`stepsTotal`, `stepLabel`), which is also what Insider's `COURSES` is built from, and fails on a

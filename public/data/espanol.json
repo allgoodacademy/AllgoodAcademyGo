@@ -64,6 +64,19 @@
       "focus": "Ser vs. estar",
       "art": "/assets/espanol/cards/la-habana.svg",
       "added": "2026-11-28"
+    },
+    {
+      "id": "el-amanecer",
+      "name": "El amanecer",
+      "url": "/espanol/el-amanecer/",
+      "place": "El Chaltén, Argentina",
+      "level": "Novato",
+      "minutes": "12–15 min",
+      "blurb": "One in the morning, a headlamp, and a long climb in the dark to watch El Chaltén turn red at sunrise. Look, listen, tap.",
+      "code": "FTE",
+      "focus": "Tenemos que + infinitivo",
+      "art": "/assets/espanol/cards/el-amanecer.svg",
+      "added": "2026-12-11"
     }
   ]
 }
