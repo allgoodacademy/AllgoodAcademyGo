@@ -1297,7 +1297,7 @@ test('assignmentSummary names Español stories separately from simulations', () 
 });
 
 /* ── The Español report (Reports > Español, 2026-11-27) ─────────────────────── */
-const { storyReport, studentStory, worthFiveStory, playedStoryIds, MIN_FOR_PERCENT } = await import('../public/mission-control/espanol-report.js');
+const { storyReport, studentStory, worthFiveStory, playedStoryIds, MIN_FOR_PERCENT, endSentence } = await import('../public/mission-control/espanol-report.js');
 const MUNDIAL = { id: 'el-mundial', name: 'El Mundial', gameNames: ['El Mundial'], stepsTotal: 10 };
 const MUNDIAL_CFG = JSON.parse(readFileSync(new URL('../public/espanol/el-mundial/report.json', import.meta.url), 'utf8'));
 const VIAJE_CFG = JSON.parse(readFileSync(new URL('../public/espanol/el-viaje/report.json', import.meta.url), 'utf8'));
@@ -1380,6 +1380,18 @@ test('Español report: nothing to say when every first try was right, and played
     assert.equal(worthFiveStory([{ n: 1, label: 'x', answered: 4, right: 4, blanks: [] }]), null);
     const s = esStudent('p', []);
     assert.deepEqual(playedStoryIds([MUNDIAL, { id: 'el-viaje', gameNames: ['El Viaje'] }], [s]), ['el-mundial']);
+});
+
+test('Español report: the Worth five line ends with one period, whether or not the picked label has one (ES-DOT)', () => {
+    const puerta = (label) => [{ n: 3, label: 'Ser o estar', answered: 4, right: 1, blanks: [{
+        key: 'a', n: 4, rightShare: 0.25,
+        options: [{ k: 'r', label: 'Yoel está aburrido.', right: true, count: 1 }, { k: 'w', label, right: false, count: 3 }],
+    }] }];
+    assert.equal(worthFiveStory(puerta('Yoel es aburrido.')).text, 'Ser o estar: 3 of 4 picked Yoel es aburrido.');
+    assert.equal(worthFiveStory(puerta('es')).text, 'Ser o estar: 3 of 4 picked es.');
+    assert.equal(worthFiveStory(puerta('¿Dónde es el wifi?')).text, 'Ser o estar: 3 of 4 picked ¿Dónde es el wifi?');
+    assert.equal(endSentence('¡Es rica!'), '¡Es rica!');
+    assert.equal(endSentence('she is rich'), 'she is rich.');
 });
 
 test('Español report: every word a teacher reads avoids score, grade, wrong and at risk', () => {

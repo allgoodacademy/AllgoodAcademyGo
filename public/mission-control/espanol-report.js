@@ -127,6 +127,14 @@ export function storyReport(story, cfg, students = []) {
     return { kind: 'story', n: rows.length, played: played.length, finished, puertas: ordered, forks, worth: worthFiveStory(ordered) };
 }
 
+/* End a sentence with a period unless it already ends in . ! ? or …: La Habana's option
+   labels are whole sentences ('Yoel es aburrido.'), and '…picked Yoel es aburrido..' is a typo
+   a teacher sees. */
+export function endSentence(text) {
+    const t = String(text ?? '');
+    return /[.!?…]$/.test(t.trimEnd()) ? t : `${t}.`;
+}
+
 /* "Worth five minutes tomorrow": the Puerta with the lowest first-try rate, named by its
    grammar point, with the one count that tells the story. Null when there is nothing to say. */
 export function worthFiveStory(ordered) {
@@ -135,7 +143,7 @@ export function worthFiveStory(ordered) {
     // Within the Puerta, the blank the fewest got, and the not-right option most picked there.
     const blank = p.blanks.filter((b) => b.n > 0).sort((a, b) => a.rightShare - b.rightShare)[0];
     const miss = blank ? blank.options.filter((o) => !o.right).sort((a, b) => b.count - a.count)[0] : null;
-    if (blank && miss && miss.count > 0) return { n: p.n, label: p.label, text: `${p.label}: ${miss.count} of ${blank.n} picked ${miss.label}.` };
+    if (blank && miss && miss.count > 0) return { n: p.n, label: p.label, text: endSentence(`${p.label}: ${miss.count} of ${blank.n} picked ${miss.label}`) };
     return { n: p.n, label: p.label, text: `${p.label}: ${p.right} of ${p.answered} got it on the first try.` };
 }
 
