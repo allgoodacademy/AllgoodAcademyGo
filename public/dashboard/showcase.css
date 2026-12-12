@@ -416,6 +416,8 @@ html.ag-sc-teacher .sc-sonly{display:none!important}
 .sc-tclass .sc-bar{display:block;margin-top:6px}
 .sc-d-head .sc-tnote{font-size:14px;color:var(--sc-soft);margin:12px 0 0}
 .sc-d-head .sc-tnote a{color:#fff;font-weight:700}
+.sc-d-head .sc-tmeta{font-size:14.5px;font-weight:700;color:var(--sc-soft);margin:-8px 0 14px}
+.sc-d-head .sc-tcnote{font-size:14.5px;color:var(--sc-soft);margin:0 0 18px;padding-left:12px;border-left:3px solid var(--color-orange-light)}
 
 /* the yellow banner: assigning to chosen students */
 .sc-asbanner{position:sticky;top:70px;z-index:29;margin:8px var(--sc-pad) 0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#FFE7A8;color:#3D2A00;font-weight:700;border-radius:12px;padding:10px 12px 10px 16px}

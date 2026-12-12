@@ -286,10 +286,11 @@ const checkThumb = (m) => {
   if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
 };
 for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) checkThumb(m);
-// teacher (AID1, 2026-12-12): optional, registry-only teacher facts { objective, grades,
-// cases, note (string or null), standards }. Registry only until the AID2 teacher dashboard renders it, so
-// the shape is checked here. cases matches stepsTotal (a lab's Cases, a Challenge's
-// scenarios) and every standard is one of the entry's own iste/ccss skillTags.
+// teacher (AID1, 2026-12-12): optional teacher facts { objective, grades, cases, note (string
+// or null), standards }. The dashboard product page shows them in teacher view only, in place
+// of the student blurb. cases matches stepsTotal (a lab's Cases, a Challenge's scenarios) and
+// every standard is one of the entry's own iste/ccss skillTags. A grade level is teacher-only,
+// so the student text of such an entry (blurb, hub.cardBlurb) may not name a grade.
 for (const m of REGISTRY.filter((x) => x.teacher !== undefined)) {
   const t = m.teacher, where = `registry: "${m.id}" teacher`;
   if (!t || typeof t !== 'object' || Array.isArray(t)) { fail(`${where} must be an object`); continue; }
@@ -304,7 +305,20 @@ for (const m of REGISTRY.filter((x) => x.teacher !== undefined)) {
     const codes = (m.skillTags || []).filter((x) => x.framework === 'iste' || x.framework === 'ccss').map((x) => x.code || x.tag);
     for (const c of t.standards) if (!codes.includes(c)) fail(`${where}.standards lists "${c}", which is not one of its iste/ccss skillTags`);
   }
+  for (const [k, v] of [['blurb', m.blurb], ['hub.cardBlurb', m.hub && m.hub.cardBlurb]]) {
+    if (typeof v === 'string' && /\bgrades?\b/i.test(v)) fail(`registry: "${m.id}" ${k} names a grade level; grades are teacher-view only (teacher.grades)`);
+  }
 }
+// audio (AID1 review, 2026-12-12): a lab says "Listen or read: your choice." on the dashboard
+// only when Jodi's voice is recorded. true exactly when public/assets/audio/<id>/manifest.json
+// exists, so a lab can't promise audio it doesn't have, or hide audio it does.
+for (const m of REGISTRY.filter((x) => x.type === 'lab' && x.url && !x.retired)) {
+  const has = fs.existsSync(path.join(root, 'public/assets/audio', m.id, 'manifest.json'));
+  if (m.audio !== undefined && m.audio !== true) fail(`registry: "${m.id}" audio must be true or absent`);
+  else if (has && m.audio !== true) fail(`registry: lab "${m.id}" has public/assets/audio/${m.id}/manifest.json but no "audio": true, so the dashboard won't offer Listen`);
+  else if (!has && m.audio === true) fail(`registry: lab "${m.id}" says "audio": true but public/assets/audio/${m.id}/manifest.json does not exist`);
+}
+for (const m of REGISTRY.filter((x) => x.audio !== undefined && x.type !== 'lab')) fail(`registry: "${m.id}" has audio, but only labs carry it`);
 // practiceFor (TH1): a game that practises an Español story names that story's id; the
 // dashboard then shows it in the Español tab's Práctica row as well as with the games.
 for (const m of REGISTRY.filter((x) => x.practiceFor !== undefined)) {
