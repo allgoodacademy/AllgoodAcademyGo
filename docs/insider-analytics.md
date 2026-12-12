@@ -344,6 +344,15 @@ anything typed (there is no text field on these pages).
    "article:<slug>"` is written once to the teacher's own profile. The rule allows that field
    only in that exact form, only when it is not there yet, and never changes or removes it.
 
+**Admin browsers aren't counted (BL1, AA-103, from 2026-12-12).** When an admin signs in to
+Insider, that browser gets `localStorage ag_internal = '1'` (`/js/internal-browser.js`); while it
+is set, `/js/pageview.js` and `/js/article.js` make no counter write at all (page views, reads,
+votes, reasons, Try it in class clicks), on any page of the site. Insider's header says "This
+browser isn't counted in site figures" with a **Count it again** control (`'0'`, which a later
+sign-in leaves alone). The flag is per browser, never sent, and if storage can't be read the
+view counts as before. Figures before 2026-12-12 can't be cleaned (nothing says whose they
+were); the Blog page says so under its figures.
+
 GA4 (the public marketing property `G-P6DZJ685W6`, which `/how-i-build/` already loaded):
 `article_read`, `article_vote {vote, slug}` and `try_it_click {slug}`. These pages load no
 auth and no `telemetry.js`.
@@ -438,7 +447,11 @@ counts are stored but not shown yet.
 - **Blog** (Growth → Blog, `#/blog`, AA-41): one table per How I build article, in hub order: page views,
   reads, read rate (reads ÷ views), 👍 / 👎 with the three reason counts, Try it in class
   clicks, the sessions those clicks started (`src=blog`, campaign = slug) and how many
-  finished, and teacher sign-ups by `signupSource`. Reads `insider_summary/blog` (hourly
+  finished, and teacher sign-ups by `signupSource`. **Details** (BL1, AA-103) opens one article
+  in the side drawer: views by day for the range (a bar strip, with the same as a table), views
+  by source group (Facebook, TPT, Blog, Direct / email, Other: Growth's groups with the small
+  ones as Other) and by device (phone, tablet, laptop), then the counts above. Every figure is a
+  count; a count under 3 is never shown as a share or rate (read rate shows "—" then). Reads `insider_summary/blog` (hourly
   rollup) with the range picker and "Figures as of … · Refresh now"; falls back to live
   queries (`article_daily`, `pageviews_daily` under `/how-i-build/`, sessions with
   `source.src == 'blog'`, users with an article `signupSource`) when the rollup has not run or
@@ -649,7 +662,7 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 | `insider_summary/sources` | sessions and finishes per source and campaign, per range |
 | `insider_summary/teachers` | the teacher funnel and where each teacher stopped (still written; People reads `insider_people` since ON1) |
 | `insider_people/{chunk}` | (ON1, AA-100) one row per non-test person for People: when they joined, last active, visits and days active, and the date of each getting-started step (below). Chunks `c000`, `c001`… of at most 400 rows. Counts only: no list of visits or sign-ins |
-| `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41) |
+| `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41); `byDay`, `bySource` (facebook, tpt, blog, direct, other) and `byDevice` (phone, tablet, laptop) views (BL1, AA-103); `sources` lists the source keys in order |
 | `insider_summary/learning` | Embarque → Aduana growth per story, skill and class; Presentar and Present-mode sessions; rubric taps |
 | `insider_summary/modules` | (AA-73) one row per registry module per range: learners, finished, mastered, median time on screen, the funnel by step, the biggest drop-off, ratings; per lab and Challenge every question's answer counts on the first try and over all tries (`questionSplits`, from every `scenario_attempts` doc, Present mode, teachers and test accounts out); per simulation each prediction's first-reveal right rate. Counts only: no uid, no name |
 | `insider_summary/growth` | (AA-73) per range: the funnel (page views, teachers who accepted the terms, classes created, those with learner activity, Pro teachers among them) and the sources table grouped as TPT, Facebook, Blog, Direct / email, other channels, other websites, other tags and not recorded |

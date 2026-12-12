@@ -204,6 +204,10 @@ test('the blog summary: views, reads, read rate, votes with reasons, try clicks,
     const d1 = new Date(NOW - DAY).toISOString().slice(0, 10), d40 = new Date(NOW - 40 * DAY).toISOString().slice(0, 10);
     w.set(root.collection('pageviews_daily').doc('pvb1'), { day: d1, path: '/how-i-build/mistakes-that-teach/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: 'linkedin.com', device: 'desktop', count: 10 });
     w.set(root.collection('pageviews_daily').doc('pvb2'), { day: d40, path: '/how-i-build/mistakes-that-teach/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'mobile', count: 5 });
+    // BL1 (AA-103): a Facebook view on a tablet two days ago, and a ?src=test view that never counts.
+    const d2 = new Date(NOW - 2 * DAY).toISOString().slice(0, 10);
+    w.set(root.collection('pageviews_daily').doc('pvb4'), { day: d2, path: '/how-i-build/mistakes-that-teach/', src: 'facebook', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'tablet', count: 2 });
+    w.set(root.collection('pageviews_daily').doc('pvb5'), { day: d1, path: '/how-i-build/mistakes-that-teach/', src: 'test', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'mobile', count: 7 });
     w.set(root.collection('pageviews_daily').doc('pvb3'), { day: d1, path: '/how-i-build/', src: '', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 3 });
     w.set(root.collection('article_daily').doc(`${d1}_mistakes-that-teach`), { day: d1, slug: 'mistakes-that-teach', reads: 4, up: 2, down: 1, down_too_long: 1, try_clicks: 2 });
     w.set(root.collection('article_daily').doc(`${d40}_mistakes-that-teach`), { day: d40, slug: 'mistakes-that-teach', reads: 1 });
@@ -216,8 +220,23 @@ test('the blog summary: views, reads, read rate, votes with reasons, try clicks,
     assert.deepEqual(b.articles.map((a) => a.slug), ['mistakes-that-teach', 'teaching-ser-vs-estar'], 'hub order, every article even with no data');
     const m30 = b.ranges['30'].rows['mistakes-that-teach'], all = b.ranges['0'].rows['mistakes-that-teach'];
     assert.deepEqual({ views: m30.views, reads: m30.reads, readRate: m30.readRate, up: m30.up, down: m30.down, tooLong: m30.down_too_long, try: m30.try_clicks, sessions: m30.sessions, finished: m30.finished, signups: m30.signups },
-        { views: 10, reads: 4, readRate: 40, up: 2, down: 1, tooLong: 1, try: 2, sessions: 2, finished: 1, signups: 1 });
-    assert.equal(all.views, 15); assert.equal(all.reads, 5);
+        { views: 12, reads: 4, readRate: 33, up: 2, down: 1, tooLong: 1, try: 2, sessions: 2, finished: 1, signups: 1 });
+    assert.equal(all.views, 17); assert.equal(all.reads, 5);
+    // BL1 (AA-103): the detail view's rollups. Every figure a count; the test view is out.
+    assert.deepEqual(b.sources, ['facebook', 'tpt', 'blog', 'direct', 'other']);
+    assert.deepEqual(m30.byDay, { [d1]: 10, [d2]: 2 }, 'views by day, only days with a view');
+    assert.deepEqual(m30.bySource, { facebook: 2, tpt: 0, blog: 0, direct: 0, other: 10 }, 'linkedin.com is "other"; the facebook view is Facebook');
+    assert.deepEqual(m30.byDevice, { phone: 0, tablet: 2, laptop: 10 });
+    assert.deepEqual(all.byDay, { [d40]: 5, [d1]: 10, [d2]: 2 });
+    assert.deepEqual(all.bySource, { facebook: 2, tpt: 0, blog: 0, direct: 5, other: 10 }, 'no source at all is Direct / email');
+    assert.deepEqual(all.byDevice, { phone: 5, tablet: 2, laptop: 10 });
+    for (const r of [m30, all]) {
+        const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
+        assert.equal(sum(r.byDay), r.views); assert.equal(sum(r.bySource), r.views); assert.equal(sum(r.byDevice), r.views);
+    }
+    assert.deepEqual(b.ranges['30'].rows['teaching-ser-vs-estar'].byDay, {}, 'an article with no views has an empty strip');
+    const bt = (await root.collection('insider_summary').doc('test_blog').get()).data();
+    assert.equal(bt.ranges['30'].rows['mistakes-that-teach'].views, 12, 'page views leave ?src=test out in both variants (as before BL1)');
     assert.equal(b.ranges['30'].hubViews, 3);
     assert.equal(b.ranges['30'].rows['teaching-ser-vs-estar'].readRate, null, 'no views, no rate');
     assert.ok(!JSON.stringify(b).includes('t4'), 'no uid or name in the blog summary');
