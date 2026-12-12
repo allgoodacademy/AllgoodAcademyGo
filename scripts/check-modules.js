@@ -766,30 +766,36 @@ for (const [pack, cfg] of Object.entries(TEACHER_SHEETS)) {
   if (drifted > 3) fail(`${cfg.sheet}: ${drifted - 3} further option(s) also no longer match ${chPath}`);
 }
 
-// --- public copy: hand-typed lab counts and the grade band
-// The For Teachers hero shipped reading "Seven interactive GoodBlocks" three lines above a
-// stats box reading "11, across 3 Lab Packs" — two numbers, same screen, neither derived
-// from anything. These pages deliberately fetch nothing at runtime (zero third-party
-// requests, and a number that pops in after paint is worse than one that is simply right),
-// so the copy stays static and the registry checks it here instead.
+// --- public copy: no site-wide counts, and the grade band
+// The For Teachers hero once read "Seven interactive GoodBlocks" three lines above a stats
+// box reading "11, across 3 Lab Packs": two hand-typed totals, both wrong by the next launch.
+// William's standing rule (AID1 review, 2026-12-12): public copy stays evergreen, so a total
+// of lessons or packs is a build failure. Per-pack figures ("4 labs + Challenge", "Four
+// twenty-minute lessons" in one pack's description) still describe one pack and are checked
+// against that pack below.
 const NUM_WORD = ['zero','one','two','three','four','five','six','seven','eight','nine','ten',
-  'eleven','twelve','thirteen','fourteen','fifteen'];
+  'eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const labCount = dashLabs.length;
-const packCount = Object.keys(PACKS).length;
 const labsPerPack = Object.fromEntries(Object.keys(PACKS).map(k => [k, dashLabs.filter(l => l.pack === k).length]));
-// Written as a word ("Eleven lessons") or a numeral ("11, in 3 Lab Packs"); both must agree.
+const NUM = `(${NUM_WORD.join('|')}|\\d+)`;
 // The number must sit directly on the noun it counts ("Eleven interactive lessons"), with
 // only adjectives between, so "24 scenarios across all four lessons" reads as "four lessons".
-// Plural only: "A GoodBlock is one lab" defines the unit, it does not count the catalogue.
-const countRe = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|\d+)\s+(?:(?:free|interactive|more|other|twenty-minute)\s+){0,3}(lessons|labs|GoodBlocks)\b(?!\s*Pack)/gi;
+const countRe = new RegExp(`\\b${NUM}\\s+(?:(?:free|interactive|more|other|twenty-minute)\\s+){0,3}(lessons|labs|GoodBlocks)\\b(?!\\s*Pack)`, 'gi');
+// "Three more Lab Packs", "four packs", "15, in 4 Lab Packs".
+const packTotalRe = new RegExp(`\\b${NUM}\\s+(?:more\\s+|other\\s+)?(?:Lab\\s+)?Packs\\b`, 'gi');
+const toNum = raw => /^\d+$/.test(raw) ? Number(raw) : NUM_WORD.indexOf(raw.toLowerCase());
 const teachers = read('public/for-teachers/index.html');
-for (const m of teachers.matchAll(countRe)) {
-  const raw = m[1].toLowerCase();
-  const n = /^\d+$/.test(raw) ? Number(raw) : NUM_WORD.indexOf(raw);
-  if (n < 0) continue;
-  // Per-pack figures ("4 labs + Challenge") are counted against their own pack below.
-  if (Object.values(labsPerPack).includes(n) && n !== labCount) continue;
-  if (n !== labCount) fail(`public/for-teachers/index.html: copy says "${m[0].trim()}" but the registry has ${labCount} live labs`);
+for (const page of ['public/for-teachers/index.html', 'public/about/index.html']) {
+  const src = read(page);
+  for (const m of src.matchAll(countRe)) {
+    const n = toNum(m[1]);
+    if (n < 0) continue;
+    if (Object.values(labsPerPack).includes(n) && n !== labCount) continue;
+    fail(`${page}: copy says "${m[0].trim()}", a site-wide total. Public copy stays evergreen: say it without a number`);
+  }
+  for (const m of src.matchAll(packTotalRe)) {
+    fail(`${page}: copy says "${m[0].trim()}", a count of packs. Public copy stays evergreen: say it without a number`);
+  }
 }
 for (const [pack, cfg] of Object.entries(PACKS)) {
   const head = (teachers.match(new RegExp(`<h3>${cfg.displayName || ''}</h3>\\s*<span class="pack-meta">([^<]*)<`)) || [])[1];
@@ -797,20 +803,9 @@ for (const [pack, cfg] of Object.entries(PACKS)) {
   const n = Number((head.match(/(\d+)\s*(?:labs|GoodBlocks)/) || [])[1]);
   if (n && n !== labsPerPack[pack]) fail(`public/for-teachers/index.html: "${cfg.displayName}" pack meta says ${n} labs but the registry has ${labsPerPack[pack]}`);
 }
-if (!new RegExp(`\\b${packCount}\\b[^.<]{0,24}Lab Packs`).test(teachers)) {
-  fail(`public/for-teachers/index.html: no "${packCount} Lab Packs" figure found — the registry has ${packCount} packs`);
-}
-// The hero stats box: "Lessons live | 11, in 3 Lab Packs". This is the figure the hero lede
-// contradicted, so it is asserted directly rather than left to the prose scan above.
+// The hero glance row is where the two totals contradicted each other, so it is asserted directly.
 const glance = (teachers.match(/<dt>Lessons live<\/dt><dd>([^<]*)<\/dd>/) || [])[1];
-if (glance === undefined) fail('public/for-teachers/index.html: the "Lessons live" glance row is gone — the hero lab count is no longer checkable');
-else {
-  const g = glance.match(/(\d+),\s*in\s*(\d+)\s*Lab Packs/);
-  if (!g) fail(`public/for-teachers/index.html: "Lessons live" reads "${glance}" — expected "N, in M Lab Packs"`);
-  else if (Number(g[1]) !== labCount || Number(g[2]) !== packCount) {
-    fail(`public/for-teachers/index.html: "Lessons live" says ${g[1]} in ${g[2]} packs, registry has ${labCount} in ${packCount}`);
-  }
-}
+if (glance !== undefined && /\d/.test(glance)) fail(`public/for-teachers/index.html: "Lessons live" reads "${glance}". Public copy stays evergreen: no count`);
 // One grade band, everywhere. The site said 6–9 while the running ad and the TPT facilitator
 // guide both said 6–12, so a high school teacher who clicked the ad was told on the first
 // screen that this was not for them. Any other band in public copy is a build failure.
