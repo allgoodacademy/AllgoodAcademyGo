@@ -11,7 +11,8 @@
 //   insider_summary/teachers     the teacher funnel, and where each teacher stopped
 //   insider_summary/learning     Embarque -> Aduana growth, Presentar, rubric taps (aggregates)
 //   insider_summary/blog         How I build articles: views, reads, votes, try clicks, the
-//                                sessions they started and the teachers they signed up (AA-41)
+//                                sessions they started and the teachers they signed up (AA-41);
+//                                per article, views by day, source group and device (BL1, AA-103)
 //   insider_summary/today        Insider's Today page (AA-72): five figures for the last 7 days
 //                                beside the same figures a week earlier, and the busiest modules
 //   insider_daily/{yyyy-mm-dd}   one document per UTC day: visits, completions, time, mixes
@@ -431,6 +432,12 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     }
     const learning = { minClass: MIN_CLASS, stories, simPresent: Object.fromEntries(SIMS.map((sim) => [sim.stream, simulations.ranges[0].items[sim.stream].classN])) };
 
+    // Source groups (Growth's "Where they come from", and each article's sources on Blog).
+    const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
+    const CHANNEL_KEYS = new Set(['instagram', 'youtube', 'linkedin', 'tiktok', 'pinterest']);
+    const groupOf = (key) => { const k = String(key || '').toLowerCase(); if (GROUP_OF[k]) return GROUP_OF[k]; if (CHANNEL_KEYS.has(k)) return 'channels'; if (k.startsWith('site: ')) return /facebook\.com$|fb\.com$/.test(k) ? 'facebook' : /teacherspayteachers/.test(k) ? 'tpt' : 'sites'; return 'other'; };
+    const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
+
     // ---- BLOG (How I build articles, AA-41) ----
     // Per article and range: views (pageviews_daily on its own path), reads and votes
     // (article_daily: anonymous +1 counters), the Lab / historia sessions its "Try it in class"
@@ -443,7 +450,11 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const AD_FIELDS = ['reads', 'up', 'down', 'down_too_long', 'down_not_what_i_needed', 'down_already_knew', 'try_clicks'];
     const n = (v) => (typeof v === 'number' && v > 0 ? v : 0);
     const signupMs = (u) => toMs(u.teacherConsent && u.teacherConsent.acceptedAt) || toMs(u.lastLogin);
-    const blog = { articles: slugs.map((slug) => { const a = ARTICLES.find((x) => x.slug === slug); return { slug, title: a ? a.title : slug, label: a ? a.label : '' }; }), ranges: {} };
+    // Growth > Channels' groups, with the smaller ones (other channels, websites and tags, not
+    // recorded) as one "other"; pageview.js's devices under the names Insider shows.
+    const BLOG_SOURCES = ['facebook', 'tpt', 'blog', 'direct', 'other'];
+    const BLOG_DEVICE = { mobile: 'phone', tablet: 'tablet', desktop: 'laptop' };
+    const blog = { sources: BLOG_SOURCES, articles: slugs.map((slug) => { const a = ARTICLES.find((x) => x.slug === slug); return { slug, title: a ? a.title : slug, label: a ? a.label : '' }; }), ranges: {} };
     for (const r of RANGES) {
         const a = since(r), fromDay = r ? dayKey(a) : '';
         const rows = {};
@@ -451,12 +462,23 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         pageviews.forEach((p) => { if (p.day >= fromDay && p.path === '/how-i-build/') hubViews += p.count; });
         for (const slug of slugs) {
             const path = `/how-i-build/${slug}/`;
-            const views = pageviews.filter((p) => p.day >= fromDay && p.path === path).reduce((x, p) => x + p.count, 0);
+            const pv = pageviews.filter((p) => p.day >= fromDay && p.path === path);
+            const views = pv.reduce((x, p) => x + p.count, 0);
+            // BL1 (AA-103): the article's detail view. Views by day (only days with a view;
+            // Insider fills the gaps), by source group and by device. Re-read from the same
+            // pageviews_daily rows: counts only, nothing new stored about a reader.
+            const byDay = {}, bySource = Object.fromEntries(BLOG_SOURCES.map((k) => [k, 0])), byDevice = Object.fromEntries(Object.values(BLOG_DEVICE).map((k) => [k, 0]));
+            pv.forEach((p) => {
+                byDay[p.day] = (byDay[p.day] || 0) + p.count;
+                const g = groupOf(pvKey(p));
+                bySource[BLOG_SOURCES.includes(g) ? g : 'other'] += p.count;
+                if (BLOG_DEVICE[p.device]) byDevice[BLOG_DEVICE[p.device]] += p.count;
+            });
             const c = Object.fromEntries(AD_FIELDS.map((f) => [f, 0]));
             adRows.filter((d) => d.slug === slug && d.day >= fromDay).forEach((d) => AD_FIELDS.forEach((f) => { c[f] += n(d[f]); }));
             const ss = sessionsAll.filter((x) => x.startMs >= a && x.source && x.source.src === 'blog' && x.source.utmCampaign === slug);
             const signups = users.filter((u) => u.signupSource === `article:${slug}` && signupMs(u) >= a).length;
-            rows[slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: ss.length, finished: ss.filter((x) => M.isFinished(x)).length, signups };
+            rows[slug] = { views, ...c, readRate: views ? pct(c.reads, views) : null, sessions: ss.length, finished: ss.filter((x) => M.isFinished(x)).length, signups, byDay, bySource, byDevice };
         }
         blog.ranges[r] = { hubViews, rows };
     }
@@ -642,10 +664,6 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // A teacher is credited to the source of their How I Build article (signupSource), else
     // of their earliest tracked visit (a session of theirs, teacher rows included), else
     // "not recorded".
-    const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
-    const CHANNEL_KEYS = new Set(['instagram', 'youtube', 'linkedin', 'tiktok', 'pinterest']);
-    const groupOf = (key) => { const k = String(key || '').toLowerCase(); if (GROUP_OF[k]) return GROUP_OF[k]; if (CHANNEL_KEYS.has(k)) return 'channels'; if (k.startsWith('site: ')) return /facebook\.com$|fb\.com$/.test(k) ? 'facebook' : /teacherspayteachers/.test(k) ? 'tpt' : 'sites'; return 'other'; };
-    const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
     const firstVisit = new Map();   // uid -> earliest session (any role)
     raw.sessions.filter(real).forEach((s) => { const ms = toMs(s.startedAt); const f = firstVisit.get(s.uid); if (s.uid && ms && (!f || ms < f.ms)) firstVisit.set(s.uid, { ms, key: sourceKey(s) }); });
     const teacherGroup = (u) => (u && String(u.signupSource || '').startsWith('article:') ? 'blog' : firstVisit.has(u && u.uid) ? groupOf(firstVisit.get(u.uid).key) : 'unknown');

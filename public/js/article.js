@@ -28,7 +28,14 @@
 //
 // GA4 (the public marketing property the page already loads): article_read, article_vote
 // {vote}, try_it_click {slug}. No user id is ever set on it.
+//
+// ADMIN BROWSERS ARE NOT COUNTED (BL1, AA-103, 2026-12-12). While this browser carries the
+// admin flag (/js/internal-browser.js: localStorage ag_internal, set when an admin signs in to
+// Insider, never sent anywhere), bump() writes nothing: no read, vote, reason or Try it in
+// class click. The page view is skipped by pageview.js the same way. The vote still works on
+// the page; it just isn't counted. If the flag can't be read, everything counts as before.
 import { recordPageView } from '/js/pageview.js';
+import { isInternalBrowser } from './internal-browser.js';
 
 const PROJECT = 'allgood-academy';
 const API_KEY = 'AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko';   // the site's public web key (as in pageview.js)
@@ -58,6 +65,7 @@ function where() {
 
 export function bump(slug, field) {
     try {
+        if (isInternalBrowser()) return;   // an admin's own browser (BL1): not a reader
         const w = counterWrite(slug, field), to = where();
         if (!w || !to) return;
         fetch(`${to.base}/projects/${PROJECT}/databases/(default)/documents:commit${to.key}`, {

@@ -20,6 +20,12 @@
 // adds /welcome/join/, /welcome/tour/..., /welcome/remind/... and /welcome/switch/... (built by
 // /dashboard/welcome-core.js; the list is in docs/data-dictionary.md §8). Insider >
 // Sources shows views -> sessions -> finishes, and the welcome screen's views and picks.
+//
+// ADMIN BROWSERS ARE NOT COUNTED (BL1, AA-103, 2026-12-12). A browser an admin signed in to
+// Insider on carries a local flag (/js/internal-browser.js, never sent anywhere); while it is
+// set, no view is counted from that browser. If the flag can't be read, the view counts.
+import { isInternalBrowser } from './internal-browser.js';
+
 const PROJECT = 'allgood-academy';
 const API_KEY = 'AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko';   // the site's public web key (as in auth-core.js)
 
@@ -70,6 +76,7 @@ export function recordPageView(pathname = window.location.pathname) {
     if (sent.has(pathname)) return;
     sent.add(pathname);
     try {
+        if (isInternalBrowser()) return;   // an admin's own browser (BL1): not a visit
         // An automated browser is not a visit (localhost aside, so the counter can be tested).
         const local = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
         if (navigator.webdriver && !local) return;

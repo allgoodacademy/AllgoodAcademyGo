@@ -47,3 +47,22 @@ test('Growth has Growth, Channels, TPT and Blog tabs; Blog highlights Growth', (
 test('the open sub-tab carries aria-current="page"', () => {
     assert.match(html, /aria-selected="\$\{r === on\}"\$\{r === on \? ' aria-current="page"' : ''\}/);
 });
+
+// BL1 (AA-103): an article's detail view opens and closes by keyboard. The opener is a real
+// <button> (Enter and Space), the panel takes focus on its heading, Escape and the Close
+// button close it, and focus goes back to the button that opened it. scripts/uat/bl1-blog.mjs
+// presses the keys in a browser.
+test('Blog: the article detail view opens and closes by keyboard', () => {
+    const render = slice('function renderBlog() {', 'function fmtDay(');
+    assert.match(render, /<button type="button" class="pill pill-quiet mt-3" data-blog-open="\$\{attr\(a\.slug\)\}" aria-haspopup="dialog">/, 'each article has a Details <button>');
+    const open = slice('function openBlogPanel(', 'function bindBlog(');
+    assert.match(open, /drawer\.setAttribute\('role', 'dialog'\); drawer\.setAttribute\('aria-modal', 'true'\); drawer\.setAttribute\('aria-labelledby', 'blog-panel-h'\)/);
+    assert.match(open, /<button type="button" id="drawer-close"[^>]*>Close<\/button>/);
+    assert.match(open, /if \(focus\) \$\('blog-panel-h'\)\.focus\(\)/, 'focus moves into the panel');
+    assert.match(slice('function bindBlog(', '\n        }'), /lastOpener = b; openBlogPanel\(b\.dataset\.blogOpen, true\)/);
+    assert.match(html, /if \(page === 'blog'\) bindBlog\(\);/);
+    assert.match(html, /e\.key === 'Escape'[^\n]*closeDrawer\(\)/, 'Escape closes the drawer');
+    const close = slice('function closeDrawer() {', "$('drawer-backdrop').onclick = closeDrawer;");
+    assert.match(close, /blogView\.open = null/);
+    assert.match(close, /else if \(wasBlog\) \{[^\n]*data-blog-open[^\n]*b\.focus\(\)/, 'focus returns to the opener');
+});
