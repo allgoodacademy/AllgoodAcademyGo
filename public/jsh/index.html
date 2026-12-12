@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jodi's Schoolhouse Labs · Allgood Academy</title>
-<meta name="description" content="Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready and Room to Think. Short labs, real consequences, no student logins.">
+<meta name="description" content="Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready, Room to Think and AI Decisions. Short labs, real consequences, no student logins.">
 <link rel="canonical" href="https://allgoodacademy.com/jsh/">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Jodi's Schoolhouse Labs · Allgood Academy">
-<meta property="og:description" content="Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready and Room to Think. Short labs, real consequences, no student logins.">
+<meta property="og:description" content="Free interactive Lab Packs with Jodi: Digital Decisions, Real World Ready, Room to Think and AI Decisions. Short labs, real consequences, no student logins.">
 <meta property="og:url" content="https://allgoodacademy.com/jsh/">
 <!-- No Google Analytics here: students reach this page from the Labs link, so it is a learner
-     surface like the three Lab Pack hubs it leads to (scripts/check-invariants.js, check 2).
+     surface like the four Lab Pack hubs it leads to (scripts/check-invariants.js, check 2).
      Views are counted by the cookie-free /js/pageview-hub.js at the end of the page. -->
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
@@ -71,6 +71,9 @@ main.wrap{padding-bottom:72px}
 .pack.rwr .mods li{background:var(--rwr-wash);color:var(--rwr-deep)}
 .pack.rtt .tag,.pack.rtt .go{color:var(--rtt-deep)}
 .pack.rtt .mods li{background:var(--rtt-wash);color:var(--rtt-deep)}
+/* AI Decisions (AID1): the hub's slate, #3D5366 on #E9EEF3 (7.0:1). */
+.pack.aid .tag,.pack.aid .go{color:#3D5366}
+.pack.aid .mods li{background:#E9EEF3;color:#3D5366}
 
 .teach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;margin-top:40px;padding:26px 30px;background:var(--cream);border:1px solid var(--cream-border);border-radius:20px}
 .teach h2{font-size:22px}
@@ -243,6 +246,18 @@ body.present .nav-shell.activity{display:none}
       </ul>
       <span class="go">Open the Lab Pack →</span>
     </article>
+    <article class="pack aid">
+      <p class="tag">4 labs + a Challenge</p>
+      <h3><a href="/jsh/ai-decisions-lab/">AI Decisions</a></h3>
+      <p>Four short labs with Jodi on using AI without handing over your thinking.</p>
+      <ul class="mods">
+        <li>Thinking with AI</li>
+        <li>Fact-Checking AI</li>
+        <li>AI Companions &amp; Real Friends</li>
+        <li>Creating with AI</li>
+      </ul>
+      <span class="go">Open the Lab Pack →</span>
+    </article>
   </section>
 
   <section class="teach">
@@ -277,6 +292,7 @@ body.present .nav-shell.activity{display:none}
         <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
         <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
         <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/jsh/ai-decisions-lab/">AI Decisions</a>
         <a href="/espanol/">Español</a>
         <a href="/educational-games/">Games</a>
         <a href="/simulations/">Simulations</a>

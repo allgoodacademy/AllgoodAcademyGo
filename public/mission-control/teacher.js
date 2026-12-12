@@ -1887,14 +1887,16 @@ function panelItemBody(s, id) {
         const reached = i < m.maxStep;
         const last = at[at.length - 1];
         const was = stepOf(meta, last);
-        const text = last && last.choiceIndex != null && was.choices && was.choices[last.choiceIndex]
+        // A class-only Case (AI Companions Case 5, AID1) never shows this student's pick.
+        const hidden = !!(st.classOnly || was.classOnly);
+        const text = hidden ? '' : last && last.choiceIndex != null && was.choices && was.choices[last.choiceIndex]
             ? was.choices[last.choiceIndex].text + (was.old ? ' (earlier version of this lesson)' : '') : '';
-        const tag = choiceTag(last ? last.score : null);
+        const tag = hidden ? null : choiceTag(last ? last.score : null);
         const cur = !m.completed && i === m.maxStep - 1;
         const t = timing[i];
         return `<div class="stepl"><span class="s${reached ? (cur ? ' h' : ' d') : ''}">${i + 1}</span>
           <div>${esc(meta.kind === 'challenge' ? `Scenario ${i + 1}` : st.title)}${cur ? ' <span class="meta">· where they are</span>' : ''}
-            ${text ? `<div class="pick">${tagHtml(tag)}${esc(text)}${at.length > 1 ? ` · ${at.length} tries` : ''}</div>` : ''}</div>
+            ${text ? `<div class="pick">${tagHtml(tag)}${esc(text)}${at.length > 1 ? ` · ${at.length} tries` : ''}</div>` : ''}${hidden && at.length ? '<div class="pick">Shown as class totals only.</div>' : ''}</div>
           <span class="meta">${typeof t === 'number' ? `${Math.max(1, Math.round(t / 60000))} min` : ''}</span></div>`;
     }).join('');
 }

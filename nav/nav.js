@@ -236,6 +236,10 @@ const ACTIVITY_PAGES = [
     'public/jsh/digital-decisions-lab/privacy-security/index.html',
     'public/jsh/digital-decisions-lab/professional-brand/index.html',
     'public/jsh/digital-decisions-lab/social-intelligence/index.html',
+    'public/jsh/ai-decisions-lab/thinking-with-ai/index.html',
+    'public/jsh/ai-decisions-lab/fact-checking-ai/index.html',
+    'public/jsh/ai-decisions-lab/ai-companions/index.html',
+    'public/jsh/ai-decisions-lab/creating-with-ai/index.html',
     'public/jsh/real-world-ready-lab/conflict-has-a-winner/index.html',
     'public/jsh/real-world-ready-lab/money-as-a-skill/index.html',
     'public/jsh/real-world-ready-lab/reading-the-room/index.html',
@@ -244,6 +248,7 @@ const ACTIVITY_PAGES = [
     'public/jsh/room-to-think-lab/the-question-decides-the-answer/index.html',
     'public/jsh/room-to-think-lab/where-you-say-it/index.html',
     'public/educational-games/digital-decisions/index.html',
+    'public/educational-games/ai-decisions/index.html',
     'public/educational-games/real-world-ready/index.html',
     'public/educational-games/room-to-think/index.html',
     'public/educational-games/before-you-send/index.html',
@@ -302,6 +307,7 @@ const PAGES = [
     { file: 'public/jsh/digital-decisions-lab/index.html', slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/room-to-think-lab/index.html',     slug: 'lab-hub', skin: 'light', activity: true, footer: true },
+    { file: 'public/jsh/ai-decisions-lab/index.html',      slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     // Activities: same bar, scrolls away, hidden in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).

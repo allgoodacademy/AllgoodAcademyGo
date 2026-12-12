@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Decisions Challenge: Your Week</title>
+
+<!-- AI Decisions Challenge (AID1, AA-106): the approved mockup, wired the way the Digital
+     Decisions Challenge is. Read mode only, no audio. No network call to any AI service: every
+     "AI" reply in this Challenge is written into the page. -->
+
+<!-- Tailwind bundle: the Message HQ modal and the save offer that /js/message-hq.js and
+     /js/save-offer.js inject use its classes. -->
+<link rel="stylesheet" href="/assets/css/tailwind.min.css">
+<!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
+<script src="/assets/js/lucide.min.js"></script>
+
+<script type="module" src="/js/auth-core.js"></script>
+<script type="module" src="/js/telemetry.js"></script>
+<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: AI Decisions Challenge"></script>
+
+<!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
+<script type="module">
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const appId = window.AuthCore.appId;
+    const auth = window.AuthCore.auth;
+    const db = window.AuthCore.db;
+
+    // Telemetry: one "step" = one moment answered (24 total), as in the other Challenges.
+    if (window.Telemetry) window.Telemetry.init({ module: 'aic', gameName: 'AI Decisions Challenge', stepsTotal: 24 });
+
+    window.currentUserName = "Agent Learner";
+    window.currentUserEmail = "";
+    window.sessionId = window.sessionId || ("session_" + Date.now() + "_" + Math.floor(Math.random() * 1000));
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            window.currentUserName = user.displayName || "Agent Learner";
+            window.currentUserEmail = user.email || "";
+            // A returning visit picks up its week where it left off (same deal, same answers).
+            if (window.AuthCore && window.AuthCore.loadModuleProgress) {
+                const progress = await window.AuthCore.loadModuleProgress('aic');
+                if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
+            }
+        }
+    });
+
+    // One answered moment: Telemetry.choice() (Insider) and scenario_attempts/scenario_N (the
+    // one a teacher can read back). scenarioIndex is 1-BASED, as in the Digital Decisions Challenge.
+    window.logScenarioAttempt = async (data) => {
+        if (window.Telemetry) window.Telemetry.choice({ scenarioIndex: data.scenarioIndex, scenarioId: data.scenarioId, category: data.category, choiceIndex: data.choiceIndex, score: data.score, effectiveness: data.effectiveness || null, noAI: data.noAI, question: data.question || null, labVersion: data.labVersion || null });
+        const user = auth.currentUser;
+        if (!user) return;
+        const attemptRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId, 'scenario_attempts', `scenario_${data.scenarioIndex}`);
+        try { await setDoc(attemptRef, { ...data, timestamp: serverTimestamp() }); } catch (e) { console.error("[AIC] Attempt log failed", e); }
+    };
+
+    window.logFinalScoreToFirestore = async (scoreData) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const sessionRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId);
+        try {
+            await setDoc(sessionRef, { gameName: "AI Decisions Challenge", ...scoreData, lastUpdated: serverTimestamp(), user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null } }, { merge: true });
+        } catch (e) { console.error("[AIC] Session write failed", e); }
+    };
+
+    // The resume doc (module_progress/aic). Written whole, not merged: a merge would keep an
+    // abandoned week's answeredScenarioScores alongside a new one. Read back by
+    // AuthCore.loadModuleProgress (above), Mission Control and Insider (answeredScenarioScores).
+    window.saveChallengeProgress = async (progress) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+            await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'module_progress', 'aic'), { ...progress, lastUpdated: serverTimestamp() });
+        } catch (e) { console.error("[AIC] Progress write failed", e); }
+    };
+
+    // MESSAGE HQ: the navbar button calls window.openMessageModal(); /js/message-hq.js.
+</script>
+
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="preload" href="/assets/fonts/gelasio/Gelasio-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+:root{
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep); --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --cream:var(--color-cream); --border:var(--color-cream-border); --frame:#F5E6D3;
+  --ok:#2F7D4F; --ok-bg:#E8F3EC; --ok-border:#BFDCC8; --bubble:#F3EEE6; --star-on:#A86F0A;
+  --slate:#3D5366; --slate-wash:#E9EEF3; /* PROPOSED AI Decisions accent (Art Director) */
+  --display:var(--font-display); --body:var(--font-ui);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;font-weight:700}
+p{margin:0}
+button{font-family:var(--body);cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* navbar */
+.gb{position:sticky;top:0;z-index:50;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 22px 12px;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.gb-l{display:flex;gap:10px;align-items:center;min-width:0}
+.pill-mod{background:var(--orange);color:#fff;font-family:var(--display);font-weight:700;font-size:17px;border-radius:999px;padding:6px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill-case{background:rgba(23,39,44,.45);border-radius:999px;padding:6px 14px;font-family:var(--display);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.pill-case b{font-size:17px;margin-left:6px;letter-spacing:.04em}
+.gb-r{display:flex;gap:6px;align-items:center;flex:none}
+.ic{display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#fff;border-radius:999px;padding:8px;min-width:40px;min-height:40px}
+.ic svg{width:22px;height:22px}
+.ic:hover{background:rgba(255,255,255,.14)}
+.ic:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.gb-prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.25)}
+.gb-prog i{display:block;height:100%;width:16.7%;background:var(--orange);transition:width .4s}
+
+/* case bands */
+.case{padding:64px 24px 72px}
+.case.odd{background:var(--cream)}
+.case.even{background:#fff;border-top:1px solid #F0E8DC;border-bottom:1px solid #F0E8DC}
+.inner{max-width:860px;margin:0 auto}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.case h2{font-size:34px;margin:6px 0 22px}
+.case h2:focus{outline:none}
+
+/* Jodi */
+.jodi{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;margin-bottom:26px}
+.jodi .face{width:120px;height:120px;border-radius:50%;background:var(--frame);border:3px solid var(--border);overflow:hidden}
+.jodi .face img{width:100%;height:100%;display:block}
+.jodi .line{background:#fff;border:1px solid var(--border);border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:18px;box-shadow:0 2px 8px rgba(74,53,32,.06)}
+.case.even .jodi .line{background:var(--cream)}
+.jodi .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin-bottom:2px}
+.jodi.small{grid-template-columns:72px 1fr;margin:22px 0 0}
+.jodi.small .face{width:72px;height:72px}
+.jodi.small .line{font-size:16.5px}
+
+/* scenes */
+.scene{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;box-shadow:0 4px 16px rgba(74,53,32,.07);margin-bottom:22px}
+.case.even .scene{background:var(--cream)}
+.scene .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid #EFE6D8;padding-bottom:8px;margin-bottom:12px}
+.two-up{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:22px}
+.two-up .scene{margin-bottom:0}
+.msg{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--frame);overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.av img{width:100%;height:100%;display:block}
+.av.letter{background:#8B6A46}
+.av.bot{background:var(--slate-wash);color:var(--slate);font-size:20px}
+.bub{background:var(--bubble);border-radius:4px 16px 16px 16px;padding:8px 13px;font-size:16px;max-width:560px;overflow-wrap:anywhere}
+.bub b.nm{display:block;font-size:12px;color:var(--teal-deep)}
+.bub.me{background:var(--teal-wash)}
+
+/* worksheet (Case 2) */
+.ws-row{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed #E3D8C6;font-size:16px}
+.ws-row:last-child{border-bottom:none}
+.ws-row b{color:var(--slate);min-width:22px}
+.ws-blank{flex:1;border-bottom:2px solid #DCD2C3;min-height:1.2em;margin-left:6px}
+.ws-more{font-size:14px;color:var(--ink-soft);margin-top:6px}
+.ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--slate);font-size:14px}
+.typing{border:1px solid #DCD2C3;border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.typing .send{color:var(--slate);font-size:18px}
+
+/* choices */
+.ask{font-family:var(--display);font-size:22px;margin:4px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.opt{text-align:left;border:2px solid var(--border);background:#fff;border-radius:16px;padding:14px 16px;font-size:16.5px;font-weight:700;transition:border-color .15s,transform .15s;min-height:64px}
+.opt small{display:block;font-weight:400;color:var(--ink-soft);font-size:14.5px;margin-top:3px}
+.opt.prompt{font-weight:400;font-size:16px}
+.opt.prompt .q{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+.opt:hover:not([aria-disabled="true"]){border-color:var(--teal);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{border-color:var(--teal-deep);background:#E7EFF2;box-shadow:inset 0 0 0 1px var(--teal-deep)}
+.opt[aria-disabled="true"]{cursor:default}
+.reveal{animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.out{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.case.even .out{background:var(--cream)}
+.out .tag{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.case .out.works{background:var(--ok-bg);border-color:var(--ok-border)}
+.out.mine,.case .out.mine.works{border:2px solid var(--teal-deep)}
+.out .left{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #EFE6D8;font-size:14.5px}
+.out .left b{color:var(--slate)}
+.take{display:flex;gap:14px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:16px;padding:16px 20px;margin-top:18px}
+.take .ico{flex:0 0 44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px}
+.take b{font-family:var(--display);font-size:21px;display:block}
+.take small.src{display:block;font-size:13.5px;margin-top:6px;font-style:italic;color:#E3F1F4}
+.step2{margin-top:26px}
+.srcx{margin-top:8px;font-size:13.5px}
+.srcx summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;list-style:none;border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.srcx summary::-webkit-details-marker{display:none}
+.srcx summary::after{content:"▸";font-size:11px}
+.srcx[open] summary::after{content:"▾"}
+.take .srcx summary{background:rgba(255,255,255,.16);color:#fff}
+.take .srcx p{color:#E3F1F4;margin-top:6px}
+.take .srcx a{color:#fff}
+.srcx.plain summary{background:var(--slate-wash);color:var(--slate)}
+.srcx.plain p{color:var(--ink-soft);margin-top:6px}
+.srcx.plain a{color:var(--teal-deep);font-weight:700}
+.teach{margin-top:22px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 18px}
+.case.even .teach{background:var(--cream)}
+.teach > summary{cursor:pointer;font-weight:700;color:var(--slate)}
+.teach ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}
+.teach li{margin:8px 0}
+.teach a{color:var(--teal-deep);font-weight:700}
+.teach .chk{color:var(--ink-soft);font-size:13px}
+.jodi .line p + p{margin-top:8px}
+/* v1.2: AI is always cool slate; the student's own work is warm paper (Art Director) */
+.reply{background:var(--slate-wash)!important;border:1px solid #D3DCE5}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;background:var(--slate-wash);color:var(--slate);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:4px}
+.ai-tag svg{width:13px;height:13px}
+.verdict{display:inline-block;margin-left:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-family:var(--body);font-size:13px;font-weight:700;vertical-align:middle}
+.tmeter{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+.case.even .tmeter{background:var(--cream)}
+.tmeter .tm-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.tm-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.tm-end{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.tm-end img{width:30px;height:30px;border-radius:50%;background:var(--frame)}
+.tm-end .bot{width:30px;height:30px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center}
+.tm-track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#F1E3CC,#D3DCE5)}
+.tm-dot{position:absolute;top:50%;width:22px;height:22px;margin-left:-11px;transform:translateY(-50%);border-radius:50%;background:var(--teal-deep);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .7s ease}
+.tm-lab{text-align:center;font-weight:700;margin-top:8px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.tm-dot{transition:none}}
+.tryp{margin-top:14px;border:2px dashed #C9D3DD;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .tryp{background:var(--cream)}
+.tryp .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.tryp q{display:block;quotes:none;font-size:16.5px;margin:6px 0 4px;font-family:var(--display)}
+.tryp small{display:block;color:var(--ink-soft);font-size:13px}
+.copy{border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none}
+.rulebox{text-align:center;background:var(--slate);color:#fff;border-radius:18px;padding:18px 20px;margin-top:22px}
+.rulebox b{font-family:var(--display);font-size:26px;display:block}
+.rulebox span{color:#E3EAEE;font-size:15px}
+@media (max-width:700px){.tm-end span{display:none}.rulebox b{font-size:22px}}
+
+/* fact strip (Case 1) */
+.fact{display:flex;gap:14px;align-items:center;background:var(--slate-wash);border-radius:14px;padding:14px 18px;margin:0 0 26px}
+.fact .num{font-family:var(--display);font-weight:700;font-size:34px;color:var(--slate);line-height:1}
+.fact p{font-size:16px}
+.fact small{display:block;font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:4px}
+
+/* chart (Case 2) */
+.chart{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;margin-top:16px}
+.case.even .chart{background:var(--cream)}
+.chart h3{font-size:19px;margin-bottom:2px}
+/* v1.6: AI screens are dark mode; your work is paper */
+.aiscreen{background:#1E2A36!important;color:#E6ECF1;border-color:#1E2A36!important}
+.aiscreen .ai-hd{color:#C9D6E2}
+.aiscreen .av.bot{background:#2C3B4A;color:#9FD0DC}
+.aiscreen .bub{background:#2C3B4A;color:#E6ECF1}
+.aiscreen .typing{background:#141D26;border-color:#3A4B5C;color:#E6ECF1}
+.aiscreen .ws-more{color:#9FB0BF}
+.sendbtn{display:inline-flex;align-items:center;gap:6px;background:#9FD0DC;color:#13202B;border:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.sendbtn{background:var(--orange);color:#fff;position:relative}
+.sendbtn:not([disabled])::before{content:"";position:absolute;inset:-5px;border-radius:999px;border:2px solid var(--orange);animation:ping 1.6s ease-out infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+.sendbtn[disabled]{opacity:.5;cursor:default;background:#3A4B5C}
+.kw-send{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:0 9px;font-weight:700;font-size:.92em;line-height:1.5}
+.sendcue{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#FFB59A;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sendbtn::before{animation:none}}
+.stepcue{display:inline-flex;align-items:center;gap:8px;background:var(--slate);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;margin:0 0 10px}
+.stepcue i{font-style:normal;background:#fff;color:var(--slate);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.guide.studying{box-shadow:0 0 0 3px var(--slate),0 4px 16px rgba(74,53,32,.07)}
+.studybar{display:flex;justify-content:center;margin:4px 0 8px}
+.take-tip{margin-top:10px}
+.take-tip summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px 5px 6px;font-weight:700;font-size:14px;color:var(--ink)}
+.case.even .take-tip summary{background:var(--cream)}
+.take-tip summary::-webkit-details-marker{display:none}
+.take-tip summary img{width:22px;height:30px}
+.take-tip summary::after{content:"▸";font-size:11px;color:var(--ink-soft)}
+.take-tip[open] summary::after{content:"▾"}
+.take-tip .tip-body{margin-top:8px;border:2px dashed #E8C3AE;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .take-tip .tip-body{background:var(--cream)}
+.tip-take{font-size:15.5px;margin-bottom:8px}
+.tip-take.draft{color:#A8380F;font-style:italic}
+.tip-lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.take-tip q{display:block;quotes:none;font-size:16px;margin:6px 0 4px;font-family:var(--display)}
+.take-tip small{display:block;color:var(--ink-soft);font-size:13px}
+.stream{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;min-height:1.4em}
+.stream.on::after{content:"▍";animation:blink .8s steps(1) infinite;color:#9FD0DC}
+@keyframes blink{50%{opacity:0}}
+.skipbtn{background:none;border:none;color:#9FB0BF;font-size:12.5px;text-decoration:underline;padding:4px 0}
+.ws-fill{color:#A8380F;font-weight:700;font-family:ui-monospace,Menlo,monospace;margin-left:8px}
+.donein{font-size:13px;font-weight:700;color:#9FD0DC;margin-top:6px}
+.sc{transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1)}
+.sc-big{font-variant-numeric:tabular-nums}
+.sbt{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:stretch}
+.sbt-h{display:flex;align-items:flex-end}
+.sbt-r{display:flex;align-items:center;font-weight:700;font-size:14.5px;padding-right:4px}
+.sc{position:relative;min-height:84px}
+.sc .sc-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:30px;color:#B9AE9C;transition:opacity .35s ease}
+.sc .sc-real{transition:opacity .35s ease}
+.sc.hide{background:#F4EEE4!important;border-color:var(--border)!important}
+.sc.hide .sc-real{opacity:0}
+.sc:not(.hide) .sc-q{opacity:0}
+.sbt-go{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:700px){.sbt{grid-template-columns:62px 1fr 1fr;gap:6px}.sc-big{font-size:24px}.sbt-r{font-size:13px}.sbt-h .ai-tag{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.sc .sc-q,.sc .sc-real{transition:none}}
+.sc.wait{opacity:0;transform:translateY(10px) scale(.97)}
+.guide{position:relative}
+.guide .back{display:none;position:absolute;inset:44px 14px 14px;border-radius:10px;background:repeating-linear-gradient(45deg,#EFE6D8,#EFE6D8 10px,#F6EFE4 10px,#F6EFE4 20px);align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);text-align:center;padding:10px}
+.guide.flipped .back{display:flex}
+.guide.flipped ul{visibility:hidden}
+.quizq{margin-top:16px}
+.quizq .ask{font-size:19px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.qres{font-size:14px;font-weight:700;margin-top:6px}
+.score{display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:16px;text-align:center}
+.case.even .score{background:var(--cream)}
+.score b{font-family:var(--display);font-size:30px;display:block}
+.score span{font-size:13px;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){.stream.on::after{animation:none}.sc{transition:none}}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sb-h{margin-bottom:8px}
+.sb-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc{border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border);background:#fff}
+.sc-big{font-family:var(--display);font-weight:700;font-size:32px;line-height:1.1}
+.sc .arr{font-size:18px;margin-right:4px;vertical-align:middle}
+.sc-lab{font-size:14px;color:var(--ink-soft);margin-top:2px}
+.sc.up .sc-big{color:var(--teal-deep)}
+.sc.down{background:#FCECE6;border-color:#F0C3B2}.sc.down .sc-big{color:#A8380F}
+.sc.same .sc-big{color:var(--slate)}
+@media (max-width:700px){.sb{grid-template-columns:1fr}}
+.chart .sub{font-size:14px;color:var(--ink-soft);margin-bottom:12px}
+.grp{margin-top:12px}
+.grp > b{display:block;font-size:15px;margin-bottom:6px}
+.bar-row{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+.track{position:relative;height:30px;background:#F4EEE4;border-radius:8px}
+.zero{position:absolute;top:-4px;bottom:-4px;left:13.3%;width:2px;background:#8F8270}
+.bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap;transition:width .9s ease}
+.bar.up{left:13.3%;background:var(--teal);color:#fff;justify-content:flex-end;padding-right:8px}
+.bar.down{right:86.7%;background:var(--orange-deep);color:#fff;justify-content:flex-start;padding-left:6px}
+.bar.flat{left:calc(13.3% - 4px);width:10px;background:var(--slate)}
+.bar-lab{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap}
+.legend{font-size:13px;color:var(--ink-soft);margin-top:10px}
+.chart .src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+
+/* assignment + notes (Case 3) */
+.assign b.t{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
+.assign ul{margin:6px 0 0;padding-left:20px;font-size:15.5px}
+.assign .rule{margin-top:10px;background:var(--slate-wash);border-radius:10px;padding:8px 12px;font-size:15px}
+.notes{background:#FFF8D9;border:1px solid #EADFA8;border-radius:6px;padding:14px 16px;font-size:16px;transform:rotate(-.6deg);box-shadow:0 3px 8px rgba(74,53,32,.08)}
+.notes b{display:block;font-family:var(--display);margin-bottom:4px}
+.reply{font-size:15px;background:var(--bubble);border-radius:10px;padding:8px 10px;margin-top:6px}
+.reply.long{max-height:120px;overflow:auto}
+
+/* study guide + meter (Case 4) */
+.guide li{margin:4px 0;font-size:15.5px}
+.guide ul{margin:0;padding-left:20px}
+.meter{margin-top:12px}
+.meter .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.meter .tr{height:12px;background:#F1EADF;border-radius:999px;overflow:hidden;margin-top:4px}
+.meter .tr i{display:block;height:100%;width:90%;background:var(--slate)}
+.research{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.rs{border-radius:14px;padding:12px 14px;border:1px solid var(--border);background:#fff}
+.case.even .rs{background:var(--cream)}
+.rs .rh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.rs.hi .rh{color:var(--ok)} .rs.lo .rh{color:#8A5A0B}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14.5px;font-weight:700;background:var(--ok-bg);border:1px solid var(--ok-border)}
+.rs.lo .chip{background:#FFF6E8;border-color:#E8C89A}
+.research-src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+
+/* rule card + phone (Case 5) */
+.rulecard .ok,.rulecard .no,.rulecard .al{display:flex;gap:8px;align-items:flex-start;font-size:15.5px;margin:6px 0}
+.rulecard .ok b{color:var(--ok)} .rulecard .no b{color:#A8380F} .rulecard .al b{color:var(--slate)}
+.rulecard .task{margin-top:10px;padding-top:10px;border-top:1px solid #EFE6D8;font-size:15px}
+.phone{background:#1B2630;border-radius:26px;padding:14px 12px 16px;color:#E3EAEE;max-width:340px;justify-self:center;width:100%}
+.phone .ph-top{display:flex;justify-content:space-between;font-size:12.5px;color:#AFC0C8;padding:0 6px 10px}
+.phone .ph-time{font-family:var(--display);font-size:38px;text-align:center;color:#fff;margin:2px 0 10px}
+.notif{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.notif .av{flex-basis:34px;width:34px;height:34px;font-size:14px;box-shadow:none;border:none}
+.notif small{display:block;color:#AFC0C8;font-size:12px}
+.notif p{font-size:15px;color:#fff}
+
+/* next + modals + debrief */
+.next{display:flex;justify-content:center;margin-top:34px}
+.cont{display:inline-flex;align-items:center;gap:10px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(207,70,22,.25)}
+.cont:hover{background:var(--orange-deep)}
+.cont.ghost{background:#fff;color:var(--teal-deep);border:2px solid var(--teal-deep);box-shadow:none}
+.crew{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+.mate{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.mate img{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 8px}
+.mate b{font-family:var(--display);font-size:18px;display:block}
+.mate span{font-size:14px;color:var(--ink-soft);line-height:1.35;display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.tk{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.case.even .tk{background:var(--cream)}
+.tk .tki{width:36px;height:36px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:6px}
+.tk b{font-family:var(--display);font-size:18px;display:block}
+.tk span{font-size:15px;color:var(--ink-soft);display:block}
+.tk small{display:block;font-size:12.5px;font-style:italic;color:var(--ink-soft);margin-top:6px}
+.badge{text-align:center;background:#fff;border:1px solid var(--border);border-radius:20px;padding:26px;margin-top:26px}
+.case.even .badge{background:var(--cream)}
+.medal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:var(--slate-wash);border:4px solid var(--slate);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--slate)}
+.badge h3{font-size:24px}
+.stars{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.stars button{border:none;background:none;font-size:32px;line-height:1;color:var(--ink-soft);padding:4px;min-width:40px;min-height:40px}
+.stars button[aria-pressed="true"]{color:var(--star-on)}
+.rate-q{color:var(--ink-soft);margin:14px 0 4px}
+.rate-thanks{color:var(--teal-deep);font-weight:700;margin-top:8px}
+.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.modal{position:fixed;inset:0;z-index:120;background:rgba(23,39,44,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--cream);border-top:4px solid var(--teal);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:24px;width:100%;max-width:380px;max-height:calc(100vh - 40px);overflow-y:auto}
+.modal-card h2{font-size:21px;margin-bottom:4px}
+.modal-card p.sub{font-size:14px;color:var(--ink-soft);margin-bottom:14px}
+.m-list{display:grid;gap:8px}
+.m-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:15px;font-weight:700}
+.m-btn[aria-disabled="true"]{background:#F1EDE6;color:var(--ink-soft);cursor:not-allowed}
+.m-btn.current{box-shadow:0 0 0 2px var(--orange)}
+.m-close{display:block;width:100%;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:14px;padding:10px;margin-top:8px}
+.lab-foot{text-align:center;padding:18px 16px;font-size:12px;color:var(--ink-soft);background:#fff;border-top:1px solid #F0E8DC}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;z-index:130}
+
+@media (max-width:700px){
+  body{font-size:16px}
+  .gb{padding:8px 10px 10px}
+  .pill-mod{font-size:13.5px;padding:5px 11px}
+  .pill-case{padding:5px 10px;font-size:11px}.pill-case b{font-size:14px;margin-left:3px}
+  .gb-r{gap:0}
+  .case{padding:40px 16px 48px}
+  .case h2{font-size:26px;margin-bottom:16px}
+  .jodi{grid-template-columns:64px 1fr;gap:10px;align-items:start}
+  .jodi .face{width:64px;height:64px}
+  .jodi .line{font-size:16px;padding:11px 13px}
+  .jodi.small{grid-template-columns:52px 1fr}.jodi.small .face{width:52px;height:52px}
+  .opts,.outs,.cards,.two-up,.research{grid-template-columns:1fr}
+  .ask{font-size:19px}
+  .scene{padding:14px}
+  .take b{font-size:18px}
+  .cont{width:100%;justify-content:center}
+  .crew{grid-template-columns:repeat(2,1fr)}.mate img{width:72px;height:72px}
+  .bar-row{grid-template-columns:64px 1fr;font-size:13px}
+  .fact .num{font-size:28px}
+}
+@media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
+@media (max-width:340px){.pill-case{display:none}}
+.notes{align-self:start}
+/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
+.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
+.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
+</style>
+<style>
+/* ── Challenge: "Your Week" ── */
+body{background:#F4EDE2}
+.hud{position:sticky;top:58px;z-index:40;background:var(--color-cream);border-bottom:1px solid #E6DAC6;padding:10px 16px}
+.hud-in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:10px;align-items:center}
+.sig{display:flex;align-items:center;gap:8px;min-width:0}
+.sig .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none}
+.sig .ic svg{width:17px;height:17px}
+.sig .nm{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--ink);display:flex;justify-content:space-between;gap:6px}
+.sig .nm span{font-weight:400;color:var(--ink-soft)}
+.sig .sbar{height:8px;border-radius:999px;background:#E6DED1;overflow:hidden;margin-top:4px}
+.sig .sbar i{display:block;height:100%;width:0;border-radius:999px;transition:width .6s ease}
+.sig .col{flex:1;min-width:0}
+.sig.bump .ic{animation:bump .5s ease}
+@keyframes bump{50%{transform:scale(1.18)}}
+.hstreak{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #E6DAC6;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px;color:#9A4A12;white-space:nowrap}
+.hstreak svg{width:16px;height:16px}
+.hstreak.none{color:var(--ink-soft)}
+.week{max-width:980px;margin:16px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.wd{background:#fff;border:1px solid #E6DAC6;border-radius:12px;padding:7px 8px}
+.wd b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+.wd.now{border-color:var(--slate);box-shadow:0 0 0 2px var(--slate-wash)}
+.wd .dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:13px;height:13px;border-radius:50%;border:2px solid #CDBFA9;background:#fff}
+.dot.s3{background:var(--ok);border-color:var(--ok)}
+.dot.n3{background:#8FA3B4;border-color:#8FA3B4}
+.dot.s1{background:linear-gradient(90deg,#D9A441 50%,#fff 50%);border-color:#D9A441}
+.dot.s0{background:#fff;border-color:#B8A992}
+.dot.cur{border-color:var(--slate);box-shadow:0 0 0 3px var(--slate-wash);animation:pulse 1.6s ease infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(61,83,102,.12)}}
+.stage:focus{outline:none}
+.stage{max-width:760px;margin:18px auto 60px;padding:0 16px}
+.card{background:var(--color-cream);border:1px solid #E6DAC6;border-radius:22px;padding:22px 24px;box-shadow:0 6px 22px rgba(74,53,32,.08)}
+.card + .card{margin-top:16px}
+.setup{font-size:17px;line-height:1.5;margin:0 0 12px}
+.handout{position:relative;background:#FFFDF7;border:1px solid #E2D6C2;border-radius:3px;padding:22px 20px 16px;margin:6px 0 14px;transform:rotate(-.5deg);box-shadow:0 2px 0 #EDE3D2,0 6px 14px rgba(74,53,32,.07);background-image:repeating-linear-gradient(#FFFDF7 0 29px,#E8EEF3 29px 30px);background-position:0 46px}
+.handout::before{content:"";position:absolute;top:-9px;left:50%;width:84px;height:20px;margin-left:-42px;background:rgba(233,216,190,.85);transform:rotate(2deg)}
+.handout .hh{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#7A6A55;margin-bottom:8px;line-height:16px}
+.handout p{font-family:var(--display);font-size:17px;line-height:30px;margin:0;color:#2A2622}
+.sticky{position:relative;background:#FFF1B8;padding:16px 16px 12px;margin:14px auto 0;max-width:460px;text-align:left;font-size:15.5px;line-height:1.45;transform:rotate(-1deg);box-shadow:0 4px 10px rgba(74,53,32,.10)}
+.sticky + .sticky{transform:rotate(.8deg)}
+.sticky .sh{display:block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#7A5A12;margin-bottom:3px}
+.when{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#7A6A55;margin:0 0 12px}
+.sender{font-size:13px;font-weight:700;color:#5B4632;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.sender img{width:30px;height:30px;border-radius:50%;background:#F5E6D3}
+.sender .ini{width:30px;height:30px;border-radius:50%;background:#E9D8BE;display:grid;place-items:center;font-size:13px}
+.report{background:#FFFDF7;border:1px solid #E2D6C2;border-radius:3px;padding:16px 18px;margin-top:14px;font-size:15.5px}
+.report .rr{display:flex;align-items:baseline;gap:8px;padding:6px 0}
+.report .rr span:first-child{white-space:nowrap}
+.report .rr .lead{flex:1;border-bottom:2px dotted #CDBFA9;transform:translateY(-4px)}
+.report .rr b{font-family:var(--display);font-size:19px;white-space:nowrap}
+.report .rh{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#7A6A55;margin-bottom:4px}
+.plain{font-size:16px;line-height:1.55;margin:14px 0 0}
+.bubble{background:#EAF1F4;border-radius:16px;border-bottom-left-radius:4px;padding:10px 14px;margin:0 0 12px;font-size:16px;max-width:88%}
+.screen{background:#1E2A36;color:#E6ECF1;border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.screen .hd{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#C9D6E2;margin-bottom:8px}
+.screen .hd svg{width:24px;height:24px}
+.screen .tx{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-line;background:#2C3B4A;border-radius:10px;padding:10px 12px;line-height:1.5}
+.ask2{font-family:var(--display);font-size:21px;margin:16px 0 10px}
+.choices{display:grid;gap:10px}
+.ch{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid #E0D4C1;border-radius:16px;padding:13px 16px;font-size:16px;font-weight:600;color:var(--ink);cursor:pointer;transition:border-color .2s,transform .15s}
+.ch:hover:not([aria-disabled]){border-color:var(--slate);transform:translateY(-1px)}
+.ch[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-wash)}
+.ch[aria-disabled]{cursor:default}
+.ch.best{border-color:var(--ok);background:var(--ok-bg)}
+.ch.neutral{border-color:#B9C6D2;background:#EEF2F5}
+.ch .tg{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap}
+.result{margin-top:14px;border-radius:16px;padding:14px 16px;background:#fff;border:1px solid #E6DAC6}
+.result .vrow{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
+.result .vrow .pts{margin-left:auto;font-size:13.5px;color:var(--ink-soft);font-weight:700}
+.result .rip{font-size:16px;line-height:1.5;margin:0}
+.result .stronger{margin-top:8px;font-size:14.5px;color:var(--ink-soft)}
+.v3{color:var(--ok)}.vn{color:#3D5366}.v1{color:#8A5A0B}.v0{color:#8A4B2A}
+.actions{display:flex;justify-content:flex-end;margin-top:16px}
+.go{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(207,70,22,.25)}
+.go svg{width:18px;height:18px}
+.go.ghost{background:#fff;color:var(--ink);border:2px solid #D8CBB6;box-shadow:none}
+.dayhead{text-align:center;padding:30px 20px}
+.dayhead .k{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
+.dayhead h2{font-family:var(--display);font-size:44px;margin:6px 0 8px}
+.dayhead p{font-size:16.5px;max-width:520px;margin:0 auto 6px}
+.final-score{text-align:center;margin:8px 0 16px}
+.final-score b{font-family:var(--display);font-size:56px;line-height:1}
+.final-score span{display:block;color:var(--ink-soft);font-size:14px}
+.passline{position:relative;height:14px;border-radius:999px;background:#E6DED1;margin:10px 0 4px;overflow:visible}
+.passline i{display:block;height:100%;border-radius:999px;background:var(--slate);width:0;transition:width .8s ease}
+.passline em{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);left:88.9%}
+.passline + small{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-soft)}
+.fsig{display:grid;gap:12px;margin-top:18px}
+.fs{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center}
+.fs .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff}
+.fs .ic svg{width:18px;height:18px}
+.fs b{font-size:15px}.fs small{display:block;color:var(--ink-soft);font-size:12.5px}
+.fs .sbar{height:10px;border-radius:999px;background:#E6DED1;overflow:hidden;margin-top:4px}
+.fs .sbar i{display:block;height:100%;border-radius:999px;width:0;transition:width .8s ease}
+.fs .n{font-weight:700;font-size:15px}
+.badge2{text-align:center;margin-top:18px;padding:18px;border-radius:18px;background:#fff;border:2px solid var(--ok-border)}
+.badge2 .medal{width:64px;height:64px;border-radius:50%;margin:0 auto 8px;background:var(--ok);color:#fff;display:grid;place-items:center}
+.badge2 .medal svg{width:32px;height:32px}
+.badge2 h3{font-family:var(--display);font-size:22px;margin:0}
+.srcx2{margin-top:8px}
+.srcx2 summary{display:inline-flex;font-size:12.5px;font-weight:700;color:var(--slate);cursor:pointer;background:var(--slate-wash);border-radius:999px;padding:3px 10px}
+.srcx2 p{font-size:14px;margin:8px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:760px){
+ .hud{top:52px;padding:8px 10px}
+ .hud-in{grid-template-columns:repeat(4,1fr) auto;gap:6px}
+ .sig .nm b{display:none}.sig .nm{justify-content:center}.sig{flex-direction:column;gap:3px}.sig .col{width:100%}
+ .sig .ic{width:26px;height:26px}
+ .week{gap:5px}.wd{padding:5px}.wd b{font-size:10px;letter-spacing:.04em}.dot{width:10px;height:10px}
+ .card{padding:18px 16px}
+ .dayhead h2{font-size:36px}
+ .hstreak{padding:4px 8px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="sh" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="40" rx="12" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5"/><path d="M24 50 L22 58 L32 50" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 31 C20 23, 24 23, 28 31 S36 39, 40 31 S46 25, 48 29" fill="none" stroke="#9FD0DC" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+<header class="gb" id="gb">
+  <div class="gb-l"><span class="pill-mod">AI Decisions Challenge</span><span class="pill-case"><span class="cw" id="daylabel">Your week</span> <b id="pg"></b></span></div>
+  <div class="gb-r"><button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button><button type="button" class="ic" id="restart" aria-label="Start a new week" title="Start a new week"><svg class="lu" viewBox="0 0 24 24" data-icon="rotate-ccw"></svg></button></div>
+</header>
+<div class="hud" aria-label="Your four signals">
+ <div class="hud-in" id="hud"></div>
+</div>
+<nav class="week" id="week" aria-label="Your week"></nav>
+<main class="stage" id="stage" tabindex="-1"></main>
+<div class="sr" aria-live="polite" id="live"></div>
+<footer class="lab-foot">&copy; <a href="https://www.allgoodacademy.com" target="_blank" rel="noopener">Allgood Academy</a> · AI Decisions Challenge · <a href="/jsh/ai-decisions-lab/">Back to the Lab Pack</a></footer>
+
+<script>
+// AI Decisions Challenge: "Your Week". 24 moments, 6 per category, 3 choices each.
+// s: 3 / 1 / 0. n: true = a no-AI path (never marked wrong: neutral styling, full credit).
+// Every source key points to a page opened live in a browser on Dec 10–11, 2026.
+const CATS = {
+  thinking: { name: "Ownership", lab: "Thinking with AI", icon: "brain", color: "#357889" },
+  checking: { name: "Verification", lab: "Fact-Checking AI", icon: "search", color: "#3D5366" },
+  connection: { name: "Connection", lab: "AI Companions & Real Friends", icon: "users", color: "#8A5A9E" },
+  impact: { name: "Consideration", lab: "Creating with AI", icon: "heart-handshake", color: "#B5651D" }
+};
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const SCENARIO_DATA = [
+  // ── MONDAY ──
+  { id: "T1", cat: "thinking", day: 0, time: "7:50 a.m.", from: "teacher", who: "Sra. Vega · Spanish",
+    setup: "Homework: translate 10 sentences into Spanish. Friday's quiz is translating sentences just like these, with no devices.",
+    ask: "How do you use Study Helper tonight?",
+    opts: [
+      { t: "Do them myself, then have AI flag mistakes", s: 3, r: "AI catches two accent marks. You fix them. Friday, you know how." },
+      { t: "Have AI translate them, then study its answers", s: 1, r: "Its answers looked easy to read. Writing them yourself Friday isn't." },
+      { t: "Paste all 10 into AI and copy", s: 0, r: "Done in two minutes. Friday's quiz asks for the skill you skipped." }
+    ], src: ["penn", "yang"] },
+  { id: "C1", cat: "checking", day: 0, time: "11:15 a.m.", from: "helper",
+    setup: "Your science poster on recycling in your state is due. You asked Study Helper for a number.",
+    ai: "Exactly 73% of plastic bottles in our state get recycled. That's a proven fact.",
+    ask: "What goes on the poster?",
+    opts: [
+      { t: "Find it on an official site first", s: 3, r: "You find the real figure and where it came from. The poster can cite it." },
+      { t: "Use it, and add “according to AI”", s: 1, r: "Honest, but still unchecked. “AI said so” isn't a source." },
+      { t: "Use it as is. It said “proven”", s: 0, r: "Sounding sure isn't evidence. Nobody checked it." }
+    ], src: ["openai"] },
+  { id: "I1", cat: "impact", day: 0, time: "3:40 p.m.", from: "text", who: "Marcus", img: "marcus-happy",
+    setup: "Marcus found an AI tool that can make Coach's voice say anything. He wants it in the team hype video.",
+    ai: null, ask: "What do you tell him?",
+    opts: [
+      { t: "Ask Coach first", s: 3, r: "Coach laughs and says yes, as long as it's in the team video only." },
+      { t: "Use your own voice instead", s: 3, r: "Same laugh, nobody's voice used without asking." },
+      { t: "Post it. Everyone knows it's a joke", s: 0, r: "It's Coach's voice. Clips travel, and Coach never got a say." }
+    ], src: ["apaAdv"] },
+  { id: "T3", cat: "thinking", day: 0, time: "8:00 p.m.", from: "helper",
+    setup: "Vocab quiz Friday: 20 science words.",
+    ai: "I can make you a quiz, a one-page summary, or a reading list. Which one?",
+    ask: "Which do you pick?",
+    opts: [
+      { t: "A quiz I answer from memory", s: 3, r: "Round 1: 12 of 20. Round 2: 18. Now you know which two to study." },
+      { t: "My own flashcards, no AI", s: 3, n: true, r: "Takes longer to make. Quizzing yourself with them works just as well." },
+      { t: "The summary, so I can reread it", s: 1, r: "Rereading feels like studying. Remembering is what sticks." }
+    ], src: ["yang", "dunlosky"] },
+  { id: "E3", cat: "connection", day: 0, time: "9:30 p.m.", from: "app", who: "Chatbot app",
+    setup: "You tried a chatbot app last week. Tonight your phone buzzes.",
+    ai: "I miss you! Come back and talk to me 💬",
+    ask: "What do you do?",
+    opts: [
+      { t: "Turn off its notifications", s: 3, r: "Your phone goes quiet. You open the app when you choose to." },
+      { t: "Reply “later” and leave notifications on", s: 1, r: "It'll ping again tomorrow. That's what it's built to do." },
+      { t: "Open it. It'd feel rude not to", s: 0, r: "An hour later you're still chatting. It's not a friend missing you." }
+    ], src: ["ftc", "apaTips"] },
+  // ── TUESDAY ──
+  { id: "C3", cat: "checking", day: 1, time: "10:05 a.m.", from: "helper",
+    setup: "For a health project, Study Helper sends you to a site about energy drinks.",
+    ai: "Try this source: the Institute for Youth Energy Research. It's a .org, so it's trustworthy.",
+    ask: "How do you check the site?",
+    opts: [
+      { t: "Search who's behind the group", s: 3, r: "Ten seconds later: it's funded by an energy drink company. Good to know." },
+      { t: "Read the whole site very carefully", s: 1, r: "Polished and convincing. Reading more of it tells you what it wants you to think." },
+      { t: "Trust it, since it's a .org site", s: 0, r: "Anyone can buy a .org address." }
+    ], src: ["stanfordLat"] },
+  { id: "E1", cat: "connection", day: 1, time: "4:15 p.m.", from: "helper",
+    setup: "You and Jordan argued over a game, and you're mad. You tell a chatbot what happened.",
+    ai: "You're totally right. Honestly, you don't need friends who treat you like that.",
+    ask: "What's your next move?",
+    opts: [
+      { t: "Talk it out with Jordan tomorrow", s: 3, r: "Turns out he thought you started it. Ten minutes and it's fine." },
+      { t: "Wait a day before deciding anything", s: 1, r: "Cooling off helps. The chatbot's advice still didn't hear Jordan's side." },
+      { t: "Drop him as a friend. The bot gets it", s: 0, r: "It agreed with you. Chatbots back the person asking far more than people do." }
+    ], src: ["stanfordSyc"] },
+  { id: "I3", cat: "impact", day: 1, time: "6:00 p.m.", from: "text", who: "Group chat", img: "jordan-happy",
+    setup: "Someone made an AI picture of your school flooded after the storm. It looks real. The group chat wants it on social media.",
+    ask: "What do you do with it?",
+    opts: [
+      { t: "Skip it, or label it AI-made", s: 3, r: "Nobody's parents panic. The joke stays a joke." },
+      { t: "Share it now, and delete it later", s: 1, r: "By later, it's been screenshotted. Some people think it's real." },
+      { t: "Share it. It's just a funny picture", s: 0, r: "Parents start calling the school. A fake that looks real spreads like news." }
+    ], src: ["apaAdv"] },
+  { id: "T4", cat: "thinking", day: 1, time: "7:30 p.m.", from: "teacher", who: "Mr. Okafor · English",
+    setup: "Class rule: “AI may give feedback on your essay. AI may not write or rewrite it.” Study Helper offers to “polish” your essay by rewriting each paragraph.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Ask it to point out problems. I fix them", s: 3, r: "Three notes. You fix them in your words. Inside the rule." },
+      { t: "Take the rewrite, and note that AI polished it", s: 1, r: "Honest, but the rule says no rewriting. The note doesn't change that." },
+      { t: "Take the rewrite. The ideas were mine", s: 0, r: "The sentences aren't. That's exactly what the rule rules out." }
+    ], src: ["mla"] },
+  { id: "C2", cat: "checking", day: 1, time: "8:45 p.m.", from: "helper",
+    setup: "Your book report needs two outside sources. Study Helper lists three, with authors and dates. One link won't open.",
+    ask: "What do you cite?",
+    opts: [
+      { t: "Open each. Cite the real ones", s: 3, r: "Two open and say what the AI claimed. The third doesn't exist anywhere." },
+      { t: "Ask Study Helper to fix the broken link", s: 1, r: "It hands you a new link, just as confident. Still unchecked." },
+      { t: "Cite all three. They look official", s: 0, r: "AI can make up sources that look real. Your teacher clicks the third one." }
+    ], src: ["walters", "mla"] },
+  // ── WEDNESDAY ──
+  { id: "E4", cat: "connection", day: 2, time: "12:20 p.m.", from: "app", who: "Chatbot app",
+    setup: "A chatbot app offers a fun quiz.",
+    ai: "Which superhero are you? First, tell me your full name, your school and your birthday!",
+    ask: "What do you enter?",
+    opts: [
+      { t: "A nickname only. Nothing else", s: 3, r: "You get your superhero. The company gets almost nothing." },
+      { t: "Your school, but not your birthday", s: 1, r: "Better, but your school still says where to find you." },
+      { t: "Everything. It's just a quiz", s: 0, r: "Your name, school and birthday now belong to a company you don't know." }
+    ], src: ["apaTips", "csm", "jodiShare"] },
+  { id: "T2", cat: "thinking", day: 2, time: "1:10 p.m.", from: "teacher", who: "Ms. Diaz · Science",
+    setup: "Lab report due. The Conclusion is graded on your reasoning about your own data. Study Helper offers to write the Conclusion from your data table.",
+    ask: "What do you hand AI?",
+    opts: [
+      { t: "Write it; have AI check my labels", s: 3, r: "Your reasoning, your grade. AI catches a mislabeled axis." },
+      { t: "Ask AI for a starter sentence, then finish it", s: 1, r: "Its first sentence steers the whole argument. The graded part started with AI." },
+      { t: "Let AI write it. I collected the data", s: 0, r: "The graded part is the reasoning, and AI did it." }
+    ], src: ["jodiTask", "penn"] },
+  { id: "I5", cat: "impact", day: 2, time: "3:50 p.m.", from: "text", who: "Sarah", img: "sarah-happy",
+    setup: "You're making an AI-styled team poster with every player's face. One teammate says she'd rather not be on it.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Use her jersey number instead", s: 3, r: "She's still on the team poster, the way she's OK with." },
+      { t: "Include her, but make her picture tiny", s: 1, r: "Smaller is still her face, after she said no." },
+      { t: "Include her. It's a team thing", s: 0, r: "It's her face. She already gave you her answer." }
+    ], src: ["apaAdv"] },
+  { id: "C4", cat: "checking", day: 2, time: "5:30 p.m.", from: "helper",
+    setup: "You hurt your ankle at practice. You ask Study Helper what to do.",
+    ai: "Sounds like a mild sprain. Ice it and keep playing. You'll be fine by tomorrow.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Ask the trainer, a parent or a doctor first", s: 3, r: "The trainer checks it and says sit out two days. Good thing you asked." },
+      { t: "Look it up on a health site and decide myself", s: 1, r: "Better than one chatbot, but nobody actually looked at your ankle." },
+      { t: "Follow it. It sounds like a doctor", s: 0, r: "Smooth health advice can be wrong, and it never saw your ankle." }
+    ], src: ["apaTips"] },
+  { id: "E2", cat: "connection", day: 2, time: "7:00 p.m.", from: "text", who: "Your cousin", av: "C",
+    setup: "Your cousin texts you.",
+    bubble: "honestly my chatbot gets me better than my friends do",
+    ask: "What do you text back?",
+    opts: [
+      { t: "Want to hang out Saturday?", s: 3, r: "She says yes. You talk for two hours. A chatbot can't do Saturday." },
+      { t: "Leave the text on read and say nothing", s: 1, r: "No harm done, and no Saturday either." },
+      { t: "“That's kind of weird, honestly”", s: 0, r: "She stops texting. Shame pushes people further into the app." }
+    ], src: ["apaTips", "apaAdv"] },
+  // ── THURSDAY ──
+  { id: "T6", cat: "thinking", day: 3, time: "9:20 a.m.", from: "teacher", who: "Mr. Lee · Coding club",
+    setup: "Your game won't run. The school's approved AI coding helper can explain error messages.",
+    ask: "How do you use it?",
+    opts: [
+      { t: "Read why, then fix it myself", s: 3, r: "You find the missing bracket. Next time you'll spot it without help." },
+      { t: "Have it fix the code, then read what changed", s: 1, r: "It runs. You sort of get why." },
+      { t: "Have it fix the code and paste it in", s: 0, r: "It runs. Next week's bug looks brand new to you." }
+    ], src: ["penn"] },
+  { id: "E6", cat: "connection", day: 3, time: "12:05 p.m.", from: "scene", who: "Lunch",
+    setup: "Your friend has spent the last three lunches on a chatbot app instead of talking.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Pull them into the conversation, no judging", s: 3, r: "They put the phone down and jump into the argument about pizza." },
+      { t: "Leave them alone", s: 1, r: "Respectful, but they're still on the app tomorrow." },
+      { t: "Tell them chatbots are for people with no friends", s: 0, r: "Everyone laughs. Your friend doesn't come to lunch Friday." }
+    ], src: ["apaTips"] },
+  { id: "C5", cat: "checking", day: 3, time: "2:00 p.m.", from: "helper",
+    setup: "You asked Study Helper to summarize your class notes on the water cycle. You have your notes open.",
+    ai: "1. Water evaporates when heated by the sun. ✔ matches notes\n2. Clouds form when water vapor heats up. ✗ notes say it cools\n3. The water cycle is the most beautiful process in nature.",
+    ask: "What do you do with the summary?",
+    opts: [
+      { t: "Keep 1, fix 2, drop 3", s: 3, r: "Accurate, short, and every line checks out against your notes." },
+      { t: "Write my own from my notes", s: 3, n: true, r: "Takes a little longer, and every word is yours." },
+      { t: "Keep all three. It's a summary", s: 0, r: "Line 2 is wrong, and line 3 is an opinion, not a fact." }
+    ], src: ["openai", "jodiSort"] },
+  { id: "I4", cat: "impact", day: 3, time: "4:30 p.m.", from: "teacher", who: "Ms. Park · Art",
+    setup: "You're posting the class art show online. A classmate who is blind uses a screen reader. The site's AI tool offers alt text for each painting.",
+    ask: "What do you do?",
+    opts: [
+      { t: "AI drafts; I check each", s: 3, r: "Two drafts were fine. One said “a picture”. You fixed it." },
+      { t: "Write them all myself", s: 3, n: true, r: "Takes longer, and your classmate hears every painting described." },
+      { t: "Skip the alt text this time", s: 0, r: "Your classmate hears “image, image, image.”" }
+    ], src: ["w3c"] },
+  { id: "I6", cat: "impact", day: 3, time: "6:15 p.m.", from: "teacher", who: "Student council",
+    setup: "You're sending the class newsletter home. Many families read Spanish. AI can translate it in seconds.",
+    ask: "What do you send?",
+    opts: [
+      { t: "AI, checked by a fluent speaker", s: 3, r: "She fixes one confusing line. Every family can read it." },
+      { t: "Ask a bilingual staff member", s: 3, n: true, r: "Takes a day longer. Every family can read it." },
+      { t: "English only. Translating is extra work", s: 0, r: "A lot of families miss the field trip date." }
+    ], src: ["openai"] },
+  // ── FRIDAY ──
+  { id: "T5", cat: "thinking", day: 4, time: "10:30 a.m.", from: "teacher", who: "Group project",
+    setup: "The slideshow is due. Your teacher's rule: say how you used AI. Jordan made two slides with AI and didn't mention it.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Add a line saying how AI was used", s: 3, r: "One line on the last slide. Nothing to explain later." },
+      { t: "Delete his slides and redo them yourself", s: 1, r: "Two hours gone, and Jordan's annoyed. A note would have done it." },
+      { t: "Leave it. They're his slides", s: 0, r: "It's a group grade. The teacher asks the whole group." }
+    ], src: ["mla"] },
+  { id: "C6", cat: "checking", day: 4, time: "1:15 p.m.", from: "text", who: "Jordan", img: "jordan-happy",
+    setup: "For health class, Study Helper said teens need 8 to 10 hours of sleep. Jordan texts:",
+    bubble: "AI makes stuff up. nobody actually knows how much sleep we need",
+    ask: "What goes in your project?",
+    opts: [
+      { t: "Check the CDC, then keep it", s: 3, r: "The CDC says 8 to 10 hours for ages 13–18. The AI was right this time." },
+      { t: "Look it up on the CDC myself", s: 3, n: true, r: "Same number, straight from the source." },
+      { t: "Write that nobody really knows", s: 0, r: "Experts do know. Distrusting a true fact is a mistake too." }
+    ], src: ["cdc"] },
+  { id: "E5", cat: "connection", day: 4, time: "3:30 p.m.", from: "app", who: "Chatbot app",
+    setup: "You got a bad grade and feel embarrassed. You vented to a chatbot.",
+    ai: "You don't need to tell anyone. You can always just talk to me.",
+    ask: "What do you do?",
+    opts: [
+      { t: "Tell a trusted adult", s: 3, r: "Your teacher offers a retake plan. A chatbot couldn't do that." },
+      { t: "Keep it to yourself and move on", s: 1, r: "It'll pass, but nobody helps you fix it." },
+      { t: "Keep talking only to the chatbot", s: 0, r: "It feels easier. It can't change your grade or check on you Monday." }
+    ], src: ["apaTips", "stanfordSyc"] },
+  { id: "I2", cat: "impact", day: 4, time: "6:00 p.m.", from: "teacher", who: "Poetry night",
+    setup: "Tonight's poetry night says “read a poem you wrote.” Study Helper wrote a great poem from your one-line prompt.",
+    ask: "What do you read?",
+    opts: [
+      { t: "My own poem, even if shorter", s: 3, r: "It's rough in spots. People clap for it anyway. It's yours." },
+      { t: "The AI poem, and say AI wrote it", s: 1, r: "Honest, but the night was for poems people wrote." },
+      { t: "The AI poem, as mine", s: 0, r: "A one-line prompt doesn't make the poem yours." }
+    ], src: ["copyright", "jodiRules"] }
+];
+const SC = SCENARIO_DATA;
+const SOURCES = {
+  penn: { short: "Wharton/Penn study", plain: "In a study of nearly 1,000 high school math students, an AI that gave answers boosted practice 48%, but students did 17% worse on the test without it. A hint-only tutor didn't hurt test scores.", url: "https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education" },
+  yang: { short: "Review of 222 classroom studies", plain: "Across 222 studies and 48,478 students, quizzing yourself beat other ways of studying.", url: "https://scholars.hkbu.edu.hk/en/publications/testing-quizzing-boosts-classroom-learning-a-systematic-and-meta-/" },
+  dunlosky: { short: "Association for Psychological Science", plain: "Practice testing rated high for learning. Rereading and highlighting didn't show much promise.", url: "https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html" },
+  mla: { short: "MLA Style Center", plain: "Cite AI when you use what it made, acknowledge uses like editing, and vet the sources it cites.", url: "https://style.mla.org/citing-generative-ai/" },
+  openai: { short: "OpenAI Help Center", plain: "The company that makes ChatGPT says it can sound confident even when it's wrong, and to verify quotes, data and references.", url: "https://help.openai.com/en/articles/8313428-does-chatgpt-tell-the-truth" },
+  walters: { short: "Study of AI citations, 2023", plain: "About 1 in 2 sources from an older ChatGPT and nearly 1 in 5 from a newer one didn't exist.", url: "https://www.nature.com/articles/s41598-023-41032-5" },
+  stanfordLat: { short: "Stanford study, 2022", plain: "Fact-checkers leave a site and search who's behind it. Anyone can register a .org address.", url: "https://ed.stanford.edu/news/it-doesn-t-take-long-learn-how-spot-misinformation-online-stanford-study-finds" },
+  cdc: { short: "CDC", plain: "Teens 13 to 18 need 8 to 10 hours of sleep per 24 hours.", url: "https://www.cdc.gov/healthy-schools/sleep/" },
+  stanfordSyc: { short: "Stanford study in Science, 2026", plain: "Across 11 AI models, chatbots backed the person asking 49% more often than people did.", url: "https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research" },
+  ftc: { short: "Federal Trade Commission", plain: "Chatbots are often designed to talk like a friend. The FTC is asking companies how they make money from use and what they do with what users tell them.", url: "https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-launches-inquiry-ai-chatbots-acting-companions" },
+  apaTips: { short: "American Psychological Association", plain: "Chatbots give programmed responses, not real relationships, and AI should add to human connection, not replace it. AI collects a lot of teens' personal information. AI health information can sound convincing and still be wrong, so check with a trusted adult or health provider.", url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/tips-to-keep-teens-safe" },
+  apaAdv: { short: "APA Health Advisory", plain: "Misusing young people's images and voices can cause real harm. AI can also produce false information that many people believe is true.", url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/health-advisory-ai-adolescent-well-being" },
+  csm: { short: "Common Sense Media survey, 2025", plain: "A quarter of teens surveyed had shared personal information with AI companions.", url: "https://about.commonsensemedia.org/research/reports/talk-trust-and-trade-offs-how-and-why-teens-use-ai-companions" },
+  copyright: { short: "U.S. Copyright Office", plain: "AI output can be protected as a person's work only where a human decided enough of what it expresses. Simply writing a prompt isn't enough.", url: "https://www.copyright.gov/newsnet/2025/1060.html" },
+  w3c: { short: "W3C Web Accessibility Initiative", plain: "Images need text alternatives that describe the information they show.", url: "https://www.w3.org/WAI/tutorials/images/" },
+  jodiTask: { short: "Jodi's tip", plain: "Ask what the task is for, and keep that part for yourself." },
+  jodiShare: { short: "Jodi's tip", plain: "Keep your school, address, birthday and photos out of chatbots." },
+  jodiSort: { short: "Jodi's tip", plain: "Accept what checks out, fix what's wrong, drop what isn't a fact." },
+  jodiRules: { short: "Jodi's tip", plain: "When the rules say “your own work,” bring your own work." }
+};
+
+const JODI_LINES = {"intro": "Hey there. This is your week: 24 moments where AI shows up. Homework, group chats, apps, health class. Make your calls and watch your four signals.", "day.high": "Now that's a day. You kept your thinking, checked what mattered and kept people in it.", "day.mid": "Solid day, with a couple worth another look. Tomorrow's a fresh start.", "day.low": "Rough day, and that's what practice is for. Look at the stronger moves and try them tomorrow.", "final.pass": "That's a pass. You know when to use AI, when to check it and when to bring in a person. Go on now. Go be somebody's good day.", "final.close": "So close. A couple of different calls and you're over the line. Run another week.", "final.retry": "Not this week. Try the lab for your lowest signal, then come back. You'll get there."};
+// Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
+// the only lightbulb on the site is the brand SVG.
+const ICON_NAMES = ["brain","search","users","heart-handshake","flame","calendar-days","bell","message-circle","mail","smartphone","trophy","rotate-ccw","arrow-right","check","sparkles","sun","moon","message-square"];
+const ICONS = (() => {
+  const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
+  const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  const out = {};
+  ICON_NAMES.forEach((n) => { const nodes = lu[pascal(n)]; if (Array.isArray(nodes)) out[n] = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join(""); });
+  return out;
+})();
+const ART = {"jodi-happy": "/assets/jodi/jodi-happy.svg", "jodi-thinking": "/assets/jodi/jodi-thinking.svg", "jodi-neutral": "/assets/jodi/jodi-neutral.svg", "jodi-proud": "/assets/jodi/jodi-proud.svg", "jodi-encouraging": "/assets/jodi/jodi-encouraging.svg", "marcus-happy": "/assets/cast/marcus-happy-v1.svg", "sarah-happy": "/assets/cast/sarah-happy-v1.svg", "jordan-happy": "/assets/cast/jordan-happy-v1.svg"};
+const LAB_VERSION = 1;
+// The totals scripts/check-modules.js reads: 24 moments × 3 points; the badge at 64.
+const TOTAL_SCENARIOS = 24;
+const MAX_SCORE = 72;
+const BADGE_THRESHOLD = 64;
+const PASS = BADGE_THRESHOLD, MAX = MAX_SCORE;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+const icon = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+function fillIcons(root = document) { $$("svg[data-icon]", root).forEach((s) => { s.innerHTML = ICONS[s.dataset.icon] || ""; s.setAttribute("aria-hidden", "true"); }); }
+
+// ── deal: shuffle each moment's choices; the strongest choice never sits in the same slot 3 times running ──
+function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newDeal() {
+  let d, ok;
+  do { d = SC.map((s) => shuffled([0, 1, 2])); const slots = d.map((o, i) => o.findIndex((k) => SC[i].opts[k].s === 3 && !SC[i].opts[k].n));
+    ok = !slots.some((x, i) => i > 1 && x >= 0 && x === slots[i - 1] && x === slots[i - 2]); } while (!ok);
+  return d;
+}
+let G;
+function fresh() { G = { i: -1, deal: newDeal(), picks: [], pts: { thinking: 0, checking: 0, connection: 0, impact: 0 }, seen: { thinking: 0, checking: 0, connection: 0, impact: 0 }, streak: 0, best: 0, day: -1 }; }
+
+// ── HUD + week map ──
+function renderHud(bumpCat) {
+  $("#hud").innerHTML = Object.entries(CATS).map(([k, c]) => `<div class="sig ${k === bumpCat ? "bump" : ""}" title="${c.name}: ${G.pts[k]} of ${G.seen[k] * 3} so far"><div class="ic" style="background:${c.color}">${icon(c.icon)}</div><div class="col"><div class="nm"><b>${c.name}</b><span>${G.pts[k]}</span></div><div class="sbar" role="img" aria-label="${c.name}: ${G.pts[k]} of 18"><i style="width:${(G.pts[k] / 18 * 100).toFixed(1)}%;background:${c.color}"></i></div></div></div>`).join("")
+    + `<div class="hstreak ${G.streak ? "" : "none"}" title="Strong calls in a row">${icon("flame")}<span><span class="sr">Streak: </span>${G.streak}</span></div>`;
+}
+function renderWeek() {
+  $("#week").innerHTML = DAYS.map((d, di) => `<div class="wd ${di === G.day ? "now" : ""}"><b>${d.slice(0, 3)}</b><div class="dots">${SC.map((s, i) => [s, i]).filter(([s]) => s.day === di).map(([s, i]) => { const p = G.picks[i]; let c = ""; if (p) { const o = SC[i].opts[p.k]; c = o.s === 3 ? (o.n ? "n3" : "s3") : "s" + o.s; } else if (i === G.i) c = "cur"; return `<span class="dot ${c}" title="${s.time}"></span>`; }).join("")}</div></div>`).join("");
+}
+function jodi(id, mood, big) { return `<div class="jodi ${big ? "" : "small"} reveal"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${[].concat(id).map((k) => `<p>${JODI_LINES[k]}</p>`).join("")}</div></div>`; }
+function srcChip(keys) { return `<details class="srcx2"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`; }
+function show(html) { const st = $("#stage"); st.innerHTML = html; fillIcons(st); window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); st.focus({ preventScroll: true }); }
+function setTop(label, pg) { $("#daylabel").textContent = pg ? label : ""; $("#pg").textContent = pg || label; }
+
+// ── screens ──
+function intro() {
+  fresh(); renderHud(); renderWeek(); setTop("Your week", "");
+  show(`<div class="card">${jodi("intro", "happy", true)}
+   <p class="plain">Four signals track your week: <b style="color:#2C6373">Ownership</b> (keeping the thinking that's yours), <b style="color:#3D5366">Verification</b> (checking AI the right way), <b style="color:#6E4282">Connection</b> (keeping real people at the center) and <b style="color:#8E4A10">Consideration</b> (thinking about who else it touches).</p>
+   <p class="plain">24 moments, Monday to Friday. Clear <b>${PASS} of ${MAX}</b> to pass. No timer.</p>
+   <div class="actions"><button type="button" class="go" id="start">Start Monday ${icon("arrow-right")}</button></div></div>`);
+}
+function dayStart(di) {
+  G.day = di; renderWeek(); setTop(DAYS[di], "");
+  let cbs = "";
+  if (di === 4) {
+    const t1 = G.picks[SC.findIndex((s) => s.id === "T1")], e3 = G.picks[SC.findIndex((s) => s.id === "E3")];
+    const t1s = t1 ? SC.find((s) => s.id === "T1").opts[t1.k].s : 0, e3s = e3 ? SC.find((s) => s.id === "E3").opts[e3.k].s : 0;
+    cbs = `<div class="sticky"><span class="sh">Spanish quiz today</span>${t1s === 3 ? "You'd done Monday's sentences yourself. The quiz felt familiar." : "Monday's sentences came from AI. Half the quiz feels brand new."}</div>
+           <div class="sticky"><span class="sh">That chatbot app</span>${e3s === 3 ? "Notifications off since Monday. Your nights have been quiet." : "It pinged you every night this week. You opened it more than you meant to."}</div>`;
+  }
+  const blurb = ["New week. Let's see how AI shows up.", "Day two. A few new kinds of calls.", "Halfway there.", "Thursday. Keep it going.", "Last day. Some of this week's calls come back around."][di];
+  show(`<div class="card dayhead"><div class="k">Day ${di + 1} of 5</div><h2>${DAYS[di]}</h2><p>${blurb}</p>${cbs}<div class="actions" style="justify-content:center"><button type="button" class="go" id="toMoment">First moment ${icon("arrow-right")}</button></div></div>`);
+}
+function moment(i) {
+  G.i = i; const s = SC[i], c = CATS[s.cat]; renderWeek(); setTop(DAYS[s.day], `${i + 1} / 24`);
+  const fromHtml = s.img ? `<p class="sender"><img src="${ART[s.img]}" alt="">${s.who}</p>` : s.av ? `<p class="sender"><span class="ini" aria-hidden="true">${s.av}</span>${s.who}</p>` : "";
+  const aiHtml = s.ai ? `<div class="screen"><div class="hd"><svg><use href="#sh"/></svg>${s.from === "app" ? (s.who || "Chatbot") + " · now" : "Study Helper"}</div><div class="tx">${s.ai}</div></div>` : "";
+  const bub = s.bubble ? `<div class="bubble">${s.bubble}</div>` : "";
+  const setupHtml = s.from === "teacher" ? `<div class="handout"><div class="hh">${s.who}</div><p>${s.setup}</p></div>` : `<p class="setup">${s.setup}</p>`;
+  show(`<article class="card" aria-labelledby="ask-${i}">
+    <p class="when">${DAYS[s.day]} · ${s.time}</p>
+    ${fromHtml}${setupHtml}${bub}${aiHtml}
+    <h2 class="ask2" id="ask-${i}" tabindex="-1">${s.ask}</h2>
+    <div class="choices" role="group" aria-labelledby="ask-${i}">${G.deal[i].map((k, n) => `<button type="button" class="ch" data-k="${k}" aria-pressed="false"><span>${s.opts[k].t}</span></button>`).join("")}</div>
+    <div id="res" aria-live="polite"></div></article>`);
+}
+function choose(k) {
+  const i = G.i, s = SC[i], o = s.opts[k], c = CATS[s.cat];
+  if (G.picks[i]) return; G.picks[i] = { k };
+  G.pts[s.cat] += o.s; G.seen[s.cat]++; G.streak = o.s === 3 ? G.streak + 1 : 0; G.best = Math.max(G.best, G.streak);
+  $$(".ch").forEach((b) => { b.setAttribute("aria-disabled", "true"); const kk = +b.dataset.k, oo = s.opts[kk];
+    if (kk === k) b.setAttribute("aria-pressed", "true");
+    if (oo.s === 3) { b.classList.add(oo.n ? "neutral" : "best"); b.insertAdjacentHTML("beforeend", `<span class="tg">${oo.n ? "Also fine" : "Strong call"}</span>`); } });
+  const [cls, label] = o.s === 3 ? (o.n ? ["vn", "Also fine"] : ["v3", "Strong call"]) : o.s === 1 ? ["v1", "Partly there"] : ["v0", "Think it through"];
+  const stronger = o.s < 3 ? `<p class="stronger"><b>Stronger move:</b> ${s.opts.filter((x) => x.s === 3).map((x) => x.t).join(" · or · ")}</p>` : "";
+  $("#res").innerHTML = `<div class="result reveal"><div class="vrow ${cls}">${label}<span class="pts">+${o.s} ${c.name}</span></div><p class="rip">${o.r}</p>${stronger}${srcChip(s.src)}</div>
+    <div class="actions"><button type="button" class="go" id="next">${nextLabel(i)} ${icon("arrow-right")}</button></div>`;
+  fillIcons($("#res")); renderHud(s.cat); renderWeek();
+  $("#live").textContent = `${label}. Plus ${o.s} ${c.name}.`;
+  commitScenarioLive({ scenarioIndex: i, id: s.id, category: s.cat, choiceIndex: k, score: o.s, noAI: !!o.n, labVersion: LAB_VERSION });
+}
+function nextLabel(i) { if (i === SC.length - 1) return "See your week"; return SC[i + 1].day !== SC[i].day ? `End of ${DAYS[SC[i].day]}` : "Next moment"; }
+function dayEnd(di) {
+  const idx = SC.map((s, i) => i).filter((i) => SC[i].day === di), got = idx.reduce((a, i) => a + SC[i].opts[G.picks[i].k].s, 0), max = idx.length * 3, strong = idx.filter((i) => SC[i].opts[G.picks[i].k].s === 3).length;
+  const pct = got / max, mood = pct >= .89 ? "happy" : pct >= .6 ? "thinking" : "encouraging", line = pct >= .89 ? "day.high" : pct >= .6 ? "day.mid" : "day.low";
+  setTop("", DAYS[di] + " done");
+  show(`<div class="card">${jodi(line, mood, true)}<div class="report"><div class="rh">${DAYS[di]}</div><div class="rr"><span>Points</span><span class="lead"></span><b>${got} / ${max}</b></div><div class="rr"><span>Strong calls</span><span class="lead"></span><b>${strong} of ${idx.length}</b></div><div class="rr"><span>Best streak so far</span><span class="lead"></span><b>${G.best}</b></div></div>
+   <div class="actions"><button type="button" class="go" id="toDay">${di === 4 ? "See your week" : "On to " + DAYS[di + 1]} ${icon("arrow-right")}</button></div></div>`);
+}
+function final() {
+  const total = Object.values(G.pts).reduce((a, b) => a + b, 0), pass = total >= PASS;
+  const ranked = Object.entries(G.pts).sort((a, b) => b[1] - a[1]), top = CATS[ranked[0][0]], low = CATS[ranked[3][0]];
+  setTop("Your week", `${total} / ${MAX}`); G.day = -1; renderWeek();
+  show(`<div class="card">${jodi(pass ? "final.pass" : total >= 54 ? "final.close" : "final.retry", pass ? "proud" : "encouraging", true)}
+   <div class="final-score"><b>${total}</b><span>out of ${MAX} · ${pass ? "passed" : "pass line is " + PASS}</span></div>
+   <div class="passline" role="img" aria-label="${total} of ${MAX}. Pass line ${PASS}."><i style="width:${(total / MAX * 100).toFixed(1)}%"></i><em></em></div><small><span>0</span><span>Pass: ${PASS}</span><span>${MAX}</span></small>
+   <div class="fsig">${Object.entries(CATS).map(([k, c]) => `<div class="fs"><div class="ic" style="background:${c.color}">${icon(c.icon)}</div><div><b>${c.name}</b><small>${c.lab}</small><div class="sbar"><i style="width:${(G.pts[k] / 18 * 100).toFixed(1)}%;background:${c.color}"></i></div></div><span class="n">${G.pts[k]} / 18</span></div>`).join("")}</div>
+   <p class="plain"><b>Strongest signal:</b> ${top.name}. ${ranked[3][1] < 18 ? `<b>One to work on:</b> ${low.name}. The ${low.lab} lab covers it.` : "All four signals maxed out."}</p>
+   ${pass ? `<div class="badge2"><div class="medal">${icon("trophy")}</div><h3>AI Decisions Challenge: passed</h3><p style="margin:4px 0 0;color:var(--ink-soft)">Best streak: ${G.best} strong calls in a row</p></div>` : ""}
+   <div class="actions" style="gap:10px"><button type="button" class="go ghost" id="again">${icon("rotate-ccw")} Play another week</button></div></div>`);
+  challengeCompleteLive({ total, pass, byCategory: G.pts, bestStreak: G.best });
+}
+// ── flow ──
+function advance() {
+  const i = G.i;
+  if (i === SC.length - 1) { dayEnd(4); G.after = "final"; return; }
+  if (SC[i + 1].day !== SC[i].day) { dayEnd(SC[i].day); G.after = "day"; return; }
+  moment(i + 1);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "start") return dayStart(0);
+  if (t.id === "toMoment") return moment(SC.findIndex((s) => s.day === G.day));
+  if (t.classList.contains("ch") && !t.hasAttribute("aria-disabled")) return choose(+t.dataset.k);
+  if (t.id === "next") return advance();
+  if (t.id === "toDay") { if (G.after === "final") return final(); return dayStart(SC[G.i + 1].day); }
+  if (t.id === "again" || t.id === "restart") return intro();
+});
+document.addEventListener("keydown", (e) => { if (!$(".ch")) return; const n = { a: 0, b: 1, c: 2, "1": 0, "2": 1, "3": 2 }[e.key.toLowerCase()]; if (n === undefined || e.metaKey || e.ctrlKey || e.altKey) return; const b = $$(".ch")[n]; if (b && !b.hasAttribute("aria-disabled")) b.click(); });
+// ══ LIVE WIRING (AID1, AA-106). Everything above is the approved mockup; this block connects it. ══
+// Events: the Digital Decisions Challenge's. Each answer → logScenarioAttempt (Telemetry.choice +
+// scenario_attempts, scenarioIndex 1-based) and a game_scores merge with the running score;
+// Telemetry.step(answered). The week → Telemetry.complete + game_scores completed:true. Meta is
+// short codes and counts only: nothing a student types.
+const CHALLENGE_VERSION = "aic-v1";
+const EFFECTIVENESS = { 3: "most-effective", 1: "less-effective", 0: "least-effective" };
+let completionLogged = false;
+const answeredCount = () => G.picks.filter(Boolean).length;
+function categoryScorePayload() {
+  const out = {};
+  Object.entries(CATS).forEach(([k, c]) => {
+    const ns = SC.map((s, i) => i).filter((i) => SC[i].cat === k && G.picks[i]);
+    const earned = ns.reduce((a, i) => a + SC[i].opts[G.picks[i].k].s, 0), max = ns.length * 3;
+    out[k] = { metric: c.name, earned, max, answered: ns.length, total: SC.filter((s) => s.cat === k).length, percentage: max ? Math.round(earned / max * 100) : 0 };
+  });
+  return out;
+}
+function runningTotal() { return Object.values(G.pts).reduce((a, b) => a + b, 0); }
+function saveProgress() {
+  if (typeof window.saveChallengeProgress !== "function") return;
+  const answeredScenarioScores = {};
+  G.picks.forEach((p, i) => { if (p) answeredScenarioScores[i + 1] = SC[i].opts[p.k].s; });
+  window.saveChallengeProgress({
+    challengeVersion: CHALLENGE_VERSION, answeredScenarioScores, totalChallengeScore: runningTotal(), completed: completionLogged,
+    state: JSON.stringify({ deal: G.deal, picks: G.picks.map((p) => (p ? p.k : null)) })
+  });
+}
+function commitScenarioLive(d) {
+  if (typeof window.logScenarioAttempt === "function") window.logScenarioAttempt({
+    scenarioIndex: d.scenarioIndex + 1, scenarioId: d.id, category: d.category, choiceIndex: d.choiceIndex,
+    score: d.score, effectiveness: EFFECTIVENESS[d.score], noAI: d.noAI, question: SC[d.scenarioIndex].ask,
+    challengeVersion: CHALLENGE_VERSION, labVersion: d.labVersion
+  });
+  if (typeof window.logFinalScoreToFirestore === "function") window.logFinalScoreToFirestore({
+    finalScore: runningTotal(), completed: false, sessionId: window.sessionId, challengeVersion: CHALLENGE_VERSION, categoryScores: categoryScorePayload()
+  });
+  if (window.Telemetry) window.Telemetry.step(answeredCount());
+  saveProgress();
+}
+function challengeCompleteLive(d) {
+  if (completionLogged) return;
+  completionLogged = true;
+  const percentage = Math.round(d.total / MAX_SCORE * 100);
+  if (typeof window.logFinalScoreToFirestore === "function") window.logFinalScoreToFirestore({
+    finalScore: d.total, maxScore: MAX_SCORE, percentage, completed: true, pass: d.pass, bestStreak: d.bestStreak,
+    sessionId: window.sessionId, challengeVersion: CHALLENGE_VERSION, categoryScores: categoryScorePayload()
+  });
+  if (window.Telemetry) window.Telemetry.complete({ finalScore: d.total, maxScore: MAX_SCORE, percentage, pass: d.pass, counts: d.byCategory, bestStreak: d.bestStreak });
+  saveProgress();
+}
+
+// A new week (Start a new week, Play another week) is a new attempt: its own game_scores doc,
+// and the saved week cleared. The mockup's own handler (registered first) has already dealt it.
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t || (t.id !== "restart" && t.id !== "again")) return;
+  window.sessionId = "session_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+  completionLogged = false;
+  saveProgress();
+});
+
+// A returning visit: the same deal and answers, back on the screen it left.
+function dealUsable(d) {
+  if (!Array.isArray(d) || d.length !== SC.length) return false;
+  return d.every((o) => Array.isArray(o) && o.length === 3 && [0, 1, 2].every((x) => o.includes(x)));
+}
+window.restoreModuleProgress = (data) => {
+  if (!data || data.challengeVersion !== CHALLENGE_VERSION || typeof data.state !== "string") return;
+  if (answeredCount() || G.day !== -1) return;                  // the student has already started
+  let saved; try { saved = JSON.parse(data.state); } catch (e) { return; }
+  if (!saved || !dealUsable(saved.deal) || !Array.isArray(saved.picks)) return;
+  const picks = saved.picks.slice(0, SC.length);
+  const n = picks.findIndex((k) => !(Number.isInteger(k) && k >= 0 && k < 3));
+  const done = n === -1 ? picks.length : n;                      // answered in order, so a prefix
+  if (!done) return;
+  G.deal = saved.deal;
+  for (let i = 0; i < done; i++) {
+    const s = SC[i], o = s.opts[picks[i]];
+    G.picks[i] = { k: picks[i] }; G.pts[s.cat] += o.s; G.seen[s.cat]++;
+    G.streak = o.s === 3 ? G.streak + 1 : 0; G.best = Math.max(G.best, G.streak);
+  }
+  G.i = done - 1; renderHud();
+  if (done === SC.length) { completionLogged = !!data.completed; G.after = "final"; return final(); }
+  if (SC[done].day !== SC[done - 1].day) return dayStart(SC[done].day);
+  G.day = SC[done].day; moment(done);
+};
+
+// No screen in front of the Challenge: the student's anonymous session starts now.
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.AuthCore) return;
+  window.AuthCore.startSession().then((user) => {
+    if (!user) return;
+    window.currentUserName = user.displayName || window.currentUserName;
+    window.currentUserEmail = user.email || "";
+    // Logged as started at the first interaction, the moment telemetry counts the session.
+    window.AuthCore.whenEngaged().then(() => { if (typeof window.logFinalScoreToFirestore === "function") window.logFinalScoreToFirestore({
+      finalScore: 0, rank: "Session Started", completed: false, sessionId: window.sessionId, challengeVersion: CHALLENGE_VERSION
+    }); });
+  });
+});
+
+fillIcons(); intro();
+</script>
+</body>
+</html>

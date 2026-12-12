@@ -3684,7 +3684,7 @@
             return `${errorStrip()}${rollupStrip('modules')}${backLink(`#/module/${encodeURIComponent(row.id)}`, row.name)}${questionHead(row, q)}
                 <section class="v2-card p-4 mb-4" aria-labelledby="split-h"><h3 id="split-h" class="text-base font-bold v2-ink mb-1">Each answer's share</h3>
                 <p class="text-sm v2-soft mb-3">${mode === 'first' ? `First tries: ${q.firstStudents} student${q.firstStudents === 1 ? '' : 's'}, ${pct(q.firstRight, q.firstStudents)}% right` : `All tries: ${q.allTries} tr${q.allTries === 1 ? 'y' : 'ies'} by ${q.allStudents} student${q.allStudents === 1 ? '' : 's'}`} · ${rangeLabel()}.${counts ? ` Fewer than ${MIN_SHARE} students answered, so this shows counts, not percentages.` : ''}</p>
-                ${sw}<ul class="space-y-2">${bars}</ul><p class="text-sm v2-soft mt-3">Click an answer to see who picked it.</p></section>
+                ${sw}<ul class="space-y-2">${bars}</ul>${q.classOnly ? '<p class="text-sm v2-soft mt-3">Class totals only: who picked which answer is not shown for this question.</p>' : '<p class="text-sm v2-soft mt-3">Click an answer to see who picked it.</p>'}</section>
                 <section class="v2-card p-4" aria-labelledby="notes-h"><h3 id="notes-h" class="text-base font-bold v2-ink mb-2">What the answers say</h3><ul class="list-disc pl-5 space-y-1 text-sm v2-ink">${noteList.join('') || '<li>Every answer is getting picked; nothing stands out.</li>'}</ul></section>`;
         }
         // The names list: live (scenario_attempts), through questionSplits({ names: true }).
@@ -3705,6 +3705,9 @@
             const o = q.options[i];
             const base = `#/module/${encodeURIComponent(row.id)}/${qSlug(q.key)}`;
             if (!o) return `${backLink(base, 'The question')}<p class="text-sm v2-ink">That question has no answer ${esc(letter(i))}.</p>`;
+            // A class-only question (AI Companions Case 5, AID1): totals only, never names.
+            const cm = metaFor(row), cst = cm && cm.steps && cm.steps[q.step];
+            if (q.classOnly || (cst && cst.classOnly)) return `${backLink(base, 'Back to the answers')}${questionHead(row, q)}<section class="v2-card p-4"><p class="text-sm v2-ink">This question is shown as class totals only. Who picked which answer is never listed.</p></section>`;
             const live = store.has('scenario_attempts') ? liveQuestion(row, q) : null;
             const lo = live && live.options[i];
             const who = lo ? lo.who.filter(w => qMode === 'all' || w.first).sort((a, b) => b.ms - a.ms) : null;

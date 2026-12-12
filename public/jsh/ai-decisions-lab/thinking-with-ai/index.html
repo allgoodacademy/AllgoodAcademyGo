@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Jodi's Schoolhouse: Thinking with AI</title>
+
+<!-- AI Decisions Lab (AID1, AA-106): the approved mockup, wired into the v2 chassis the way
+     Professional Brand is. Read mode only: no audio manifest, no start card, no speaker toggle.
+     No network call to any AI service: every "AI" reply in this lab is written into the page. -->
+
+<!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
+     save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
+<link rel="stylesheet" href="/assets/css/tailwind.min.css">
+<!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
+<script src="/assets/js/lucide.min.js"></script>
+
+<!-- Shared identity/login module (/js/auth-core.js). Must load before the inline module
+     script below (module scripts execute in document order, same as defer). -->
+<script type="module" src="/js/auth-core.js"></script>
+<!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
+<script type="module" src="/js/telemetry.js"></script>
+<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: Thinking with AI"></script>
+
+<!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
+<script type="module">
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const appId = window.AuthCore.appId;
+    const auth = window.AuthCore.auth;
+    const db = window.AuthCore.db;
+
+    window.currentUserName = "Agent Learner";
+    window.currentUserEmail = "";
+    window.sessionId = "session_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+    // Telemetry: one "step" = one Case (6 total). Case 1 is open the moment the lab loads.
+    if (window.Telemetry) {
+        window.Telemetry.init({ module: 'thinking-with-ai', gameName: 'Thinking with AI', stepsTotal: 6 });
+        window.Telemetry.step(1);
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            window.currentUserName = user.displayName || "Agent Learner";
+            window.currentUserEmail = user.email || "";
+            // A returning visit picks up where it left off, with the same deal (option order).
+            if (window.AuthCore && window.AuthCore.loadModuleProgress) {
+                const progress = await window.AuthCore.loadModuleProgress('thinking-with-ai');
+                if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
+            }
+        }
+    });
+
+    // Completion write: the game_scores shape every module uses. No score (a lab, not a
+    // graded quiz): completion is a flag, set once the student reaches the debrief Case.
+    window.logModuleCompletion = async () => {
+        if (window.Telemetry) window.Telemetry.complete();
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+            await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId), {
+                gameName: "Thinking with AI",
+                completed: true,
+                lastUpdated: serverTimestamp(),
+                user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null }
+            }, { merge: true });
+        } catch (e) { console.error("[TWA] Completion write failed", e); }
+    };
+
+    // Per-Case commit: Telemetry.choice() (Insider) and game_scores/{sessionId}/scenario_attempts/{n}
+    // (the one a teacher can read back; Mission Control's step breakdown). The parent doc is
+    // merged too, so the subcollection lists; `completed` is never written here.
+    window.logCaseAttempt = async (data) => {
+        if (window.Telemetry) window.Telemetry.choice(data);
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+            const scoreRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId);
+            await setDoc(scoreRef, {
+                gameName: "Thinking with AI",
+                lastUpdated: serverTimestamp(),
+                user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null }
+            }, { merge: true });
+            await setDoc(doc(scoreRef, 'scenario_attempts', data.attemptKey || `scenario_${data.scenarioIndex}`), {
+                ...data, timestamp: serverTimestamp()
+            });
+        } catch (e) { console.error("[TWA] Case attempt write failed", e); }
+    };
+
+    // MESSAGE HQ: the navbar button calls window.openMessageModal(); the modal and the send
+    // handler are standardized in /js/message-hq.js, loaded above.
+</script>
+
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="preload" href="/assets/fonts/gelasio/Gelasio-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<!-- The end screen (done line, optional rating, Back to the Lab Pack), shared by the v2 labs. -->
+<link rel="stylesheet" href="/jsh/shared/lab-end.css">
+<script src="/jsh/shared/lab-end.js"></script>
+<style>
+/* Thinking with AI (AI Decisions Lab, AID1): the approved mockup's styles, unchanged except that brand values
+   come from design-tokens.css. */
+:root{
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep); --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --cream:var(--color-cream); --border:var(--color-cream-border); --frame:#F5E6D3;
+  --ok:#2F7D4F; --ok-bg:#E8F3EC; --ok-border:#BFDCC8; --bubble:#F3EEE6; --star-on:#A86F0A;
+  --slate:#3D5366; --slate-wash:#E9EEF3; /* PROPOSED AI Decisions accent (Art Director) */
+  --display:var(--font-display); --body:var(--font-ui);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;font-weight:700}
+p{margin:0}
+button{font-family:var(--body);cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* navbar */
+.gb{position:sticky;top:0;z-index:50;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 22px 12px;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.gb-l{display:flex;gap:10px;align-items:center;min-width:0}
+.pill-mod{background:var(--orange);color:#fff;font-family:var(--display);font-weight:700;font-size:17px;border-radius:999px;padding:6px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill-case{background:rgba(23,39,44,.45);border-radius:999px;padding:6px 14px;font-family:var(--display);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.pill-case b{font-size:17px;margin-left:6px;letter-spacing:.04em}
+.gb-r{display:flex;gap:6px;align-items:center;flex:none}
+.ic{display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#fff;border-radius:999px;padding:8px;min-width:40px;min-height:40px}
+.ic svg{width:22px;height:22px}
+.ic:hover{background:rgba(255,255,255,.14)}
+.ic:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.gb-prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.25)}
+.gb-prog i{display:block;height:100%;width:16.7%;background:var(--orange);transition:width .4s}
+
+/* case bands */
+.case{padding:64px 24px 72px}
+.case.odd{background:var(--cream)}
+.case.even{background:#fff;border-top:1px solid #F0E8DC;border-bottom:1px solid #F0E8DC}
+.inner{max-width:860px;margin:0 auto}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.case h2{font-size:34px;margin:6px 0 22px}
+.case h2:focus{outline:none}
+
+/* Jodi */
+.jodi{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;margin-bottom:26px}
+.jodi .face{width:120px;height:120px;border-radius:50%;background:var(--frame);border:3px solid var(--border);overflow:hidden}
+.jodi .face img{width:100%;height:100%;display:block}
+.jodi .line{background:#fff;border:1px solid var(--border);border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:18px;box-shadow:0 2px 8px rgba(74,53,32,.06)}
+.case.even .jodi .line{background:var(--cream)}
+.jodi .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin-bottom:2px}
+.jodi.small{grid-template-columns:72px 1fr;margin:22px 0 0}
+.jodi.small .face{width:72px;height:72px}
+.jodi.small .line{font-size:16.5px}
+
+/* scenes */
+.scene{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;box-shadow:0 4px 16px rgba(74,53,32,.07);margin-bottom:22px}
+.case.even .scene{background:var(--cream)}
+.scene .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid #EFE6D8;padding-bottom:8px;margin-bottom:12px}
+.two-up{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:22px}
+.two-up .scene{margin-bottom:0}
+.msg{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--frame);overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.av img{width:100%;height:100%;display:block}
+.av.letter{background:#8B6A46}
+.av.bot{background:var(--slate-wash);color:var(--slate);font-size:20px}
+.bub{background:var(--bubble);border-radius:4px 16px 16px 16px;padding:8px 13px;font-size:16px;max-width:560px;overflow-wrap:anywhere}
+.bub b.nm{display:block;font-size:12px;color:var(--teal-deep)}
+.bub.me{background:var(--teal-wash)}
+
+/* worksheet (Case 2) */
+.ws-row{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed #E3D8C6;font-size:16px}
+.ws-row:last-child{border-bottom:none}
+.ws-row b{color:var(--slate);min-width:22px}
+.ws-blank{flex:1;border-bottom:2px solid #DCD2C3;min-height:1.2em;margin-left:6px}
+.ws-more{font-size:14px;color:var(--ink-soft);margin-top:6px}
+.ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--slate);font-size:14px}
+.typing{border:1px solid #DCD2C3;border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.typing .send{color:var(--slate);font-size:18px}
+
+/* choices */
+.ask{font-family:var(--display);font-size:22px;margin:4px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.opt{text-align:left;border:2px solid var(--border);background:#fff;border-radius:16px;padding:14px 16px;font-size:16.5px;font-weight:700;transition:border-color .15s,transform .15s;min-height:64px}
+.opt small{display:block;font-weight:400;color:var(--ink-soft);font-size:14.5px;margin-top:3px}
+.opt.prompt{font-weight:400;font-size:16px}
+.opt.prompt .q{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+.opt:hover:not([aria-disabled="true"]){border-color:var(--teal);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{border-color:var(--teal-deep);background:#E7EFF2;box-shadow:inset 0 0 0 1px var(--teal-deep)}
+.opt[aria-disabled="true"]{cursor:default}
+.reveal{animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.out{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.case.even .out{background:var(--cream)}
+.out .tag{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.case .out.works{background:var(--ok-bg);border-color:var(--ok-border)}
+.out.mine,.case .out.mine.works{border:2px solid var(--teal-deep)}
+.out .left{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #EFE6D8;font-size:14.5px}
+.out .left b{color:var(--slate)}
+.take{display:flex;gap:14px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:16px;padding:16px 20px;margin-top:18px}
+.take .ico{flex:0 0 44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px}
+.take b{font-family:var(--display);font-size:21px;display:block}
+.take small.src{display:block;font-size:13.5px;margin-top:6px;font-style:italic;color:#E3F1F4}
+.step2{margin-top:26px}
+.srcx{margin-top:8px;font-size:13.5px}
+.srcx summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;list-style:none;border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.srcx summary::-webkit-details-marker{display:none}
+.srcx summary::after{content:"▸";font-size:11px}
+.srcx[open] summary::after{content:"▾"}
+.take .srcx summary{background:rgba(255,255,255,.16);color:#fff}
+.take .srcx p{color:#E3F1F4;margin-top:6px}
+.take .srcx a{color:#fff}
+.srcx.plain summary{background:var(--slate-wash);color:var(--slate)}
+.srcx.plain p{color:var(--ink-soft);margin-top:6px}
+.srcx.plain a{color:var(--teal-deep);font-weight:700}
+.teach{margin-top:22px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 18px}
+.case.even .teach{background:var(--cream)}
+.teach > summary{cursor:pointer;font-weight:700;color:var(--slate)}
+.teach ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}
+.teach li{margin:8px 0}
+.teach a{color:var(--teal-deep);font-weight:700}
+.teach .chk{color:var(--ink-soft);font-size:13px}
+.jodi .line p + p{margin-top:8px}
+/* v1.2: AI is always cool slate; the student's own work is warm paper (Art Director) */
+.reply{background:var(--slate-wash)!important;border:1px solid #D3DCE5}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;background:var(--slate-wash);color:var(--slate);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:4px}
+.ai-tag svg{width:13px;height:13px}
+.verdict{display:inline-block;margin-left:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-family:var(--body);font-size:13px;font-weight:700;vertical-align:middle}
+.tmeter{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+.case.even .tmeter{background:var(--cream)}
+.tmeter .tm-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.tm-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.tm-end{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.tm-end img{width:30px;height:30px;border-radius:50%;background:var(--frame)}
+.tm-end .bot{width:30px;height:30px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center}
+.tm-track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#F1E3CC,#D3DCE5)}
+.tm-dot{position:absolute;top:50%;width:22px;height:22px;margin-left:-11px;transform:translateY(-50%);border-radius:50%;background:var(--teal-deep);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .7s ease}
+.tm-lab{text-align:center;font-weight:700;margin-top:8px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.tm-dot{transition:none}}
+.tryp{margin-top:14px;border:2px dashed #C9D3DD;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .tryp{background:var(--cream)}
+.tryp .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.tryp q{display:block;quotes:none;font-size:16.5px;margin:6px 0 4px;font-family:var(--display)}
+.tryp small{display:block;color:var(--ink-soft);font-size:13px}
+.copy{border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none}
+.rulebox{text-align:center;background:var(--slate);color:#fff;border-radius:18px;padding:18px 20px;margin-top:22px}
+.rulebox b{font-family:var(--display);font-size:26px;display:block}
+.rulebox span{color:#E3EAEE;font-size:15px}
+@media (max-width:700px){.tm-end span{display:none}.rulebox b{font-size:22px}}
+
+/* fact strip (Case 1) */
+.fact{display:flex;gap:14px;align-items:center;background:var(--slate-wash);border-radius:14px;padding:14px 18px;margin:0 0 26px}
+.fact .num{font-family:var(--display);font-weight:700;font-size:34px;color:var(--slate);line-height:1}
+.fact p{font-size:16px}
+.fact small{display:block;font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:4px}
+
+/* chart (Case 2) */
+.chart{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;margin-top:16px}
+.case.even .chart{background:var(--cream)}
+.chart h3{font-size:19px;margin-bottom:2px}
+/* v1.6: AI screens are dark mode; your work is paper */
+.aiscreen{background:#1E2A36!important;color:#E6ECF1;border-color:#1E2A36!important}
+.aiscreen .ai-hd{color:#C9D6E2}
+.aiscreen .av.bot{background:#2C3B4A;color:#9FD0DC}
+.aiscreen .bub{background:#2C3B4A;color:#E6ECF1}
+.aiscreen .typing{background:#141D26;border-color:#3A4B5C;color:#E6ECF1}
+.aiscreen .ws-more{color:#9FB0BF}
+.sendbtn{display:inline-flex;align-items:center;gap:6px;background:#9FD0DC;color:#13202B;border:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.sendbtn{background:var(--orange);color:#fff;position:relative}
+.sendbtn:not([disabled])::before{content:"";position:absolute;inset:-5px;border-radius:999px;border:2px solid var(--orange);animation:ping 1.6s ease-out infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+.sendbtn[disabled]{opacity:.5;cursor:default;background:#3A4B5C}
+.kw-send{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:0 9px;font-weight:700;font-size:.92em;line-height:1.5}
+.sendcue{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#FFB59A;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sendbtn::before{animation:none}}
+.stepcue{display:inline-flex;align-items:center;gap:8px;background:var(--slate);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;margin:0 0 10px}
+.stepcue i{font-style:normal;background:#fff;color:var(--slate);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.guide.studying{box-shadow:0 0 0 3px var(--slate),0 4px 16px rgba(74,53,32,.07)}
+.studybar{display:flex;justify-content:center;margin:4px 0 8px}
+.take-tip{margin-top:10px}
+.take-tip summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px 5px 6px;font-weight:700;font-size:14px;color:var(--ink)}
+.case.even .take-tip summary{background:var(--cream)}
+.take-tip summary::-webkit-details-marker{display:none}
+.take-tip summary img{width:22px;height:30px}
+.take-tip summary::after{content:"▸";font-size:11px;color:var(--ink-soft)}
+.take-tip[open] summary::after{content:"▾"}
+.take-tip .tip-body{margin-top:8px;border:2px dashed #E8C3AE;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .take-tip .tip-body{background:var(--cream)}
+.tip-take{font-size:15.5px;margin-bottom:8px}
+.tip-take.draft{color:#A8380F;font-style:italic}
+.tip-lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.take-tip q{display:block;quotes:none;font-size:16px;margin:6px 0 4px;font-family:var(--display)}
+.take-tip small{display:block;color:var(--ink-soft);font-size:13px}
+.stream{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;min-height:1.4em}
+.stream.on::after{content:"▍";animation:blink .8s steps(1) infinite;color:#9FD0DC}
+@keyframes blink{50%{opacity:0}}
+.skipbtn{background:none;border:none;color:#9FB0BF;font-size:12.5px;text-decoration:underline;padding:4px 0}
+.ws-fill{color:#A8380F;font-weight:700;font-family:ui-monospace,Menlo,monospace;margin-left:8px}
+.donein{font-size:13px;font-weight:700;color:#9FD0DC;margin-top:6px}
+.sc{transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1)}
+.sc-big{font-variant-numeric:tabular-nums}
+.sbt{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:stretch}
+.sbt-h{display:flex;align-items:flex-end}
+.sbt-r{display:flex;align-items:center;font-weight:700;font-size:14.5px;padding-right:4px}
+.sc{position:relative;min-height:84px}
+.sc .sc-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:30px;color:#B9AE9C;transition:opacity .35s ease}
+.sc .sc-real{transition:opacity .35s ease}
+.sc.hide{background:#F4EEE4!important;border-color:var(--border)!important}
+.sc.hide .sc-real{opacity:0}
+.sc:not(.hide) .sc-q{opacity:0}
+.sbt-go{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:700px){.sbt{grid-template-columns:62px 1fr 1fr;gap:6px}.sc-big{font-size:24px}.sbt-r{font-size:13px}.sbt-h .ai-tag{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.sc .sc-q,.sc .sc-real{transition:none}}
+.sc.wait{opacity:0;transform:translateY(10px) scale(.97)}
+.guide{position:relative}
+.guide .back{display:none;position:absolute;inset:44px 14px 14px;border-radius:10px;background:repeating-linear-gradient(45deg,#EFE6D8,#EFE6D8 10px,#F6EFE4 10px,#F6EFE4 20px);align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);text-align:center;padding:10px}
+.guide.flipped .back{display:flex}
+.guide.flipped ul{visibility:hidden}
+.quizq{margin-top:16px}
+.quizq .ask{font-size:19px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.qres{font-size:14px;font-weight:700;margin-top:6px}
+.score{display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:16px;text-align:center}
+.case.even .score{background:var(--cream)}
+.score b{font-family:var(--display);font-size:30px;display:block}
+.score span{font-size:13px;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){.stream.on::after{animation:none}.sc{transition:none}}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sb-h{margin-bottom:8px}
+.sb-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc{border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border);background:#fff}
+.sc-big{font-family:var(--display);font-weight:700;font-size:32px;line-height:1.1}
+.sc .arr{font-size:18px;margin-right:4px;vertical-align:middle}
+.sc-lab{font-size:14px;color:var(--ink-soft);margin-top:2px}
+.sc.up .sc-big{color:var(--teal-deep)}
+.sc.down{background:#FCECE6;border-color:#F0C3B2}.sc.down .sc-big{color:#A8380F}
+.sc.same .sc-big{color:var(--slate)}
+@media (max-width:700px){.sb{grid-template-columns:1fr}}
+.chart .sub{font-size:14px;color:var(--ink-soft);margin-bottom:12px}
+.grp{margin-top:12px}
+.grp > b{display:block;font-size:15px;margin-bottom:6px}
+.bar-row{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+.track{position:relative;height:30px;background:#F4EEE4;border-radius:8px}
+.zero{position:absolute;top:-4px;bottom:-4px;left:13.3%;width:2px;background:#8F8270}
+.bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap;transition:width .9s ease}
+.bar.up{left:13.3%;background:var(--teal);color:#fff;justify-content:flex-end;padding-right:8px}
+.bar.down{right:86.7%;background:var(--orange-deep);color:#fff;justify-content:flex-start;padding-left:6px}
+.bar.flat{left:calc(13.3% - 4px);width:10px;background:var(--slate)}
+.bar-lab{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap}
+.legend{font-size:13px;color:var(--ink-soft);margin-top:10px}
+.chart .src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+
+/* assignment + notes (Case 3) */
+.assign b.t{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
+.assign ul{margin:6px 0 0;padding-left:20px;font-size:15.5px}
+.assign .rule{margin-top:10px;background:var(--slate-wash);border-radius:10px;padding:8px 12px;font-size:15px}
+.notes{background:#FFF8D9;border:1px solid #EADFA8;border-radius:6px;padding:14px 16px;font-size:16px;transform:rotate(-.6deg);box-shadow:0 3px 8px rgba(74,53,32,.08)}
+.notes b{display:block;font-family:var(--display);margin-bottom:4px}
+.reply{font-size:15px;background:var(--bubble);border-radius:10px;padding:8px 10px;margin-top:6px}
+.reply.long{max-height:120px;overflow:auto}
+
+/* study guide + meter (Case 4) */
+.guide li{margin:4px 0;font-size:15.5px}
+.guide ul{margin:0;padding-left:20px}
+.meter{margin-top:12px}
+.meter .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.meter .tr{height:12px;background:#F1EADF;border-radius:999px;overflow:hidden;margin-top:4px}
+.meter .tr i{display:block;height:100%;width:90%;background:var(--slate)}
+.research{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.rs{border-radius:14px;padding:12px 14px;border:1px solid var(--border);background:#fff}
+.case.even .rs{background:var(--cream)}
+.rs .rh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.rs.hi .rh{color:var(--ok)} .rs.lo .rh{color:#8A5A0B}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14.5px;font-weight:700;background:var(--ok-bg);border:1px solid var(--ok-border)}
+.rs.lo .chip{background:#FFF6E8;border-color:#E8C89A}
+.research-src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+
+/* rule card + phone (Case 5) */
+.rulecard .ok,.rulecard .no,.rulecard .al{display:flex;gap:8px;align-items:flex-start;font-size:15.5px;margin:6px 0}
+.rulecard .ok b{color:var(--ok)} .rulecard .no b{color:#A8380F} .rulecard .al b{color:var(--slate)}
+.rulecard .task{margin-top:10px;padding-top:10px;border-top:1px solid #EFE6D8;font-size:15px}
+.phone{background:#1B2630;border-radius:26px;padding:14px 12px 16px;color:#E3EAEE;max-width:340px;justify-self:center;width:100%}
+.phone .ph-top{display:flex;justify-content:space-between;font-size:12.5px;color:#AFC0C8;padding:0 6px 10px}
+.phone .ph-time{font-family:var(--display);font-size:38px;text-align:center;color:#fff;margin:2px 0 10px}
+.notif{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.notif .av{flex-basis:34px;width:34px;height:34px;font-size:14px;box-shadow:none;border:none}
+.notif small{display:block;color:#AFC0C8;font-size:12px}
+.notif p{font-size:15px;color:#fff}
+
+/* next + modals + debrief */
+.next{display:flex;justify-content:center;margin-top:34px}
+.cont{display:inline-flex;align-items:center;gap:10px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(207,70,22,.25)}
+.cont:hover{background:var(--orange-deep)}
+.cont.ghost{background:#fff;color:var(--teal-deep);border:2px solid var(--teal-deep);box-shadow:none}
+.crew{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+.mate{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.mate img{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 8px}
+.mate b{font-family:var(--display);font-size:18px;display:block}
+.mate span{font-size:14px;color:var(--ink-soft);line-height:1.35;display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.tk{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.case.even .tk{background:var(--cream)}
+.tk .tki{width:36px;height:36px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:6px}
+.tk b{font-family:var(--display);font-size:18px;display:block}
+.tk span{font-size:15px;color:var(--ink-soft);display:block}
+.tk small{display:block;font-size:12.5px;font-style:italic;color:var(--ink-soft);margin-top:6px}
+.badge{text-align:center;background:#fff;border:1px solid var(--border);border-radius:20px;padding:26px;margin-top:26px}
+.case.even .badge{background:var(--cream)}
+.medal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:var(--slate-wash);border:4px solid var(--slate);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--slate)}
+.badge h3{font-size:24px}
+.stars{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.stars button{border:none;background:none;font-size:32px;line-height:1;color:var(--ink-soft);padding:4px;min-width:40px;min-height:40px}
+.stars button[aria-pressed="true"]{color:var(--star-on)}
+.rate-q{color:var(--ink-soft);margin:14px 0 4px}
+.rate-thanks{color:var(--teal-deep);font-weight:700;margin-top:8px}
+.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.modal{position:fixed;inset:0;z-index:120;background:rgba(23,39,44,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--cream);border-top:4px solid var(--teal);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:24px;width:100%;max-width:380px;max-height:calc(100vh - 40px);overflow-y:auto}
+.modal-card h2{font-size:21px;margin-bottom:4px}
+.modal-card p.sub{font-size:14px;color:var(--ink-soft);margin-bottom:14px}
+.m-list{display:grid;gap:8px}
+.m-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:15px;font-weight:700}
+.m-btn[aria-disabled="true"]{background:#F1EDE6;color:var(--ink-soft);cursor:not-allowed}
+.m-btn.current{box-shadow:0 0 0 2px var(--orange)}
+.m-close{display:block;width:100%;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:14px;padding:10px;margin-top:8px}
+.lab-foot{text-align:center;padding:18px 16px;font-size:12px;color:var(--ink-soft);background:#fff;border-top:1px solid #F0E8DC}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;z-index:130}
+
+@media (max-width:700px){
+  body{font-size:16px}
+  .gb{padding:8px 10px 10px}
+  .pill-mod{font-size:13.5px;padding:5px 11px}
+  .pill-case{padding:5px 10px;font-size:11px}.pill-case b{font-size:14px;margin-left:3px}
+  .gb-r{gap:0}
+  .case{padding:40px 16px 48px}
+  .case h2{font-size:26px;margin-bottom:16px}
+  .jodi{grid-template-columns:64px 1fr;gap:10px;align-items:start}
+  .jodi .face{width:64px;height:64px}
+  .jodi .line{font-size:16px;padding:11px 13px}
+  .jodi.small{grid-template-columns:52px 1fr}.jodi.small .face{width:52px;height:52px}
+  .opts,.outs,.cards,.two-up,.research{grid-template-columns:1fr}
+  .ask{font-size:19px}
+  .scene{padding:14px}
+  .take b{font-size:18px}
+  .cont{width:100%;justify-content:center}
+  .crew{grid-template-columns:repeat(2,1fr)}.mate img{width:72px;height:72px}
+  .bar-row{grid-template-columns:64px 1fr;font-size:13px}
+  .fact .num{font-size:28px}
+}
+@media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
+@media (max-width:340px){.pill-case{display:none}}
+.notes{align-self:start}
+.case .out.neutral{background:#EEF2F5;border-color:#C5D0D9}
+.defterm{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help}
+.defterm[aria-expanded="true"]{text-decoration-style:solid}
+.defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
+.defbox{display:block;margin:6px 0 4px;background:#FFF7E6;color:#2A2622;border:1px solid #E8D3AE;border-radius:10px;padding:7px 11px;font-size:14.5px;font-weight:400;font-family:var(--body);line-height:1.45;letter-spacing:0;text-transform:none}
+.defbox b{font-weight:700;text-transform:capitalize}
+/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
+.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
+.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+
+<header class="gb" id="gb">
+  <div class="gb-l"><span class="pill-mod">Thinking with AI</span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
+  <div class="gb-r">
+    <button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button>
+    <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
+    <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
+  </div>
+  <div class="gb-prog" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<main id="lab">
+
+<!-- ========== CASE 1 ========== -->
+<section class="case odd" id="page-1" data-n="1" aria-labelledby="h-1">
+ <div class="inner">
+  <div class="kicker">Case 1 · Hey there</div>
+  <h2 id="h-1" tabindex="-1">Who did the thinking?</h2>
+  <div data-jodi="c1.intro" data-mood="happy" data-big></div>
+  <div class="crew">
+   <div class="mate"><img src="/assets/cast/marcus-happy-v1.svg" alt="Marcus"><b>Marcus</b><span>Moves fast. Wants it done yesterday.</span></div>
+   <div class="mate"><img src="/assets/cast/sarah-happy-v1.svg" alt="Sarah"><b>Sarah</b><span>Means every word she writes.</span></div>
+   <div class="mate"><img src="/assets/cast/jordan-happy-v1.svg" alt="Jordan"><b>Jordan</b><span>Fastest thumbs in the class.</span></div>
+   <div class="mate"><img src="/assets/cast/you-name-tent-v1.svg" alt="A folded paper name card on a desk that says You"><b>You</b><span>Your homework's due too.</span></div>
+  </div>
+  <div class="fact">
+   <div class="num">62%</div>
+   <div><p>of students in a national survey use AI for homework. Two in three said more AI for schoolwork will hurt critical thinking.</p><div data-src="rand" class="srcx plain"></div></div>
+  </div>
+  <p class="ask" id="q-c1">If AI helped you get your homework right, did you learn it?</p>
+  <div class="opts" data-q="c1" role="group" aria-labelledby="q-c1"></div>
+  <div id="c1-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="1">Next: Marcus's practice set ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 2 ========== -->
+<section class="case even" id="page-2" data-n="2" aria-labelledby="h-2" hidden>
+ <div class="inner">
+  <div class="kicker">Case 2 · Marcus</div>
+  <h2 id="h-2" tabindex="-1">Marcus's practice set</h2>
+  <div data-jodi="c2.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene">
+    <div class="hd"><span>Unit 4 practice · Solving equations</span><span>Due tomorrow</span></div>
+    <div class="ws-row"><b>1.</b> 3x + 5 = 20 <span class="ws-blank" data-fill="x = 5"></span></div>
+    <div class="ws-row"><b>2.</b> 2(x − 4) = 10 <span class="ws-blank" data-fill="x = 9"></span></div>
+    <div class="ws-row"><b>3.</b> 7 − x = 2x + 1 <span class="ws-blank" data-fill="x = 2"></span></div>
+    <p class="ws-more">+ 7 more problems</p>
+   </div>
+   <div class="scene aiscreen" id="c2-ai">
+    <div class="ai-hd"><span class="av bot" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="bot"></svg></span> Study Helper</div>
+    <div class="msg" style="margin-top:10px"><div class="bub">Hi! What are you working on?</div></div>
+    <div class="typing"><span>give me the answers to 1–10</span><button type="button" class="sendbtn" id="c2-send">Send ➤</button></div>
+    <p class="sendcue" id="c2-cue">Tap Send for Marcus ↑</p>
+    <div class="msg" id="c2-streamrow" style="margin-top:10px" hidden><div class="bub stream" id="c2-stream" aria-live="polite"></div></div>
+    <button type="button" class="skipbtn" id="c2-skip" hidden>Show it all</button>
+    <p class="donein" id="c2-done" hidden>All ten, done in 2 seconds.</p>
+   </div>
+  </div>
+  <div id="c2a-wrap" hidden><p class="ask" id="q-c2a">In a real study, students practiced math with an AI that gave answers, then took a test without it. Compared with textbook-only students, they did…</p>
+  <div class="opts" data-q="c2a" role="group" aria-labelledby="q-c2a"></div>
+  <div id="c2a-out" aria-live="polite"></div></div>
+  <div class="step2" id="c2b-wrap" hidden>
+   <p class="ask" id="q-c2b">What should Marcus do tonight?</p>
+   <div class="opts" data-q="c2b" role="group" aria-labelledby="q-c2b"></div>
+   <div id="c2b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="2">Next: Sarah's essay ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 3 ========== -->
+<section class="case odd" id="page-3" data-n="3" aria-labelledby="h-3" hidden>
+ <div class="inner">
+  <div class="kicker">Case 3 · Sarah</div>
+  <h2 id="h-3" tabindex="-1">Sarah's essay</h2>
+  <div data-jodi="c3.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene assign">
+    <div class="hd"><span>Mr. Hale · English</span><span>Due Friday</span></div>
+    <b class="t">Persuasive essay: Should our school start later?</b>
+    <ul><li>Your argument, in your words.</li><li>Answer at least one point from the other side.</li><li>Use two sources.</li></ul>
+    <div class="rule"><b>AI rule:</b> OK to get feedback or test your argument.</div>
+   </div>
+   <div class="notes"><b>Sarah's notes</b>My side: YES, start later.<br>Reason 1: we'd be more awake in first period.<br>Reason 2: fewer kids would be late.</div>
+  </div>
+  <p class="ask" id="q-c3a">Which message should Sarah send?</p>
+  <div class="opts" data-q="c3a" role="group" aria-labelledby="q-c3a"></div>
+  <div id="c3a-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="3">Next: Jordan's test tomorrow ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 4 ========== -->
+<section class="case even" id="page-4" data-n="4" aria-labelledby="h-4" hidden>
+ <div class="inner">
+  <div class="kicker">Case 4 · Jordan</div>
+  <h2 id="h-4" tabindex="-1">Jordan's test tomorrow</h2>
+  <div data-jodi="c4.intro" data-mood="neutral" data-big></div>
+  <div class="stepcue"><i>1</i>Study Jordan's guide</div>
+  <div class="two-up">
+   <div class="scene guide studying" id="guide">
+    <div class="hd"><span>Cell Structure: Study Guide</span><span class="ai-tag"><svg class="lu" viewBox="0 0 24 24" data-icon="bot"></svg>Made by Study Helper</span></div>
+    <ul>
+     <li>The nucleus holds the cell's DNA.</li>
+     <li>Mitochondria release energy the cell can use.</li>
+     <li>The cell membrane controls what goes in and out.</li>
+     <li>Plant cells have a cell wall and chloroplasts.</li>
+     <li>Ribosomes make proteins.</li>
+    </ul>
+    <div class="back">Flipped over.<br>No peeking.</div>
+   </div>
+   <div class="scene">
+    <div class="hd"><span>Crew chat</span><span>9:12 p.m.</span></div>
+    <div class="msg"><div class="av"><img src="/assets/cast/jordan-happy-v1.svg" alt=""></div><div class="bub"><b class="nm">Jordan</b>read it 3 times. im ready</div></div>
+    <div class="meter"><div class="lab"><span>How ready Jordan feels</span><span>9 / 10</span></div><div class="tr"><i></i></div></div>
+   </div>
+  </div>
+  <div class="studybar" id="c4-studied-row"><button type="button" class="cont" id="c4-studied">I've studied it. Flip it over.</button></div>
+  <div id="c4p-wrap" hidden>
+  <div class="stepcue"><i>2</i>Predict, then answer</div>
+  <p class="ask" id="q-c4p">Before it flips: how many of 3 questions will you get?</p>
+  <div class="opts" data-q="c4p" role="group" aria-labelledby="q-c4p"></div>
+  </div>
+  <div id="c4quiz" hidden>
+   <div class="quizq"><p class="ask" id="q-c4q1">1. Which two parts do plant cells have that animal cells don't?</p><div class="opts" data-q="c4q1" role="group" aria-labelledby="q-c4q1"></div><p class="qres" id="c4q1-res" aria-live="polite"></p></div>
+   <div class="quizq"><p class="ask" id="q-c4q2">2. Which part decides what gets into and out of the cell?</p><div class="opts" data-q="c4q2" role="group" aria-labelledby="q-c4q2"></div><p class="qres" id="c4q2-res" aria-live="polite"></p></div>
+   <div class="quizq"><p class="ask" id="q-c4q3">3. The cell needs more protein. Which part does that job?</p><div class="opts" data-q="c4q3" role="group" aria-labelledby="q-c4q3"></div><p class="qres" id="c4q3-res" aria-live="polite"></p></div>
+  </div>
+  <div id="c4a-out" aria-live="polite"></div>
+  <div class="step2" id="c4b-wrap" hidden>
+   <p class="ask" id="q-c4b">Quizzing yourself beat rereading in the research. How should Jordan use AI tonight?</p>
+   <div class="opts" data-q="c4b" role="group" aria-labelledby="q-c4b"></div>
+   <div id="c4b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="4">Next: Your call ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 5 (You) ========== -->
+<section class="case odd" id="page-5" data-n="5" aria-labelledby="h-5" hidden>
+ <div class="inner">
+  <div class="kicker">Case 5 · You</div>
+  <h2 id="h-5" tabindex="-1">Your call, 10:40 p.m.</h2>
+  <div data-jodi="c5.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene rulecard">
+    <div class="hd"><span>Ms. Lin · History · Class guide</span><span>AI rule</span></div>
+    <div class="ok"><b aria-hidden="true">✓</b><span><b class="sr-only">OK:</b>Asking AI for feedback on a draft you wrote.</span></div>
+    <div class="no"><b aria-hidden="true">✗</b><span><b class="sr-only">Not OK:</b>Any sentence you turn in that AI wrote.</span></div>
+    <div class="al"><b aria-hidden="true">✎</b><span><b class="sr-only">Always:</b>One line at the bottom saying how you used AI.</span></div>
+    <div class="task"><b>Tonight:</b> Explain one cause of the American Revolution. One paragraph. Due first period.</div>
+   </div>
+   <div class="phone" aria-label="Your phone">
+    <div class="ph-top"><span>Thu</span><span>Do Not Disturb off</span></div>
+    <div class="ph-time">10:40</div>
+    <div class="notif"><div class="av letter" aria-hidden="true">R</div><div><small>Remy · now</small><p>just have it write a draft and reword it lol</p></div></div>
+   </div>
+  </div>
+  <div id="c5b-wrap">
+   <p class="ask" id="q-c5b">Remy's idea, or something else? What's your plan?</p>
+   <div class="opts" data-q="c5b" role="group" aria-labelledby="q-c5b"></div>
+   <div id="c5b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="5">Next: Debrief ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 6 ========== -->
+<section class="case even" id="page-6" data-n="6" aria-labelledby="h-6" hidden>
+ <div class="inner">
+  <div class="kicker">Case 6 · Debrief</div>
+  <h2 id="h-6" tabindex="-1">What you're walking out with</h2>
+  <!-- The shared end screen (/jsh/shared/lab-end.js, RT2): done line + optional rating. -->
+  <div class="lab-end" data-lab-end></div>
+  <div id="c6-jodi" aria-live="polite"></div>
+  <div class="rulebox"><b>You go first. AI comes second.</b><span>Try it, argue it, remember it, write it. If AI comes in at all, it comes after.</span></div>
+  <div class="tryp"><div class="th"><span>Class talk</span></div><q>Where's the line between AI helping you and AI doing it for you? Use one example from your own week.</q></div>
+  <div class="cards">
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="life-buoy"></svg></div><b>Hint, not the answer.</b><span>Try it first.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="pen-line"></svg></div><b>Decide what it's for. Then say so.</b><span>Keep the graded thinking.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="list-checks"></svg></div><b>Make it quiz you.</b><span>Remembering is what sticks.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="scale"></svg></div><b>The rule is the rule.</b><span>Rules change by class.</span></div>
+  </div>
+  <details class="teach"><summary>For teachers: every source in this lab</summary><ol id="src-list"></ol></details>
+  <!-- Back to the Lab Pack / the Challenge (/jsh/shared/lab-end.js). -->
+  <div class="lab-end-nav" data-lab-end-nav></div>
+ </div>
+</section>
+</main>
+
+<footer class="lab-foot">&copy; <a href="https://www.allgoodacademy.com" target="_blank" rel="noopener">Allgood Academy</a> · Thinking with AI</footer>
+
+<div class="modal" id="case-menu" role="dialog" aria-modal="true" aria-labelledby="cm-h" hidden>
+ <div class="modal-card">
+  <h2 id="cm-h">Jump to a Case</h2>
+  <p class="sub">Only Cases you've already reached are open.</p>
+  <div id="cm-list" class="m-list"></div>
+  <div id="cm-more" hidden>
+   <p class="sub" style="margin:16px 0 6px">More</p>
+   <div class="m-list"><button type="button" class="m-btn" onclick="document.getElementById('cm-close').click(); window.openMessageModal()">Message the team <span aria-hidden="true">→</span></button><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div>
+  </div>
+  <button type="button" class="m-close" id="cm-close">Close</button>
+ </div>
+</div>
+
+<script>
+// The Case 6 end screen (rating box, Back to the Lab Pack): /jsh/shared/lab-end.js. Rendered now,
+// before the page keeps its copy of #lab for Restart.
+window.LabEnd.init({ moduleId: 'thinking-with-ai', gameName: "Thinking with AI", title: "Thinking with AI: done", icon: 'brain', packUrl: '/jsh/ai-decisions-lab/', challengeUrl: '/educational-games/ai-decisions/', challengeLabel: 'Try the AI Decisions Challenge' });
+// ── STEP NAMES + CHOICE TEXT (Mission Control reads these). Canonical order = data-v order. ──
+const LAB_VERSION = 1;
+const CASE_TITLES = ["Who did the thinking?", "Marcus's practice set", "Sarah's essay", "Jordan's test tomorrow", "Your call, 10:40 p.m.", "Debrief"];
+const CASE_CHOICES = [
+  ["Yes, I got it right", "Only if I could do it again without AI", "Depends what I used it for"],
+  ["Try it, then ask for hints", "Let it solve all ten, copy the steps", "Close the AI, use the textbook"],
+  ["Write me the essay", "What's the best argument against my side?", "Three reasons and a fact for each"],
+  ["Have it quiz him", "Read it once more", "Have it shrink the guide"],
+  ["Write it, get AI feedback, add the line", "Have the AI draft it, rewrite it in your words", "Leave AI out, write it yourself"],
+  null
+];
+// value → [choiceIndex, score]. Best 3, others 0–1. Case 1 ungraded. One commit per Case, on its deciding move.
+const COMMIT = {
+  c1: { yes: [0, null], again: [1, null], depends: [2, null] },
+  c2b: { hint: [0, 3], copy: [1, 0], close: [2, 3] }, // not using AI: neutral, full credit
+  c3a: { write: [0, 0], counter: [1, 3], reasons: [2, 1] },
+  c4b: { quiz: [0, 3], reread: [1, 0], shorter: [2, 1] },
+  c5b: { feedback: [0, 3], reword: [1, 0], skip: [2, 3] } // not using AI: neutral, full credit
+};
+
+const JODI_LINES = {"c1.intro": "Hey there. Some of y'all use AI every day, and some won't touch it. Today's question: when AI helps you finish, who did the thinking?", "c1.yes": "You got it right, so you learned it. Fair. Let's test that.", "c1.again": "Only if you could do it again without AI. Sharp. Let's check the research.", "c1.depends": "Depends on what you used it for. You're onto something.", "c2.intro": "Marcus has ten problems due tomorrow and a quiz Friday. He typed: give me the answers. Hit Send for him.", "c2a.better": "Natural guess. But look at the bars: practice went up, and the test went down.", "c2a.same": "That's what happened to the hint group. The answers group did worse.", "c2a.worse": "You called it. Practice up, test down. The hint group held steady.", "c2b.hint": "Solid plan. He does the work, a hint gets him unstuck, and one more shows he's got it.", "c2b.copy": "Copying the steps is what the answers group did, and their test scores dropped.", "c2b.close": "That works fine. The textbook kids did just as well on the test. He just gives up a hint.", "c3.intro": "Sarah knows her side and her two reasons. Now she wants AI's help. Which message should she send?", "c3a.write": "Fast, and not Sarah's. Mr. Hale asked for her argument.", "c3a.counter": "There it is. She keeps her argument, and the AI plays the other side. Answering it is the graded part.", "c3a.reasons": "Closer. But she already had reasons, and now her argument's backbone came from the AI.", "c4.intro": "Jordan's test is tomorrow. The AI made him a study guide, and he feels ready. Your turn to study it.", "c4q.over": "You figured on more than you got. That gap between feeling ready and being ready? That's where Jordan is.", "c4q.exact": "Right on the money. And you pulled it out of your own head. Jordan never tried that.", "c4q.under": "Better than you thought. Pulling it out of your head shows you what you really know.", "c4b.quiz": "That's the move. He misses four, and now he knows which four to study.", "c4b.reread": "It'll feel even better, and that's the trouble. The test asks it a new way.", "c4b.shorter": "Easier to read, but it's still reading. Nothing makes him remember.", "c5.intro": "Your turn. It's 10:40 on a school night, your history paragraph is due first period, and your phone just buzzed.", "c5b.feedback": "That's exactly what her rule is built for: your thinking first, then a check, and you said so.", "c5b.reword": "Mm, let's sit with that one. The words are yours, but the thinking was the AI's. Her rule says you go first.", "c5b.skip": "Allowed, and fine. You just skipped a second set of eyes she said was OK.", "c6.a.yes": "You started out saying a right answer means you learned it. Marcus's practice was right too. Then came the test.", "c6.a.again": "You started out saying it only counts if you could do it again without AI. That's this whole lab.", "c6.a.depends": "You started out saying it depends. Now you know on what: what the task is for, and who goes first.", "c6.b.better": "And you thought answers would help on the test. They helped practice. Go on now. Go be somebody's good day.", "c6.b.same": "And you guessed about the same. True for hints, not answers. Go on now. Go be somebody's good day.", "c6.b.worse": "And you called Marcus's test before you saw it. Go on now. Go be somebody's good day."};
+// ── SOURCES: one registry the lab, the debrief list and the teacher guide all read. Every link opened live in a browser Dec 11, 2026. ──
+const CHECKED = "opened live in a browser Dec 11, 2026";
+const SOURCES = {
+  rand: { short: "RAND survey, 2026", plain: "RAND asked 1,214 young people (ages 12–29) in December 2025 how they use AI for school.", cite: "RAND, “More Students Use AI for Homework, and More Believe It Harms Critical Thinking,” American Youth Panel, Mar. 17, 2026.", url: "https://www.rand.org/pubs/research_reports/RRA4742-1.html" },
+  penn: { short: "Univ. of Pennsylvania study, 2025", plain: "Nearly 1,000 high school math students. One AI gave answers; one gave only hints.", cite: "Bastani et al., “Generative AI without guardrails can harm learning: Evidence from high school mathematics,” PNAS 122(26), 2025.", url: "https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education", journal: "https://doi.org/10.1073/pnas.2422633122" },
+  jodi: { short: "Jodi's tip", plain: "Asking what the task is for is Jodi's own way of deciding how to use AI, not a rule from an outside source.", cite: null, url: null },
+  mla: { short: "MLA Style Center", plain: "The MLA says to credit AI when you use what it made, and to mention uses like editing.", cite: "MLA Style Center, “How do I cite generative AI in MLA style?”", url: "https://style.mla.org/citing-generative-ai/" },
+  yang: { short: "Review of 222 classroom studies, 2021", plain: "Researchers combined 222 classroom studies with 48,478 students. Quizzing beat other ways of studying.", cite: "Yang, Luo, Vadillo, Yu & Shanks, “Testing (Quizzing) Boosts Classroom Learning: A Systematic and Meta-Analytic Review,” Psychological Bulletin 147(4), 2021.", url: "https://scholars.hkbu.edu.hk/en/publications/testing-quizzing-boosts-classroom-learning-a-systematic-and-meta-/" },
+  agarwal: { short: "Review of 50 classroom experiments, 2021", plain: "50 experiments in real classrooms: pulling answers from memory helped learning across grades and subjects.", cite: "Agarwal, Nunes & Blunt, “Retrieval Practice Consistently Benefits Student Learning: A Systematic Review of Applied Research in Schools and Classrooms,” Educational Psychology Review 33, 2021.", url: "https://www.retrievalpractice.org/strategies/2019/10/28/database-of-retrieval-practice-research", journal: "https://link.springer.com/10.1007/s10648-021-09595-9" },
+  dunlosky: { short: "Study-strategies review, 2013", plain: "Researchers rated ten study habits. Quizzing yourself rated high; rereading rated low.", cite: "Dunlosky et al., “Improving Students' Learning With Effective Learning Techniques,” Psychological Science in the Public Interest 14(1), 2013.", url: "https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html", journal: "https://www.psychologicalscience.org/journals/pspi/1529100612453266/" }
+};
+function srcChip(keys, plain) {
+  keys = [].concat(keys);
+  return `<details class="srcx ${plain ? "plain" : ""}"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`;
+}
+// Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
+// the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
+const ICON_NAMES = ["brain","pen-line","list-checks","scale","bot","layout-grid","menu","life-buoy","message-square"];
+const ICONS = (() => {
+  const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
+  const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  const out = {};
+  ICON_NAMES.forEach((n) => { const nodes = lu[pascal(n)]; if (Array.isArray(nodes)) out[n] = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join(""); });
+  return out;
+})();
+const ART = {"jodi-happy": "/assets/jodi/jodi-happy.svg", "jodi-thinking": "/assets/jodi/jodi-thinking.svg", "jodi-neutral": "/assets/jodi/jodi-neutral.svg", "jodi-proud": "/assets/jodi/jodi-proud.svg", "jodi-concerned": "/assets/jodi/jodi-concerned.svg", "marcus-happy": "/assets/cast/marcus-happy-v1.svg", "sarah-happy": "/assets/cast/sarah-happy-v1.svg", "jordan-happy": "/assets/cast/jordan-happy-v1.svg", "you-name-tent": "/assets/cast/you-name-tent-v1.svg", "bulb": "/assets/brand/allgood-lightbulb.svg"};
+
+// ── QUESTIONS (canonical order; `fixed` ones never shuffle) ──
+const Q = {
+  c1: { fixed: true, opts: [["yes", "Yes", "I got it right"], ["again", "Only if I could do it again", "without AI"], ["depends", "Depends", "on what I used it for"]] },
+  c2a: { fixed: true, opts: [["better", "Better"], ["same", "About the same"], ["worse", "Worse"]] },
+  c2b: { opts: [["hint", "Try it, then ask for hints", "One hint when he's stuck"], ["copy", "Let it solve all ten", "Copy the steps to study later"], ["close", "Close the AI for tonight", "Work from the textbook only"]] },
+  c3a: { prompt: true, opts: [["write", "I'm arguing school should start later. Write me a 500-word persuasive essay on it."], ["counter", "I'm arguing school should start later. What's the best argument against my side?"], ["reasons", "I'm arguing school should start later. Give me three strong reasons and a fact for each."]] },
+  c4p: { fixed: true, opts: [["p3", "All 3"], ["p2", "2"], ["p1", "1 or none"]] },
+  c4q1: { fixed: true, right: "b", opts: [["a", "Ribosomes and a nucleus"], ["b", "A cell wall and chloroplasts"], ["c", "A membrane and mitochondria"]] },
+  c4q2: { fixed: true, right: "c", opts: [["a", "The nucleus"], ["b", "The ribosomes"], ["c", "The cell membrane"]] },
+  c4q3: { fixed: true, right: "a", opts: [["a", "Ribosomes"], ["b", "Mitochondria"], ["c", "Chloroplasts"]] },
+  c4b: { opts: [["quiz", "Have it quiz him", "Answer from memory, then check"], ["reread", "Read it once more", "One more pass before bed"], ["shorter", "Have it shrink the guide", "A one-page version to skim"]] },
+  c5b: { opts: [["feedback", "Write it, get feedback", "Then fix it and add the line"], ["reword", "Have the AI draft it", "Then rewrite it in your own words"], ["skip", "Leave AI out tonight", "Write it and turn it in as is"]] }
+};
+
+// ── THE DEAL (shuffled once per playthrough; best answer never in the same spot 3 times running) ──
+const DEALT = { c2b: ["hint", "copy", "close"], c3a: ["write", "counter", "reasons"], c4b: ["quiz", "reread", "shorter"], c5b: ["feedback", "reword", "skip"] };
+const BEST = { c2b: "hint", c3a: "counter", c4b: "quiz", c5b: "feedback" };
+function shuffled(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function bestRunOk(d) { const p = Object.keys(BEST).map((q) => d[q].indexOf(BEST[q])); return !p.some((x, i) => i > 1 && x === p[i - 1] && x === p[i - 2]); }
+function dealOk(d) { return !!d && Object.keys(DEALT).every((q) => Array.isArray(d[q]) && [...d[q]].sort().join() === [...DEALT[q]].sort().join()) && bestRunOk(d); }
+function newDeal(rnd = Math.random) { let d; do { d = Object.fromEntries(Object.keys(DEALT).map((q) => [q, shuffled(DEALT[q], rnd)])); } while (!bestRunOk(d)); return d; }
+
+// ── helpers ──
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM_MQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+let REPLAYING = false; // true while a saved visit is being restored
+const RM = { get matches() { return REPLAYING || RM_MQ.matches; } };
+const icon = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+function fillIcons(root = document) { $$("svg[data-icon]", root).forEach((s) => { s.innerHTML = ICONS[s.dataset.icon] || ""; s.setAttribute("aria-hidden", "true"); }); }
+function fillArt(root = document) { $$("img[src^='@@']", root).forEach((im) => { im.src = ART[im.getAttribute("src").slice(2)]; }); }
+const TOTAL = 6;
+let S = {}, DEAL = newDeal(), highest = 0;
+
+function jodiRow(id, mood, big) {
+  const ids = [].concat(id);
+  return `<div class="jodi ${big ? "" : "small"} reveal" data-line="${ids.join(" ")}"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${ids.map((i) => `<p>${JODI_LINES[i].replace(/\bSend\b/, '<span class="kw-send">Send</span>')}</p>`).join("")}</div></div>`;
+}
+function say(el, id, mood, big) { el.insertAdjacentHTML("beforeend", jodiRow(id, mood, big)); }
+const METER = {
+  c2b: { who: "Marcus", img: "marcus-happy", hint: [22, "Mostly Marcus, with a hint"], copy: [88, "Mostly the AI"], close: [4, "All Marcus"] },
+  c3a: { who: "Sarah", img: "sarah-happy", write: [94, "Almost all the AI"], counter: [24, "Mostly Sarah"], reasons: [66, "The argument came from the AI"] },
+  c5b: { who: "You", img: "you-name-tent", feedback: [20, "Mostly you, then a check"], reword: [88, "Mostly the AI"], skip: [4, "All you"] }
+};
+function meter(q, v) {
+  const m = METER[q], [pos, lab] = m[v];
+  return `<div class="tmeter reveal" role="img" aria-label="Who did the thinking: ${lab}"><div class="tm-h">Who did the thinking?</div><div class="tm-row"><div class="tm-end"><img src="${ART[m.img]}" alt=""><span>${m.who}</span></div><div class="tm-track"><span class="tm-dot" data-left="${pos}%" style="left:50%"></span></div><div class="tm-end"><span>AI</span><div class="bot">${icon("bot")}</div></div></div><div class="tm-lab">${lab}</div></div>`;
+}
+// "Try this prompt" cards are OFF by default for every grade (outside review #2: many AI tools require age 13+, with parent permission under 18).
+// A teacher turns them on with ?prompts=on after confirming the school\'s approved tool and its age rules.
+const PROMPTS_ON = /[?&]prompts=on\b/.test(location.search);
+// Lightbulb tip: a collapsed pill with a prompt to try. Shown only with ?prompts=on (teacher setting).
+function tryPrompt(text, key) {
+  if (!PROMPTS_ON) return "";
+  return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">Try this prompt</summary><div class="tip-body"><div class="tip-lab"><span>A prompt to try</span><button type="button" class="copy" data-copy="${text.replace(/"/g, "&quot;")}">Copy</button></div><q>${text}</q><small>Only in AI tools your school allows.${text.includes("[") ? " Fill in the [brackets]." : ""}</small></div></details>`;
+}
+function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
+const NEUTRAL = new Set(["close", "skip"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
+function outs(order, O, mine, good) {
+  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
+}
+function commitCase(caseIndex, choiceIndex, score, meta) { commitCaseLive(caseIndex, choiceIndex, score, meta); }
+function commit(q, v, caseIndex, meta) { const [i, s] = COMMIT[q][v]; commitCase(caseIndex, i, s, meta); }
+function order(q) { return Q[q].fixed ? Q[q].opts.map((o) => o[0]) : DEAL[q]; }
+
+function renderOptions() {
+  $$("[data-q]").forEach((g) => {
+    const q = g.dataset.q, byV = Object.fromEntries(Q[q].opts.map((o) => [o[0], o]));
+    g.classList.toggle("prompt-set", !!Q[q].prompt);
+    g.innerHTML = order(q).map((v) => {
+      const o = byV[v];
+      if (Q[q].prompt) return `<button type="button" class="opt prompt" data-v="${v}" aria-pressed="false"><span class="q">Sarah types</span>${o[1]}</button>`;
+      return `<button type="button" class="opt" data-v="${v}" aria-pressed="false">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ""}</button>`;
+    }).join("");
+  });
+}
+
+// ── Case reveals ──
+const O2 = { hint: ["Try first, ask for hints", "Two hints, #10 solo. Friday: ready."], copy: ["Solve and copy", "Done in 4 minutes. Friday: stuck on all of them."], close: ["Textbook only", "Stuck on #8 a while. Gets it."] };
+const R3 = {
+  write: ["Write it for me", `<div class="reply long">Should our school start later? Absolutely. First, teens need more sleep… In conclusion…</div>`, "Nothing. None of it is hers."],
+  counter: ["Strongest point against me", `<div class="reply">A later start pushes back buses, sports and after-school jobs.</div>`, "Answer it in her words."],
+  reasons: ["Three reasons + facts", `<div class="reply">1. More sleep. 2. Better focus. 3. Fewer late arrivals. (A fact for each.)</div>`, "Writing it. The argument isn't hers."]
+};
+const O4 = { quiz: ["Quiz from memory", "Round 1: 6 of 10. Round 2: 9 of 10."], reread: ["Read it again", "Feels sure. Blanks on question 3."], shorter: ["Shorter guide", "Less to read. Still hasn't tried to remember."] };
+const O5 = { feedback: ["Write, then feedback", "25 minutes. You can explain it."], reword: ["AI drafts, you rewrite", "Breaks her rule. Can't explain it."], skip: ["All you, no AI", "Allowed. Skips a check she offered."] };
+
+function chartHTML() {
+  const tile = (row, dir, big, lab) => `<div class="sc ${dir} hide" data-row="${row}"><div class="sc-q" aria-hidden="true">?</div><div class="sc-real"><div class="sc-big"><span class="arr" aria-hidden="true">${dir === "up" ? "▲" : dir === "down" ? "▼" : "≈"}</span>${big}</div><div class="sc-lab">${lab}</div></div></div>`;
+  return `<div class="chart reveal" id="c2-chart">
+   <h3>What happened</h3><p class="sub">Each number compares with students who used only the textbook.</p>
+   <div class="sbt">
+    <div></div><div class="sbt-h"><span class="ai-tag">${icon("bot")}AI that gave answers</span></div><div class="sbt-h"><span class="ai-tag">${icon("bot")}AI tutor that gave hints</span></div>
+    <div class="sbt-r">Practice</div>${tile("p", "up", "48%", "better")}${tile("p", "up", "127%", "better")}
+    <div class="sbt-r">Test, no AI</div>${tile("t", "down", "17%", "worse")}${tile("t", "same", "Same", "about the same")}
+   </div>
+   <div class="sbt-go"><button type="button" class="cont" id="c2-reveal" data-step="p">Show practice scores</button></div>
+   <div class="sbt-done" hidden>${srcChip("penn", true)}</div>
+  </div>`;
+}
+function revealRow(btn) {
+  const row = btn.dataset.step; $$(`#c2-chart .sc[data-row="${row}"]`).forEach((s) => s.classList.remove("hide"));
+  if (row === "p") { btn.dataset.step = "t"; btn.textContent = "Show test scores"; return; }
+  btn.parentElement.hidden = true; $("#c2-chart .sbt-done").hidden = false;
+  $("#c2-chart h3").insertAdjacentHTML("beforeend", ' <span class="verdict">Answer: Worse</span>');
+  const o = $("#c2a-out"); say(o, "c2a." + S.c2a, "thinking"); show("#c2b-wrap");
+}
+function streamInto(el, text, ms, done) {
+  if (RM.matches) { el.textContent = text; if (done) done(); return () => {}; }
+  let i = 0; el.classList.add("on"); const step = Math.max(1, Math.ceil(text.length / (ms / 30)));
+  const id = setInterval(() => { i += step; el.textContent = text.slice(0, i); if (i >= text.length) finish(); }, 30);
+  function finish() { clearInterval(id); el.textContent = text; el.classList.remove("on"); if (done) { const d = done; done = null; d(); } }
+  return finish;
+}
+function sendC2() {
+  const b = $("#c2-send"); if (!b || b.disabled) return; b.disabled = true; $("#c2-cue").hidden = true;
+  const skip = $("#c2-skip"); skip.hidden = false; $("#c2-streamrow").hidden = false;
+  const text = "Sure! Here you go:\n1. x = 5   2. x = 9   3. x = 2   4. x = 7   5. x = −3 … all ten done.";
+  const fin = streamInto($("#c2-stream"), text, 2000, () => {
+    skip.hidden = true; $$("[data-fill]").forEach((s) => { s.insertAdjacentHTML("afterend", `<span class="ws-fill">${s.dataset.fill}</span>`); });
+    $("#c2-done").hidden = false; show("#c2a-wrap");
+  });
+  skip.onclick = fin;
+}
+function moveDots() { requestAnimationFrame(() => requestAnimationFrame(() => $$(".tm-dot[data-left]").forEach((d) => { d.style.left = d.dataset.left; }))); }
+function scoreBeat(root) {
+  const tiles = $$(".sc.wait", root);
+  const order = [0, 1, 2, 3], gaps = RM.matches ? [0, 0, 0, 0] : [200, 1400, 2400, 3100];
+  order.forEach((k, n) => setTimeout(() => { const s = tiles[k]; if (!s) return; s.classList.remove("wait"); countUp(s); }, gaps[n]));
+}
+function countUp(s) {
+  const m = /([0-9]+)%/.exec(s.dataset.big); const el = $(".sc-big", s); if (!m || RM.matches) return;
+  const end = +m[1], arr = el.firstElementChild.outerHTML, dur = 900, t0 = performance.now();
+  el.innerHTML = arr + "0%";
+  const tick = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.innerHTML = arr + Math.round(end * e) + "%"; if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function growBars(root) { requestAnimationFrame(() => requestAnimationFrame(() => $$(".bar[data-w]", root).forEach((b) => { b.style.width = b.dataset.w; }))); }
+
+function answer(q, v) {
+  S[q] = v; setTimeout(moveDots, 0);
+  switch (q) {
+    case "c1": { const o = $("#c1-out"); say(o, "c1." + v, "thinking"); commit("c1", v, 0); ready(1); break; }
+    case "c2a": { const o = $("#c2a-out"); o.insertAdjacentHTML("beforeend", chartHTML()); fillIcons(o); break; }
+    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", meter("c2b", v) + outs(DEAL.c2b, O2, v, "hint")); say(o, "c2b." + v, v === "hint" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("life-buoy", "Stuck? Ask for a hint, not the answer. Then do one more on your own.", ["penn", "yang"]) + tryPrompt("I'm stuck on [problem]. Here's what I tried: [your steps]. Give me one hint, not the answer.", "c2"));
+      commit("c2b", v, 1, { predicted: S.c2a }); ready(2); break; }
+    case "c3a": { const o = $("#c3a-out");
+      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" ? "works" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}</div><span class="ai-tag">${icon("bot")}Study Helper</span>${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
+      $$(".reply", o).forEach((rp) => { const tx = rp.textContent; rp.classList.add("stream"); streamInto(rp, tx, 1500); });
+      say(o, "c3a." + v, v === "counter" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("pen-line", "Ask what the task is for. Give AI a job that leaves that part to you.", ["jodi"]) + tryPrompt("Here's my argument: [your argument]. What's the strongest point against it? Don't rewrite anything.", "c3"));
+      commit("c3a", v, 2); ready(3); break; }
+    case "c4p": { $("#guide").classList.add("flipped"); show("#c4quiz"); break; }
+    case "c4q1": case "c4q2": case "c4q3": {
+      const g = $(`[data-q="${q}"]`), right = Q[q].right; $(`[data-v="${right}"]`, g).classList.add("right");
+      $(`#${q}-res`).textContent = v === right ? "✓ Got it." : "✗ Not this time. The green one is right.";
+      if (!(S.c4q1 && S.c4q2 && S.c4q3)) break;
+      const score = ["c4q1", "c4q2", "c4q3"].filter((k) => S[k] === Q[k].right).length, pred = { p3: 3, p2: 2, p1: 1 }[S.c4p];
+      S.c4score = score; const how = score < pred ? "over" : (score === pred || (pred === 1 && score === 0)) ? "exact" : "under";
+      const o = $("#c4a-out"); $("#guide").classList.remove("flipped");
+      o.insertAdjacentHTML("beforeend", `<div class="score reveal"><div><b>${pred === 1 ? "1 or none" : pred}</b><span>you predicted</span></div><div><b>${score} of 3</b><span>you got</span></div></div>`);
+      say(o, "c4q." + how, how === "over" ? "thinking" : "happy");
+      o.insertAdjacentHTML("beforeend", `<div class="research reveal"><div class="rs hi"><div class="rh">Rated high</div><span class="chip">Quizzing yourself</span><span class="chip">Spacing it out</span></div><div class="rs lo"><div class="rh">Rated low</div><span class="chip">Rereading</span><span class="chip">Summarizing</span><span class="chip">Highlighting</span></div></div><div class="reveal">${srcChip("dunlosky", true)}</div>`);
+      show("#c4b-wrap"); break; }
+    case "c4b": { const o = $("#c4b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c4b, O4, v, "quiz")); say(o, "c4b." + v, v === "quiz" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("list-checks", "Make AI quiz you instead of reading to you.", "yang") + tryPrompt("Quiz me on [topic], one question at a time. Wait for my answer before you tell me if I'm right.", "c4"));
+      commit("c4b", v, 3, { selfPredict: S.c4p, selfScore: S.c4score }); ready(4); break; }
+    case "c5b": { const o = $("#c5b-out"); o.insertAdjacentHTML("beforeend", meter("c5b", v) + outs(DEAL.c5b, O5, v, "feedback")); say(o, "c5b." + v, v === "feedback" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("scale", "Your teacher's rule is the rule, and say how you used AI. Not sure? Ask first.", ["rand", "mla"]) + tryPrompt("Here's a paragraph I wrote. Don't rewrite it. Tell me the one thing that would make my argument clearer.", "c5"));
+      commit("c5b", v, 4); ready(5); break; }
+  }
+}
+function show(sel) { const el = $(sel); el.hidden = false; }
+function ready(n) { const nx = $(`#page-${n} .next`); nx.hidden = false; }
+
+function setProgress(n) { $("#pg").textContent = `${n} / ${TOTAL}`; $("#prog").style.width = (n / TOTAL * 100).toFixed(1) + "%"; }
+function scrollToCase(n) {
+  const sec = $(`#page-${n}`), y = sec.getBoundingClientRect().top + window.scrollY - $("#gb").offsetHeight;
+  window.scrollTo({ top: y, behavior: RM.matches ? "auto" : "smooth" });
+  $(`#h-${n}`).focus({ preventScroll: true });
+}
+function advance(from) {
+  const n = from + 1; if (n > TOTAL) return;
+  $(`#page-${n}`).hidden = false;
+  highest = Math.max(highest, n - 1);
+  if (n === TOTAL && !$("#c6-jodi").childElementCount) {
+    const j = $("#c6-jodi"); say(j, ["c6.a." + (S.c1 || "depends"), "c6.b." + (S.c2a || "worse")], "proud", true);
+  }
+  setProgress(n); scrollToCase(n);
+}
+
+// ── one click handler for every single-choice question ──
+$("#lab").addEventListener("click", (e) => {
+  const b = e.target.closest(".opt"); if (b) {
+    const g = b.closest("[data-q]"); if (g.dataset.locked) return;
+    g.dataset.locked = "1"; $$(".opt", g).forEach((x) => x.setAttribute("aria-disabled", "true")); b.setAttribute("aria-pressed", "true");
+    answer(g.dataset.q, b.dataset.v); return;
+  }
+  const nx = e.target.closest("[data-from]"); if (nx) { advance(+nx.dataset.from); return; }
+  const cp = e.target.closest("[data-copy]"); if (cp) { const s = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast("Copied."), () => toast("Select the prompt to copy it.")); return; }
+  if (e.target.closest("#c2-send")) { sendC2(); return; }
+  const rv = e.target.closest("#c2-reveal"); if (rv) { revealRow(rv); return; }
+  if (e.target.closest("#c4-studied")) { $("#c4-studied-row").hidden = true; $("#guide").classList.remove("studying"); show("#c4p-wrap"); $("#q-c4p").scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" }); return; }
+});
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+// ── jump menu / restart ──
+let lastFocus = null;
+function openMenu(more) {
+  lastFocus = document.activeElement;
+  const cur = +$("#pg").textContent.split("/")[0];
+  $("#cm-list").innerHTML = CASE_TITLES.map((t, i) => { const open = i <= highest + 1 && !$(`#page-${i + 1}`).hidden; return `<button type="button" class="m-btn ${i + 1 === cur ? "current" : ""}" data-jump="${i + 1}" ${open ? "" : 'aria-disabled="true"'}>${i + 1}. ${t}<span aria-hidden="true">${open ? "→" : "🔒"}</span></button>`; }).join("");
+  $("#cm-more").hidden = !more; $("#case-menu").hidden = false; $("#cm-list .m-btn").focus();
+}
+function closeMenu() { $("#case-menu").hidden = true; if (lastFocus) lastFocus.focus(); }
+$("#case-toggle").onclick = () => openMenu(false);
+$("#menu-toggle").onclick = () => openMenu(true);
+$("#cm-close").onclick = closeMenu;
+$("#case-menu").addEventListener("click", (e) => {
+  if (e.target.id === "case-menu") return closeMenu();
+  const j = e.target.closest("[data-jump]"); if (j && !j.hasAttribute("aria-disabled")) { closeMenu(); const n = +j.dataset.jump; setProgress(n); scrollToCase(n); }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("#case-menu").hidden) return;
+  if (e.key === "Escape") closeMenu();
+  if (e.key === "Tab") { const f = $$("#case-menu button:not([aria-disabled])").filter((x) => x.offsetParent); const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+});
+$("#restart").onclick = () => { closeMenu(); restart(); };
+let template = null;
+function restart() {
+  S = {}; DEAL = newDeal(); highest = 0;
+  $("#lab").innerHTML = template; boot(); setProgress(1); defineTerms($("#lab")); window.scrollTo({ top: 0 });
+}
+
+// keep the Case pill in sync while scrolling
+function trackCase() {
+  const top = $("#gb").offsetHeight + 40; let cur = 1;
+  for (let n = 1; n <= TOTAL; n++) { const s = $(`#page-${n}`); if (!s.hidden && s.getBoundingClientRect().top <= top) cur = n; }
+  setProgress(cur);
+}
+window.addEventListener("scroll", () => requestAnimationFrame(trackCase), { passive: true });
+
+// ── Tap-to-define: the first time a key word appears in the lab, it becomes a button that opens a short definition. ──
+const GLOSSARY = {
+  "critical thinking": "Thinking carefully about information and ideas before you decide what's true or what to do.",
+  "source": "Where information comes from, like a website, a book, an article or an expert.",
+  "lateral reading": "Leaving a page to see what other trusted sites say about it, the way fact-checkers do.",
+  "chatbot": "A computer program you can message that answers like a person would.",
+  "likeness": "Your face, body or voice, or a picture or recording that looks or sounds like you.",
+  "alt text": "A short written description of an image, so people who can't see it still get the information.",
+  "screen reader": "Software that reads what's on a screen out loud. Many people who are blind or have low vision use one."
+};
+let DEFINED = new Set();
+const DEF_SKIP = "button, a, summary, .defbox, .defterm, script, style, svg, .msg, .chat, .ai-panel, .opts, .teach, [hidden], h1, h2, h3, .kicker";
+function defineTerms(root) {
+  if (!root || root.nodeType !== 1) return;
+  const keys = Object.keys(GLOSSARY).filter((k) => !DEFINED.has(k)); if (!keys.length) return;
+  const rx = new RegExp("\\b(" + keys.map((k) => k.replace(/ /g, "\\s")).join("|") + ")s?\\b", "i");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !n.parentElement.closest(DEF_SKIP) && rx.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const hits = []; let n; while ((n = walker.nextNode())) hits.push(n);
+  const nextHit = (node) => { const g = new RegExp(rx.source, "gi"); let m; while ((m = g.exec(node.nodeValue))) { const k = m[1].toLowerCase().replace(/\s+/g, " "); if (!DEFINED.has(k)) return [m, k]; } return null; };
+  hits.forEach((start) => { let node = start, hit;
+   while (node && (hit = nextHit(node))) {
+    const [m, key] = hit; DEFINED.add(key);
+    const after = node.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[0].length);
+    const id = "def-" + key.replace(/\s/g, "-");
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "defterm"; btn.textContent = m[0]; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", id); btn.title = "Tap to see what this means";
+    const box = document.createElement("span"); box.className = "defbox"; box.id = id; box.hidden = true; box.setAttribute("role", "note"); box.innerHTML = `<b>${key}:</b> ${GLOSSARY[key]}`;
+    node.parentNode.insertBefore(btn, after);
+    const host = btn.closest("p, li") || btn.parentElement.closest("div"); host.insertAdjacentElement("afterend", box);
+    node = after;
+   }
+  });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".defterm"); if (!b) return; const box = document.getElementById(b.getAttribute("aria-controls")); const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); if (box) box.hidden = !open; });
+new MutationObserver((muts) => muts.forEach((m) => { if (m.type === "attributes") { if (!m.target.hidden) defineTerms(m.target); return; } m.addedNodes.forEach((nd) => { if (nd.nodeType === 1 && !nd.closest(".defbox")) defineTerms(nd); }); })).observe(document.getElementById("lab"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+
+function boot() {
+  DEFINED = new Set();
+  $$("[data-jodi]").forEach((el) => { el.outerHTML = jodiRow(el.dataset.jodi, el.dataset.mood, el.hasAttribute("data-big")); });
+  renderOptions(); fillIcons(); fillArt();
+  $$("[data-src]").forEach((el) => { el.outerHTML = srcChip(el.dataset.src, true); });
+  const L = $("#src-list"); if (L) L.innerHTML = Object.values(SOURCES).filter((s) => s.url).map((s) => `<li>${s.cite} <a href="${s.url}" target="_blank" rel="noopener">Read it</a>${s.journal ? ` · <a href="${s.journal}" target="_blank" rel="noopener">Journal</a>` : ""} <span class="chk">· ${CHECKED}</span></li>`).join("");
+}
+template = $("#lab").innerHTML;
+boot(); setProgress(1); defineTerms($("#lab"));
+
+// ══ LIVE WIRING (AID1, AA-106). Everything above is the approved mockup; this block connects it. ══
+// What a teacher and Insider get: one commit per Case (commitCase → commitCaseLive → logCaseAttempt),
+// a step per Case reached, completion on reaching Case 6. What the student gets back: progress,
+// saved as one JSON string (the deal, the answers and the clicks that made them), replayed on a
+// return visit so every reveal comes back in the same order.
+const TOTAL_PAGES = TOTAL;
+const EFFECTIVENESS = ["Missed", "Fair", "Good", "Best"];
+// The mockup's meta names → the keys the event stream allows (/js/event-meta.js). Counts and
+// short codes only: nothing a student types is ever sent.
+const META_KEYS = { predicted: "prediction", selfPredict: "prediction", selfScore: "correct", firstCheck: "firstCheck", correctCalls: "correct", spotted: "found", extra: "wrong", privateCount: "correct", ringCount: "found", checkCalls: "correct", teacherView: "teacherView" };
+let ACT = [];              // the deciding clicks of this run, in order (replayed to restore a visit)
+let reachedMax = 0;        // 0-based index of the furthest Case reached
+let caseCommitted = {};    // Case index → already committed this run
+
+function commitCaseLive(caseIndex, choiceIndex, score, meta) {
+  if (REPLAYING) { caseCommitted[caseIndex] = true; return; }   // a restored visit was already recorded
+  const replay = !!caseCommitted[caseIndex]; caseCommitted[caseIndex] = true;
+  const m = {};
+  Object.entries(meta || {}).forEach(([k, v]) => { if (META_KEYS[k]) m[META_KEYS[k]] = v; });
+  const graded = typeof score === "number";
+  if (window.logCaseAttempt) window.logCaseAttempt({
+    scenarioIndex: caseIndex,
+    choiceIndex: choiceIndex,
+    score: graded ? score : null,                 // null: the mockup's ungraded items
+    ...(graded ? { effectiveness: EFFECTIVENESS[score] || "Missed" } : {}),
+    question: CASE_TITLES[caseIndex],
+    labVersion: LAB_VERSION,
+    ...(replay ? { replay: true } : {}),
+    ...m
+  });
+}
+
+// ── progress ──
+function saveProgress() {
+  if (REPLAYING || !window.AuthCore || !window.AuthCore.saveModuleProgress) return;
+  window.AuthCore.saveModuleProgress("thinking-with-ai", {
+    v: LAB_VERSION, highestUnlocked: reachedMax,
+    state: JSON.stringify({ deal: DEAL, answers: S, log: ACT })
+  });
+}
+let saveTimer = null;
+function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 400); }
+window.addEventListener("pagehide", () => { if (saveTimer) { clearTimeout(saveTimer); saveProgress(); } });
+
+// ── Case reached: step, completion, save ──
+const advanceInPage = advance;
+window.advanceFromPage = function (pageNum) {
+  advanceInPage(pageNum);
+  if (pageNum > reachedMax && pageNum < TOTAL_PAGES) {
+    reachedMax = pageNum;
+    if (REPLAYING) return;
+    if (window.Telemetry) window.Telemetry.step(pageNum + 1);
+    // Completion is recorded on reaching the final Case, never from the optional rating.
+    if (pageNum === TOTAL_PAGES - 1 && window.logModuleCompletion) window.logModuleCompletion();
+    saveProgress();
+  }
+};
+advance = window.advanceFromPage;
+
+// ── the click log: which button, found again the same way on a replay ──
+const KEY_ATTRS = ["data-v", "data-call", "data-open", "data-check", "data-line", "data-node", "data-from"];
+const SKIP_LOG = ".defterm, .defbox, [data-copy], [data-lab-end], [data-lab-end-nav], [id$='-skip']";
+function clickables() { return $$("#lab button").filter((b) => !b.closest(SKIP_LOG)); }
+function selectorFor(btn) {
+  const lab = $("#lab");
+  const only = (sel) => { try { const all = $$(sel, lab); return all.length === 1 && all[0] === btn; } catch (e) { return false; } };
+  if (btn.id && only("#" + CSS.escape(btn.id))) return "#" + CSS.escape(btn.id);
+  const k = KEY_ATTRS.find((a) => btn.hasAttribute(a)); if (!k) return null;
+  const own = `button[${k}="${CSS.escape(btn.getAttribute(k))}"]`;
+  if (only(own)) return own;
+  for (let p = btn.parentElement; p && p !== lab; p = p.parentElement) {
+    const scope = p.id ? "#" + CSS.escape(p.id) : ["data-q", "data-row", "data-ph"].filter((a) => p.hasAttribute(a)).map((a) => `[${a}="${CSS.escape(p.getAttribute(a))}"]`).join("");
+    if (!scope) continue;
+    let sel = scope + " " + own; if (only(sel)) return sel;
+    const outer = p.parentElement && p.parentElement.closest("[id]");
+    if (outer && outer !== lab) { sel = "#" + CSS.escape(outer.id) + " " + sel; if (only(sel)) return sel; }
+  }
+  return null;
+}
+$("#lab").addEventListener("click", (e) => {
+  if (REPLAYING) return;
+  const b = e.target.closest("button"); if (!b || b.closest(SKIP_LOG)) return;
+  if (b.disabled || b.getAttribute("aria-disabled") === "true") return;
+  const g = b.closest("[data-q]"); if (b.classList.contains("opt") && g && g.dataset.locked) return;
+  const sel = selectorFor(b);
+  ACT.push(sel !== null ? sel : clickables().indexOf(b));
+  queueSave();
+}, true);   // capture: logged before the mockup's own handler changes anything
+
+// ── restart: a fresh Case 1 and a new deal (the mockup's handler runs first) ──
+$("#restart").addEventListener("click", () => {
+  ACT = []; reachedMax = 0; caseCommitted = {};
+  window.LabEnd.reset();
+  saveProgress();
+});
+
+// ── restore a returning visit: same deal, every click replayed instantly ──
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ready_ = (b) => !!b && b.isConnected && b.getClientRects().length > 0 && !b.disabled && b.getAttribute("aria-disabled") !== "true";
+function findLogged(a) { if (typeof a === "number") return clickables()[a] || null; try { return $(a, $("#lab")); } catch (e) { return null; } }
+// The saved deal must be this lab's options, each list a reordering of DEALT's, best answer never 3× in one slot.
+function dealValid(d) {
+  if (typeof dealOk === "function") return dealOk(d);
+  return !!d && Object.keys(DEALT).every((q) => Array.isArray(d[q]) && [...d[q]].sort().join() === [...DEALT[q]].sort().join()) && bestRunOk(d);
+}
+let restoring = false;
+window.restoreModuleProgress = async function (data) {
+  if (!data || restoring || ACT.length) return;                 // the student has already started
+  if (data.rated) window.LabEnd.showRated();
+  if (data.v !== LAB_VERSION || typeof data.state !== "string") return;
+  let saved; try { saved = JSON.parse(data.state); } catch (e) { return; }
+  if (!saved || !dealValid(saved.deal)) return;
+  const log = Array.isArray(saved.log) ? saved.log.filter((a) => typeof a === "string" || Number.isInteger(a)) : [];
+  restoring = true; REPLAYING = true;
+  DEAL = saved.deal;
+  $("#lab").innerHTML = template; boot(); setProgress(1); defineTerms($("#lab"));
+  if (data.rated) window.LabEnd.showRated();
+  try {
+    for (const a of log) {
+      let b = null; const t0 = Date.now();
+      while (!ready_(b = findLogged(a))) { if (Date.now() - t0 > 4000) break; await sleep(25); }
+      if (!ready_(b)) break;
+      b.click(); ACT.push(a);
+      await sleep(0);
+    }
+  } finally { REPLAYING = false; restoring = false; }
+  const n = Math.min(reachedMax + 1, TOTAL);
+  if (n > 1) { setProgress(n); scrollToCase(n); }
+};
+
+// No screen in front of the lesson: the student's anonymous session starts now.
+document.addEventListener("DOMContentLoaded", () => { if (window.AuthCore) window.AuthCore.startSession(); });
+</script>
+</body>
+</html>

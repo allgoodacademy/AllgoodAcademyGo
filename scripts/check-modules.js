@@ -75,6 +75,15 @@ const PACKS = {
       'the-cost-of-later': 'starting_early',
     },
   },
+  // AID1 (AA-106, 2026-12-12). The Challenge's category keys are the coverage map's.
+  'ai-decisions': {
+    planned: ['Thinking with AI', 'Fact-Checking AI', 'AI Companions & Real Friends', 'Creating with AI'],
+    hub: 'public/jsh/ai-decisions-lab/index.html',
+    hubPrefix: '/jsh/ai-decisions-lab/',
+    challengeId: 'aic',
+    challengePage: 'public/educational-games/ai-decisions/index.html',
+    badgeCategory: { 'thinking-with-ai': 'thinking', 'fact-checking-ai': 'checking', 'ai-companions': 'connection', 'creating-with-ai': 'impact' },
+  },
 };
 
 // --- the shared registry: everything below is checked against this
@@ -277,6 +286,25 @@ const checkThumb = (m) => {
   if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
 };
 for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) checkThumb(m);
+// teacher (AID1, 2026-12-12): optional, registry-only teacher facts { objective, grades,
+// cases, note (string or null), standards }. Registry only until the AID2 teacher dashboard renders it, so
+// the shape is checked here. cases matches stepsTotal (a lab's Cases, a Challenge's
+// scenarios) and every standard is one of the entry's own iste/ccss skillTags.
+for (const m of REGISTRY.filter((x) => x.teacher !== undefined)) {
+  const t = m.teacher, where = `registry: "${m.id}" teacher`;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) { fail(`${where} must be an object`); continue; }
+  const allowed = ['objective', 'grades', 'cases', 'note', 'standards'];
+  for (const k of Object.keys(t)) if (!allowed.includes(k)) fail(`${where} has unknown key "${k}" (allowed: ${allowed.join(', ')})`);
+  for (const k of ['objective', 'grades']) if (typeof t[k] !== 'string' || !t[k].trim()) fail(`${where}.${k} must be a non-empty string`);
+  if (t.note !== null && typeof t.note !== 'string') fail(`${where}.note must be a string, or null when there is nothing to note`);
+  if (!Number.isInteger(t.cases) || t.cases < 1) fail(`${where}.cases must be a positive whole number`);
+  else if (m.stepsTotal !== undefined && t.cases !== m.stepsTotal) fail(`${where}.cases is ${t.cases} but stepsTotal is ${m.stepsTotal}`);
+  if (!Array.isArray(t.standards) || !t.standards.length) fail(`${where}.standards must be a non-empty list of codes`);
+  else {
+    const codes = (m.skillTags || []).filter((x) => x.framework === 'iste' || x.framework === 'ccss').map((x) => x.code || x.tag);
+    for (const c of t.standards) if (!codes.includes(c)) fail(`${where}.standards lists "${c}", which is not one of its iste/ccss skillTags`);
+  }
+}
 // practiceFor (TH1): a game that practises an Español story names that story's id; the
 // dashboard then shows it in the Español tab's Práctica row as well as with the games.
 for (const m of REGISTRY.filter((x) => x.practiceFor !== undefined)) {
@@ -620,6 +648,11 @@ const BADGE_WITHOUT_COUNT = new Set([
   'digital-citizenship', // AA-50 (Digital Citizenship v2, 2026-12-06): same chassis, no scenario count on the badge
   'professional-brand', // AA-54 (Professional Brand v2, 2026-12-07): same chassis, no scenario count on the badge
   'social-intelligence', // AA-97 (Social Intelligence v3, 2026-12-10): same chassis, no scenario count on the badge
+  // AID1 (AA-106, 2026-12-12): the AI Decisions coverage map, "Badge copy on every lab: no scenario count".
+  'thinking-with-ai',
+  'fact-checking-ai',
+  'ai-companions',
+  'creating-with-ai',
 ]);
 for (const [pack, cfg] of Object.entries(PACKS)) {
   const src = read(cfg.challengePage);

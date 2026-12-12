@@ -37,6 +37,8 @@ const CHALLENGES = [
     'public/educational-games/digital-decisions/index.html',
     'public/educational-games/real-world-ready/index.html',
     'public/educational-games/room-to-think/index.html',
+    // AID1 (AA-106). Its scenarios use { setup, opts: [{ t }] } instead of { title, choices: [{ text }] }.
+    'public/educational-games/ai-decisions/index.html',
 ];
 
 // The two Challenges that shipped before this standard existed are recorded here rather than
@@ -168,7 +170,7 @@ for (const file of CHALLENGES) {
 
     scenarios.forEach((sc, i) => {
         const n = i + 1;
-        const setup = setupOf(sc.title);
+        const setup = setupOf(sc.title != null ? sc.title : sc.setup);
 
         const words = wordCount(setup);
         if (words > MAX_WORDS) {
@@ -180,8 +182,8 @@ for (const file of CHALLENGES) {
             bucket.push(`${file}: scenario ${n} setup is ${sentences} sentences (limit ${MAX_SENTENCES}) — "${setup.slice(0, 60)}…"`);
         }
 
-        (sc.choices || []).forEach((choice, ci) => {
-            const text = String(choice.text || '').trim();
+        (sc.choices || sc.opts || []).forEach((choice, ci) => {
+            const text = String(choice.text != null ? choice.text : choice.t || '').trim();
             const letter = String.fromCharCode(65 + ci);
             if (!text) {
                 bucket.push(`${file}: scenario ${n} option ${letter} is empty`);

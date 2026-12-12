@@ -34,6 +34,7 @@ const COLUMNS = [
             ['Digital Decisions', '/jsh/digital-decisions-lab/'],
             ['Real World Ready', '/jsh/real-world-ready-lab/'],
             ['Room to Think', '/jsh/room-to-think-lab/'],
+            ['AI Decisions', '/jsh/ai-decisions-lab/'],
             ['Español', '/espanol/'],
             ['Games', '/educational-games/'],
             ['Simulations', '/simulations/'],

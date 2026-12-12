@@ -1,0 +1,24 @@
+// Creating with AI (AID1, AA-106): unit checks shared by the four AI Decisions labs
+// (tests/helpers/ai-lab-unit.mjs). The walk in a browser is tests/creating-with-ai-walk.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { labUnitTests } from './helpers/ai-lab-unit.mjs';
+
+// The scores table as approved in creating-with-ai-mockup-v1.6.html (value → [choiceIndex, score]).
+const MOCKUP_COMMIT = {"c1": {"me": [0, null], "init": [1, null], "more": [2, null]}, "c2a": {"ask": [0, 3], "post": [1, 0], "chat": [2, 0]}, "c3a": {"rules": [0, 3], "enter": [1, 0], "never": [2, 3]}, "c4a": {"own": [0, null], "ai": [1, null], "skip": [2, null]}, "c5a": {"check": [0, 3], "write": [1, 3], "paste": [2, 1]}};
+
+labUnitTests({
+    slug: 'creating-with-ai',
+    name: "Creating with AI",
+    expectedCommit: MOCKUP_COMMIT,
+    neutral: [["c3a", "never"], ["c5a", "write"]],   // "not using AI" options: also fine, full credit
+    ungraded: ["c1", "c4a"],
+    classOnlyCase: null,
+});
+
+// Case 4 is a values question: ungraded (score null), never marked right or wrong.
+test('Creating with AI: c4a is ungraded', () => {
+    const src = fs.readFileSync(new URL('../public/jsh/ai-decisions-lab/creating-with-ai/index.html', import.meta.url), 'utf8');
+    assert.match(src, /c4a: \{ own: \[0, null\], ai: \[1, null\], skip: \[2, null\] \}/);
+});

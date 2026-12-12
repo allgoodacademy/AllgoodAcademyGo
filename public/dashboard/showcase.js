@@ -62,6 +62,7 @@ const PACK_ART = {
     'digital-decisions': { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'citizenship' },
     'real-world-ready': { c: 'var(--color-rwr)', d: 'var(--color-rwr-deep)', icon: 'goal' },
     'room-to-think': { c: 'var(--color-rtt)', d: 'var(--color-rtt-deep)', icon: 'think' },
+    'ai-decisions': { c: '#3D5366', d: '#2C3B4A', icon: 'think' },
 };
 const PACK_FALLBACK = { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'lesson' };
 // A game's stripes: a color pair per game, the brand's colors in turn.

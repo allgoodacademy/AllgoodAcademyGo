@@ -62,6 +62,10 @@ const GOODBLOCKS = [
   'public/jsh/room-to-think-lab/the-question-decides-the-answer/index.html',
   'public/jsh/room-to-think-lab/where-you-say-it/index.html',
   'public/jsh/room-to-think-lab/the-cost-of-later/index.html',
+  'public/jsh/ai-decisions-lab/thinking-with-ai/index.html',
+  'public/jsh/ai-decisions-lab/fact-checking-ai/index.html',
+  'public/jsh/ai-decisions-lab/ai-companions/index.html',
+  'public/jsh/ai-decisions-lab/creating-with-ai/index.html',
 ];
 
 // Pages an anonymous / under-13 session can reach. GA4 must never load unconditionally here.
@@ -73,6 +77,8 @@ const LEARNER_SURFACES = [
   'public/educational-games/real-world-ready/index.html',
   'public/educational-games/room-to-think/index.html',
   'public/jsh/room-to-think-lab/index.html',
+  'public/jsh/ai-decisions-lab/index.html',
+  'public/educational-games/ai-decisions/index.html',
   // The Labs page (AA-42, 2026-12-01): the nav's "Labs" link, the way in to the three hubs above.
   'public/jsh/index.html',
   'public/mission-control/index.html',

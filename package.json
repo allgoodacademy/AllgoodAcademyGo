@@ -2,7 +2,7 @@
   "name": "allgoodacademygo",
   "private": true,
   "scripts": {
-    "test": "node --test tests/story-tracking.test.mjs tests/story-rating.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/digital-citizenship.test.mjs tests/professional-brand.test.mjs tests/lab-audio-manifest.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/insider-nav.test.mjs tests/pageview.test.mjs tests/internal-browser.test.mjs tests/telemetry-visibility.test.mjs tests/telemetry-idle.test.mjs tests/telemetry-contract.test.mjs tests/module-contract.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs tests/how-i-build.test.mjs tests/save-offer.test.mjs tests/the-dig.test.mjs tests/showcase-practice.test.mjs tests/ser-o-estar.test.mjs tests/data-dictionary.test.mjs tests/retired-writers.test.mjs tests/external-links.test.mjs tests/metrics.test.mjs tests/stale-help.test.mjs tests/welcome-wl1.test.mjs tests/telemetry-pageview.test.mjs tests/tpt-listings.test.mjs tests/rating-placement.test.mjs && node scripts/check-modules.js && node scripts/build-how-i-build.js --check && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
+    "test": "node --test tests/story-tracking.test.mjs tests/story-rating.test.mjs tests/espanol-audio.test.mjs tests/mission-control.test.mjs tests/social-intelligence.test.mjs tests/privacy-security.test.mjs tests/digital-citizenship.test.mjs tests/professional-brand.test.mjs tests/thinking-with-ai.test.mjs tests/fact-checking-ai.test.mjs tests/ai-companions.test.mjs tests/creating-with-ai.test.mjs tests/ai-decisions-challenge.test.mjs tests/lab-audio-manifest.test.mjs tests/skill-routing.test.mjs tests/insider-registry.test.mjs tests/insider-nav.test.mjs tests/pageview.test.mjs tests/internal-browser.test.mjs tests/telemetry-visibility.test.mjs tests/telemetry-idle.test.mjs tests/telemetry-contract.test.mjs tests/module-contract.test.mjs tests/firestore-indexes.test.mjs tests/deploy-verdict.test.mjs tests/how-i-build.test.mjs tests/save-offer.test.mjs tests/the-dig.test.mjs tests/showcase-practice.test.mjs tests/ser-o-estar.test.mjs tests/data-dictionary.test.mjs tests/retired-writers.test.mjs tests/external-links.test.mjs tests/metrics.test.mjs tests/stale-help.test.mjs tests/welcome-wl1.test.mjs tests/telemetry-pageview.test.mjs tests/tpt-listings.test.mjs tests/rating-placement.test.mjs && node scripts/check-modules.js && node scripts/build-how-i-build.js --check && node scripts/check-tokens.js && node scripts/sync-functions-shared.js --check",
     "test:story-tracking": "node --test tests/story-tracking.test.mjs",
     "test:telemetry": "node --test tests/telemetry-visibility.test.mjs tests/telemetry-idle.test.mjs tests/telemetry-contract.test.mjs",
     "test:contract": "node --test tests/module-contract.test.mjs",
@@ -49,6 +49,7 @@
     "test:ps-walk": "node --test tests/privacy-security-walk.test.mjs",
     "test:dc-walk": "node --test tests/digital-citizenship-walk.test.mjs",
     "test:pb-walk": "node --test tests/professional-brand-walk.test.mjs",
+    "test:aid-walk": "node --test tests/thinking-with-ai-walk.test.mjs tests/fact-checking-ai-walk.test.mjs tests/ai-companions-walk.test.mjs tests/creating-with-ai-walk.test.mjs tests/ai-decisions-challenge-walk.test.mjs tests/ai-decisions-hub-walk.test.mjs",
     "test:rating-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rating-walk.test.mjs\"",
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs",
     "audio:the-dig": "node scripts/render-dig-audio.mjs",
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
+    "axe-core": "^4.14.1",
     "firebase": "^11.6.1",
     "firebase-admin": "^14.4.0",
     "firebase-tools": "13.35.1",

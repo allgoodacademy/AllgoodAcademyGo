@@ -1,5 +1,7 @@
 // THE LAB END SCREEN (RT2, AA-102, 2026-12-11): one piece for the four v2 Digital Decisions
-// labs (Privacy & Security, Digital Citizenship, Professional Brand, Social Intelligence),
+// labs (Privacy & Security, Digital Citizenship, Professional Brand, Social Intelligence) and,
+// since AID1 (AA-106), the four AI Decisions labs, whose last Case is Case 6 (the ids below
+// keep their case7- names: they are the shared box's ids, not a Case number),
 // the way /js/story-rating.js serves every Español story. Styles: ./lab-end.css.
 //
 // Why it exists: RT1 (AA-101) found the labs' stars 60–320 px below the fold on Case 7, under
@@ -64,11 +66,13 @@
             + '<p class="rate-thanks" id="case7-thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>';
     }
 
-    var NAV = ''
-        + '<div class="end-btns">'
-        + '<button type="button" class="cont" data-lab-end-go="pack">Back to the Lab Pack →</button>'
-        + '<button type="button" class="cont ghost" data-lab-end-go="challenge">Try the Digital Decisions Challenge</button>'
-        + '</div>';
+    function navHTML(cfg) {
+        return ''
+            + '<div class="end-btns">'
+            + '<button type="button" class="cont" data-lab-end-go="pack">Back to the Lab Pack →</button>'
+            + '<button type="button" class="cont ghost" data-lab-end-go="challenge">' + esc(cfg.challengeLabel) + '</button>'
+            + '</div>';
+    }
 
     var cfg = null;
     var picked = 0;
@@ -148,7 +152,9 @@
         if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'case7-feedback-text') { e.preventDefault(); send(); }
     }
 
-    // opts: { moduleId, gameName, title, icon, packUrl?, challengeUrl? }
+    // opts: { moduleId, gameName, title, icon, packUrl?, challengeUrl?, challengeLabel? }
+    // The three URL/label options default to the Digital Decisions pack; the AI Decisions labs
+    // (AID1, AA-106) pass their own hub and Challenge.
     function init(opts) {
         if (cfg) return;
         cfg = {
@@ -158,11 +164,12 @@
             icon: opts.icon,
             packUrl: opts.packUrl || '/jsh/digital-decisions-lab/',
             challengeUrl: opts.challengeUrl || '/educational-games/digital-decisions/',
+            challengeLabel: opts.challengeLabel || 'Try the Digital Decisions Challenge',
         };
         var top = $('[data-lab-end]');
         if (top) top.innerHTML = topHTML(cfg);
         var nav = $('[data-lab-end-nav]');
-        if (nav) nav.innerHTML = NAV;
+        if (nav) nav.innerHTML = navHTML(cfg);
         document.addEventListener('click', onClick);
         document.addEventListener('keydown', onKey);
     }
