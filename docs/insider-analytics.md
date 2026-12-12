@@ -263,6 +263,11 @@ the moments that matter. Steps per module:
 | Where You Say It | cases reached | 6 |
 | The Cost of Later | cases reached | 6 |
 | Room to Think Challenge | scenarios answered | 24 |
+| Thinking with AI | cases reached | 6 |
+| Fact-Checking AI | cases reached | 6 |
+| AI Companions & Real Friends | cases reached | 6 |
+| Creating with AI | cases reached | 6 |
+| AI Decisions Challenge | scenarios answered | 24 |
 | Read the Signal | rounds played | 10 |
 | Before You Send | rounds played | 10 |
 | The Rumor Mill | rounds played | 10 |

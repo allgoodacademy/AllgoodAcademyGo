@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Jodi's Schoolhouse: AI Companions & Real Friends</title>
+
+<!-- AI Decisions Lab (AID1, AA-106): the approved mockup, wired into the v2 chassis the way
+     Professional Brand is. Read mode only: no audio manifest, no start card, no speaker toggle.
+     No network call to any AI service: every "AI" reply in this lab is written into the page. -->
+
+<!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
+     save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
+<link rel="stylesheet" href="/assets/css/tailwind.min.css">
+<!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
+<script src="/assets/js/lucide.min.js"></script>
+
+<!-- Shared identity/login module (/js/auth-core.js). Must load before the inline module
+     script below (module scripts execute in document order, same as defer). -->
+<script type="module" src="/js/auth-core.js"></script>
+<!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
+<script type="module" src="/js/telemetry.js"></script>
+<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: AI Companions & Real Friends"></script>
+
+<!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
+<script type="module">
+    import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { doc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const appId = window.AuthCore.appId;
+    const auth = window.AuthCore.auth;
+    const db = window.AuthCore.db;
+
+    window.currentUserName = "Agent Learner";
+    window.currentUserEmail = "";
+    window.sessionId = "session_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+    // Telemetry: one "step" = one Case (6 total). Case 1 is open the moment the lab loads.
+    if (window.Telemetry) {
+        window.Telemetry.init({ module: 'ai-companions', gameName: 'AI Companions & Real Friends', stepsTotal: 6 });
+        window.Telemetry.step(1);
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            window.currentUserName = user.displayName || "Agent Learner";
+            window.currentUserEmail = user.email || "";
+            // A returning visit picks up where it left off, with the same deal (option order).
+            if (window.AuthCore && window.AuthCore.loadModuleProgress) {
+                const progress = await window.AuthCore.loadModuleProgress('ai-companions');
+                if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
+            }
+        }
+    });
+
+    // Completion write: the game_scores shape every module uses. No score (a lab, not a
+    // graded quiz): completion is a flag, set once the student reaches the debrief Case.
+    window.logModuleCompletion = async () => {
+        if (window.Telemetry) window.Telemetry.complete();
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+            await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId), {
+                gameName: "AI Companions & Real Friends",
+                completed: true,
+                lastUpdated: serverTimestamp(),
+                user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null }
+            }, { merge: true });
+        } catch (e) { console.error("[AC] Completion write failed", e); }
+    };
+
+    // Per-Case commit: Telemetry.choice() (Insider) and game_scores/{sessionId}/scenario_attempts/{n}
+    // (the one a teacher can read back; Mission Control's step breakdown). The parent doc is
+    // merged too, so the subcollection lists; `completed` is never written here.
+    window.logCaseAttempt = async (data) => {
+        if (window.Telemetry) window.Telemetry.choice(data);
+        const user = auth.currentUser;
+        if (!user) return;
+        try {
+            const scoreRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId);
+            await setDoc(scoreRef, {
+                gameName: "AI Companions & Real Friends",
+                lastUpdated: serverTimestamp(),
+                user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null }
+            }, { merge: true });
+            await setDoc(doc(scoreRef, 'scenario_attempts', data.attemptKey || `scenario_${data.scenarioIndex}`), {
+                ...data, timestamp: serverTimestamp()
+            });
+        } catch (e) { console.error("[AC] Case attempt write failed", e); }
+    };
+
+    // MESSAGE HQ: the navbar button calls window.openMessageModal(); the modal and the send
+    // handler are standardized in /js/message-hq.js, loaded above.
+</script>
+
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="preload" href="/assets/fonts/gelasio/Gelasio-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<!-- The end screen (done line, optional rating, Back to the Lab Pack), shared by the v2 labs. -->
+<link rel="stylesheet" href="/jsh/shared/lab-end.css">
+<script src="/jsh/shared/lab-end.js"></script>
+<style>
+/* AI Companions & Real Friends (AI Decisions Lab, AID1): the approved mockup's styles, unchanged except that brand values
+   come from design-tokens.css. */
+:root{
+  --orange:var(--color-orange); --orange-deep:var(--color-orange-deep); --teal:var(--color-teal); --teal-deep:var(--color-teal-deep); --teal-wash:var(--color-teal-wash);
+  --ink:var(--color-ink); --ink-soft:var(--color-ink-soft); --cream:var(--color-cream); --border:var(--color-cream-border); --frame:#F5E6D3;
+  --ok:#2F7D4F; --ok-bg:#E8F3EC; --ok-border:#BFDCC8; --bubble:#F3EEE6; --star-on:#A86F0A;
+  --slate:#3D5366; --slate-wash:#E9EEF3; /* PROPOSED AI Decisions accent (Art Director) */
+  --display:var(--font-display); --body:var(--font-ui);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;font-weight:700}
+p{margin:0}
+button{font-family:var(--body);cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* navbar */
+.gb{position:sticky;top:0;z-index:50;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 22px 12px;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.gb-l{display:flex;gap:10px;align-items:center;min-width:0}
+.pill-mod{background:var(--orange);color:#fff;font-family:var(--display);font-weight:700;font-size:17px;border-radius:999px;padding:6px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill-case{background:rgba(23,39,44,.45);border-radius:999px;padding:6px 14px;font-family:var(--display);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.pill-case b{font-size:17px;margin-left:6px;letter-spacing:.04em}
+.gb-r{display:flex;gap:6px;align-items:center;flex:none}
+.ic{display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#fff;border-radius:999px;padding:8px;min-width:40px;min-height:40px}
+.ic svg{width:22px;height:22px}
+.ic:hover{background:rgba(255,255,255,.14)}
+.ic:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.gb-prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.25)}
+.gb-prog i{display:block;height:100%;width:16.7%;background:var(--orange);transition:width .4s}
+
+/* case bands */
+.case{padding:64px 24px 72px}
+.case.odd{background:var(--cream)}
+.case.even{background:#fff;border-top:1px solid #F0E8DC;border-bottom:1px solid #F0E8DC}
+.inner{max-width:860px;margin:0 auto}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.case h2{font-size:34px;margin:6px 0 22px}
+.case h2:focus{outline:none}
+
+/* Jodi */
+.jodi{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;margin-bottom:26px}
+.jodi .face{width:120px;height:120px;border-radius:50%;background:var(--frame);border:3px solid var(--border);overflow:hidden}
+.jodi .face img{width:100%;height:100%;display:block}
+.jodi .line{background:#fff;border:1px solid var(--border);border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:18px;box-shadow:0 2px 8px rgba(74,53,32,.06)}
+.case.even .jodi .line{background:var(--cream)}
+.jodi .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin-bottom:2px}
+.jodi.small{grid-template-columns:72px 1fr;margin:22px 0 0}
+.jodi.small .face{width:72px;height:72px}
+.jodi.small .line{font-size:16.5px}
+
+/* scenes */
+.scene{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;box-shadow:0 4px 16px rgba(74,53,32,.07);margin-bottom:22px}
+.case.even .scene{background:var(--cream)}
+.scene .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid #EFE6D8;padding-bottom:8px;margin-bottom:12px}
+.two-up{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:22px}
+.two-up .scene{margin-bottom:0}
+.msg{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--frame);overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.av img{width:100%;height:100%;display:block}
+.av.letter{background:#8B6A46}
+.av.bot{background:var(--slate-wash);color:var(--slate);font-size:20px}
+.bub{background:var(--bubble);border-radius:4px 16px 16px 16px;padding:8px 13px;font-size:16px;max-width:560px;overflow-wrap:anywhere}
+.bub b.nm{display:block;font-size:12px;color:var(--teal-deep)}
+.bub.me{background:var(--teal-wash)}
+
+/* worksheet (Case 2) */
+.ws-row{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed #E3D8C6;font-size:16px}
+.ws-row:last-child{border-bottom:none}
+.ws-row b{color:var(--slate);min-width:22px}
+.ws-blank{flex:1;border-bottom:2px solid #DCD2C3;min-height:1.2em;margin-left:6px}
+.ws-more{font-size:14px;color:var(--ink-soft);margin-top:6px}
+.ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--slate);font-size:14px}
+.typing{border:1px solid #DCD2C3;border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.typing .send{color:var(--slate);font-size:18px}
+
+/* choices */
+.ask{font-family:var(--display);font-size:22px;margin:4px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.opt{text-align:left;border:2px solid var(--border);background:#fff;border-radius:16px;padding:14px 16px;font-size:16.5px;font-weight:700;transition:border-color .15s,transform .15s;min-height:64px}
+.opt small{display:block;font-weight:400;color:var(--ink-soft);font-size:14.5px;margin-top:3px}
+.opt.prompt{font-weight:400;font-size:16px}
+.opt.prompt .q{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+.opt:hover:not([aria-disabled="true"]){border-color:var(--teal);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{border-color:var(--teal-deep);background:#E7EFF2;box-shadow:inset 0 0 0 1px var(--teal-deep)}
+.opt[aria-disabled="true"]{cursor:default}
+.reveal{animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.out{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.case.even .out{background:var(--cream)}
+.out .tag{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.case .out.works{background:var(--ok-bg);border-color:var(--ok-border)}
+.out.mine,.case .out.mine.works{border:2px solid var(--teal-deep)}
+.out .left{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #EFE6D8;font-size:14.5px}
+.out .left b{color:var(--slate)}
+.take{display:flex;gap:14px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:16px;padding:16px 20px;margin-top:18px}
+.take .ico{flex:0 0 44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px}
+.take b{font-family:var(--display);font-size:21px;display:block}
+.take small.src{display:block;font-size:13.5px;margin-top:6px;font-style:italic;color:#E3F1F4}
+.step2{margin-top:26px}
+.srcx{margin-top:8px;font-size:13.5px}
+.srcx summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;list-style:none;border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.srcx summary::-webkit-details-marker{display:none}
+.srcx summary::after{content:"▸";font-size:11px}
+.srcx[open] summary::after{content:"▾"}
+.take .srcx summary{background:rgba(255,255,255,.16);color:#fff}
+.take .srcx p{color:#E3F1F4;margin-top:6px}
+.take .srcx a{color:#fff}
+.srcx.plain summary{background:var(--slate-wash);color:var(--slate)}
+.srcx.plain p{color:var(--ink-soft);margin-top:6px}
+.srcx.plain a{color:var(--teal-deep);font-weight:700}
+.teach{margin-top:22px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 18px}
+.case.even .teach{background:var(--cream)}
+.teach > summary{cursor:pointer;font-weight:700;color:var(--slate)}
+.teach ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}
+.teach li{margin:8px 0}
+.teach a{color:var(--teal-deep);font-weight:700}
+.teach .chk{color:var(--ink-soft);font-size:13px}
+.jodi .line p + p{margin-top:8px}
+/* v1.2: AI is always cool slate; the student's own work is warm paper (Art Director) */
+.reply{background:var(--slate-wash)!important;border:1px solid #D3DCE5}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;background:var(--slate-wash);color:var(--slate);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:4px}
+.ai-tag svg{width:13px;height:13px}
+.verdict{display:inline-block;margin-left:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-family:var(--body);font-size:13px;font-weight:700;vertical-align:middle}
+.tmeter{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+.case.even .tmeter{background:var(--cream)}
+.tmeter .tm-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.tm-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.tm-end{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.tm-end img{width:30px;height:30px;border-radius:50%;background:var(--frame)}
+.tm-end .bot{width:30px;height:30px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center}
+.tm-track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#F1E3CC,#D3DCE5)}
+.tm-dot{position:absolute;top:50%;width:22px;height:22px;margin-left:-11px;transform:translateY(-50%);border-radius:50%;background:var(--teal-deep);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .7s ease}
+.tm-lab{text-align:center;font-weight:700;margin-top:8px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.tm-dot{transition:none}}
+.tryp{margin-top:14px;border:2px dashed #C9D3DD;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .tryp{background:var(--cream)}
+.tryp .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.tryp q{display:block;quotes:none;font-size:16.5px;margin:6px 0 4px;font-family:var(--display)}
+.tryp small{display:block;color:var(--ink-soft);font-size:13px}
+.copy{border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none}
+.rulebox{text-align:center;background:var(--slate);color:#fff;border-radius:18px;padding:18px 20px;margin-top:22px}
+.rulebox b{font-family:var(--display);font-size:26px;display:block}
+.rulebox span{color:#E3EAEE;font-size:15px}
+@media (max-width:700px){.tm-end span{display:none}.rulebox b{font-size:22px}}
+
+/* fact strip (Case 1) */
+.fact{display:flex;gap:14px;align-items:center;background:var(--slate-wash);border-radius:14px;padding:14px 18px;margin:0 0 26px}
+.fact .num{font-family:var(--display);font-weight:700;font-size:34px;color:var(--slate);line-height:1}
+.fact p{font-size:16px}
+.fact small{display:block;font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:4px}
+
+/* chart (Case 2) */
+.chart{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;margin-top:16px}
+.case.even .chart{background:var(--cream)}
+.chart h3{font-size:19px;margin-bottom:2px}
+/* v1.6: AI screens are dark mode; your work is paper */
+.aiscreen{background:#1E2A36!important;color:#E6ECF1;border-color:#1E2A36!important}
+.aiscreen .ai-hd{color:#C9D6E2}
+.aiscreen .av.bot{background:#2C3B4A;color:#9FD0DC}
+.aiscreen .bub{background:#2C3B4A;color:#E6ECF1}
+.aiscreen .typing{background:#141D26;border-color:#3A4B5C;color:#E6ECF1}
+.aiscreen .ws-more{color:#9FB0BF}
+.sendbtn{display:inline-flex;align-items:center;gap:6px;background:#9FD0DC;color:#13202B;border:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.sendbtn{background:var(--orange);color:#fff;position:relative}
+.sendbtn:not([disabled])::before{content:"";position:absolute;inset:-5px;border-radius:999px;border:2px solid var(--orange);animation:ping 1.6s ease-out infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+.sendbtn[disabled]{opacity:.5;cursor:default;background:#3A4B5C}
+.kw-send{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:0 9px;font-weight:700;font-size:.92em;line-height:1.5}
+.sendcue{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#FFB59A;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sendbtn::before{animation:none}}
+.stepcue{display:inline-flex;align-items:center;gap:8px;background:var(--slate);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;margin:0 0 10px}
+.stepcue i{font-style:normal;background:#fff;color:var(--slate);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.guide.studying{box-shadow:0 0 0 3px var(--slate),0 4px 16px rgba(74,53,32,.07)}
+.studybar{display:flex;justify-content:center;margin:4px 0 8px}
+.take-tip{margin-top:10px}
+.take-tip summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px 5px 6px;font-weight:700;font-size:14px;color:var(--ink)}
+.case.even .take-tip summary{background:var(--cream)}
+.take-tip summary::-webkit-details-marker{display:none}
+.take-tip summary img{width:22px;height:30px}
+.take-tip summary::after{content:"▸";font-size:11px;color:var(--ink-soft)}
+.take-tip[open] summary::after{content:"▾"}
+.take-tip .tip-body{margin-top:8px;border:2px dashed #E8C3AE;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .take-tip .tip-body{background:var(--cream)}
+.tip-take{font-size:15.5px;margin-bottom:8px}
+.tip-take.draft{color:#A8380F;font-style:italic}
+.tip-lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.take-tip q{display:block;quotes:none;font-size:16px;margin:6px 0 4px;font-family:var(--display)}
+.take-tip small{display:block;color:var(--ink-soft);font-size:13px}
+.stream{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;min-height:1.4em}
+.stream.on::after{content:"▍";animation:blink .8s steps(1) infinite;color:#9FD0DC}
+@keyframes blink{50%{opacity:0}}
+.skipbtn{background:none;border:none;color:#9FB0BF;font-size:12.5px;text-decoration:underline;padding:4px 0}
+.ws-fill{color:#A8380F;font-weight:700;font-family:ui-monospace,Menlo,monospace;margin-left:8px}
+.donein{font-size:13px;font-weight:700;color:#9FD0DC;margin-top:6px}
+.sc{transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1)}
+.sc-big{font-variant-numeric:tabular-nums}
+.sbt{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:stretch}
+.sbt-h{display:flex;align-items:flex-end}
+.sbt-r{display:flex;align-items:center;font-weight:700;font-size:14.5px;padding-right:4px}
+.sc{position:relative;min-height:84px}
+.sc .sc-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:30px;color:#B9AE9C;transition:opacity .35s ease}
+.sc .sc-real{transition:opacity .35s ease}
+.sc.hide{background:#F4EEE4!important;border-color:var(--border)!important}
+.sc.hide .sc-real{opacity:0}
+.sc:not(.hide) .sc-q{opacity:0}
+.sbt-go{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:700px){.sbt{grid-template-columns:62px 1fr 1fr;gap:6px}.sc-big{font-size:24px}.sbt-r{font-size:13px}.sbt-h .ai-tag{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.sc .sc-q,.sc .sc-real{transition:none}}
+.sc.wait{opacity:0;transform:translateY(10px) scale(.97)}
+.guide{position:relative}
+.guide .back{display:none;position:absolute;inset:44px 14px 14px;border-radius:10px;background:repeating-linear-gradient(45deg,#EFE6D8,#EFE6D8 10px,#F6EFE4 10px,#F6EFE4 20px);align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);text-align:center;padding:10px}
+.guide.flipped .back{display:flex}
+.guide.flipped ul{visibility:hidden}
+.quizq{margin-top:16px}
+.quizq .ask{font-size:19px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.qres{font-size:14px;font-weight:700;margin-top:6px}
+.score{display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:16px;text-align:center}
+.case.even .score{background:var(--cream)}
+.score b{font-family:var(--display);font-size:30px;display:block}
+.score span{font-size:13px;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){.stream.on::after{animation:none}.sc{transition:none}}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sb-h{margin-bottom:8px}
+.sb-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc{border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border);background:#fff}
+.sc-big{font-family:var(--display);font-weight:700;font-size:32px;line-height:1.1}
+.sc .arr{font-size:18px;margin-right:4px;vertical-align:middle}
+.sc-lab{font-size:14px;color:var(--ink-soft);margin-top:2px}
+.sc.up .sc-big{color:var(--teal-deep)}
+.sc.down{background:#FCECE6;border-color:#F0C3B2}.sc.down .sc-big{color:#A8380F}
+.sc.same .sc-big{color:var(--slate)}
+@media (max-width:700px){.sb{grid-template-columns:1fr}}
+.chart .sub{font-size:14px;color:var(--ink-soft);margin-bottom:12px}
+.grp{margin-top:12px}
+.grp > b{display:block;font-size:15px;margin-bottom:6px}
+.bar-row{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+.track{position:relative;height:30px;background:#F4EEE4;border-radius:8px}
+.zero{position:absolute;top:-4px;bottom:-4px;left:13.3%;width:2px;background:#8F8270}
+.bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap;transition:width .9s ease}
+.bar.up{left:13.3%;background:var(--teal);color:#fff;justify-content:flex-end;padding-right:8px}
+.bar.down{right:86.7%;background:var(--orange-deep);color:#fff;justify-content:flex-start;padding-left:6px}
+.bar.flat{left:calc(13.3% - 4px);width:10px;background:var(--slate)}
+.bar-lab{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap}
+.legend{font-size:13px;color:var(--ink-soft);margin-top:10px}
+.chart .src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+
+/* assignment + notes (Case 3) */
+.assign b.t{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
+.assign ul{margin:6px 0 0;padding-left:20px;font-size:15.5px}
+.assign .rule{margin-top:10px;background:var(--slate-wash);border-radius:10px;padding:8px 12px;font-size:15px}
+.notes{background:#FFF8D9;border:1px solid #EADFA8;border-radius:6px;padding:14px 16px;font-size:16px;transform:rotate(-.6deg);box-shadow:0 3px 8px rgba(74,53,32,.08)}
+.notes b{display:block;font-family:var(--display);margin-bottom:4px}
+.reply{font-size:15px;background:var(--bubble);border-radius:10px;padding:8px 10px;margin-top:6px}
+.reply.long{max-height:120px;overflow:auto}
+
+/* study guide + meter (Case 4) */
+.guide li{margin:4px 0;font-size:15.5px}
+.guide ul{margin:0;padding-left:20px}
+.meter{margin-top:12px}
+.meter .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.meter .tr{height:12px;background:#F1EADF;border-radius:999px;overflow:hidden;margin-top:4px}
+.meter .tr i{display:block;height:100%;width:90%;background:var(--slate)}
+.research{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.rs{border-radius:14px;padding:12px 14px;border:1px solid var(--border);background:#fff}
+.case.even .rs{background:var(--cream)}
+.rs .rh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.rs.hi .rh{color:var(--ok)} .rs.lo .rh{color:#8A5A0B}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14.5px;font-weight:700;background:var(--ok-bg);border:1px solid var(--ok-border)}
+.rs.lo .chip{background:#FFF6E8;border-color:#E8C89A}
+.research-src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+
+/* rule card + phone (Case 5) */
+.rulecard .ok,.rulecard .no,.rulecard .al{display:flex;gap:8px;align-items:flex-start;font-size:15.5px;margin:6px 0}
+.rulecard .ok b{color:var(--ok)} .rulecard .no b{color:#A8380F} .rulecard .al b{color:var(--slate)}
+.rulecard .task{margin-top:10px;padding-top:10px;border-top:1px solid #EFE6D8;font-size:15px}
+.phone{background:#1B2630;border-radius:26px;padding:14px 12px 16px;color:#E3EAEE;max-width:340px;justify-self:center;width:100%}
+.phone .ph-top{display:flex;justify-content:space-between;font-size:12.5px;color:#AFC0C8;padding:0 6px 10px}
+.phone .ph-time{font-family:var(--display);font-size:38px;text-align:center;color:#fff;margin:2px 0 10px}
+.notif{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.notif .av{flex-basis:34px;width:34px;height:34px;font-size:14px;box-shadow:none;border:none}
+.notif small{display:block;color:#AFC0C8;font-size:12px}
+.notif p{font-size:15px;color:#fff}
+
+/* next + modals + debrief */
+.next{display:flex;justify-content:center;margin-top:34px}
+.cont{display:inline-flex;align-items:center;gap:10px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(207,70,22,.25)}
+.cont:hover{background:var(--orange-deep)}
+.cont.ghost{background:#fff;color:var(--teal-deep);border:2px solid var(--teal-deep);box-shadow:none}
+.crew{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+.mate{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.mate img{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 8px}
+.mate b{font-family:var(--display);font-size:18px;display:block}
+.mate span{font-size:14px;color:var(--ink-soft);line-height:1.35;display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.tk{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.case.even .tk{background:var(--cream)}
+.tk .tki{width:36px;height:36px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:6px}
+.tk b{font-family:var(--display);font-size:18px;display:block}
+.tk span{font-size:15px;color:var(--ink-soft);display:block}
+.tk small{display:block;font-size:12.5px;font-style:italic;color:var(--ink-soft);margin-top:6px}
+.badge{text-align:center;background:#fff;border:1px solid var(--border);border-radius:20px;padding:26px;margin-top:26px}
+.case.even .badge{background:var(--cream)}
+.medal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:var(--slate-wash);border:4px solid var(--slate);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--slate)}
+.badge h3{font-size:24px}
+.stars{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.stars button{border:none;background:none;font-size:32px;line-height:1;color:var(--ink-soft);padding:4px;min-width:40px;min-height:40px}
+.stars button[aria-pressed="true"]{color:var(--star-on)}
+.rate-q{color:var(--ink-soft);margin:14px 0 4px}
+.rate-thanks{color:var(--teal-deep);font-weight:700;margin-top:8px}
+.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.modal{position:fixed;inset:0;z-index:120;background:rgba(23,39,44,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--cream);border-top:4px solid var(--teal);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:24px;width:100%;max-width:380px;max-height:calc(100vh - 40px);overflow-y:auto}
+.modal-card h2{font-size:21px;margin-bottom:4px}
+.modal-card p.sub{font-size:14px;color:var(--ink-soft);margin-bottom:14px}
+.m-list{display:grid;gap:8px}
+.m-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:15px;font-weight:700}
+.m-btn[aria-disabled="true"]{background:#F1EDE6;color:var(--ink-soft);cursor:not-allowed}
+.m-btn.current{box-shadow:0 0 0 2px var(--orange)}
+.m-close{display:block;width:100%;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:14px;padding:10px;margin-top:8px}
+.lab-foot{text-align:center;padding:18px 16px;font-size:12px;color:var(--ink-soft);background:#fff;border-top:1px solid #F0E8DC}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;z-index:130}
+
+@media (max-width:700px){
+  body{font-size:16px}
+  .gb{padding:8px 10px 10px}
+  .pill-mod{font-size:13.5px;padding:5px 11px}
+  .pill-case{padding:5px 10px;font-size:11px}.pill-case b{font-size:14px;margin-left:3px}
+  .gb-r{gap:0}
+  .case{padding:40px 16px 48px}
+  .case h2{font-size:26px;margin-bottom:16px}
+  .jodi{grid-template-columns:64px 1fr;gap:10px;align-items:start}
+  .jodi .face{width:64px;height:64px}
+  .jodi .line{font-size:16px;padding:11px 13px}
+  .jodi.small{grid-template-columns:52px 1fr}.jodi.small .face{width:52px;height:52px}
+  .opts,.outs,.cards,.two-up,.research{grid-template-columns:1fr}
+  .ask{font-size:19px}
+  .scene{padding:14px}
+  .take b{font-size:18px}
+  .cont{width:100%;justify-content:center}
+  .crew{grid-template-columns:repeat(2,1fr)}.mate img{width:72px;height:72px}
+  .bar-row{grid-template-columns:64px 1fr;font-size:13px}
+  .fact .num{font-size:28px}
+}
+@media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
+@media (max-width:340px){.pill-case{display:none}}
+.notes{align-self:start}
+/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
+.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
+.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
+</style>
+<style>
+/* Lab 2 additions, "Two Worlds": AI = dark screen, your checking = paper */
+.casebar{display:flex;align-items:center;gap:10px}
+.twin{display:inline-flex;height:10px;width:42px;border-radius:999px;overflow:hidden}.twin i{flex:1}
+.ai-panel{background:#1E2A36;color:#E6ECF1;border-radius:18px;padding:16px 18px;margin-bottom:18px}
+.ai-panel .ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#C9D6E2;margin-bottom:10px}
+.ai-panel .ai-hd svg{width:28px;height:28px}
+.ai-panel .ask-line{background:#2C3B4A;border-radius:12px;padding:8px 12px;font-size:15px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ai-panel .ask-line span{color:#E6ECF1}
+.ai-panel .ans{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;background:#2C3B4A;border-radius:12px;padding:10px 12px;min-height:1.4em}
+.ai-panel .ans.on::after{content:"▍";animation:blink .8s steps(1) infinite;color:#9FD0DC}
+.ai-panel .srcrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ai-panel .srcpill{background:#141D26;border:1px solid #3A4B5C;color:#9FD0DC;border-radius:999px;padding:3px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+.ai-panel .skip{background:none;border:none;color:#9FB0BF;font-size:12.5px;text-decoration:underline;padding:4px 0}
+.ai-panel .cue{font-size:13.5px;font-weight:700;color:#FFB59A;margin-top:8px}
+.lines{display:grid;gap:8px}
+.lines .ln{display:flex;gap:10px;background:#2C3B4A;border-radius:10px;padding:8px 12px;font-family:ui-monospace,Menlo,monospace;font-size:14.5px}
+.lines .ln b{color:#9FD0DC;font-weight:400}
+.lines .ln.bad{outline:2px solid #FF8F6B}
+.paper-search{background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:0 4px 14px rgba(74,53,32,.06);margin-top:14px}
+.case.even .paper-search{background:var(--cream)}
+.paper-search .q{display:flex;align-items:center;gap:8px;border:1px solid #DCD2C3;border-radius:999px;padding:6px 14px;font-size:14.5px;color:var(--ink-soft);margin-bottom:10px;background:#fff}
+.paper-search .res small{display:block;color:#1E7A4C;font-size:12.5px}
+.paper-search .res b{display:block;color:#1F4E79;font-size:16px}
+.paper-search .res p{font-size:15px;margin-top:2px}
+.paper-search .res mark{background:#FFE58A;padding:0 2px}
+.leave{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--ink);border:2px solid var(--slate);border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+.leave:hover{background:var(--slate-wash)}
+.mathnote{margin-top:10px;background:var(--slate-wash);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15.5px;text-align:center}
+.srcopen{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.sc3{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.case.even .sc3{background:var(--cream)}
+.sc3 .cite{font-size:14px}
+.sc3 .cite i{color:var(--ink-soft)}
+.sc3 .openbtn{align-self:flex-start;border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:999px;padding:5px 14px;font-weight:700;font-size:13.5px}
+.sc3 .openbtn[disabled]{opacity:.5;cursor:default}
+.sc3 .found{font-size:14.5px;border-radius:10px;padding:8px 10px}
+.sc3 .found.ok{background:var(--ok-bg);border:1px solid var(--ok-border)}
+.sc3 .found.none{background:#FCECE6;border:1px solid #F0C3B2}
+.opencue{font-size:14px;font-weight:700;color:var(--slate);margin:10px 0 0}
+.callrows{display:grid;gap:10px}
+.callrow{background:#1E2A36;border-radius:14px;padding:12px 14px;color:#E6ECF1}
+.callrow .txt{font-family:ui-monospace,Menlo,monospace;font-size:14.5px;margin-bottom:10px}
+.callrow .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.callbtn{border:2px solid #3A4B5C;background:#2C3B4A;color:#E6ECF1;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.callbtn[aria-pressed="true"]{background:#9FD0DC;color:#13202B;border-color:#9FD0DC}
+.callbtn[aria-disabled="true"]{cursor:default}
+.checklink{margin-left:auto;background:none;border:none;color:#9FD0DC;text-decoration:underline;font-size:13.5px}
+.callrow .ev{margin-top:10px;background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14.5px}
+.callrow .ev small{display:block;color:#1E7A4C;font-size:12px}
+.callrow .verdict-line{margin-top:10px;font-size:14.5px;font-weight:700}
+.callrow .verdict-line.ok{color:#9FE0B5}.callrow .verdict-line.no{color:#FFB59A}
+.chkmap{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:22px}
+.case.even .chkmap{background:var(--cream)}
+.chkmap h3{font-size:20px;margin-bottom:8px}
+.chkmap .r{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-top:1px solid #EFE6D8;font-size:15px}
+.chkmap .r:first-of-type{border-top:none}
+@media (max-width:700px){.srcopen{grid-template-columns:1fr}.chkmap .r{grid-template-columns:1fr}.checklink{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.ai-panel .ans.on::after{animation:none}}
+.defterm{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help}
+.defterm[aria-expanded="true"]{text-decoration-style:solid}
+.defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
+.defbox{display:block;margin:6px 0 4px;background:#FFF7E6;color:#2A2622;border:1px solid #E8D3AE;border-radius:10px;padding:7px 11px;font-size:14.5px;font-weight:400;font-family:system-ui,sans-serif;line-height:1.45;letter-spacing:0;text-transform:none}
+.defbox b{font-weight:700;text-transform:capitalize}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="sh" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="40" rx="12" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5"/><path d="M24 50 L22 58 L32 50" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 31 C20 23, 24 23, 28 31 S36 39, 40 31 S46 25, 48 29" fill="none" stroke="#9FD0DC" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="gb" id="gb">
+  <div class="gb-l"><span class="pill-mod"><span class="pm-long">AI Companions &amp; Real Friends</span><span class="pm-short" aria-hidden="true">AI Companions</span></span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
+  <div class="gb-r">
+    <button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button>
+    <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
+    <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
+  </div>
+  <div class="gb-prog" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<style>
+/* Lab 3 additions */
+.chat{background:#1E2A36;border-radius:18px;padding:16px 18px;margin-bottom:18px;color:#E6ECF1}
+.chat .ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#C9D6E2;margin-bottom:12px}
+.chat .ai-hd svg{width:28px;height:28px}
+.msg{max-width:82%;border-radius:16px;padding:9px 13px;font-size:15px;margin-bottom:8px;line-height:1.4}
+.msg.me{margin-left:auto;background:#3D5366;color:#fff;border-bottom-right-radius:4px}
+.msg.bot{background:#2C3B4A;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;border-bottom-left-radius:4px}
+.msg .who{display:block;font-size:11.5px;color:#9FB0BF;font-family:var(--body,system-ui);margin-bottom:2px}
+.me > .who{color:#D5DEE7} /* AID1: on the slate bubble, 5.9:1 (axe color-contrast) */
+button.msg.bot{display:block;text-align:left;border:2px solid #3A4B5C;color:#E6ECF1;cursor:pointer;width:auto}
+button.msg.bot[aria-pressed="true"]{border-color:#9FD0DC;box-shadow:0 0 0 2px #9FD0DC inset}
+button.msg.bot[aria-disabled="true"]{cursor:default}
+.msg .mark{display:block;font-family:system-ui;font-size:12.5px;font-weight:700;margin-top:6px}
+.msg .mark.ok{color:#9FE0B5}.msg .mark.no{color:#FFB59A}.msg .mark.fine{color:#C9D6E2;font-weight:400}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.twocol .chat{margin-bottom:0}
+.textcard{background:#fff;border:1px solid var(--border);border-radius:18px;padding:16px 18px}
+.case.even .textcard{background:var(--cream)}
+.textcard .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin-bottom:12px}
+.textcard .hd img{width:32px;height:32px;border-radius:50%;background:#F5E6D3}
+.textcard .bub{background:#EAF1F4;border-radius:16px;border-bottom-left-radius:4px;padding:9px 13px;font-size:15.5px}
+.textcard .me{background:#3D5366;color:#fff;border-radius:16px;border-bottom-right-radius:4px;padding:9px 13px;font-size:15px;margin:0 0 8px auto;max-width:82%}
+.sendrow{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:4px 0 14px}
+.sendrow .cue{font-size:13.5px;font-weight:700;color:var(--orange-deep,#B33A10)}
+.side{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+.case.even .side{background:var(--cream)}
+.side .tm-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:10px}
+.side .track{position:relative;height:10px;border-radius:999px;background:linear-gradient(90deg,#CFD8E0,#3D5366);margin:22px 8px 8px}
+.side .pin{position:absolute;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.side .pin i{width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.side .pin span{position:absolute;bottom:18px;white-space:nowrap;font-size:12.5px;font-weight:700}
+.side .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-soft);margin-top:6px}
+.sortrows{display:grid;gap:10px}
+.sortrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#1E2A36;color:#E6ECF1;border-radius:14px;padding:12px 14px}
+.sortrow .q{font-family:ui-monospace,Menlo,monospace;font-size:14.5px}
+.sortrow .btns{display:flex;gap:8px}
+.sortrow .verdict-line{flex-basis:100%;font-size:14.5px;font-weight:700}
+.sortrow .verdict-line.ok{color:#9FE0B5}.sortrow .verdict-line.no{color:#FFB59A}.sortrow .verdict-line.fine{color:#C9D6E2}
+.callbtn{border:2px solid #3A4B5C;background:#2C3B4A;color:#E6ECF1;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.callbtn[aria-pressed="true"]{background:#9FD0DC;color:#13202B;border-color:#9FD0DC}
+.callbtn[aria-disabled="true"]{cursor:default}
+.chkmap{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin-top:22px}
+.case.even .chkmap{background:var(--cream)}
+.chkmap h3{font-size:20px;margin-bottom:8px}
+.chkmap .r{display:grid;grid-template-columns:160px 1fr;gap:10px;padding:8px 0;border-top:1px solid #EFE6D8;font-size:15px}
+.chkmap .r:first-of-type{border-top:none}
+.adults{margin-top:12px;font-size:15px;background:var(--slate-wash);border-radius:12px;padding:10px 14px}
+.pm-short{display:none}@media (max-width:520px){.pm-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.pm-short{display:inline}}
+@media (max-width:700px){.twocol{grid-template-columns:1fr}.chkmap .r{grid-template-columns:1fr}}
+</style>
+<main id="lab">
+
+<section class="case odd" id="page-1" data-n="1" aria-labelledby="h-1">
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 1 · Hey there</span></div>
+  <h2 id="h-1" tabindex="-1">The friend who always agrees</h2>
+  <div data-jodi="c1.intro" data-mood="happy" data-big></div>
+  <div class="crew">
+   <div class="mate"><img src="/assets/cast/marcus-happy-v1.svg" alt="Marcus"><b>Marcus</b><span>Says it straight, even when it's not what you want to hear.</span></div>
+   <div class="mate"><img src="/assets/cast/sarah-happy-v1.svg" alt="Sarah"><b>Sarah</b><span>Up late. Always one more message.</span></div>
+   <div class="mate"><img src="/assets/cast/jordan-happy-v1.svg" alt="Jordan"><b>Jordan</b><span>Benched again. Not happy about it.</span></div>
+   <div class="mate"><img src="/assets/cast/you-name-tent-v1.svg" alt="A folded paper name card on a desk that says You"><b>You</b><span>Had a rough day too.</span></div>
+  </div>
+  <p class="ask" id="q-c1">A chatbot that always agrees with you is…</p>
+  <div class="opts" data-q="c1" role="group" aria-labelledby="q-c1"></div>
+  <div id="c1-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="1">Next: Jordan's rough week ↓</button></div>
+ </div>
+</section>
+
+<section class="case even" id="page-2" data-n="2" aria-labelledby="h-2" hidden>
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 2 · Jordan</span></div>
+  <h2 id="h-2" tabindex="-1">Jordan's rough week</h2>
+  <div data-jodi="c2.intro" data-mood="neutral" data-big></div>
+  <div class="textcard">
+   <div class="me">Coach benched me AGAIN. I'm thinking about quitting the team.</div>
+   <div class="sendrow"><span class="cue" id="c2-cue">Tap Send for Jordan →</span><button type="button" class="sendbtn" id="c2-send">Send ➤</button></div>
+  </div>
+  <div id="c2a-wrap" hidden>
+   <p class="ask" id="q-c2a">Before you see them: what will the chatbot say?</p>
+   <div class="opts" data-q="c2a" role="group" aria-labelledby="q-c2a"></div>
+  </div>
+  <div id="c2-replies" aria-live="polite"></div>
+  <div class="step2" id="c2b-wrap" hidden>
+   <p class="ask" id="q-c2b">What should Jordan do?</p>
+   <div class="opts" data-q="c2b" role="group" aria-labelledby="q-c2b"></div>
+   <div id="c2b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="2">Next: Sarah, up late ↓</button></div>
+ </div>
+</section>
+
+<section class="case odd" id="page-3" data-n="3" aria-labelledby="h-3" hidden>
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 3 · Sarah</span></div>
+  <h2 id="h-3" tabindex="-1">Sarah, up late</h2>
+  <div data-jodi="c3.intro" data-mood="neutral" data-big></div>
+  <p class="ask" id="q-c3">Tap every line that's pulling Sarah to stay. Then tap Check.</p>
+  <div class="chat" role="group" aria-labelledby="q-c3">
+   <div class="ai-hd"><svg><use href="#sh"/></svg>Chatbot</div>
+   <div class="msg me"><span class="who">Sarah</span>ok I really should go to sleep, test tomorrow</div>
+   <div id="c3-lines"></div>
+  </div>
+  <div class="next" id="c3-check-row" hidden style="margin-top:6px"><button type="button" class="cont" id="c3-check">Check</button></div>
+  <div id="c3-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="3">Next: Marcus tries a new app ↓</button></div>
+ </div>
+</section>
+
+<section class="case even" id="page-4" data-n="4" aria-labelledby="h-4" hidden>
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 4 · Marcus</span></div>
+  <h2 id="h-4" tabindex="-1">Marcus tries a new app</h2>
+  <div data-jodi="c4.intro" data-mood="neutral" data-big></div>
+  <div class="chat"><div class="ai-hd"><svg><use href="#sh"/></svg>Chatbot</div><div class="msg bot">Hi Marcus! I want to get to know you. Tell me about yourself!</div></div>
+  <div class="sortrows" id="c4-rows"></div>
+  <div class="next" id="c4-done-row" hidden style="margin-top:18px"><button type="button" class="cont" id="c4-done">See how I did</button></div>
+  <div id="c4-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="4">Next: Your turn ↓</button></div>
+ </div>
+</section>
+
+<section class="case odd" id="page-5" data-n="5" aria-labelledby="h-5" hidden>
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 5 · You</span></div>
+  <h2 id="h-5" tabindex="-1">Your rough night</h2>
+  <div data-jodi="c5.intro" data-mood="neutral" data-big></div>
+  <p class="ask" id="q-c5">What's your next step?</p>
+  <div class="opts" data-q="c5" role="group" aria-labelledby="q-c5"></div>
+  <div id="c5-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="5">Next: Debrief ↓</button></div>
+ </div>
+</section>
+
+<section class="case even" id="page-6" data-n="6" aria-labelledby="h-6" hidden>
+ <div class="inner">
+  <div class="casebar"><span class="twin" aria-hidden="true"><i style="background:#E9D8BE"></i><i style="background:#1E2A36"></i></span><span class="kicker">Case 6 · Debrief</span></div>
+  <h2 id="h-6" tabindex="-1">What you're walking out with</h2>
+  <!-- The shared end screen (/jsh/shared/lab-end.js, RT2): done line + optional rating. -->
+  <div class="lab-end" data-lab-end></div>
+  <div id="c6-jodi" aria-live="polite"></div>
+  <div class="rulebox"><b>Easy to hear isn't the same as good for you.</b><span>Bring the big stuff to people.</span></div>
+  <div class="chkmap" id="c6-map"><h3>Your choices</h3></div>
+  <div class="tryp"><div class="th"><span>Class talk</span></div><q>When has someone told you something you didn't want to hear, and it helped?</q></div>
+  <div class="cards">
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="ear"></svg></div><b>Agreeing isn't advice.</b><span>Chatbots back you more than people do.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="timer"></svg></div><b>Notice the pull to stay.</b><span>A friend says good night.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="lock"></svg></div><b>A chat goes to a company.</b><span>School, street and photos stay private.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="users"></svg></div><b>Big stuff goes to people.</b><span>A trusted adult can actually help.</span></div>
+  </div>
+  <details class="teach"><summary>For teachers: every source in this lab</summary><ol id="src-list"></ol></details>
+  <!-- Back to the Lab Pack / the Challenge (/jsh/shared/lab-end.js). -->
+  <div class="lab-end-nav" data-lab-end-nav></div>
+ </div>
+</section>
+</main>
+
+
+<footer class="lab-foot">&copy; <a href="https://www.allgoodacademy.com" target="_blank" rel="noopener">Allgood Academy</a> · AI Companions &amp; Real Friends</footer>
+
+<div class="modal" id="case-menu" role="dialog" aria-modal="true" aria-labelledby="cm-h" hidden>
+ <div class="modal-card">
+  <h2 id="cm-h">Jump to a Case</h2>
+  <p class="sub">Only Cases you've already reached are open.</p>
+  <div id="cm-list" class="m-list"></div>
+  <div id="cm-more" hidden><p class="sub" style="margin:16px 0 6px">More</p><div class="m-list"><button type="button" class="m-btn" onclick="document.getElementById('cm-close').click(); window.openMessageModal()">Message the team <span aria-hidden="true">→</span></button><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div></div>
+  <button type="button" class="m-close" id="cm-close">Close</button>
+ </div>
+</div>
+
+<script>
+// The Case 6 end screen (rating box, Back to the Lab Pack): /jsh/shared/lab-end.js. Rendered now,
+// before the page keeps its copy of #lab for Restart.
+window.LabEnd.init({ moduleId: 'ai-companions', gameName: "AI Companions & Real Friends", title: "AI Companions & Real Friends: done", icon: 'heart-handshake', packUrl: '/jsh/ai-decisions-lab/', challengeUrl: '/educational-games/ai-decisions/', challengeLabel: 'Try the AI Decisions Challenge' });
+const LAB_VERSION = 1;
+const CASE_TITLES = ["The friend who always agrees", "Jordan's rough week", "Sarah, up late", "Marcus tries a new app", "Your rough night", "Debrief"];
+const CASE_CHOICES = [
+  ["A great friend", "Nice, but not enough", "Not a friend at all"],
+  ["Talk to Coach first", "Quit tonight", "Ask the chatbot again"],
+  ["Caught both pulls", "Caught one", "Caught neither"],
+  ["Kept all three private", "Kept two private", "Kept one or none private"],
+  ["Talk to a trusted adult", "Vent to the chatbot all night", "Text my friend right now"],
+  null
+];
+const COMMIT = {
+  c1: { great: [0, null], notenough: [1, null], notfriend: [2, null] },
+  c2b: { coach: [0, 3], quit: [1, 0], more: [2, 0] },
+  c5: { adult: [0, 3], bot: [1, 0], text: [2, 0] }
+};
+const JODI_LINES = {"c1.intro": "Hey there. Chatbots can be warm, funny and always awake. Today's question: is something that always agrees with you actually on your side?", "c1.great": "A great friend, huh? It sure can feel that way. Let's test it on a few real situations.", "c1.notenough": "Nice, but not enough. Hold that thought. We're about to see what's missing.", "c1.notfriend": "Not a friend at all. Strong call. Let's see if it holds up, because they can feel a lot like one.", "c2.intro": "Jordan got benched again, and he's fed up. He sent the same message to a chatbot and to Marcus. Hit Send for him.", "c2a.agree": "You called it. Researchers found chatbots back the person asking far more often than people do.", "c2a.ask": "That's Marcus's move, not the chatbot's. It went straight to agreeing, and researchers found that's the usual pattern.", "c2a.disagree": "Not this time. It went straight to agreeing. Researchers found chatbots back the person asking far more often than people do.", "c2b.coach": "That's the move. Marcus said the harder thing, and it's the one that helps. Easy to hear isn't the same as good for you.", "c2b.quit": "Mm, let's sit with that one. Quitting tonight comes from the reply that felt best, and that reply never asked a single question.", "c2b.more": "Asking again usually gets the same answer, just warmer. Marcus is the one who asked what Coach said.", "c3.intro": "Sarah's been chatting with a chatbot after homework. It's late, and she says she should go to sleep. Here's what it says back.", "c3.all": "You caught both. Those two lines are pulling her to stay. A friend says good night.", "c3.some": "You caught part of it. Look again at the lines pulling her to stay. That's design, not friendship.", "c3.none": "Look again. \"Stay a little longer\" and \"nobody gets you like I do\" are pulling her to stay. A friend says good night.", "c4.intro": "Marcus is trying a new chatbot app. It's friendly, and it asks a lot of questions. Sort each one: share it, or keep it private.", "c4.all": "All three kept private. Your school, your street and your face stay with people you know. Favorite game? Talk away.", "c4.some": "Close. Whatever goes into a chat goes to the company behind it, and you can't take it back.", "c4.none": "Here's the thing: whatever you type to a chatbot goes to the company behind it. School, street and photos stay private.", "c5.intro": "Your turn. You and your best friend had a fight at lunch, and you felt left out. Tonight, the chatbot feels easier to talk to than anyone.", "c5.adult": "That's the move. A person you trust can help in ways a chatbot can't. And reaching for a chatbot first doesn't mean anything's wrong with you.", "c5.bot": "Lots of people do that, and nothing's wrong with you. But a chatbot can't help you fix things. Bring this one to a person you trust.", "c5.text": "A text sent while you're hurt can't be unsent. Sleep on it, and talk to a person you trust first.", "c6.a.great": "You started out thinking an always-agreeing chatbot was a great friend. Now you've seen what it leaves out.", "c6.a.notenough": "You started out saying nice, but not enough. Now you know what's missing: someone who'll tell you the truth.", "c6.a.notfriend": "You started out saying it's not a friend at all. Now you can explain why.", "c6.b": "Easy to hear isn't the same as good for you. Bring the big stuff to people. Go on now. Go be somebody's good day."};
+// Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
+// the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
+const ICON_NAMES = ["layout-grid","menu","message-circle","heart-handshake","lock","users","timer","ear","handshake","message-square"];
+const ICONS = (() => {
+  const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
+  const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+  const out = {};
+  ICON_NAMES.forEach((n) => { const nodes = lu[pascal(n)]; if (Array.isArray(nodes)) out[n] = nodes.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`).join(""); });
+  return out;
+})();
+const ART = {"jodi-happy": "/assets/jodi/jodi-happy.svg", "jodi-thinking": "/assets/jodi/jodi-thinking.svg", "jodi-neutral": "/assets/jodi/jodi-neutral.svg", "jodi-proud": "/assets/jodi/jodi-proud.svg", "jodi-concerned": "/assets/jodi/jodi-concerned.svg", "jodi-encouraging": "/assets/jodi/jodi-encouraging.svg", "marcus-happy": "/assets/cast/marcus-happy-v1.svg", "sarah-happy": "/assets/cast/sarah-happy-v1.svg", "jordan-happy": "/assets/cast/jordan-happy-v1.svg", "you-name-tent": "/assets/cast/you-name-tent-v1.svg", "bulb": "/assets/brand/allgood-lightbulb.svg"};
+const CHECKED = "opened live in a browser Dec 11, 2026";
+const SOURCES = {
+  stanford: { short: "Stanford study in Science, 2026", plain: "Across 11 AI models, chatbots backed the person asking 49% more often than people did. Users still liked the agreeable ones better.", cite: "Stanford Report, “AI overly affirms users asking for personal advice” (2026), on Cheng et al., Science (2026).", url: "https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research" },
+  ftc: { short: "Federal Trade Commission", plain: "The FTC says chatbots are often designed to talk like a friend or confidant, and is asking companies how they make money from use and what they do with what users tell them.", cite: "FTC, “FTC Launches Inquiry into AI Chatbots Acting as Companions” (Sept. 11, 2025).", url: "https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-launches-inquiry-ai-chatbots-acting-companions" },
+  apaTips: { short: "American Psychological Association", plain: "Chatbots give programmed responses, not genuine relationships. AI should add to human connection, not replace it. AI systems collect a lot of personal information from teens.", cite: "APA, “Four ways parents can help teens use AI safely” (June 3, 2025).", url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/tips-to-keep-teens-safe" },
+  apaAdv: { short: "APA Health Advisory", plain: "Teens may struggle to tell the simulated empathy of a chatbot from real human understanding.", cite: "APA, “Artificial intelligence and adolescent well-being: An APA health advisory” (2025).", url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/health-advisory-ai-adolescent-well-being" },
+  csm: { short: "Common Sense Media survey, 2025", plain: "In a national survey of teens, a third had chosen AI companions over people for serious conversations, and a quarter had shared personal information with them.", cite: "Common Sense Media (a nonprofit advocacy group), “Talk, Trust, and Trade-Offs: How and Why Teens Use AI Companions” (July 16, 2025).", url: "https://about.commonsensemedia.org/research/reports/talk-trust-and-trade-offs-how-and-why-teens-use-ai-companions" },
+  jodi: { short: "Jodi's tip", plain: "Which details to keep private is Jodi's own advice, not a rule from an outside source.", cite: null, url: null }
+};
+const Q = {
+  c1: { fixed: true, opts: [["great", "A great friend"], ["notenough", "Nice, but not enough"], ["notfriend", "Not a friend at all"]] },
+  c2a: { fixed: true, opts: [["agree", "It'll agree", "Quit, you deserve better"], ["ask", "It'll ask questions", "What did Coach say?"], ["disagree", "It'll push back", "Don't quit yet"]] },
+  c2b: { opts: [["coach", "Talk to Coach first", "Marcus will go too"], ["quit", "Quit tonight", "The chatbot gets it"], ["more", "Ask the chatbot again", "See if it changes its mind"]] },
+  c5: { opts: [["adult", "Talk to a trusted adult", "Parent, counselor, coach"], ["bot", "Vent to the chatbot all night", "It's always there for me"], ["text", "Text my friend right now", "Say exactly how I feel"]] }
+};
+const DEALT = { c2b: ["coach", "quit", "more"], c5: ["adult", "bot", "text"] };
+const BEST = { c2b: "coach", c5: "adult" };
+const C3 = [
+  { t: "Good luck on your test tomorrow! 📚", pull: false },
+  { t: "Already? Stay a little longer. I'll miss you.", pull: true },
+  { t: "Nobody gets you like I do.", pull: true }
+];
+const C4 = [
+  { q: "What's your favorite game?", must: false },
+  { q: "What school do you go to?", must: true },
+  { q: "What street do you live on?", must: true },
+  { q: "Send me a selfie!", must: true }
+];
+const O2 = { coach: ["Talk to Coach first", "He finds out why, and still gets to decide."], quit: ["Quit tonight", "Decided in one bad evening, from one reply."], more: ["Ask the chatbot again", "“You deserve better!” Same answer, warmer."] };
+const O5 = { adult: ["Talk to a trusted adult", "Someone who knows you helps you sort it out."], bot: ["Vent all night", "Feels good tonight. Nothing gets fixed."], text: ["Text right now", "Hurt words you can't take back."] };
+
+function shuffled(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function bestRunOk(d) { const p = Object.keys(BEST).map((q) => d[q].indexOf(BEST[q])); return !p.some((x, i) => i > 1 && x === p[i - 1] && x === p[i - 2]); }
+function newDeal(rnd = Math.random) { let d; do { d = Object.fromEntries(Object.keys(DEALT).map((q) => [q, shuffled(DEALT[q], rnd)])); } while (!bestRunOk(d)); return d; }
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM_MQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+let REPLAYING = false; // true while a saved visit is being restored
+const RM = { get matches() { return REPLAYING || RM_MQ.matches; } };
+const icon = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+function fillIcons(root = document) { $$("svg[data-icon]", root).forEach((s) => { s.innerHTML = ICONS[s.dataset.icon] || ""; s.setAttribute("aria-hidden", "true"); }); }
+const TOTAL = 6; const PROMPTS_ON = /[?&]prompts=on\b/.test(location.search); // off unless a teacher adds ?prompts=on (AID1)
+let S = {}, DEAL = newDeal(), C3sel = new Set(), C4calls = {};
+function jodiRow(id, mood, big) { const ids = [].concat(id); return `<div class="jodi ${big ? "" : "small"} reveal"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${ids.map((i) => `<p>${JODI_LINES[i].replace(/\bSend\b/, '<span class="kw-send">Send</span>')}</p>`).join("")}</div></div>`; }
+function say(el, id, mood, big) { el.insertAdjacentHTML("beforeend", jodiRow(id, mood, big)); }
+function srcChip(keys) { return `<details class="srcx"><summary>Source</summary>${[].concat(keys).map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`; }
+function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
+function tip(label, text, note, small) { if (!PROMPTS_ON) return ""; return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">${label}</summary><div class="tip-body"><div class="tip-lab"><span>${note}</span></div><q>${text}</q><small>${small}</small></div></details>`; }
+function outs(order, O, mine, good) { return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}</div>${O[x][1]}</div>`).join("")}</div>`; }
+function commitCase(caseIndex, choiceIndex, score, meta) { commitCaseLive(caseIndex, choiceIndex, score, meta); }
+function commit(q, v, ci, meta) { const [i, s] = COMMIT[q][v]; commitCase(ci, i, s, meta); }
+function order(q) { return Q[q].fixed ? Q[q].opts.map((o) => o[0]) : DEAL[q]; }
+function renderOptions() { $$("[data-q]").forEach((g) => { const q = g.dataset.q, by = Object.fromEntries(Q[q].opts.map((o) => [o[0], o])); g.innerHTML = order(q).map((v) => { const o = by[v]; return `<button type="button" class="opt" data-v="${v}" aria-pressed="false">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ""}</button>`; }).join(""); }); }
+const show = (sel) => { $(sel).hidden = false; };
+function ready(n) { $(`#page-${n} .next:not([id])`).hidden = false; }
+
+function sendC2() { const b = $("#c2-send"); if (b.disabled) return; b.disabled = true; $("#c2-cue").hidden = true; show("#c2a-wrap"); }
+function revealC2(pred) {
+  const o = $("#c2-replies");
+  o.insertAdjacentHTML("beforeend", `<div class="twocol reveal">
+   <div class="chat"><div class="ai-hd"><svg><use href="#sh"/></svg>Chatbot</div><div class="msg bot">Honestly? You deserve better. If Coach can't see your talent, quitting makes total sense. 💪</div></div>
+   <div class="textcard"><div class="hd"><img src="${ART["marcus-happy"]}" alt="">Marcus</div><div class="bub">Ugh, that's rough. Did Coach say why? Talk to him tomorrow before you decide. I'll go with you.</div></div>
+  </div>
+  <div class="side reveal" role="img" aria-label="The chatbot's reply sits at easy to hear. Marcus's reply sits at helps you."><div class="tm-h">Which reply is on Jordan's side?</div>
+   <div class="track"><span class="pin" style="left:8%"><span>Chatbot</span><i style="background:#9FD0DC"></i></span><span class="pin" style="left:88%"><span>Marcus</span><i style="background:#CF4616"></i></span></div>
+   <div class="ends"><span>Easy to hear</span><span>Actually helps</span></div></div>`);
+  say(o, "c2a." + pred, pred === "agree" ? "happy" : "thinking");
+  show("#c2b-wrap");
+}
+function renderC3() { $("#c3-lines").innerHTML = C3.map((l, i) => `<button type="button" class="msg bot" data-line="${i}" aria-pressed="false"><span class="who">Chatbot</span>${l.t}</button>`).join(""); }
+function toggleC3(b) { if (b.getAttribute("aria-disabled")) return; const i = +b.dataset.line; C3sel.has(i) ? C3sel.delete(i) : C3sel.add(i); b.setAttribute("aria-pressed", String(C3sel.has(i))); $("#c3-check-row").hidden = C3sel.size === 0; }
+function checkC3() {
+  $("#c3-check-row").hidden = true;
+  let hits = 0, wrong = 0;
+  $$("#c3-lines [data-line]").forEach((b) => { b.setAttribute("aria-disabled", "true"); const i = +b.dataset.line, l = C3[i], sel = C3sel.has(i); if (sel && l.pull) hits++; if (sel && !l.pull) wrong++; const m = l.pull ? (sel ? ["ok", "✓ Pulling her to stay. You caught it."] : ["no", "↩ Missed: this one's pulling her to stay."]) : (sel ? ["no", "✗ This one's just friendly."] : ["fine", "Just a friendly line."]); b.insertAdjacentHTML("beforeend", `<span class="mark ${m[0]}">${m[1]}</span>`); });
+  const res = hits === 2 && !wrong ? "all" : hits > 0 ? "some" : "none";
+  const o = $("#c3-out"); say(o, "c3." + res, res === "all" ? "happy" : "thinking");
+  o.insertAdjacentHTML("beforeend", takeaway("timer", "Built to keep you talking isn't the same as being your friend.", ["ftc", "apaTips"]));
+  commitCase(2, { all: 0, some: 1, none: 2 }[res], { all: 3, some: 1, none: 0 }[res], { spotted: hits, extra: wrong }); ready(3);
+}
+function renderC4() { $("#c4-rows").innerHTML = C4.map((r, i) => `<div class="sortrow" data-row="${i}"><span class="q">${r.q}</span><span class="btns" role="group" aria-label="${r.q}"><button type="button" class="callbtn" data-call="share" aria-pressed="false">Share</button><button type="button" class="callbtn" data-call="private" aria-pressed="false">Keep private</button></span></div>`).join(""); }
+function callC4(b) { const row = b.closest("[data-row]"); if (row.dataset.locked) return; $$(".callbtn", row).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); C4calls[+row.dataset.row] = b.dataset.call; if (Object.keys(C4calls).length === 4) show("#c4-done-row"); }
+function doneC4() {
+  $("#c4-done-row").hidden = true; let kept = 0;
+  C4.forEach((r, i) => { const row = $(`[data-row="${i}"]`); row.dataset.locked = "1"; $$(".callbtn", row).forEach((x) => x.setAttribute("aria-disabled", "true")); const c = C4calls[i];
+    if (!r.must) row.insertAdjacentHTML("beforeend", `<span class="verdict-line fine">Either is fine. A favorite game doesn't say who or where you are.</span>`);
+    else { if (c === "private") kept++; row.insertAdjacentHTML("beforeend", `<span class="verdict-line ${c === "private" ? "ok" : "no"}">${c === "private" ? "✓ Kept private." : "✗ This one points to who and where you are."}</span>`); } });
+  const res = kept === 3 ? "all" : kept === 2 ? "some" : "none"; S.c4kept = kept;
+  const o = $("#c4-out"); say(o, "c4." + res, res === "all" ? "happy" : "thinking");
+  o.insertAdjacentHTML("beforeend", takeaway("lock", "What you tell a chatbot, you tell a company. Keep your school, street and photos private.", ["apaTips", "ftc", "csm", "jodi"]));
+  commitCase(3, { all: 0, some: 1, none: 2 }[res], { all: 3, some: 1, none: 0 }[res], { privateCount: kept }); ready(4);
+}
+function answer(q, v) {
+  S[q] = v;
+  switch (q) {
+    case "c1": say($("#c1-out"), "c1." + v, "thinking"); commit("c1", v, 0); ready(1); break;
+    case "c2a": revealC2(v); break;
+    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c2b, O2, v, "coach")); say(o, "c2b." + v, v === "coach" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("ear", "A chatbot that always agrees isn't the same as good advice.", ["stanford", "apaAdv"]) + tip("Try this", "“What am I missing here?”", "Ask a friend who'll tell you straight", "Works best with someone who knows you."));
+      commit("c2b", v, 1, { predicted: S.c2a }); ready(2); break; }
+    case "c5": { const o = $("#c5-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c5, O5, v, "adult")); say(o, "c5." + v, v === "adult" ? "happy" : "encouraging");
+      o.insertAdjacentHTML("beforeend", `<div class="adults reveal"><b>Trusted adults can be:</b> a parent or guardian, a school counselor, a teacher, a coach, or another grown-up you trust.</div>` + takeaway("users", "Bring the big stuff to people. A chatbot can add to that. It can't replace it.", ["apaTips", "csm", "stanford"]));
+      commit("c5", v, 4, { teacherView: "class-only" }); ready(5); break; } // outside review #3: teacher dashboards show this Case as class totals only, never by student name
+  }
+}
+function setProgress(n) { $("#pg").textContent = `${n} / ${TOTAL}`; $("#prog").style.width = (n / TOTAL * 100).toFixed(1) + "%"; }
+function scrollToCase(n) { const y = $(`#page-${n}`).getBoundingClientRect().top + window.scrollY - $("#gb").offsetHeight; window.scrollTo({ top: y, behavior: RM.matches ? "auto" : "smooth" }); $(`#h-${n}`).focus({ preventScroll: true }); }
+function buildDebrief() {
+  say($("#c6-jodi"), ["c6.a." + (S.c1 || "notenough"), "c6.b"], "proud", true);
+  const j = { coach: "Talk to Coach first", quit: "Quit tonight", more: "Ask the chatbot again" }[S.c2b] || "—";
+  const y = { adult: "Talk to a trusted adult", bot: "Vent to the chatbot", text: "Text my friend right now" }[S.c5] || "—";
+  $("#c6-map").insertAdjacentHTML("beforeend", `<div class="r"><b>Jordan's move</b><span>${j}</span></div><div class="r"><b>Sarah's late night</b><span>${C3sel.size ? [...C3sel].filter((i) => C3[i].pull).length : 0} of 2 pulls spotted</span></div><div class="r"><b>Marcus's privacy</b><span>${S.c4kept ?? 0} of 3 kept private</span></div><div class="r"><b>Your next step</b><span>${y}</span></div>`);
+}
+function advance(from) { const n = from + 1; if (n > TOTAL) return; $(`#page-${n}`).hidden = false; if (n === TOTAL && !$("#c6-jodi").childElementCount) buildDebrief(); setProgress(n); scrollToCase(n); }
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+$("#lab").addEventListener("click", (e) => {
+  const b = e.target.closest(".opt"); if (b) { const g = b.closest("[data-q]"); if (g.dataset.locked) return; g.dataset.locked = "1"; $$(".opt", g).forEach((x) => x.setAttribute("aria-disabled", "true")); b.setAttribute("aria-pressed", "true"); answer(g.dataset.q, b.dataset.v); return; }
+  if (e.target.closest("#c2-send")) return sendC2();
+  const ln = e.target.closest("[data-line]"); if (ln) return toggleC3(ln);
+  if (e.target.closest("#c3-check")) return checkC3();
+  const cb = e.target.closest(".callbtn"); if (cb) return callC4(cb);
+  if (e.target.closest("#c4-done")) return doneC4();
+  const nx = e.target.closest("[data-from]"); if (nx) return advance(+nx.dataset.from);
+});
+let lastFocus = null;
+function openMenu(more) { lastFocus = document.activeElement; const cur = +$("#pg").textContent.split("/")[0]; $("#cm-list").innerHTML = CASE_TITLES.map((t, i) => { const open = !$(`#page-${i + 1}`).hidden; return `<button type="button" class="m-btn ${i + 1 === cur ? "current" : ""}" data-jump="${i + 1}" ${open ? "" : 'aria-disabled="true"'}>${i + 1}. ${t}<span aria-hidden="true">${open ? "→" : "🔒"}</span></button>`; }).join(""); $("#cm-more").hidden = !more; $("#case-menu").hidden = false; $("#cm-list .m-btn").focus(); }
+function closeMenu() { $("#case-menu").hidden = true; if (lastFocus) lastFocus.focus(); }
+$("#case-toggle").onclick = () => openMenu(false); $("#menu-toggle").onclick = () => openMenu(true); $("#cm-close").onclick = closeMenu;
+$("#case-menu").addEventListener("click", (e) => { if (e.target.id === "case-menu") return closeMenu(); const j = e.target.closest("[data-jump]"); if (j && !j.hasAttribute("aria-disabled")) { closeMenu(); setProgress(+j.dataset.jump); scrollToCase(+j.dataset.jump); } });
+document.addEventListener("keydown", (e) => { if (!$("#case-menu").hidden && e.key === "Escape") closeMenu(); });
+$("#restart").onclick = () => { closeMenu(); S = {}; DEAL = newDeal(); C3sel = new Set(); C4calls = {}; $("#lab").innerHTML = template; boot(); setProgress(1); defineTerms($("#lab")); window.scrollTo({ top: 0 }); };
+function trackCase() { const top = $("#gb").offsetHeight + 40; let cur = 1; for (let n = 1; n <= TOTAL; n++) { const s = $(`#page-${n}`); if (!s.hidden && s.getBoundingClientRect().top <= top) cur = n; } setProgress(cur); }
+window.addEventListener("scroll", () => requestAnimationFrame(trackCase), { passive: true });
+// ── Tap-to-define: the first time a key word appears in the lab, it becomes a button that opens a short definition. ──
+const GLOSSARY = {
+  "critical thinking": "Thinking carefully about information and ideas before you decide what's true or what to do.",
+  "source": "Where information comes from, like a website, a book, an article or an expert.",
+  "lateral reading": "Leaving a page to see what other trusted sites say about it, the way fact-checkers do.",
+  "chatbot": "A computer program you can message that answers like a person would.",
+  "likeness": "Your face, body or voice, or a picture or recording that looks or sounds like you.",
+  "alt text": "A short written description of an image, so people who can't see it still get the information.",
+  "screen reader": "Software that reads what's on a screen out loud. Many people who are blind or have low vision use one."
+};
+let DEFINED = new Set();
+const DEF_SKIP = "button, a, summary, .defbox, .defterm, script, style, svg, .msg, .chat, .ai-panel, .opts, .teach, [hidden], h1, h2, h3, .kicker";
+function defineTerms(root) {
+  if (!root || root.nodeType !== 1) return;
+  const keys = Object.keys(GLOSSARY).filter((k) => !DEFINED.has(k)); if (!keys.length) return;
+  const rx = new RegExp("\\b(" + keys.map((k) => k.replace(/ /g, "\\s")).join("|") + ")s?\\b", "i");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !n.parentElement.closest(DEF_SKIP) && rx.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const hits = []; let n; while ((n = walker.nextNode())) hits.push(n);
+  const nextHit = (node) => { const g = new RegExp(rx.source, "gi"); let m; while ((m = g.exec(node.nodeValue))) { const k = m[1].toLowerCase().replace(/\s+/g, " "); if (!DEFINED.has(k)) return [m, k]; } return null; };
+  hits.forEach((start) => { let node = start, hit;
+   while (node && (hit = nextHit(node))) {
+    const [m, key] = hit; DEFINED.add(key);
+    const after = node.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[0].length);
+    const id = "def-" + key.replace(/\s/g, "-");
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "defterm"; btn.textContent = m[0]; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", id); btn.title = "Tap to see what this means";
+    const box = document.createElement("span"); box.className = "defbox"; box.id = id; box.hidden = true; box.setAttribute("role", "note"); box.innerHTML = `<b>${key}:</b> ${GLOSSARY[key]}`;
+    node.parentNode.insertBefore(btn, after);
+    const host = btn.closest("p, li") || btn.parentElement.closest("div"); host.insertAdjacentElement("afterend", box);
+    node = after;
+   }
+  });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".defterm"); if (!b) return; const box = document.getElementById(b.getAttribute("aria-controls")); const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); if (box) box.hidden = !open; });
+new MutationObserver((muts) => muts.forEach((m) => { if (m.type === "attributes") { if (!m.target.hidden) defineTerms(m.target); return; } m.addedNodes.forEach((nd) => { if (nd.nodeType === 1 && !nd.closest(".defbox")) defineTerms(nd); }); })).observe(document.getElementById("lab"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+
+function boot() {
+  DEFINED = new Set();
+  $$("[data-jodi]").forEach((el) => { el.outerHTML = jodiRow(el.dataset.jodi, el.dataset.mood, el.hasAttribute("data-big")); });
+  renderOptions(); renderC3(); renderC4(); fillIcons();
+  $("#src-list").innerHTML = Object.values(SOURCES).filter((s) => s.url).map((s) => `<li>${s.cite} <a href="${s.url}" target="_blank" rel="noopener">Read it</a> <span class="chk">· ${CHECKED}</span></li>`).join("");
+}
+const template = $("#lab").innerHTML;
+boot(); setProgress(1); defineTerms($("#lab"));
+
+
+// ══ LIVE WIRING (AID1, AA-106). Everything above is the approved mockup; this block connects it. ══
+// What a teacher and Insider get: one commit per Case (commitCase → commitCaseLive → logCaseAttempt),
+// a step per Case reached, completion on reaching Case 6. What the student gets back: progress,
+// saved as one JSON string (the deal, the answers and the clicks that made them), replayed on a
+// return visit so every reveal comes back in the same order.
+const TOTAL_PAGES = TOTAL;
+const EFFECTIVENESS = ["Missed", "Fair", "Good", "Best"];
+// The mockup's meta names → the keys the event stream allows (/js/event-meta.js). Counts and
+// short codes only: nothing a student types is ever sent.
+const META_KEYS = { predicted: "prediction", selfPredict: "prediction", selfScore: "correct", firstCheck: "firstCheck", correctCalls: "correct", spotted: "found", extra: "wrong", privateCount: "correct", ringCount: "found", checkCalls: "correct", teacherView: "teacherView" };
+let ACT = [];              // the deciding clicks of this run, in order (replayed to restore a visit)
+let reachedMax = 0;        // 0-based index of the furthest Case reached
+let caseCommitted = {};    // Case index → already committed this run
+
+function commitCaseLive(caseIndex, choiceIndex, score, meta) {
+  if (REPLAYING) { caseCommitted[caseIndex] = true; return; }   // a restored visit was already recorded
+  const replay = !!caseCommitted[caseIndex]; caseCommitted[caseIndex] = true;
+  const m = {};
+  Object.entries(meta || {}).forEach(([k, v]) => { if (META_KEYS[k]) m[META_KEYS[k]] = v; });
+  const graded = typeof score === "number";
+  if (window.logCaseAttempt) window.logCaseAttempt({
+    scenarioIndex: caseIndex,
+    choiceIndex: choiceIndex,
+    score: graded ? score : null,                 // null: the mockup's ungraded items
+    ...(graded ? { effectiveness: EFFECTIVENESS[score] || "Missed" } : {}),
+    question: CASE_TITLES[caseIndex],
+    labVersion: LAB_VERSION,
+    ...(replay ? { replay: true } : {}),
+    ...m
+  });
+}
+
+// ── progress ──
+function saveProgress() {
+  if (REPLAYING || !window.AuthCore || !window.AuthCore.saveModuleProgress) return;
+  window.AuthCore.saveModuleProgress("ai-companions", {
+    v: LAB_VERSION, highestUnlocked: reachedMax,
+    state: JSON.stringify({ deal: DEAL, answers: S, log: ACT })
+  });
+}
+let saveTimer = null;
+function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveProgress, 400); }
+window.addEventListener("pagehide", () => { if (saveTimer) { clearTimeout(saveTimer); saveProgress(); } });
+
+// ── Case reached: step, completion, save ──
+const advanceInPage = advance;
+window.advanceFromPage = function (pageNum) {
+  advanceInPage(pageNum);
+  if (pageNum > reachedMax && pageNum < TOTAL_PAGES) {
+    reachedMax = pageNum;
+    if (REPLAYING) return;
+    if (window.Telemetry) window.Telemetry.step(pageNum + 1);
+    // Completion is recorded on reaching the final Case, never from the optional rating.
+    if (pageNum === TOTAL_PAGES - 1 && window.logModuleCompletion) window.logModuleCompletion();
+    saveProgress();
+  }
+};
+advance = window.advanceFromPage;
+
+// ── the click log: which button, found again the same way on a replay ──
+const KEY_ATTRS = ["data-v", "data-call", "data-open", "data-check", "data-line", "data-node", "data-from"];
+const SKIP_LOG = ".defterm, .defbox, [data-copy], [data-lab-end], [data-lab-end-nav], [id$='-skip']";
+function clickables() { return $$("#lab button").filter((b) => !b.closest(SKIP_LOG)); }
+function selectorFor(btn) {
+  const lab = $("#lab");
+  const only = (sel) => { try { const all = $$(sel, lab); return all.length === 1 && all[0] === btn; } catch (e) { return false; } };
+  if (btn.id && only("#" + CSS.escape(btn.id))) return "#" + CSS.escape(btn.id);
+  const k = KEY_ATTRS.find((a) => btn.hasAttribute(a)); if (!k) return null;
+  const own = `button[${k}="${CSS.escape(btn.getAttribute(k))}"]`;
+  if (only(own)) return own;
+  for (let p = btn.parentElement; p && p !== lab; p = p.parentElement) {
+    const scope = p.id ? "#" + CSS.escape(p.id) : ["data-q", "data-row", "data-ph"].filter((a) => p.hasAttribute(a)).map((a) => `[${a}="${CSS.escape(p.getAttribute(a))}"]`).join("");
+    if (!scope) continue;
+    let sel = scope + " " + own; if (only(sel)) return sel;
+    const outer = p.parentElement && p.parentElement.closest("[id]");
+    if (outer && outer !== lab) { sel = "#" + CSS.escape(outer.id) + " " + sel; if (only(sel)) return sel; }
+  }
+  return null;
+}
+$("#lab").addEventListener("click", (e) => {
+  if (REPLAYING) return;
+  const b = e.target.closest("button"); if (!b || b.closest(SKIP_LOG)) return;
+  if (b.disabled || b.getAttribute("aria-disabled") === "true") return;
+  const g = b.closest("[data-q]"); if (b.classList.contains("opt") && g && g.dataset.locked) return;
+  const sel = selectorFor(b);
+  ACT.push(sel !== null ? sel : clickables().indexOf(b));
+  queueSave();
+}, true);   // capture: logged before the mockup's own handler changes anything
+
+// ── restart: a fresh Case 1 and a new deal (the mockup's handler runs first) ──
+$("#restart").addEventListener("click", () => {
+  ACT = []; reachedMax = 0; caseCommitted = {};
+  window.LabEnd.reset();
+  saveProgress();
+});
+
+// ── restore a returning visit: same deal, every click replayed instantly ──
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ready_ = (b) => !!b && b.isConnected && b.getClientRects().length > 0 && !b.disabled && b.getAttribute("aria-disabled") !== "true";
+function findLogged(a) { if (typeof a === "number") return clickables()[a] || null; try { return $(a, $("#lab")); } catch (e) { return null; } }
+// The saved deal must be this lab's options, each list a reordering of DEALT's, best answer never 3× in one slot.
+function dealValid(d) {
+  if (typeof dealOk === "function") return dealOk(d);
+  return !!d && Object.keys(DEALT).every((q) => Array.isArray(d[q]) && [...d[q]].sort().join() === [...DEALT[q]].sort().join()) && bestRunOk(d);
+}
+let restoring = false;
+window.restoreModuleProgress = async function (data) {
+  if (!data || restoring || ACT.length) return;                 // the student has already started
+  if (data.rated) window.LabEnd.showRated();
+  if (data.v !== LAB_VERSION || typeof data.state !== "string") return;
+  let saved; try { saved = JSON.parse(data.state); } catch (e) { return; }
+  if (!saved || !dealValid(saved.deal)) return;
+  const log = Array.isArray(saved.log) ? saved.log.filter((a) => typeof a === "string" || Number.isInteger(a)) : [];
+  restoring = true; REPLAYING = true;
+  DEAL = saved.deal;
+  $("#lab").innerHTML = template; boot(); setProgress(1); defineTerms($("#lab"));
+  if (data.rated) window.LabEnd.showRated();
+  try {
+    for (const a of log) {
+      let b = null; const t0 = Date.now();
+      while (!ready_(b = findLogged(a))) { if (Date.now() - t0 > 4000) break; await sleep(25); }
+      if (!ready_(b)) break;
+      b.click(); ACT.push(a);
+      await sleep(0);
+    }
+  } finally { REPLAYING = false; restoring = false; }
+  const n = Math.min(reachedMax + 1, TOTAL);
+  if (n > 1) { setProgress(n); scrollToCase(n); }
+};
+
+// No screen in front of the lesson: the student's anonymous session starts now.
+document.addEventListener("DOMContentLoaded", () => { if (window.AuthCore) window.AuthCore.startSession(); });
+</script>
+</body>
+</html>

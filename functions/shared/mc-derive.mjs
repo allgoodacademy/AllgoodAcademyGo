@@ -572,6 +572,7 @@ export const PACK_NAMES = {
     'digital-decisions': 'Digital Decisions',
     'real-world-ready': 'Real World Ready',
     'room-to-think': 'Room to Think',
+    'ai-decisions': 'AI Decisions',
 };
 export const UNPACKED_LABEL = 'Standalone';
 
@@ -1200,7 +1201,10 @@ export function questionSplits(meta, students = [], { since = 0, names = false }
         const st = stepOf(meta, { version, step });
         const q = {
             key, step, number: step + 1, version: version || null, old: !!st.old, title: st.title || '',
-            options: (st.choices || []).map((c, i) => ({ i, text: c.text, best: typeof c.score === 'number' ? c.score >= 3 : null, first: 0, all: 0, ...(names ? { who: [] } : {}) })),
+            // A class-only step (module-data classOnly, AI Companions Case 5) gets totals and
+            // never a `who` list, even when names are asked for.
+            classOnly: !!st.classOnly,
+            options: (st.choices || []).map((c, i) => ({ i, text: c.text, best: typeof c.score === 'number' ? c.score >= 3 : null, first: 0, all: 0, ...(names && !st.classOnly ? { who: [] } : {}) })),
             firstStudents: 0, firstRight: 0, graded: (st.choices || []).some((c) => typeof c.score === 'number'), allTries: 0, allStudents: 0,
         };
         qs.set(key, q);
@@ -1230,7 +1234,7 @@ export function questionSplits(meta, students = [], { since = 0, names = false }
                 q.allTries += 1; counted = true;
                 const o = opt(c); if (!o) return;
                 o.all += 1;
-                if (names) o.who.push({ uid: s.uid, name: s.name || '', code: s.code || '', try: n + 1, first: pass.includes(c), ms: c.ms });
+                if (names && o.who) o.who.push({ uid: s.uid, name: s.name || '', code: s.code || '', try: n + 1, first: pass.includes(c), ms: c.ms });
             });
             if (counted) q.allStudents += 1;
         }
@@ -1306,7 +1310,7 @@ export function drillChallenge(meta, students = [], { top = 3 } = {}) {
             if (!pick || !options[pick.choiceIndex]) continue;
             answered += 1;
             options[pick.choiceIndex].n += 1;
-            options[pick.choiceIndex].names.push({ uid: s.uid, name: nameOf(s) });
+            if (!st.classOnly) options[pick.choiceIndex].names.push({ uid: s.uid, name: nameOf(s) });
         }
         for (const o of options) o.share = answered ? Math.round((o.n / answered) * 100) : 0;
         const risky = options.filter((o) => o.tag === 'RISKY');
@@ -1531,6 +1535,7 @@ export function choiceLevelRows(students = [], metas = []) {
                 const pass = firstPass(choices, step);
                 const last = at[at.length - 1];
                 const st = stepOf(meta, last);
+                if (st.classOnly) continue; // class totals only, never one student's pick (AID1)
                 const text = last && last.choiceIndex != null && st.choices && st.choices[last.choiceIndex]
                     ? st.choices[last.choiceIndex].text + (st.old ? ' (earlier version of this lesson)' : '') : '';
                 rows.push({

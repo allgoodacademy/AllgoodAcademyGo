@@ -20,8 +20,8 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 - Top bar, everyone: the **?** button opens "Help on this page" (articles for the tab you're on, search, Show me tours). The speech-bubble button is Comms: messages from us, and for teachers **Write to the team**.
 - /mission-control/: teacher sign-in and first-class setup, then it sends the teacher to the dashboard's Class tab.
 - /home/: the homepage (what Allgood Academy is, the founder story), linked as **About Allgood Academy** in the footer.
-- /jsh/: Jodi's Schoolhouse Labs, the landing page for all three Lab Packs (the **Labs** link at the top of the site).
-- Lab Packs: Digital Decisions (/jsh/digital-decisions-lab/), Real World Ready (/jsh/real-world-ready-lab/) and Room to Think (/jsh/room-to-think-lab/). Each leads to a Challenge.
+- /jsh/: Jodi's Schoolhouse Labs, the landing page for all four Lab Packs (the **Labs** link at the top of the site).
+- Lab Packs: Digital Decisions (/jsh/digital-decisions-lab/), Real World Ready (/jsh/real-world-ready-lab/), Room to Think (/jsh/room-to-think-lab/) and AI Decisions (/jsh/ai-decisions-lab/). Each leads to a Challenge.
 - /simulations/: the simulations hub.
 - /espanol/: the Spanish stories, labeled by ACTFL level (Novato, Intermedio).
 - /join/: join a class with a code.

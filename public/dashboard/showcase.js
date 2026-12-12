@@ -62,6 +62,7 @@ const PACK_ART = {
     'digital-decisions': { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'citizenship' },
     'real-world-ready': { c: 'var(--color-rwr)', d: 'var(--color-rwr-deep)', icon: 'goal' },
     'room-to-think': { c: 'var(--color-rtt)', d: 'var(--color-rtt-deep)', icon: 'think' },
+    'ai-decisions': { c: '#3D5366', d: '#2C3B4A', icon: 'think' },
 };
 const PACK_FALLBACK = { c: 'var(--color-teal)', d: 'var(--color-teal-deep)', icon: 'lesson' };
 // A game's stripes: a color pair per game, the brand's colors in turn.
@@ -496,6 +497,10 @@ function openDetail(id, opener, keepFocus = false) {
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
     if (!isT()) facts.push(['Your progress', p ? p.line : 'Not started']);
+    // The teacher tile (registry `teacher`, AID1): teacher view only. Students get the student
+    // blurb and never a grade level.
+    const tt = isT() && i.src && i.src.teacher;
+    if (tt) facts.push(['Standards', standardsLine(i)]);
     const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
@@ -503,11 +508,11 @@ function openDetail(id, opener, keepFocus = false) {
             <div class="sc-d-txt">
                 <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
                 <h2 id="sc-d-title"${es || i.practiceFor ? ' lang="es"' : ''}>${esc(i.name)}</h2>
-                <p>${esc(i.blurb)}</p>
+                ${tt ? teacherTile(i, tt) : `<p>${esc(i.blurb)}</p>`}
                 ${practiceLine(i)}
                 <div class="sc-btns">${TCH && isT() ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
                 ${TCH && isT() ? TCH.detailAfter(i) : ''}
-                ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>Jodi teaches this one. Listen or read: your choice.</span></p>` : ''}
+                ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>${i.src && i.src.audio ? 'Jodi teaches this one. Listen or read: your choice.' : 'Jodi teaches this one.'}</span></p>` : ''}
             </div>
             <div class="sc-art" aria-hidden="true">${artHTML(i)}</div>
         </div>
@@ -521,6 +526,24 @@ function openDetail(id, opener, keepFocus = false) {
     if (!keepFocus) dlg.scrollTop = 0;
     if (!keepFocus) { const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
     wireRows(dlg);
+}
+
+// The teacher tile: objective, "Grades 6–8 · 15 min · 6 Cases", and the note when there is one.
+function teacherTile(i, t) {
+    const size = `${t.cases} ${i.type === 'challenge' ? 'moments' : (t.cases === 1 ? 'Case' : 'Cases')}`;
+    const meta = [`Grades ${t.grades}`, i.minutes, size].filter(Boolean).join(' · ');
+    return `<p class="sc-tobj">${esc(t.objective)}</p><p class="sc-tmeta">${esc(meta)}</p>${t.note ? `<p class="sc-tcnote">${esc(t.note)}</p>` : ''}`;
+}
+// "ISTE 1.3.b · CCSS W.6.8, W.7.8, W.8.8": the teacher block's codes, grouped by framework.
+function standardsLine(i) {
+    const fw = new Map(((i.src && i.src.skillTags) || []).map((x) => [x.code || x.tag, x.framework]));
+    const groups = new Map();
+    for (const c of i.src.teacher.standards) {
+        const f = (fw.get(c) || '').toUpperCase();
+        if (!groups.has(f)) groups.set(f, []);
+        groups.get(f).push(c);
+    }
+    return [...groups].map(([f, cs]) => `${f ? `${f} ` : ''}${cs.join(', ')}`).join(' · ');
 }
 
 // A Práctica game's product page names its story and opens that story's page (TH1).

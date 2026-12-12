@@ -6,6 +6,7 @@
 // Nothing here is authored by hand. Every value is extracted from the module that owns it:
 //
 //   SCENARIO_DATA  in public/educational-games/digital-decisions/index.html  (the Challenge)
+//   SCENARIO_DATA  in public/educational-games/ai-decisions/index.html       (AI Decisions Challenge)
 //   CASE_TITLES    in each lab's index.html                                  (step names)
 //   CASE_CHOICES   in each lab's index.html                                  (choice text)
 //   Telemetry.init({ stepsTotal })                                           (how many steps)
@@ -124,8 +125,21 @@ const LAB_NAMES = {
   'digital-citizenship': 'Digital Citizenship',
 };
 
-const labs = LAB_IDS.map((id) => {
-  const file = `public/jsh/digital-decisions-lab/${id}/index.html`;
+// AID1 (AA-106): the AI Decisions labs use the same CASE_TITLES / CASE_CHOICES contract.
+const AI_LAB_IDS = ['thinking-with-ai', 'fact-checking-ai', 'ai-companions', 'creating-with-ai'];
+Object.assign(LAB_NAMES, {
+  'thinking-with-ai': 'Thinking with AI',
+  'fact-checking-ai': 'Fact-Checking AI',
+  'ai-companions': 'AI Companions & Real Friends',
+  'creating-with-ai': 'Creating with AI',
+});
+const LAB_DIRS = Object.fromEntries([
+  ...LAB_IDS.map((id) => [id, 'digital-decisions-lab']),
+  ...AI_LAB_IDS.map((id) => [id, 'ai-decisions-lab']),
+]);
+
+const labs = [...LAB_IDS, ...AI_LAB_IDS].map((id) => {
+  const file = `public/jsh/${LAB_DIRS[id]}/${id}/index.html`;
   const src = read(file);
   const titles = evalArray(extractArrayLiteral(src, 'CASE_TITLES', file), file);
   const choices = evalArray(extractArrayLiteral(src, 'CASE_CHOICES', file), file);
@@ -167,18 +181,53 @@ const labs = LAB_IDS.map((id) => {
       title,
       category: null,
       choices: choices[i] ? choices[i].map((text) => ({ text, score: null, effectiveness: null })) : null,
+      // A Case the page commits with meta teacherView:"class-only" (AI Companions Case 5) is
+      // shown to teachers as class totals only, never by student name.
+      ...(classOnlyIndexes(src).includes(i) ? { classOnly: true } : {}),
     })),
     ...extra,
   };
 });
 
+// commit("cN", v, <index>, { teacherView: "class-only" }) in a lab's source.
+function classOnlyIndexes(src) {
+  const out = [];
+  const re = /commit\("c\d+",\s*\w+,\s*(\d+),\s*\{[^}]*teacherView:\s*"class-only"/g;
+  let m;
+  while ((m = re.exec(src))) out.push(Number(m[1]));
+  return out;
+}
+
+// --- AI Decisions Challenge (AID1, AA-106) -------------------------------------------------
+// Same shape as the DDC: 1-based scenarioIndex, canonical choiceIndex into opts[].
+const AIC_FILE = 'public/educational-games/ai-decisions/index.html';
+const aicSrc = read(AIC_FILE);
+const aicScenarios = evalArray(extractArrayLiteral(aicSrc, 'SCENARIO_DATA', AIC_FILE), AIC_FILE);
+const aic = {
+  id: 'aic',
+  name: 'AI Decisions',
+  slug: moduleSlugOf(aicSrc, AIC_FILE),
+  gameNames: [gameNameOf(aicSrc, AIC_FILE)],
+  kind: 'challenge',
+  indexBase: 1,
+  stepsTotal: stepsTotalOf(aicSrc, AIC_FILE),
+  steps: aicScenarios.map((s) => ({
+    title: s.ask,
+    category: s.cat,
+    choices: s.opts.map((o) => ({ text: o.t, score: o.s, effectiveness: o.s === 3 ? 'most-effective' : o.s === 1 ? 'less-effective' : 'least-effective' })),
+  })),
+};
+if (aic.steps.length !== aic.stepsTotal) {
+  throw new Error(`${AIC_FILE}: SCENARIO_DATA has ${aic.steps.length} scenarios but Telemetry.init says stepsTotal ${aic.stepsTotal}`);
+}
+
 // --- emit --------------------------------------------------------------------------------
 const modules = {};
-for (const m of [ddc, ...labs]) modules[m.id] = m;
+for (const m of [ddc, ...labs, aic]) modules[m.id] = m;
 
 const out = `// GENERATED FILE — DO NOT EDIT BY HAND.
 // Produced by scripts/build-mission-control-data.js from the modules themselves:
-// SCENARIO_DATA in the Digital Decisions Challenge, and CASE_TITLES / CASE_CHOICES in each
+// SCENARIO_DATA in the two Challenges, and CASE_TITLES / CASE_CHOICES in each
 // lab. Edit those arrays and re-run the script; \`node scripts/check-modules.js\` fails if
 // this file has drifted from them.
 //

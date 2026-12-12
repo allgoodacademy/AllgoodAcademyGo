@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Allgood Academy | AI Decisions Lab Pack</title>
+<meta name="description" content="Four short labs with Jodi on using AI without handing over your thinking, then a week-long Challenge. Free, with no student logins.">
+<link rel="icon" type="image/png" href="/favicon.png">
+
+<!-- AI Decisions Lab Pack hub (AID1, AA-106). The look is the approved hub mockup
+     (docs/goodblocks/ai-decisions-storyboards); the lab cards and the "Jump to a Lab" entries are
+     rendered from /data/modules-registry.json filtered to this pack, like the other three hubs. -->
+<link rel="stylesheet" href="/assets/css/tailwind.min.css">
+<script src="/assets/js/lucide.min.js"></script>
+<!-- Shared identity module: the student's anonymous session starts on load (no screen). -->
+<script type="module" src="/js/auth-core.js"></script>
+<script src="/js/message-hq.js" data-message-source="AI Decisions Hub"></script>
+
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+:root{--paper:var(--color-cream);--sheet:#FFFDF7;--ink:#22201C;--soft:#5E5547;--line:#E6DAC6;--screen:#1E2A36;--panel:#2C3B4A;--signal:#9FD0DC;--orange:var(--color-orange);--teal:var(--color-teal);--disp:var(--font-display);--body:var(--font-ui)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--disp);line-height:1.08;margin:0}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:2px solid transparent}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #3A8FA3;outline-offset:3px}
+.btn.go{background:var(--orange);color:#fff}
+.btn.line{border-color:currentColor}
+/* /js/message-hq.js opens and closes its modal only by toggling these (check:js-classes). */
+.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
+.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
+.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--sheet);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap}
+.top img{height:34px;width:auto;max-width:220px;display:block}
+.crumb{font-size:14.5px;color:var(--soft)}
+.crumb b{color:var(--ink)}
+.top .tools{margin-left:auto;display:flex;gap:6px}
+.top .tools button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px var(--body);cursor:pointer}
+.top .tools svg{width:20px;height:20px}
+
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding-top:44px;padding-bottom:48px}
+.hero h1{font-size:clamp(40px,6vw,64px);margin-bottom:14px}
+.hero p{font-size:19px;color:var(--soft);max-width:30em;margin:0 0 22px}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
+.scene{position:relative;display:grid;grid-template-columns:1fr 1fr;border-radius:24px;overflow:hidden;min-height:380px;box-shadow:0 18px 40px rgba(60,40,20,.16)}
+.scene .paper{background:#F5E6D3;position:relative;display:flex;align-items:flex-end;justify-content:center;padding:18px 10px 0}
+.scene .paper::before{content:"";position:absolute;inset:26px 22px auto 22px;height:150px;background:#FFFDF7 repeating-linear-gradient(#FFFDF7 0 23px,#E6EDF2 23px 24px);border-radius:3px;transform:rotate(-3deg);box-shadow:0 4px 10px rgba(74,53,32,.10)}
+.scene .paper::after{content:"Your thinking first.";position:absolute;top:58px;left:40px;font-family:var(--disp);font-style:italic;font-size:21px;color:#3A2A22;transform:rotate(-3deg)}
+.scene .paper img{position:relative;width:min(100%,260px);display:block}
+.scene .dark{background:var(--screen);color:#E6ECF1;padding:26px 20px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.scene .hd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:#C9D6E2}
+.scene .hd svg{width:30px;height:30px}
+.scene .msg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.5;background:var(--panel);border-radius:12px;padding:10px 12px}
+.scene .msg.me{background:#3D5366;color:#fff;align-self:flex-end;font-family:var(--body);font-size:14.5px}
+.scene .cur::after{content:"▍";color:var(--signal);animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr;padding-top:28px}.scene{min-height:300px}}
+@media (max-width:460px){.scene{grid-template-columns:1fr}.scene .paper{min-height:230px}}
+
+.labs{padding:10px 0 56px}
+.labs h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:6px}
+.labs .sub{color:var(--soft);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lab{display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--line);border-radius:22px;overflow:hidden;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.lab:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(60,40,20,.14)}
+.lab:focus-visible{outline:3px solid #3A8FA3;outline-offset:3px}
+.lab .face{color:#fff;padding:22px 22px 20px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end;min-height:150px}
+.lab .face q{font-family:var(--disp);font-style:italic;font-size:clamp(22px,2.4vw,27px);line-height:1.15;quotes:"\201C" "\201D"}
+.lab .face img{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55)}
+.lab .body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.lab h3{font-size:24px}
+.lab p{margin:0;color:var(--soft);font-size:16px}
+.lab .foot{margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lab .meta{font-size:14px;color:var(--soft)}
+.lab .start{font-weight:700;color:var(--color-orange-deep)}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+
+.ch{background:var(--screen);color:#E6ECF1;padding:52px 0}
+.ch .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.ch h2{font-size:clamp(30px,4vw,44px);color:#fff;margin-bottom:12px}
+.ch p{color:#C9D6E2;margin:0 0 18px;max-width:32em}
+.ch .facts{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 22px;color:#E6ECF1;font-size:15px}
+.ch .facts b{display:block;font-family:var(--disp);font-size:30px;color:#fff;line-height:1.05}
+.planner{background:#FFFDF7;color:#22201C;border-radius:6px;padding:18px;transform:rotate(1deg);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.planner h3{font-size:20px;margin-bottom:12px}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.day{border:1px solid #E2D6C2;border-radius:8px;padding:8px 6px;min-height:118px;background:#FFFDF7}
+.day b{display:block;font-size:13px;color:#5E5547;margin-bottom:8px}
+.day i{display:block;font-style:normal;font-size:12px;line-height:1.3;margin-bottom:6px;padding:4px 5px;border-radius:5px;color:#fff}
+.ch .btn.line{color:#fff}
+@media (max-width:860px){.ch .wrap{grid-template-columns:1fr}}
+@media (max-width:460px){.day i{font-size:10.5px}}
+
+.menu-modal{position:fixed;inset:0;z-index:250;background:rgba(23,39,44,.7);display:flex;align-items:center;justify-content:center;padding:24px}
+.menu-card{background:var(--color-cream);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:24px;max-width:380px;width:100%;border-top:4px solid #3D5366}
+.menu-card h2{font-size:20px;margin-bottom:4px}
+.menu-card .sub{font-size:13px;color:var(--soft);margin:0 0 14px}
+.menu-card .list{display:flex;flex-direction:column;gap:8px}
+.menu-card .list button{width:100%;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:700 14px var(--body);display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer}
+.menu-card .close{width:100%;margin-top:12px;background:none;border:0;color:var(--soft);font:700 14px var(--body);min-height:44px;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link here" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<header class="top"><div class="wrap">
+ <img src="/assets/brand/allgood-academy-logo-A-oneline.svg" alt="Allgood Academy">
+ <span class="crumb">Jodi's Schoolhouse › <b>AI Decisions</b></span>
+ <span class="tools">
+  <button type="button" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><i data-lucide="message-square" aria-hidden="true"></i></button>
+  <button type="button" onclick="window.openLabMenu()" aria-label="Jump to a Lab" title="Jump to a Lab"><i data-lucide="menu" aria-hidden="true"></i></button>
+ </span>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+ <div>
+  <h1>AI Decisions</h1>
+  <p>Four short labs with Jodi on using AI without handing over your thinking. Then put it all together in a week-long Challenge.</p>
+  <div class="acts"><a class="btn go" href="/jsh/ai-decisions-lab/thinking-with-ai/">Start with Lab 1 →</a><a class="btn line" href="/educational-games/ai-decisions/" onclick="window.launchLab('AI Decisions Challenge', '/educational-games/ai-decisions/'); return false;">Go to the Challenge</a></div>
+ </div>
+ <div class="scene" role="img" aria-label="Jodi at her desk on one side, a Study Helper chat on a dark screen on the other">
+  <div class="paper"><img src="/assets/jodi/jodi-happy.svg" alt=""></div>
+  <div class="dark">
+   <div class="hd"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="52" height="40" rx="12" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5"/><path d="M24 50 L22 58 L32 50" fill="#2C3B4A" stroke="#9FD0DC" stroke-width="2.5" stroke-linejoin="round"/><path d="M16 31 C20 23, 24 23, 28 31 S36 39, 40 31 S46 25, 48 29" fill="none" stroke="#9FD0DC" stroke-width="3" stroke-linecap="round"/></svg>Study Helper</div>
+   <div class="msg me">just give me the answers</div>
+   <div class="msg cur">Sure! Here you go: 1. x = 5  2. x = 9</div>
+   <div class="msg me">wait. who did the thinking?</div>
+  </div>
+ </div>
+</div></section>
+
+<section class="labs"><div class="wrap">
+ <h2>The four labs</h2>
+ <p class="sub">About 15 minutes each, with Jodi and the crew. Play them in order or pick one.</p>
+ <!-- LAB CARDS: rendered from the registry (see the script at the bottom), inserted before the anchor. -->
+ <div class="grid" id="grid"><span id="lab-cards-anchor" hidden></span></div>
+</div></section>
+
+<!-- THE CHALLENGE: hand-written, like every hub's Challenge, and never gated behind the labs. -->
+<section class="ch" id="challenge"><div class="wrap">
+ <div>
+  <h2>AI Decisions Challenge: Your Week</h2>
+  <p>A school week, one moment at a time: texts from friends, a chatbot pinging at 9:30 p.m., a teacher's rules, Study Helper's answers. Every call moves four signals. Friday, some of the week's choices come back around.</p>
+  <div class="facts"><span><b>24</b>moments</span><span><b>64 of 72</b>to pass</span><span><b>20–25</b>minutes</span></div>
+  <a class="btn go" href="/educational-games/ai-decisions/" onclick="window.launchLab('AI Decisions Challenge', '/educational-games/ai-decisions/'); return false;">Start your week →</a>
+ </div>
+ <div class="planner" aria-hidden="true">
+  <h3>This week</h3>
+  <div class="days" id="days"></div>
+ </div>
+</div></section>
+</main>
+
+<!-- BEGIN GENERATED FOOTER -->
+<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/">Allgood<em>Academy</em></a>
+        <p>Life skills, taught properly. Free for learners, forever.</p>
+        <div class="social">
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--color-teal-deep)"/></svg></a>
+          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
+        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
+        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
+        <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/jsh/ai-decisions-lab/">AI Decisions</a>
+        <a href="/espanol/">Español</a>
+        <a href="/educational-games/">Games</a>
+        <a href="/simulations/">Simulations</a>
+      </div>
+      <div>
+        <h4>Teach</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/mission-control/">Teacher sign in</a>
+        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/home/">About Allgood Academy</a>
+        <a href="/about/">About us</a>
+        <a href="/how-i-build/">Articles</a>
+        <a href="/about/#contact">Contact</a>
+        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
+        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Allgood Academy</span>
+      <span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+    </div>
+  </div>
+</footer>
+<style>
+footer.site-footer{display:block;background:var(--color-surface);color:var(--color-ink);padding:0 0 44px;margin:0;border:0;font-family:var(--font-ui);font-size:16px;line-height:1.6;text-align:left;letter-spacing:normal}
+.site-footer,.site-footer *{box-sizing:border-box;min-width:0}
+.site-footer .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.site-footer .foot{border:0;border-top:1px solid var(--color-hairline);padding:34px 0 0;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;align-items:stretch;justify-content:normal}
+.site-footer h4{font-family:var(--font-ui);font-size:11px;line-height:1.6;color:var(--color-ink-soft);margin:0 0 14px;padding:0;font-weight:700;letter-spacing:normal;text-transform:none}
+.site-footer p{font-family:var(--font-ui);font-size:12.5px;color:var(--color-ink-soft);margin:0;padding:0;line-height:1.7}
+.site-footer .foot a{color:var(--color-ink-soft);text-decoration:none;display:block;font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:2;margin:0;padding:0;background:none}
+.site-footer .foot a:hover{color:var(--color-teal-deep);text-decoration:underline}
+.site-footer .foot a.brand{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:2;color:var(--color-teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block;text-decoration:none}
+.site-footer .foot a.brand em{font-style:normal;color:var(--color-orange)}
+.site-footer .social{display:flex;gap:10px;margin-top:14px}
+.site-footer .social a{width:32px;height:32px;border-radius:50%;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;line-height:1}
+.site-footer .social a:hover{background:var(--color-teal-wash)}
+.site-footer .social svg{display:block;width:15px;height:15px;fill:var(--color-teal-deep)}
+.site-footer .legal{border-top:1px solid var(--color-hairline);margin:32px 0 0;padding:20px 0 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--font-ui);font-size:11.5px;line-height:1.6;color:var(--color-ink-soft)}
+.site-footer .legal a{display:inline;margin:0 0 0 20px;padding:0;font-size:11.5px;color:var(--color-ink-soft);text-decoration:underline;background:none}
+.site-footer .legal a:hover{color:var(--color-teal-deep)}
+.site-footer :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
+</style>
+<!-- END GENERATED FOOTER -->
+
+<!-- LAB MENU: jump to any of the four labs or the Challenge. -->
+<div id="lab-menu-modal" class="menu-modal hidden-modal modal-transition" role="dialog" aria-modal="true" aria-labelledby="lab-menu-h" hidden>
+ <div class="menu-card">
+  <h2 id="lab-menu-h">Jump to a Lab</h2>
+  <p class="sub">Any order works.</p>
+  <div class="list">
+   <span id="lab-menu-anchor" hidden></span>
+   <button type="button" onclick="window.closeLabMenu(); window.launchLab('AI Decisions Challenge', '/educational-games/ai-decisions/')"><span>AI Decisions Challenge</span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+  </div>
+  <button type="button" class="close" onclick="window.closeLabMenu()">Close</button>
+ </div>
+</div>
+
+<!-- MESSAGE MODAL: standardized in /js/message-hq.js, injected at runtime -->
+
+<script>
+    let menuReturn = null;
+    window.openLabMenu = () => {
+        const m = document.getElementById('lab-menu-modal');
+        menuReturn = document.activeElement;
+        m.hidden = false; m.classList.remove('hidden-modal'); m.classList.add('visible-modal');
+        if (window.lucide) window.lucide.createIcons();
+        const f = m.querySelector('.list button'); if (f) f.focus();
+    };
+    window.closeLabMenu = () => {
+        const m = document.getElementById('lab-menu-modal');
+        m.classList.add('hidden-modal'); m.classList.remove('visible-modal'); m.hidden = true;
+        if (menuReturn && document.contains(menuReturn)) menuReturn.focus();
+    };
+    document.getElementById('lab-menu-modal').addEventListener('click', (e) => { if (e.target.id === 'lab-menu-modal') window.closeLabMenu(); });
+    document.addEventListener('keydown', (e) => {
+        const m = document.getElementById('lab-menu-modal');
+        if (m.hidden) return;
+        if (e.key === 'Escape') { window.closeLabMenu(); return; }
+        if (e.key === 'Tab') {
+            const f = [...m.querySelectorAll('button')].filter((x) => x.offsetParent !== null);
+            const i = f.indexOf(document.activeElement);
+            if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+            else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        }
+    });
+
+    // Clicking a card opens the lesson, full stop. Nothing is asked first.
+    window.launchLab = (name, url) => { window.location.href = url; };
+
+    // The week planner in the Challenge band (the approved mockup's).
+    {
+        const WEEK = [["Mon", ["Spanish homework", "A “proven” number", "Coach's voice"]], ["Tue", ["A .org site", "A fight with Jordan", "A fake flood photo"]], ["Wed", ["A superhero quiz", "Your lab report", "An ankle sprain"]], ["Thu", ["A coding bug", "Lunch on a chatbot", "The art show"]], ["Fri", ["Group slides", "Sleep facts", "Poetry night"]]];
+        const C = ["#2C6373", "#3D5366", "#6E4282", "#8E4A10"];
+        document.getElementById("days").innerHTML = WEEK.map(([d, items], di) => `<div class="day"><b>${d}</b>${items.map((t, k) => `<i style="background:${C[(di + k) % 4]}">${t}</i>`).join("")}</div>`).join("");
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.AuthCore) window.AuthCore.startSession();
+        if (window.lucide) window.lucide.createIcons();
+    });
+</script>
+
+<!-- LAB CARDS FROM THE SHARED REGISTRY: every lab card and every lab entry in "Jump to a Lab"
+     is public/data/modules-registry.json filtered to this pack. Each card's hook, color and
+     picture are its entry's `hub` block; its text is `hub.cardBlurb` (the student tile). -->
+<script type="module">
+    const PACK = 'ai-decisions';
+
+    function labCard(m, i) {
+        const hub = m.hub || {};
+        const a = document.createElement('a');
+        a.className = 'lab';
+        a.href = m.url;
+        a.innerHTML = `<div class="face"><q></q><img alt=""></div><div class="body"><h3></h3><p></p><div class="foot"><span class="meta"></span><span class="start">Start lab →</span></div></div>`;
+        a.querySelector('.face').style.background = hub.color || '#2C6373';
+        a.querySelector('q').textContent = hub.hook || '';
+        a.querySelector('img').src = hub.img || '/assets/jodi/jodi-happy.svg';
+        a.querySelector('h3').textContent = m.name;
+        a.querySelector('p').textContent = hub.cardBlurb || m.blurb || '';
+        a.querySelector('.meta').textContent = `Lab ${i + 1} · ${m.stepsTotal} Cases · about ${m.durationMinutes} min`;
+        return a;
+    }
+    function menuItem(m) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.innerHTML = '<span></span><i data-lucide="chevron-right" aria-hidden="true"></i>';
+        btn.querySelector('span').textContent = m.name;
+        btn.addEventListener('click', () => { window.closeLabMenu(); window.launchLab(m.name, m.url); });
+        return btn;
+    }
+    window.hubLabsReady = (async () => {
+        let labs = [];
+        try {
+            const res = await fetch('/data/modules-registry.json', { cache: 'no-cache' });
+            if (!res.ok) throw new Error(`modules-registry.json HTTP ${res.status}`);
+            const data = await res.json();
+            labs = (data.modules || []).filter((m) => m.type === 'lab' && m.pack === PACK && m.url && !m.retired);
+        } catch (e) {
+            // The Challenge band and the rest of the page are hand-written and still render.
+            console.error('[AI Decisions Hub] could not load /data/modules-registry.json; lab cards will not render', e);
+            return [];
+        }
+        const cardAnchor = document.getElementById('lab-cards-anchor');
+        const menuAnchor = document.getElementById('lab-menu-anchor');
+        labs.forEach((m, i) => {
+            cardAnchor.parentNode.insertBefore(labCard(m, i), cardAnchor);
+            menuAnchor.parentNode.insertBefore(menuItem(m), menuAnchor);
+        });
+        if (window.lucide) window.lucide.createIcons();
+        return labs;
+    })();
+</script>
+<!-- One anonymous, cookie-free page-view count (no uid, no cookie): see /js/pageview.js. -->
+<script type="module" src="/js/pageview-hub.js"></script>
+</body>
+</html>
