@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thinking with AI · AI Decisions Lab · Prototype v1.13</title>
+<style>
+/* Prototype v1.1 (shorter Jodi, one bubble per beat, sources behind a chip) of the "Who Did the Thinking?" GoodBlock (AI Decisions Lab Pack, working name).
+   v2 chassis, Read mode only (no audio manifest, so no start card, no speaker toggle, no Hear buttons).
+   In the repo these values come from design-tokens.css; the prototype inlines them so it opens anywhere. */
+:root{
+  --orange:#CF4616; --orange-deep:#B23A0F; --teal:#357889; --teal-deep:#2D6473; --teal-wash:#E3EDEF;
+  --ink:#17272C; --ink-soft:#5C6E75; --cream:#FBF6EE; --border:#E8DFCE; --frame:#F5E6D3;
+  --ok:#2F7D4F; --ok-bg:#E8F3EC; --ok-border:#BFDCC8; --bubble:#F3EEE6; --star-on:#A86F0A;
+  --slate:#3D5366; --slate-wash:#E9EEF3; /* PROPOSED AI Decisions accent (Art Director) */
+  --display:'Gelasio',Georgia,'Times New Roman',serif; --body:'Atkinson Hyperlegible Next',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--cream);font-size:17px;line-height:1.55}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;font-weight:700}
+p{margin:0}
+button{font-family:var(--body);cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* navbar */
+.gb{position:sticky;top:0;z-index:50;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 22px 12px;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.gb-l{display:flex;gap:10px;align-items:center;min-width:0}
+.pill-mod{background:var(--orange);color:#fff;font-family:var(--display);font-weight:700;font-size:17px;border-radius:999px;padding:6px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pill-case{background:rgba(23,39,44,.45);border-radius:999px;padding:6px 14px;font-family:var(--display);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.pill-case b{font-size:17px;margin-left:6px;letter-spacing:.04em}
+.gb-r{display:flex;gap:6px;align-items:center;flex:none}
+.ic{display:inline-flex;align-items:center;justify-content:center;background:none;border:none;color:#fff;border-radius:999px;padding:8px;min-width:40px;min-height:40px}
+.ic svg{width:22px;height:22px}
+.ic:hover{background:rgba(255,255,255,.14)}
+.ic:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.gb-prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.25)}
+.gb-prog i{display:block;height:100%;width:16.7%;background:var(--orange);transition:width .4s}
+
+/* case bands */
+.case{padding:64px 24px 72px}
+.case.odd{background:var(--cream)}
+.case.even{background:#fff;border-top:1px solid #F0E8DC;border-bottom:1px solid #F0E8DC}
+.inner{max-width:860px;margin:0 auto}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate)}
+.case h2{font-size:34px;margin:6px 0 22px}
+.case h2:focus{outline:none}
+
+/* Jodi */
+.jodi{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center;margin-bottom:26px}
+.jodi .face{width:120px;height:120px;border-radius:50%;background:var(--frame);border:3px solid var(--border);overflow:hidden}
+.jodi .face img{width:100%;height:100%;display:block}
+.jodi .line{background:#fff;border:1px solid var(--border);border-radius:6px 20px 20px 20px;padding:14px 18px;font-size:18px;box-shadow:0 2px 8px rgba(74,53,32,.06)}
+.case.even .jodi .line{background:var(--cream)}
+.jodi .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-deep);margin-bottom:2px}
+.jodi.small{grid-template-columns:72px 1fr;margin:22px 0 0}
+.jodi.small .face{width:72px;height:72px}
+.jodi.small .line{font-size:16.5px}
+
+/* scenes */
+.scene{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;box-shadow:0 4px 16px rgba(74,53,32,.07);margin-bottom:22px}
+.case.even .scene{background:var(--cream)}
+.scene .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--ink-soft);border-bottom:1px solid #EFE6D8;padding-bottom:8px;margin-bottom:12px}
+.two-up{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:22px}
+.two-up .scene{margin-bottom:0}
+.msg{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--frame);overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.av img{width:100%;height:100%;display:block}
+.av.letter{background:#8B6A46}
+.av.bot{background:var(--slate-wash);color:var(--slate);font-size:20px}
+.bub{background:var(--bubble);border-radius:4px 16px 16px 16px;padding:8px 13px;font-size:16px;max-width:560px;overflow-wrap:anywhere}
+.bub b.nm{display:block;font-size:12px;color:var(--teal-deep)}
+.bub.me{background:var(--teal-wash)}
+
+/* worksheet (Case 2) */
+.ws-row{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed #E3D8C6;font-size:16px}
+.ws-row:last-child{border-bottom:none}
+.ws-row b{color:var(--slate);min-width:22px}
+.ws-blank{flex:1;border-bottom:2px solid #DCD2C3;min-height:1.2em;margin-left:6px}
+.ws-more{font-size:14px;color:var(--ink-soft);margin-top:6px}
+.ai-hd{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--slate);font-size:14px}
+.typing{border:1px solid #DCD2C3;border-radius:999px;padding:8px 14px;font-size:15px;background:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.typing .send{color:var(--slate);font-size:18px}
+
+/* choices */
+.ask{font-family:var(--display);font-size:22px;margin:4px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.opt{text-align:left;border:2px solid var(--border);background:#fff;border-radius:16px;padding:14px 16px;font-size:16.5px;font-weight:700;transition:border-color .15s,transform .15s;min-height:64px}
+.opt small{display:block;font-weight:400;color:var(--ink-soft);font-size:14.5px;margin-top:3px}
+.opt.prompt{font-weight:400;font-size:16px}
+.opt.prompt .q{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+.opt:hover:not([aria-disabled="true"]){border-color:var(--teal);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{border-color:var(--teal-deep);background:#E7EFF2;box-shadow:inset 0 0 0 1px var(--teal-deep)}
+.opt[aria-disabled="true"]{cursor:default}
+.reveal{animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+.outs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.out{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.case.even .out{background:var(--cream)}
+.out .tag{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px}
+.case .out.works{background:var(--ok-bg);border-color:var(--ok-border)}
+.out.mine,.case .out.mine.works{border:2px solid var(--teal-deep)}
+.out .left{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #EFE6D8;font-size:14.5px}
+.out .left b{color:var(--slate)}
+.take{display:flex;gap:14px;align-items:center;background:var(--teal-deep);color:#fff;border-radius:16px;padding:16px 20px;margin-top:18px}
+.take .ico{flex:0 0 44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px}
+.take b{font-family:var(--display);font-size:21px;display:block}
+.take small.src{display:block;font-size:13.5px;margin-top:6px;font-style:italic;color:#E3F1F4}
+.step2{margin-top:26px}
+.srcx{margin-top:8px;font-size:13.5px}
+.srcx summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;list-style:none;border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;letter-spacing:.02em}
+.srcx summary::-webkit-details-marker{display:none}
+.srcx summary::after{content:"▸";font-size:11px}
+.srcx[open] summary::after{content:"▾"}
+.take .srcx summary{background:rgba(255,255,255,.16);color:#fff}
+.take .srcx p{color:#E3F1F4;margin-top:6px}
+.take .srcx a{color:#fff}
+.srcx.plain summary{background:var(--slate-wash);color:var(--slate)}
+.srcx.plain p{color:var(--ink-soft);margin-top:6px}
+.srcx.plain a{color:var(--teal-deep);font-weight:700}
+.teach{margin-top:22px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 18px}
+.case.even .teach{background:var(--cream)}
+.teach > summary{cursor:pointer;font-weight:700;color:var(--slate)}
+.teach ol{margin:10px 0 0;padding-left:20px;font-size:14.5px}
+.teach li{margin:8px 0}
+.teach a{color:var(--teal-deep);font-weight:700}
+.teach .chk{color:var(--ink-soft);font-size:13px}
+.jodi .line p + p{margin-top:8px}
+/* v1.2: AI is always cool slate; the student's own work is warm paper (Art Director) */
+.reply{background:var(--slate-wash)!important;border:1px solid #D3DCE5}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;background:var(--slate-wash);color:var(--slate);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:4px}
+.ai-tag svg{width:13px;height:13px}
+.verdict{display:inline-block;margin-left:8px;background:var(--ink);color:#fff;border-radius:999px;padding:2px 10px;font-family:var(--body);font-size:13px;font-weight:700;vertical-align:middle}
+.tmeter{margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px}
+.case.even .tmeter{background:var(--cream)}
+.tmeter .tm-h{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px}
+.tm-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.tm-end{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+.tm-end img{width:30px;height:30px;border-radius:50%;background:var(--frame)}
+.tm-end .bot{width:30px;height:30px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center}
+.tm-track{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#F1E3CC,#D3DCE5)}
+.tm-dot{position:absolute;top:50%;width:22px;height:22px;margin-left:-11px;transform:translateY(-50%);border-radius:50%;background:var(--teal-deep);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .7s ease}
+.tm-lab{text-align:center;font-weight:700;margin-top:8px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.tm-dot{transition:none}}
+.tryp{margin-top:14px;border:2px dashed #C9D3DD;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .tryp{background:var(--cream)}
+.tryp .th{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
+.tryp q{display:block;quotes:none;font-size:16.5px;margin:6px 0 4px;font-family:var(--display)}
+.tryp small{display:block;color:var(--ink-soft);font-size:13px}
+.copy{border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none}
+.rulebox{text-align:center;background:var(--slate);color:#fff;border-radius:18px;padding:18px 20px;margin-top:22px}
+.rulebox b{font-family:var(--display);font-size:26px;display:block}
+.rulebox span{color:#E3EAEE;font-size:15px}
+@media (max-width:700px){.tm-end span{display:none}.rulebox b{font-size:22px}}
+
+/* fact strip (Case 1) */
+.fact{display:flex;gap:14px;align-items:center;background:var(--slate-wash);border-radius:14px;padding:14px 18px;margin:0 0 26px}
+.fact .num{font-family:var(--display);font-weight:700;font-size:34px;color:var(--slate);line-height:1}
+.fact p{font-size:16px}
+.fact small{display:block;font-size:13px;color:var(--ink-soft);font-style:italic;margin-top:4px}
+
+/* chart (Case 2) */
+.chart{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px 20px;margin-top:16px}
+.case.even .chart{background:var(--cream)}
+.chart h3{font-size:19px;margin-bottom:2px}
+/* v1.6: AI screens are dark mode; your work is paper */
+.aiscreen{background:#1E2A36!important;color:#E6ECF1;border-color:#1E2A36!important}
+.aiscreen .ai-hd{color:#C9D6E2}
+.aiscreen .av.bot{background:#2C3B4A;color:#9FD0DC}
+.aiscreen .bub{background:#2C3B4A;color:#E6ECF1}
+.aiscreen .typing{background:#141D26;border-color:#3A4B5C;color:#E6ECF1}
+.aiscreen .ws-more{color:#9FB0BF}
+.sendbtn{display:inline-flex;align-items:center;gap:6px;background:#9FD0DC;color:#13202B;border:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px}
+.sendbtn{background:var(--orange);color:#fff;position:relative}
+.sendbtn:not([disabled])::before{content:"";position:absolute;inset:-5px;border-radius:999px;border:2px solid var(--orange);animation:ping 1.6s ease-out infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}
+.sendbtn[disabled]{opacity:.5;cursor:default;background:#3A4B5C}
+.kw-send{display:inline-block;background:var(--orange);color:#fff;border-radius:999px;padding:0 9px;font-weight:700;font-size:.92em;line-height:1.5}
+.sendcue{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#FFB59A;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sendbtn::before{animation:none}}
+.stepcue{display:inline-flex;align-items:center;gap:8px;background:var(--slate);color:#fff;border-radius:999px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;margin:0 0 10px}
+.stepcue i{font-style:normal;background:#fff;color:var(--slate);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.guide.studying{box-shadow:0 0 0 3px var(--slate),0 4px 16px rgba(74,53,32,.07)}
+.studybar{display:flex;justify-content:center;margin:4px 0 8px}
+.take-tip{margin-top:10px}
+.take-tip summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:#fff;border-radius:999px;padding:5px 14px 5px 6px;font-weight:700;font-size:14px;color:var(--ink)}
+.case.even .take-tip summary{background:var(--cream)}
+.take-tip summary::-webkit-details-marker{display:none}
+.take-tip summary img{width:22px;height:30px}
+.take-tip summary::after{content:"▸";font-size:11px;color:var(--ink-soft)}
+.take-tip[open] summary::after{content:"▾"}
+.take-tip .tip-body{margin-top:8px;border:2px dashed #E8C3AE;border-radius:14px;padding:12px 16px;background:#fff}
+.case.even .take-tip .tip-body{background:var(--cream)}
+.tip-take{font-size:15.5px;margin-bottom:8px}
+.tip-take.draft{color:#A8380F;font-style:italic}
+.tip-lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.take-tip q{display:block;quotes:none;font-size:16px;margin:6px 0 4px;font-family:var(--display)}
+.take-tip small{display:block;color:var(--ink-soft);font-size:13px}
+.stream{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;min-height:1.4em}
+.stream.on::after{content:"▍";animation:blink .8s steps(1) infinite;color:#9FD0DC}
+@keyframes blink{50%{opacity:0}}
+.skipbtn{background:none;border:none;color:#9FB0BF;font-size:12.5px;text-decoration:underline;padding:4px 0}
+.ws-fill{color:#A8380F;font-weight:700;font-family:ui-monospace,Menlo,monospace;margin-left:8px}
+.donein{font-size:13px;font-weight:700;color:#9FD0DC;margin-top:6px}
+.sc{transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1)}
+.sc-big{font-variant-numeric:tabular-nums}
+.sbt{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:stretch}
+.sbt-h{display:flex;align-items:flex-end}
+.sbt-r{display:flex;align-items:center;font-weight:700;font-size:14.5px;padding-right:4px}
+.sc{position:relative;min-height:84px}
+.sc .sc-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:30px;color:#B9AE9C;transition:opacity .35s ease}
+.sc .sc-real{transition:opacity .35s ease}
+.sc.hide{background:#F4EEE4!important;border-color:var(--border)!important}
+.sc.hide .sc-real{opacity:0}
+.sc:not(.hide) .sc-q{opacity:0}
+.sbt-go{display:flex;justify-content:center;margin-top:14px}
+@media (max-width:700px){.sbt{grid-template-columns:62px 1fr 1fr;gap:6px}.sc-big{font-size:24px}.sbt-r{font-size:13px}.sbt-h .ai-tag{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.sc .sc-q,.sc .sc-real{transition:none}}
+.sc.wait{opacity:0;transform:translateY(10px) scale(.97)}
+.guide{position:relative}
+.guide .back{display:none;position:absolute;inset:44px 14px 14px;border-radius:10px;background:repeating-linear-gradient(45deg,#EFE6D8,#EFE6D8 10px,#F6EFE4 10px,#F6EFE4 20px);align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);text-align:center;padding:10px}
+.guide.flipped .back{display:flex}
+.guide.flipped ul{visibility:hidden}
+.quizq{margin-top:16px}
+.quizq .ask{font-size:19px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.qres{font-size:14px;font-weight:700;margin-top:6px}
+.score{display:flex;gap:14px;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:16px;text-align:center}
+.case.even .score{background:var(--cream)}
+.score b{font-family:var(--display);font-size:30px;display:block}
+.score span{font-size:13px;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){.stream.on::after{animation:none}.sc{transition:none}}
+.sb{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sb-h{margin-bottom:8px}
+.sb-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc{border-radius:12px;padding:12px;text-align:center;border:1px solid var(--border);background:#fff}
+.sc-big{font-family:var(--display);font-weight:700;font-size:32px;line-height:1.1}
+.sc .arr{font-size:18px;margin-right:4px;vertical-align:middle}
+.sc-lab{font-size:14px;color:var(--ink-soft);margin-top:2px}
+.sc.up .sc-big{color:var(--teal-deep)}
+.sc.down{background:#FCECE6;border-color:#F0C3B2}.sc.down .sc-big{color:#A8380F}
+.sc.same .sc-big{color:var(--slate)}
+@media (max-width:700px){.sb{grid-template-columns:1fr}}
+.chart .sub{font-size:14px;color:var(--ink-soft);margin-bottom:12px}
+.grp{margin-top:12px}
+.grp > b{display:block;font-size:15px;margin-bottom:6px}
+.bar-row{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;margin:6px 0;font-size:14.5px}
+.track{position:relative;height:30px;background:#F4EEE4;border-radius:8px}
+.zero{position:absolute;top:-4px;bottom:-4px;left:13.3%;width:2px;background:#8F8270}
+.bar{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap;transition:width .9s ease}
+.bar.up{left:13.3%;background:var(--teal);color:#fff;justify-content:flex-end;padding-right:8px}
+.bar.down{right:86.7%;background:var(--orange-deep);color:#fff;justify-content:flex-start;padding-left:6px}
+.bar.flat{left:calc(13.3% - 4px);width:10px;background:var(--slate)}
+.bar-lab{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;white-space:nowrap}
+.legend{font-size:13px;color:var(--ink-soft);margin-top:10px}
+.chart .src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+
+/* assignment + notes (Case 3) */
+.assign b.t{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
+.assign ul{margin:6px 0 0;padding-left:20px;font-size:15.5px}
+.assign .rule{margin-top:10px;background:var(--slate-wash);border-radius:10px;padding:8px 12px;font-size:15px}
+.notes{background:#FFF8D9;border:1px solid #EADFA8;border-radius:6px;padding:14px 16px;font-size:16px;transform:rotate(-.6deg);box-shadow:0 3px 8px rgba(74,53,32,.08)}
+.notes b{display:block;font-family:var(--display);margin-bottom:4px}
+.reply{font-size:15px;background:var(--bubble);border-radius:10px;padding:8px 10px;margin-top:6px}
+.reply.long{max-height:120px;overflow:auto}
+
+/* study guide + meter (Case 4) */
+.guide li{margin:4px 0;font-size:15.5px}
+.guide ul{margin:0;padding-left:20px}
+.meter{margin-top:12px}
+.meter .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.meter .tr{height:12px;background:#F1EADF;border-radius:999px;overflow:hidden;margin-top:4px}
+.meter .tr i{display:block;height:100%;width:90%;background:var(--slate)}
+.research{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.rs{border-radius:14px;padding:12px 14px;border:1px solid var(--border);background:#fff}
+.case.even .rs{background:var(--cream)}
+.rs .rh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.rs.hi .rh{color:var(--ok)} .rs.lo .rh{color:#8A5A0B}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;margin:3px 4px 3px 0;font-size:14.5px;font-weight:700;background:var(--ok-bg);border:1px solid var(--ok-border)}
+.rs.lo .chip{background:#FFF6E8;border-color:#E8C89A}
+.research-src{font-size:13px;font-style:italic;color:var(--ink-soft);margin-top:8px}
+
+/* rule card + phone (Case 5) */
+.rulecard .ok,.rulecard .no,.rulecard .al{display:flex;gap:8px;align-items:flex-start;font-size:15.5px;margin:6px 0}
+.rulecard .ok b{color:var(--ok)} .rulecard .no b{color:#A8380F} .rulecard .al b{color:var(--slate)}
+.rulecard .task{margin-top:10px;padding-top:10px;border-top:1px solid #EFE6D8;font-size:15px}
+.phone{background:#1B2630;border-radius:26px;padding:14px 12px 16px;color:#E3EAEE;max-width:340px;justify-self:center;width:100%}
+.phone .ph-top{display:flex;justify-content:space-between;font-size:12.5px;color:#AFC0C8;padding:0 6px 10px}
+.phone .ph-time{font-family:var(--display);font-size:38px;text-align:center;color:#fff;margin:2px 0 10px}
+.notif{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+.notif .av{flex-basis:34px;width:34px;height:34px;font-size:14px;box-shadow:none;border:none}
+.notif small{display:block;color:#AFC0C8;font-size:12px}
+.notif p{font-size:15px;color:#fff}
+
+/* next + modals + debrief */
+.next{display:flex;justify-content:center;margin-top:34px}
+.cont{display:inline-flex;align-items:center;gap:10px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(207,70,22,.25)}
+.cont:hover{background:var(--orange-deep)}
+.cont.ghost{background:#fff;color:var(--teal-deep);border:2px solid var(--teal-deep);box-shadow:none}
+.crew{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px}
+.mate{background:#fff;border:1px solid var(--border);border-radius:16px;padding:12px;text-align:center}
+.mate img{width:96px;height:96px;border-radius:50%;display:block;margin:0 auto 8px}
+.mate b{font-family:var(--display);font-size:18px;display:block}
+.mate span{font-size:14px;color:var(--ink-soft);line-height:1.35;display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
+.tk{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.case.even .tk{background:var(--cream)}
+.tk .tki{width:36px;height:36px;border-radius:50%;background:var(--slate-wash);color:var(--slate);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:6px}
+.tk b{font-family:var(--display);font-size:18px;display:block}
+.tk span{font-size:15px;color:var(--ink-soft);display:block}
+.tk small{display:block;font-size:12.5px;font-style:italic;color:var(--ink-soft);margin-top:6px}
+.badge{text-align:center;background:#fff;border:1px solid var(--border);border-radius:20px;padding:26px;margin-top:26px}
+.case.even .badge{background:var(--cream)}
+.medal{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:var(--slate-wash);border:4px solid var(--slate);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--slate)}
+.badge h3{font-size:24px}
+.stars{display:flex;justify-content:center;gap:4px;margin:6px 0 4px}
+.stars button{border:none;background:none;font-size:32px;line-height:1;color:var(--ink-soft);padding:4px;min-width:40px;min-height:40px}
+.stars button[aria-pressed="true"]{color:var(--star-on)}
+.rate-q{color:var(--ink-soft);margin:14px 0 4px}
+.rate-thanks{color:var(--teal-deep);font-weight:700;margin-top:8px}
+.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.modal{position:fixed;inset:0;z-index:120;background:rgba(23,39,44,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--cream);border-top:4px solid var(--teal);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:24px;width:100%;max-width:380px;max-height:calc(100vh - 40px);overflow-y:auto}
+.modal-card h2{font-size:21px;margin-bottom:4px}
+.modal-card p.sub{font-size:14px;color:var(--ink-soft);margin-bottom:14px}
+.m-list{display:grid;gap:8px}
+.m-btn{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:15px;font-weight:700}
+.m-btn[aria-disabled="true"]{background:#F1EDE6;color:var(--ink-soft);cursor:not-allowed}
+.m-btn.current{box-shadow:0 0 0 2px var(--orange)}
+.m-close{display:block;width:100%;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:14px;padding:10px;margin-top:8px}
+.lab-foot{text-align:center;padding:18px 16px;font-size:12px;color:var(--ink-soft);background:#fff;border-top:1px solid #F0E8DC}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-size:14px;z-index:130}
+
+@media (max-width:700px){
+  body{font-size:16px}
+  .gb{padding:8px 10px 10px}
+  .pill-mod{font-size:13.5px;padding:5px 11px}
+  .pill-case{padding:5px 10px;font-size:11px}.pill-case b{font-size:14px;margin-left:3px}
+  .gb-r{gap:0}
+  .case{padding:40px 16px 48px}
+  .case h2{font-size:26px;margin-bottom:16px}
+  .jodi{grid-template-columns:64px 1fr;gap:10px;align-items:start}
+  .jodi .face{width:64px;height:64px}
+  .jodi .line{font-size:16px;padding:11px 13px}
+  .jodi.small{grid-template-columns:52px 1fr}.jodi.small .face{width:52px;height:52px}
+  .opts,.outs,.cards,.two-up,.research{grid-template-columns:1fr}
+  .ask{font-size:19px}
+  .scene{padding:14px}
+  .take b{font-size:18px}
+  .cont{width:100%;justify-content:center}
+  .crew{grid-template-columns:repeat(2,1fr)}.mate img{width:72px;height:72px}
+  .bar-row{grid-template-columns:64px 1fr;font-size:13px}
+  .fact .num{font-size:28px}
+}
+@media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
+@media (max-width:340px){.pill-case{display:none}}
+.notes{align-self:start}
+.case .out.neutral{background:#EEF2F5;border-color:#C5D0D9}
+.defterm{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help}
+.defterm[aria-expanded="true"]{text-decoration-style:solid}
+.defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
+.defbox{display:block;margin:6px 0 4px;background:#FFF7E6;color:#2A2622;border:1px solid #E8D3AE;border-radius:10px;padding:7px 11px;font-size:14.5px;font-weight:400;font-family:system-ui,sans-serif;line-height:1.45;letter-spacing:0;text-transform:none}
+.defbox b{font-weight:700;text-transform:capitalize}
+</style>
+</head>
+<body>
+
+<header class="gb" id="gb">
+  <div class="gb-l"><span class="pill-mod">Thinking with AI</span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
+  <div class="gb-r">
+    <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
+    <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
+  </div>
+  <div class="gb-prog" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<main id="lab">
+
+<!-- ========== CASE 1 ========== -->
+<section class="case odd" id="page-1" data-n="1" aria-labelledby="h-1">
+ <div class="inner">
+  <div class="kicker">Case 1 · Hey there</div>
+  <h2 id="h-1" tabindex="-1">Who did the thinking?</h2>
+  <div data-jodi="c1.intro" data-mood="happy" data-big></div>
+  <div class="crew">
+   <div class="mate"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDIiIGN5PSIxOTgiIHJ4PSI3MiIgcnk9IjEwIiBmaWxsPSIjNEEzNTIwIiBvcGFjaXR5PSIuMTUiLz48cGF0aCBkPSJNMzAgMjAwIFEzMiAxNDYgMTAwIDE0MCBRMTY4IDE0NiAxNzAgMjAwIFoiIGZpbGw9IiM4QTNCMkUiLz48cGF0aCBkPSJNMTEyIDE0MSBRMTY2IDE0OCAxNzAgMjAwIEwxMjggMjAwIFExMzIgMTYwIDExMiAxNDEgWiIgZmlsbD0iIzc0MzAxRiIvPjxwYXRoIGQ9Ik03MCAxNDYgUTEwMCAxNjYgMTMwIDE0NiIgc3Ryb2tlPSIjNzQzMDFGIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik05MiAxNTggTDkwIDE4MiBNMTA4IDE1OCBMMTEwIDE4MiIgc3Ryb2tlPSIjRUZFMkNFIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9Ijg4IiB5PSIxMTgiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyOCIgcng9IjEwIiBmaWxsPSIjOEY1QjNDIi8+PGNpcmNsZSBjeD0iNjEiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzhGNUIzQyIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjkyIiByPSI4IiBmaWxsPSIjOEY1QjNDIi8+PGVsbGlwc2UgY3g9IjEwMCIgY3k9Ijg4IiByeD0iMzgiIHJ5PSI0MiIgZmlsbD0iI0E4NkU0QiIvPjxwYXRoIGQ9Ik02MiA4MCBRNjAgNDIgMTAwIDQwIFExNDAgNDIgMTM4IDgwIFExMzQgNjIgMTE4IDU4IFExMDAgNjQgODIgNTggUTY2IDYyIDYyIDgwIFoiIGZpbGw9IiMyMzFBMTUiLz48ZWxsaXBzZSBjeD0iODQiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSI4NS44IiBjeT0iODcuNSIgcj0iMS43IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTc2IDc0IEw5MiA3NiIgc3Ryb2tlPSIjMjMxQTE1IiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGVsbGlwc2UgY3g9IjExNiIgY3k9IjkwIiByeD0iNSIgcnk9IjYuNSIgZmlsbD0iIzIzMzAzQSIvPjxjaXJjbGUgY3g9IjExNy44IiBjeT0iODcuNSIgcj0iMS43IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTEwOCA3NiBMMTI0IDc0IiBzdHJva2U9IiMyMzFBMTUiIHN0cm9rZS13aWR0aD0iMy4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTkgOTYgUTk2IDEwNCAxMDEgMTA1IiBzdHJva2U9IiM4RjVCM0MiIHN0cm9rZS13aWR0aD0iMi42IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSI3NiIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PGNpcmNsZSBjeD0iMTI0IiBjeT0iMTA0IiByPSI2IiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIuMjIiLz48cGF0aCBkPSJNODYgMTEwIFExMDAgMTI2IDExNCAxMTAgWiIgZmlsbD0iIzdBM0IzMCIvPjxwYXRoIGQ9Ik05MCAxMTEgTDExMCAxMTEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==" alt="Marcus"><b>Marcus</b><span>Moves fast. Wants it done yesterday.</span></div>
+   <div class="mate"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxwYXRoIGQ9Ik01OCA4NCBRNTQgNDAgMTAwIDM4IFExNDYgNDAgMTQyIDg0IEwxNDggMTU4IFExMDAgMTcyIDUyIDE1OCBaIiBmaWxsPSIjNkIzRTI2Ii8+PGVsbGlwc2UgY3g9IjEwMiIgY3k9IjE5OCIgcng9IjcyIiByeT0iMTAiIGZpbGw9IiM0QTM1MjAiIG9wYWNpdHk9Ii4xNSIvPjxwYXRoIGQ9Ik0zMCAyMDAgUTMyIDE0NiAxMDAgMTQwIFExNjggMTQ2IDE3MCAyMDAgWiIgZmlsbD0iI0Q5QTQ0MSIvPjxwYXRoIGQ9Ik0xMTIgMTQxIFExNjYgMTQ4IDE3MCAyMDAgTDEyOCAyMDAgUTEzMiAxNjAgMTEyIDE0MSBaIiBmaWxsPSIjQkY4RDMzIi8+PHBhdGggZD0iTTgyIDE0MiBMMTAwIDE3NiBMMTE4IDE0MiBaIiBmaWxsPSIjRkJGNkVFIi8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTg2IiByPSIyLjYiIGZpbGw9IiNCRjhEMzMiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxOTYiIHI9IjIuNiIgZmlsbD0iI0JGOEQzMyIvPjxyZWN0IHg9Ijg4IiB5PSIxMTgiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyOCIgcng9IjEwIiBmaWxsPSIjRDlBRTg1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI5MiIgcj0iOCIgZmlsbD0iI0Q5QUU4NSIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjkyIiByPSI4IiBmaWxsPSIjRDlBRTg1Ii8+PGVsbGlwc2UgY3g9IjEwMCIgY3k9Ijg4IiByeD0iMzgiIHJ5PSI0MiIgZmlsbD0iI0VEQzdBMSIvPjxwYXRoIGQ9Ik02MiA4NCBRNjAgNDIgMTAyIDQyIFExNDIgNDQgMTQwIDg2IFExMjggNjIgMTA4IDU2IFE5MCA3MCA2MiA4NCBaIiBmaWxsPSIjNkIzRTI2Ii8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iOTAiIHJ4PSI1IiByeT0iNi41IiBmaWxsPSIjMjMzMDNBIi8+PGNpcmNsZSBjeD0iODUuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3NCBMOTIgNzYiIHN0cm9rZT0iIzRFMkMxQSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMTYiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSIxMTcuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMDggNzYgTDEyNCA3NCIgc3Ryb2tlPSIjNEUyQzFBIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk5IDk2IFE5NiAxMDQgMTAxIDEwNSIgc3Ryb2tlPSIjRDlBRTg1IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNzYiIGN5PSIxMDQiIHI9IjYiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9Ii4yMiIvPjxjaXJjbGUgY3g9IjEyNCIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTg2IDExMCBRMTAwIDEyNiAxMTQgMTEwIFoiIGZpbGw9IiM3QTNCMzAiLz48cGF0aCBkPSJNOTAgMTExIEwxMTAgMTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=" alt="Sarah"><b>Sarah</b><span>Means every word she writes.</span></div>
+   <div class="mate"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDIiIGN5PSIxOTgiIHJ4PSI3MiIgcnk9IjEwIiBmaWxsPSIjNEEzNTIwIiBvcGFjaXR5PSIuMTUiLz48cGF0aCBkPSJNMzAgMjAwIFEzMiAxNDYgMTAwIDE0MCBRMTY4IDE0NiAxNzAgMjAwIFoiIGZpbGw9IiMzRjVFN0EiLz48cGF0aCBkPSJNMTEyIDE0MSBRMTY2IDE0OCAxNzAgMjAwIEwxMjggMjAwIFExMzIgMTYwIDExMiAxNDEgWiIgZmlsbD0iIzM0NEY2NyIvPjxwYXRoIGQ9Ik03OCAxNDIgTDEwMCAxNjggTDEyMiAxNDIgTDExNCAxNDAgTDEwMCAxNTYgTDg2IDE0MCBaIiBmaWxsPSIjMzQ0RjY3Ii8+PHBhdGggZD0iTTEwMCAxNjggTDEwMCAyMDAiIHN0cm9rZT0iI0Q0QUY2QSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSI4OCIgeT0iMTE4IiB3aWR0aD0iMjQiIGhlaWdodD0iMjgiIHJ4PSIxMCIgZmlsbD0iIzU3MzgyNiIvPjxjaXJjbGUgY3g9IjYxIiBjeT0iOTIiIHI9IjgiIGZpbGw9IiM1NzM4MjYiLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzU3MzgyNiIvPjxlbGxpcHNlIGN4PSIxMDAiIGN5PSI4OCIgcng9IjM4IiByeT0iNDIiIGZpbGw9IiM2QjQ2MzAiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjYyIiByPSIxNCIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNDgiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTA0IiBjeT0iNDQiIHI9IjE2IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTIyIiBjeT0iNTAiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTM0IiBjeT0iNjQiIHI9IjEzIiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iNjQiIGN5PSI3OCIgcj0iOSIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9IjEzOCIgY3k9IjgwIiByPSI5IiBmaWxsPSIjMUIxNDExIi8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iOTAiIHJ4PSI1IiByeT0iNi41IiBmaWxsPSIjMjMzMDNBIi8+PGNpcmNsZSBjeD0iODUuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3NCBMOTIgNzYiIHN0cm9rZT0iIzFCMTQxMSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMTYiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSIxMTcuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMDggNzYgTDEyNCA3NCIgc3Ryb2tlPSIjMUIxNDExIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk5IDk2IFE5NiAxMDQgMTAxIDEwNSIgc3Ryb2tlPSIjNTczODI2IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNzYiIGN5PSIxMDQiIHI9IjYiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9Ii4yMiIvPjxjaXJjbGUgY3g9IjEyNCIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTg2IDExMCBRMTAwIDEyNiAxMTQgMTEwIFoiIGZpbGw9IiM3QTNCMzAiLz48cGF0aCBkPSJNOTAgMTExIEwxMTAgMTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=" alt="Jordan"><b>Jordan</b><span>Fastest thumbs in the class.</span></div>
+   <div class="mate"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDAiIGN5PSIxODIiIHJ4PSI2NiIgcnk9IjgiIGZpbGw9IiM0QTM1MjAiIG9wYWNpdHk9Ii4xNSIvPjxyZWN0IHg9IjEwIiB5PSIxMzIiIHdpZHRoPSIxODAiIGhlaWdodD0iMjYiIHJ4PSI2IiBmaWxsPSIjQTU4MjVBIi8+PHJlY3QgeD0iMTAiIHk9IjE1MCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI4IiByeD0iMyIgZmlsbD0iIzhCNkE0NiIvPjxwYXRoIGQ9Ik00NCAxMzIgTDY2IDU4IEwxMzQgNTggTDE1NiAxMzIgWiIgZmlsbD0iI0ZGRkRGOCIvPjxwYXRoIGQ9Ik0xMzQgNTggTDE1NiAxMzIgTDE2NCAxMzIgTDE0MiA1OCBaIiBmaWxsPSIjRTlERkNGIi8+PHBhdGggZD0iTTY2IDU4IEwxMzQgNTgiIHN0cm9rZT0iI0U5REZDRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48dGV4dCB4PSIxMDAiIHk9IjExMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkdlbGFzaW8sR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjM0IiBmaWxsPSIjMkM2MzczIj5Zb3U8L3RleHQ+PHBhdGggZD0iTTcwIDEyMCBRMTAwIDEyNiAxMzAgMTE5IiBzdHJva2U9IiNDRjQ2MTYiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE0IDIpIHJvdGF0ZSgtMTggMTUwIDE0MCkiPjxyZWN0IHg9IjExOCIgeT0iMTM3IiB3aWR0aD0iNTgiIGhlaWdodD0iOCIgcng9IjIiIGZpbGw9IiNFOEIyM0EiLz48cGF0aCBkPSJNMTc2IDEzNyBMMTg4IDE0MSBMMTc2IDE0NSBaIiBmaWxsPSIjRjJEM0E4Ii8+PHBhdGggZD0iTTE4NSAxNDAgTDE4OCAxNDEgTDE4NSAxNDIgWiIgZmlsbD0iIzIzMzAzQSIvPjxyZWN0IHg9IjExMiIgeT0iMTM3IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiByeD0iMiIgZmlsbD0iI0UwOEE4QSIvPjwvZz48L3N2Zz4=" alt="A folded paper name card on a desk that says You"><b>You</b><span>Your homework's due too.</span></div>
+  </div>
+  <div class="fact">
+   <div class="num">62%</div>
+   <div><p>of students in a national survey use AI for homework. Two in three said more AI for schoolwork will hurt critical thinking.</p><div data-src="rand" class="srcx plain"></div></div>
+  </div>
+  <p class="ask" id="q-c1">If AI helped you get your homework right, did you learn it?</p>
+  <div class="opts" data-q="c1" role="group" aria-labelledby="q-c1"></div>
+  <div id="c1-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="1">Next: Marcus's practice set ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 2 ========== -->
+<section class="case even" id="page-2" data-n="2" aria-labelledby="h-2" hidden>
+ <div class="inner">
+  <div class="kicker">Case 2 · Marcus</div>
+  <h2 id="h-2" tabindex="-1">Marcus's practice set</h2>
+  <div data-jodi="c2.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene">
+    <div class="hd"><span>Unit 4 practice · Solving equations</span><span>Due tomorrow</span></div>
+    <div class="ws-row"><b>1.</b> 3x + 5 = 20 <span class="ws-blank" data-fill="x = 5"></span></div>
+    <div class="ws-row"><b>2.</b> 2(x − 4) = 10 <span class="ws-blank" data-fill="x = 9"></span></div>
+    <div class="ws-row"><b>3.</b> 7 − x = 2x + 1 <span class="ws-blank" data-fill="x = 2"></span></div>
+    <p class="ws-more">+ 7 more problems</p>
+   </div>
+   <div class="scene aiscreen" id="c2-ai">
+    <div class="ai-hd"><span class="av bot" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="bot"></svg></span> Study Helper</div>
+    <div class="msg" style="margin-top:10px"><div class="bub">Hi! What are you working on?</div></div>
+    <div class="typing"><span>give me the answers to 1–10</span><button type="button" class="sendbtn" id="c2-send">Send ➤</button></div>
+    <p class="sendcue" id="c2-cue">Tap Send for Marcus ↑</p>
+    <div class="msg" id="c2-streamrow" style="margin-top:10px" hidden><div class="bub stream" id="c2-stream" aria-live="polite"></div></div>
+    <button type="button" class="skipbtn" id="c2-skip" hidden>Show it all</button>
+    <p class="donein" id="c2-done" hidden>All ten, done in 2 seconds.</p>
+   </div>
+  </div>
+  <div id="c2a-wrap" hidden><p class="ask" id="q-c2a">In a real study, students practiced math with an AI that gave answers, then took a test without it. Compared with textbook-only students, they did…</p>
+  <div class="opts" data-q="c2a" role="group" aria-labelledby="q-c2a"></div>
+  <div id="c2a-out" aria-live="polite"></div></div>
+  <div class="step2" id="c2b-wrap" hidden>
+   <p class="ask" id="q-c2b">What should Marcus do tonight?</p>
+   <div class="opts" data-q="c2b" role="group" aria-labelledby="q-c2b"></div>
+   <div id="c2b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="2">Next: Sarah's essay ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 3 ========== -->
+<section class="case odd" id="page-3" data-n="3" aria-labelledby="h-3" hidden>
+ <div class="inner">
+  <div class="kicker">Case 3 · Sarah</div>
+  <h2 id="h-3" tabindex="-1">Sarah's essay</h2>
+  <div data-jodi="c3.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene assign">
+    <div class="hd"><span>Mr. Hale · English</span><span>Due Friday</span></div>
+    <b class="t">Persuasive essay: Should our school start later?</b>
+    <ul><li>Your argument, in your words.</li><li>Answer at least one point from the other side.</li><li>Use two sources.</li></ul>
+    <div class="rule"><b>AI rule:</b> OK to get feedback or test your argument.</div>
+   </div>
+   <div class="notes"><b>Sarah's notes</b>My side: YES, start later.<br>Reason 1: we'd be more awake in first period.<br>Reason 2: fewer kids would be late.</div>
+  </div>
+  <p class="ask" id="q-c3a">Which message should Sarah send?</p>
+  <div class="opts" data-q="c3a" role="group" aria-labelledby="q-c3a"></div>
+  <div id="c3a-out" aria-live="polite"></div>
+  <div class="next" hidden><button type="button" class="cont" data-from="3">Next: Jordan's test tomorrow ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 4 ========== -->
+<section class="case even" id="page-4" data-n="4" aria-labelledby="h-4" hidden>
+ <div class="inner">
+  <div class="kicker">Case 4 · Jordan</div>
+  <h2 id="h-4" tabindex="-1">Jordan's test tomorrow</h2>
+  <div data-jodi="c4.intro" data-mood="neutral" data-big></div>
+  <div class="stepcue"><i>1</i>Study Jordan's guide</div>
+  <div class="two-up">
+   <div class="scene guide studying" id="guide">
+    <div class="hd"><span>Cell Structure: Study Guide</span><span class="ai-tag"><svg class="lu" viewBox="0 0 24 24" data-icon="bot"></svg>Made by Study Helper</span></div>
+    <ul>
+     <li>The nucleus holds the cell's DNA.</li>
+     <li>Mitochondria release energy the cell can use.</li>
+     <li>The cell membrane controls what goes in and out.</li>
+     <li>Plant cells have a cell wall and chloroplasts.</li>
+     <li>Ribosomes make proteins.</li>
+    </ul>
+    <div class="back">Flipped over.<br>No peeking.</div>
+   </div>
+   <div class="scene">
+    <div class="hd"><span>Crew chat</span><span>9:12 p.m.</span></div>
+    <div class="msg"><div class="av"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDIiIGN5PSIxOTgiIHJ4PSI3MiIgcnk9IjEwIiBmaWxsPSIjNEEzNTIwIiBvcGFjaXR5PSIuMTUiLz48cGF0aCBkPSJNMzAgMjAwIFEzMiAxNDYgMTAwIDE0MCBRMTY4IDE0NiAxNzAgMjAwIFoiIGZpbGw9IiMzRjVFN0EiLz48cGF0aCBkPSJNMTEyIDE0MSBRMTY2IDE0OCAxNzAgMjAwIEwxMjggMjAwIFExMzIgMTYwIDExMiAxNDEgWiIgZmlsbD0iIzM0NEY2NyIvPjxwYXRoIGQ9Ik03OCAxNDIgTDEwMCAxNjggTDEyMiAxNDIgTDExNCAxNDAgTDEwMCAxNTYgTDg2IDE0MCBaIiBmaWxsPSIjMzQ0RjY3Ii8+PHBhdGggZD0iTTEwMCAxNjggTDEwMCAyMDAiIHN0cm9rZT0iI0Q0QUY2QSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSI4OCIgeT0iMTE4IiB3aWR0aD0iMjQiIGhlaWdodD0iMjgiIHJ4PSIxMCIgZmlsbD0iIzU3MzgyNiIvPjxjaXJjbGUgY3g9IjYxIiBjeT0iOTIiIHI9IjgiIGZpbGw9IiM1NzM4MjYiLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzU3MzgyNiIvPjxlbGxpcHNlIGN4PSIxMDAiIGN5PSI4OCIgcng9IjM4IiByeT0iNDIiIGZpbGw9IiM2QjQ2MzAiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjYyIiByPSIxNCIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNDgiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTA0IiBjeT0iNDQiIHI9IjE2IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTIyIiBjeT0iNTAiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTM0IiBjeT0iNjQiIHI9IjEzIiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iNjQiIGN5PSI3OCIgcj0iOSIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9IjEzOCIgY3k9IjgwIiByPSI5IiBmaWxsPSIjMUIxNDExIi8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iOTAiIHJ4PSI1IiByeT0iNi41IiBmaWxsPSIjMjMzMDNBIi8+PGNpcmNsZSBjeD0iODUuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3NCBMOTIgNzYiIHN0cm9rZT0iIzFCMTQxMSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMTYiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSIxMTcuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMDggNzYgTDEyNCA3NCIgc3Ryb2tlPSIjMUIxNDExIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk5IDk2IFE5NiAxMDQgMTAxIDEwNSIgc3Ryb2tlPSIjNTczODI2IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNzYiIGN5PSIxMDQiIHI9IjYiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9Ii4yMiIvPjxjaXJjbGUgY3g9IjEyNCIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTg2IDExMCBRMTAwIDEyNiAxMTQgMTEwIFoiIGZpbGw9IiM3QTNCMzAiLz48cGF0aCBkPSJNOTAgMTExIEwxMTAgMTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=" alt=""></div><div class="bub"><b class="nm">Jordan</b>read it 3 times. im ready</div></div>
+    <div class="meter"><div class="lab"><span>How ready Jordan feels</span><span>9 / 10</span></div><div class="tr"><i></i></div></div>
+   </div>
+  </div>
+  <div class="studybar" id="c4-studied-row"><button type="button" class="cont" id="c4-studied">I've studied it. Flip it over.</button></div>
+  <div id="c4p-wrap" hidden>
+  <div class="stepcue"><i>2</i>Predict, then answer</div>
+  <p class="ask" id="q-c4p">Before it flips: how many of 3 questions will you get?</p>
+  <div class="opts" data-q="c4p" role="group" aria-labelledby="q-c4p"></div>
+  </div>
+  <div id="c4quiz" hidden>
+   <div class="quizq"><p class="ask" id="q-c4q1">1. Which two parts do plant cells have that animal cells don't?</p><div class="opts" data-q="c4q1" role="group" aria-labelledby="q-c4q1"></div><p class="qres" id="c4q1-res" aria-live="polite"></p></div>
+   <div class="quizq"><p class="ask" id="q-c4q2">2. Which part decides what gets into and out of the cell?</p><div class="opts" data-q="c4q2" role="group" aria-labelledby="q-c4q2"></div><p class="qres" id="c4q2-res" aria-live="polite"></p></div>
+   <div class="quizq"><p class="ask" id="q-c4q3">3. The cell needs more protein. Which part does that job?</p><div class="opts" data-q="c4q3" role="group" aria-labelledby="q-c4q3"></div><p class="qres" id="c4q3-res" aria-live="polite"></p></div>
+  </div>
+  <div id="c4a-out" aria-live="polite"></div>
+  <div class="step2" id="c4b-wrap" hidden>
+   <p class="ask" id="q-c4b">Quizzing yourself beat rereading in the research. How should Jordan use AI tonight?</p>
+   <div class="opts" data-q="c4b" role="group" aria-labelledby="q-c4b"></div>
+   <div id="c4b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="4">Next: Your call ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 5 (You) ========== -->
+<section class="case odd" id="page-5" data-n="5" aria-labelledby="h-5" hidden>
+ <div class="inner">
+  <div class="kicker">Case 5 · You</div>
+  <h2 id="h-5" tabindex="-1">Your call, 10:40 p.m.</h2>
+  <div data-jodi="c5.intro" data-mood="neutral" data-big></div>
+  <div class="two-up">
+   <div class="scene rulecard">
+    <div class="hd"><span>Ms. Lin · History · Class guide</span><span>AI rule</span></div>
+    <div class="ok"><b aria-hidden="true">✓</b><span><b class="sr-only">OK:</b>Asking AI for feedback on a draft you wrote.</span></div>
+    <div class="no"><b aria-hidden="true">✗</b><span><b class="sr-only">Not OK:</b>Any sentence you turn in that AI wrote.</span></div>
+    <div class="al"><b aria-hidden="true">✎</b><span><b class="sr-only">Always:</b>One line at the bottom saying how you used AI.</span></div>
+    <div class="task"><b>Tonight:</b> Explain one cause of the American Revolution. One paragraph. Due first period.</div>
+   </div>
+   <div class="phone" aria-label="Your phone">
+    <div class="ph-top"><span>Thu</span><span>Do Not Disturb off</span></div>
+    <div class="ph-time">10:40</div>
+    <div class="notif"><div class="av letter" aria-hidden="true">R</div><div><small>Remy · now</small><p>just have it write a draft and reword it lol</p></div></div>
+   </div>
+  </div>
+  <div id="c5b-wrap">
+   <p class="ask" id="q-c5b">Remy's idea, or something else? What's your plan?</p>
+   <div class="opts" data-q="c5b" role="group" aria-labelledby="q-c5b"></div>
+   <div id="c5b-out" aria-live="polite"></div>
+  </div>
+  <div class="next" hidden><button type="button" class="cont" data-from="5">Next: Debrief ↓</button></div>
+ </div>
+</section>
+
+<!-- ========== CASE 6 ========== -->
+<section class="case even" id="page-6" data-n="6" aria-labelledby="h-6" hidden>
+ <div class="inner">
+  <div class="kicker">Case 6 · Debrief</div>
+  <h2 id="h-6" tabindex="-1">What you're walking out with</h2>
+  <div id="c6-jodi" aria-live="polite"></div>
+  <div class="rulebox"><b>You go first. AI comes second.</b><span>Try it, argue it, remember it, write it. If AI comes in at all, it comes after.</span></div>
+  <div class="tryp"><div class="th"><span>Class talk</span></div><q>Where's the line between AI helping you and AI doing it for you? Use one example from your own week.</q></div>
+  <div class="cards">
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="life-buoy"></svg></div><b>Hint, not the answer.</b><span>Try it first.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="pen-line"></svg></div><b>Decide what it's for. Then say so.</b><span>Keep the graded thinking.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="list-checks"></svg></div><b>Make it quiz you.</b><span>Remembering is what sticks.</span></div>
+   <div class="tk"><div class="tki" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="scale"></svg></div><b>The rule is the rule.</b><span>Rules change by class.</span></div>
+  </div>
+  <details class="teach"><summary>For teachers: every source in this lab</summary><ol id="src-list"></ol></details>
+  <div class="badge">
+   <div class="medal" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="brain"></svg></div>
+   <h3>Thinking with AI: done</h3>
+   <p class="rate-q" id="rate-q">How was this one? <span>(optional)</span></p>
+   <div class="stars" id="stars" role="group" aria-labelledby="rate-q">
+    <button type="button" data-star="1" aria-pressed="false" aria-label="1 star">★</button><button type="button" data-star="2" aria-pressed="false" aria-label="2 stars">★</button><button type="button" data-star="3" aria-pressed="false" aria-label="3 stars">★</button><button type="button" data-star="4" aria-pressed="false" aria-label="4 stars">★</button><button type="button" data-star="5" aria-pressed="false" aria-label="5 stars">★</button>
+   </div>
+   <p class="rate-thanks" id="thanks" role="status" hidden>Thanks! That helps us make the next one better.</p>
+   <div class="end-btns">
+    <button type="button" class="cont" id="to-pack">Back to the Lab Pack →</button>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="lab-foot">© Allgood Academy · Thinking with AI · Prototype v1.12 · Read mode (no audio yet) · Nothing here is saved or sent.</footer>
+
+<div class="modal" id="case-menu" role="dialog" aria-modal="true" aria-labelledby="cm-h" hidden>
+ <div class="modal-card">
+  <h2 id="cm-h">Jump to a Case</h2>
+  <p class="sub">Only Cases you've already reached are open.</p>
+  <div id="cm-list" class="m-list"></div>
+  <div id="cm-more" hidden>
+   <p class="sub" style="margin:16px 0 6px">More</p>
+   <div class="m-list"><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button></div>
+  </div>
+  <button type="button" class="m-close" id="cm-close">Close</button>
+ </div>
+</div>
+
+<script>
+// ── STEP NAMES + CHOICE TEXT (Mission Control reads these). Canonical order = data-v order. ──
+const LAB_VERSION = 1;
+const CASE_TITLES = ["Who did the thinking?", "Marcus's practice set", "Sarah's essay", "Jordan's test tomorrow", "Your call, 10:40 p.m.", "Debrief"];
+const CASE_CHOICES = [
+  ["Yes, I got it right", "Only if I could do it again without AI", "Depends what I used it for"],
+  ["Try it, then ask for hints", "Let it solve all ten, copy the steps", "Close the AI, use the textbook"],
+  ["Write me the essay", "What's the best argument against my side?", "Three reasons and a fact for each"],
+  ["Have it quiz him", "Read it once more", "Have it shrink the guide"],
+  ["Write it, get AI feedback, add the line", "Have the AI draft it, rewrite it in your words", "Leave AI out, write it yourself"],
+  null
+];
+// value → [choiceIndex, score]. Best 3, others 0–1. Case 1 ungraded. One commit per Case, on its deciding move.
+const COMMIT = {
+  c1: { yes: [0, null], again: [1, null], depends: [2, null] },
+  c2b: { hint: [0, 3], copy: [1, 0], close: [2, 3] }, // not using AI: neutral, full credit
+  c3a: { write: [0, 0], counter: [1, 3], reasons: [2, 1] },
+  c4b: { quiz: [0, 3], reread: [1, 0], shorter: [2, 1] },
+  c5b: { feedback: [0, 3], reword: [1, 0], skip: [2, 3] } // not using AI: neutral, full credit
+};
+
+const JODI_LINES = {"c1.intro": "Hey there. Some of y'all use AI every day, and some won't touch it. Today's question: when AI helps you finish, who did the thinking?", "c1.yes": "You got it right, so you learned it. Fair. Let's test that.", "c1.again": "Only if you could do it again without AI. Sharp. Let's check the research.", "c1.depends": "Depends on what you used it for. You're onto something.", "c2.intro": "Marcus has ten problems due tomorrow and a quiz Friday. He typed: give me the answers. Hit Send for him.", "c2a.better": "Natural guess. But look at the bars: practice went up, and the test went down.", "c2a.same": "That's what happened to the hint group. The answers group did worse.", "c2a.worse": "You called it. Practice up, test down. The hint group held steady.", "c2b.hint": "Solid plan. He does the work, a hint gets him unstuck, and one more shows he's got it.", "c2b.copy": "Copying the steps is what the answers group did, and their test scores dropped.", "c2b.close": "That works fine. The textbook kids did just as well on the test. He just gives up a hint.", "c3.intro": "Sarah knows her side and her two reasons. Now she wants AI's help. Which message should she send?", "c3a.write": "Fast, and not Sarah's. Mr. Hale asked for her argument.", "c3a.counter": "There it is. She keeps her argument, and the AI plays the other side. Answering it is the graded part.", "c3a.reasons": "Closer. But she already had reasons, and now her argument's backbone came from the AI.", "c4.intro": "Jordan's test is tomorrow. The AI made him a study guide, and he feels ready. Your turn to study it.", "c4q.over": "You figured on more than you got. That gap between feeling ready and being ready? That's where Jordan is.", "c4q.exact": "Right on the money. And you pulled it out of your own head. Jordan never tried that.", "c4q.under": "Better than you thought. Pulling it out of your head shows you what you really know.", "c4b.quiz": "That's the move. He misses four, and now he knows which four to study.", "c4b.reread": "It'll feel even better, and that's the trouble. The test asks it a new way.", "c4b.shorter": "Easier to read, but it's still reading. Nothing makes him remember.", "c5.intro": "Your turn. It's 10:40 on a school night, your history paragraph is due first period, and your phone just buzzed.", "c5b.feedback": "That's exactly what her rule is built for: your thinking first, then a check, and you said so.", "c5b.reword": "Mm, let's sit with that one. The words are yours, but the thinking was the AI's. Her rule says you go first.", "c5b.skip": "Allowed, and fine. You just skipped a second set of eyes she said was OK.", "c6.a.yes": "You started out saying a right answer means you learned it. Marcus's practice was right too. Then came the test.", "c6.a.again": "You started out saying it only counts if you could do it again without AI. That's this whole lab.", "c6.a.depends": "You started out saying it depends. Now you know on what: what the task is for, and who goes first.", "c6.b.better": "And you thought answers would help on the test. They helped practice. Go on now. Go be somebody's good day.", "c6.b.same": "And you guessed about the same. True for hints, not answers. Go on now. Go be somebody's good day.", "c6.b.worse": "And you called Marcus's test before you saw it. Go on now. Go be somebody's good day."};
+// ── SOURCES: one registry the lab, the debrief list and the teacher guide all read. Every link opened live in a browser Dec 11, 2026. ──
+const CHECKED = "opened live in a browser Dec 11, 2026";
+const SOURCES = {
+  rand: { short: "RAND survey, 2026", plain: "RAND asked 1,214 young people (ages 12–29) in December 2025 how they use AI for school.", cite: "RAND, “More Students Use AI for Homework, and More Believe It Harms Critical Thinking,” American Youth Panel, Mar. 17, 2026.", url: "https://www.rand.org/pubs/research_reports/RRA4742-1.html" },
+  penn: { short: "Univ. of Pennsylvania study, 2025", plain: "Nearly 1,000 high school math students. One AI gave answers; one gave only hints.", cite: "Bastani et al., “Generative AI without guardrails can harm learning: Evidence from high school mathematics,” PNAS 122(26), 2025.", url: "https://knowledge.wharton.upenn.edu/article/without-guardrails-generative-ai-can-harm-education", journal: "https://doi.org/10.1073/pnas.2422633122" },
+  jodi: { short: "Jodi's tip", plain: "Asking what the task is for is Jodi's own way of deciding how to use AI, not a rule from an outside source.", cite: null, url: null },
+  mla: { short: "MLA Style Center", plain: "The MLA says to credit AI when you use what it made, and to mention uses like editing.", cite: "MLA Style Center, “How do I cite generative AI in MLA style?”", url: "https://style.mla.org/citing-generative-ai/" },
+  yang: { short: "Review of 222 classroom studies, 2021", plain: "Researchers combined 222 classroom studies with 48,478 students. Quizzing beat other ways of studying.", cite: "Yang, Luo, Vadillo, Yu & Shanks, “Testing (Quizzing) Boosts Classroom Learning: A Systematic and Meta-Analytic Review,” Psychological Bulletin 147(4), 2021.", url: "https://scholars.hkbu.edu.hk/en/publications/testing-quizzing-boosts-classroom-learning-a-systematic-and-meta-/" },
+  agarwal: { short: "Review of 50 classroom experiments, 2021", plain: "50 experiments in real classrooms: pulling answers from memory helped learning across grades and subjects.", cite: "Agarwal, Nunes & Blunt, “Retrieval Practice Consistently Benefits Student Learning: A Systematic Review of Applied Research in Schools and Classrooms,” Educational Psychology Review 33, 2021.", url: "https://www.retrievalpractice.org/strategies/2019/10/28/database-of-retrieval-practice-research", journal: "https://link.springer.com/10.1007/s10648-021-09595-9" },
+  dunlosky: { short: "Study-strategies review, 2013", plain: "Researchers rated ten study habits. Quizzing yourself rated high; rereading rated low.", cite: "Dunlosky et al., “Improving Students' Learning With Effective Learning Techniques,” Psychological Science in the Public Interest 14(1), 2013.", url: "https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html", journal: "https://www.psychologicalscience.org/journals/pspi/1529100612453266/" }
+};
+function srcChip(keys, plain) {
+  keys = [].concat(keys);
+  return `<details class="srcx ${plain ? "plain" : ""}"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`;
+}
+const ICONS = {"brain": "<path d=\"M12 18V5\"/><path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/><path d=\"M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5\"/><path d=\"M17.997 5.125a4 4 0 0 1 2.526 5.77\"/><path d=\"M18 18a4 4 0 0 0 2-7.464\"/><path d=\"M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517\"/><path d=\"M6 18a4 4 0 0 1-2-7.464\"/><path d=\"M6.003 5.125a4 4 0 0 0-2.526 5.77\"/>", "pen-line": "<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>", "list-checks": "<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>", "scale": "<path d=\"M12 3v18\"/><path d=\"m19 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1\"/><path d=\"m5 8 3 8a5 5 0 0 1-6 0zV7\"/><path d=\"M7 21h10\"/>", "bot": "<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>", "menu": "<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>", "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>"};
+const ART = {"jodi-happy": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJKb2RpLCBoYXBweSI+CjxkZWZzPjxmaWx0ZXIgaWQ9ImpzaC1zaC1oIiB4PSItMzAlIiB5PSItMzAlIiB3aWR0aD0iMTcwJSIgaGVpZ2h0PSIxNzAlIj48ZmVEcm9wU2hhZG93IGR4PSIwIiBkeT0iNyIgc3RkRGV2aWF0aW9uPSI5IiBmbG9vZC1jb2xvcj0iIzRBMzUyMCIgZmxvb2Qtb3BhY2l0eT0iMC4xNSI+PC9mZURyb3BTaGFkb3c+PC9maWx0ZXI+PC9kZWZzPgogICAgICAgICAgICA8ZyBmaWx0ZXI9InVybCgjanNoLXNoLWgpIj4KICAgICAgICAgICAgICA8Zz4KICAgICAgICAgICAgICAgIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIxNDYiIHJ4PSI3NCIgcnk9IjgwIiBmaWxsPSIjQjY5NjYwIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMDAiIGN5PSI1OCIgcj0iMzMiIGZpbGw9IiNDMkE1NzQiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE3NiA4NCBRMjAwIDk2IDIyNCA4NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgIDwvZz4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTgyIDE5NCBMMjE4IDE5NCBMMjIwIDI0MCBMMTgwIDI0MCBaIiBmaWxsPSIjRTNCNDhBIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4MiAxOTQgTDIxOCAxOTQgTDIxOCAyMDQgUTIwMCAyMTIgMTgyIDIwNCBaIiBmaWxsPSIjQ0U5QTZDIiBvcGFjaXR5PSIwLjU1Ij48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTkyIDMwNiBDOTIgMjU2IDEzOCAyMjYgMjAwIDIyNiBDMjYyIDIyNiAzMDggMjU2IDMwOCAzMDYgWiIgZmlsbD0iIzM1Nzg4OSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMDAgMjI2IEMyNjIgMjI2IDMwOCAyNTYgMzA4IDMwNiBMMjk2IDMwNiBDMjk2IDI2NCAyNTQgMjM2IDIwMCAyMzYgWiIgZmlsbD0iIzJDNjM3MyIgb3BhY2l0eT0iMC4zMiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODQgMjI5IEwyMDAgMjcyIEwyMTYgMjI5IFoiIGZpbGw9IiNFRkUyQ0UiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTg0IDIyOSBMMjAwIDI3MiBMMjE2IDIyOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMkM2MzczIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTg2IDIzMCBRMjAwIDI2NCAyMTQgMjMwIiBmaWxsPSJub25lIiBzdHJva2U9IiNDNzlCNEUiIHN0cm9rZS13aWR0aD0iMi41Ij48L3BhdGg+CiAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjAwIiBjeT0iMjY4IiByPSI3IiBmaWxsPSIjM0U4NkFFIiBzdHJva2U9IiNDNzlCNEUiIHN0cm9rZS13aWR0aD0iMS44Ij48L2NpcmNsZT4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTk1IDI2NSBRMTk3LjUgMjYyLjUgMjAwIDI2NC41IFEyMDIgMjY3LjUgMTk5IDI2OC41IFExOTYgMjY3LjUgMTk1IDI2NSBaIiBmaWxsPSIjNkZBOTZCIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTIwMi4yIDI3MC41IFEyMDQuOCAyNjkgMjA1LjIgMjcxLjggUTIwMyAyNzMuNCAyMDIuMiAyNzAuNSBaIiBmaWxsPSIjNkZBOTZCIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE5My42IDI2OCBRMjAwIDI3MSAyMDYuNCAyNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0NCRTRFRiIgc3Ryb2tlLXdpZHRoPSIwLjciIG9wYWNpdHk9IjAuNyI+PC9wYXRoPgogICAgICAgICAgICAgIDxnPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjE0MCIgY3k9IjE2MCIgcng9IjgiIHJ5PSIxMiIgZmlsbD0iI0VCQkU5MyI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjI2MCIgY3k9IjE2MCIgcng9IjgiIHJ5PSIxMiIgZmlsbD0iI0VCQkU5MyI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjE1MiIgcng9IjYyIiByeT0iNzAiIGZpbGw9IiNGMkM5QTAiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIyMTAiIHJ4PSIzNCIgcnk9IjEwIiBmaWxsPSIjRTBBRTgwIiBvcGFjaXR5PSIwLjMiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xMzggMTQyIFExMzYgMTY4IDE0MiAxODYgUTEzMCAxNjAgMTM4IDEzMiBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjYyIDE0MiBRMjY0IDE2OCAyNTggMTg2IFEyNzAgMTYwIDI2MiAxMzIgWiIgZmlsbD0iI0MyQTU3NCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTEzNyAxNDggUTEzNCA3MiAyMDAgNjQgUTI2NiA3MiAyNjMgMTQ4IFEyNTggMTIwIDIzOCAxMjcgUTIxOSAxMTcgMjAwIDEyNCBRMTgxIDExNyAxNjIgMTI3IFExNDIgMTIwIDEzNyAxNDggWiIgZmlsbD0iI0MyQTU3NCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE3NiA3MCBRMTYwIDk4IDE1NyAxMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC4zNSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIyNCA3MCBRMjQwIDk4IDI0MyAxMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC4zNSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE2MiA5MiBRMTg4IDgwIDIxNCA4NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDNCOThDIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43NSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMTUyIiBjeT0iMTgwIiByPSIxMSIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iMC4zIj48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjI0OCIgY3k9IjE4MCIgcj0iMTEiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9IjAuMyI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYwIDEzNCBRMTczIDEyNyAxODcgMTMyIiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjEzIDEzMiBRMjI3IDEyNyAyNDAgMTM0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYxIDE1NyBRMTczIDE0MiAxODUgMTU3IiBmaWxsPSJub25lIiBzdHJva2U9IiMzQTJBMjIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjE1IDE1NyBRMjI3IDE0MiAyMzkgMTU3IiBmaWxsPSJub25lIiBzdHJva2U9IiMzQTJBMjIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjAwIDE2OCBRMjA2IDE4MCAxOTggMTgyIiBmaWxsPSJub25lIiBzdHJva2U9IiNEREE1N0MiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNzggMTg5IFEyMDAgMjA4IDIyMiAxODkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E2NUE0QSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICA8L2c+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTYyIDQwMCBMNzIgMzA2IFEyMDAgMjkyIDMyOCAzMDYgTDMzOCA0MDAgWiIgZmlsbD0iIzhCNkE0NiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik03MiAzMDYgUTIwMCAyOTIgMzI4IDMwNiBMMzI1IDMyMCBRMjAwIDMwNiA3NSAzMjAgWiIgZmlsbD0iI0E1ODI1QSI+PC9wYXRoPgogICAgICAgICAgICAgIDxyZWN0IHg9IjEwNCIgeT0iMzM4IiB3aWR0aD0iMTkyIiBoZWlnaHQ9IjU0IiByeD0iNiIgZmlsbD0iIzdBNUMzQyIgb3BhY2l0eT0iMC41Ij48L3JlY3Q+CiAgICAgICAgICAgICAgPHJlY3QgeD0iMTc4IiB5PSIzNTIiIHdpZHRoPSI0NCIgaGVpZ2h0PSI5IiByeD0iNCIgZmlsbD0iI0Q0QUY2QSIgb3BhY2l0eT0iMC42NSI+PC9yZWN0PgogICAgICAgICAgICA8L2c+Cjwvc3ZnPgo=", "jodi-thinking": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJKb2RpLCB0aGlua2luZyI+CjxkZWZzPjxmaWx0ZXIgaWQ9ImpzaC1zaC10IiB4PSItMzAlIiB5PSItMzAlIiB3aWR0aD0iMTcwJSIgaGVpZ2h0PSIxNzAlIj48ZmVEcm9wU2hhZG93IGR4PSIwIiBkeT0iNyIgc3RkRGV2aWF0aW9uPSI5IiBmbG9vZC1jb2xvcj0iIzRBMzUyMCIgZmxvb2Qtb3BhY2l0eT0iMC4xNSI+PC9mZURyb3BTaGFkb3c+PC9maWx0ZXI+PC9kZWZzPgogICAgICAgICAgICA8ZyBmaWx0ZXI9InVybCgjanNoLXNoLXQpIj4KICAgICAgICAgICAgICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtNCAyMDAgMjIwKSI+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMTQ2IiByeD0iNzQiIHJ5PSI4MCIgZmlsbD0iI0I2OTY2MCI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjAwIiBjeT0iNTgiIHI9IjMzIiBmaWxsPSIjQzJBNTc0Ij48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNzYgODQgUTIwMCA5NiAyMjQgODQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICA8L2c+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4MiAxOTQgTDIxOCAxOTQgTDIyMCAyNDAgTDE4MCAyNDAgWiIgZmlsbD0iI0UzQjQ4QSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODIgMTk0IEwyMTggMTk0IEwyMTggMjA0IFEyMDAgMjEyIDE4MiAyMDQgWiIgZmlsbD0iI0NFOUE2QyIgb3BhY2l0eT0iMC41NSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik05MiAzMDYgQzkyIDI1NiAxMzggMjI2IDIwMCAyMjYgQzI2MiAyMjYgMzA4IDI1NiAzMDggMzA2IFoiIGZpbGw9IiMzNTc4ODkiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMjAwIDIyNiBDMjYyIDIyNiAzMDggMjU2IDMwOCAzMDYgTDI5NiAzMDYgQzI5NiAyNjQgMjU0IDIzNiAyMDAgMjM2IFoiIGZpbGw9IiMyQzYzNzMiIG9wYWNpdHk9IjAuMzIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTg0IDIyOSBMMjAwIDI3MiBMMjE2IDIyOSBaIiBmaWxsPSIjRUZFMkNFIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NCAyMjkgTDIwMCAyNzIgTDIxNiAyMjkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJDNjM3MyIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NiAyMzAgUTIwMCAyNjQgMjE0IDIzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzc5QjRFIiBzdHJva2Utd2lkdGg9IjIuNSI+PC9wYXRoPgogICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjI2OCIgcj0iNyIgZmlsbD0iIzNFODZBRSIgc3Ryb2tlPSIjQzc5QjRFIiBzdHJva2Utd2lkdGg9IjEuOCI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE5NSAyNjUgUTE5Ny41IDI2Mi41IDIwMCAyNjQuNSBRMjAyIDI2Ny41IDE5OSAyNjguNSBRMTk2IDI2Ny41IDE5NSAyNjUgWiIgZmlsbD0iIzZGQTk2QiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMDIuMiAyNzAuNSBRMjA0LjggMjY5IDIwNS4yIDI3MS44IFEyMDMgMjczLjQgMjAyLjIgMjcwLjUgWiIgZmlsbD0iIzZGQTk2QiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xOTMuNiAyNjggUTIwMCAyNzEgMjA2LjQgMjY4IiBmaWxsPSJub25lIiBzdHJva2U9IiNDQkU0RUYiIHN0cm9rZS13aWR0aD0iMC43IiBvcGFjaXR5PSIwLjciPjwvcGF0aD4KICAgICAgICAgICAgICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtNCAyMDAgMjIwKSI+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMTQwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjYwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMTUyIiByeD0iNjIiIHJ5PSI3MCIgZmlsbD0iI0YyQzlBMCI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjIxMCIgcng9IjM0IiByeT0iMTAiIGZpbGw9IiNFMEFFODAiIG9wYWNpdHk9IjAuMyI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTEzOCAxNDIgUTEzNiAxNjggMTQyIDE4NiBRMTMwIDE2MCAxMzggMTMyIFoiIGZpbGw9IiNDMkE1NzQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yNjIgMTQyIFEyNjQgMTY4IDI1OCAxODYgUTI3MCAxNjAgMjYyIDEzMiBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTM3IDE0OCBRMTM0IDcyIDIwMCA2NCBRMjY2IDcyIDI2MyAxNDggUTI1OCAxMjAgMjM4IDEyNyBRMjE5IDExNyAyMDAgMTI0IFExODEgMTE3IDE2MiAxMjcgUTE0MiAxMjAgMTM3IDE0OCBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDcwIFExNjAgOTggMTU3IDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjI0IDcwIFEyNDAgOTggMjQzIDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYyIDkyIFExODggODAgMjE0IDg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNEM0I5OEMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjc1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIxNTIiIGN5PSIxODAiIHI9IjEwIiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIwLjIiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjQ4IiBjeT0iMTgwIiByPSIxMCIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iMC4yIj48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjAgMTM5IFExNzMgMTM2IDE4NyAxMzciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMTMgMTMwIFEyMjcgMTIzIDI0MCAxMzEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjIgMTU0IFExNzMgMTQ3IDE4NCAxNTQgUTE3MyAxNTkgMTYyIDE1NCBaIiBmaWxsPSIjM0U5QUQ5Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjE2IDE1NCBRMjI3IDE0NyAyMzggMTU0IFEyMjcgMTU5IDIxNiAxNTQgWiIgZmlsbD0iIzNFOUFEOSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMTczIiBjeT0iMTU0IiByPSIxLjciIGZpbGw9IiMyMzMwM0EiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjI3IiBjeT0iMTU0IiByPSIxLjciIGZpbGw9IiMyMzMwM0EiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE2MiAxNTQgUTE3MyAxNDcgMTg0IDE1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM0EyQTIyIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIxNiAxNTQgUTIyNyAxNDcgMjM4IDE1NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM0EyQTIyIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMTcwIiBjeT0iMTUyIiByPSIxLjYiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuNyI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjQiIGN5PSIxNTIiIHI9IjEuNiIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC43Ij48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMDAgMTY4IFEyMDYgMTgwIDE5OCAxODIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0REQTU3QyIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NiAxOTUgUTIwMSAxOTEgMjE0IDE4OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTY1QTRBIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPC9nPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik02MiA0MDAgTDcyIDMwNiBRMjAwIDI5MiAzMjggMzA2IEwzMzggNDAwIFoiIGZpbGw9IiM4QjZBNDYiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMzA2IFEyMDAgMjkyIDMyOCAzMDYgTDMyNSAzMjAgUTIwMCAzMDYgNzUgMzIwIFoiIGZpbGw9IiNBNTgyNUEiPjwvcGF0aD4KICAgICAgICAgICAgICA8cmVjdCB4PSIxMDQiIHk9IjMzOCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSI1NCIgcng9IjYiIGZpbGw9IiM3QTVDM0MiIG9wYWNpdHk9IjAuNSI+PC9yZWN0PgogICAgICAgICAgICAgIDxyZWN0IHg9IjE3OCIgeT0iMzUyIiB3aWR0aD0iNDQiIGhlaWdodD0iOSIgcng9IjQiIGZpbGw9IiNENEFGNkEiIG9wYWNpdHk9IjAuNjUiPjwvcmVjdD4KICAgICAgICAgICAgPC9nPgo8L3N2Zz4K", "jodi-neutral": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJKb2RpLCBuZXV0cmFsIj4KPGRlZnM+PGZpbHRlciBpZD0ianNoLXNoLW4iIHg9Ii0zMCUiIHk9Ii0zMCUiIHdpZHRoPSIxNzAlIiBoZWlnaHQ9IjE3MCUiPjxmZURyb3BTaGFkb3cgZHg9IjAiIGR5PSI3IiBzdGREZXZpYXRpb249IjkiIGZsb29kLWNvbG9yPSIjNEEzNTIwIiBmbG9vZC1vcGFjaXR5PSIwLjE1Ij48L2ZlRHJvcFNoYWRvdz48L2ZpbHRlcj48L2RlZnM+CiAgICAgICAgICAgIDxnIGZpbHRlcj0idXJsKCNqc2gtc2gtbikiPgogICAgICAgICAgICAgIDxnPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjE0NiIgcng9Ijc0IiByeT0iODAiIGZpbGw9IiNCNjk2NjAiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjU4IiByPSIzMyIgZmlsbD0iI0MyQTU3NCI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDg0IFEyMDAgOTYgMjI0IDg0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPC9nPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODIgMTk0IEwyMTggMTk0IEwyMjAgMjQwIEwxODAgMjQwIFoiIGZpbGw9IiNFM0I0OEEiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTgyIDE5NCBMMjE4IDE5NCBMMjE4IDIwNCBRMjAwIDIxMiAxODIgMjA0IFoiIGZpbGw9IiNDRTlBNkMiIG9wYWNpdHk9IjAuNTUiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNOTIgMzA2IEM5MiAyNTYgMTM4IDIyNiAyMDAgMjI2IEMyNjIgMjI2IDMwOCAyNTYgMzA4IDMwNiBaIiBmaWxsPSIjMzU3ODg5Ij48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTIwMCAyMjYgQzI2MiAyMjYgMzA4IDI1NiAzMDggMzA2IEwyOTYgMzA2IEMyOTYgMjY0IDI1NCAyMzYgMjAwIDIzNiBaIiBmaWxsPSIjMkM2MzczIiBvcGFjaXR5PSIwLjMyIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NCAyMjkgTDIwMCAyNzIgTDIxNiAyMjkgWiIgZmlsbD0iI0VGRTJDRSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODQgMjI5IEwyMDAgMjcyIEwyMTYgMjI5IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQzYzNzMiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODYgMjMwIFEyMDAgMjY0IDIxNCAyMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M3OUI0RSIgc3Ryb2tlLXdpZHRoPSIyLjUiPjwvcGF0aD4KICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMDAiIGN5PSIyNjgiIHI9IjciIGZpbGw9IiMzRTg2QUUiIHN0cm9rZT0iI0M3OUI0RSIgc3Ryb2tlLXdpZHRoPSIxLjgiPjwvY2lyY2xlPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xOTUgMjY1IFExOTcuNSAyNjIuNSAyMDAgMjY0LjUgUTIwMiAyNjcuNSAxOTkgMjY4LjUgUTE5NiAyNjcuNSAxOTUgMjY1IFoiIGZpbGw9IiM2RkE5NkIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMjAyLjIgMjcwLjUgUTIwNC44IDI2OSAyMDUuMiAyNzEuOCBRMjAzIDI3My40IDIwMi4yIDI3MC41IFoiIGZpbGw9IiM2RkE5NkIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTkzLjYgMjY4IFEyMDAgMjcxIDIwNi40IDI2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQ0JFNEVGIiBzdHJva2Utd2lkdGg9IjAuNyIgb3BhY2l0eT0iMC43Ij48L3BhdGg+CiAgICAgICAgICAgICAgPGc+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMTQwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjYwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMTUyIiByeD0iNjIiIHJ5PSI3MCIgZmlsbD0iI0YyQzlBMCI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjIxMCIgcng9IjM0IiByeT0iMTAiIGZpbGw9IiNFMEFFODAiIG9wYWNpdHk9IjAuMyI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTEzOCAxNDIgUTEzNiAxNjggMTQyIDE4NiBRMTMwIDE2MCAxMzggMTMyIFoiIGZpbGw9IiNDMkE1NzQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yNjIgMTQyIFEyNjQgMTY4IDI1OCAxODYgUTI3MCAxNjAgMjYyIDEzMiBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTM3IDE0OCBRMTM0IDcyIDIwMCA2NCBRMjY2IDcyIDI2MyAxNDggUTI1OCAxMjAgMjM4IDEyNyBRMjE5IDExNyAyMDAgMTI0IFExODEgMTE3IDE2MiAxMjcgUTE0MiAxMjAgMTM3IDE0OCBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDcwIFExNjAgOTggMTU3IDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjI0IDcwIFEyNDAgOTggMjQzIDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYyIDkyIFExODggODAgMjE0IDg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNEM0I5OEMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjc1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIxNTIiIGN5PSIxODAiIHI9IjEwIiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIwLjIiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjQ4IiBjeT0iMTgwIiByPSIxMCIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iMC4yIj48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjAgMTM3IFExNzMgMTMxIDE4NyAxMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMTMgMTM2IFEyMjcgMTMxIDI0MCAxMzciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjIgMTUzIFExNzMgMTQzIDE4NCAxNTMgUTE3MyAxNjIgMTYyIDE1MyBaIiBmaWxsPSIjM0U5QUQ5Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjE2IDE1MyBRMjI3IDE0MyAyMzggMTUzIFEyMjcgMTYyIDIxNiAxNTMgWiIgZmlsbD0iIzNFOUFEOSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMTczIiBjeT0iMTUzLjUiIHI9IjEuOSIgZmlsbD0iIzIzMzAzQSI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjciIGN5PSIxNTMuNSIgcj0iMS45IiBmaWxsPSIjMjMzMDNBIj48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjIgMTUzIFExNzMgMTQzIDE4NCAxNTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNBMkEyMiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMTYgMTUzIFEyMjcgMTQzIDIzOCAxNTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzNBMkEyMiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjE2OS41IiBjeT0iMTUwLjUiIHI9IjEuOSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC43NSI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjMuNSIgY3k9IjE1MC41IiByPSIxLjkiIGZpbGw9IiNGRkZGRkYiIG9wYWNpdHk9IjAuNzUiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIwMCAxNjggUTIwNiAxODAgMTk4IDE4MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRERBNTdDIiBzdHJva2Utd2lkdGg9IjMuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTg0IDE5MiBRMjAwIDE5OSAyMTYgMTkyIiBmaWxsPSJub25lIiBzdHJva2U9IiNBNjVBNEEiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICA8L2c+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTYyIDQwMCBMNzIgMzA2IFEyMDAgMjkyIDMyOCAzMDYgTDMzOCA0MDAgWiIgZmlsbD0iIzhCNkE0NiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik03MiAzMDYgUTIwMCAyOTIgMzI4IDMwNiBMMzI1IDMyMCBRMjAwIDMwNiA3NSAzMjAgWiIgZmlsbD0iI0E1ODI1QSI+PC9wYXRoPgogICAgICAgICAgICAgIDxyZWN0IHg9IjEwNCIgeT0iMzM4IiB3aWR0aD0iMTkyIiBoZWlnaHQ9IjU0IiByeD0iNiIgZmlsbD0iIzdBNUMzQyIgb3BhY2l0eT0iMC41Ij48L3JlY3Q+CiAgICAgICAgICAgICAgPHJlY3QgeD0iMTc4IiB5PSIzNTIiIHdpZHRoPSI0NCIgaGVpZ2h0PSI5IiByeD0iNCIgZmlsbD0iI0Q0QUY2QSIgb3BhY2l0eT0iMC42NSI+PC9yZWN0PgogICAgICAgICAgICA8L2c+Cjwvc3ZnPgo=", "jodi-proud": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJKb2RpLCBwcm91ZCI+CjxkZWZzPjxmaWx0ZXIgaWQ9ImpzaC1zaC1wcm91ZCIgeD0iLTMwJSIgeT0iLTMwJSIgd2lkdGg9IjE3MCUiIGhlaWdodD0iMTcwJSI+PGZlRHJvcFNoYWRvdyBkeD0iMCIgZHk9IjciIHN0ZERldmlhdGlvbj0iOSIgZmxvb2QtY29sb3I9IiM0QTM1MjAiIGZsb29kLW9wYWNpdHk9IjAuMTUiPjwvZmVEcm9wU2hhZG93PjwvZmlsdGVyPjwvZGVmcz4KICAgICAgICAgICAgPGcgZmlsdGVyPSJ1cmwoI2pzaC1zaC1wcm91ZCkiPgogICAgICAgICAgICAgIDxnPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjE0NiIgcng9Ijc0IiByeT0iODAiIGZpbGw9IiNCNjk2NjAiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjU4IiByPSIzMyIgZmlsbD0iI0MyQTU3NCI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDg0IFEyMDAgOTYgMjI0IDg0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPC9nPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODIgMTk0IEwyMTggMTk0IEwyMjAgMjQwIEwxODAgMjQwIFoiIGZpbGw9IiNFM0I0OEEiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTgyIDE5NCBMMjE4IDE5NCBMMjE4IDIwNCBRMjAwIDIxMiAxODIgMjA0IFoiIGZpbGw9IiNDRTlBNkMiIG9wYWNpdHk9IjAuNTUiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNOTIgMzA2IEM5MiAyNTYgMTM4IDIyNiAyMDAgMjI2IEMyNjIgMjI2IDMwOCAyNTYgMzA4IDMwNiBaIiBmaWxsPSIjMzU3ODg5Ij48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTIwMCAyMjYgQzI2MiAyMjYgMzA4IDI1NiAzMDggMzA2IEwyOTYgMzA2IEMyOTYgMjY0IDI1NCAyMzYgMjAwIDIzNiBaIiBmaWxsPSIjMkM2MzczIiBvcGFjaXR5PSIwLjMyIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NCAyMjkgTDIwMCAyNzIgTDIxNiAyMjkgWiIgZmlsbD0iI0VGRTJDRSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODQgMjI5IEwyMDAgMjcyIEwyMTYgMjI5IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQzYzNzMiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODYgMjMwIFEyMDAgMjY0IDIxNCAyMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0M3OUI0RSIgc3Ryb2tlLXdpZHRoPSIyLjUiPjwvcGF0aD4KICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMDAiIGN5PSIyNjgiIHI9IjciIGZpbGw9IiMzRTg2QUUiIHN0cm9rZT0iI0M3OUI0RSIgc3Ryb2tlLXdpZHRoPSIxLjgiPjwvY2lyY2xlPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xOTUgMjY1IFExOTcuNSAyNjIuNSAyMDAgMjY0LjUgUTIwMiAyNjcuNSAxOTkgMjY4LjUgUTE5NiAyNjcuNSAxOTUgMjY1IFoiIGZpbGw9IiM2RkE5NkIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMjAyLjIgMjcwLjUgUTIwNC44IDI2OSAyMDUuMiAyNzEuOCBRMjAzIDI3My40IDIwMi4yIDI3MC41IFoiIGZpbGw9IiM2RkE5NkIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTkzLjYgMjY4IFEyMDAgMjcxIDIwNi40IDI2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQ0JFNEVGIiBzdHJva2Utd2lkdGg9IjAuNyIgb3BhY2l0eT0iMC43Ij48L3BhdGg+CiAgICAgICAgICAgICAgPGc+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMTQwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjYwIiBjeT0iMTYwIiByeD0iOCIgcnk9IjEyIiBmaWxsPSIjRUJCRTkzIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMTUyIiByeD0iNjIiIHJ5PSI3MCIgZmlsbD0iI0YyQzlBMCI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGVsbGlwc2UgY3g9IjIwMCIgY3k9IjIxMCIgcng9IjM0IiByeT0iMTAiIGZpbGw9IiNFMEFFODAiIG9wYWNpdHk9IjAuMyI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTEzOCAxNDIgUTEzNiAxNjggMTQyIDE4NiBRMTMwIDE2MCAxMzggMTMyIFoiIGZpbGw9IiNDMkE1NzQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yNjIgMTQyIFEyNjQgMTY4IDI1OCAxODYgUTI3MCAxNjAgMjYyIDEzMiBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTM3IDE0OCBRMTM0IDcyIDIwMCA2NCBRMjY2IDcyIDI2MyAxNDggUTI1OCAxMjAgMjM4IDEyNyBRMjE5IDExNyAyMDAgMTI0IFExODEgMTE3IDE2MiAxMjcgUTE0MiAxMjAgMTM3IDE0OCBaIiBmaWxsPSIjQzJBNTc0Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDcwIFExNjAgOTggMTU3IDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjI0IDcwIFEyNDAgOTggMjQzIDEyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTk4ODRGIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjM1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYyIDkyIFExODggODAgMjE0IDg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNEM0I5OEMiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIwLjc1Ij48L3BhdGg+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIxNTIiIGN5PSIxODAiIHI9IjEyIiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIwLjM0Ij48L2NpcmNsZT48Y2lyY2xlIGN4PSIyNDgiIGN5PSIxODAiIHI9IjEyIiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIwLjM0Ij48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjAgMTMyIFExNzMgMTI1IDE4NyAxMzAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD48cGF0aCBkPSJNMjEzIDEzMCBRMjI3IDEyNSAyNDAgMTMyIiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYxIDE1NyBRMTczIDE0MiAxODUgMTU3IiBmaWxsPSJub25lIiBzdHJva2U9IiMzQTJBMjIiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+PHBhdGggZD0iTTIxNSAxNTcgUTIyNyAxNDIgMjM5IDE1NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM0EyQTIyIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIwMCAxNjggUTIwNiAxODAgMTk4IDE4MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRERBNTdDIiBzdHJva2Utd2lkdGg9IjMuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTc2IDE4NyBRMjAwIDIxNCAyMjQgMTg3IFEyMDAgMTk3IDE3NiAxODcgWiIgZmlsbD0iI0E2NUE0QSI+PC9wYXRoPjxwYXRoIGQ9Ik0xODQgMTkxIFEyMDAgMTk3IDIxNiAxOTEgTDIxNCAxOTQgUTIwMCAxOTkgMTg2IDE5NCBaIiBmaWxsPSIjRkZGRkZGIj48L3BhdGg+CiAgICAgICAgICAgICAgPC9nPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik02MiA0MDAgTDcyIDMwNiBRMjAwIDI5MiAzMjggMzA2IEwzMzggNDAwIFoiIGZpbGw9IiM4QjZBNDYiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMzA2IFEyMDAgMjkyIDMyOCAzMDYgTDMyNSAzMjAgUTIwMCAzMDYgNzUgMzIwIFoiIGZpbGw9IiNBNTgyNUEiPjwvcGF0aD4KICAgICAgICAgICAgICA8cmVjdCB4PSIxMDQiIHk9IjMzOCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSI1NCIgcng9IjYiIGZpbGw9IiM3QTVDM0MiIG9wYWNpdHk9IjAuNSI+PC9yZWN0PgogICAgICAgICAgICAgIDxyZWN0IHg9IjE3OCIgeT0iMzUyIiB3aWR0aD0iNDQiIGhlaWdodD0iOSIgcng9IjQiIGZpbGw9IiNENEFGNkEiIG9wYWNpdHk9IjAuNjUiPjwvcmVjdD4KICAgICAgICAgICAgPC9nPgo8L3N2Zz4K", "jodi-concerned": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNDAwIDQwMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJKb2RpLCBjb25jZXJuZWQiPgo8ZGVmcz48ZmlsdGVyIGlkPSJqc2gtc2gtYyIgeD0iLTMwJSIgeT0iLTMwJSIgd2lkdGg9IjE3MCUiIGhlaWdodD0iMTcwJSI+PGZlRHJvcFNoYWRvdyBkeD0iMCIgZHk9IjciIHN0ZERldmlhdGlvbj0iOSIgZmxvb2QtY29sb3I9IiM0QTM1MjAiIGZsb29kLW9wYWNpdHk9IjAuMTUiPjwvZmVEcm9wU2hhZG93PjwvZmlsdGVyPjwvZGVmcz4KICAgICAgICAgICAgPGcgZmlsdGVyPSJ1cmwoI2pzaC1zaC1jKSI+CiAgICAgICAgICAgICAgPGc+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMTQ2IiByeD0iNzQiIHJ5PSI4MCIgZmlsbD0iI0I2OTY2MCI+PC9lbGxpcHNlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjAwIiBjeT0iNTgiIHI9IjMzIiBmaWxsPSIjQzJBNTc0Ij48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNzYgODQgUTIwMCA5NiAyMjQgODQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0E5ODg0RiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjwvcGF0aD4KICAgICAgICAgICAgICA8L2c+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4MiAxOTQgTDIxOCAxOTQgTDIyMCAyNDAgTDE4MCAyNDAgWiIgZmlsbD0iI0UzQjQ4QSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xODIgMTk0IEwyMTggMTk0IEwyMTggMjA0IFEyMDAgMjEyIDE4MiAyMDQgWiIgZmlsbD0iI0NFOUE2QyIgb3BhY2l0eT0iMC41NSI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik05MiAzMDYgQzkyIDI1NiAxMzggMjI2IDIwMCAyMjYgQzI2MiAyMjYgMzA4IDI1NiAzMDggMzA2IFoiIGZpbGw9IiMzNTc4ODkiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMjAwIDIyNiBDMjYyIDIyNiAzMDggMjU2IDMwOCAzMDYgTDI5NiAzMDYgQzI5NiAyNjQgMjU0IDIzNiAyMDAgMjM2IFoiIGZpbGw9IiMyQzYzNzMiIG9wYWNpdHk9IjAuMzIiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNMTg0IDIyOSBMMjAwIDI3MiBMMjE2IDIyOSBaIiBmaWxsPSIjRUZFMkNFIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NCAyMjkgTDIwMCAyNzIgTDIxNiAyMjkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJDNjM3MyIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NiAyMzAgUTIwMCAyNjQgMjE0IDIzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQzc5QjRFIiBzdHJva2Utd2lkdGg9IjIuNSI+PC9wYXRoPgogICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjIwMCIgY3k9IjI2OCIgcj0iNyIgZmlsbD0iIzNFODZBRSIgc3Ryb2tlPSIjQzc5QjRFIiBzdHJva2Utd2lkdGg9IjEuOCI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgPHBhdGggZD0iTTE5NSAyNjUgUTE5Ny41IDI2Mi41IDIwMCAyNjQuNSBRMjAyIDI2Ny41IDE5OSAyNjguNSBRMTk2IDI2Ny41IDE5NSAyNjUgWiIgZmlsbD0iIzZGQTk2QiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMDIuMiAyNzAuNSBRMjA0LjggMjY5IDIwNS4yIDI3MS44IFEyMDMgMjczLjQgMjAyLjIgMjcwLjUgWiIgZmlsbD0iIzZGQTk2QiI+PC9wYXRoPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xOTMuNiAyNjggUTIwMCAyNzEgMjA2LjQgMjY4IiBmaWxsPSJub25lIiBzdHJva2U9IiNDQkU0RUYiIHN0cm9rZS13aWR0aD0iMC43IiBvcGFjaXR5PSIwLjciPjwvcGF0aD4KICAgICAgICAgICAgICA8Zz4KICAgICAgICAgICAgICAgIDxlbGxpcHNlIGN4PSIxNDAiIGN5PSIxNjAiIHJ4PSI4IiByeT0iMTIiIGZpbGw9IiNFQkJFOTMiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxlbGxpcHNlIGN4PSIyNjAiIGN5PSIxNjAiIHJ4PSI4IiByeT0iMTIiIGZpbGw9IiNFQkJFOTMiPjwvZWxsaXBzZT4KICAgICAgICAgICAgICAgIDxlbGxpcHNlIGN4PSIyMDAiIGN5PSIxNTIiIHJ4PSI2MiIgcnk9IjcwIiBmaWxsPSIjRjJDOUEwIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8ZWxsaXBzZSBjeD0iMjAwIiBjeT0iMjEwIiByeD0iMzQiIHJ5PSIxMCIgZmlsbD0iI0UwQUU4MCIgb3BhY2l0eT0iMC4zIj48L2VsbGlwc2U+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTM4IDE0MiBRMTM2IDE2OCAxNDIgMTg2IFExMzAgMTYwIDEzOCAxMzIgWiIgZmlsbD0iI0MyQTU3NCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTI2MiAxNDIgUTI2NCAxNjggMjU4IDE4NiBRMjcwIDE2MCAyNjIgMTMyIFoiIGZpbGw9IiNDMkE1NzQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xMzcgMTQ4IFExMzQgNzIgMjAwIDY0IFEyNjYgNzIgMjYzIDE0OCBRMjU4IDEyMCAyMzggMTI3IFEyMTkgMTE3IDIwMCAxMjQgUTE4MSAxMTcgMTYyIDEyNyBRMTQyIDEyMCAxMzcgMTQ4IFoiIGZpbGw9IiNDMkE1NzQiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNzYgNzAgUTE2MCA5OCAxNTcgMTI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuMzUiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMjQgNzAgUTI0MCA5OCAyNDMgMTI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuMzUiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0xNjIgOTIgUTE4OCA4MCAyMTQgODYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0QzQjk4QyIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNzUiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjE1MiIgY3k9IjE4MCIgcj0iMTAiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9IjAuMTgiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMjQ4IiBjeT0iMTgwIiByPSIxMCIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iMC4xOCI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYwIDE0MCBRMTczIDEzMiAxODcgMTMwIiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMjEzIDEzMCBRMjI3IDEzMiAyNDAgMTQwIiBmaWxsPSJub25lIiBzdHJva2U9IiNBOTg4NEYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgICA8cGF0aCBkPSJNMTYyIDE1MyBRMTczIDE0MSAxODQgMTUzIFExNzMgMTYzIDE2MiAxNTMgWiIgZmlsbD0iIzNFOUFEOSI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIxNiAxNTMgUTIyNyAxNDEgMjM4IDE1MyBRMjI3IDE2MyAyMTYgMTUzIFoiIGZpbGw9IiMzRTlBRDkiPjwvcGF0aD4KICAgICAgICAgICAgICAgIDxjaXJjbGUgY3g9IjE3MyIgY3k9IjE1MyIgcj0iMiIgZmlsbD0iIzIzMzAzQSI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjciIGN5PSIxNTMiIHI9IjIiIGZpbGw9IiMyMzMwM0EiPjwvY2lyY2xlPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE2MiAxNTMgUTE3MyAxNDEgMTg0IDE1MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM0EyQTIyIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTIxNiAxNTMgUTIyNyAxNDEgMjM4IDE1MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjM0EyQTIyIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPGNpcmNsZSBjeD0iMTY5LjUiIGN5PSIxNTAiIHI9IjEuOSIgZmlsbD0iI0ZGRkZGRiIgb3BhY2l0eT0iMC43NSI+PC9jaXJjbGU+CiAgICAgICAgICAgICAgICA8Y2lyY2xlIGN4PSIyMjMuNSIgY3k9IjE1MCIgcj0iMS45IiBmaWxsPSIjRkZGRkZGIiBvcGFjaXR5PSIwLjc1Ij48L2NpcmNsZT4KICAgICAgICAgICAgICAgIDxwYXRoIGQ9Ik0yMDAgMTY4IFEyMDYgMTgwIDE5OCAxODIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0REQTU3QyIgc3Ryb2tlLXdpZHRoPSIzLjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PC9wYXRoPgogICAgICAgICAgICAgICAgPHBhdGggZD0iTTE4NCAxOTcgUTIwMCAxODkgMjE2IDE5NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQTY1QTRBIiBzdHJva2Utd2lkdGg9IjQuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48L3BhdGg+CiAgICAgICAgICAgICAgPC9nPgogICAgICAgICAgICAgIDxwYXRoIGQ9Ik02MiA0MDAgTDcyIDMwNiBRMjAwIDI5MiAzMjggMzA2IEwzMzggNDAwIFoiIGZpbGw9IiM4QjZBNDYiPjwvcGF0aD4KICAgICAgICAgICAgICA8cGF0aCBkPSJNNzIgMzA2IFEyMDAgMjkyIDMyOCAzMDYgTDMyNSAzMjAgUTIwMCAzMDYgNzUgMzIwIFoiIGZpbGw9IiNBNTgyNUEiPjwvcGF0aD4KICAgICAgICAgICAgICA8cmVjdCB4PSIxMDQiIHk9IjMzOCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSI1NCIgcng9IjYiIGZpbGw9IiM3QTVDM0MiIG9wYWNpdHk9IjAuNSI+PC9yZWN0PgogICAgICAgICAgICAgIDxyZWN0IHg9IjE3OCIgeT0iMzUyIiB3aWR0aD0iNDQiIGhlaWdodD0iOSIgcng9IjQiIGZpbGw9IiNENEFGNkEiIG9wYWNpdHk9IjAuNjUiPjwvcmVjdD4KICAgICAgICAgICAgPC9nPgo8L3N2Zz4K", "marcus-happy": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDIiIGN5PSIxOTgiIHJ4PSI3MiIgcnk9IjEwIiBmaWxsPSIjNEEzNTIwIiBvcGFjaXR5PSIuMTUiLz48cGF0aCBkPSJNMzAgMjAwIFEzMiAxNDYgMTAwIDE0MCBRMTY4IDE0NiAxNzAgMjAwIFoiIGZpbGw9IiM4QTNCMkUiLz48cGF0aCBkPSJNMTEyIDE0MSBRMTY2IDE0OCAxNzAgMjAwIEwxMjggMjAwIFExMzIgMTYwIDExMiAxNDEgWiIgZmlsbD0iIzc0MzAxRiIvPjxwYXRoIGQ9Ik03MCAxNDYgUTEwMCAxNjYgMTMwIDE0NiIgc3Ryb2tlPSIjNzQzMDFGIiBzdHJva2Utd2lkdGg9IjgiIGZpbGw9Im5vbmUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik05MiAxNTggTDkwIDE4MiBNMTA4IDE1OCBMMTEwIDE4MiIgc3Ryb2tlPSIjRUZFMkNFIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxyZWN0IHg9Ijg4IiB5PSIxMTgiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyOCIgcng9IjEwIiBmaWxsPSIjOEY1QjNDIi8+PGNpcmNsZSBjeD0iNjEiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzhGNUIzQyIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjkyIiByPSI4IiBmaWxsPSIjOEY1QjNDIi8+PGVsbGlwc2UgY3g9IjEwMCIgY3k9Ijg4IiByeD0iMzgiIHJ5PSI0MiIgZmlsbD0iI0E4NkU0QiIvPjxwYXRoIGQ9Ik02MiA4MCBRNjAgNDIgMTAwIDQwIFExNDAgNDIgMTM4IDgwIFExMzQgNjIgMTE4IDU4IFExMDAgNjQgODIgNTggUTY2IDYyIDYyIDgwIFoiIGZpbGw9IiMyMzFBMTUiLz48ZWxsaXBzZSBjeD0iODQiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSI4NS44IiBjeT0iODcuNSIgcj0iMS43IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTc2IDc0IEw5MiA3NiIgc3Ryb2tlPSIjMjMxQTE1IiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGVsbGlwc2UgY3g9IjExNiIgY3k9IjkwIiByeD0iNSIgcnk9IjYuNSIgZmlsbD0iIzIzMzAzQSIvPjxjaXJjbGUgY3g9IjExNy44IiBjeT0iODcuNSIgcj0iMS43IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTEwOCA3NiBMMTI0IDc0IiBzdHJva2U9IiMyMzFBMTUiIHN0cm9rZS13aWR0aD0iMy4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTkgOTYgUTk2IDEwNCAxMDEgMTA1IiBzdHJva2U9IiM4RjVCM0MiIHN0cm9rZS13aWR0aD0iMi42IiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48Y2lyY2xlIGN4PSI3NiIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PGNpcmNsZSBjeD0iMTI0IiBjeT0iMTA0IiByPSI2IiBmaWxsPSIjRTA4QTZFIiBvcGFjaXR5PSIuMjIiLz48cGF0aCBkPSJNODYgMTEwIFExMDAgMTI2IDExNCAxMTAgWiIgZmlsbD0iIzdBM0IzMCIvPjxwYXRoIGQ9Ik05MCAxMTEgTDExMCAxMTEiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "sarah-happy": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxwYXRoIGQ9Ik01OCA4NCBRNTQgNDAgMTAwIDM4IFExNDYgNDAgMTQyIDg0IEwxNDggMTU4IFExMDAgMTcyIDUyIDE1OCBaIiBmaWxsPSIjNkIzRTI2Ii8+PGVsbGlwc2UgY3g9IjEwMiIgY3k9IjE5OCIgcng9IjcyIiByeT0iMTAiIGZpbGw9IiM0QTM1MjAiIG9wYWNpdHk9Ii4xNSIvPjxwYXRoIGQ9Ik0zMCAyMDAgUTMyIDE0NiAxMDAgMTQwIFExNjggMTQ2IDE3MCAyMDAgWiIgZmlsbD0iI0Q5QTQ0MSIvPjxwYXRoIGQ9Ik0xMTIgMTQxIFExNjYgMTQ4IDE3MCAyMDAgTDEyOCAyMDAgUTEzMiAxNjAgMTEyIDE0MSBaIiBmaWxsPSIjQkY4RDMzIi8+PHBhdGggZD0iTTgyIDE0MiBMMTAwIDE3NiBMMTE4IDE0MiBaIiBmaWxsPSIjRkJGNkVFIi8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTg2IiByPSIyLjYiIGZpbGw9IiNCRjhEMzMiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxOTYiIHI9IjIuNiIgZmlsbD0iI0JGOEQzMyIvPjxyZWN0IHg9Ijg4IiB5PSIxMTgiIHdpZHRoPSIyNCIgaGVpZ2h0PSIyOCIgcng9IjEwIiBmaWxsPSIjRDlBRTg1Ii8+PGNpcmNsZSBjeD0iNjEiIGN5PSI5MiIgcj0iOCIgZmlsbD0iI0Q5QUU4NSIvPjxjaXJjbGUgY3g9IjEzOSIgY3k9IjkyIiByPSI4IiBmaWxsPSIjRDlBRTg1Ii8+PGVsbGlwc2UgY3g9IjEwMCIgY3k9Ijg4IiByeD0iMzgiIHJ5PSI0MiIgZmlsbD0iI0VEQzdBMSIvPjxwYXRoIGQ9Ik02MiA4NCBRNjAgNDIgMTAyIDQyIFExNDIgNDQgMTQwIDg2IFExMjggNjIgMTA4IDU2IFE5MCA3MCA2MiA4NCBaIiBmaWxsPSIjNkIzRTI2Ii8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iOTAiIHJ4PSI1IiByeT0iNi41IiBmaWxsPSIjMjMzMDNBIi8+PGNpcmNsZSBjeD0iODUuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3NCBMOTIgNzYiIHN0cm9rZT0iIzRFMkMxQSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMTYiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSIxMTcuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMDggNzYgTDEyNCA3NCIgc3Ryb2tlPSIjNEUyQzFBIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk5IDk2IFE5NiAxMDQgMTAxIDEwNSIgc3Ryb2tlPSIjRDlBRTg1IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNzYiIGN5PSIxMDQiIHI9IjYiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9Ii4yMiIvPjxjaXJjbGUgY3g9IjEyNCIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTg2IDExMCBRMTAwIDEyNiAxMTQgMTEwIFoiIGZpbGw9IiM3QTNCMzAiLz48cGF0aCBkPSJNOTAgMTExIEwxMTAgMTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=", "jordan-happy": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDIiIGN5PSIxOTgiIHJ4PSI3MiIgcnk9IjEwIiBmaWxsPSIjNEEzNTIwIiBvcGFjaXR5PSIuMTUiLz48cGF0aCBkPSJNMzAgMjAwIFEzMiAxNDYgMTAwIDE0MCBRMTY4IDE0NiAxNzAgMjAwIFoiIGZpbGw9IiMzRjVFN0EiLz48cGF0aCBkPSJNMTEyIDE0MSBRMTY2IDE0OCAxNzAgMjAwIEwxMjggMjAwIFExMzIgMTYwIDExMiAxNDEgWiIgZmlsbD0iIzM0NEY2NyIvPjxwYXRoIGQ9Ik03OCAxNDIgTDEwMCAxNjggTDEyMiAxNDIgTDExNCAxNDAgTDEwMCAxNTYgTDg2IDE0MCBaIiBmaWxsPSIjMzQ0RjY3Ii8+PHBhdGggZD0iTTEwMCAxNjggTDEwMCAyMDAiIHN0cm9rZT0iI0Q0QUY2QSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cmVjdCB4PSI4OCIgeT0iMTE4IiB3aWR0aD0iMjQiIGhlaWdodD0iMjgiIHJ4PSIxMCIgZmlsbD0iIzU3MzgyNiIvPjxjaXJjbGUgY3g9IjYxIiBjeT0iOTIiIHI9IjgiIGZpbGw9IiM1NzM4MjYiLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSI5MiIgcj0iOCIgZmlsbD0iIzU3MzgyNiIvPjxlbGxpcHNlIGN4PSIxMDAiIGN5PSI4OCIgcng9IjM4IiByeT0iNDIiIGZpbGw9IiM2QjQ2MzAiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjYyIiByPSIxNCIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9Ijg2IiBjeT0iNDgiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTA0IiBjeT0iNDQiIHI9IjE2IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTIyIiBjeT0iNTAiIHI9IjE1IiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iMTM0IiBjeT0iNjQiIHI9IjEzIiBmaWxsPSIjMUIxNDExIi8+PGNpcmNsZSBjeD0iNjQiIGN5PSI3OCIgcj0iOSIgZmlsbD0iIzFCMTQxMSIvPjxjaXJjbGUgY3g9IjEzOCIgY3k9IjgwIiByPSI5IiBmaWxsPSIjMUIxNDExIi8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iOTAiIHJ4PSI1IiByeT0iNi41IiBmaWxsPSIjMjMzMDNBIi8+PGNpcmNsZSBjeD0iODUuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3NCBMOTIgNzYiIHN0cm9rZT0iIzFCMTQxMSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxlbGxpcHNlIGN4PSIxMTYiIGN5PSI5MCIgcng9IjUiIHJ5PSI2LjUiIGZpbGw9IiMyMzMwM0EiLz48Y2lyY2xlIGN4PSIxMTcuOCIgY3k9Ijg3LjUiIHI9IjEuNyIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xMDggNzYgTDEyNCA3NCIgc3Ryb2tlPSIjMUIxNDExIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTk5IDk2IFE5NiAxMDQgMTAxIDEwNSIgc3Ryb2tlPSIjNTczODI2IiBzdHJva2Utd2lkdGg9IjIuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iNzYiIGN5PSIxMDQiIHI9IjYiIGZpbGw9IiNFMDhBNkUiIG9wYWNpdHk9Ii4yMiIvPjxjaXJjbGUgY3g9IjEyNCIgY3k9IjEwNCIgcj0iNiIgZmlsbD0iI0UwOEE2RSIgb3BhY2l0eT0iLjIyIi8+PHBhdGggZD0iTTg2IDExMCBRMTAwIDEyNiAxMTQgMTEwIFoiIGZpbGw9IiM3QTNCMzAiLz48cGF0aCBkPSJNOTAgMTExIEwxMTAgMTExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=", "you-name-tent": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI0Y1RTZEMyIvPjxlbGxpcHNlIGN4PSIxMDAiIGN5PSIxODIiIHJ4PSI2NiIgcnk9IjgiIGZpbGw9IiM0QTM1MjAiIG9wYWNpdHk9Ii4xNSIvPjxyZWN0IHg9IjEwIiB5PSIxMzIiIHdpZHRoPSIxODAiIGhlaWdodD0iMjYiIHJ4PSI2IiBmaWxsPSIjQTU4MjVBIi8+PHJlY3QgeD0iMTAiIHk9IjE1MCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI4IiByeD0iMyIgZmlsbD0iIzhCNkE0NiIvPjxwYXRoIGQ9Ik00NCAxMzIgTDY2IDU4IEwxMzQgNTggTDE1NiAxMzIgWiIgZmlsbD0iI0ZGRkRGOCIvPjxwYXRoIGQ9Ik0xMzQgNTggTDE1NiAxMzIgTDE2NCAxMzIgTDE0MiA1OCBaIiBmaWxsPSIjRTlERkNGIi8+PHBhdGggZD0iTTY2IDU4IEwxMzQgNTgiIHN0cm9rZT0iI0U5REZDRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48dGV4dCB4PSIxMDAiIHk9IjExMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkdlbGFzaW8sR2VvcmdpYSxzZXJpZiIgZm9udC1zdHlsZT0iaXRhbGljIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjM0IiBmaWxsPSIjMkM2MzczIj5Zb3U8L3RleHQ+PHBhdGggZD0iTTcwIDEyMCBRMTAwIDEyNiAxMzAgMTE5IiBzdHJva2U9IiNDRjQ2MTYiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTE0IDIpIHJvdGF0ZSgtMTggMTUwIDE0MCkiPjxyZWN0IHg9IjExOCIgeT0iMTM3IiB3aWR0aD0iNTgiIGhlaWdodD0iOCIgcng9IjIiIGZpbGw9IiNFOEIyM0EiLz48cGF0aCBkPSJNMTc2IDEzNyBMMTg4IDE0MSBMMTc2IDE0NSBaIiBmaWxsPSIjRjJEM0E4Ii8+PHBhdGggZD0iTTE4NSAxNDAgTDE4OCAxNDEgTDE4NSAxNDIgWiIgZmlsbD0iIzIzMzAzQSIvPjxyZWN0IHg9IjExMiIgeT0iMTM3IiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiByeD0iMiIgZmlsbD0iI0UwOEE4QSIvPjwvZz48L3N2Zz4=", "bulb": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNzgiIGhlaWdodD0iMjU0IiB2aWV3Qm94PSIwIDAgMTc4IDI1NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJBbGxnb29kIEFjYWRlbXkgbGlnaHRidWxiIj4KPHBhdGggZmlsbD0iI0NGNDYxNiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNOTguMTQgMTcuNzAgTDk2LjczIDE3LjQyIEw5NC41NSAxNy4yMiBMOTEuNjAgMTcuMDkgTDg3Ljg4IDE3LjA1IEw4My4zOCAxNy4wOCBMNzkuMTAgMTcuMzQgTDc1LjA1IDE3Ljg0IEw3MS4yMyAxOC41OCBMNjcuNjQgMTkuNTUgTDY0LjI2IDIwLjYyIEw2MS4wOSAyMS44MSBMNTguMTIgMjMuMTEgTDU1LjM4IDI0LjUyIEw1Mi44MyAyNS45MSBMNTAuNDggMjcuMzAgTDQ4LjM0IDI4LjY5IEw0Ni40MSAzMC4wNiBMNDQuNjYgMzEuMzcgTDQzLjA5IDMyLjYwIEw0MS43MiAzMy43NyBMNDAuNTMgMzQuODYgTDM5LjE2IDM2LjI0IEwzNy42MiAzNy45MSBMMzUuODkgMzkuODggTDMzLjk4IDQyLjEyIEwzMi4xMiA0NC41OCBMMzAuMjkgNDcuMjMgTDI4LjUwIDUwLjA5IEwyNi43NSA1My4xNiBMMjUuMTkgNTYuMjAgTDIzLjgxIDU5LjIxIEwyMi42MiA2Mi4yMCBMMjEuNjIgNjUuMTcgTDIwLjgwIDY3Ljc3IEwyMC4xNiA3MC4wMSBMMTkuNzAgNzEuODggTDE5LjQyIDczLjM4IEwxOS4xOSA3NC44OCBMMTkuMDAgNzYuNDAgTDE4Ljg2IDc3LjkyIEwxOC43NyA3OS40NSBMMTguNzIgODEuNDAgTDE4LjcyIDgzLjc2IEwxOC43NyA4Ni41MyBMMTguODYgODkuNzIgTDE5LjEzIDkyLjk2IEwxOS41OSA5Ni4yNiBMMjAuMjIgOTkuNjEgTDIxLjAzIDEwMy4wMiBMMjEuODAgMTA1Ljk4IEwyMi41NCAxMDguNDkgTDIzLjIzIDExMC41NiBMMjMuODkgMTEyLjE5IEwyNC42OCAxMTMuOTQgTDI1LjYwIDExNS44MSBMMjYuNjYgMTE3LjgxIEwyNy44NCAxMTkuOTQgTDI5LjQ1IDEyMi40NiBMMzEuNDYgMTI1LjM4IEwzMy44OSAxMjguNzAgTDM2LjczIDEzMi40MiBMMzkuMjMgMTM1Ljg0IEw0MS4zOSAxMzguOTcgTDQzLjIwIDE0MS44MCBMNDQuNjcgMTQ0LjMzIEw0Ni4xNCAxNDcuMjAgTDQ3LjYxIDE1MC40MiBMNDkuMDggMTUzLjk4IEw1MC41NSAxNTcuODkgTDUxLjgwIDE2MS43MCBMNTIuODMgMTY1LjQyIEw1My42NCAxNjkuMDUgTDU0LjIzIDE3Mi41OCBMNTQuNzMgMTc1LjI4IEw1NS4xNCAxNzcuMTYgTDU1LjQ1IDE3OC4yMCBMNTUuNjcgMTc4LjQyIEw1NS45MiAxNzguNTkgTDU2LjIwIDE3OC43MCBMNTYuNTIgMTc4Ljc1IEw1Ni44NiAxNzguNzUgTDU4LjgzIDE3OC4xOCBMNjIuNDIgMTc3LjA0IEw2Ny42NCAxNzUuMzMgTDc0LjQ4IDE3My4wNSBMNzkuODggMTcxLjIwIEw4My44NCAxNjkuNzcgTDg2LjM0IDE2OC43OCBMODcuNDEgMTY4LjIyIEw4OC40NSAxNjYuMzggTDg5LjQ4IDE2My4yNSBMOTAuNTAgMTU4Ljg0IEw5MS41MCAxNTMuMTYgTDkyLjQ0IDE0OC4xMyBMOTMuMzEgMTQzLjc3IEw5NC4xMiAxNDAuMDggTDk0Ljg4IDEzNy4wNSBMOTUuNzUgMTMzLjgxIEw5Ni43NSAxMzAuMzggTDk3Ljg4IDEyNi43MyBMOTkuMTIgMTIyLjg5IEwxMDAuMTYgMTE5LjkxIEwxMDAuOTcgMTE3Ljc4IEwxMDEuNTYgMTE2LjUyIEwxMDEuOTQgMTE2LjExIEwxMDIuNjAgMTE1Ljc2IEwxMDMuNTUgMTE1LjQ2IEwxMDQuODAgMTE1LjIyIEwxMDYuMzMgMTE1LjAzIEwxMDcuNzEgMTE0Ljc3IEwxMDguOTUgMTE0LjQ1IEwxMTAuMDMgMTE0LjA1IEwxMTAuOTcgMTEzLjU4IEwxMTEuODQgMTEzLjA2IEwxMTIuNjMgMTEyLjUwIEwxMTMuMzYgMTExLjg5IEwxMTQuMDIgMTExLjIzIEwxMTQuNTkgMTEwLjU5IEwxMTUuMDkgMTA5Ljk3IEwxMTUuNTIgMTA5LjM2IEwxMTUuODYgMTA4Ljc3IEwxMTYuMTggMTA4LjAyIEwxMTYuNDggMTA3LjEzIEwxMTYuNzUgMTA2LjA5IEwxMTcuMDAgMTA0LjkxIEwxMTcuMTQgMTAzLjgwIEwxMTcuMTcgMTAyLjc3IEwxMTcuMDkgMTAxLjgxIEwxMTYuOTEgMTAwLjk0IEwxMTYuNjQgMTAwLjEyIEwxMTYuMzAgOTkuMzUgTDExNS44OCA5OC42NCBMMTE1LjM4IDk3Ljk4IEwxMTQuNzkgOTcuMzggTDExNC4xMiA5Ni44MSBMMTEzLjM2IDk2LjMwIEwxMTIuNTIgOTUuODMgTDExMS42NiA5NS40NyBMMTEwLjgwIDk1LjIyIEwxMDkuOTQgOTUuMDggTDEwOS4wNiA5NS4wNSBMMTA4LjAzIDk1LjIwIEwxMDYuODQgOTUuNTIgTDEwNS41MCA5Ni4wMyBMMTA0LjAwIDk2LjcyIEwxMDIuNzEgOTcuNDAgTDEwMS42MyA5OC4wNyBMMTAwLjc3IDk4LjczIEwxMDAuMTEgOTkuMzkgTDk5LjM5IDEwMC4yMCBMOTguNjEgMTAxLjE3IEw5Ny43NyAxMDIuMzAgTDk2Ljg2IDEwMy41OCBMOTYuMDggMTA0LjUzIEw5NS40MiAxMDUuMTYgTDk0Ljg5IDEwNS40NSBMOTQuNDggMTA1LjQyIEw5NC4wMiAxMDUuMjcgTDkzLjUxIDEwNS4wMSBMOTIuOTQgMTA0LjYyIEw5Mi4zMSAxMDQuMTIgTDkxLjc4IDEwMy42MiBMOTEuMzQgMTAzLjEyIEw5MS4wMCAxMDIuNjIgTDkwLjc1IDEwMi4xMiBMOTAuODEgMTAxLjMwIEw5MS4xOSAxMDAuMTYgTDkxLjg4IDk4LjcwIEw5Mi44OCA5Ni45MiBMOTMuNzcgOTUuMDggTDk0LjU3IDkzLjE3IEw5NS4yNyA5MS4yMCBMOTUuODYgODkuMTcgTDk2LjMxIDg3LjIwIEw5Ni42MiA4NS4zMCBMOTYuODAgODMuNDUgTDk2LjgzIDgxLjY3IEw5Ni44MCA4MC4xMCBMOTYuNzAgNzguNzQgTDk2LjU1IDc3LjU5IEw5Ni4zMyA3Ni42NiBMOTYuMDEgNzUuNjYgTDk1LjU5IDc0LjU5IEw5NS4wNiA3My40NyBMOTQuNDQgNzIuMjggTDkzLjg0IDcxLjI3IEw5My4yNiA3MC40NSBMOTIuNzAgNjkuODAgTDkyLjE3IDY5LjMzIEw5MS42MiA2OC45MSBMOTEuMDYgNjguNTUgTDkwLjQ4IDY4LjI1IEw4OS44OSA2OC4wMCBMODkuMjAgNjcuNzkgTDg4LjQyIDY3LjYyIEw4Ny41NSA2Ny40OCBMODYuNTggNjcuMzkgTDg1LjY2IDY3LjQwIEw4NC43OCA2Ny41MSBMODMuOTUgNjcuNzIgTDgzLjE3IDY4LjAzIEw4Mi40OCA2OC4zNSBMODEuODcgNjguNjggTDgxLjM0IDY5LjAyIEw4MC45MSA2OS4zNiBMODAuMzkgNjkuODggTDc5LjgwIDcwLjU2IEw3OS4xMiA3MS40MiBMNzguMzggNzIuNDUgTDc3Ljc0IDczLjQxIEw3Ny4yMyA3NC4zMCBMNzYuODMgNzUuMTIgTDc2LjU1IDc1Ljg4IEw3Ni4yOCA3Ni44MCBMNzYuMDMgNzcuOTEgTDc1LjgwIDc5LjIwIEw3NS41OCA4MC42NyBMNzUuNDcgODIuMjQgTDc1LjQ3IDgzLjkxIEw3NS41OCA4NS42OSBMNzUuODAgODcuNTYgTDc2LjIwIDg5LjU1IEw3Ni44MCA5MS42NiBMNzcuNTggOTMuODkgTDc4LjU1IDk2LjIzIEw3OS4yNyA5OC4xMSBMNzkuNzMgOTkuNTIgTDc5Ljk1IDEwMC40NSBMNzkuOTIgMTAwLjkyIEw3OS41OSAxMDEuNDggTDc4Ljk3IDEwMi4xNCBMNzguMDUgMTAyLjg5IEw3Ni44MyAxMDMuNzMgTDc1LjUyIDEwNC40OSBMNzQuMTMgMTA1LjE2IEw3Mi42NiAxMDUuNzUgTDcxLjA5IDEwNi4yNSBMNjkuNjIgMTA2LjYyIEw2OC4yNSAxMDYuODggTDY2Ljk3IDEwNy4wMCBMNjUuNzggMTA3LjAwIEw2NC4zOCAxMDYuODggTDYyLjc3IDEwNi42NSBMNjAuOTUgMTA2LjMwIEw1OC45MiAxMDUuODMgTDU3LjMxIDEwNS41NSBMNTYuMTIgMTA1LjQ1IEw1NS4zNiAxMDUuNTUgTDU1LjAyIDEwNS44MyBMNTQuNjggMTA2LjIwIEw1NC4zNSAxMDYuNjUgTDU0LjAzIDEwNy4xOSBMNTMuNzIgMTA3LjgxIEw1My40OCAxMDguMzUgTDUzLjMzIDEwOC44MCBMNTMuMjUgMTA5LjE3IEw1My4yNSAxMDkuNDUgTDUzLjMwIDEwOS43MyBMNTMuNDEgMTA5Ljk5IEw1My41OCAxMTAuMjUgTDUzLjgwIDExMC41MCBMNTQuMjEgMTEwLjgwIEw1NC44MiAxMTEuMTYgTDU1LjYyIDExMS41OCBMNTYuNjIgMTEyLjA1IEw1Ny43MiAxMTIuNDcgTDU4LjkxIDExMi44NCBMNjAuMTkgMTEzLjE3IEw2MS41NiAxMTMuNDUgTDYyLjkxIDExMy42NiBMNjQuMjQgMTEzLjgwIEw2NS41NSAxMTMuODggTDY2LjgzIDExMy44OCBMNjguMjkgMTEzLjc0IEw2OS45MyAxMTMuNDggTDcxLjc1IDExMy4wOCBMNzMuNzUgMTEyLjU1IEw3NS43MCAxMTEuODggTDc3LjU5IDExMS4wNiBMNzkuNDIgMTEwLjExIEw4MS4yMCAxMDkuMDIgTDgyLjYyIDEwOC4xOCBMODMuNjkgMTA3LjYwIEw4NC4zOSAxMDcuMjggTDg0LjczIDEwNy4yMiBMODUuMzQgMTA3LjQzIEw4Ni4yMCAxMDcuOTEgTDg3LjMxIDEwOC42NyBMODguNjkgMTA5LjcwIEw4OS43OCAxMTAuNTYgTDkwLjU5IDExMS4yNSBMOTEuMTIgMTExLjc3IEw5MS4zOCAxMTIuMTEgTDkxLjE1IDExMy42MyBMOTAuNDUgMTE2LjM0IEw4OS4yNyAxMjAuMjIgTDg3LjYxIDEyNS4yOCBMODYuMDEgMTMwLjY1IEw4NC40NiAxMzYuMzIgTDgyLjk3IDE0Mi4zMCBMODEuNTMgMTQ4LjU4IEw4MC4zMSAxNTMuMzkgTDc5LjMxIDE1Ni43MyBMNzguNTMgMTU4LjYxIEw3Ny45NyAxNTkuMDIgTDc2Ljk3IDE1OS41MiBMNzUuNTMgMTYwLjExIEw3My42NiAxNjAuODAgTDcxLjM0IDE2MS41OCBMNjkuNDMgMTYyLjE2IEw2Ny45MSAxNjIuNTUgTDY2LjgwIDE2Mi43NSBMNjYuMDggMTYyLjc1IEw2NS40OCAxNjIuNjYgTDY0Ljk5IDE2Mi40OSBMNjQuNjIgMTYyLjIzIEw2NC4zOCAxNjEuODkgTDYzLjkxIDE2MC44MCBMNjMuMjQgMTU4Ljk1IEw2Mi4zNiAxNTYuMzYgTDYxLjI3IDE1My4wMiBMNjAuMjYgMTUwLjExIEw1OS4zNCAxNDcuNjQgTDU4LjUwIDE0NS42MSBMNTcuNzUgMTQ0LjAyIEw1Ni44MCAxNDIuMTYgTDU1LjY0IDE0MC4wNSBMNTQuMjggMTM3LjY5IEw1Mi43MiAxMzUuMDYgTDUxLjAzIDEzMi40NCBMNDkuMjIgMTI5LjgxIEw0Ny4yOCAxMjcuMTkgTDQ1LjIyIDEyNC41NiBMNDMuNDAgMTIyLjE4IEw0MS44MiAxMjAuMDQgTDQwLjQ4IDExOC4xNCBMMzkuMzkgMTE2LjQ4IEwzOC4zNCAxMTQuNzcgTDM3LjMyIDExMi45OCBMMzYuMzQgMTExLjE0IEwzNS40MSAxMDkuMjMgTDM0LjUyIDEwNy4yNCBMMzMuNzAgMTA1LjE2IEwzMi45MiAxMDMuMDAgTDMyLjIwIDEwMC43NSBMMzEuNTkgOTguNTkgTDMxLjA3IDk2LjUzIEwzMC42NiA5NC41NiBMMzAuMzQgOTIuNjkgTDMwLjExIDkwLjY3IEwyOS45NSA4OC41MiBMMjkuODggODYuMjIgTDI5Ljg4IDgzLjc4IEwyOS45NSA4MS41NCBMMzAuMDkgNzkuNDkgTDMwLjMwIDc3LjY0IEwzMC41OCA3NS45OCBMMzAuOTggNzQuMTIgTDMxLjQ5IDcyLjA2IEwzMi4xMiA2OS44MCBMMzIuODggNjcuMzMgTDMzLjg2IDY0LjczIEwzNS4wOCA2Mi4wMiBMMzYuNTMgNTkuMTcgTDM4LjIyIDU2LjIwIEwzOS44MCA1My41OSBMNDEuMjkgNTEuMzIgTDQyLjY3IDQ5LjQxIEw0My45NSA0Ny44NCBMNDUuMzggNDYuMjcgTDQ2Ljk2IDQ0LjY3IEw0OC42OSA0My4wNiBMNTAuNTYgNDEuNDQgTDUyLjI3IDQwLjAyIEw1My44MiAzOC44MiBMNTUuMjAgMzcuODMgTDU2LjQyIDM3LjA1IEw1Ny44MyAzNi4yMyBMNTkuNDIgMzUuMzcgTDYxLjIwIDM0LjQ3IEw2My4xNyAzMy41MyBMNjUuNDAgMzIuNjIgTDY3Ljg4IDMxLjc1IEw3MC42MiAzMC45MSBMNzMuNjIgMzAuMDkgTDc2LjkwIDI5LjQ5IEw4MC40NSAyOS4xMCBMODQuMjcgMjguOTIgTDg4LjM2IDI4Ljk1IEw5MS43MyAyOS4wNCBMOTQuMzcgMjkuMTggTDk2LjI4IDI5LjM4IEw5Ny40NyAyOS42MiBMOTkuMDEgMzAuMDYgTDEwMC45MCAzMC42OSBMMTAzLjE0IDMxLjUwIEwxMDUuNzMgMzIuNTAgTDEwOC4wNCAzMy40NCBMMTEwLjA1IDM0LjMxIEwxMTEuNzggMzUuMTIgTDExMy4yMiAzNS44OCBMMTE0LjY5IDM2Ljc0IEwxMTYuMTkgMzcuNzMgTDExNy43MiAzOC44MyBMMTE5LjI4IDQwLjA1IEwxMjAuNzMgNDEuMjIgTDEyMi4wNSA0Mi4zNCBMMTIzLjI3IDQzLjQyIEwxMjQuMzYgNDQuNDUgTDEyNS41NCA0NS42OCBMMTI2LjgwIDQ3LjEwIEwxMjguMTYgNDguNzIgTDEyOS41OSA1MC41MyBMMTMwLjkxIDUyLjM0IEwxMzIuMTIgNTQuMTMgTDEzMy4yMCA1NS45MiBMMTM0LjE3IDU3LjcwIEwxMzUuMTAgNTkuNTQgTDEzNS45OSA2MS40MyBMMTM2Ljg0IDYzLjM4IEwxMzcuNjYgNjUuMzggTDEzOC40MCA2Ny40OCBMMTM5LjA3IDY5LjY4IEwxMzkuNjcgNzEuOTggTDE0MC4yMCA3NC4zOSBMMTQwLjYwIDc3LjEyIEwxNDAuODcgODAuMTkgTDE0MS4wMCA4My41OCBMMTQxLjAwIDg3LjMwIEwxNDAuOTMgOTAuNDggTDE0MC43OSA5My4xNCBMMTQwLjU4IDk1LjI3IEwxNDAuMzAgOTYuODYgTDEzOS45NSA5OC40NiBMMTM5LjU1IDEwMC4wNyBMMTM5LjA4IDEwMS42OSBMMTM4LjU1IDEwMy4zMSBMMTM3LjgwIDEwNS4yNCBMMTM2LjgzIDEwNy40OCBMMTM1LjY0IDExMC4wMiBMMTM0LjIzIDExMi44NiBMMTMyLjM4IDExNi4wNiBMMTMwLjA5IDExOS42MiBMMTI3LjM0IDEyMy41NSBMMTI0LjE2IDEyNy44MyBMMTIxLjUyIDEzMS40MyBMMTE5LjQ1IDEzNC4zNSBMMTE3LjkyIDEzNi41OSBMMTE2Ljk1IDEzOC4xNiBMMTE1LjkwIDE0MC4wNCBMMTE0Ljc2IDE0Mi4yNCBMMTEzLjUzIDE0NC43NyBMMTEyLjIyIDE0Ny42MSBMMTEwLjk1IDE1MC43MCBMMTA5LjczIDE1NC4wNSBMMTA4LjU2IDE1Ny42NCBMMTA3LjQ0IDE2MS40OCBMMTA2LjA2IDE2NC41OSBMMTA0LjQ0IDE2Ni45NyBMMTAyLjU2IDE2OC42MSBMMTAwLjQ0IDE2OS41MiBMOTYuMjYgMTcxLjA3IEw5MC4wMiAxNzMuMjcgTDgxLjczIDE3Ni4xMiBMNzEuMzkgMTc5LjYyIEw2My41OCAxODIuMzQgTDU4LjMwIDE4NC4yOCBMNTUuNTUgMTg1LjQ0IEw1NS4zMyAxODUuODEgTDU1LjE2IDE4Ni43MiBMNTUuMDUgMTg4LjE2IEw1NS4wMCAxOTAuMTIgTDU1LjAwIDE5Mi42MiBMNTUuMDcgMTk0LjU4IEw1NS4yMSAxOTUuOTggTDU1LjQyIDE5Ni44NCBMNTUuNzAgMTk3LjE2IEw1Ny41NSAxOTYuODAgTDYwLjk1IDE5NS43NyBMNjUuOTIgMTk0LjA2IEw3Mi40NSAxOTEuNjkgTDc5LjQ3IDE4OS4yMCBMODYuOTcgMTg2LjU5IEw5NC45NSAxODMuODYgTDEwMy40MiAxODEuMDIgTDEwOS44MiAxNzguNzkgTDExNC4xNSAxNzcuMTggTDExNi40MSAxNzYuMTkgTDExNi41OSAxNzUuODEgTDExNi44MCAxNzQuOTIgTDExNy4wNCAxNzMuNTIgTDExNy4zMCAxNzEuNTkgTDExNy41OCAxNjkuMTYgTDExOC4xMSAxNjYuNDIgTDExOC44OSAxNjMuMzkgTDExOS45MiAxNjAuMDYgTDEyMS4yMCAxNTYuNDQgTDEyMi41MyAxNTMuMDYgTDEyMy45MSAxNDkuOTQgTDEyNS4zMyAxNDcuMDYgTDEyNi44MCAxNDQuNDQgTDEyOC40NSAxNDEuNzcgTDEzMC4yNyAxMzkuMDcgTDEzMi4yOCAxMzYuMzMgTDEzNC40NyAxMzMuNTUgTDEzNi41NiAxMzAuNzUgTDEzOC41NiAxMjcuOTQgTDE0MC40NyAxMjUuMTEgTDE0Mi4yOCAxMjIuMjcgTDE0My44NiAxMTkuNjYgTDE0NS4yMCAxMTcuMjggTDE0Ni4zMSAxMTUuMTQgTDE0Ny4xOSAxMTMuMjMgTDE0Ny45OCAxMTEuMzggTDE0OC43MCAxMDkuNTYgTDE0OS4zNCAxMDcuODAgTDE0OS45MSAxMDYuMDggTDE1MC40NiAxMDQuMDYgTDE1MS4wMSAxMDEuNzUgTDE1MS41NSA5OS4xNCBMMTUyLjA4IDk2LjIzIEwxNTIuNDcgOTMuMTcgTDE1Mi43MiA4OS45NSBMMTUyLjgzIDg2LjU4IEwxNTIuODAgODMuMDUgTDE1Mi43MSA4MC4wMiBMMTUyLjU3IDc3LjUxIEwxNTIuMzggNzUuNTAgTDE1Mi4xMiA3NC4wMCBMMTUxLjgwIDcyLjQyIEwxNTEuNDEgNzAuNzcgTDE1MC45NSA2OS4wMyBMMTUwLjQyIDY3LjIyIEwxNDkuODUgNjUuNDAgTDE0OS4yNCA2My41NyBMMTQ4LjU5IDYxLjczIEwxNDcuOTEgNTkuODkgTDE0Ny4xOSA1OC4xMiBMMTQ2LjQ0IDU2LjQxIEwxNDUuNjYgNTQuNzggTDE0NC44NCA1My4yMiBMMTQzLjk1IDUxLjYxIEwxNDIuOTYgNDkuOTUgTDE0MS44OSA0OC4yNSBMMTQwLjczIDQ2LjUwIEwxMzkuNTMgNDQuNzkgTDEzOC4yOCA0My4xMiBMMTM2Ljk4IDQxLjQ4IEwxMzUuNjQgMzkuODkgTDEzNC4xNSAzOC4yNiBMMTMyLjUxIDM2LjU5IEwxMzAuNzIgMzQuODggTDEyOC43OCAzMy4xMiBMMTI2Ljg4IDMxLjUxIEwxMjUuMDIgMzAuMDIgTDEyMy4yMCAyOC42NyBMMTIxLjQyIDI3LjQ1IEwxMTkuNjUgMjYuMzEgTDExNy44OCAyNS4yNSBMMTE2LjEyIDI0LjI3IEwxMTQuMzggMjMuMzYgTDExMi4zNCAyMi40NCBMMTEwLjAzIDIxLjUwIEwxMDcuNDQgMjAuNTUgTDEwNC41NiAxOS41OCBMMTAyLjA1IDE4Ljc4IEw5OS45MSAxOC4xNiBaIE04Ny42NiA3NC43NyBMODguMDkgNzUuMTEgTDg4LjQ3IDc1LjQ2IEw4OC43OCA3NS44MiBMODkuMDMgNzYuMTkgTDg5LjIyIDc2LjU2IEw4OS40MCA3Ny4yMiBMODkuNTcgNzguMTYgTDg5LjczIDc5LjM4IEw4OS44OSA4MC44OCBMODkuOTggODIuMjMgTDg5Ljk5IDgzLjQ1IEw4OS45NCA4NC41MyBMODkuODEgODUuNDcgTDg5LjU1IDg2LjYyIEw4OS4xNCA4Ny45OCBMODguNTkgODkuNTUgTDg3LjkxIDkxLjMzIEw4Ny4zMCA5Mi43MCBMODYuNzkgOTMuNjcgTDg2LjM2IDk0LjIzIEw4Ni4wMiA5NC4zOSBMODUuNjggOTQuNDEgTDg1LjM1IDk0LjI4IEw4NS4wMyA5NC4wMiBMODQuNzIgOTMuNjEgTDg0LjQxIDkzLjEwIEw4NC4xMiA5Mi40OSBMODMuODMgOTEuNzggTDgzLjU1IDkwLjk3IEw4My4yNyA5MC4wNCBMODMuMDEgODguOTkgTDgyLjc1IDg3LjgzIEw4Mi41MCA4Ni41NSBMODIuMzEgODUuMzcgTDgyLjE5IDg0LjI5IEw4Mi4xMiA4My4zMSBMODIuMTIgODIuNDQgTDgyLjIzIDgxLjQ1IEw4Mi40NSA4MC4zNCBMODIuNzggNzkuMTEgTDgzLjIyIDc3Ljc3IEw4My42NSA3Ni42NyBMODQuMDcgNzUuODMgTDg0LjQ4IDc1LjIzIEw4NC44OSA3NC44OSBMODUuMjkgNzQuNjIgTDg1LjY4IDc0LjQ0IEw4Ni4wNiA3NC4zMyBMODYuNDQgNzQuMzAgTDg2LjgzIDc0LjM2IEw4Ny4yMyA3NC41MiBaIj48L3BhdGg+CjxwYXRoIGZpbGw9IiMzNTc4ODkiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTExNi4yMyAyMDIuMjMgTDExNS44OSAyMDEuODkgTDExNS41NSAyMDEuNjQgTDExNS4yMyAyMDEuNDggTDExNC45MSAyMDEuNDIgTDExNC41OSAyMDEuNDUgTDExMS40NSAyMDIuNDYgTDEwNS40NiAyMDQuNDUgTDk2LjY0IDIwNy40MSBMODQuOTggMjExLjM0IEw3Ni4xNiAyMTQuMzkgTDcwLjE2IDIxNi41NSBMNjYuOTggMjE3LjgxIEw2Ni42NCAyMTguMTkgTDY2LjM5IDIxOC42MiBMNjYuMjMgMjE5LjEyIEw2Ni4xNyAyMTkuNjkgTDY2LjIwIDIyMC4zMSBMNjYuMzcgMjIxLjA2IEw2Ni42NiAyMjEuOTQgTDY3LjA5IDIyMi45NCBMNjcuNjYgMjI0LjA2IEw2OC4yOCAyMjUuMTIgTDY4Ljk3IDIyNi4xMCBMNjkuNzIgMjI3LjAyIEw3MC41MyAyMjcuODYgTDcxLjU4IDIyOC43MiBMNzIuODYgMjI5LjU5IEw3NC4zOCAyMzAuNDggTDc2LjEyIDIzMS4zOSBMNzcuNzAgMjMyLjE0IEw3OS4wOSAyMzIuNzMgTDgwLjMwIDIzMy4xNyBMODEuMzMgMjMzLjQ1IEw4Mi40NiAyMzMuNjYgTDgzLjcwIDIzMy44MCBMODUuMDMgMjMzLjg4IEw4Ni40NyAyMzMuODggTDg3Ljg0IDIzMy44MCBMODkuMTMgMjMzLjY0IEw5MC4zNiAyMzMuNDEgTDkxLjUyIDIzMy4wOSBMOTIuNjcgMjMyLjcxIEw5My44MyAyMzIuMjYgTDk0Ljk4IDIzMS43MyBMOTYuMTQgMjMxLjE0IEw5Ny4xOSAyMzAuNTIgTDk4LjEyIDIyOS44OCBMOTguOTUgMjI5LjIyIEw5OS42NyAyMjguNTMgTDEwMC41MyAyMjcuMzkgTDEwMS41MyAyMjUuODAgTDEwMi42NyAyMjMuNzUgTDEwMy45NSAyMjEuMjUgTDEwNS41NyAyMTkuMTQgTDEwNy41MiAyMTcuNDIgTDEwOS44MSAyMTYuMDkgTDExMi40NCAyMTUuMTYgTDExNC40NCAyMTQuMzggTDExNS44MSAyMTMuNzUgTDExNi41NiAyMTMuMjggTDExNi42OSAyMTIuOTcgTDExNi43NyAyMTIuMTIgTDExNi44MiAyMTAuNzUgTDExNi44MyAyMDguODQgTDExNi44MCAyMDYuNDEgTDExNi42OSAyMDQuNDkgTDExNi41MCAyMDMuMTAgWiBNMTE1LjkyIDE4NS4wMyBMMTE1LjQ1IDE4NC40NyBMMTE0Ljk5IDE4NC4wNCBMMTE0LjU0IDE4My43NCBMMTE0LjA5IDE4My41OCBMMTEzLjY2IDE4My41NSBMMTA5Ljg1IDE4NC43MCBMMTAyLjY4IDE4Ny4wMiBMOTIuMTQgMTkwLjUzIEw3OC4yMyAxOTUuMjIgTDY3LjcwIDE5OC43OSBMNjAuNTUgMjAxLjI0IEw1Ni43NyAyMDIuNTggTDU2LjM2IDIwMi44MCBMNTYuMDEgMjAzLjA1IEw1NS43MSAyMDMuMzMgTDU1LjQ3IDIwMy42NCBMNTUuMjggMjAzLjk4IEw1NS4xNSAyMDQuODggTDU1LjA3IDIwNi4zNCBMNTUuMDUgMjA4LjM0IEw1NS4wOCAyMTAuOTEgTDU1LjE1IDIxMi44OCBMNTUuMjYgMjE0LjI1IEw1NS40MSAyMTUuMDMgTDU1LjU5IDIxNS4yMiBMNTUuOTMgMjE1LjMxIEw1Ni40MSAyMTUuMzEgTDU3LjA1IDIxNS4yMiBMNTcuODMgMjE1LjAzIEw2MS45NCAyMTMuNzAgTDY5LjM4IDIxMS4yMSBMODAuMTQgMjA3LjU4IEw5NC4yMyAyMDIuODAgTDEwNC45MCAxOTkuMDggTDExMi4xMyAxOTYuNDIgTDExNS45NCAxOTQuODMgTDExNi4zMSAxOTQuMzAgTDExNi41OCAxOTMuNDIgTDExNi43MyAxOTIuMjAgTDExNi43OCAxOTAuNjQgTDExNi43MiAxODguNzMgTDExNi41NSAxODcuMTYgTDExNi4yOSAxODUuOTMgWiI+PC9wYXRoPgo8L3N2Zz4="};
+
+// ── QUESTIONS (canonical order; `fixed` ones never shuffle) ──
+const Q = {
+  c1: { fixed: true, opts: [["yes", "Yes", "I got it right"], ["again", "Only if I could do it again", "without AI"], ["depends", "Depends", "on what I used it for"]] },
+  c2a: { fixed: true, opts: [["better", "Better"], ["same", "About the same"], ["worse", "Worse"]] },
+  c2b: { opts: [["hint", "Try it, then ask for hints", "One hint when he's stuck"], ["copy", "Let it solve all ten", "Copy the steps to study later"], ["close", "Close the AI for tonight", "Work from the textbook only"]] },
+  c3a: { prompt: true, opts: [["write", "I'm arguing school should start later. Write me a 500-word persuasive essay on it."], ["counter", "I'm arguing school should start later. What's the best argument against my side?"], ["reasons", "I'm arguing school should start later. Give me three strong reasons and a fact for each."]] },
+  c4p: { fixed: true, opts: [["p3", "All 3"], ["p2", "2"], ["p1", "1 or none"]] },
+  c4q1: { fixed: true, right: "b", opts: [["a", "Ribosomes and a nucleus"], ["b", "A cell wall and chloroplasts"], ["c", "A membrane and mitochondria"]] },
+  c4q2: { fixed: true, right: "c", opts: [["a", "The nucleus"], ["b", "The ribosomes"], ["c", "The cell membrane"]] },
+  c4q3: { fixed: true, right: "a", opts: [["a", "Ribosomes"], ["b", "Mitochondria"], ["c", "Chloroplasts"]] },
+  c4b: { opts: [["quiz", "Have it quiz him", "Answer from memory, then check"], ["reread", "Read it once more", "One more pass before bed"], ["shorter", "Have it shrink the guide", "A one-page version to skim"]] },
+  c5b: { opts: [["feedback", "Write it, get feedback", "Then fix it and add the line"], ["reword", "Have the AI draft it", "Then rewrite it in your own words"], ["skip", "Leave AI out tonight", "Write it and turn it in as is"]] }
+};
+
+// ── THE DEAL (shuffled once per playthrough; best answer never in the same spot 3 times running) ──
+const DEALT = { c2b: ["hint", "copy", "close"], c3a: ["write", "counter", "reasons"], c4b: ["quiz", "reread", "shorter"], c5b: ["feedback", "reword", "skip"] };
+const BEST = { c2b: "hint", c3a: "counter", c4b: "quiz", c5b: "feedback" };
+function shuffled(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function bestRunOk(d) { const p = Object.keys(BEST).map((q) => d[q].indexOf(BEST[q])); return !p.some((x, i) => i > 1 && x === p[i - 1] && x === p[i - 2]); }
+function dealOk(d) { return !!d && Object.keys(DEALT).every((q) => Array.isArray(d[q]) && [...d[q]].sort().join() === [...DEALT[q]].sort().join()) && bestRunOk(d); }
+function newDeal(rnd = Math.random) { let d; do { d = Object.fromEntries(Object.keys(DEALT).map((q) => [q, shuffled(DEALT[q], rnd)])); } while (!bestRunOk(d)); return d; }
+
+// ── helpers ──
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+const icon = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+function fillIcons(root = document) { $$("svg[data-icon]", root).forEach((s) => { s.innerHTML = ICONS[s.dataset.icon] || ""; s.setAttribute("aria-hidden", "true"); }); }
+function fillArt(root = document) { $$("img[src^='@@']", root).forEach((im) => { im.src = ART[im.getAttribute("src").slice(2)]; }); }
+const TOTAL = 6;
+let S = {}, DEAL = newDeal(), highest = 0;
+
+function jodiRow(id, mood, big) {
+  const ids = [].concat(id);
+  return `<div class="jodi ${big ? "" : "small"} reveal" data-line="${ids.join(" ")}"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${ids.map((i) => `<p>${JODI_LINES[i].replace(/\bSend\b/, '<span class="kw-send">Send</span>')}</p>`).join("")}</div></div>`;
+}
+function say(el, id, mood, big) { el.insertAdjacentHTML("beforeend", jodiRow(id, mood, big)); }
+const METER = {
+  c2b: { who: "Marcus", img: "marcus-happy", hint: [22, "Mostly Marcus, with a hint"], copy: [88, "Mostly the AI"], close: [4, "All Marcus"] },
+  c3a: { who: "Sarah", img: "sarah-happy", write: [94, "Almost all the AI"], counter: [24, "Mostly Sarah"], reasons: [66, "The argument came from the AI"] },
+  c5b: { who: "You", img: "you-name-tent", feedback: [20, "Mostly you, then a check"], reword: [88, "Mostly the AI"], skip: [4, "All you"] }
+};
+function meter(q, v) {
+  const m = METER[q], [pos, lab] = m[v];
+  return `<div class="tmeter reveal" role="img" aria-label="Who did the thinking: ${lab}"><div class="tm-h">Who did the thinking?</div><div class="tm-row"><div class="tm-end"><img src="${ART[m.img]}" alt=""><span>${m.who}</span></div><div class="tm-track"><span class="tm-dot" data-left="${pos}%" style="left:50%"></span></div><div class="tm-end"><span>AI</span><div class="bot">${icon("bot")}</div></div></div><div class="tm-lab">${lab}</div></div>`;
+}
+// "Try this prompt" cards are OFF by default for every grade (outside review #2: many AI tools require age 13+, with parent permission under 18).
+// A teacher turns them on with ?prompts=on after confirming the school\'s approved tool and its age rules.
+const PROMPTS_ON = /[?&]prompts=on\b/.test(location.search);
+// Lightbulb tip: a collapsed pill with a prompt to try. Hidden with ?prompts=off (teacher setting).
+function tryPrompt(text, key) {
+  if (!PROMPTS_ON) return "";
+  return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">Try this prompt</summary><div class="tip-body"><div class="tip-lab"><span>A prompt to try</span><button type="button" class="copy" data-copy="${text.replace(/"/g, "&quot;")}">Copy</button></div><q>${text}</q><small>Only in AI tools your school allows.${text.includes("[") ? " Fill in the [brackets]." : ""}</small></div></details>`;
+}
+function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
+const NEUTRAL = new Set(["close", "skip"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
+function outs(order, O, mine, good) {
+  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
+}
+function commitCase(caseIndex, choiceIndex, score, meta) {
+  // In the repo: window.logCaseAttempt → Telemetry.choice + game_scores/{session}/scenario_attempts.
+  console.log("[prototype] commitCase", { caseIndex, choiceIndex, score, labVersion: LAB_VERSION, ...(meta || {}) });
+}
+function commit(q, v, caseIndex, meta) { const [i, s] = COMMIT[q][v]; commitCase(caseIndex, i, s, meta); }
+function order(q) { return Q[q].fixed ? Q[q].opts.map((o) => o[0]) : DEAL[q]; }
+
+function renderOptions() {
+  $$("[data-q]").forEach((g) => {
+    const q = g.dataset.q, byV = Object.fromEntries(Q[q].opts.map((o) => [o[0], o]));
+    g.classList.toggle("prompt-set", !!Q[q].prompt);
+    g.innerHTML = order(q).map((v) => {
+      const o = byV[v];
+      if (Q[q].prompt) return `<button type="button" class="opt prompt" data-v="${v}" aria-pressed="false"><span class="q">Sarah types</span>${o[1]}</button>`;
+      return `<button type="button" class="opt" data-v="${v}" aria-pressed="false">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ""}</button>`;
+    }).join("");
+  });
+}
+
+// ── Case reveals ──
+const O2 = { hint: ["Try first, ask for hints", "Two hints, #10 solo. Friday: ready."], copy: ["Solve and copy", "Done in 4 minutes. Friday: stuck on all of them."], close: ["Textbook only", "Stuck on #8 a while. Gets it."] };
+const R3 = {
+  write: ["Write it for me", `<div class="reply long">Should our school start later? Absolutely. First, teens need more sleep… In conclusion…</div>`, "Nothing. None of it is hers."],
+  counter: ["Strongest point against me", `<div class="reply">A later start pushes back buses, sports and after-school jobs.</div>`, "Answer it in her words."],
+  reasons: ["Three reasons + facts", `<div class="reply">1. More sleep. 2. Better focus. 3. Fewer late arrivals. (A fact for each.)</div>`, "Writing it. The argument isn't hers."]
+};
+const O4 = { quiz: ["Quiz from memory", "Round 1: 6 of 10. Round 2: 9 of 10."], reread: ["Read it again", "Feels sure. Blanks on question 3."], shorter: ["Shorter guide", "Less to read. Still hasn't tried to remember."] };
+const O5 = { feedback: ["Write, then feedback", "25 minutes. You can explain it."], reword: ["AI drafts, you rewrite", "Breaks her rule. Can't explain it."], skip: ["All you, no AI", "Allowed. Skips a check she offered."] };
+
+function chartHTML() {
+  const tile = (row, dir, big, lab) => `<div class="sc ${dir} hide" data-row="${row}"><div class="sc-q" aria-hidden="true">?</div><div class="sc-real"><div class="sc-big"><span class="arr" aria-hidden="true">${dir === "up" ? "▲" : dir === "down" ? "▼" : "≈"}</span>${big}</div><div class="sc-lab">${lab}</div></div></div>`;
+  return `<div class="chart reveal" id="c2-chart">
+   <h3>What happened</h3><p class="sub">Each number compares with students who used only the textbook.</p>
+   <div class="sbt">
+    <div></div><div class="sbt-h"><span class="ai-tag">${icon("bot")}AI that gave answers</span></div><div class="sbt-h"><span class="ai-tag">${icon("bot")}AI tutor that gave hints</span></div>
+    <div class="sbt-r">Practice</div>${tile("p", "up", "48%", "better")}${tile("p", "up", "127%", "better")}
+    <div class="sbt-r">Test, no AI</div>${tile("t", "down", "17%", "worse")}${tile("t", "same", "Same", "about the same")}
+   </div>
+   <div class="sbt-go"><button type="button" class="cont" id="c2-reveal" data-step="p">Show practice scores</button></div>
+   <div class="sbt-done" hidden>${srcChip("penn", true)}</div>
+  </div>`;
+}
+function revealRow(btn) {
+  const row = btn.dataset.step; $$(`#c2-chart .sc[data-row="${row}"]`).forEach((s) => s.classList.remove("hide"));
+  if (row === "p") { btn.dataset.step = "t"; btn.textContent = "Show test scores"; return; }
+  btn.parentElement.hidden = true; $("#c2-chart .sbt-done").hidden = false;
+  $("#c2-chart h3").insertAdjacentHTML("beforeend", ' <span class="verdict">Answer: Worse</span>');
+  const o = $("#c2a-out"); say(o, "c2a." + S.c2a, "thinking"); show("#c2b-wrap");
+}
+function streamInto(el, text, ms, done) {
+  if (RM.matches) { el.textContent = text; if (done) done(); return () => {}; }
+  let i = 0; el.classList.add("on"); const step = Math.max(1, Math.ceil(text.length / (ms / 30)));
+  const id = setInterval(() => { i += step; el.textContent = text.slice(0, i); if (i >= text.length) finish(); }, 30);
+  function finish() { clearInterval(id); el.textContent = text; el.classList.remove("on"); if (done) { const d = done; done = null; d(); } }
+  return finish;
+}
+function sendC2() {
+  const b = $("#c2-send"); if (!b || b.disabled) return; b.disabled = true; $("#c2-cue").hidden = true;
+  const skip = $("#c2-skip"); skip.hidden = false; $("#c2-streamrow").hidden = false;
+  const text = "Sure! Here you go:\n1. x = 5   2. x = 9   3. x = 2   4. x = 7   5. x = −3 … all ten done.";
+  const fin = streamInto($("#c2-stream"), text, 2000, () => {
+    skip.hidden = true; $$("[data-fill]").forEach((s) => { s.insertAdjacentHTML("afterend", `<span class="ws-fill">${s.dataset.fill}</span>`); });
+    $("#c2-done").hidden = false; show("#c2a-wrap");
+  });
+  skip.onclick = fin;
+}
+function moveDots() { requestAnimationFrame(() => requestAnimationFrame(() => $$(".tm-dot[data-left]").forEach((d) => { d.style.left = d.dataset.left; }))); }
+function scoreBeat(root) {
+  const tiles = $$(".sc.wait", root);
+  const order = [0, 1, 2, 3], gaps = RM.matches ? [0, 0, 0, 0] : [200, 1400, 2400, 3100];
+  order.forEach((k, n) => setTimeout(() => { const s = tiles[k]; if (!s) return; s.classList.remove("wait"); countUp(s); }, gaps[n]));
+}
+function countUp(s) {
+  const m = /([0-9]+)%/.exec(s.dataset.big); const el = $(".sc-big", s); if (!m || RM.matches) return;
+  const end = +m[1], arr = el.firstElementChild.outerHTML, dur = 900, t0 = performance.now();
+  el.innerHTML = arr + "0%";
+  const tick = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.innerHTML = arr + Math.round(end * e) + "%"; if (p < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function growBars(root) { requestAnimationFrame(() => requestAnimationFrame(() => $$(".bar[data-w]", root).forEach((b) => { b.style.width = b.dataset.w; }))); }
+
+function answer(q, v) {
+  S[q] = v; setTimeout(moveDots, 0);
+  switch (q) {
+    case "c1": { const o = $("#c1-out"); say(o, "c1." + v, "thinking"); commit("c1", v, 0); ready(1); break; }
+    case "c2a": { const o = $("#c2a-out"); o.insertAdjacentHTML("beforeend", chartHTML()); fillIcons(o); break; }
+    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", meter("c2b", v) + outs(DEAL.c2b, O2, v, "hint")); say(o, "c2b." + v, v === "hint" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("life-buoy", "Stuck? Ask for a hint, not the answer. Then do one more on your own.", ["penn", "yang"]) + tryPrompt("I'm stuck on [problem]. Here's what I tried: [your steps]. Give me one hint, not the answer.", "c2"));
+      commit("c2b", v, 1, { predicted: S.c2a }); ready(2); break; }
+    case "c3a": { const o = $("#c3a-out");
+      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" ? "works" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}</div><span class="ai-tag">${icon("bot")}Study Helper</span>${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
+      $$(".reply", o).forEach((rp) => { const tx = rp.textContent; rp.classList.add("stream"); streamInto(rp, tx, 1500); });
+      say(o, "c3a." + v, v === "counter" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("pen-line", "Ask what the task is for. Give AI a job that leaves that part to you.", ["jodi"]) + tryPrompt("Here's my argument: [your argument]. What's the strongest point against it? Don't rewrite anything.", "c3"));
+      commit("c3a", v, 2); ready(3); break; }
+    case "c4p": { $("#guide").classList.add("flipped"); show("#c4quiz"); break; }
+    case "c4q1": case "c4q2": case "c4q3": {
+      const g = $(`[data-q="${q}"]`), right = Q[q].right; $(`[data-v="${right}"]`, g).classList.add("right");
+      $(`#${q}-res`).textContent = v === right ? "✓ Got it." : "✗ Not this time. The green one is right.";
+      if (!(S.c4q1 && S.c4q2 && S.c4q3)) break;
+      const score = ["c4q1", "c4q2", "c4q3"].filter((k) => S[k] === Q[k].right).length, pred = { p3: 3, p2: 2, p1: 1 }[S.c4p];
+      S.c4score = score; const how = score < pred ? "over" : (score === pred || (pred === 1 && score === 0)) ? "exact" : "under";
+      const o = $("#c4a-out"); $("#guide").classList.remove("flipped");
+      o.insertAdjacentHTML("beforeend", `<div class="score reveal"><div><b>${pred === 1 ? "1 or none" : pred}</b><span>you predicted</span></div><div><b>${score} of 3</b><span>you got</span></div></div>`);
+      say(o, "c4q." + how, how === "over" ? "thinking" : "happy");
+      o.insertAdjacentHTML("beforeend", `<div class="research reveal"><div class="rs hi"><div class="rh">Rated high</div><span class="chip">Quizzing yourself</span><span class="chip">Spacing it out</span></div><div class="rs lo"><div class="rh">Rated low</div><span class="chip">Rereading</span><span class="chip">Summarizing</span><span class="chip">Highlighting</span></div></div><div class="reveal">${srcChip("dunlosky", true)}</div>`);
+      show("#c4b-wrap"); break; }
+    case "c4b": { const o = $("#c4b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c4b, O4, v, "quiz")); say(o, "c4b." + v, v === "quiz" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("list-checks", "Make AI quiz you instead of reading to you.", "yang") + tryPrompt("Quiz me on [topic], one question at a time. Wait for my answer before you tell me if I'm right.", "c4"));
+      commit("c4b", v, 3, { selfPredict: S.c4p, selfScore: S.c4score }); ready(4); break; }
+    case "c5b": { const o = $("#c5b-out"); o.insertAdjacentHTML("beforeend", meter("c5b", v) + outs(DEAL.c5b, O5, v, "feedback")); say(o, "c5b." + v, v === "feedback" ? "happy" : "thinking");
+      o.insertAdjacentHTML("beforeend", takeaway("scale", "Your teacher's rule is the rule, and say how you used AI. Not sure? Ask first.", ["rand", "mla"]) + tryPrompt("Here's a paragraph I wrote. Don't rewrite it. Tell me the one thing that would make my argument clearer.", "c5"));
+      commit("c5b", v, 4); ready(5); break; }
+  }
+}
+function show(sel) { const el = $(sel); el.hidden = false; }
+function ready(n) { const nx = $(`#page-${n} .next`); nx.hidden = false; }
+
+function setProgress(n) { $("#pg").textContent = `${n} / ${TOTAL}`; $("#prog").style.width = (n / TOTAL * 100).toFixed(1) + "%"; }
+function scrollToCase(n) {
+  const sec = $(`#page-${n}`), y = sec.getBoundingClientRect().top + window.scrollY - $("#gb").offsetHeight;
+  window.scrollTo({ top: y, behavior: RM.matches ? "auto" : "smooth" });
+  $(`#h-${n}`).focus({ preventScroll: true });
+}
+function advance(from) {
+  const n = from + 1; if (n > TOTAL) return;
+  $(`#page-${n}`).hidden = false;
+  highest = Math.max(highest, n - 1);
+  if (n === TOTAL && !$("#c6-jodi").childElementCount) {
+    const j = $("#c6-jodi"); say(j, ["c6.a." + (S.c1 || "depends"), "c6.b." + (S.c2a || "worse")], "proud", true);
+    console.log("[prototype] logModuleCompletion()");
+  }
+  setProgress(n); scrollToCase(n);
+}
+
+// ── one click handler for every single-choice question ──
+$("#lab").addEventListener("click", (e) => {
+  const b = e.target.closest(".opt"); if (b) {
+    const g = b.closest("[data-q]"); if (g.dataset.locked) return;
+    g.dataset.locked = "1"; $$(".opt", g).forEach((x) => x.setAttribute("aria-disabled", "true")); b.setAttribute("aria-pressed", "true");
+    answer(g.dataset.q, b.dataset.v); return;
+  }
+  const nx = e.target.closest("[data-from]"); if (nx) { advance(+nx.dataset.from); return; }
+  const st = e.target.closest("[data-star]"); if (st) { $$("#stars button").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.star <= +st.dataset.star))); $("#thanks").hidden = false; return; }
+  const cp = e.target.closest("[data-copy]"); if (cp) { const s = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast("Copied."), () => toast("Select the prompt to copy it.")); return; }
+  if (e.target.closest("#c2-send")) { sendC2(); return; }
+  const rv = e.target.closest("#c2-reveal"); if (rv) { revealRow(rv); return; }
+  if (e.target.closest("#c4-studied")) { $("#c4-studied-row").hidden = true; $("#guide").classList.remove("studying"); show("#c4p-wrap"); $("#q-c4p").scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" }); return; }
+  if (e.target.closest("#to-pack")) toast("In the live lab this goes back to the AI Decisions hub.");
+});
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+// ── jump menu / restart ──
+let lastFocus = null;
+function openMenu(more) {
+  lastFocus = document.activeElement;
+  const cur = +$("#pg").textContent.split("/")[0];
+  $("#cm-list").innerHTML = CASE_TITLES.map((t, i) => { const open = i <= highest + 1 && !$(`#page-${i + 1}`).hidden; return `<button type="button" class="m-btn ${i + 1 === cur ? "current" : ""}" data-jump="${i + 1}" ${open ? "" : 'aria-disabled="true"'}>${i + 1}. ${t}<span aria-hidden="true">${open ? "→" : "🔒"}</span></button>`; }).join("");
+  $("#cm-more").hidden = !more; $("#case-menu").hidden = false; $("#cm-list .m-btn").focus();
+}
+function closeMenu() { $("#case-menu").hidden = true; if (lastFocus) lastFocus.focus(); }
+$("#case-toggle").onclick = () => openMenu(false);
+$("#menu-toggle").onclick = () => openMenu(true);
+$("#cm-close").onclick = closeMenu;
+$("#case-menu").addEventListener("click", (e) => {
+  if (e.target.id === "case-menu") return closeMenu();
+  const j = e.target.closest("[data-jump]"); if (j && !j.hasAttribute("aria-disabled")) { closeMenu(); const n = +j.dataset.jump; setProgress(n); scrollToCase(n); }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("#case-menu").hidden) return;
+  if (e.key === "Escape") closeMenu();
+  if (e.key === "Tab") { const f = $$("#case-menu button:not([aria-disabled])").filter((x) => x.offsetParent); const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+});
+$("#restart").onclick = () => { closeMenu(); restart(); };
+let template = null;
+function restart() {
+  S = {}; DEAL = newDeal(); highest = 0;
+  $("#lab").innerHTML = template; boot(); setProgress(1); defineTerms($("#lab")); window.scrollTo({ top: 0 });
+}
+
+// keep the Case pill in sync while scrolling
+function trackCase() {
+  const top = $("#gb").offsetHeight + 40; let cur = 1;
+  for (let n = 1; n <= TOTAL; n++) { const s = $(`#page-${n}`); if (!s.hidden && s.getBoundingClientRect().top <= top) cur = n; }
+  setProgress(cur);
+}
+window.addEventListener("scroll", () => requestAnimationFrame(trackCase), { passive: true });
+
+// ── Tap-to-define: the first time a key word appears in the lab, it becomes a button that opens a short definition. ──
+const GLOSSARY = {
+  "critical thinking": "Thinking carefully about information and ideas before you decide what's true or what to do.",
+  "source": "Where information comes from, like a website, a book, an article or an expert.",
+  "lateral reading": "Leaving a page to see what other trusted sites say about it, the way fact-checkers do.",
+  "chatbot": "A computer program you can message that answers like a person would.",
+  "likeness": "Your face, body or voice, or a picture or recording that looks or sounds like you.",
+  "alt text": "A short written description of an image, so people who can't see it still get the information.",
+  "screen reader": "Software that reads what's on a screen out loud. Many people who are blind or have low vision use one."
+};
+let DEFINED = new Set();
+const DEF_SKIP = "button, a, summary, .defbox, .defterm, script, style, svg, .msg, .chat, .ai-panel, .opts, .teach, [hidden], h1, h2, h3, .kicker";
+function defineTerms(root) {
+  if (!root || root.nodeType !== 1) return;
+  const keys = Object.keys(GLOSSARY).filter((k) => !DEFINED.has(k)); if (!keys.length) return;
+  const rx = new RegExp("\\b(" + keys.map((k) => k.replace(/ /g, "\\s")).join("|") + ")s?\\b", "i");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !n.parentElement.closest(DEF_SKIP) && rx.test(n.nodeValue)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const hits = []; let n; while ((n = walker.nextNode())) hits.push(n);
+  const nextHit = (node) => { const g = new RegExp(rx.source, "gi"); let m; while ((m = g.exec(node.nodeValue))) { const k = m[1].toLowerCase().replace(/\s+/g, " "); if (!DEFINED.has(k)) return [m, k]; } return null; };
+  hits.forEach((start) => { let node = start, hit;
+   while (node && (hit = nextHit(node))) {
+    const [m, key] = hit; DEFINED.add(key);
+    const after = node.splitText(m.index); after.nodeValue = after.nodeValue.slice(m[0].length);
+    const id = "def-" + key.replace(/\s/g, "-");
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "defterm"; btn.textContent = m[0]; btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", id); btn.title = "Tap to see what this means";
+    const box = document.createElement("span"); box.className = "defbox"; box.id = id; box.hidden = true; box.setAttribute("role", "note"); box.innerHTML = `<b>${key}:</b> ${GLOSSARY[key]}`;
+    node.parentNode.insertBefore(btn, after);
+    const host = btn.closest("p, li") || btn.parentElement.closest("div"); host.insertAdjacentElement("afterend", box);
+    node = after;
+   }
+  });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".defterm"); if (!b) return; const box = document.getElementById(b.getAttribute("aria-controls")); const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); if (box) box.hidden = !open; });
+new MutationObserver((muts) => muts.forEach((m) => { if (m.type === "attributes") { if (!m.target.hidden) defineTerms(m.target); return; } m.addedNodes.forEach((nd) => { if (nd.nodeType === 1 && !nd.closest(".defbox")) defineTerms(nd); }); })).observe(document.getElementById("lab"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+
+function boot() {
+  DEFINED = new Set();
+  $$("[data-jodi]").forEach((el) => { el.outerHTML = jodiRow(el.dataset.jodi, el.dataset.mood, el.hasAttribute("data-big")); });
+  renderOptions(); fillIcons(); fillArt();
+  $$("[data-src]").forEach((el) => { el.outerHTML = srcChip(el.dataset.src, true); });
+  const L = $("#src-list"); if (L) L.innerHTML = Object.values(SOURCES).filter((s) => s.url).map((s) => `<li>${s.cite} <a href="${s.url}" target="_blank" rel="noopener">Read it</a>${s.journal ? ` · <a href="${s.journal}" target="_blank" rel="noopener">Journal</a>` : ""} <span class="chk">· ${CHECKED}</span></li>`).join("");
+}
+template = $("#lab").innerHTML;
+boot(); setProgress(1); defineTerms($("#lab"));
+</script>
+</body>
+</html>
