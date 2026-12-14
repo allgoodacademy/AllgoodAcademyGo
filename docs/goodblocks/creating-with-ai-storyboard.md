@@ -11,6 +11,8 @@
 > - **End of lab:** the shared `/jsh/shared/lab-end.js` block (done line, star rating, optional comment) sits at the top of the Debrief Case, and its nav (Back to the Lab Pack, the Challenge) replaces the mockup's badge buttons.
 > - **Case 4 (`c4a`) stays ungraded:** it commits `score: null` and no `effectiveness`.
 
+> **AS BUILT, AIF1 (2026-12-14, AA-109).** `LAB_VERSION = 2`; the v1 words stay in `CASE_TITLES_V1` / `CASE_CHOICES_V1` (unchanged: only a score moved). Case 5 `paste` (pasting unchecked alt text for a classmate who is blind) now scores **0**, matching the Challenge's I4; its line doesn't change. Scores now: c5a check 3 / write 3 / paste 0. Standing rule (William, 2026-12-14): not using AI is never scored as wrong or as a weaker choice. It scores 3, is tagged "also fine" (on the student's own pick too), and Jodi explains the tradeoff only. `tests/ai-decisions-no-ai-rule.test.mjs` fails the build if a scored question breaks it (every scored option carries `usesAI`; `aiGiven` / `notAboutAI` need a why).
+
 *Dec 11, 2026 · Prototype in chat, Read mode, no voice yet · proposed URL `/jsh/ai-decisions-lab/shape-it/`*
 
 ## v1.5 changes: outside review fixes (approved Dec 11)

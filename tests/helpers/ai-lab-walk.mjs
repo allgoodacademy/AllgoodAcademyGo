@@ -82,16 +82,18 @@ async function choose(page, q, strategy) {
         const g = document.querySelector(`[data-q="${qq}"]`);
         const vs = [...g.querySelectorAll('.opt[data-v]')].map((b) => b.dataset.v);
         const right = typeof Q !== 'undefined' && Q[qq] && Q[qq].right;
-        if (right) return st === 'best' ? right : vs.find((v) => v !== right);
+        if (right) return st !== 'miss' ? right : vs.find((v) => v !== right);
         const tbl = typeof COMMIT !== 'undefined' && COMMIT[qq];
+        // 'noai' (AIF1): the "also fine" no-AI option wherever one is offered, else the best.
+        if (st === 'noai' && tbl && typeof NEUTRAL !== 'undefined') { const n = vs.find((v) => NEUTRAL.has(v) && tbl[v] && tbl[v][1] === 3); if (n) return n; }
         if (tbl) {
             const scored = vs.map((v) => [v, tbl[v] ? tbl[v][1] : null]).filter(([, s]) => typeof s === 'number');
             if (scored.length) {
-                scored.sort((a, b) => (st === 'best' ? b[1] - a[1] : a[1] - b[1]));
+                scored.sort((a, b) => (st !== 'miss' ? b[1] - a[1] : a[1] - b[1]));
                 return scored[0][0];
             }
         }
-        return st === 'best' ? vs[0] : vs[vs.length - 1];
+        return st !== 'miss' ? vs[0] : vs[vs.length - 1];
     }, [q, strategy]);
 }
 
@@ -117,7 +119,7 @@ export async function playCase(page, n, strategy, clicked) {
             // Rows of pressable choices (Accept / Fix / Drop, Share / Keep private, Keep it /
             // Rewrite): one per row, the right one from the page's own table on a best run,
             // a wrong one on a miss run.
-            const best = window.__walkStrategy === 'best';
+            const best = window.__walkStrategy !== 'miss';
             const grp = [...document.querySelectorAll(`#page-${nn} [role="group"]`)].find((g) => g.offsetParent && !g.closest('[data-locked]') && g.querySelector('button.callbtn[aria-pressed]') && !g.querySelector('button[aria-pressed="true"]'));
             if (grp) {
                 const row = grp.closest('[data-row], [data-ph]');

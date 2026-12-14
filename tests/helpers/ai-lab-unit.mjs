@@ -55,11 +55,11 @@ export function seeded(seed) {
     return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function labUnitTests({ slug, name, expectedCommit, neutral = [], ungraded = [], classOnlyCase = null }) {
+export function labUnitTests({ slug, name, expectedCommit, neutral = [], ungraded = [], classOnlyCase = null, labVersion = 1 }) {
     const src = fs.readFileSync(new URL(`../../public/jsh/ai-decisions-lab/${slug}/index.html`, import.meta.url), 'utf8');
     const LINES = JSON.parse(fs.readFileSync(new URL(`../../scripts/${slug}-jodi-lines.json`, import.meta.url), 'utf8'));
     const P = {};
-    for (const k of ['LAB_VERSION', 'CASE_TITLES', 'CASE_CHOICES', 'COMMIT', 'JODI_LINES', 'ICON_NAMES', 'Q', 'DEALT', 'BEST', 'TOTAL']) P[k] = lit(src, k);
+    for (const k of ['LAB_VERSION', 'CASE_TITLES', 'CASE_CHOICES', 'CASE_TITLES_V1', 'CASE_CHOICES_V1', 'COMMIT', 'JODI_LINES', 'ICON_NAMES', 'Q', 'DEALT', 'BEST', 'TOTAL']) P[k] = lit(src, k);
     // const TOTAL = 6; shares its line with PROMPTS_ON in one lab
     if (P.TOTAL === undefined) P.TOTAL = Number((src.match(/const TOTAL = (\d+);/) || [])[1]);
     // Which question commits which Case: commit("q", v, <caseIndex>, …).
@@ -72,7 +72,7 @@ export function labUnitTests({ slug, name, expectedCommit, neutral = [], ungrade
         assert.equal(P.CASE_TITLES.length, 6);
         assert.equal(P.CASE_CHOICES.length, 6);
         assert.equal(P.CASE_CHOICES[5], null, 'the Debrief commits nothing');
-        assert.equal(P.LAB_VERSION, 1);
+        assert.equal(P.LAB_VERSION, labVersion);
         assert.ok(src.includes(`Telemetry.init({ module: '${slug}', gameName: '${name}', stepsTotal: 6 })`), 'Telemetry.init with module, gameName and stepsTotal');
         assert.match(src, /AuthCore\.startSession\(\)/);
         const committed = [...Object.values(caseOf), ...direct].sort();
@@ -124,10 +124,22 @@ export function labUnitTests({ slug, name, expectedCommit, neutral = [], ungrade
                 assert.equal(order.indexOf(v), i, `${q}.${v}: choiceIndex is its place in the canonical order`);
                 // the attempt a click on v writes, read back the way Mission Control reads it
                 const at = ci == null ? direct.find(() => true) : ci;
-                const student = { modules: { [slug]: { attempts: { [at]: [{ choiceIndex: i, score: map[v][1], labVersion: 1, timestamp: 1 }] } } } };
+                const student = { modules: { [slug]: { attempts: { [at]: [{ choiceIndex: i, score: map[v][1], labVersion: P.LAB_VERSION, timestamp: 1 }] } } } };
                 const [c] = choicesFor(student, meta);
                 assert.equal(stepOf(meta, c).choices[c.choiceIndex].text, P.CASE_CHOICES[at][i], `${q}.${v} reads back as "${P.CASE_CHOICES[at][i]}"`);
             }
+        }
+        // A lab rebuilt in place (labVersion > 1) keeps its v1 words: an older attempt reads back
+        // in the words that student clicked (docs/goodblock-integration-checklist.md).
+        if (P.LAB_VERSION > 1) {
+            assert.ok(P.CASE_CHOICES_V1 && P.CASE_TITLES_V1, 'CASE_TITLES_V1 / CASE_CHOICES_V1 beside LAB_VERSION');
+            assert.equal(meta.labVersion, P.LAB_VERSION);
+            P.CASE_CHOICES_V1.forEach((row, at) => (row || []).forEach((text, i) => {
+                for (const lv of [undefined, 1]) {
+                    const [c] = choicesFor({ modules: { [slug]: { attempts: { [at]: [{ choiceIndex: i, score: null, labVersion: lv, timestamp: 1 }] } } } }, meta);
+                    assert.equal(stepOf(meta, c).choices[c.choiceIndex].text, text, `v1 Case ${at + 1} option ${i} reads back in its v1 words`);
+                }
+            }));
         }
         if (classOnlyCase != null) {
             assert.equal(meta.steps[classOnlyCase].classOnly, true, `Case ${classOnlyCase + 1} is class totals only in Mission Control`);

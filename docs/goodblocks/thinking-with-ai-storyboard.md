@@ -10,6 +10,12 @@
 > - **Progress** saves as one JSON string (`{ deal, answers, log }`) in `module_progress/thinking-with-ai`; a reload restores the same deal and the same answers.
 > - **End of lab:** the shared `/jsh/shared/lab-end.js` block (done line, star rating, optional comment) sits at the top of the Debrief Case, and its nav (Back to the Lab Pack, the Challenge) replaces the mockup's badge buttons.
 
+> **AS BUILT, AIF1 (2026-12-14, AA-109).** `LAB_VERSION = 2`; the v1 words stay in `CASE_TITLES_V1` / `CASE_CHOICES_V1`. Standing rule (William, 2026-12-14): not using AI is never scored as wrong or as a weaker choice. It scores 3, is tagged "also fine" (on the student's own pick too), and Jodi explains the tradeoff only. `tests/ai-decisions-no-ai-rule.test.mjs` fails the build if a scored question breaks it (every scored option carries `usesAI`; `aiGiven` / `notAboutAI` need a why).
+> - **Case 3 (`c3a`):** `reasons` (1) is replaced by `self`, 3, neutral: "Skip AI for this one. Ask a classmate to argue the other side." (its card label reads "Sarah decides", not "Sarah types"). Meter `self` `[8, "All Sarah"]`; outcome card "A classmate argues back" (the classmate makes the buses-and-sports point; left for her: answer it in her words). `c3a.self`: "That works fine. A classmate plays the other side, and the argument stays all hers." `c3.intro` now says "She's thinking about asking AI for help."
+> - **Case 4 (`c4b`):** the ask is "Quizzing yourself beat rereading in the research. How should Jordan study tonight?" `shorter` (1) is replaced by `cards`, 3, neutral: "Make his own flashcards" / "Quiz himself, no AI"; outcome "Takes longer to make. Round 2: 9 of 10." `c4b.cards`: "That works just as well. Same idea: he pulls it out of his own head. It just takes longer to make."
+> - Scores now: c2b hint 3 / copy 0 / close 3; c3a write 0 / counter 3 / self 3; c4b quiz 3 / reread 0 / cards 3; c5b feedback 3 / reword 0 / skip 3. `NEUTRAL` = close, skip, self, cards.
+> - The answer-length check has one named exception: in c4b the best answer (46 characters) is now longer than the new flashcards option (42), both worded as AIF1 set them.
+
 
 
 ## v1.11 changes: outside review fixes (approved Dec 11)

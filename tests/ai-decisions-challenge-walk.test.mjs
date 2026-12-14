@@ -84,8 +84,8 @@ for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['pho
                 assert.equal(c.category, SC[i].cat);
                 assert.equal(c.score, SC[i].opts[picks[i]].s);
                 assert.equal(c.noAI, !!SC[i].opts[picks[i]].n);
-                assert.equal(c.labVersion, 1);
-                const [cc] = choicesFor({ modules: { aic: { attempts: { [i]: [{ choiceIndex: c.choiceIndex, score: c.score, timestamp: 1 }] } } } }, MODULE_DATA.aic);
+                assert.equal(c.labVersion, 2);
+                const [cc] = choicesFor({ modules: { aic: { attempts: { [i]: [{ choiceIndex: c.choiceIndex, score: c.score, labVersion: c.labVersion, timestamp: 1 }] } } } }, MODULE_DATA.aic);
                 assert.equal(stepOf(MODULE_DATA.aic, cc).choices[cc.choiceIndex].text, SC[i].opts[picks[i]].t, 'reads back to the words clicked');
             });
             assert.equal(r.complete.length, 1, 'one module_complete');
@@ -104,6 +104,45 @@ for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['pho
             await ctx.close();
         });
     }
+}
+
+// AIF1 (AA-109): a week that skips AI wherever it can still passes at 72/72, and every no-AI
+// pick says "Also fine".
+for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
+    test(`${size}, no-AI run: every no-AI option where one exists, 72/72, each tagged "Also fine"`, opts, async () => {
+        const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: process.env.AIF1_SHOTS ? 2 : 1 });
+        const { page, errors } = await open(browser, base, PAGE, { ctx });
+        await page.waitForSelector('#start');
+        let shown = 0;
+        for (let i = 0; i < 24; i++) {
+            for (let guard = 0; guard < 10; guard++) {
+                if (await page.isVisible('.ch')) break;
+                for (const id of ['#start', '#toMoment', '#toDay']) if (await page.isVisible(id)) { await page.click(id); break; }
+                await page.waitForTimeout(40);
+            }
+            await page.waitForSelector('.ch');
+            const [k, n] = await page.evaluate(() => { const s = SC[G.i]; const nk = s.opts.findIndex((o) => o.n); return nk >= 0 ? [nk, true] : [s.opts.findIndex((o) => o.s === 3), false]; });
+            await page.mouse.move(1, 1);
+            await page.click(`.ch[data-k="${k}"]`);
+            await page.waitForSelector('#next');
+            if (n) {
+                assert.equal((await page.textContent('#res .vrow')).replace(/\s+/g, ' ').trim(), `Also fine+3 ${await page.evaluate(() => CATS[SC[G.i].cat].name)}`, `moment ${i + 1}: "Also fine", +3`);
+                assert.equal(await page.textContent('.ch[aria-pressed="true"] .tg'), 'Also fine');
+                shown++;
+                if (process.env.AIF1_SHOTS && await page.evaluate(() => SC[G.i].id === 'T1')) { mkdirSync(process.env.AIF1_SHOTS, { recursive: true }); await page.locator('#stage').screenshot({ path: `${process.env.AIF1_SHOTS}/ai-decisions-challenge-T1-noai-${size}.png` }); }
+            }
+            await page.click('#next');
+        }
+        await page.waitForSelector('#toDay'); await page.click('#toDay'); await page.waitForSelector('.final-score');
+        assert.equal(shown, 9, 'nine moments offer a no-AI path (T1, T2, T3, T4, T6, C5, I4, I6, C6)');
+        assert.equal(await page.evaluate(() => Object.values(G.pts).reduce((a, b) => a + b, 0)), 72);
+        assert.equal(await page.isVisible('.badge2'), true);
+        const at = await page.evaluate(() => window.__attempts);
+        assert.equal(at.filter((a) => a.noAI).length, 9);
+        assert.ok(at.every((a) => a.score === 3));
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
 }
 
 test('the pass line: 64 earns the badge, 63 does not', opts, async () => {

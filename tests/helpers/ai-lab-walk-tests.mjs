@@ -4,8 +4,10 @@
 // Firebase and every outside host blocked; commits and saves are collected in the page
 // (tests/helpers/ai-lab-walk.mjs). Checks, at 1366×768 and 390×844:
 //   - a best run and a miss run each reach the Debrief with no console errors and no
-//     sideways scroll, one commit per Case 1–5 in order, labVersion 1, and every commit reads
-//     back through Mission Control to the words clicked
+//     sideways scroll, one commit per Case 1–5 in order, the page's labVersion, and every commit
+//     reads back through Mission Control to the words clicked
+//   - a no-AI run (AIF1, AA-109): wherever a no-AI option is offered it's picked, scores 3, and
+//     the pick is tagged "also fine" (AIF1_SHOTS=docs/pr-assets/aif1 saves the PR screenshots)
 //   - Restart gives a fresh Case 1 (new deal, nothing answered)
 //   - a reload keeps the deal and the answers (through restoreModuleProgress)
 //   - 200% zoom (683px wide): no sideways scroll; keyboard alone answers a question; axe finds
@@ -43,7 +45,8 @@ export function labWalkTests({ slug, name }) {
             assert.ok(await overflow(page) <= 0, 'no sideways scroll at the end');
             const at = await page.evaluate(() => window.__attempts);
             assert.deepEqual(at.map((a) => a.scenarioIndex), [0, 1, 2, 3, 4], 'one commit per Case 1–5, in order');
-            assert.ok(at.every((a) => a.labVersion === 1 && !a.replay));
+            const LAB_VERSION = await page.evaluate(() => LAB_VERSION);
+            assert.ok(at.every((a) => a.labVersion === LAB_VERSION && !a.replay));
             assert.equal(await page.evaluate(() => window.__completed), 1, 'logModuleCompletion once');
             const meta = MODULE_DATA[slug];
             const COMMIT = await page.evaluate(() => COMMIT);
@@ -67,6 +70,37 @@ export function labWalkTests({ slug, name }) {
             const st = JSON.parse(saved.state);
             assert.ok(st.deal && st.answers, 'it holds the deal and the answers');
             if (SHOTS && strategy === 'best') await page.screenshot({ path: `${SHOTS}/${slug}-end-${size}.png` });
+            assert.deepEqual(errors, []);
+            await ctx.close();
+        });
+    }
+
+    for (const [size, viewport] of SIZES) {
+        test(`${name}, ${size}, no-AI run: every no-AI option scores 3 and is tagged "also fine"`, opts, async () => {
+            const AIF1 = process.env.AIF1_SHOTS || '';
+            const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: AIF1 ? 2 : 1 });
+            const { page, errors } = await open(browser, base, PAGE, { ctx });
+            const { clicked } = await playAiLab(page, 'noai');
+            assert.equal(await page.isVisible('#page-6'), true, 'the Debrief is open');
+            const { COMMIT, NEUTRAL } = await page.evaluate(() => ({ COMMIT, NEUTRAL: typeof NEUTRAL === 'undefined' ? [] : [...NEUTRAL] }));
+            const at = await page.evaluate(() => window.__attempts);
+            const scores = at.map((a) => a.score).filter((s) => typeof s === 'number');
+            assert.ok(scores.every((s) => s === 3), `a no-AI run scores 3 on every graded Case (${scores})`);
+            const noAI = Object.entries(clicked).filter(([q, v]) => COMMIT[q] && NEUTRAL.includes(v));
+            if (NEUTRAL.length) assert.ok(noAI.length, 'the run picked at least one no-AI option');
+            for (const [q, v] of noAI) {
+                assert.equal(COMMIT[q][v][1], 3, `${q}.${v} scores 3`);
+                const tag = await page.textContent(`#${q}-out .out.mine.neutral .tag`);
+                assert.match(tag, /your pick · also fine/, `${q}.${v}: the pick says "also fine"`);
+                if (AIF1 && slug === 'thinking-with-ai' && (q === 'c3a' || q === 'c4b')) {
+                    mkdirSync(AIF1, { recursive: true });
+                    // the lab's fixed bars would sit across the shot: hidden for the capture only
+                    await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)).forEach((e) => { e.dataset.shotHidden = e.style.visibility; e.style.visibility = 'hidden'; }));
+                    await page.locator(q === 'c3a' ? '#page-3 .inner' : '#c4b-wrap').screenshot({ path: `${AIF1}/${slug}-${q}-${v}-${size}.png` });
+                    await page.evaluate(() => document.querySelectorAll('[data-shot-hidden]').forEach((e) => { e.style.visibility = e.dataset.shotHidden; delete e.dataset.shotHidden; }));
+                }
+            }
+            assert.ok(await overflow(page) <= 0, 'no sideways scroll at the end');
             assert.deepEqual(errors, []);
             await ctx.close();
         });
