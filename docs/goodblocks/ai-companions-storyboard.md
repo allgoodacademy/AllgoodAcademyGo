@@ -1,5 +1,7 @@
 # AI Companions & Real Friends (AI Decisions): Storyboard v1.3
 
+> **AS BUILT, NG1 (2026-12-14).** William: no gray and no "also fine" for not using AI; it reads like a gray area. Every full-credit answer, with or without AI, now shows the same way: green, "Strong call" in the Challenge (card, result and week-map dot), the green outcome card in labs, and Jodi's happy face. Older lines below that say "also fine" or gray-blue describe the earlier build.
+
 > **AS BUILT (2026-12-12, AID1 / AA-106).** Integrated at `/jsh/ai-decisions-lab/ai-companions/` on the
 > v2 chassis (Professional Brand), from `ai-companions-mockup-v1.4.html`. The mockup's text, order, scores, shuffles,
 > glossary, "also fine" options and ungraded items ship unchanged; only the wiring differs:

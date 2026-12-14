@@ -13,7 +13,7 @@ labUnitTests({
     slug: 'creating-with-ai',
     name: "Creating with AI",
     expectedCommit: MOCKUP_COMMIT,
-    neutral: [["c3a", "never"], ["c5a", "write"]],   // "not using AI" options: also fine, full credit
+    neutral: [["c3a", "never"], ["c5a", "write"]],   // "not using AI" options: full credit, shown green like the best answer
     ungraded: ["c1", "c4a"],
     classOnlyCase: null,
     labVersion: 2,

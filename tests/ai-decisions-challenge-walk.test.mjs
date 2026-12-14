@@ -107,9 +107,9 @@ for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['pho
 }
 
 // AIF1 (AA-109): a week that skips AI wherever it can still passes at 72/72, and every no-AI
-// pick says "Also fine".
+// pick shows green "Strong call", the same as any full-credit pick.
 for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
-    test(`${size}, no-AI run: every no-AI option where one exists, 72/72, each tagged "Also fine"`, opts, async () => {
+    test(`${size}, no-AI run: every no-AI option where one exists, 72/72, each green "Strong call"`, opts, async () => {
         const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: process.env.AIF1_SHOTS ? 2 : 1 });
         const { page, errors } = await open(browser, base, PAGE, { ctx });
         await page.waitForSelector('#start');
@@ -126,8 +126,9 @@ for (const [size, viewport] of [['desktop', { width: 1366, height: 768 }], ['pho
             await page.click(`.ch[data-k="${k}"]`);
             await page.waitForSelector('#next');
             if (n) {
-                assert.equal((await page.textContent('#res .vrow')).replace(/\s+/g, ' ').trim(), `Also fine+3 ${await page.evaluate(() => CATS[SC[G.i].cat].name)}`, `moment ${i + 1}: "Also fine", +3`);
-                assert.equal(await page.textContent('.ch[aria-pressed="true"] .tg'), 'Also fine');
+                assert.equal((await page.textContent('#res .vrow')).replace(/\s+/g, ' ').trim(), `Strong call+3 ${await page.evaluate(() => CATS[SC[G.i].cat].name)}`, `moment ${i + 1}: "Strong call", +3`);
+                assert.equal(await page.textContent('.ch[aria-pressed="true"] .tg'), 'Strong call');
+                assert.ok(await page.evaluate(() => document.querySelector('.ch[aria-pressed="true"]').classList.contains('best')), 'the no-AI pick is green');
                 shown++;
                 if (process.env.AIF1_SHOTS && await page.evaluate(() => SC[G.i].id === 'T1')) { mkdirSync(process.env.AIF1_SHOTS, { recursive: true }); await page.locator('#stage').screenshot({ path: `${process.env.AIF1_SHOTS}/ai-decisions-challenge-T1-noai-${size}.png` }); }
             }

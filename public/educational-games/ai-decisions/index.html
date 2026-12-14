@@ -470,7 +470,6 @@ body{background:#F4EDE2}
 .wd .dots{display:flex;gap:5px;flex-wrap:wrap}
 .dot{width:13px;height:13px;border-radius:50%;border:2px solid #CDBFA9;background:#fff}
 .dot.s3{background:var(--ok);border-color:var(--ok)}
-.dot.n3{background:#8FA3B4;border-color:#8FA3B4}
 .dot.s1{background:linear-gradient(90deg,#D9A441 50%,#fff 50%);border-color:#D9A441}
 .dot.s0{background:#fff;border-color:#B8A992}
 .dot.cur{border-color:var(--slate);box-shadow:0 0 0 3px var(--slate-wash);animation:pulse 1.6s ease infinite}
@@ -510,14 +509,13 @@ body{background:#F4EDE2}
 .ch[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-wash)}
 .ch[aria-disabled]{cursor:default}
 .ch.best{border-color:var(--ok);background:var(--ok-bg)}
-.ch.neutral{border-color:#B9C6D2;background:#EEF2F5}
 .ch .tg{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);white-space:nowrap}
 .result{margin-top:14px;border-radius:16px;padding:14px 16px;background:#fff;border:1px solid #E6DAC6}
 .result .vrow{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-bottom:6px}
 .result .vrow .pts{margin-left:auto;font-size:13.5px;color:var(--ink-soft);font-weight:700}
 .result .rip{font-size:16px;line-height:1.5;margin:0}
 .result .stronger{margin-top:8px;font-size:14.5px;color:var(--ink-soft)}
-.v3{color:var(--ok)}.vn{color:#3D5366}.v1{color:#8A5A0B}.v0{color:#8A4B2A}
+.v3{color:var(--ok)}.v1{color:#8A5A0B}.v0{color:#8A4B2A}
 .actions{display:flex;justify-content:flex-end;margin-top:16px}
 .go{display:inline-flex;align-items:center;gap:8px;background:var(--orange);color:#fff;border:none;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 4px 12px rgba(207,70,22,.25)}
 .go svg{width:18px;height:18px}
@@ -684,7 +682,7 @@ body.present .nav-shell.activity{display:none}
 
 <script>
 // AI Decisions Challenge: "Your Week". 24 moments, 6 per category, 3 choices each.
-// s: 3 / 1 / 0. n: true = a no-AI path (never marked wrong: neutral styling, full credit).
+// s: 3 / 1 / 0. n: true = a no-AI path (full credit, shown green "Strong call" like any full-credit answer).
 // usesAI on every option, aiGiven/notAboutAI (each with a why): the no-AI rule, checked by
 // tests/ai-decisions-no-ai-rule.test.mjs (AIF1, AA-109). Skipping AI is never the weaker choice.
 // Every source key points to a page opened live in a browser on Dec 10–11, 2026.
@@ -998,7 +996,7 @@ function renderHud(bumpCat) {
     + `<div class="hstreak ${G.streak ? "" : "none"}" title="Strong calls in a row">${icon("flame")}<span><span class="sr">Streak: </span>${G.streak}</span></div>`;
 }
 function renderWeek() {
-  $("#week").innerHTML = DAYS.map((d, di) => `<div class="wd ${di === G.day ? "now" : ""}"><b>${d.slice(0, 3)}</b><div class="dots">${SC.map((s, i) => [s, i]).filter(([s]) => s.day === di).map(([s, i]) => { const p = G.picks[i]; let c = ""; if (p) { const o = SC[i].opts[p.k]; c = o.s === 3 ? (o.n ? "n3" : "s3") : "s" + o.s; } else if (i === G.i) c = "cur"; return `<span class="dot ${c}" title="${s.time}"></span>`; }).join("")}</div></div>`).join("");
+  $("#week").innerHTML = DAYS.map((d, di) => `<div class="wd ${di === G.day ? "now" : ""}"><b>${d.slice(0, 3)}</b><div class="dots">${SC.map((s, i) => [s, i]).filter(([s]) => s.day === di).map(([s, i]) => { const p = G.picks[i]; let c = ""; if (p) { const o = SC[i].opts[p.k]; c = "s" + o.s; } else if (i === G.i) c = "cur"; return `<span class="dot ${c}" title="${s.time}"></span>`; }).join("")}</div></div>`).join("");
 }
 function jodi(id, mood, big) { return `<div class="jodi ${big ? "" : "small"} reveal"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${[].concat(id).map((k) => `<p>${JODI_LINES[k]}</p>`).join("")}</div></div>`; }
 function srcChip(keys) { return `<details class="srcx2"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.check ? "<b>What checking finds:</b> " : ""}${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`; }
@@ -1044,8 +1042,8 @@ function choose(k) {
   G.pts[s.cat] += o.s; G.seen[s.cat]++; G.streak = o.s === 3 ? G.streak + 1 : 0; G.best = Math.max(G.best, G.streak);
   $$(".ch").forEach((b) => { b.setAttribute("aria-disabled", "true"); const kk = +b.dataset.k, oo = s.opts[kk];
     if (kk === k) b.setAttribute("aria-pressed", "true");
-    if (oo.s === 3) { b.classList.add(oo.n ? "neutral" : "best"); b.insertAdjacentHTML("beforeend", `<span class="tg">${oo.n ? "Also fine" : "Strong call"}</span>`); } });
-  const [cls, label] = o.s === 3 ? (o.n ? ["vn", "Also fine"] : ["v3", "Strong call"]) : o.s === 1 ? ["v1", "Partly there"] : ["v0", "Think it through"];
+    if (oo.s === 3) { b.classList.add("best"); b.insertAdjacentHTML("beforeend", `<span class="tg">Strong call</span>`); } });
+  const [cls, label] = o.s === 3 ? ["v3", "Strong call"] : o.s === 1 ? ["v1", "Partly there"] : ["v0", "Think it through"];
   const stronger = o.s < 3 ? `<p class="stronger"><b>Stronger move:</b> ${s.opts.filter((x) => x.s === 3).map((x) => x.t).join(" · or · ")}</p>` : "";
   $("#res").innerHTML = `<div class="result reveal"><div class="vrow ${cls}">${label}<span class="pts">+${o.s} ${c.name}</span></div><p class="rip">${o.r}</p>${stronger}${srcChip(s.src)}</div>
     <div class="actions"><button type="button" class="go" id="next">${nextLabel(i)} ${icon("arrow-right")}</button></div>`;

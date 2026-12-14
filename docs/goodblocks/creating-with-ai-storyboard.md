@@ -1,5 +1,7 @@
 # Creating with AI (AI Decisions): Storyboard v1.5
 
+> **AS BUILT, NG1 (2026-12-14).** William: no gray and no "also fine" for not using AI; it reads like a gray area. Every full-credit answer, with or without AI, now shows the same way: green, "Strong call" in the Challenge (card, result and week-map dot), the green outcome card in labs, and Jodi's happy face. Older lines below that say "also fine" or gray-blue describe the earlier build.
+
 > **AS BUILT (2026-12-12, AID1 / AA-106).** Integrated at `/jsh/ai-decisions-lab/creating-with-ai/` on the
 > v2 chassis (Professional Brand), from `creating-with-ai-mockup-v1.6.html`. The mockup's text, order, scores, shuffles,
 > glossary, "also fine" options and ungraded items ship unchanged; only the wiring differs:
@@ -32,7 +34,7 @@
 - **Search data** (Google Trends, U.S., past 12 months, checked Dec 11): AI ethics 47 · AI literacy 24 · fact check AI 12 · AI hallucinations 12 · creating with AI 11 · AI critical thinking 8 · AI companions 7. This is general public search, not teachers only.
 
 ## v1.2 change: choosing not to use AI is never marked wrong
-Standing rule: a student who chooses not to use AI is never marked wrong or "less than best." That option is shown in neutral gray-blue and tagged "also fine." It gets full credit (score 3), and Jodi explains only the trade-off.
+Standing rule: a student who chooses not to use AI is never marked wrong or "less than best." That option is shown green, exactly like the best answer (no "also fine" tag; changed 2026-12-14). It gets full credit (score 3), and Jodi explains only the trade-off.
 - Case 3 "Never use AI art again" is now neutral with score 3. New `c3a.never`: "That's a fair call, and it's hers to make. The trade-off: she skips a tool she could use honestly, as long as she says AI made it."
 - Case 5 "Skip alt text, AI is fake" is replaced by **"Write them myself, no AI on this one"**, neutral with score 3. New `c5a.write`: "Totally fair. It takes longer, and you know every word. Either way, the job is the same: each one says what matters." Skipping alt text altogether is no longer offered, because it isn't an AI choice and it leaves the classmate out.
 - Scoring is now: Case 3 rules 3, enter 0, never 3. Case 5 check 3, write 3, paste 1.

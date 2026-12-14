@@ -10,7 +10,7 @@ labUnitTests({
     slug: 'thinking-with-ai',
     name: "Thinking with AI",
     expectedCommit: MOCKUP_COMMIT,
-    neutral: [["c2b", "close"], ["c3a", "self"], ["c4b", "cards"], ["c5b", "skip"]],   // "not using AI" options: also fine, full credit
+    neutral: [["c2b", "close"], ["c3a", "self"], ["c4b", "cards"], ["c5b", "skip"]],   // "not using AI" options: full credit, shown green like the best answer
     labVersion: 2,
     ungraded: ["c1"],
     classOnlyCase: null,

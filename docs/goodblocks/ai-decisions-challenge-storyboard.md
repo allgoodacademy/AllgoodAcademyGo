@@ -1,5 +1,7 @@
 # AI Decisions Challenge: "Your Week" · Storyboard v1.1
 
+> **AS BUILT, NG1 (2026-12-14).** William: no gray and no "also fine" for not using AI; it reads like a gray area. Every full-credit answer, with or without AI, now shows the same way: green, "Strong call" in the Challenge (card, result and week-map dot), the green outcome card in labs, and Jodi's happy face. Older lines below that say "also fine" or gray-blue describe the earlier build.
+
 > **AS BUILT (2026-12-12, AID1 / AA-106).** Integrated at `/educational-games/ai-decisions/`
 > (registry id `aic`) from `ai-decisions-challenge-mockup-v1.2.html` and `ch-scenarios.js`. The week,
 > the signals, the streak, the recaps and the Friday callbacks ship unchanged. Wiring:
@@ -31,8 +33,8 @@ Removed the stock AI-interface patterns and replaced them with real objects from
 **Not a 24-question quiz. A week in a student's life, played one moment at a time.**
 - **Five days, 24 moments.** Monday to Friday, each moment stamped with a day and time ("Wednesday, 12:20 p.m."). Moments arrive the way they do in real life: a text from Marcus, a notification from a chatbot app, a note from a teacher, a reply on Study Helper's dark screen.
 - **Four signals, not a score.** A HUD shows Ownership, Verification, Connection and Consideration, one per lab. Every pick moves a signal with a small bump animation (off under reduced motion).
-- **Streak flame:** strong calls in a row. "Also fine" no-AI choices keep the streak alive.
-- **The week map:** a dot for each moment, filled as you play (green for strong, gray-blue for "also fine", half-gold for partial, hollow for missed). Students can see their week take shape.
+- **Streak flame:** strong calls in a row, no-AI choices included.
+- **The week map:** a dot for each moment, filled as you play (green for every full-credit choice, with or without AI, half-gold for partial, hollow for missed). Students can see their week take shape.
 - **End-of-day recaps:** Jodi's line, points, strong calls and best streak, before you move to the next day.
 - **Callbacks:** Friday opens with what Monday's choices led to. Did your Spanish homework make the quiz feel familiar? Has that chatbot app been pinging you all week? These are story only and don't change the score.
 - **Your week report:** total out of 72 against a pass line at 64, four signal bars, your strongest signal, one to work on (with the lab that covers it), and the badge. "Play another week" reshuffles the answers.
@@ -41,7 +43,7 @@ Removed the stock AI-interface patterns and replaced them with real objects from
 **Why it still assesses:** one committed choice per moment before any feedback, three choices, a 3/1/0 score, the same 64/72 bar as the other Challenges, and transfer settings no lab used.
 
 ## 2. Rules carried in
-- **Choosing not to use AI is never marked wrong.** Every no-AI choice scores 3 and is tagged "Also fine" in neutral gray-blue. Those choices are marked **no-AI** in the table below.
+- **Choosing not to use AI is never marked wrong.** Every no-AI choice scores 3 and shows green "Strong call", like any full-credit choice. Those choices are marked **no-AI** in the table below.
 - **No values-only item is scored** (outside review, finding #1).
 - **The strongest answer is never the longest option.** Checked by script on all 24 moments; 11 were rewritten.
 - **The strongest answer never sits in the same slot 3 times running** after shuffling. No-AI ties don't count toward that check.

@@ -12,7 +12,7 @@ labUnitTests({
     slug: 'ai-companions',
     name: "AI Companions & Real Friends",
     expectedCommit: MOCKUP_COMMIT,
-    neutral: [],   // "not using AI" options: also fine, full credit
+    neutral: [],   // "not using AI" options: full credit, shown green like the best answer
     ungraded: ["c1"],
     classOnlyCase: 4,
 });
