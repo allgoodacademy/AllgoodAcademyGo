@@ -457,7 +457,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 @media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
 @media (max-width:340px){.pill-case{display:none}}
 .notes{align-self:start}
-.case .out.neutral{background:#EEF2F5;border-color:#C5D0D9}
 .defterm{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help}
 .defterm[aria-expanded="true"]{text-decoration-style:solid}
 .defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
@@ -810,10 +809,10 @@ const CASE_CHOICES_V1 = [
 // value → [choiceIndex, score]. Best 3, others 0–1. Case 1 ungraded. One commit per Case, on its deciding move.
 const COMMIT = {
   c1: { yes: [0, null], again: [1, null], depends: [2, null] },
-  c2b: { hint: [0, 3], copy: [1, 0], close: [2, 3] }, // not using AI: neutral, full credit
-  c3a: { write: [0, 0], counter: [1, 3], self: [2, 3] }, // not using AI: neutral, full credit
-  c4b: { quiz: [0, 3], reread: [1, 0], cards: [2, 3] }, // not using AI: neutral, full credit
-  c5b: { feedback: [0, 3], reword: [1, 0], skip: [2, 3] } // not using AI: neutral, full credit
+  c2b: { hint: [0, 3], copy: [1, 0], close: [2, 3] }, // not using AI: full credit (shown green)
+  c3a: { write: [0, 0], counter: [1, 3], self: [2, 3] }, // not using AI: full credit (shown green)
+  c4b: { quiz: [0, 3], reread: [1, 0], cards: [2, 3] }, // not using AI: full credit (shown green)
+  c5b: { feedback: [0, 3], reword: [1, 0], skip: [2, 3] } // not using AI: full credit (shown green)
 };
 // AIF1 (AA-109): does each scored option use AI? Skipping AI is never the weaker choice, and
 // tests/ai-decisions-no-ai-rule.test.mjs fails the build if a question breaks that. aiGiven: the AI
@@ -909,9 +908,9 @@ function tryPrompt(text, key) {
   return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">Try this prompt</summary><div class="tip-body"><div class="tip-lab"><span>A prompt to try</span><button type="button" class="copy" data-copy="${text.replace(/"/g, "&quot;")}">Copy</button></div><q>${text}</q><small>Only in AI tools your school allows.${text.includes("[") ? " Fill in the [brackets]." : ""}</small></div></details>`;
 }
 function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
-const NEUTRAL = new Set(["close", "skip", "self", "cards"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
+const NEUTRAL = new Set(["close", "skip", "self", "cards"]); // not using AI: full credit, shown green like the best answer (same look and label); Jodi explains the trade-off
 function outs(order, O, mine, good) {
-  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
+  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good || NEUTRAL.has(x) ? "works" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
 }
 function commitCase(caseIndex, choiceIndex, score, meta) { commitCaseLive(caseIndex, choiceIndex, score, meta); }
 function commit(q, v, caseIndex, meta) { const [i, s] = COMMIT[q][v]; commitCase(caseIndex, i, s, meta); }
@@ -996,13 +995,13 @@ function answer(q, v) {
   switch (q) {
     case "c1": { const o = $("#c1-out"); say(o, "c1." + v, "thinking"); commit("c1", v, 0); ready(1); break; }
     case "c2a": { const o = $("#c2a-out"); o.insertAdjacentHTML("beforeend", chartHTML()); fillIcons(o); break; }
-    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", meter("c2b", v) + outs(DEAL.c2b, O2, v, "hint")); say(o, "c2b." + v, v === "hint" ? "happy" : "thinking");
+    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", meter("c2b", v) + outs(DEAL.c2b, O2, v, "hint")); say(o, "c2b." + v, v === "hint" || NEUTRAL.has(v) ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("life-buoy", "Stuck? Ask for a hint, not the answer. Then do one more on your own.", ["penn", "yang"]) + tryPrompt("I'm stuck on [problem]. Here's what I tried: [your steps]. Give me one hint, not the answer.", "c2"));
       commit("c2b", v, 1, { predicted: S.c2a }); ready(2); break; }
     case "c3a": { const o = $("#c3a-out");
-      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${x === "self" ? `<span class="ai-tag">${icon("users")}A classmate</span>` : `<span class="ai-tag">${icon("bot")}Study Helper</span>`}${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
+      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" || NEUTRAL.has(x) ? "works" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}</div>${x === "self" ? `<span class="ai-tag">${icon("users")}A classmate</span>` : `<span class="ai-tag">${icon("bot")}Study Helper</span>`}${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
       $$(".reply", o).forEach((rp) => { const tx = rp.textContent; rp.classList.add("stream"); streamInto(rp, tx, 1500); });
-      say(o, "c3a." + v, v === "counter" ? "happy" : "thinking");
+      say(o, "c3a." + v, v === "counter" || NEUTRAL.has(v) ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("pen-line", "Ask what the task is for. Give AI a job that leaves that part to you.", ["jodi"]) + tryPrompt("Here's my argument: [your argument]. What's the strongest point against it? Don't rewrite anything.", "c3"));
       commit("c3a", v, 2); ready(3); break; }
     case "c4p": { $("#guide").classList.add("flipped"); show("#c4quiz"); break; }
@@ -1017,10 +1016,10 @@ function answer(q, v) {
       say(o, "c4q." + how, how === "over" ? "thinking" : "happy");
       o.insertAdjacentHTML("beforeend", `<div class="research reveal"><div class="rs hi"><div class="rh">Rated high</div><span class="chip">Quizzing yourself</span><span class="chip">Spacing it out</span></div><div class="rs lo"><div class="rh">Rated low</div><span class="chip">Rereading</span><span class="chip">Summarizing</span><span class="chip">Highlighting</span></div></div><div class="reveal">${srcChip("dunlosky", true)}</div>`);
       show("#c4b-wrap"); break; }
-    case "c4b": { const o = $("#c4b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c4b, O4, v, "quiz")); say(o, "c4b." + v, v === "quiz" ? "happy" : "thinking");
+    case "c4b": { const o = $("#c4b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c4b, O4, v, "quiz")); say(o, "c4b." + v, v === "quiz" || NEUTRAL.has(v) ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("list-checks", "Make AI quiz you instead of reading to you.", "yang") + tryPrompt("Quiz me on [topic], one question at a time. Wait for my answer before you tell me if I'm right.", "c4"));
       commit("c4b", v, 3, { selfPredict: S.c4p, selfScore: S.c4score }); ready(4); break; }
-    case "c5b": { const o = $("#c5b-out"); o.insertAdjacentHTML("beforeend", meter("c5b", v) + outs(DEAL.c5b, O5, v, "feedback")); say(o, "c5b." + v, v === "feedback" ? "happy" : "thinking");
+    case "c5b": { const o = $("#c5b-out"); o.insertAdjacentHTML("beforeend", meter("c5b", v) + outs(DEAL.c5b, O5, v, "feedback")); say(o, "c5b." + v, v === "feedback" || NEUTRAL.has(v) ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("scale", "Your teacher's rule is the rule, and say how you used AI. Not sure? Ask first.", ["rand", "mla"]) + tryPrompt("Here's a paragraph I wrote. Don't rewrite it. Tell me the one thing that would make my argument clearer.", "c5"));
       commit("c5b", v, 4); ready(5); break; }
   }

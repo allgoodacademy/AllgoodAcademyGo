@@ -84,7 +84,7 @@ async function choose(page, q, strategy) {
         const right = typeof Q !== 'undefined' && Q[qq] && Q[qq].right;
         if (right) return st !== 'miss' ? right : vs.find((v) => v !== right);
         const tbl = typeof COMMIT !== 'undefined' && COMMIT[qq];
-        // 'noai' (AIF1): the "also fine" no-AI option wherever one is offered, else the best.
+        // 'noai' (AIF1): the full-credit no-AI option wherever one is offered, else the best.
         if (st === 'noai' && tbl && typeof NEUTRAL !== 'undefined') { const n = vs.find((v) => NEUTRAL.has(v) && tbl[v] && tbl[v][1] === 3); if (n) return n; }
         if (tbl) {
             const scored = vs.map((v) => [v, tbl[v] ? tbl[v][1] : null]).filter(([, s]) => typeof s === 'number');

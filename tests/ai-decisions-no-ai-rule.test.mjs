@@ -1,5 +1,5 @@
 // THE NO-AI RULE (AIF1, AA-109, 2026-12-14). Not using AI is never scored as wrong or as the
-// weaker choice: it scores full credit, it's tagged "also fine", and Jodi explains the tradeoff
+// weaker choice: it scores full credit, it's shown green like any full-credit answer, and Jodi explains the tradeoff
 // only. A board review found five Challenge moments and three lab questions that broke this on
 // the live site. This file makes that impossible to ship again.
 //
@@ -12,7 +12,7 @@
 //      (it costs points for another reason, such as deleting a teammate's work) with a why;
 //   3. the question's ask assumes AI use ("How do you use Study Helper", "hand AI", "use it")
 //      while a no-AI option is on offer.
-// Also: in a lab, every full-credit option is shown as the best or as "also fine" (NEUTRAL), and
+// Also: in a lab, every full-credit option is shown green, as the best or as a no-AI option (NEUTRAL), and
 // in the Challenge the no-AI path (n: true) scores full credit; and the
 // best answer is never the longest option in its moment (the answer-length tell).
 import test from 'node:test';
@@ -104,28 +104,30 @@ test('the no-AI rule holds in every scored question of the Challenge and the fou
 });
 
 test('a full-credit no-AI option is shown as full credit, never as the weaker pick', () => {
-    // Challenge: every full-credit option shows as "Strong call" or, for the no-AI path (n: true),
-    // "Also fine"; the no-AI path always scores 3.
+    // Challenge: every full-credit option, the no-AI path (n: true) included, shows as green
+    // "Strong call" (William, 2026-12-14: no gray, no "also fine"); the no-AI path always scores 3.
     for (const q of aicQuestions) for (const o of q.opts) if (o.n) {
         assert.equal(o.s, 3, `${q.where}: the no-AI path scores 3`);
         assert.equal(o.usesAI, false, `${q.where} "${o.text}": n: true is a no-AI path`);
     }
-    assert.match(aicSrc, /o\.s === 3 \? \(o\.n \? \["vn", "Also fine"\] : \["v3", "Strong call"\]\)/, 'full credit is never shown as "Partly there"');
-    // Labs: every full-credit option is the one marked best, or in NEUTRAL ("also fine").
+    assert.match(aicSrc, /o\.s === 3 \? \["v3", "Strong call"\]/, 'full credit, with or without AI, is "Strong call"');
+    assert.ok(!/Also fine|"neutral"|"n3"/.test(aicSrc), 'no "Also fine", gray card or gray dot for a no-AI pick');
+    // Labs: every full-credit option is the one marked best, or in NEUTRAL (no AI, shown green the same way).
     for (const [slug, L] of Object.entries(LAB)) for (const q of L.scored) {
         for (const [v, [, s]] of Object.entries(L.COMMIT[q])) {
             const top = Math.max(...Object.values(L.COMMIT[q]).map(([, x]) => x ?? -1));
             if (s !== top) continue;
-            assert.ok(L.BEST[q] === v || L.neutral.has(v), `${slug} ${q}.${v}: full credit, so it's the best answer or "also fine"`);
+            assert.ok(L.BEST[q] === v || L.neutral.has(v), `${slug} ${q}.${v}: full credit, so it's the best answer or a no-AI option in NEUTRAL`);
             if (L.AI_USE[q].opts[v].usesAI === false && L.BEST[q] !== v) assert.ok(L.neutral.has(v), `${slug} ${q}.${v}: no AI, full credit → NEUTRAL`);
         }
-        for (const v of L.neutral) if (L.COMMIT[q][v]) assert.equal(L.COMMIT[q][v][1], 3, `${slug} ${q}.${v}: "also fine" scores 3`);
+        for (const v of L.neutral) if (L.COMMIT[q][v]) assert.equal(L.COMMIT[q][v][1], 3, `${slug} ${q}.${v}: a no-AI option scores 3`);
     }
-    // The pick itself is tagged "also fine", not only the other cards.
+    // A no-AI option looks exactly like the best answer: green, no gray card, no "also fine".
     for (const slug of LABS) {
         const src = LAB[slug].src;
         if (!/const NEUTRAL = /.test(src)) continue;
-        assert.ok(!/" · your pick" : NEUTRAL\.has/.test(src), `${slug}: a picked "also fine" option still says so`);
+        assert.ok(!/also fine|\.out\.neutral|"neutral" : ""/.test(src), `${slug}: no "also fine" tag or gray card`);
+        assert.ok(/NEUTRAL\.has\(x\) \? "works"/.test(src), `${slug}: no-AI options get the green "works" card`);
     }
 });
 

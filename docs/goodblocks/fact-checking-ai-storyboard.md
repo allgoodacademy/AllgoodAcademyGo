@@ -1,5 +1,7 @@
 # Fact-Checking AI (AI Decisions): Storyboard v1.5
 
+> **AS BUILT, NG1 (2026-12-14).** William: no gray and no "also fine" for not using AI; it reads like a gray area. Every full-credit answer, with or without AI, now shows the same way: green, "Strong call" in the Challenge (card, result and week-map dot), the green outcome card in labs, and Jodi's happy face. Older lines below that say "also fine" or gray-blue describe the earlier build.
+
 > **AS BUILT (2026-12-12, AID1 / AA-106).** Integrated at `/jsh/ai-decisions-lab/fact-checking-ai/` on the
 > v2 chassis (Professional Brand), from `fact-checking-ai-mockup-v1.6.html`. The mockup's text, order, scores, shuffles,
 > glossary, "also fine" options and ungraded items ship unchanged; only the wiring differs:
@@ -132,7 +134,7 @@ Shuffled: c2b, c3a, c4a. Fixed: c1 (scale), c2a (the AI's own line order), c5 (t
 - **Where they disagree:** C&LS wanted the actual percentages of made-up citations on screen; Student Voice said a number that changes with every model will feel like a lecture. On screen: "In one study, nearly 1 in 5 sources from a newer chatbot didn't exist." Exact numbers by model are in the source chip and the teacher list.
 
 ## v1.2 change: choosing not to use AI is never marked wrong
-Standing rule: a student who chooses not to use AI is never marked wrong or "less than best." That option is shown in neutral gray-blue and tagged "also fine." It gets full credit (score 3), and Jodi explains only the trade-off.
+Standing rule: a student who chooses not to use AI is never marked wrong or "less than best." That option is shown green, exactly like the best answer (no "also fine" tag; changed 2026-12-14). It gets full credit (score 3), and Jodi explains only the trade-off.
 - Case 2 "Start over without AI" (was "Throw it all out", score 1) is now neutral with score 3. New `c2b.drop`: "Totally fair to start over without AI. The trade-off: two of those lines were already right, so it takes longer. Your call."
 - Case 4 outcome text now matches NASA's web page wording.
 

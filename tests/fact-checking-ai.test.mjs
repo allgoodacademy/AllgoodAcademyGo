@@ -9,7 +9,7 @@ labUnitTests({
     slug: 'fact-checking-ai',
     name: "Fact-Checking AI",
     expectedCommit: MOCKUP_COMMIT,
-    neutral: [["c2b", "drop"]],   // "not using AI" options: also fine, full credit
+    neutral: [["c2b", "drop"]],   // "not using AI" options: full credit, shown green like the best answer
     ungraded: ["c1"],
     classOnlyCase: null,
 });

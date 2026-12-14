@@ -522,7 +522,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 .chkmap .r:first-of-type{border-top:none}
 @media (max-width:700px){.srcopen{grid-template-columns:1fr}.chkmap .r{grid-template-columns:1fr}.checklink{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.ai-panel .ans.on::after{animation:none}}
-.case .out.neutral{background:#EEF2F5;border-color:#C5D0D9}
 .defterm{background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help}
 .defterm[aria-expanded="true"]{text-decoration-style:solid}
 .defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
@@ -817,7 +816,7 @@ const CASE_CHOICES = [
 ];
 const COMMIT = {
   c1: { always: [0, null], sometimes: [1, null], never: [2, null] },
-  c2b: { fix: [0, 3], keep: [1, 0], drop: [2, 3] }, // not using AI: neutral, full credit
+  c2b: { fix: [0, 3], keep: [1, 0], drop: [2, 3] }, // not using AI: full credit (shown green)
   c3a: { opened: [0, 3], all: [1, 0], journal: [2, 0] },
   c4a: { lateral: [0, 3], ask: [1, 0], friend: [2, 0] }
 };
@@ -899,8 +898,8 @@ function tip(label, text, note) {
   if (!PROMPTS_ON) return "";
   return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">${label}</summary><div class="tip-body"><div class="tip-lab"><span>${note}</span><button type="button" class="copy" data-copy="${text.replace(/"/g, "&quot;")}">Copy</button></div><q>${text}</q><small>Only in tools your school allows.</small></div></details>`;
 }
-const NEUTRAL = new Set(["drop", "never", "write"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
-function outs(order, O, mine, good) { return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`; }
+const NEUTRAL = new Set(["drop", "never", "write"]); // not using AI: full credit, shown green like the best answer (same look and label); Jodi explains the trade-off
+function outs(order, O, mine, good) { return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good || NEUTRAL.has(x) ? "works" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}</div>${O[x][1]}</div>`).join("")}</div>`; }
 function meter4(v) {
   const [pos, lab] = METER4[v];
   return `<div class="tmeter reveal" role="img" aria-label="Who did the checking: ${lab}"><div class="tm-h">Who did the checking?</div><div class="tm-row"><div class="tm-end"><img src="${ART["marcus-happy"]}" alt=""><span>Marcus</span></div><div class="tm-track"><span class="tm-dot" data-left="${pos}%" style="left:50%"></span></div><div class="tm-end"><span>AI</span><div class="bot"><svg style="width:22px;height:22px"><use href="#sh"/></svg></div></div></div><div class="tm-lab">${lab}</div></div>`;
@@ -962,7 +961,7 @@ function answer(q, v) {
   switch (q) {
     case "c1": say($("#c1-out"), "c1." + v, "thinking"); commit("c1", v, 0); ready(1); break;
     case "c2a": say($("#c2a-out"), "c2a." + v, "neutral"); show("#c2-leave-row"); break;
-    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c2b, O2, v, "fix")); say(o, "c2b." + v, v === "fix" ? "happy" : v === "drop" ? "neutral" : "thinking");
+    case "c2b": { const o = $("#c2b-out"); o.insertAdjacentHTML("beforeend", outs(DEAL.c2b, O2, v, "fix")); say(o, "c2b." + v, v === "fix" ? "happy" : v === "drop" ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("hash", "Sounding sure isn't evidence. Check numbers, names and quotes first.", ["openai", "nps"]));
       commit("c2b", v, 1, { firstCheck: S.c2a }); ready(2); break; }
     case "c3a": say($("#c3a-out"), "c3a." + v, v === "opened" ? "happy" : "thinking"); show("#c3-open"); break;

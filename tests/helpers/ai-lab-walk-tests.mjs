@@ -7,7 +7,7 @@
 //     sideways scroll, one commit per Case 1–5 in order, the page's labVersion, and every commit
 //     reads back through Mission Control to the words clicked
 //   - a no-AI run (AIF1, AA-109): wherever a no-AI option is offered it's picked, scores 3, and
-//     the pick is tagged "also fine" (AIF1_SHOTS=docs/pr-assets/aif1 saves the PR screenshots)
+//     the pick shows green like the best answer (AIF1_SHOTS=docs/pr-assets/aif1 saves the PR screenshots)
 //   - Restart gives a fresh Case 1 (new deal, nothing answered)
 //   - a reload keeps the deal and the answers (through restoreModuleProgress)
 //   - 200% zoom (683px wide): no sideways scroll; keyboard alone answers a question; axe finds
@@ -76,7 +76,7 @@ export function labWalkTests({ slug, name }) {
     }
 
     for (const [size, viewport] of SIZES) {
-        test(`${name}, ${size}, no-AI run: every no-AI option scores 3 and is tagged "also fine"`, opts, async () => {
+        test(`${name}, ${size}, no-AI run: every no-AI option scores 3 and shows green like the best answer`, opts, async () => {
             const AIF1 = process.env.AIF1_SHOTS || '';
             const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: AIF1 ? 2 : 1 });
             const { page, errors } = await open(browser, base, PAGE, { ctx });
@@ -90,8 +90,8 @@ export function labWalkTests({ slug, name }) {
             if (NEUTRAL.length) assert.ok(noAI.length, 'the run picked at least one no-AI option');
             for (const [q, v] of noAI) {
                 assert.equal(COMMIT[q][v][1], 3, `${q}.${v} scores 3`);
-                const tag = await page.textContent(`#${q}-out .out.mine.neutral .tag`);
-                assert.match(tag, /your pick · also fine/, `${q}.${v}: the pick says "also fine"`);
+                const tag = await page.textContent(`#${q}-out .out.mine.works .tag`);
+                assert.match(tag, /your pick$/, `${q}.${v}: the pick is green, like the best answer, with no "also fine"`);
                 if (AIF1 && slug === 'thinking-with-ai' && (q === 'c3a' || q === 'c4b')) {
                     mkdirSync(AIF1, { recursive: true });
                     // the lab's fixed bars would sit across the shot: hidden for the capture only
