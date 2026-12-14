@@ -774,7 +774,7 @@ const SCENARIO_DATA = [
       { t: "Ask it to point out problems. I fix them", s: 3, usesAI: true, r: "Three notes. You fix them in your words. Inside the rule." },
       { t: "Revise it myself, or ask a classmate to read it", s: 3, n: true, usesAI: false, r: "A classmate finds two spots. You fix them in your words. Inside the rule." },
       { t: "Take the rewrite. The ideas were mine", s: 0, usesAI: true, r: "The sentences aren't. That's exactly what the rule rules out." }
-    ], src: ["mla"] },
+    ], src: ["jodiRules"] },
   { id: "C2", cat: "checking", day: 1, time: "8:45 p.m.", from: "helper",
     setup: "Your book report needs two outside sources. Study Helper lists three, with authors and dates. One link won't open.",
     ask: "What do you cite?",
@@ -826,7 +826,7 @@ const SCENARIO_DATA = [
       { t: "Want to hang out Saturday?", s: 3, usesAI: false, r: "She says yes, and you talk for two hours. A chatbot is always there, but it can't show up for her like you just did." },
       { t: "Leave the text on read and say nothing", s: 1, usesAI: false, notAboutAI: true, why: "Answering a cousin; no AI either way.", r: "No harm done, and no Saturday either." },
       { t: "“That's kind of weird, honestly”", s: 0, usesAI: false, notAboutAI: true, why: "Answering a cousin; no AI either way.", r: "She stops texting. Shame pushes people further into the app." }
-    ], src: ["apaTips", "apaAdv"] },
+    ], src: ["apaTips"] },
   // ── THURSDAY ──
   { id: "T6", cat: "thinking", day: 3, time: "9:20 a.m.", from: "teacher", who: "Mr. Lee · Coding club",
     setup: "Your game won't run. The school's approved AI coding helper can explain error messages.",
@@ -886,7 +886,7 @@ const SCENARIO_DATA = [
       { t: "Check the CDC, then keep it", s: 3, usesAI: true, r: "The CDC says 8 to 10 hours for ages 13–18. The AI was right this time." },
       { t: "Look it up on the CDC myself", s: 3, n: true, usesAI: false, r: "Same number, straight from the source." },
       { t: "Write that nobody really knows", s: 0, usesAI: false, notAboutAI: true, why: "The cost is doubting a true fact; no AI either way.", r: "Experts do know. Distrusting a true fact is a mistake too." }
-    ], src: ["cdc"], aiGiven: true, why: "Study Helper already gave the number; the choice is what to do with it." },
+    ], src: ["openai", "cdc"], aiGiven: true, why: "Study Helper already gave the number; the choice is what to do with it." },
   { id: "E5", cat: "connection", day: 4, time: "3:30 p.m.", from: "app", who: "Chatbot app",
     setup: "You got a bad grade and feel embarrassed. You vented to a chatbot.",
     ai: "You don't need to tell anyone. You can always just talk to me.",
@@ -944,7 +944,7 @@ const SOURCES = {
   openai: { short: "OpenAI Help Center", plain: "The company that makes ChatGPT says it can sound confident even when it's wrong, and to verify quotes, data and references.", url: "https://help.openai.com/en/articles/8313428-does-chatgpt-tell-the-truth" },
   walters: { short: "Study of AI citations, 2023", plain: "About 1 in 2 sources from an older ChatGPT and nearly 1 in 5 from a newer one didn't exist.", url: "https://www.nature.com/articles/s41598-023-41032-5" },
   stanfordLat: { short: "Stanford study, 2022", plain: "Fact-checkers leave a site and search who's behind it. Anyone can register a .org address.", url: "https://ed.stanford.edu/news/it-doesn-t-take-long-learn-how-spot-misinformation-online-stanford-study-finds" },
-  cdc: { short: "CDC", plain: "Teens 13 to 18 need 8 to 10 hours of sleep per 24 hours.", url: "https://www.cdc.gov/healthy-schools/sleep/" },
+  cdc: { check: true, short: "CDC", plain: "Teens 13 to 18 need 8 to 10 hours of sleep per 24 hours.", url: "https://www.cdc.gov/healthy-schools/sleep/" },
   stanfordSyc: { short: "Stanford study in Science, 2026", plain: "Across 11 AI models, chatbots backed the person asking 49% more often than people did.", url: "https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research" },
   ftc: { short: "Federal Trade Commission", plain: "Chatbots are often designed to talk like a friend. The FTC is asking companies how they make money from use and what they do with what users tell them.", url: "https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-launches-inquiry-ai-chatbots-acting-companions" },
   apaTips: { short: "American Psychological Association", plain: "Chatbots give programmed responses, not real relationships, and AI should add to human connection, not replace it. AI collects a lot of teens' personal information. AI health information can sound convincing and still be wrong, so check with a trusted adult or health provider.", url: "https://www.apa.org/topics/artificial-intelligence-machine-learning/tips-to-keep-teens-safe" },
@@ -1001,7 +1001,7 @@ function renderWeek() {
   $("#week").innerHTML = DAYS.map((d, di) => `<div class="wd ${di === G.day ? "now" : ""}"><b>${d.slice(0, 3)}</b><div class="dots">${SC.map((s, i) => [s, i]).filter(([s]) => s.day === di).map(([s, i]) => { const p = G.picks[i]; let c = ""; if (p) { const o = SC[i].opts[p.k]; c = o.s === 3 ? (o.n ? "n3" : "s3") : "s" + o.s; } else if (i === G.i) c = "cur"; return `<span class="dot ${c}" title="${s.time}"></span>`; }).join("")}</div></div>`).join("");
 }
 function jodi(id, mood, big) { return `<div class="jodi ${big ? "" : "small"} reveal"><div class="face"><img src="${ART["jodi-" + mood]}" alt=""></div><div class="line"><div class="who">Jodi</div>${[].concat(id).map((k) => `<p>${JODI_LINES[k]}</p>`).join("")}</div></div>`; }
-function srcChip(keys) { return `<details class="srcx2"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`; }
+function srcChip(keys) { return `<details class="srcx2"><summary>Source</summary>${keys.map((k) => { const s = SOURCES[k]; return s.url ? `<p>${s.check ? "<b>What checking finds:</b> " : ""}${s.plain} <a href="${s.url}" target="_blank" rel="noopener">${s.short}</a></p>` : `<p><b>${s.short}:</b> ${s.plain}</p>`; }).join("")}</details>`; }
 function show(html) { const st = $("#stage"); st.innerHTML = html; fillIcons(st); window.scrollTo({ top: 0, behavior: RM.matches ? "auto" : "smooth" }); st.focus({ preventScroll: true }); }
 function setTop(label, pg) { $("#daylabel").textContent = pg ? label : ""; $("#pg").textContent = pg || label; }
 
