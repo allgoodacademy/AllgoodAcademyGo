@@ -27,9 +27,12 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 // Pulls one array literal out of a source file by walking brackets from `const NAME = [`,
 // so nested arrays/objects and any brackets inside strings don't end it early.
 function extractArrayLiteral(src, name, where) {
-  const start = src.indexOf(`const ${name} = [`);
+  // An array, or (SCENARIO_CHANGED_V1) an object: whichever bracket follows the `=`.
+  let start = src.indexOf(`const ${name} = [`);
+  if (start === -1) start = src.indexOf(`const ${name} = {`);
   if (start === -1) throw new Error(`${where}: const ${name} = [ not found`);
-  const open = src.indexOf('[', start);
+  const open = src.indexOf('= ', start) + 2;
+  const [op, cl] = src[open] === '{' ? ['{', '}'] : ['[', ']'];
   let depth = 0, inStr = null, esc = false;
   for (let i = open; i < src.length; i++) {
     const c = src[i];
@@ -40,10 +43,10 @@ function extractArrayLiteral(src, name, where) {
       continue;
     }
     if (c === '"' || c === "'" || c === '`') { inStr = c; continue; }
-    if (c === '[') depth++;
-    else if (c === ']') { depth--; if (depth === 0) return src.slice(open, i + 1); }
+    if (c === op) depth++;
+    else if (c === cl) { depth--; if (depth === 0) return src.slice(open, i + 1); }
   }
-  throw new Error(`${where}: const ${name} = [ is never closed`);
+  throw new Error(`${where}: const ${name} = ${op} is never closed`);
 }
 
 // The extracted text is a plain data literal from a file this repo controls, so evaluating it
@@ -219,6 +222,23 @@ const aic = {
 };
 if (aic.steps.length !== aic.stepsTotal) {
   throw new Error(`${AIC_FILE}: SCENARIO_DATA has ${aic.steps.length} scenarios but Telemetry.init says stepsTotal ${aic.stepsTotal}`);
+}
+// AIF1 (AA-109) changed some moments' words. The page keeps the old ask and options of each
+// changed moment in SCENARIO_CHANGED_V1 (by id) beside LAB_VERSION, and every new attempt
+// carries labVersion; an attempt without it is read against versions["1"].
+if (aicSrc.includes('const SCENARIO_CHANGED_V1 = {')) {
+  const labVersion = Number((aicSrc.match(/const LAB_VERSION = (\d+);/) || [])[1]);
+  if (!(labVersion > 1)) throw new Error(`${AIC_FILE}: has SCENARIO_CHANGED_V1 but no \`const LAB_VERSION = N;\` (N > 1)`);
+  const changed = evalArray(extractArrayLiteral(aicSrc, 'SCENARIO_CHANGED_V1', AIC_FILE), AIC_FILE);
+  for (const id of Object.keys(changed)) {
+    if (!aicScenarios.some((s) => s.id === id)) throw new Error(`${AIC_FILE}: SCENARIO_CHANGED_V1 names ${id}, which SCENARIO_DATA doesn't have`);
+  }
+  aic.labVersion = labVersion;
+  aic.versions = { 1: { stepsTotal: aic.stepsTotal, steps: aicScenarios.map((s, i) => {
+    const old = changed[s.id];
+    if (!old) return aic.steps[i];
+    return { title: old.ask, category: s.cat, choices: old.opts.map((o) => ({ text: o.t, score: o.s, effectiveness: o.s === 3 ? 'most-effective' : o.s === 1 ? 'less-effective' : 'least-effective' })) };
+  }) } };
 }
 
 // --- emit --------------------------------------------------------------------------------

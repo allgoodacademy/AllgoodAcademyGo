@@ -12,7 +12,8 @@ const { MODULE_DATA } = await import('../public/mission-control/module-data.js')
 const { choicesFor, stepOf } = await import('../public/mission-control/derive.js');
 
 // The scores as approved in ch-scenarios.js: [id, category, [s per option], [n: the no-AI path]].
-const MOCKUP_SCORES = [["T1","thinking",[3,1,0],[false,false,false]],["C1","checking",[3,1,0],[false,false,false]],["I1","impact",[3,3,0],[false,false,false]],["T3","thinking",[3,3,1],[false,true,false]],["E3","connection",[3,1,0],[false,false,false]],["C3","checking",[3,1,0],[false,false,false]],["E1","connection",[3,1,0],[false,false,false]],["I3","impact",[3,1,0],[false,false,false]],["T4","thinking",[3,1,0],[false,false,false]],["C2","checking",[3,1,0],[false,false,false]],["E4","connection",[3,1,0],[false,false,false]],["T2","thinking",[3,1,0],[false,false,false]],["I5","impact",[3,1,0],[false,false,false]],["C4","checking",[3,1,0],[false,false,false]],["E2","connection",[3,1,0],[false,false,false]],["T6","thinking",[3,1,0],[false,false,false]],["E6","connection",[3,1,0],[false,false,false]],["C5","checking",[3,3,0],[false,true,false]],["I4","impact",[3,3,0],[false,true,false]],["I6","impact",[3,3,0],[false,true,false]],["T5","thinking",[3,1,0],[false,false,false]],["C6","checking",[3,3,0],[false,true,false]],["E5","connection",[3,1,0],[false,false,false]],["I2","impact",[3,1,0],[false,false,false]]];
+// AIF1 (AA-109): T1, T2, T4, T6 gained a no-AI option at full credit (n: true) in the middle slot.
+const MOCKUP_SCORES = [["T1","thinking",[3,3,0],[false,true,false]],["C1","checking",[3,1,0],[false,false,false]],["I1","impact",[3,3,0],[false,false,false]],["T3","thinking",[3,3,1],[false,true,false]],["E3","connection",[3,1,0],[false,false,false]],["C3","checking",[3,1,0],[false,false,false]],["E1","connection",[3,1,0],[false,false,false]],["I3","impact",[3,1,0],[false,false,false]],["T4","thinking",[3,3,0],[false,true,false]],["C2","checking",[3,1,0],[false,false,false]],["E4","connection",[3,1,0],[false,false,false]],["T2","thinking",[3,3,0],[false,true,false]],["I5","impact",[3,1,0],[false,false,false]],["C4","checking",[3,1,0],[false,false,false]],["E2","connection",[3,1,0],[false,false,false]],["T6","thinking",[3,3,0],[false,true,false]],["E6","connection",[3,1,0],[false,false,false]],["C5","checking",[3,3,0],[false,true,false]],["I4","impact",[3,3,0],[false,true,false]],["I6","impact",[3,3,0],[false,true,false]],["T5","thinking",[3,1,0],[false,false,false]],["C6","checking",[3,3,0],[false,true,false]],["E5","connection",[3,1,0],[false,false,false]],["I2","impact",[3,1,0],[false,false,false]]];
 
 test('24 scenarios, 6 per category, max 72, badge at 64; Telemetry.init and the registry agree', () => {
     assert.equal(SC.length, 24);
@@ -66,7 +67,7 @@ test('canonical indices: choiceIndex is the option in SCENARIO_DATA, and reads b
     assert.match(src, /scenarioIndex: d\.scenarioIndex \+ 1, scenarioId: d\.id, category: d\.category, choiceIndex: d\.choiceIndex/);
     assert.match(src, /commitScenarioLive\(\{ scenarioIndex: i, id: s\.id, category: s\.cat, choiceIndex: k, score: o\.s, noAI: !!o\.n, labVersion: LAB_VERSION \}\)/);
     SC.forEach((s, i) => s.opts.forEach((o, k) => {
-        const student = { modules: { aic: { attempts: { [i]: [{ choiceIndex: k, score: o.s, timestamp: 1 }] } } } };
+        const student = { modules: { aic: { attempts: { [i]: [{ choiceIndex: k, score: o.s, labVersion: 2, timestamp: 1 }] } } } };
         const [c] = choicesFor(student, meta);
         assert.equal(stepOf(meta, c).choices[c.choiceIndex].text, o.t);
     }));

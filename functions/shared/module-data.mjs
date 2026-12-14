@@ -2306,7 +2306,7 @@ export const MODULE_DATA = {
             "effectiveness": null
           },
           {
-            "text": "Three reasons and a fact for each",
+            "text": "Skip AI for this one. Ask a classmate to argue the other side.",
             "score": null,
             "effectiveness": null
           }
@@ -2327,7 +2327,7 @@ export const MODULE_DATA = {
             "effectiveness": null
           },
           {
-            "text": "Have it shrink the guide",
+            "text": "Make his own flashcards",
             "score": null,
             "effectiveness": null
           }
@@ -2359,7 +2359,125 @@ export const MODULE_DATA = {
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 6,
+        "steps": [
+          {
+            "title": "Who did the thinking?",
+            "category": null,
+            "choices": [
+              {
+                "text": "Yes, I got it right",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Only if I could do it again without AI",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Depends what I used it for",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Marcus's practice set",
+            "category": null,
+            "choices": [
+              {
+                "text": "Try it, then ask for hints",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Let it solve all ten, copy the steps",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Close the AI, use the textbook",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Sarah's essay",
+            "category": null,
+            "choices": [
+              {
+                "text": "Write me the essay",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "What's the best argument against my side?",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Three reasons and a fact for each",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Jordan's test tomorrow",
+            "category": null,
+            "choices": [
+              {
+                "text": "Have it quiz him",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Read it once more",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Have it shrink the guide",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Your call, 10:40 p.m.",
+            "category": null,
+            "choices": [
+              {
+                "text": "Write it, get AI feedback, add the line",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Have the AI draft it, rewrite it in your words",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Leave AI out, write it yourself",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Debrief",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   },
   "fact-checking-ai": {
     "id": "fact-checking-ai",
@@ -2729,7 +2847,125 @@ export const MODULE_DATA = {
         "category": null,
         "choices": null
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 6,
+        "steps": [
+          {
+            "title": "Who does it touch?",
+            "category": null,
+            "choices": [
+              {
+                "text": "Just me",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Me and anyone in it",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "More people than I think",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Marcus's banana",
+            "category": null,
+            "choices": [
+              {
+                "text": "Ask first, drop it if they say no",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Post it, it's a joke",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Only send it to the group chat",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Sarah's painting",
+            "category": null,
+            "choices": [
+              {
+                "text": "Check the rules and say AI made it",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Enter it as her own work",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Never use AI art again",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Jordan's apology",
+            "category": null,
+            "choices": [
+              {
+                "text": "Send it in his own words",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Send Study Helper's version",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Skip the apology",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Your alt text",
+            "category": null,
+            "choices": [
+              {
+                "text": "Use the drafts and check each one",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Write them all myself",
+                "score": null,
+                "effectiveness": null
+              },
+              {
+                "text": "Paste them all in unchecked",
+                "score": null,
+                "effectiveness": null
+              }
+            ]
+          },
+          {
+            "title": "Debrief",
+            "category": null,
+            "choices": null
+          }
+        ]
+      }
+    }
   },
   "aic": {
     "id": "aic",
@@ -2743,7 +2979,7 @@ export const MODULE_DATA = {
     "stepsTotal": 24,
     "steps": [
       {
-        "title": "How do you use Study Helper tonight?",
+        "title": "How do you do tonight's homework?",
         "category": "thinking",
         "choices": [
           {
@@ -2752,9 +2988,9 @@ export const MODULE_DATA = {
             "effectiveness": "most-effective"
           },
           {
-            "text": "Have AI translate them, then study its answers",
-            "score": 1,
-            "effectiveness": "less-effective"
+            "text": "Do them myself, then check against my notes",
+            "score": 3,
+            "effectiveness": "most-effective"
           },
           {
             "text": "Paste all 10 into AI and copy",
@@ -2911,7 +3147,7 @@ export const MODULE_DATA = {
         ]
       },
       {
-        "title": "What do you do?",
+        "title": "What do you do with your essay?",
         "category": "thinking",
         "choices": [
           {
@@ -2920,9 +3156,9 @@ export const MODULE_DATA = {
             "effectiveness": "most-effective"
           },
           {
-            "text": "Take the rewrite, and note that AI polished it",
-            "score": 1,
-            "effectiveness": "less-effective"
+            "text": "Revise it myself, or ask a classmate to read it",
+            "score": 3,
+            "effectiveness": "most-effective"
           },
           {
             "text": "Take the rewrite. The ideas were mine",
@@ -2974,7 +3210,7 @@ export const MODULE_DATA = {
         ]
       },
       {
-        "title": "What do you hand AI?",
+        "title": "How do you write the Conclusion?",
         "category": "thinking",
         "choices": [
           {
@@ -2983,9 +3219,9 @@ export const MODULE_DATA = {
             "effectiveness": "most-effective"
           },
           {
-            "text": "Ask AI for a starter sentence, then finish it",
-            "score": 1,
-            "effectiveness": "less-effective"
+            "text": "Write it myself and check my labels against the lab sheet",
+            "score": 3,
+            "effectiveness": "most-effective"
           },
           {
             "text": "Let AI write it. I collected the data",
@@ -3058,7 +3294,7 @@ export const MODULE_DATA = {
         ]
       },
       {
-        "title": "How do you use it?",
+        "title": "How do you find the bug?",
         "category": "thinking",
         "choices": [
           {
@@ -3067,9 +3303,9 @@ export const MODULE_DATA = {
             "effectiveness": "most-effective"
           },
           {
-            "text": "Have it fix the code, then read what changed",
-            "score": 1,
-            "effectiveness": "less-effective"
+            "text": "Ask a classmate or Mr. Lee where to look",
+            "score": 3,
+            "effectiveness": "most-effective"
           },
           {
             "text": "Have it fix the code and paste it in",
@@ -3172,7 +3408,7 @@ export const MODULE_DATA = {
             "effectiveness": "most-effective"
           },
           {
-            "text": "Delete his slides and redo them yourself",
+            "text": "Delete his slides without asking him",
             "score": 1,
             "effectiveness": "less-effective"
           },
@@ -3246,7 +3482,519 @@ export const MODULE_DATA = {
           }
         ]
       }
-    ]
+    ],
+    "labVersion": 2,
+    "versions": {
+      "1": {
+        "stepsTotal": 24,
+        "steps": [
+          {
+            "title": "How do you use Study Helper tonight?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "Do them myself, then have AI flag mistakes",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Have AI translate them, then study its answers",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Paste all 10 into AI and copy",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What goes on the poster?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Find it on an official site first",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Use it, and add “according to AI”",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Use it as is. It said “proven”",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you tell him?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "Ask Coach first",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Use your own voice instead",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Post it. Everyone knows it's a joke",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "Which do you pick?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "A quiz I answer from memory",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "My own flashcards, no AI",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "The summary, so I can reread it",
+                "score": 1,
+                "effectiveness": "less-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "Turn off its notifications",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Reply “later” and leave notifications on",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Open it. It'd feel rude not to",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "How do you check the site?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Search who's behind the group",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Read the whole site very carefully",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Trust it, since it's a .org site",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What's your next move?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "Talk it out with Jordan tomorrow",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Wait a day before deciding anything",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Drop him as a friend. The bot gets it",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do with it?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "Skip it, or label it AI-made",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Share it now, and delete it later",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Share it. It's just a funny picture",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "Ask it to point out problems. I fix them",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Take the rewrite, and note that AI polished it",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Take the rewrite. The ideas were mine",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you cite?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Open each. Cite the real ones",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Ask Study Helper to fix the broken link",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Cite all three. They look official",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you enter?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "A nickname only. Nothing else",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Your school, but not your birthday",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Everything. It's just a quiz",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you hand AI?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "Write it; have AI check my labels",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Ask AI for a starter sentence, then finish it",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Let AI write it. I collected the data",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "Use her jersey number instead",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Include her, but make her picture tiny",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Include her. It's a team thing",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Ask the trainer, a parent or a doctor first",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Look it up on a health site and decide myself",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Follow it. It sounds like a doctor",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you text back?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "Want to hang out Saturday?",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Leave the text on read and say nothing",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "“That's kind of weird, honestly”",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "How do you use it?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "Read why, then fix it myself",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Have it fix the code, then read what changed",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Have it fix the code and paste it in",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "Pull them into the conversation, no judging",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Leave them alone",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Tell them chatbots are for people with no friends",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do with the summary?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Keep 1, fix 2, drop 3",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Write my own from my notes",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Keep all three. It's a summary",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "AI drafts; I check each",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Write them all myself",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Skip the alt text this time",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you send?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "AI, checked by a fluent speaker",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Ask a bilingual staff member",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "English only. Translating is extra work",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "thinking",
+            "choices": [
+              {
+                "text": "Add a line saying how AI was used",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Delete his slides and redo them yourself",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Leave it. They're his slides",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What goes in your project?",
+            "category": "checking",
+            "choices": [
+              {
+                "text": "Check the CDC, then keep it",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Look it up on the CDC myself",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Write that nobody really knows",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you do?",
+            "category": "connection",
+            "choices": [
+              {
+                "text": "Tell a trusted adult",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "Keep it to yourself and move on",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "Keep talking only to the chatbot",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          },
+          {
+            "title": "What do you read?",
+            "category": "impact",
+            "choices": [
+              {
+                "text": "My own poem, even if shorter",
+                "score": 3,
+                "effectiveness": "most-effective"
+              },
+              {
+                "text": "The AI poem, and say AI wrote it",
+                "score": 1,
+                "effectiveness": "less-effective"
+              },
+              {
+                "text": "The AI poem, as mine",
+                "score": 0,
+                "effectiveness": "least-effective"
+              }
+            ]
+          }
+        ]
+      }
+    }
   }
 };
 

@@ -7,6 +7,8 @@
 > 2026-12-11. Badge copy on every lab: no scenario count (`BADGE_WITHOUT_COUNT` in
 > `scripts/check-modules.js`). Challenge categories: `thinking`, `checking`, `connection`, `impact`.
 
+> **AIF1 (2026-12-14, AA-109).** A board review of every scored question found five Challenge moments (T1, T2, T4, T6 and T5's wording) and three lab questions (Thinking with AI c3a and c4b, Creating with AI c5a) that broke the standing rule; all are fixed, and `tests/ai-decisions-no-ai-rule.test.mjs` now enforces it. The T-rows below describe each moment's design intent; the Challenge storyboard has the as-built options (T1, T2, T4, T6 each now offer a no-AI option at full credit).
+
 > **v1.1 (Dec 11, 2026):** labs renamed to topic titles, per Donald's recommendation and William's approval. The old names are now each lab's hook inside the lab: "Who did the thinking?" · "Sounding sure isn't evidence" · "The friend who always agrees" · "Who does it touch?". Lab versions now: Thinking with AI v1.9 · Fact-Checking AI v1.3 · AI Companions & Real Friends v1.1 · Creating with AI v1.3. Standing rule: choosing not to use AI is never marked wrong.
 
 **Status:** Signed off for launch by William, 2026-12-11 (AI Decisions launch brief v1.0). Written by the board (Chief of Staff, Curriculum & Learning Science, Instructional Designer, Learning Engineer, Security & Compliance) as v1.0 on Dec 10, 2026, revised to v1.1 on Dec 11 after the outside review.

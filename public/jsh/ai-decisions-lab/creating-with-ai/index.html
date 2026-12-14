@@ -870,9 +870,19 @@ button.msg.bot[aria-disabled="true"]{cursor:default}
 // The Case 6 end screen (rating box, Back to the Lab Pack): /jsh/shared/lab-end.js. Rendered now,
 // before the page keeps its copy of #lab for Restart.
 window.LabEnd.init({ moduleId: 'creating-with-ai', gameName: "Creating with AI", title: "Creating with AI: done", icon: 'users', packUrl: '/jsh/ai-decisions-lab/', challengeUrl: '/educational-games/ai-decisions/', challengeLabel: 'Try the AI Decisions Challenge' });
-const LAB_VERSION = 1;
+const LAB_VERSION = 2; // 2 = AIF1 (AA-109): c5a paste scores 0, matching the Challenge's I4
 const CASE_TITLES = ["Who does it touch?", "Marcus's banana", "Sarah's painting", "Jordan's apology", "Your alt text", "Debrief"];
 const CASE_CHOICES = [
+  ["Just me", "Me and anyone in it", "More people than I think"],
+  ["Ask first, drop it if they say no", "Post it, it's a joke", "Only send it to the group chat"],
+  ["Check the rules and say AI made it", "Enter it as her own work", "Never use AI art again"],
+  ["Send it in his own words", "Send Study Helper's version", "Skip the apology"],
+  ["Use the drafts and check each one", "Write them all myself", "Paste them all in unchecked"],
+  null
+];
+// v1 (live until AIF1, AA-109): what an attempt without labVersion: 2 means. Word for word.
+const CASE_TITLES_V1 = ["Who does it touch?", "Marcus's banana", "Sarah's painting", "Jordan's apology", "Your alt text", "Debrief"];
+const CASE_CHOICES_V1 = [
   ["Just me", "Me and anyone in it", "More people than I think"],
   ["Ask first, drop it if they say no", "Post it, it's a joke", "Only send it to the group chat"],
   ["Check the rules and say AI made it", "Enter it as her own work", "Never use AI art again"],
@@ -885,7 +895,15 @@ const COMMIT = {
   c2a: { ask: [0, 3], post: [1, 0], chat: [2, 0] },
   c3a: { rules: [0, 3], enter: [1, 0], never: [2, 3] }, // not using AI: neutral, full credit
   c4a: { own: [0, null], ai: [1, null], skip: [2, null] }, // values call (Jodi's two cents): ungraded, per outside review #1
-  c5a: { check: [0, 3], write: [1, 3], paste: [2, 1] } // write = not using AI: neutral, full credit
+  c5a: { check: [0, 3], write: [1, 3], paste: [2, 0] } // write = not using AI: neutral, full credit. paste 0 (AIF1): unchecked alt text for a classmate who is blind
+};
+// AIF1 (AA-109): does each scored option use AI? Skipping AI is never the weaker choice, and
+// tests/ai-decisions-no-ai-rule.test.mjs fails the build if a question breaks that. aiGiven: the AI
+// was already used before the question; notAboutAI: a no-AI option that costs points for another reason.
+const AI_USE = {
+  c2a: { aiGiven: true, why: "Marcus already made the AI picture; the choice is whether it's posted.", opts: { ask: { usesAI: true }, post: { usesAI: true }, chat: { usesAI: true } } },
+  c3a: { aiGiven: true, why: "Sarah already made the AI art; the choice is how she enters it.", opts: { rules: { usesAI: true }, enter: { usesAI: true }, never: { usesAI: false } } },
+  c5a: { opts: { check: { usesAI: true }, write: { usesAI: false }, paste: { usesAI: true } } }
 };
 const JODI_LINES = {"c1.intro": "Hey there. The crew is making the open house video, and Study Helper can make almost anything. Today's question: who does what you make actually touch?", "c1.me": "Just you, huh? Let's test that. Things we make have a way of traveling.", "c1.init": "You and anyone in it. That's a good start. Let's see who else turns up.", "c1.more": "More people than you think. Smart guess. Let's go count them.", "c2.intro": "Marcus had Study Helper put a classmate's face on a dancing banana for the video. It's pretty funny. Before he posts it, tap everyone it touches.", "c2.ring": "Every one of them. A picture of somebody's face travels further than the joke does.", "c2a.ask": "That's the move. It's their face, so it's their call. And if they say no, the banana gets a different face.", "c2a.post": "Funny to Marcus isn't the same as funny to the person on the banana. It's their face, so it's their call first.", "c2a.chat": "Group chats don't stay small. Screenshots go everywhere. It's their face, so ask them first.", "c3.intro": "Sarah typed a prompt, and Study Helper made her a painting in seconds. The art contest says entries must be your original work. What should she do?", "c3a.rules": "That's the move. Typing the prompt doesn't make her the artist. Being honest keeps the door open, and the rules say what's allowed.", "c3a.enter": "Here's the catch: the U.S. Copyright Office says a prompt alone doesn't make you the author. That painting isn't her original work.", "c3a.never": "That's a fair call, and it's hers to make. The trade-off: she skips a tool she could use honestly, as long as she says AI made it.", "c4.intro": "Jordan snapped at a friend during filming. Study Helper wrote him a polished apology. My two cents, not a rule: what should he send?", "c4a.own": "That's my vote too. A shorter apology in his own words says something a polished one can't: I thought about this myself.", "c4a.ai": "It's well written. But his friend knows how Jordan talks. Some messages matter because you wrote them. That's my two cents.", "c4a.skip": "Skipping it doesn't make the moment go away. A few honest words from Jordan beat silence. That's my two cents.", "c5.intro": "Your job: photos for the class website. A blind classmate uses a screen reader, so each photo needs alt text. Study Helper offers to draft it.", "c5a.check": "That's the move. AI does the first draft fast, and you make sure each one actually says what matters.", "c5a.paste": "Fast, but nobody checked. Let's look at what Study Helper actually wrote.", "c5.after": "See photo 1? \"A gold object on a table\" is true, and it misses the whole point: state champions. That's why you check.", "c6.a.me": "You started out thinking what you make only touches you. Now you've counted a whole lot more people.", "c6.a.init": "You started out saying you and anyone in it. Now you know the circle goes wider.", "c6.a.more": "You started out guessing more people than you think. You were right.", "c6.b": "What you make with AI lands on real people. Ask who it touches before you share it. Go on now. Go be somebody's good day.", "c5a.write": "Totally fair. It takes longer, and you know every word. Either way, the job is the same: each one says what matters."};
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
@@ -951,7 +969,7 @@ function srcChip(keys) { return `<details class="srcx"><summary>Source</summary>
 function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
 function tip(label, text, note, small) { if (!PROMPTS_ON) return ""; return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">${label}</summary><div class="tip-body"><div class="tip-lab"><span>${note}</span></div><q>${text}</q><small>${small}</small></div></details>`; }
 const NEUTRAL = new Set(["drop", "never", "write"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
-function outs(order, O, mine, good) { return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`; }
+function outs(order, O, mine, good) { return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`; }
 function commitCase(caseIndex, choiceIndex, score, meta) { commitCaseLive(caseIndex, choiceIndex, score, meta); }
 function commit(q, v, ci, meta) { const [i, s] = COMMIT[q][v]; commitCase(ci, i, s, meta); }
 function order(q) { return Q[q].fixed ? Q[q].opts.map((o) => o[0]) : DEAL[q]; }

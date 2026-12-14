@@ -707,7 +707,7 @@ body.present .nav-shell.activity{display:none}
   </div>
   <div id="c4a-out" aria-live="polite"></div>
   <div class="step2" id="c4b-wrap" hidden>
-   <p class="ask" id="q-c4b">Quizzing yourself beat rereading in the research. How should Jordan use AI tonight?</p>
+   <p class="ask" id="q-c4b">Quizzing yourself beat rereading in the research. How should Jordan study tonight?</p>
    <div class="opts" data-q="c4b" role="group" aria-labelledby="q-c4b"></div>
    <div id="c4b-out" aria-live="polite"></div>
   </div>
@@ -787,9 +787,19 @@ body.present .nav-shell.activity{display:none}
 // before the page keeps its copy of #lab for Restart.
 window.LabEnd.init({ moduleId: 'thinking-with-ai', gameName: "Thinking with AI", title: "Thinking with AI: done", icon: 'brain', packUrl: '/jsh/ai-decisions-lab/', challengeUrl: '/educational-games/ai-decisions/', challengeLabel: 'Try the AI Decisions Challenge' });
 // ── STEP NAMES + CHOICE TEXT (Mission Control reads these). Canonical order = data-v order. ──
-const LAB_VERSION = 1;
+const LAB_VERSION = 2; // 2 = AIF1 (AA-109): c3a and c4b gained a no-AI option
 const CASE_TITLES = ["Who did the thinking?", "Marcus's practice set", "Sarah's essay", "Jordan's test tomorrow", "Your call, 10:40 p.m.", "Debrief"];
 const CASE_CHOICES = [
+  ["Yes, I got it right", "Only if I could do it again without AI", "Depends what I used it for"],
+  ["Try it, then ask for hints", "Let it solve all ten, copy the steps", "Close the AI, use the textbook"],
+  ["Write me the essay", "What's the best argument against my side?", "Skip AI for this one. Ask a classmate to argue the other side."],
+  ["Have it quiz him", "Read it once more", "Make his own flashcards"],
+  ["Write it, get AI feedback, add the line", "Have the AI draft it, rewrite it in your words", "Leave AI out, write it yourself"],
+  null
+];
+// v1 (live until AIF1, AA-109): what an attempt without labVersion: 2 means. Word for word.
+const CASE_TITLES_V1 = ["Who did the thinking?", "Marcus's practice set", "Sarah's essay", "Jordan's test tomorrow", "Your call, 10:40 p.m.", "Debrief"];
+const CASE_CHOICES_V1 = [
   ["Yes, I got it right", "Only if I could do it again without AI", "Depends what I used it for"],
   ["Try it, then ask for hints", "Let it solve all ten, copy the steps", "Close the AI, use the textbook"],
   ["Write me the essay", "What's the best argument against my side?", "Three reasons and a fact for each"],
@@ -801,12 +811,21 @@ const CASE_CHOICES = [
 const COMMIT = {
   c1: { yes: [0, null], again: [1, null], depends: [2, null] },
   c2b: { hint: [0, 3], copy: [1, 0], close: [2, 3] }, // not using AI: neutral, full credit
-  c3a: { write: [0, 0], counter: [1, 3], reasons: [2, 1] },
-  c4b: { quiz: [0, 3], reread: [1, 0], shorter: [2, 1] },
+  c3a: { write: [0, 0], counter: [1, 3], self: [2, 3] }, // not using AI: neutral, full credit
+  c4b: { quiz: [0, 3], reread: [1, 0], cards: [2, 3] }, // not using AI: neutral, full credit
   c5b: { feedback: [0, 3], reword: [1, 0], skip: [2, 3] } // not using AI: neutral, full credit
 };
+// AIF1 (AA-109): does each scored option use AI? Skipping AI is never the weaker choice, and
+// tests/ai-decisions-no-ai-rule.test.mjs fails the build if a question breaks that. aiGiven: the AI
+// was already used before the question; notAboutAI: a no-AI option that costs points for another reason.
+const AI_USE = {
+  c2b: { opts: { hint: { usesAI: true }, copy: { usesAI: true }, close: { usesAI: false } } },
+  c3a: { opts: { write: { usesAI: true }, counter: { usesAI: true }, self: { usesAI: false } } },
+  c4b: { aiGiven: true, why: "Study Helper already made Jordan's guide; the choice is how he studies.", opts: { quiz: { usesAI: true }, reread: { usesAI: true }, cards: { usesAI: false } } },
+  c5b: { opts: { feedback: { usesAI: true }, reword: { usesAI: true }, skip: { usesAI: false } } }
+};
 
-const JODI_LINES = {"c1.intro": "Hey there. Some of y'all use AI every day, and some won't touch it. Today's question: when AI helps you finish, who did the thinking?", "c1.yes": "You got it right, so you learned it. Fair. Let's test that.", "c1.again": "Only if you could do it again without AI. Sharp. Let's check the research.", "c1.depends": "Depends on what you used it for. You're onto something.", "c2.intro": "Marcus has ten problems due tomorrow and a quiz Friday. He typed: give me the answers. Hit Send for him.", "c2a.better": "Natural guess. But look at the bars: practice went up, and the test went down.", "c2a.same": "That's what happened to the hint group. The answers group did worse.", "c2a.worse": "You called it. Practice up, test down. The hint group held steady.", "c2b.hint": "Solid plan. He does the work, a hint gets him unstuck, and one more shows he's got it.", "c2b.copy": "Copying the steps is what the answers group did, and their test scores dropped.", "c2b.close": "That works fine. The textbook kids did just as well on the test. He just gives up a hint.", "c3.intro": "Sarah knows her side and her two reasons. Now she wants AI's help. Which message should she send?", "c3a.write": "Fast, and not Sarah's. Mr. Hale asked for her argument.", "c3a.counter": "There it is. She keeps her argument, and the AI plays the other side. Answering it is the graded part.", "c3a.reasons": "Closer. But she already had reasons, and now her argument's backbone came from the AI.", "c4.intro": "Jordan's test is tomorrow. The AI made him a study guide, and he feels ready. Your turn to study it.", "c4q.over": "You figured on more than you got. That gap between feeling ready and being ready? That's where Jordan is.", "c4q.exact": "Right on the money. And you pulled it out of your own head. Jordan never tried that.", "c4q.under": "Better than you thought. Pulling it out of your head shows you what you really know.", "c4b.quiz": "That's the move. He misses four, and now he knows which four to study.", "c4b.reread": "It'll feel even better, and that's the trouble. The test asks it a new way.", "c4b.shorter": "Easier to read, but it's still reading. Nothing makes him remember.", "c5.intro": "Your turn. It's 10:40 on a school night, your history paragraph is due first period, and your phone just buzzed.", "c5b.feedback": "That's exactly what her rule is built for: your thinking first, then a check, and you said so.", "c5b.reword": "Mm, let's sit with that one. The words are yours, but the thinking was the AI's. Her rule says you go first.", "c5b.skip": "Allowed, and fine. You just skipped a second set of eyes she said was OK.", "c6.a.yes": "You started out saying a right answer means you learned it. Marcus's practice was right too. Then came the test.", "c6.a.again": "You started out saying it only counts if you could do it again without AI. That's this whole lab.", "c6.a.depends": "You started out saying it depends. Now you know on what: what the task is for, and who goes first.", "c6.b.better": "And you thought answers would help on the test. They helped practice. Go on now. Go be somebody's good day.", "c6.b.same": "And you guessed about the same. True for hints, not answers. Go on now. Go be somebody's good day.", "c6.b.worse": "And you called Marcus's test before you saw it. Go on now. Go be somebody's good day."};
+const JODI_LINES = {"c1.intro": "Hey there. Some of y'all use AI every day, and some won't touch it. Today's question: when AI helps you finish, who did the thinking?", "c1.yes": "You got it right, so you learned it. Fair. Let's test that.", "c1.again": "Only if you could do it again without AI. Sharp. Let's check the research.", "c1.depends": "Depends on what you used it for. You're onto something.", "c2.intro": "Marcus has ten problems due tomorrow and a quiz Friday. He typed: give me the answers. Hit Send for him.", "c2a.better": "Natural guess. But look at the bars: practice went up, and the test went down.", "c2a.same": "That's what happened to the hint group. The answers group did worse.", "c2a.worse": "You called it. Practice up, test down. The hint group held steady.", "c2b.hint": "Solid plan. He does the work, a hint gets him unstuck, and one more shows he's got it.", "c2b.copy": "Copying the steps is what the answers group did, and their test scores dropped.", "c2b.close": "That works fine. The textbook kids did just as well on the test. He just gives up a hint.", "c3.intro": "Sarah knows her side and her two reasons. She's thinking about asking AI for help. Which message should she send?", "c3a.write": "Fast, and not Sarah's. Mr. Hale asked for her argument.", "c3a.counter": "There it is. She keeps her argument, and the AI plays the other side. Answering it is the graded part.", "c3a.self": "That works fine. A classmate plays the other side, and the argument stays all hers.", "c4.intro": "Jordan's test is tomorrow. The AI made him a study guide, and he feels ready. Your turn to study it.", "c4q.over": "You figured on more than you got. That gap between feeling ready and being ready? That's where Jordan is.", "c4q.exact": "Right on the money. And you pulled it out of your own head. Jordan never tried that.", "c4q.under": "Better than you thought. Pulling it out of your head shows you what you really know.", "c4b.quiz": "That's the move. He misses four, and now he knows which four to study.", "c4b.reread": "It'll feel even better, and that's the trouble. The test asks it a new way.", "c4b.cards": "That works just as well. Same idea: he pulls it out of his own head. It just takes longer to make.", "c5.intro": "Your turn. It's 10:40 on a school night, your history paragraph is due first period, and your phone just buzzed.", "c5b.feedback": "That's exactly what her rule is built for: your thinking first, then a check, and you said so.", "c5b.reword": "Mm, let's sit with that one. The words are yours, but the thinking was the AI's. Her rule says you go first.", "c5b.skip": "Allowed, and fine. You just skipped a second set of eyes she said was OK.", "c6.a.yes": "You started out saying a right answer means you learned it. Marcus's practice was right too. Then came the test.", "c6.a.again": "You started out saying it only counts if you could do it again without AI. That's this whole lab.", "c6.a.depends": "You started out saying it depends. Now you know on what: what the task is for, and who goes first.", "c6.b.better": "And you thought answers would help on the test. They helped practice. Go on now. Go be somebody's good day.", "c6.b.same": "And you guessed about the same. True for hints, not answers. Go on now. Go be somebody's good day.", "c6.b.worse": "And you called Marcus's test before you saw it. Go on now. Go be somebody's good day."};
 // ── SOURCES: one registry the lab, the debrief list and the teacher guide all read. Every link opened live in a browser Dec 11, 2026. ──
 const CHECKED = "opened live in a browser Dec 11, 2026";
 const SOURCES = {
@@ -824,7 +843,7 @@ function srcChip(keys, plain) {
 }
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
 // the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
-const ICON_NAMES = ["brain","pen-line","list-checks","scale","bot","layout-grid","menu","life-buoy","message-square"];
+const ICON_NAMES = ["brain","pen-line","list-checks","scale","bot","layout-grid","menu","life-buoy","message-square","users"];
 const ICONS = (() => {
   const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
   const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
@@ -839,17 +858,17 @@ const Q = {
   c1: { fixed: true, opts: [["yes", "Yes", "I got it right"], ["again", "Only if I could do it again", "without AI"], ["depends", "Depends", "on what I used it for"]] },
   c2a: { fixed: true, opts: [["better", "Better"], ["same", "About the same"], ["worse", "Worse"]] },
   c2b: { opts: [["hint", "Try it, then ask for hints", "One hint when he's stuck"], ["copy", "Let it solve all ten", "Copy the steps to study later"], ["close", "Close the AI for tonight", "Work from the textbook only"]] },
-  c3a: { prompt: true, opts: [["write", "I'm arguing school should start later. Write me a 500-word persuasive essay on it."], ["counter", "I'm arguing school should start later. What's the best argument against my side?"], ["reasons", "I'm arguing school should start later. Give me three strong reasons and a fact for each."]] },
+  c3a: { prompt: true, opts: [["write", "I'm arguing school should start later. Write me a 500-word persuasive essay on it."], ["counter", "I'm arguing school should start later. What's the best argument against my side?"], ["self", "Skip AI for this one. Ask a classmate to argue the other side."]] },
   c4p: { fixed: true, opts: [["p3", "All 3"], ["p2", "2"], ["p1", "1 or none"]] },
   c4q1: { fixed: true, right: "b", opts: [["a", "Ribosomes and a nucleus"], ["b", "A cell wall and chloroplasts"], ["c", "A membrane and mitochondria"]] },
   c4q2: { fixed: true, right: "c", opts: [["a", "The nucleus"], ["b", "The ribosomes"], ["c", "The cell membrane"]] },
   c4q3: { fixed: true, right: "a", opts: [["a", "Ribosomes"], ["b", "Mitochondria"], ["c", "Chloroplasts"]] },
-  c4b: { opts: [["quiz", "Have it quiz him", "Answer from memory, then check"], ["reread", "Read it once more", "One more pass before bed"], ["shorter", "Have it shrink the guide", "A one-page version to skim"]] },
+  c4b: { opts: [["quiz", "Have it quiz him", "Answer from memory, then check"], ["reread", "Read it once more", "One more pass before bed"], ["cards", "Make his own flashcards", "Quiz himself, no AI"]] },
   c5b: { opts: [["feedback", "Write it, get feedback", "Then fix it and add the line"], ["reword", "Have the AI draft it", "Then rewrite it in your own words"], ["skip", "Leave AI out tonight", "Write it and turn it in as is"]] }
 };
 
 // ── THE DEAL (shuffled once per playthrough; best answer never in the same spot 3 times running) ──
-const DEALT = { c2b: ["hint", "copy", "close"], c3a: ["write", "counter", "reasons"], c4b: ["quiz", "reread", "shorter"], c5b: ["feedback", "reword", "skip"] };
+const DEALT = { c2b: ["hint", "copy", "close"], c3a: ["write", "counter", "self"], c4b: ["quiz", "reread", "cards"], c5b: ["feedback", "reword", "skip"] };
 const BEST = { c2b: "hint", c3a: "counter", c4b: "quiz", c5b: "feedback" };
 function shuffled(a, rnd) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function bestRunOk(d) { const p = Object.keys(BEST).map((q) => d[q].indexOf(BEST[q])); return !p.some((x, i) => i > 1 && x === p[i - 1] && x === p[i - 2]); }
@@ -874,7 +893,7 @@ function jodiRow(id, mood, big) {
 function say(el, id, mood, big) { el.insertAdjacentHTML("beforeend", jodiRow(id, mood, big)); }
 const METER = {
   c2b: { who: "Marcus", img: "marcus-happy", hint: [22, "Mostly Marcus, with a hint"], copy: [88, "Mostly the AI"], close: [4, "All Marcus"] },
-  c3a: { who: "Sarah", img: "sarah-happy", write: [94, "Almost all the AI"], counter: [24, "Mostly Sarah"], reasons: [66, "The argument came from the AI"] },
+  c3a: { who: "Sarah", img: "sarah-happy", write: [94, "Almost all the AI"], counter: [24, "Mostly Sarah"], self: [8, "All Sarah"] },
   c5b: { who: "You", img: "you-name-tent", feedback: [20, "Mostly you, then a check"], reword: [88, "Mostly the AI"], skip: [4, "All you"] }
 };
 function meter(q, v) {
@@ -890,9 +909,9 @@ function tryPrompt(text, key) {
   return `<details class="take-tip reveal"><summary><img src="${ART.bulb}" alt="">Try this prompt</summary><div class="tip-body"><div class="tip-lab"><span>A prompt to try</span><button type="button" class="copy" data-copy="${text.replace(/"/g, "&quot;")}">Copy</button></div><q>${text}</q><small>Only in AI tools your school allows.${text.includes("[") ? " Fill in the [brackets]." : ""}</small></div></details>`;
 }
 function takeaway(ico, head, keys) { return `<div class="take reveal"><div class="ico">${icon(ico)}</div><div><b>${head}</b>${srcChip(keys)}</div></div>`; }
-const NEUTRAL = new Set(["close", "skip"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
+const NEUTRAL = new Set(["close", "skip", "self", "cards"]); // choosing not to use AI is never marked wrong: neutral, full credit, Jodi explains the trade-off
 function outs(order, O, mine, good) {
-  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
+  return `<div class="outs reveal">${order.map((x) => `<div class="out ${x === mine ? "mine" : ""} ${x === good ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${O[x][0]}${x === mine ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${O[x][1]}</div>`).join("")}</div>`;
 }
 function commitCase(caseIndex, choiceIndex, score, meta) { commitCaseLive(caseIndex, choiceIndex, score, meta); }
 function commit(q, v, caseIndex, meta) { const [i, s] = COMMIT[q][v]; commitCase(caseIndex, i, s, meta); }
@@ -904,7 +923,7 @@ function renderOptions() {
     g.classList.toggle("prompt-set", !!Q[q].prompt);
     g.innerHTML = order(q).map((v) => {
       const o = byV[v];
-      if (Q[q].prompt) return `<button type="button" class="opt prompt" data-v="${v}" aria-pressed="false"><span class="q">Sarah types</span>${o[1]}</button>`;
+      if (Q[q].prompt) return `<button type="button" class="opt prompt" data-v="${v}" aria-pressed="false"><span class="q">${v === "self" ? "Sarah decides" : "Sarah types"}</span>${o[1]}</button>`;
       return `<button type="button" class="opt" data-v="${v}" aria-pressed="false">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ""}</button>`;
     }).join("");
   });
@@ -915,9 +934,9 @@ const O2 = { hint: ["Try first, ask for hints", "Two hints, #10 solo. Friday: re
 const R3 = {
   write: ["Write it for me", `<div class="reply long">Should our school start later? Absolutely. First, teens need more sleep… In conclusion…</div>`, "Nothing. None of it is hers."],
   counter: ["Strongest point against me", `<div class="reply">A later start pushes back buses, sports and after-school jobs.</div>`, "Answer it in her words."],
-  reasons: ["Three reasons + facts", `<div class="reply">1. More sleep. 2. Better focus. 3. Fewer late arrivals. (A fact for each.)</div>`, "Writing it. The argument isn't hers."]
+  self: ["A classmate argues back", `<div class="reply">A later start pushes back buses, sports and after-school jobs.</div>`, "Answer it in her words."]
 };
-const O4 = { quiz: ["Quiz from memory", "Round 1: 6 of 10. Round 2: 9 of 10."], reread: ["Read it again", "Feels sure. Blanks on question 3."], shorter: ["Shorter guide", "Less to read. Still hasn't tried to remember."] };
+const O4 = { quiz: ["Quiz from memory", "Round 1: 6 of 10. Round 2: 9 of 10."], reread: ["Read it again", "Feels sure. Blanks on question 3."], cards: ["His own flashcards", "Takes longer to make. Round 2: 9 of 10."] };
 const O5 = { feedback: ["Write, then feedback", "25 minutes. You can explain it."], reword: ["AI drafts, you rewrite", "Breaks her rule. Can't explain it."], skip: ["All you, no AI", "Allowed. Skips a check she offered."] };
 
 function chartHTML() {
@@ -981,7 +1000,7 @@ function answer(q, v) {
       o.insertAdjacentHTML("beforeend", takeaway("life-buoy", "Stuck? Ask for a hint, not the answer. Then do one more on your own.", ["penn", "yang"]) + tryPrompt("I'm stuck on [problem]. Here's what I tried: [your steps]. Give me one hint, not the answer.", "c2"));
       commit("c2b", v, 1, { predicted: S.c2a }); ready(2); break; }
     case "c3a": { const o = $("#c3a-out");
-      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" ? "works" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}</div><span class="ai-tag">${icon("bot")}Study Helper</span>${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
+      o.insertAdjacentHTML("beforeend", meter("c3a", v) + `<div class="outs reveal">${DEAL.c3a.map((x) => `<div class="out ${x === v ? "mine" : ""} ${x === "counter" ? "works" : ""} ${NEUTRAL.has(x) ? "neutral" : ""}"><div class="tag">${R3[x][0]}${x === v ? " · your pick" : ""}${NEUTRAL.has(x) ? " · also fine" : ""}</div>${x === "self" ? `<span class="ai-tag">${icon("users")}A classmate</span>` : `<span class="ai-tag">${icon("bot")}Study Helper</span>`}${R3[x][1]}<span class="left"><b>Left for her:</b> ${R3[x][2]}</span></div>`).join("")}</div>`);
       $$(".reply", o).forEach((rp) => { const tx = rp.textContent; rp.classList.add("stream"); streamInto(rp, tx, 1500); });
       say(o, "c3a." + v, v === "counter" ? "happy" : "thinking");
       o.insertAdjacentHTML("beforeend", takeaway("pen-line", "Ask what the task is for. Give AI a job that leaves that part to you.", ["jodi"]) + tryPrompt("Here's my argument: [your argument]. What's the strongest point against it? Don't rewrite anything.", "c3"));
