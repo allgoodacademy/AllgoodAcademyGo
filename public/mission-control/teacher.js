@@ -28,6 +28,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 import { isDueDay, dueLabel } from '/js/due-date.js';
+import { asOfLabel } from '/js/as-of.js';
 import { MODULE_DATA } from './module-data.js';
 import {
     toMillis, relativeTime, initialsOf,
@@ -587,7 +588,7 @@ async function load() {
         } catch (e) { return null; }
     }))).filter(Boolean);
 
-    // The hourly class summary (class_summary/{code}, counts only, written by the rollup
+    // The class summary (class_summary/{code}, counts only, written by the rollup
     // function) is read FIRST and shown while each student's detail loads, so a teacher sees
     // where the class stands straight away. Missing or unreadable: the plain note is shown.
     const summary = await readClassSummary(state.code);
@@ -633,8 +634,10 @@ async function readClassSummary(code) {
         return snap.exists() ? snap.data() : null;
     } catch (e) { return null; }
 }
+// AA-112 (RB1): the rollup runs twice a week, so the line shows the date when it isn't today
+// ("As of Mon Dec 15, 4:00 AM"), never a bare time that reads as today.
 function summaryLine(c, rosterCount) {
-    const at = new Date(c.asOf).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const at = asOfLabel(c.asOf);
     const work = c.assignedSlots ? `, ${c.completed} of ${c.assignedSlots} assignments finished` : '';
     return `As of ${at}: ${plural(c.students, 'student')}, ${c.active7} active this week${work}. Reading the detail for ${plural(rosterCount, 'student')}…`;
 }

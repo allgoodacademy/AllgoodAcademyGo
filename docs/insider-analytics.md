@@ -770,7 +770,7 @@ organisation policy**, so nothing relies on it. Instead, after every deploy the 
   because the per-function error lines only appear when more than one function fails; an
   earlier check that looked for those lines wrongly failed runs 15 and 16.
 
-**Schedules.** A scheduled function (`insiderRollup` hourly, and later the upkeep report and
+**Schedules.** A scheduled function (`insiderRollup` Monday and Thursday 09:00 UTC since AA-112, hourly before, and later the upkeep report and
 the channel pull) only runs if its Cloud Scheduler job exists. `insiderRollup`'s did not after
 its first deploy on 2026-11-28: the Cloud Scheduler API was off, the deploy failed half way,
 and the re-run skipped the function as unchanged. The workflow now checks every scheduled

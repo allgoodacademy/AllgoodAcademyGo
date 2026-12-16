@@ -19,9 +19,14 @@
 //   checked inside admin-users.js). adminSendPasswordReset mails through the same Gmail SMTP
 //   secret as espanolIdeaEmail. Each writes admin_audit. Behaviour lives in admin-users.js.
 //
-// insiderRollup (every hour) / adminRefreshRollup (callable, Insider's "Refresh now") — reads
-//   every document and writes insider_summary/*, insider_daily/{date} and class_summary/{code}
-//   (rollups.js). The schedule needs the Cloud Scheduler API enabled on the project.
+// insiderRollup (Monday and Thursday 09:00 UTC; AA-112 RB1, was hourly) / adminRefreshRollup
+//   (callable, Insider's "Refresh now") — reads every document and writes insider_summary/*,
+//   insider_daily/{date} and class_summary/{code} (rollups.js). The schedule needs the Cloud
+//   Scheduler API enabled on the project. A run reads ~60k documents, so it is not hourly.
+//
+// adminNewUsers (callable, Insider's Today → New users; AA-112) — the accounts made in the
+//   last 14 days, live: Firebase Auth's listUsers plus one profile read each, capped at 100
+//   (new-users.js). Never reads a whole collection.
 //
 // upkeepReport (monthly) / adminRunUpkeep (callable, Insider > Tools > Upkeep) — the retention
 //   jobs (upkeep.js): activity logs and inactive student accounts past the policy's 2 years.
@@ -229,14 +234,37 @@ function rollup() {
 // ON1: the rollup also lists Auth accounts (read only), so it runs as the account that
 // manages sign-in accounts when that exists, like retention.
 const ROLLUP_OPTS = { region: 'us-central1', memory: '1GiB', timeoutSeconds: 540, maxInstances: 1, ...ADMIN_RUN_AS };
-exports.insiderRollup = onSchedule({ ...ROLLUP_OPTS, schedule: 'every 60 minutes', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
-    await rollup().run({ by: 'schedule' });
+// AA-112 (RB1): twice a week. Every run reads every document (~60k), and hourly runs used up the
+// read budget; Insider's Refresh now runs it on demand.
+const ROLLUP_SCHEDULE = '0 9 * * 1,4';
+// One run at a time in this instance (maxInstances 1): a second Refresh now, or the schedule
+// firing while a refresh runs, waits for the run in progress and gets its result.
+let rollupInFlight = null;
+function runRollupOnce(args) {
+    if (!rollupInFlight) rollupInFlight = rollup().run(args).finally(() => { rollupInFlight = null; });
+    return rollupInFlight;
+}
+exports.insiderRollup = onSchedule({ ...ROLLUP_OPTS, schedule: ROLLUP_SCHEDULE, timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
+    await runRollupOnce({ by: 'schedule' });
 });
 exports.adminRefreshRollup = onCall(ROLLUP_OPTS, async (request) => {
     if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
-    try { return await rollup().run({ by: request.auth.token.email.toLowerCase(), full: !!(request.data && request.data.full) }); } catch (e) {
+    try { return await runRollupOnce({ by: request.auth.token.email.toLowerCase(), full: !!(request.data && request.data.full) }); } catch (e) {
         logger.error('adminRefreshRollup failed', e);
         throw new HttpsError('internal', 'The rollup did not finish. Check the function log.');
+    }
+});
+
+// ---- Insider > Today > New users (new-users.js, AA-112) -----------------------------------
+let newUsersReader = null;
+exports.adminNewUsers = onCall({ region: 'us-central1', memory: '256MiB', timeoutSeconds: 60, maxInstances: 2, ...ADMIN_RUN_AS }, async (request) => {
+    if (!isAdmin(request.auth)) throw new HttpsError('permission-denied', 'Admins only.');
+    try {
+        if (!newUsersReader) newUsersReader = require('./new-users').createNewUsers({ db: getFirestore(), auth: getAuth(), appId: APP_ID });
+        return await newUsersReader.list();
+    } catch (e) {
+        logger.error('adminNewUsers failed', e);
+        throw new HttpsError('internal', 'Could not list new accounts. Check the function log.');
     }
 });
 
