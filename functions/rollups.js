@@ -1,4 +1,5 @@
-// Insider's rollups (2026-11-28): an hourly job that reads EVERY document (paged, no caps)
+// Insider's rollups (2026-11-28): a scheduled job (Monday and Thursday 09:00 UTC since AA-112;
+// hourly before, which used up the read budget) that reads EVERY document (paged, no caps)
 // and writes the figures Insider's list pages and Mission Control show, so those pages read
 // a handful of small documents instead of tens of thousands.
 //
@@ -87,6 +88,18 @@ function isTeacherAccount(u, ownsClass, acct = null) {
     const email = String(u.email || acct.email || '');
     const real = (acct.providers || []).some((p) => p === 'google.com' || p === 'password');
     return real && !!email && !email.endsWith(SAVE_DOMAIN) && (acct.lastSignInMs || 0) >= IDENTITY_RESET_MS;
+}
+
+/* HOW SOMEONE SIGNS IN: 'google' | 'code' (a save code) | 'email' | 'guest' (anonymous, never
+   saved). People's rows and Insider's New users panel (functions/new-users.js, AA-112) both
+   use it. `acct` is the Auth account as the rollup reads it ({providers, email}) or null. */
+function viaOf(u, acct) {
+    const p = (acct && acct.providers) || [];
+    if (p.includes('google.com')) return 'google';
+    const email = String((acct && acct.email) || (u && u.email) || '');
+    if (email.endsWith(SAVE_DOMAIN)) return 'code';
+    if (email && !(u && u.isGuest === true)) return 'email';
+    return 'guest';
 }
 
 function userType(u) {
@@ -771,14 +784,6 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
         ownSessions.get(s.uid).push(s);
     });
     const hasAssignments = (cl) => (cl.assignedModules || []).length + (cl.assignedGames || []).length + (cl.assignedSims || []).length > 0 || (extrasByClass.get(cl.code) || 0) > 0;
-    const viaOf = (u, acct) => {
-        const p = (acct && acct.providers) || [];
-        if (p.includes('google.com')) return 'google';
-        const email = String((acct && acct.email) || u.email || '');
-        if (email.endsWith(SAVE_DOMAIN)) return 'code';
-        if (email && u.isGuest !== true) return 'email';
-        return 'guest';
-    };
     const rows = [];
     for (const u of users) {
         const acct = accounts.get(u.uid) || null;
@@ -985,4 +990,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { isTeacherAccount, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };

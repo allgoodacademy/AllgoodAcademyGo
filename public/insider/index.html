@@ -258,6 +258,8 @@
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
+        import { READ_BUDGET_DOCS, readBudgetWarning, rollupLate } from './read-budget.js';
+        import { stampLabel } from '/js/as-of.js';
         // TPT growth per listing (AA-99): listing keys, reconcile, gains. Pure, tested in Node.
         import * as TPT from './tpt.js';
         // BL1 (AA-103): "Don't count this browser" for the admin. A local flag, never sent.
@@ -607,7 +609,7 @@
         // per-simulation queries (its three "students who…" tiles come from the shared
         // sessions window), twelve events, and never scenario_attempts.
         /* ROLLUPS (2026-11-28; one producer since AA-77, 2026-12-09). The list pages read the
-           hourly rollup (functions/rollups.js: every document, no caps) and nothing else: the
+           rollup, twice a week (AA-112) (functions/rollups.js: every document, no caps) and nothing else: the
            browser no longer recomputes their figures. The rollup writes two variants, without
            test data (insider_summary/<name>) and with it (insider_summary/test_<name>); "Show
            test data" switches between them. Until a variant has been written, a list page says
@@ -667,16 +669,45 @@
         function rollupStrip(name) {
             const d = sumDoc(name);
             // The rollup has run but this page's document is not there: say so instead of nothing.
-            if (!d && rollupOn() && store.fresh(S(name))) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The hourly rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${sumName(name)}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
+            if (!d && rollupOn() && store.fresh(S(name))) return `<p class="text-[11px] text-amber-700 mb-3" id="rollup-strip">The rollup has run (${fmtDateTime(sumDoc('meta').asOf)}) but its <span class="font-mono">${sumName(name)}</span> figures are missing, so this page is not showing them. Press <strong>Refresh</strong>; if this stays, check the insiderRollup function log.</p>`;
             if (!d) return '';
             const tn = teacherNote(d.teacherSessionsDropped);
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-ink-soft mb-3" id="rollup-strip"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}${tn ? ` · ${tn}` : ''}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-ink-soft mb-3" id="rollup-strip"><span>${lastUpdated(d)} · rollup of every document, no caps, runs Monday and Thursday · ${testWords()}${tn ? ` · ${tn}` : ''}</span>${refreshNowButton()}</div>`;
+        }
+        /* REFRESH NOW (AA-112, RB1). The rollup runs Monday and Thursday; Refresh now runs it at
+           once. Beside the button: when it last ran, with the date, and what a refresh costs
+           (meta.docsRead). While a refresh runs the button stays disabled, on this page and on any
+           page drawn meanwhile, so a double click cannot run it twice (the function also joins a
+           run already in progress). */
+        let rollupRunning = false, rollupStatus = { text: '', error: false };
+        function lastUpdated(d) {
+            return `Last updated <strong class="text-slate-700">${stampLabel(toMs(d && d.asOf))}</strong>`;
+        }
+        function readsNote() {
+            const m = sumDoc('meta');
+            return m && typeof m.docsRead === 'number' ? `<span>A refresh reads about ${m.docsRead.toLocaleString()} documents</span>` : '';
+        }
+        function refreshNowButton(label = 'Refresh now', cls = BTN) {
+            const st = rollupStatus.text ? `<span id="rollup-status" role="status" class="${rollupStatus.error ? 'text-red-600' : ''}">${esc(rollupStatus.text)}</span>` : '<span id="rollup-status" role="status"></span>';
+            return `<button class="${cls}" id="btn-rollup-now"${rollupRunning ? ' disabled aria-disabled="true"' : ''}>${rollupRunning ? 'Refreshing…' : label}</button>${readsNote()}${st}`;
         }
         async function refreshRollupNow() {
+            if (rollupRunning) return;
+            rollupRunning = true;
+            rollupStatus = { text: 'Re-running the rollup (this reads everything, up to a minute)…', error: false };
             const b = $('btn-rollup-now'), st = $('rollup-status');
-            if (b) b.disabled = true; if (st) st.textContent = 'Re-running the rollup (this reads everything, up to a minute)…';
-            try { const out = await callFn('adminRefreshRollup', {}); if (st) st.textContent = `Done: ${out.docsRead.toLocaleString()} documents in ${(out.tookMs / 1000).toFixed(1)} s.`; store.invalidate(); await store.load([S('meta')], { force: true }); route(); }
-            catch (e) { if (st) { st.textContent = `Not refreshed: ${fnError(e)}`; st.className = 'text-red-600'; } if (b) b.disabled = false; }
+            if (b) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Refreshing…'; }
+            if (st) { st.textContent = rollupStatus.text; st.className = ''; }
+            try {
+                const out = await callFn('adminRefreshRollup', {});
+                rollupStatus = { text: `Done: ${out.docsRead.toLocaleString()} documents in ${(out.tookMs / 1000).toFixed(1)} s.`, error: false };
+                rollupRunning = false;
+                store.invalidate(); await store.load([S('meta')], { force: true }); route();
+            } catch (e) {
+                rollupRunning = false;
+                rollupStatus = { text: `Not refreshed: ${fnError(e)}`, error: true };
+                route();
+            }
         }
 
         /* CAPPED BADGE. A figure built from a query that came back full is not the whole
@@ -713,7 +744,7 @@
             D.testHidden = { users: testUids.size, sessions: testSessions.size };
             const R = (k) => (showTest ? store.rows(k) : store.rows(k).filter(x => !isTestRow(x)));
             /* TEACHER ACTIVITY, DROPPED ONCE (AA-68). A teacher previewing a Lab or presenting a
-               story is not a learner. teacherActivity() (registry.js, the same rule the hourly
+               story is not a learner. teacherActivity() (registry.js, the same rule the
                rollup runs) marks a row as theirs by its uid's profile role, the row's own role,
                or its session id. L() is R() without those rows, whether "Show test data" is on
                or not, and feeds every learner source below. Messages and Help stay as they are.
@@ -1184,7 +1215,7 @@
         // Refresh also asks again whether a rollup exists. Until 2026-11-28 that was only read when
         // the page opened, so an Insider tab opened before the first rollup kept showing live
         // queries however often Refresh was pressed.
-        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); setLoading('Refreshing…'); await store.load([S('meta')], { force: true }); route(); };
+        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); newUsers.at = 0; setLoading('Refreshing…'); await store.load([S('meta')], { force: true }); route(); };
         $('show-test').checked = showTest;
         $('show-test').onchange = (e) => { showTest = e.target.checked; try { localStorage.setItem('insider_show_test', showTest ? '1' : '0'); } catch (err) { /* storage blocked */ } route(); };
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal') && !$('cred-done')) closeModal(); });
@@ -1204,7 +1235,7 @@
         // ------------------------------------------------------------------
         // PAGE: TODAY (AA-72; replaces the Overview, whose hash opens this page)
         // ------------------------------------------------------------------
-        /* Five figures from insider_summary/today (or test_today), the hourly rollup, each beside
+        /* Five figures from insider_summary/today (or test_today), the rollup, each beside
            the same figure a week earlier; then what needs the owner, then the busiest modules.
            The definitions are docs/data-dictionary.md §"Metric definitions" and §"Today". */
         const TODAY_FIGURES = [
@@ -1234,7 +1265,7 @@
 
         // ---- what needs the owner (Today's list and the Ops badge) ----
         const DELETION_DAYS = 30;   // the promise: a deletion request is answered within 30 days
-        const ROLLUP_LATE_MS = 2 * 3600e3;   // hourly, so two hours without a run is late
+        // ROLLUP_LATE_MS and rollupLate() are in ./read-budget.js (AA-112: Monday and Thursday).
         const ROLLUP_SLOWER_MS = 60e3;       // ON1: warn when a run is a minute over its baseline
         // Unread (AA-75): a message with no readAt. readAt is set on the message itself, by the
         // audited adminUpdateMessages callable, when an admin opens it in the Inbox, so it is the
@@ -1248,8 +1279,8 @@
             out.deletions = store.rows('deletion_requests').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, at: toMs(u.deletionRequestedAt) }))
                 .filter(x => x.at).map(x => ({ ...x, left: daysLeft(x.at) })).sort((a, b) => a.left - b.left);
             const meta = sumDoc('meta');
-            if (store.fresh(S('meta')) && !meta) out.jobs.push({ text: 'The hourly rollup has never run, so no figures are stored yet.', href: '#/health', act: 'Open Data health' });
-            else if (meta && Date.now() - toMs(meta.asOf) > ROLLUP_LATE_MS) out.jobs.push({ text: `The hourly rollup is late: it last ran ${fmtAgo(toMs(meta.asOf))}.`, href: '#/health', act: 'Open Data health' });
+            if (store.fresh(S('meta')) && !meta) out.jobs.push({ text: 'The rollup has never run, so no figures are stored yet.', href: '#/health', act: 'Open Data health' });
+            else if (rollupLate(meta, Date.now(), toMs)) out.jobs.push({ text: `The rollup is late: it last ran ${fmtAgo(toMs(meta.asOf))}. It runs Monday and Thursday.`, href: '#/health', act: 'Open Data health' });
             const status = store.rows('channel_config').find(x => x.id === 'status');
             PULL_SOURCES.forEach(([k, label]) => { const st = status && status.sources ? status.sources[k] : null; if (st && st.state && !['ok', 'skipped'].includes(st.state)) out.jobs.push({ text: `The daily ${label} pull failed${st.reason ? `: ${st.reason}` : ''}.`, href: '#/channels', act: 'Open Channels' }); });
             const failed = store.keys().filter(k => store.error(k));
@@ -1294,13 +1325,57 @@
             const b = (v, label) => `<button type="button" class="pill ${todayView === v ? 'pill-primary' : 'pill-quiet'}" data-today-view="${v}" aria-pressed="${todayView === v}">${label}</button>`;
             return `<div class="flex flex-wrap items-center gap-2 mb-4" role="group" aria-label="Period">${b('week', 'This week')}${b('alltime', 'All time')}</div>`;
         }
+        /* NEW USERS (AA-112, RB1). First on Today, and live: the adminNewUsers callable
+           (functions/new-users.js) lists the accounts made in the last 14 days from Firebase
+           Auth and reads only those people's profiles (at most 100), so it never waits for the
+           rollup and never reads a whole collection. Read again each time Today opens (at most
+           once a minute) and on Refresh. Guests (anonymous, never saved) are counted, and listed
+           only when "Show guests" is ticked. */
+        const NEW_USERS_TTL_MS = 60e3;
+        const newUsers = { loading: false, at: 0, data: null, error: '', guests: false };
+        async function loadNewUsers(force = false) {
+            if (newUsers.loading || (!force && Date.now() - newUsers.at < NEW_USERS_TTL_MS)) return;
+            newUsers.loading = true;
+            try { newUsers.data = await callFn('adminNewUsers', {}); newUsers.error = ''; }
+            catch (e) { newUsers.error = fnError(e); }
+            newUsers.loading = false; newUsers.at = Date.now();
+            if (currentRoute().page === 'today' && todayView === 'week') route();
+        }
+        const ROLE_WORD = { teacher: 'Teacher', student: 'Student', guest: 'Guest' };
+        const VIA_WORD = { google: 'Google', email: 'Email', code: 'Save code', guest: 'Not signed in (guest)' };
+        function newUsersCard() {
+            const d = newUsers.data;
+            let body;
+            if (!d && newUsers.error) body = `<p class="text-sm text-red-700">Could not list new accounts: ${esc(newUsers.error)}</p>`;
+            else if (!d) body = '<p class="text-sm v2-soft">Checking for new accounts…</p>';
+            else if (!d.total) body = `<p class="text-sm v2-ink">No new accounts in the last ${d.days} days.</p>`;
+            else {
+                const c = d.counts || {};
+                const rows = d.rows.filter(r => newUsers.guests || r.role !== 'guest');
+                const summary = `<p class="text-sm v2-ink mb-2"><strong>${d.total.toLocaleString()}</strong> new account${d.total === 1 ? '' : 's'} in the last ${d.days} days: ${c.teacher || 0} teacher${c.teacher === 1 ? '' : 's'}, ${c.student || 0} student${c.student === 1 ? '' : 's'}, ${c.guest || 0} guest${c.guest === 1 ? '' : 's'}.</p>`;
+                const table = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm"><caption class="sr-only">Accounts made in the last ${d.days} days, newest first</caption>
+                    <thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 pr-3 font-bold">Who</th><th scope="col" class="py-1 pr-3 font-bold">Role</th><th scope="col" class="py-1 pr-3 font-bold">Joined</th><th scope="col" class="py-1 font-bold">Signs in with</th></tr></thead>
+                    <tbody>${rows.map(r => {
+                        const who = r.name || r.email || (r.role === 'guest' ? 'Guest' : 'No name');
+                        const sub = r.name && r.email ? `<span class="block text-xs v2-soft">${esc(r.email)}</span>` : '';
+                        const test = r.isTest ? ' <span class="pchip bg-slate-100 text-slate-700">test</span>' : '';
+                        return `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2 pr-3"><a href="#/people/${encodeURIComponent(r.uid)}" class="font-bold v2-ink hover:underline">${esc(who)}</a>${test}${sub}</td><td class="py-2 pr-3 v2-ink">${ROLE_WORD[r.role] || esc(r.role)}</td><td class="py-2 pr-3 v2-ink whitespace-nowrap">${stampLabel(r.createdMs)}</td><td class="py-2 v2-ink">${VIA_WORD[r.via] || esc(r.via)}</td></tr>`;
+                    }).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft">No teachers or students among them${c.guest ? '; tick Show guests to list the guests' : ''}.</p>`;
+                const more = d.unread ? `<p class="text-xs v2-soft mt-2">${d.unread.toLocaleString()} more not listed (the list reads at most ${d.profilesRead.toLocaleString()} profiles; signed-in accounts come first)${d.unreadSignedIn ? `, ${d.unreadSignedIn.toLocaleString()} of them signed in` : ''}.</p>` : '';
+                body = summary + table + more;
+            }
+            const guestToggle = d && d.total ? `<label class="flex items-center gap-1 text-xs v2-ink"><input type="checkbox" id="nu-guests"${newUsers.guests ? ' checked' : ''}> Show guests</label>` : '';
+            const stamp = d ? `<p class="text-xs v2-soft mt-2">Live from sign-in accounts, ${stampLabel(d.asOf)}. Not from the rollup.</p>` : '';
+            return `<section class="v2-card p-4 mb-6" aria-labelledby="nu-h" aria-busy="${newUsers.loading && !d ? 'true' : 'false'}"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="nu-h" class="text-base font-bold v2-ink">New users</h2>${guestToggle}</div>${body}${stamp}</section>`;
+        }
         function renderToday() {
             if (todayView === 'alltime') return `${errorStrip()}${todaySwitch()}${renderAllTime()}`;
+            loadNewUsers();
             const d = sumDoc('today');
             const figures = d && d.figures
                 ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">This week's numbers</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">${TODAY_FIGURES.map(f => figureCard(f, d)).join('')}</div></section>`
                 : `<div class="mb-6">${rollupStrip('today') || noRollup('Today')}</div>`;
-            return `${errorStrip()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
+            return `${errorStrip()}${newUsersCard()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
                 <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(d)}</div>`;
         }
 
@@ -1463,23 +1538,26 @@
         // ------------------------------------------------------------------
         function renderHealth() {
             const meta = sumDoc('meta'), n = needsYou();
+            // AA-112 (RB1): the read budget. A run over READ_BUDGET_DOCS is flagged below.
+            const budget = readBudgetWarning(meta);
             const rollup = meta
                 ? `<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                    <div><dt class="v2-soft text-xs">Last run</dt><dd class="font-bold v2-ink">${fmtDateTime(toMs(meta.asOf))} <span class="v2-soft font-normal">(${fmtAgo(toMs(meta.asOf))})</span></dd></div>
-                    <div><dt class="v2-soft text-xs">Started by</dt><dd class="font-bold v2-ink">${esc(meta.by || 'schedule')}</dd></div>
-                    <div><dt class="v2-soft text-xs">Documents read</dt><dd class="font-bold v2-ink">${(meta.docsRead || 0).toLocaleString()}</dd></div>
+                    <div><dt class="v2-soft text-xs">Last run</dt><dd class="font-bold v2-ink">${stampLabel(toMs(meta.asOf))} <span class="v2-soft font-normal">(${fmtAgo(toMs(meta.asOf))})</span></dd></div>
+                    <div class="min-w-0"><dt class="v2-soft text-xs">Started by</dt><dd class="font-bold v2-ink break-words">${esc(meta.by || 'schedule')}</dd></div>
+                    <div><dt class="v2-soft text-xs">Documents read</dt><dd class="font-bold ${budget ? 'text-red-700' : 'v2-ink'}">${(meta.docsRead || 0).toLocaleString()}<span class="block text-xs font-normal ${budget ? '' : 'v2-soft'}">${budget ? 'Over the ' : 'Budget '}${READ_BUDGET_DOCS.toLocaleString()} a run</span></dd></div>
                     <div><dt class="v2-soft text-xs">Took</dt><dd class="font-bold v2-ink">${meta.tookMs ? (meta.tookMs / 1000).toFixed(1) + ' s' : '—'}${typeof meta.baselineMs === 'number' ? ` <span class="v2-soft font-normal">(baseline ${(meta.baselineMs / 1000).toFixed(1)} s)</span>` : ''}</dd></div></dl>
-                    <p class="text-sm v2-ink mt-3">${Date.now() - toMs(meta.asOf) > ROLLUP_LATE_MS ? '<strong>Late.</strong> It runs every hour; check the insiderRollup function log, or run it now.' : 'On time. It runs every hour.'}</p>`
-                : `<p class="text-sm v2-ink">${store.fresh(S('meta')) ? 'The hourly rollup has never run.' : 'Checking…'}</p>`;
+                    <p class="text-sm v2-ink mt-3">${rollupLate(meta, Date.now(), toMs) ? '<strong>Late.</strong> It runs Monday and Thursday at 09:00 UTC; check the insiderRollup function log, or run it now.' : 'On time. It runs Monday and Thursday at 09:00 UTC, and whenever you press Refresh now.'}</p>`
+                : `<p class="text-sm v2-ink">${store.fresh(S('meta')) ? 'The rollup has never run.' : 'Checking…'}</p>`;
             const warn = [...n.jobs, ...n.health];
+            if (budget) warn.push({ text: budget.text, href: '#/health', act: 'Refresh' });
             // ON1: the rollup now also lists every sign-in account (People). Warn when a run
             // takes more than a minute longer than the first run that did (meta.baselineMs).
             if (meta && typeof meta.tookMs === 'number' && typeof meta.baselineMs === 'number' && meta.tookMs > meta.baselineMs + ROLLUP_SLOWER_MS)
-                warn.push({ text: `The hourly rollup is getting slower: the last run took ${(meta.tookMs / 1000).toFixed(1)} s, more than a minute over its ${(meta.baselineMs / 1000).toFixed(1)} s baseline. It stops at 540 s.`, href: '#/health', act: 'Refresh' });
+                warn.push({ text: `The rollup is getting slower: the last run took ${(meta.tookMs / 1000).toFixed(1)} s, more than a minute over its ${(meta.baselineMs / 1000).toFixed(1)} s baseline. It stops at 540 s.`, href: '#/health', act: 'Refresh' });
             if (meta && meta.accountDates === false)
                 warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
-                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Hourly rollup</h2><button class="pill pill-quiet" id="btn-rollup-now">Run it now</button></div>${rollup}<p id="rollup-status" class="text-xs v2-soft mt-2" role="status"></p></section>
+                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}</section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
             </div>${retentionCard()}${sourcesCard()}`;
         }
@@ -2041,11 +2119,11 @@
         // (The Teachers page is People with Teachers selected since ON1: see teacherFunnelCards.)
         // A list page before the rollup has written its variant: there are no live figures to fall back to (AA-77).
         function noRollup(what) {
-            return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the hourly rollup, which has not written ${showTest ? 'its with-test-data figures (<span class="font-mono">insider_summary/test_*</span>)' : 'its figures'} yet.</p><button class="${BTN_PRIMARY} mt-3" id="btn-rollup-now">Run the rollup now</button> <span id="rollup-status" class="text-[11px] text-slate-500 ml-2"></span>`)}`;
+            return `${errorStrip()}${card(what, `<p class="text-xs text-slate-500">This page is built by the rollup, which has not written ${showTest ? 'its with-test-data figures (<span class="font-mono">insider_summary/test_*</span>)' : 'its figures'} yet.</p><p class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">${refreshNowButton('Run the rollup now', BTN_PRIMARY)}</p>`)}`;
         }
         // The as-of strip for a page that only ever shows the rollup.
         function sumStrip(d) {
-            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3"><span>Figures as of <strong class="text-slate-700">${fmtDateTime(d.asOf)}</strong> · hourly rollup of every document, no caps · ${testWords()}</span><button class="${BTN}" id="btn-rollup-now">Refresh now</button><span id="rollup-status"></span></div>`;
+            return `<div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 mb-3"><span>${lastUpdated(d)} · rollup of every document, no caps, runs Monday and Thursday · ${testWords()}</span>${refreshNowButton()}</div>`;
         }
 
         // ------------------------------------------------------------------
@@ -2134,7 +2212,7 @@
                 ${tptSnapshotsCard()}
                 <div class="flex flex-wrap items-center gap-2 my-4"><label class="text-[10px] uppercase text-slate-400 font-bold">Week</label><input id="channel-week" type="week" value="${wk}" max="${thisWeek}" class="${INPUT}"><span class="text-[11px] text-slate-500">${wk === thisWeek ? 'this week (so far)' : ''}</span></div>
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">
-                    ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the hourly rollup has run.</p>'))}
+                    ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the rollup has run.</p>'))}
                     ${card(`Type in ${wk}`, form)}
                 </div>
                 ${websiteCard(wk)}
@@ -2757,7 +2835,7 @@
         // Every session (core and off-funnel, so simulations and games count) by the source
         // /js/telemetry.js recorded: ?src=, else utm_source, else the referring site, else
         // "direct". Sessions from before 2026-11-25 have no source and show as "not recorded".
-        // Grouped by the hourly rollup (functions/rollups.js sourceKey), the only producer.
+        // Grouped by the rollup (functions/rollups.js sourceKey), the only producer.
         // ------------------------------------------------------------------
         function renderSources(arg) {
             const roll = rollupFor('sources');
@@ -2795,7 +2873,7 @@
         // PAGE: BLOG (How I build articles, AA-41). Anonymous, aggregate counts only: page
         // views (pageviews_daily), reads and votes (article_daily: +1 counters, no uid), the
         // sessions an article's "Try it in class" link started (src=blog, campaign = slug) and
-        // teacher sign-ups by signupSource. Reads insider_summary/blog (hourly rollup), the only
+        // teacher sign-ups by signupSource. Reads insider_summary/blog (the rollup), the only
         // producer of these figures. One table per article, hub order.
         // ------------------------------------------------------------------
         // The figures for the selected range, from the rollup (the only producer since AA-77), or null.
@@ -2876,13 +2954,13 @@
             const r = d.rows[slug] || {}, asOf = (sumDoc('blog') || {}).asOf;
             const days = blogDays(r.byDay, asOf), byDay = r.byDay || {};
             const max = Math.max(1, ...days.map(k => byDay[k] || 0));
-            const strip = !r.byDay ? '<p class="text-sm text-slate-600">Views by day arrive with the next hourly rollup.</p>' : !days.length ? '<p class="text-sm text-slate-600">No views in this range.</p>'
+            const strip = !r.byDay ? '<p class="text-sm text-slate-600">Views by day arrive with the next rollup.</p>' : !days.length ? '<p class="text-sm text-slate-600">No views in this range.</p>'
                 : `<div class="blog-strip" role="img" aria-label="Page views by day, ${attr(rangeLabel())}: ${days.filter(k => byDay[k]).length} of ${days.length} days had a view, at most ${max.toLocaleString()} in a day. The table below has every day.">${days.map(k => `<span class="blog-bar${byDay[k] ? '' : ' blog-bar-0'}" style="height:${byDay[k] ? Math.max(6, Math.round((byDay[k] / max) * 100)) : 2}%" title="${attr(fmtDay(k))}: ${(byDay[k] || 0).toLocaleString()} view${byDay[k] === 1 ? '' : 's'}"></span>`).join('')}</div>
                    <div class="flex justify-between text-[10px] text-slate-600 mt-1" aria-hidden="true"><span>${esc(fmtDay(days[0]))}</span><span>${esc(fmtDay(days[days.length - 1]))}</span></div>
                    <details class="mt-1 text-xs"><summary class="cursor-pointer text-slate-600">Views by day as a table</summary><table class="w-full mt-1"><caption class="sr-only">Page views by day for ${esc(a.title)}, ${rangeLabel()}</caption><thead class="text-slate-600"><tr><th scope="col" class="text-left py-1">Day</th><th scope="col" class="text-right px-2">Views</th></tr></thead><tbody>${days.filter(k => byDay[k]).map(k => `<tr class="border-t border-slate-100"><td class="py-1 font-mono">${esc(k)}</td><td class="text-right px-2">${byDay[k]}</td></tr>`).join('') || '<tr><td colspan="2" class="py-1 text-slate-600">No views.</td></tr>'}</tbody></table></details>`;
             const views = r.views || 0;
-            const sources = r.bySource ? blogSplit((sumDoc('blog').sources || Object.keys(BLOG_SOURCE_LABEL)).map(k => [BLOG_SOURCE_LABEL[k] || esc(k), r.bySource[k] || 0]), views, `Page views by source, ${rangeLabel()}`, 'Source') : '<p class="text-sm text-slate-600">Arrives with the next hourly rollup.</p>';
-            const devices = r.byDevice ? blogSplit(BLOG_DEVICES.map(([k, l]) => [l, r.byDevice[k] || 0]), views, `Page views by device, ${rangeLabel()}`, 'Device') : '<p class="text-sm text-slate-600">Arrives with the next hourly rollup.</p>';
+            const sources = r.bySource ? blogSplit((sumDoc('blog').sources || Object.keys(BLOG_SOURCE_LABEL)).map(k => [BLOG_SOURCE_LABEL[k] || esc(k), r.bySource[k] || 0]), views, `Page views by source, ${rangeLabel()}`, 'Source') : '<p class="text-sm text-slate-600">Arrives with the next rollup.</p>';
+            const devices = r.byDevice ? blogSplit(BLOG_DEVICES.map(([k, l]) => [l, r.byDevice[k] || 0]), views, `Page views by device, ${rangeLabel()}`, 'Device') : '<p class="text-sm text-slate-600">Arrives with the next rollup.</p>';
             const mini = (label, value, sub) => `<div class="border border-slate-200 rounded-lg p-2"><p class="text-xs font-bold text-slate-600">${label}</p><p class="text-xl font-bold v2-ink tabular-nums">${value}</p><p class="text-xs text-slate-600">${sub}</p></div>`;
             const line = (k, v, sub = '') => `<tr class="border-t border-slate-100"><th scope="row" class="text-left font-normal py-1.5 text-slate-700">${k}</th><td class="text-right font-bold text-slate-800 px-2 tabular-nums">${v}</td><td class="text-xs text-slate-600">${sub}</td></tr>`;
             drawer.innerHTML = `
@@ -2984,7 +3062,7 @@
         // "Not yet · since today" / "since yesterday" / "N days since the last step".
         const sinceLastStep = (d) => (d <= 0 ? 'since today' : d === 1 ? 'since yesterday' : `${d} days since the last step`);
         function obChip(ob) {
-            if (!ob) return '<span class="v2-soft" title="Not in the hourly rollup yet">—</span>';
+            if (!ob) return '<span class="v2-soft" title="Not in the rollup yet">—</span>';
             const dots = ob.done.map(d => `<span class="ob-dot${d ? ' on' : ''}"></span>`).join('');
             const late = ob.tone === 'amber' ? ` · ${ob.days}d` : '';
             const started = ob.startModule ? `Started ${ob.startModule}` : '';
@@ -3144,8 +3222,8 @@
             const meta = sumDoc('meta');
             const ppl = store.rows('insider_people');
             const asOf = ppl.length ? Math.max(...ppl.map(d => toMs(d.asOf) || 0)) : 0;
-            const note = !ppl.length ? (store.fresh('insider_people') ? '<p class="text-xs v2-soft">Joined, Visits and Onboarding come from the hourly rollup, which has not written them yet. They appear after its next run (Ops → Data health → Run it now).</p>' : '')
-                : `<p class="text-xs v2-soft">Joined, Visits and Onboarding as of ${fmtDateTime(asOf)} (hourly rollup)${meta && meta.accountDates === false ? '. <strong>Sign-in account dates are missing</strong> from this run, so a student\'s Joined is their first visit and a teacher\'s is unknown: see Ops → Data health' : ''}.</p>`;
+            const note = !ppl.length ? (store.fresh('insider_people') ? '<p class="text-xs v2-soft">Joined, Visits and Onboarding come from the rollup, which has not written them yet. They appear after its next run (Ops → Data health → Run it now).</p>' : '')
+                : `<p class="text-xs v2-soft">Joined, Visits and Onboarding as of ${fmtDateTime(asOf)} (the rollup)${meta && meta.accountDates === false ? '. <strong>Sign-in account dates are missing</strong> from this run, so a student\'s Joined is their first visit and a teacher\'s is unknown: see Ops → Data health' : ''}.</p>`;
             return `${errorStrip()}
                 <div class="v2-card p-4 mb-3 flex flex-col gap-3">
                     <div class="flex flex-col md:flex-row gap-2 md:items-center">
@@ -3211,7 +3289,7 @@
             const sel = selectedRows(), uids = sel.filter(r => r.kind === 'user').map(r => r.u.uid);
             const acts = {
                 clear: () => { peopleView.selected.clear(); announceSelection(); route(); },
-                'test-on': () => peopleUpdate('Mark as test', uids, { isTest: true }, 'They leave every figure, Today included, after the next hourly rollup (Ops → Data health → Run it now to do it at once).'),
+                'test-on': () => peopleUpdate('Mark as test', uids, { isTest: true }, 'They leave every figure, Today included, after the next rollup (Ops → Data health → Run it now to do it at once).'),
                 'test-off': () => peopleUpdate('Unmark as test', uids, { isTest: false }),
                 unclass: () => peopleUpdate('Remove from class', sel.filter(r => r.kind === 'user' && r.role === 'Student' && r.cls).map(r => r.u.uid), { classCode: '' }, 'Their work is kept; only the class membership goes.'),
                 'del-req': () => peopleUpdate('Log a deletion request', uids, { deletionRequested: true }, `Today counts down ${DELETION_DAYS} days from the date it is first logged. Answer it with Delete…`),
@@ -3271,7 +3349,7 @@
         function journeyBlock(u) {
             const p = peopleIndex().get(u.uid) || null;
             const teacher = u.role === 'teacher';
-            if (!p) return `<section aria-labelledby="dj-h"><h3 id="dj-h" class="font-bold v2-ink text-sm mb-1">Getting started</h3><p class="text-sm v2-soft">${u.isTest ? 'A test account: the hourly rollup leaves it out, so it has no journey here.' : 'Not in the hourly rollup yet. New people appear after its next run.'}</p></section>`;
+            if (!p) return `<section aria-labelledby="dj-h"><h3 id="dj-h" class="font-bold v2-ink text-sm mb-1">Getting started</h3><p class="text-sm v2-soft">${u.isTest ? 'A test account: the rollup leaves it out, so it has no journey here.' : 'Not in the rollup yet. New people appear after its next run.'}</p></section>`;
             const now = Date.now(), ob = onboarding(p, now);
             const fact = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
             const facts = `<dl class="grid grid-cols-3 gap-3">
@@ -3528,7 +3606,7 @@
         //   #/module/<id>                   one module: funnel by step, questions hardest first, ratings
         //   #/module/<id>/<question>        one question: each answer's share, first tries or all tries
         //   #/module/<id>/<question>/<n>    who picked answer n: nickname, class, which try, when
-        // The table, the funnel, the ratings and every share come from the hourly rollup
+        // The table, the funnel, the ratings and every share come from the rollup
         // (insider_summary/modules, the one producer). Only the "who picked it" list loads live
         // (scenario_attempts), through the same questionSplits() the rollup runs.
         // The old per-module hashes (#/courses/<id>, #/games/<id>, #/simulations/<stream>,
@@ -3718,7 +3796,7 @@
             const sw = `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Which tries to count"><button type="button" class="fchip" data-qmode="first" aria-pressed="${qMode === 'first'}">First tries</button><button type="button" class="fchip" data-qmode="all" aria-pressed="${qMode === 'all'}">All tries</button></div>`;
             return `${errorStrip()}${backLink(base, 'Back to the answers')}${questionHead(row, q)}
                 <section class="v2-card p-4" aria-labelledby="who-h"><h3 id="who-h" class="text-base font-bold v2-ink mb-1">Who picked ${letter(i)}${who ? ` (${who.length})` : ''}</h3><p class="text-sm v2-ink mb-3">"${esc(o.text)}"${o.best ? ' <span class="best">(best answer)</span>' : ''}</p>${sw}${list}
-                <p class="text-xs v2-soft mt-3">Read live from the students' saved answers just now, so it can be a few answers ahead of the hourly figures. Teachers, test accounts and Present-mode answers are left out.</p></section>`;
+                <p class="text-xs v2-soft mt-3">Read live from the students' saved answers just now, so it can be a few answers ahead of the rollup's figures. Teachers, test accounts and Present-mode answers are left out.</p></section>`;
         }
 
         // ------------------------------------------------------------------
@@ -4181,7 +4259,7 @@
                             ${[['users', 'Users (with rollups)'], ['sessions', 'Sessions (time on task)'], ['events', 'Events (raw stream)'], ['scores', 'Scores'], ['attempts', 'Scenario attempts'], ['launches', 'Launches'], ['feedback', 'Course feedback'], ['messages', 'Messages'], ['blog', 'Blog articles (selected range)'], ['pattern-lab-items', 'Pattern Lab items (levelling)']].map(([k, l]) => `<button data-export="${k}" class="text-[10px] font-bold uppercase tracking-wide border border-slate-200 rounded px-3 py-1.5 hover:border-[#357889] hover:text-[#357889]">${l}</button>`).join('')}
                         </div>
                         <p class="text-[10px] text-slate-400 mt-3">For live, always-on dashboards instead of exports, see <span class="font-mono">docs/insider-analytics.md</span> in the repo — it walks through the Firestore → BigQuery → Looker Studio path.</p>`)}
-                    ${card('Data health', '<p class="text-xs text-slate-600">The data sources read this session, the hourly rollup and the daily pulls are under <a class="font-bold text-[#2D6473] underline" href="#/health">Ops → Data health</a>; the admin audit log is under <a class="font-bold text-[#2D6473] underline" href="#/audit">Ops → Audit log</a>.</p>')}
+                    ${card('Data health', '<p class="text-xs text-slate-600">The data sources read this session, the rollup and the daily pulls are under <a class="font-bold text-[#2D6473] underline" href="#/health">Ops → Data health</a>; the admin audit log is under <a class="font-bold text-[#2D6473] underline" href="#/audit">Ops → Audit log</a>.</p>')}
                 </div>
                 <div class="mt-4">${card('Delete a user\'s data', `
                     <p class="text-[11px] text-slate-500 mb-3">Permanently deletes a user's sign-in account, profile, scores, launches, progress, continuity bank, telemetry sessions/events, messages, feedback, class memberships and recruit code. Use only to fulfil a deletion request — this cannot be undone. You get a preview of what would go, then type DELETE 1. You can also do this from any user's profile drawer, or for many users at once with Users → Manage users.</p>
@@ -4370,6 +4448,7 @@
             if (page === 'blog') bindBlog();
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
             if (page === 'today') p.querySelectorAll('[data-today-view]').forEach(b => b.onclick = () => { todayView = b.dataset.todayView; route(); });
+            if (page === 'today') { const g = p.querySelector('#nu-guests'); if (g) g.onchange = () => { newUsers.guests = g.checked; route(); }; }
             if (page === 'health') {
                 p.querySelectorAll('[data-retention-mode]').forEach(b => b.onclick = () => setRetentionMode(b.dataset.retentionMode));
                 p.querySelectorAll('[data-retention-act]').forEach(b => b.onclick = () => runRetention(b.dataset.retentionAct));

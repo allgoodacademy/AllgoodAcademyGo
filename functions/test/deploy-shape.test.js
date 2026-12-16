@@ -24,7 +24,7 @@ test('an HTTPS function never asks the deploy to grant allUsers (the org policy 
 test('the post-deploy step opens exactly the browser-called functions, never a scheduled or event one', () => {
     const fns = load(undefined);
     const names = browserCalled(fns).map((f) => f.name);
-    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass', 'adminRetention', 'teacherDeleteClass', 'adminUpdateMessages', 'adminMessageTeachers']) assert.ok(names.includes(n), n);
+    for (const n of ['stripeWebhook', 'adminCreateUser', 'adminUpdateUser', 'adminSetPassword', 'adminSendPasswordReset', 'adminDeleteUsers', 'adminDeleteClass', 'adminRetention', 'teacherDeleteClass', 'adminUpdateMessages', 'adminMessageTeachers', 'adminRefreshRollup', 'adminNewUsers']) assert.ok(names.includes(n), n);
     for (const [name, fn] of Object.entries(fns)) {
         const ep = fn.__endpoint || {};
         if (ep.scheduleTrigger || ep.eventTrigger) assert.ok(!names.includes(name), `${name} is not called from a browser and must stay closed`);
@@ -39,6 +39,8 @@ test('the functions that manage sign-in accounts run as the dedicated service ac
     for (const n of ['adminRunUpkeep', 'upkeepReport', 'adminRetention', 'retentionMonthly']) assert.equal(withSa[n].__endpoint.serviceAccountEmail, SA, `${n} deletes sign-in accounts`);
     // ON1 (AA-100): the rollup lists Auth accounts for People's Joined and Last active dates.
     assert.equal(withSa.insiderRollup.__endpoint.serviceAccountEmail, SA, 'the rollup reads Auth account dates');
+    // AA-112: Insider's New users panel lists Auth accounts too.
+    assert.equal(withSa.adminNewUsers.__endpoint.serviceAccountEmail, SA, 'New users lists Auth accounts');
     const without = load(undefined);
     assert.notEqual(without.adminCreateUser.__endpoint.serviceAccountEmail, SA, 'not configured: the default account');
     const bad = load('not-an-email');
@@ -52,6 +54,9 @@ test('every scheduled function is checked for its Cloud Scheduler job, under the
     assert.deepEqual(list.map((s) => s.name), want);
     assert.ok(want.includes('insiderRollup'));
     assert.equal(list.find((s) => s.name === 'insiderRollup').job, 'firebase-schedule-insiderRollup-us-central1');
+    // AA-112 (RB1): twice a week, Monday and Thursday 09:00 UTC, never hourly again.
+    assert.equal(fns.insiderRollup.__endpoint.scheduleTrigger.schedule, '0 9 * * 1,4');
+    assert.equal(fns.insiderRollup.__endpoint.scheduleTrigger.timeZone, 'Etc/UTC');
     assert.ok(!browserCalled(fns).some((f) => want.includes(f.name)), 'a scheduled function is never opened to the browser');
 });
 
