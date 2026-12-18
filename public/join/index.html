@@ -91,6 +91,12 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 .item .name{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere}
 .item .meta{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px}
 .item .go{flex:none;font-size:14px;font-weight:700;color:var(--teal-deep)}
+/* LA1 (AA-113): "New from your teacher: …", when the list changes while the page is open.
+   Always in the page (a live region that appears with its text is often not read out); it
+   takes no room while empty. */
+.new-line{font-size:15px;font-weight:700;color:var(--teal-deep);background:var(--teal-wash);
+  border-radius:10px;padding:10px 14px;margin:0 0 10px}
+.new-line:empty{padding:0;margin:0}
 .empty{border:1.5px dashed var(--hairline);border-radius:12px;padding:18px;font-size:14px;line-height:1.6;color:var(--ink-soft)}
 .empty a{color:var(--teal-deep);font-weight:700}
 .after{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px}
@@ -138,6 +144,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
     <h2 id="joined-name"></h2>
     <p class="you" id="joined-you" hidden></p>
     <p class="todo">What to do</p>
+    <p id="joined-new" class="new-line" aria-live="polite"></p>
     <div id="joined-items"><p class="loading">Loading what your teacher assigned…</p></div>
     <div class="after">
       <a href="/">My dashboard</a>
@@ -148,7 +155,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module">
-import { joinClassroom, loadAssignedItems, normalizeClassCode, classroomDisplayName } from '/js/classroom-join.js';
+import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName } from '/js/classroom-join.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const { auth, db, appId, waitForAuthReady } = window.AuthCore;
@@ -188,7 +195,25 @@ function renderItems(result) {
         </a></li>`).join('')}</ol>`;
 }
 
-async function showJoined({ code, name, alreadyMember }) {
+// LIVE ASSIGNMENTS (AA-113, LA1): the list below follows the class as the teacher changes it
+// (watchAssignedItems), so a student who joined before anything was assigned sees it arrive.
+let stopWatch = null;
+function unwatch() { if (stopWatch) { stopWatch(); stopWatch = null; } }
+
+// The class was deleted while this page was open: offer the join box again.
+function classGone() {
+    unwatch();
+    const hadFocus = $('step-joined').contains(document.activeElement);
+    $('step-joined').hidden = true;
+    $('step-code').hidden = false;
+    $('already').hidden = true;
+    input.value = '';
+    err.textContent = "That class isn't there any more. Type the new code from your teacher to join again.";
+    err.hidden = false;
+    if (hadFocus) input.focus();
+}
+
+function showJoined({ code, name, alreadyMember }) {
     $('step-code').hidden = true;
     $('step-joined').hidden = false;
     $('joined-kicker').textContent = alreadyMember ? "You're already in" : "You're in";
@@ -199,13 +224,34 @@ async function showJoined({ code, name, alreadyMember }) {
         $('joined-you').innerHTML = `Your teacher sees you as <strong>${esc(who)}</strong>.`;
         $('joined-you').hidden = false;
     }
-    $('joined-items').innerHTML = '<p class="loading">Loading what your teacher assigned…</p>';
-    try {
-        renderItems(await loadAssignedItems(code, user && user.uid));
-    } catch (e) {
-        console.error('[Join] could not load assignments', e);
-        $('joined-items').innerHTML = `<div class="empty">You're in the class, but we couldn't load the assignment list just now. <a href="">Refresh the page</a> to try again.</div>`;
-    }
+    const host = $('joined-items');
+    host.innerHTML = '<p class="loading">Loading what your teacher assigned…</p>';
+    host.removeAttribute('aria-live');
+    $('joined-new').textContent = '';
+    unwatch();
+    let prev = null;      // the items last shown; null until the first answer
+    let shownNew = [];    // the items "New from your teacher" names right now
+    stopWatch = watchAssignedItems(code, user && user.uid, (result) => {
+        if (!result) { classGone(); return; }
+        const fresh = newAssignedItems(prev, result.items);
+        const same = prev && prev.length === result.items.length
+            && JSON.stringify(prev) === JSON.stringify(result.items);
+        if (!same) renderItems(result);
+        if (!prev) {
+            // The first list is announced with the rest of this step; after that, only the
+            // short line below speaks, not the whole list again.
+            host.setAttribute('aria-live', 'off');
+        }
+        const ids = new Set(result.items.map((it) => it.id));
+        if (fresh.length) shownNew = fresh;
+        else shownNew = shownNew.filter((it) => ids.has(it.id));
+        const line = newFromTeacherLine(shownNew);
+        if ($('joined-new').textContent !== line) $('joined-new').textContent = line;
+        prev = result.items;
+    }, (e) => {
+        console.warn('[Join] live assignment list stopped', e);
+        if (!prev) host.innerHTML = `<div class="empty">You're in the class, but we couldn't load the assignment list just now. <a href="">Refresh the page</a> to try again.</div>`;
+    });
 }
 
 async function submit() {
@@ -222,12 +268,13 @@ async function submit() {
         field.select();
         return;
     }
-    await showJoined(result);
+    showJoined(result);
 }
 
 $('join-form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
 [input, nick].forEach((el) => el.addEventListener('input', () => { if (!err.hidden) clearError(); }));
 $('other-code').addEventListener('click', () => {
+    unwatch();
     $('step-joined').hidden = true;
     $('step-code').hidden = false;
     input.value = '';

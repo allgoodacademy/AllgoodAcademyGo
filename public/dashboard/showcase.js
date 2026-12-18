@@ -253,6 +253,7 @@ function frame() {
     <main id="sc-main" tabindex="-1">
         <section class="sc-view" data-v="home" aria-labelledby="sc-hero-title">
             <div class="sc-hero" id="sc-hero"><div class="sc-hero-bg"></div><div class="sc-hero-in" id="sc-hero-in"><h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1></div><div class="sc-hero-nav" id="sc-hero-nav"></div></div>
+            <p class="sc-class-new" id="sc-class-new" aria-live="polite"></p>
             <div id="sc-home-rows"></div>
         </section>
         <section class="sc-view" data-v="class" aria-labelledby="sc-class-t" hidden>
@@ -394,6 +395,7 @@ function keepGoing() {
 }
 function renderHome() {
     if (TCH && isT()) {
+        $('sc-class-new').textContent = '';
         if (previewing()) renderHero(); else TCH.renderHero();
         $('sc-home-rows').innerHTML = TCH.homeRows();
         return;
@@ -401,6 +403,9 @@ function renderHome() {
     renderHero();
     const d = D();
     const ci = d.classInfo;
+    // LA1 (AA-113): set only when it changes, so a re-render never reads it out again.
+    const line = (ci && d.classNew) || '';
+    if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
     let out = '';
     if (ci && ci.items && ci.items.length) {
         const items = [];
@@ -561,7 +566,7 @@ function acctHTML() {
     if (TCH && isT()) return TCH.acctHTML(seg0, motion0);
     const name = d.name || 'Welcome';
     const ci = d.classInfo;
-    const cls = ci ? ci.name : (d.profile.classroomCode ? 'In a class' : 'Not in a class yet');
+    const cls = ci ? ci.name : (d.profile.classroomCode && !d.classGone ? 'In a class' : 'Not in a class yet');
     const saved = d.saveState;
     const voice = readLS(VOICE_KEY) === 'read' ? 'read' : 'listen';
     const motion = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
@@ -569,7 +574,7 @@ function acctHTML() {
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
         <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
         <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
-        <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode ? 'Change class' : 'Join a class'}</button>
+        <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode && !d.classGone ? 'Change class' : 'Join a class'}</button>
         ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai" type="button" data-acct="help">${UI.help}Help</button>
@@ -619,7 +624,8 @@ function renderProfile() {
     const d = D();
     const name = d.chosenName || d.name;
     const ci = d.classInfo;
-    const inClass = !!d.profile.classroomCode;
+    // A class deleted by its teacher (classGone) is no class: the card offers the join form.
+    const inClass = !!d.profile.classroomCode && !d.classGone;
     const done = (list) => list.filter((i) => d.isDone(i.src)).length;
     const labs = of('lab'); const chs = of('challenge'); const games = of('game'); const sims = of('sim'); const stories = of('story');
     const tried = sims.filter((i) => LAUNCHED.has(i.name)).length;

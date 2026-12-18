@@ -1,0 +1,43 @@
+# Live assignments walk (LA1, AA-113): a student who joins before the teacher assigns anything
+# sees the assignment arrive on /join/ and the dashboard without reloading, after the teacher
+# saves it through Mission Control; it goes when removed; a per-student extra shows live as
+# "just for you"; a class deleted while the pages are open offers the join form again, with no
+# console errors. Headless Chromium against the LOCAL auth + Firestore emulators: auth-core.js
+# is served pointed at the emulators and every other host but the Firebase SDK is blocked.
+name: Live assignments walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/classroom-join.js'
+      - 'public/join/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'firestore.rules'
+      - 'tests/live-assignments-walk.test.mjs'
+      - '.github/workflows/live-assignments-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:live-assignments
