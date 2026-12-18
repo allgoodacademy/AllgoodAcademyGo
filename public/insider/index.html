@@ -131,7 +131,7 @@
            ordered list: each step says its date or "Not yet" in words, colour is never the only
            signal), and the "assigned after students joined" warning. */
         .tp-where { font-size: 1.5rem; line-height: 1.25; font-weight: 700; color: var(--color-ink); margin-top: .25rem; }
-        .tp-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; counter-reset: none; }
+        .tp-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: .5rem; counter-reset: none; }
         @media (max-width: 900px) { .tp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         .tp-step { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .7rem; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-surface); font-size: 14px; color: var(--color-ink); }
         .tp-step.done { border-color: var(--color-teal); background: var(--color-teal-wash); }
@@ -143,6 +143,20 @@
         .tp-when .v2-soft { color: var(--color-ink); }
         #cl-table thead th { text-align: left; }
         .tp-warn { display: flex; align-items: flex-start; gap: .4rem; padding: .5rem .75rem; border-radius: 12px; border: 1px solid var(--color-rwr); background: var(--color-rwr-wash); color: var(--color-ink); font-size: 14px; font-weight: 700; }
+        /* PP1 (AA-116): the breadcrumb on every profile and class page, and the Activity timeline
+           (activity.js). The kind of each entry is a word; colour is never the only signal. */
+        .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; font-size: 14px; color: var(--color-ink); }
+        .crumbs li + li::before { content: '›'; margin: 0 .4rem 0 .15rem; color: var(--color-ink); }
+        .crumbs a { display: inline-flex; align-items: center; min-height: 44px; }
+        .crumbs [aria-current="page"] { font-weight: 700; }
+        .act-day { border-top: 1px solid var(--color-hairline); padding: .6rem 0; }
+        .act-head { font-size: 14px; color: var(--color-ink); }
+        details.act-day > summary { cursor: pointer; min-height: 44px; }
+        .act-list { list-style: none; margin: .4rem 0 0; padding: 0; }
+        .act-row { display: grid; grid-template-columns: 5.5rem 7.5rem 1fr; gap: .5rem; padding: .3rem 0; font-size: 14px; color: var(--color-ink); }
+        @media (max-width: 640px) { .act-row { grid-template-columns: 1fr; gap: 0; } }
+        .act-time { font-variant-numeric: tabular-nums; }
+        .act-kind { font-weight: 700; }
         .tl { list-style: none; margin: 0; padding: 0; }
         .tl li { position: relative; padding: 0 0 .9rem 1.6rem; font-size: 14px; color: var(--color-ink); }
         .tl li::before { content: ''; position: absolute; left: .42rem; top: .9rem; bottom: 0; width: 2px; background: var(--color-hairline); }
@@ -274,7 +288,9 @@
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
-        import { classSummary, whereSentence, teacherSource, isTeacherFilter } from './teacher-profile.js';
+        import { classSummary, whereSentence, teacherSource, isTeacherFilter, missionStudent, itemMaker } from './teacher-profile.js';
+        import { displayNameOf, isGeneratedNickname, emailLineOf, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail } from './people.js';
+        import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity } from './activity.js';
         import { dueLabel } from '/js/due-date.js';
         import { READ_BUDGET_DOCS, readBudgetWarning, rollupLate } from './read-budget.js';
         import { stampLabel } from '/js/as-of.js';
@@ -669,7 +685,12 @@
                 case 'classrooms': return [...CORE, 'classrooms', 'insider_people', ...classSessionKeys(arg ? [arg] : [])];
                 // TP1: one teacher's profile: People's sources (cached when opened from People) plus
                 // each of their classes' sessions by uid. No other whole-collection read.
-                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
+                // PP1: plus their own sessions by uid (previews, Present mode) for the Activity timeline,
+                // and the Inbox's messages (what they sent).
+                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', 'messages', ...personKeys(arg, false), ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
+                // PP1: one student's profile: People's sources (cached when opened from People) plus
+                // that student's own sessions and Help events, each one query by uid.
+                case 'student': return [M, ...CORE, 'classrooms', 'insider_people', 'messages', ...personKeys(arg, true)];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
                 case 'takethebait': return TTB_KEYS;
                 case 'simulations': { const sim = pickedSim(arg); return [M, S('simulations'), ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
@@ -687,6 +708,8 @@
                 default: return CORE;
             }
         }
+        // One person's own records by uid (store.js 'sessions@uid=', 'help@uid='); Help only for a student.
+        const personKeys = (uid, help) => (/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || '')) ? [`sessions@uid=${uid}`, ...(help ? [`help@uid=${uid}`] : [])] : []);
         // "12 teacher visits left out" (AA-68): teacher previews and presentations, never learners.
         const teacherNote = (n) => (n ? `<span title="Sessions by teacher accounts (previews, Presentar). They are in the teacher's own profile, never in a learner figure.">${n.toLocaleString()} teacher visit${n === 1 ? '' : 's'} left out</span>` : '');
         // "as of 14:00 · Refresh now": on every page that is showing rollup figures.
@@ -827,6 +850,10 @@
             });
             // TP1: each opened class's own sessions (sessions@class=CODE), by its students' uids.
             D.classSessions = Object.fromEntries(sessionKeys.filter(k => k.startsWith('sessions@class=')).map(k => { const list = L(k); stampSessions(list); return [k.slice('sessions@class='.length), list]; }));
+            // PP1: one person's own sessions and Help events (sessions@uid=UID, help@uid=UID), for
+            // their profile. A teacher's land in D.teacherOwn through L(), as every other source.
+            D.personSessions = Object.fromEntries(sessionKeys.filter(k => k.startsWith('sessions@uid=')).map(k => { const list = L(k); stampSessions(list); return [k.slice('sessions@uid='.length), list]; }));
+            D.personHelp = Object.fromEntries(store.keys().filter(k => k.startsWith('help@uid=')).map(k => { const list = R(k); stampEvents(list); return [k.slice('help@uid='.length), list]; }));
             stampSessions(D.ttb.sessions); stampEvents(D.ttb.events);
             Object.values(D.sims).forEach(x => { stampSessions(x.sessions); stampEvents(x.events); });
             stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help);
@@ -840,7 +867,18 @@
             });
 
             // Normalise timestamps once.
-            D.users.forEach(u => { u.lastLoginMs = toMs(u.lastLogin); u.name = u.displayName || '—'; u.isGeneric = !u.displayName || GENERIC_NAMES.includes(u.displayName); });
+            // PP1 (AA-116): one name everywhere. A teacher is their real name, else their email,
+            // never a generated nickname ("Brave Hawk 62"); a student keeps their nickname. Who is
+            // a teacher: the rollup's rule (isTeacherAccount) when they have a row, else the profile.
+            const pIdx = peopleIndex();
+            D.users.forEach(u => {
+                u.lastLoginMs = toMs(u.lastLogin); u.isGeneric = !u.displayName || GENERIC_NAMES.includes(u.displayName);
+                const p = pIdx.get(u.uid);
+                u.isTeacherAcct = p ? p.role === 'teacher' : u.role === 'teacher';
+                u.name = displayNameOf(u, { teacher: u.isTeacherAcct });
+                u.emailLine = u.isTeacherAcct ? emailLineOf(u) : '';
+                u.nickname = autoNicknameOf(u);
+            });
             D.launches.forEach(l => { l.ms = toMs(l.timestamp); l.course = courseByLaunchName[l.courseName] || null; });
             D.scores.forEach(s => { s.ms = toMs(s.lastUpdated); s.course = courseByGameName[s.gameName] || null; });
             D.progress.forEach(p => { p.ms = toMs(p.lastUpdated); p.course = courseBySlug[p.slug] || null; });
@@ -1097,7 +1135,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1115,7 +1153,7 @@
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
         const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth' };
-        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people' };
+        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people', student: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
         ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
@@ -1133,6 +1171,8 @@
             if (page === 'classrooms' && !arg) page = 'users';   // the class list is People → Classes
             // TP1: #/teachers/<uid> is one teacher's profile; #/teachers/<step> stays People's filter.
             if (page === 'teachers' && arg && !isTeacherFilter(arg)) page = 'teacher';
+            // PP1: #/students/<uid> is one student's profile (#/students alone is People → Students).
+            if (page === 'students') page = arg ? 'student' : 'users';
             if (!legacy) {
                 // AA-73: the module drill-down keeps its whole path; every old per-module hash
                 // lands on it, and an old list hash on the one Learning table.
@@ -1173,7 +1213,7 @@
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
             // The range picker does nothing on pages with fixed windows.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
@@ -1183,11 +1223,13 @@
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
             derive();
-            // TP1: a teacher opened at #/people/<uid> (an Inbox sender, an old link) gets their profile.
-            if (page === 'users' && arg && isTeacherUid(arg)) { history.replaceState(null, '', `#/teachers/${encodeURIComponent(arg)}`); route(); return; }
+            // TP1 / PP1: #/people/<uid> and #/users/<uid> (an Inbox sender, an old link) open the
+            // person's profile by role; a profile opened under the wrong role moves to the right one.
+            const wrongRole = (page === 'teacher' && userIndex[arg] && !userIndex[arg].orphan && !isTeacherUid(arg)) || (page === 'student' && isTeacherUid(arg));
+            if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1197,7 +1239,7 @@
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
             updateOpsBadge();
-            if (page === 'users' && arg) openUserDrawer(arg); else if (page === 'classrooms' && classView.drawer) openUserDrawer(classView.drawer); else if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
+            if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
             showLoadedAt(page);
         }
@@ -1219,6 +1261,8 @@
             // ON1: the Teachers page is People with Teachers selected; #/teachers/<next> also
             // filters to a "Where they are now" step (Today's "See them" uses #/teachers/stuck).
             if (first[0] === 'teachers' && !(first[1] && !isTeacherFilter(safeDecode(first[1])))) { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
+            // PP1: #/students is People with Students selected.
+            if (first[0] === 'students' && !first[1]) { Object.assign(peopleView, { filter: 'students', next: null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
             const { page, arg } = currentRoute();
             const seq = ++routeSeq;
             if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
@@ -1309,7 +1353,7 @@
             const out = { unread: 0, deletions: [], jobs: [], health: [] };
             if (!store) return out;
             out.unread = store.rows('messages').filter(isUnread).length;
-            out.deletions = store.rows('deletion_requests').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, at: toMs(u.deletionRequestedAt) }))
+            out.deletions = store.rows('deletion_requests').map(u => ({ uid: u.uid, name: nameOfUid(u.uid, displayNameOf(u) !== '—' ? displayNameOf(u) : u.email || u.uid), at: toMs(u.deletionRequestedAt) }))
                 .filter(x => x.at).map(x => ({ ...x, left: daysLeft(x.at) })).sort((a, b) => a.left - b.left);
             const meta = sumDoc('meta');
             if (store.fresh(S('meta')) && !meta) out.jobs.push({ text: 'The rollup has never run, so no figures are stored yet.', href: '#/health', act: 'Open Data health' });
@@ -1342,7 +1386,7 @@
             const stuck = stuckNewTeachers();
             if (stuck.length) rows.push(needsRow('user-round-x', `<strong>${stuck.length} new teacher${stuck.length === 1 ? '' : 's'} stuck ${OB_STUCK_DAYS}+ days</strong> with a class and no students yet.`, '#/teachers/stuck', 'See them'));
             if (n.unread) rows.push(needsRow('inbox', `${n.unread} unread message${n.unread === 1 ? '' : 's'} in the Inbox.`, '#/inbox', 'Open Inbox'));
-            n.deletions.forEach(x => rows.push(needsRow('user-x', `Deletion requested for <strong>${esc(x.name)}</strong> on ${fmtDate(x.at)}: ${x.left > 0 ? `${x.left} day${x.left === 1 ? '' : 's'} left of ${DELETION_DAYS}` : x.left === 0 ? 'due today' : `${-x.left} day${x.left === -1 ? '' : 's'} overdue`}.`, `#/people/${encodeURIComponent(x.uid)}`, 'Open profile')));
+            n.deletions.forEach(x => rows.push(needsRow('user-x', `Deletion requested for <strong>${esc(x.name)}</strong> on ${fmtDate(x.at)}: ${x.left > 0 ? `${x.left} day${x.left === 1 ? '' : 's'} left of ${DELETION_DAYS}` : x.left === 0 ? 'due today' : `${-x.left} day${x.left === -1 ? '' : 's'} overdue`}.`, personHref(x.uid), 'Open profile')));
             n.jobs.forEach(j => rows.push(needsRow('clock', esc(j.text), j.href, j.act)));
             n.health.forEach(h => rows.push(needsRow('triangle-alert', esc(h.text), h.href, h.act)));
             const body = rows.length ? `<ul>${rows.join('')}</ul>` : `<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>All clear: nothing needs you right now.</p>`;
@@ -1389,10 +1433,11 @@
                 const table = rows.length ? `<div class="overflow-x-auto"><table class="w-full text-sm"><caption class="sr-only">Accounts made in the last ${d.days} days, newest first</caption>
                     <thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 pr-3 font-bold">Who</th><th scope="col" class="py-1 pr-3 font-bold">Role</th><th scope="col" class="py-1 pr-3 font-bold">Joined</th><th scope="col" class="py-1 font-bold">Signs in with</th></tr></thead>
                     <tbody>${rows.map(r => {
-                        const who = r.name || r.email || (r.role === 'guest' ? 'Guest' : 'No name');
-                        const sub = r.name && r.email ? `<span class="block text-xs v2-soft">${esc(r.email)}</span>` : '';
+                        // PP1: a teacher is their real name or email, never a generated nickname.
+                        const who = r.role === 'teacher' ? displayNameOf({ name: r.name, email: r.email, role: 'teacher' }) : (r.name || r.email || (r.role === 'guest' ? 'Guest' : 'No name'));
+                        const sub = r.email && r.email !== who ? `<span class="block text-xs v2-soft">${esc(r.email)}</span>` : '';
                         const test = r.isTest ? ' <span class="pchip bg-slate-100 text-slate-700">test</span>' : '';
-                        return `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2 pr-3"><a href="${r.role === 'teacher' ? '#/teachers/' : '#/people/'}${encodeURIComponent(r.uid)}" class="font-bold v2-ink hover:underline">${esc(who)}</a>${test}${sub}</td><td class="py-2 pr-3 v2-ink">${ROLE_WORD[r.role] || esc(r.role)}</td><td class="py-2 pr-3 v2-ink whitespace-nowrap">${stampLabel(r.createdMs)}</td><td class="py-2 v2-ink">${VIA_WORD[r.via] || esc(r.via)}</td></tr>`;
+                        return `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2 pr-3"><a href="${profileHref(r.uid, r.role === 'teacher')}" class="font-bold v2-ink hover:underline" data-person="${esc(r.uid)}">${esc(who)}</a>${test}${sub}</td><td class="py-2 pr-3 v2-ink">${ROLE_WORD[r.role] || esc(r.role)}</td><td class="py-2 pr-3 v2-ink whitespace-nowrap">${stampLabel(r.createdMs)}</td><td class="py-2 v2-ink">${VIA_WORD[r.via] || esc(r.via)}</td></tr>`;
                     }).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft">No teachers or students among them${c.guest ? '; tick Show guests to list the guests' : ''}.</p>`;
                 const more = d.unread ? `<p class="text-xs v2-soft mt-2">${d.unread.toLocaleString()} more not listed (the list reads at most ${d.profilesRead.toLocaleString()} profiles; signed-in accounts come first)${d.unreadSignedIn ? `, ${d.unreadSignedIn.toLocaleString()} of them signed in` : ''}.</p>` : '';
                 body = summary + table + more;
@@ -3130,9 +3175,13 @@
                 const delAt = toMs(u.deletionRequestedAt);
                 const live = teacher ? u.lastLoginMs : lastActionMs(u.rec);
                 const ob = onboarding(p, now);
-                return { key: 'u:' + u.uid, kind: 'user', u, p, ob, name: u.name || u.uid, role: teacher ? 'Teacher' : 'Student', cls: u.classroomCode || '', delAt, test: !!u.isTest,
+                // PP1: the Class column names the class ("Ms. Belcher's class · L7TKWQ"): a student's
+                // class, or a teacher's own classes (else the class code their profile carries).
+                const own = teacher ? D.classrooms.filter(cl => cl.teacherUid === u.uid).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt)) : [];
+                const clDoc = own[0] || classByCode(u.classroomCode);
+                return { key: 'u:' + u.uid, kind: 'user', u, p, ob, name: u.name || u.uid, role: teacher ? 'Teacher' : 'Student', cls: clDoc ? clDoc.code : u.classroomCode || '', clDoc, moreClasses: Math.max(0, own.length - 1), delAt, test: !!u.isTest,
                     joined: (p && p.createdMs) || 0, last: Math.max((p && p.lastActiveMs) || 0, live || 0), visits: p ? p.visits30 : -1,
-                    find: [u.name, u.displayName, u.email, u.uid, u.classroomCode, u.recruitCode].filter(Boolean).join(' ').toLowerCase() };
+                    find: [u.name, u.displayName, u.email, u.uid, u.classroomCode, u.recruitCode, clDoc ? classLabelOf(clDoc).name : ''].filter(Boolean).join(' ').toLowerCase() };
             });
             const byUid = Object.fromEntries(users.map(r => [r.u.uid, r]));
             const classes = D.classrooms.map(cl => {
@@ -3140,8 +3189,8 @@
                 const t = byUid[cl.teacherUid];
                 const last = Math.max(0, ...kids.map(r => r.last));
                 const test = !!(t && t.test);
-                const teacherName = cl.teacherName || (t ? t.name : '');
-                return { key: 'c:' + cl.code, kind: 'class', cl, name: cl.name || `Class ${cl.code}`, teacherName, role: 'Class', cls: cl.code, students: kids.length, last, test,
+                const teacherName = teacherNameOf(cl);
+                return { key: 'c:' + cl.code, kind: 'class', cl, name: classLabelOf(cl).name, teacherName, role: 'Class', cls: cl.code, students: kids.length, last, test,
                     joined: toMs(cl.createdAt), visits: -1, ob: null, firstAssigned: toMs(cl.firstAssignedAt),
                     hasAssigned: ['assignedModules', 'assignedGames', 'assignedSims'].some(k => (cl[k] || []).length),
                     find: [cl.name, cl.code, teacherName, t && t.u.email].filter(Boolean).join(' ').toLowerCase() };
@@ -3169,8 +3218,9 @@
         function peopleRow(r) {
             const checked = peopleView.selected.has(r.key);
             const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
-            const href = r.kind === 'user' ? (r.role === 'Teacher' ? `#/teachers/${encodeURIComponent(r.u.uid)}` : `#/people/${encodeURIComponent(r.u.uid)}`) : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
-            const sub = r.kind === 'user' ? nameSub(r.u, r.p) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
+            const href = r.kind === 'user' ? profileHref(r.u.uid, r.role === 'Teacher') : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
+            // PP1: a teacher's email is always the second line.
+            const sub = r.kind === 'user' ? (r.role === 'Teacher' ? (r.u.emailLine || (realEmail(r.u.email) ? '' : nameSub(r.u, r.p))) : nameSub(r.u, r.p)) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
             const flags = r.kind === 'user' ? [r.delAt ? pChip('deletion', ` · ${daysLeft(r.delAt) >= 0 ? `${daysLeft(r.delAt)}d left` : `${-daysLeft(r.delAt)}d overdue`}`) : '', r.test ? pChip('test') : '', r.u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''].filter(Boolean).join(' ')
                 : r.test ? pChip('test') : '';
             const when = (ms) => (ms ? `<span title="${esc(fmtDateTime(ms))}">${fmtDate(ms)}</span>` : '<span class="v2-soft">—</span>');
@@ -3181,7 +3231,7 @@
                 <td class="tick-cell pl-2"><label for="${id}"><input type="checkbox" id="${id}" class="p-check" data-key="${esc(r.key)}" ${checked ? 'checked' : ''} aria-label="Select ${esc(r.name)}"></label></td>
                 <td class="px-3 py-2 pname"><a href="${href}" class="font-bold v2-ink hover:underline" data-open="${esc(r.key)}">${esc(r.name)}</a><span class="block text-xs v2-soft">${esc(sub)}</span>${flags ? `<span class="flex flex-wrap gap-1 mt-1">${flags}</span>` : ''}</td>
                 <td class="px-3 py-2 v2-ink" data-label="Role">${r.role}</td>
-                <td class="px-3 py-2 v2-ink" data-label="Class">${r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
+                <td class="px-3 py-2 v2-ink" data-label="Class">${r.kind === 'user' && r.clDoc ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(r.clDoc.code)}" data-class-cell="${esc(r.clDoc.code)}">${classLabelHtml(r.clDoc)}</a>${r.moreClasses ? ` <span class="text-xs v2-soft">+${r.moreClasses} more</span>` : ''}` : r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
                 <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="${r.kind === 'class' ? 'Created' : 'Joined'}">${when(r.joined)}</td>
                 <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="Last active">${lastCell}</td>
                 <td class="px-3 py-2 v2-ink whitespace-nowrap col-visits" data-label="Visits · 30d">${visits}</td>
@@ -3305,7 +3355,8 @@
             $('p-new').onclick = () => { peopleView.newOn = !peopleView.newOn; paint('users'); refocus('#p-new'); };
             p.querySelectorAll('[data-newdays]').forEach(b => b.onclick = () => { peopleView.newDays = Number(b.dataset.newdays); paint('users'); refocus(`[data-newdays="${b.dataset.newdays}"]`); });
             p.querySelectorAll('[data-tnext]').forEach(b => b.onclick = () => { const k = b.dataset.tnext || null; peopleView.next = peopleView.next === k ? null : k; paint('users'); refocus(k ? `[data-tnext="${k}"]` : '#tn-h'); });
-            // Opening a profile remembers the row, so closing the drawer returns focus to it.
+            // PP1: opening a profile remembers the row, so coming back to People returns focus to it.
+            if (peopleView.returnTo) { const back = p.querySelector(`a[data-open="${CSS.escape(peopleView.returnTo)}"]`); peopleView.returnTo = null; if (back) setTimeout(() => back.focus(), 0); }
             p.querySelectorAll('a[data-open]').forEach(a => a.addEventListener('click', () => { peopleView.returnTo = a.dataset.open; }));
             let t; $('people-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { peopleView.search = e.target.value; route(); }, 250); });
             p.querySelectorAll('tr[data-href]').forEach(tr => tr.onclick = (e) => { if (e.target.closest('.tick-cell, a')) return; const a = tr.querySelector('a[data-open]'); if (a) peopleView.returnTo = a.dataset.open; location.hash = tr.dataset.href; });
@@ -3370,15 +3421,6 @@
             };
         }
 
-        function courseStatusTable(u) {
-            return `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Course</th><th class="text-left font-bold py-1">Status</th><th class="text-right font-bold py-1 pr-2">Mastered</th><th class="text-right font-bold py-1">Progress</th><th class="text-right font-bold py-1">Best</th><th class="text-right font-bold py-1">Time</th><th class="text-right font-bold py-1">Last</th></tr></thead><tbody>${COURSES.map(c => { const st = u.courseStatus[c.id]; return `
-                <tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(c.name)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 pr-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 text-right text-slate-600">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 text-right text-slate-600">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 text-right text-slate-600">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table>`;
-        }
-
-        /* THE JOURNEY (ON1, AA-100): the top of a person's drawer, from their insider_people row.
-           Three facts, the getting-started timeline (each step's date; "+N days" when it came
-           2+ days after the step before; "Done · date unknown"; "Not yet · N days since the
-           last step" on the first step not done only) and days active per week for 8 weeks. */
         /* The getting-started steps of one rollup row, in order: label, done, and the words for
            when ("Dec 10 · +3 days", "Done · date unknown", "Not yet · 4 days since the last
            step" on the first step not done). The drawer's timeline and the teacher profile's
@@ -3399,85 +3441,211 @@
                 return { key: k, label, done, current, when };
             });
         }
-        function journeyBlock(u) {
-            const p = peopleIndex().get(u.uid) || null;
-            const teacher = u.role === 'teacher';
-            if (!p) return `<section aria-labelledby="dj-h"><h3 id="dj-h" class="font-bold v2-ink text-sm mb-1">Getting started</h3><p class="text-sm v2-soft">${u.isTest ? 'A test account: the rollup leaves it out, so it has no journey here.' : 'Not in the rollup yet. New people appear after its next run.'}</p></section>`;
-            const now = Date.now(), ob = onboarding(p, now);
-            const fact = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
-            const facts = `<dl class="grid grid-cols-3 gap-3">
-                ${fact('Joined', p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p.createdMs ? fmtAgo(p.createdMs) : '')}
-                ${fact('Last active', p.lastActiveMs ? fmtAgo(p.lastActiveMs) : 'None yet', p.lastActiveMs ? fmtDate(p.lastActiveMs) : '')}
-                ${fact('Visits', `${p.visits30} · ${p.days30} day${p.days30 === 1 ? '' : 's'} active (30d)`)}</dl>`;
-            const items = stepItems(p, ob).map(st => `<li><span class="tl-dot${st.done ? '' : ' not'}" aria-hidden="true"></span><span class="font-bold">${esc(st.label)}</span><span class="block text-xs ${st.done ? 'v2-ink' : 'v2-soft'}">${st.when}</span></li>`).join('');
+        // ------------------------------------------------------------------
+        // PROFILES (PP1, AA-116): #/teachers/<uid> and #/students/<uid>, the same four parts
+        // ------------------------------------------------------------------
+        /* Every person has a full profile page and every name opens it (William, Dec 18: "why
+           can't I click into a student's profile like I can a teacher's"). Top to bottom:
+             1. Header: name, email (teachers), role, class(es) by name with code, joined, last
+                seen, test badge.
+             2. Where they are: one sentence and the getting-started stepper (OB.teacher / OB.student).
+             3. Their work: a teacher's class cards (TP1); a student's classes with what's assigned
+                (Mission Control's itemStatus, due date), then only the modules they opened.
+             4. Activity (public/insider/activity.js), newest first, grouped by day.
+             5. Account, collapsed: everything the old profile drawer had that is not above (UID,
+                nickname (auto), recruit code, sign-in, last login, plan, launches, messages and
+                feedback sent, the edit form, Message this teacher, delete). Nothing it could do is lost.
+           The side drawer is gone for people; TPT and Blog keep it. */
+        const personHref = (uid) => profileHref(uid, isTeacherUid(uid));
+        // A name that opens the person's profile; plain text when there is no uid.
+        function personLink(uid, label, cls = 'font-bold v2-ink hover:underline') {
+            return uid ? `<a href="${personHref(uid)}" class="${cls}" data-person="${esc(uid)}">${esc(label)}</a>` : `<span class="${cls}">${esc(label)}</span>`;
+        }
+        // A sender's or rater's name: their account's (displayNameOf), else what the row carries.
+        const nameOfUid = (uid, fallback = 'Anonymous') => { const u = uid ? userIndex[uid] : null; return u && !u.orphan ? u.name : (fallback || 'Anonymous'); };
+        // The teacher of a class by displayNameOf, never a nickname the class doc carries; '' when unknown.
+        function teacherNameOf(cl) {
+            const t = cl && cl.teacherUid ? userIndex[cl.teacherUid] : null;
+            if (t && !t.orphan) return t.name;
+            const n = String((cl && cl.teacherName) || '').trim();
+            return n && !isGeneratedNickname(n) ? n : '';
+        }
+        const classLabelOf = (cl) => classLabel(cl, teacherNameOf(cl));
+        // "Ms. Belcher's class · L7TKWQ", the code small after the name.
+        const classLabelHtml = (cl) => { const l = classLabelOf(cl); return `${esc(l.name)}${l.code ? ` <span class="font-mono text-xs v2-soft">· ${esc(l.code)}</span>` : ''}`; };
+        const classByCode = (code) => (code ? D.classrooms.find(c => c.code === code) || null : null);
+        function breadcrumb(trail) {
+            return `<nav aria-label="Breadcrumb" class="crumbs mb-3" id="crumbs"><ol>${trail.map(c => `<li>${c.href ? `<a class="tlink" href="${c.href}">${esc(c.label)}</a>` : `<span aria-current="page">${esc(c.label)}</span>`}</li>`).join('')}</ol></nav>`;
+        }
+        const teacherCrumb = (uid) => { const t = uid ? userIndex[uid] : null; return t && !t.orphan ? { label: t.name, href: profileHref(uid, true) } : null; };
+        const classCrumb = (cl) => (cl ? { label: classLabelText(cl, teacherNameOf(cl)), href: `#/classrooms/${encodeURIComponent(cl.code)}` } : null);
+
+        // One person's records, every stream: their own query (sessions@uid) and the shared
+        // windows, one copy each; a teacher's own previews (D.teacherOwn) included.
+        function personRecords(u) {
+            const own = (D.teacherOwn || {})[u.uid] || { sessions: [], scores: [], launches: [], progress: [] };
+            const seen = new Set(), sessions = [];
+            [...((D.personSessions || {})[u.uid] || []), ...u.rec.sessions, ...own.sessions].forEach(x => { const k = x.sessionId || x.id; if (k && seen.has(k)) return; if (k) seen.add(k); sessions.push(x); });
+            const sSeen = new Set(), scores = [];
+            [...u.rec.scores, ...own.scores].forEach(x => { const k = x.sessionId || x.id; if (k && sSeen.has(k)) return; if (k) sSeen.add(k); scores.push(x); });
+            return { sessions, scores, progress: [...u.progress, ...(own.progress || [])], launches: [...u.launches, ...own.launches], own };
+        }
+        // A game_scores row's module: its course, else an off-funnel game's or a story's gameName.
+        let gameModuleMap = null;
+        function moduleOfScore(s) {
+            if (s.course && s.course.id) return s.course.id;
+            if (!gameModuleMap) { gameModuleMap = {}; GAMES.forEach(g => (g.gameNames || []).forEach(n => { gameModuleMap[n] = g.module; })); ESPANOL.forEach(st => (st.gameNames || []).forEach(n => { gameModuleMap[n] = st.module; })); }
+            return gameModuleMap[s.gameName] || null;
+        }
+        const moduleName = (id) => moduleNameById[id] || ((SIMS.find(x => x.stream === id || x.id === id) || {}).name) || id;
+        const HELP_WORDS = { help_open: 'Opened Help', help_search: 'Searched Help', help_article: 'Opened an article', help_read: 'Read an article', help_vote: 'Rated an article', help_stuck: 'Said they were stuck', help_tour: 'Took a tour', help_shortcut: 'Used a shortcut', help_success: 'Did it after reading Help' };
+        function helpLabel(e) {
+            const id = e.meta && (e.meta.article || e.meta.id);
+            const art = id ? (HELP_ARTICLES.find(a => a.id === id) || {}).title : '';
+            return `${HELP_WORDS[e.event] || 'Help'}${art ? `: ${art}` : ''}`;
+        }
+        // ACTIVITY, one list of entries from every source this page holds (AA-117 adds teachers'
+        // in-product actions here, as more entries).
+        function activitySection(u, teacher, rec, id) {
+            const sessionIds = new Set(rec.sessions.map(x => x.sessionId || x.id).filter(Boolean));
+            const entries = [
+                ...fromSessions(rec.sessions, { nameOf: moduleName, teacher }),
+                ...(teacher ? [] : fromScores(rec.scores, { moduleOf: moduleOfScore, nameOf: moduleName, sessionIds })),
+                ...(teacher ? [] : fromHelp((D.personHelp || {})[u.uid] || [], { helpLabel })),
+                ...fromMessages(u.messages),
+            ];
+            const keys = personKeys(u.uid, !teacher);
+            const body = renderActivity(entries, {
+                esc, id: `${id}-act`,
+                dayLabel: (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }),
+                time: (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+                duration: fmtDuration,
+                empty: teacher ? 'No previews, Present-mode sessions or messages in the records Insider has loaded.' : 'No sessions, finishes, Help events or messages yet.',
+            });
+            const what = teacher ? 'their own previews and Present-mode sessions (left out of every learner figure, AA-68) and messages they sent' : 'sessions (module, start, time on screen, furthest step), finishes, Help Center events and messages they sent';
+            return `<section class="v2-card p-5 mb-4" aria-labelledby="${id}-act-h">
+                <h2 id="${id}-act-h" class="text-base font-bold v2-ink">Activity</h2>
+                <p class="text-xs v2-soft mb-3">Newest first, live: ${what}. A day with more than 10 entries is one line; open it to see them.${cap(keys)}</p>
+                ${body}
+            </section>`;
+        }
+        // The getting-started stepper (TP1's markup): an ordered list, each step's date or "Not yet".
+        function stepperHtml(p, ob) {
+            const steps = p && ob ? stepItems(p, ob) : [];
+            return steps.length ? `<ol class="tp-steps mt-4" style="--n:${steps.length}" aria-label="Getting-started steps, ${ob.doneN} of ${ob.done.length} done">${steps.map((st, i) => `<li class="tp-step${st.done ? ' done' : ''}${st.current ? ' current' : ''}"${st.current ? ' aria-current="step"' : ''}>
+                    <span class="tp-mark" aria-hidden="true">${st.done ? '✓' : i + 1}</span>
+                    <span class="tp-label">${esc(st.label)}</span>
+                    <span class="tp-when"><span class="sr-only">${st.done ? 'Done' : 'Not done'}: </span>${st.when}</span>
+                </li>`).join('')}</ol>` : '';
+        }
+        // Days active per week, the last 8 weeks (counts only; the drawer's chart).
+        function weeksChart(p, now = Date.now()) {
+            if (!p || !Array.isArray(p.weeks)) return '';
             const max = Math.max(1, ...p.weeks);
             const weekStart = (i) => now - (8 - i) * 7 * DAY;
             const bars = p.weeks.map((n, i) => `<div class="wk-col"><span class="font-bold">${n}</span><span class="wk-bar" style="height:${Math.round((n / max) * 70)}%;${n ? '' : 'min-height:2px;opacity:.35'}"></span><span class="wk-lab">${i === 7 ? 'This wk' : new Date(weekStart(i)).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</span></div>`).join('');
             const weekList = p.weeks.map((n, i) => `${i === 7 ? 'this week' : `week of ${fmtDate(weekStart(i))}`}: ${n} day${n === 1 ? '' : 's'}`).join('; ');
-            return `<section class="space-y-4" aria-labelledby="dj-h">
-                <h3 id="dj-h" class="sr-only">Journey</h3>
-                ${facts}
-                <div><h4 class="font-bold v2-ink text-sm mb-2">Getting started <span class="ml-1 align-middle">${obChip(ob)}</span></h4><ol class="tl">${items}</ol></div>
-                <div><h4 class="font-bold v2-ink text-sm mb-2">Days active per week · last 8 weeks</h4><div class="wk" role="img" aria-label="Days active per week, oldest first: ${esc(weekList)}">${bars}</div></div>
-                ${teacher ? `<button type="button" class="pill pill-quiet" id="btn-msg-teacher" data-uid="${esc(u.uid)}">Message this teacher</button>` : '<p class="text-xs v2-soft" id="counts-only-note">Counts only: visits and days active. No list of individual visits is kept or shown.</p>'}
-            </section>`;
+            return `<div class="mt-4"><h3 class="font-bold v2-ink text-sm mb-2">Days active per week · last 8 weeks</h3><div class="wk" role="img" aria-label="Days active per week, oldest first: ${esc(weekList)}">${bars}</div><p class="text-xs v2-soft mt-1" id="counts-only-note">Counts only: ${p.visits30} visit${p.visits30 === 1 ? '' : 's'} · ${p.days30} day${p.days30 === 1 ? '' : 's'} active in 30 days. No list of individual visits is kept or shown.</p></div>`;
         }
-        function openUserDrawer(uid) {
+        const factHtml = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
+        // How they sign in, in words (the rollup's `via`, else what the profile shows).
+        function signInWords(u, p) {
+            if (p && p.via) return VIA_WORD[p.via] || p.via;
+            const e = String(u.email || '');
+            if (e.endsWith('@save.allgoodacademy.com')) return 'Save code';
+            return e ? 'Email or Google' : 'Not signed in (guest)';
+        }
+        /* ACCOUNT, collapsed: the old drawer's facts and tools that are not above. */
+        function accountSection(u, teacher, rec, id) {
+            const p = peopleIndex().get(u.uid) || null;
+            const fact = (label, value, key) => `<div data-acct="${key}"><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm v2-ink break-words">${value}</dd></div>`;
+            const ownN = rec.own.sessions.length + rec.own.scores.length + rec.own.launches.length;
+            const timeMs = timeOnScreen(rec.sessions);
+            const facts = `<dl class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" id="${id}-acct-facts">
+                ${fact('UID', `<span class="font-mono text-xs break-all">${esc(u.uid)}</span>`, 'uid')}
+                ${fact('Nickname (auto)', u.nickname ? esc(u.nickname) : `<span class="v2-soft">${teacher ? 'None: their name is their own' : 'None: they chose their nickname'}</span>`, 'nickname')}
+                ${fact('Email', realEmail(u.email) ? `<span class="break-all">${esc(realEmail(u.email))}</span>` : `<span class="v2-soft">${teacher ? 'No email on this account' : 'None (students have no email)'}</span>`, 'email')}
+                ${fact('How they sign in', esc(signInWords(u, p)), 'signin')}
+                ${fact('Recruit code', u.recruitCode ? `<span class="font-mono">${esc(u.recruitCode)}</span>` : '<span class="v2-soft">—</span>', 'recruit')}
+                ${fact('Account type', typeBadge(u.type), 'type')}
+                ${fact('Last login', esc(fmtDateTime(u.lastLoginMs)), 'login')}
+                ${fact('Last seen (any visit)', esc(fmtDateTime(u.lastActiveMs)), 'seen')}
+                ${fact('Total time on task', `${esc(fmtDuration(timeMs))} <span class="v2-soft">across ${rec.sessions.length} tracked session${rec.sessions.length === 1 ? '' : 's'}</span>`, 'time')}
+                ${fact('Dashboard launches', String(rec.launches.length), 'launches')}
+                ${teacher ? fact('Plan', planWord(planOf(u.uid)), 'plan') : ''}
+                ${fact('Messages and feedback sent', `${u.messages.length} message${u.messages.length === 1 ? '' : 's'} · ${u.feedback.length} rating${u.feedback.length === 1 ? '' : 's'}`, 'sent')}
+            </dl>`;
+            const teacherNote = teacher && ownN ? '<p class="text-xs v2-soft" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>' : '';
+            const msgs = u.messages.length ? `<div><h3 class="font-bold v2-ink text-sm mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : '';
+            const fb = u.feedback.length ? `<div><h3 class="font-bold v2-ink text-sm mb-2">Feedback given (${u.feedback.length})</h3>${u.feedback.slice(0, 5).map(f => feedbackRow(f)).join('')}</div>` : '';
+            const msgBtn = teacher ? `<p><button type="button" class="pill pill-quiet" id="btn-msg-teacher" data-uid="${esc(u.uid)}">Message this teacher</button></p>` : '';
+            return `<details class="v2-card p-4 mb-4" id="${id}-account"><summary class="font-bold v2-ink cursor-pointer">Account <span class="font-normal v2-soft">· UID, nickname, sign-in${teacher ? ', plan' : ''}, edit and delete</span></summary>
+                <div class="mt-3 space-y-4">${facts}${teacherNote}${msgBtn}${msgs}${fb}${teacher ? planControl(u) : ''}${accountCard(u)}</div></details>`;
+        }
+        function bindProfile(uid) {
             const u = userIndex[uid];
-            const drawer = $('drawer');
-            const wasClosed = drawer.classList.contains('closed');
-            if (!u) { drawer.innerHTML = `<div class="p-6 text-sm v2-ink flex items-start justify-between gap-3"><p>No user with uid ${esc(uid)}.</p><button id="drawer-close" type="button" class="pill pill-quiet">Close</button></div>`; }
-            else {
-                // A teacher's own previews and presentations (AA-68): left out of every learner
-                // figure, still listed here.
-                const tOwn = (D.teacherOwn || {})[u.uid] || { sessions: [], scores: [], launches: [] };
-                const allSessions = [...u.sessions, ...tOwn.sessions], allScores = [...u.scores, ...tOwn.scores];
-                const ownMs = timeOnScreen(tOwn.sessions);
-                const sessions = allSessions.sort((a, b) => b.startMs - a.startMs).slice(0, 10);
-                const scores = allScores.sort((a, b) => b.ms - a.ms).slice(0, 10);
-                drawer.innerHTML = `
-                    <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
-                        <div class="min-w-0">
-                            <h2 id="drawer-name" class="font-bold text-slate-800 text-lg leading-tight truncate">${esc(u.name)}</h2>
-                            <div class="flex items-center gap-2 mt-1 flex-wrap">${typeBadge(u.type)}${u.isTest ? testBadge() : ''}<span class="text-[10px] text-slate-600">${esc(u.role)}</span>${u.classroomCode ? `<span class="text-[10px] font-mono text-slate-500">classroom ${esc(u.classroomCode)}</span>` : ''}</div>
-                        </div>
-                        <button id="drawer-close" type="button" class="pill pill-quiet" aria-label="Close the profile">Close</button>
-                    </div>
-                    <div class="p-5 space-y-5">
-                        ${journeyBlock(u)}
-                        <div class="grid grid-cols-2 gap-3 text-xs">
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Email</p><p class="text-slate-700 break-all">${esc(u.email || '—')}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Recruit code</p><p class="font-mono text-slate-700">${esc(u.recruitCode || '—')}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last login</p><p class="text-slate-700">${fmtDateTime(u.lastLoginMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Last seen (any visit)</p><p class="text-slate-700">${fmtDateTime(u.lastActiveMs)}</p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Total time on task</p><p class="text-slate-700">${fmtDuration(u.totalActiveMs + ownMs)} <span class="text-slate-600">across ${allSessions.length} tracked session${allSessions.length === 1 ? '' : 's'}</span></p></div>
-                            <div><p class="text-[10px] uppercase text-slate-600 font-bold">Dashboard launches</p><p class="text-slate-700">${u.launches.length + tOwn.launches.length}</p></div>
-                            ${tOwn.sessions.length || tOwn.scores.length || tOwn.launches.length ? `<p class="col-span-2 text-[11px] text-slate-500" id="drawer-teacher-note">Teacher activity (previews, Presentar): listed here, left out of every learner figure.</p>` : ''}
-                            <div class="col-span-2"><p class="text-[10px] uppercase text-slate-600 font-bold">UID</p><p class="font-mono text-[10px] text-slate-500 break-all">${esc(u.uid)}</p></div>
-                        </div>
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Course progress</h3>${courseStatusTable(u)}</div>
-                        ${espanolTable(u)}
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Recent sessions</h3>${sessions.length ? `<div class="space-y-1">${sessions.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="truncate"><span class="font-bold text-slate-700">${esc(s.course ? s.course.name : s.module)}</span> <span class="text-slate-600">· ${esc(s.entry || '')} · ${esc(s.device || '')}</span></span><span class="text-slate-500 shrink-0">${fmtDuration(s.activeMs)} · step ${s.maxStep || 0}/${s.stepsTotal || '?'}${isFinished(s) ? ' · ✓' : ''}</span><span class="text-[10px] text-slate-600 shrink-0">${fmtAgo(s.startMs)}</span></div>`).join('')}</div>` : emptyMsg('No telemetry sessions yet (recorded from this deploy onward).')}</div>
-                        <div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Score history</h3>${scores.length ? `<div class="space-y-1">${scores.map(s => `<div class="text-xs flex items-center justify-between gap-2 border border-slate-100 rounded px-2 py-1.5"><span class="font-bold text-slate-700 truncate">${esc(s.gameName)}</span><span class="text-slate-500 shrink-0">${[typeof s.percentage === 'number' ? s.percentage + '%' : (typeof s.finalScore === 'number' ? s.finalScore + ' pts' : ''), s.rank ? esc(s.rank) : '', isFinished(s) ? 'finished ✓' : ''].filter(Boolean).join(' · ')}</span><span class="text-[10px] text-slate-600 shrink-0">${fmtAgo(s.ms)}</span></div>`).join('')}</div>` : emptyMsg('No score records.')}</div>
-                        ${u.messages.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Messages sent (${u.messages.length})</h3>${u.messages.slice(0, 5).map(m => messageRow(m)).join('')}</div>` : ''}
-                        ${u.feedback.length ? `<div><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide mb-2">Feedback given (${u.feedback.length})</h3>${u.feedback.slice(0, 5).map(f => feedbackRow(f)).join('')}</div>` : ''}
-                        ${u.role === 'teacher' ? planControl(u) : ''}
-                        ${accountCard(u)}
-                    </div>`;
-            }
-            drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true');
-            if (u) drawer.setAttribute('aria-labelledby', 'drawer-name'); else drawer.setAttribute('aria-label', 'Profile');
-            drawer.classList.remove('closed');
-            $('drawer-backdrop').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-            const closeBtn = $('drawer-close'); if (closeBtn) { closeBtn.onclick = closeDrawer; if (wasClosed) closeBtn.focus(); }
             const msg = $('btn-msg-teacher');
-            if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; closeDrawer(); openMessageTeachers(); };
+            if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; openMessageTeachers(); };
             if (u) bindAccountCard(u);
             const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
             // Monthly / Yearly: the end date follows the choice (one month or one year from today).
             const planLen = $('plan-interval'); if (planLen) planLen.onchange = () => { $('plan-until').value = localDay(planEndFrom(Date.now(), planLen.value)); if ($('plan-plan').value !== 'pro') $('plan-plan').value = 'pro'; };
         }
+
+        // PAGE: ONE STUDENT (PP1): #/students/<uid>
+        function renderStudent(uid) {
+            const u = userIndex[uid];
+            if (!u || u.orphan) return errorStrip() + breadcrumb(crumbs({ person: { label: 'Student' } })) + `<section class="v2-card p-4"><h2 class="text-base font-bold v2-ink">Student</h2><p class="text-sm v2-ink mt-1">No user with uid <span class="font-mono">${esc(uid)}</span>.</p></section>`;
+            const now = Date.now(), p = peopleIndex().get(uid) || null, ob = onboarding(p, now);
+            const rec = personRecords(u);
+            const cl = classByCode(u.classroomCode);
+            const classes = cl ? [cl] : [];
+            const trail = breadcrumb(crumbs({ teacher: cl ? teacherCrumb(cl.teacherUid) : null, klass: classCrumb(cl), person: { label: u.name } }));
+            const lastSeen = Math.max(u.lastLoginMs || 0, u.lastActiveMs || 0, lastActionMs({ sessions: rec.sessions, scores: rec.scores }) || 0);
+            const classLinks = classes.length ? classes.map(c => `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.code)}">${classLabelHtml(c)}</a>`).join(', ')
+                : u.classroomCode ? `<span class="font-mono">${esc(u.classroomCode)}</span> <span class="v2-soft">(no class with this code)</span>` : 'Not in a class';
+            const header = `<section class="v2-card p-5 mb-4" aria-labelledby="sp-name">
+                <div class="min-w-0"><h2 id="sp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
+                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Student</span>${u.isTest ? testBadge() : ''}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
+                <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                    ${factHtml('Class', classLinks)}
+                    ${factHtml('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
+                    ${factHtml('Last seen', lastSeen ? fmtAgo(lastSeen) : 'Not seen yet', lastSeen ? `${fmtDateTime(lastSeen)} · live` : '')}
+                    ${factHtml('Modules opened', String(openedFor(u, rec).length), 'live')}
+                </dl>
+            </section>`;
+            const where = studentWhere(ob);
+            const whereCard = `<section class="v2-card p-5 mb-4" aria-labelledby="sp-where-h">
+                <h2 id="sp-where-h" class="text-sm font-bold v2-ink">Where they are</h2>
+                <p class="tp-where tp-${where.tone}" id="sp-where">${esc(where.text)}</p>
+                ${stepperHtml(p, ob)}${weeksChart(p, now)}
+                <p class="text-xs v2-soft mt-3">The steps and their dates are ${ROLLUP_WORD()}.</p>
+            </section>`;
+            // Their work: each class, what it was assigned with this student's status and due day.
+            const work = studentWork({ record: { uid, name: u.name, sessions: rec.sessions, scores: rec.scores, progress: rec.progress }, classes: classes.map(c => ({ cl: c, teacherName: teacherNameOf(c) })), registryById, moduleData: MODULE_DATA, now });
+            const STATUS_CHIP = { Finished: ['check-circle-2', 'bg-emerald-100 text-emerald-900'], 'In progress': ['clock', 'bg-amber-100 text-amber-900'], 'Not started': ['circle', 'bg-slate-100 text-slate-800'] };
+            const chip = (st, label) => { const [icon, cls] = STATUS_CHIP[st]; return `<span class="pchip ${cls}"><i data-lucide="${icon}" class="w-3 h-3" aria-hidden="true"></i>${esc(st)}${label && label !== st ? ` <span class="font-normal">(${esc(label)})</span>` : ''}</span>`; };
+            const classCards = work.length ? work.map(w => `<article class="v2-card p-4" aria-labelledby="sw-${esc(w.code)}" data-class="${esc(w.code)}">
+                    <div class="flex flex-wrap items-start justify-between gap-2 mb-2"><h3 id="sw-${esc(w.code)}" class="text-base font-bold v2-ink">${esc(w.label.name)} <span class="font-mono text-xs v2-soft">· ${esc(w.code)}</span></h3><a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(w.code)}" data-open-class="${esc(w.code)}">Open class →</a></div>
+                    ${w.teacherUid ? `<p class="text-sm v2-ink mb-2">Teacher: ${personLink(w.teacherUid, nameOfUid(w.teacherUid, teacherNameOf(classByCode(w.code)) || 'Unknown teacher'), 'tlink font-bold')}</p>` : ''}
+                    ${w.items.length ? `<ul class="space-y-1" id="sw-${esc(w.code)}-items">${w.items.map(it => `<li class="text-sm v2-ink flex flex-wrap items-center gap-2" data-item="${esc(it.id)}"><strong>${esc(it.name)}</strong> ${chip(it.status, it.label)} <span data-due>${it.due ? `<span title="${esc(dueLabel(it.due))}">due ${esc(fmtDate(dayOfYmd(it.due)))}</span>` : '<span class="v2-soft">no due date</span>'}</span></li>`).join('')}</ul>` : '<p class="text-sm v2-ink">Nothing assigned to this class yet.</p>'}
+                </article>`).join('') : '<p class="v2-card p-4 text-sm v2-ink" id="sp-noclass">Not in a class: nothing is assigned to them.</p>';
+            const opened = openedFor(u, rec);
+            const modTable = opened.length ? `<div class="tscroll"><table class="v2-table" id="sp-modules"><caption class="sr-only">Modules ${esc(u.name)} opened, most recent first</caption>
+                <thead><tr><th scope="col">Module</th><th scope="col">Progress</th><th scope="col">Best score</th><th scope="col">Time</th><th scope="col">Last played</th></tr></thead>
+                <tbody>${opened.map(m => `<tr data-module="${esc(m.id)}"><th scope="row" class="text-left"><a class="tlink" href="#/module/${encodeURIComponent(m.id)}" data-open-module="${esc(m.id)}">${esc(moduleName(m.id))}</a></th>
+                    <td>${m.finished ? chip('Finished') : m.furthest ? `${chip('In progress')} <span class="text-xs v2-soft">step ${m.furthest}${m.steps ? ` of ${m.steps}` : ''}</span>` : chip('In progress')}</td>
+                    <td>${m.best !== null ? `${m.best}%` : '<span class="v2-soft">—</span>'}</td>
+                    <td>${m.activeMs ? esc(fmtDuration(m.activeMs)) : '<span class="v2-soft">—</span>'}</td>
+                    <td class="whitespace-nowrap">${m.lastMs ? `<span title="${esc(fmtDateTime(m.lastMs))}">${fmtAgo(m.lastMs)}</span>` : '<span class="v2-soft">—</span>'}</td></tr>`).join('')}</tbody></table></div>`
+                : '<p class="text-sm v2-ink" id="sp-nomodules">They have not opened a module yet.</p>';
+            const workSec = `<section class="mb-4" aria-labelledby="sp-work-h"><h2 id="sp-work-h" class="text-base font-bold v2-ink mb-2">Their work</h2>
+                <div class="space-y-3">${classCards}
+                <section class="v2-card p-4" aria-labelledby="sp-mod-h"><h3 id="sp-mod-h" class="text-base font-bold v2-ink mb-2">Modules they opened${opened.length ? ` (${opened.length})` : ''}</h3>${modTable}${espanolTable(u)}
+                <p class="text-xs v2-soft mt-2">Only modules with a session, a score or saved progress. Status per assignment is Mission Control's own rule (itemStatus). Live: their own sessions read by uid${cap(personKeys(uid, false))}, with scores and saved progress.</p></section></div></section>`;
+            return errorStrip() + trail + header + whereCard + workSec + activitySection(u, false, rec, 'sp') + accountSection(u, false, rec, 'sp');
+        }
+        const openedFor = (u, rec) => openedModules(rec, { moduleOf: moduleOfScore, stepsOf: (id) => { const m = registryById.get(id); return (m && (m.stepsTotal || m.steps)) || 0; } });
 
         /* MISSION CONTROL PRO — the Plan control (2026-11-25). Since the Stripe webhook
            (functions/), payments turn Pro on by themselves; this is the manual override. Writes teacher_plans/{uid}, which only
@@ -3537,8 +3705,8 @@
             const until = planUntilMs(p) || planEndFrom(Date.now(), interval);
             const iso = localDay(until);
             return `<div class="border border-slate-200 rounded-lg p-3">
-                <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide">Mission Control plan</h3>${planChip(p)}</div>
-                <p class="text-[11px] text-slate-500 mt-1">Stripe payments turn Pro on by themselves. Use this to override: Founding Teachers, invoices, or a payment listed under Payments to match (Tools).${p && p.grantedBy ? ` Last set by ${esc(p.grantedBy)}.` : ''}</p>
+                <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-800 text-xs uppercase tracking-wide">Mission Control plan</h3>${planWord(p)}</div>
+                <p class="text-[11px] text-slate-600 mt-1">Stripe payments turn Pro on by themselves. Use this to override: Founding Teachers, invoices, or a payment listed under Payments to match (Tools).${p && p.grantedBy ? ` Last set by ${esc(p.grantedBy)}.` : ''}</p>
                 ${refundCheck(u.uid)}
                 ${(() => { const mine = unmatchedRows().filter(r => r.user && r.user.uid === u.uid && !r.done); return mine.length ? `<div class="mt-2 rounded border border-amber-200 bg-amber-50 p-2"><p class="text-[10px] uppercase font-bold text-amber-700 mb-1">Payments to match for this email</p>${unmatchedTable(mine)}</div>` : ''; })()}
                 <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
@@ -3606,7 +3774,7 @@
         }
         function unmatchedTable(rows) {
             const money = (r) => typeof r.amount === 'number' ? `${(r.amount / 100).toFixed(2)} ${esc(String(r.currency || '').toUpperCase())}` : '—';
-            return `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Paid</th><th class="text-left font-bold py-1 px-2">Email</th><th class="text-right font-bold py-1 px-2">Amount</th><th class="text-left font-bold py-1 pl-2">Why</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50${r.user ? ' hover:bg-slate-50 cursor-pointer' : ''}"${r.user ? ` onclick="location.hash='#/users/${esc(r.user.uid)}'"` : ''}><td class="py-1.5">${fmtDate(toMs(r.date))}</td><td class="px-2"><span class="font-bold text-slate-700">${esc(r.email || '(no email)')}</span>${r.user ? `<span class="block text-[10px] text-slate-600">Account: ${esc(r.user.name || r.user.uid)}</span>` : ''}</td><td class="px-2 text-right">${money(r)}</td><td class="pl-2">${r.done ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700">Pro on</span>' : `<span class="text-slate-500">${esc(UNMATCHED_REASON[r.reason] || r.reason || '')}</span><span class="block text-[10px] text-slate-600 font-mono">${esc(r.stripeId || '')}</span>`}</td></tr>`).join('')}</tbody></table>`;
+            return `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Paid</th><th class="text-left font-bold py-1 px-2">Email</th><th class="text-right font-bold py-1 px-2">Amount</th><th class="text-left font-bold py-1 pl-2">Why</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5">${fmtDate(toMs(r.date))}</td><td class="px-2"><span class="font-bold text-slate-700">${esc(r.email || '(no email)')}</span>${r.user ? `<span class="block text-[10px] text-slate-600">Account: ${personLink(r.user.uid, r.user.name || r.user.uid, 'tlink')}</span>` : ''}</td><td class="px-2 text-right">${money(r)}</td><td class="pl-2">${r.done ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-100 text-emerald-700">Pro on</span>' : `<span class="text-slate-500">${esc(UNMATCHED_REASON[r.reason] || r.reason || '')}</span><span class="block text-[10px] text-slate-600 font-mono">${esc(r.stripeId || '')}</span>`}</td></tr>`).join('')}</tbody></table>`;
         }
         function paymentsToMatchCard() {
             const rows = unmatchedRows();
@@ -3619,22 +3787,18 @@
         function proTeachersCard() {
             const rows = Object.values(D.plans || {}).filter(p => p.plan === 'pro')
                 .sort((a, b) => planUntilMs(b) - planUntilMs(a));
-            const body = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-left font-bold py-1 px-2">Plan</th><th class="text-right font-bold py-1 px-2">Until</th><th class="text-left font-bold py-1 pl-2">Note</th></tr></thead><tbody>${rows.map(p => { const u = userIndex[p.uid]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(p.uid)}'"><td class="py-1.5"><span class="font-bold text-slate-700">${esc(u ? u.name : p.uid)}</span><span class="block text-[10px] text-slate-600">${esc(u && u.email ? u.email : '')}</span></td><td class="px-2">${planChip(p)}</td><td class="px-2 text-right">${planUntilMs(p) ? new Date(planUntilMs(p)).toLocaleDateString() : '—'}</td><td class="pl-2 text-slate-500">${esc(p.note || '')}</td></tr>`; }).join('')}</tbody></table>`
+            const body = rows.length ? `<table class="w-full text-xs"><thead class="text-slate-600 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Teacher</th><th class="text-left font-bold py-1 px-2">Plan</th><th class="text-right font-bold py-1 px-2">Until</th><th class="text-left font-bold py-1 pl-2">Note</th></tr></thead><tbody>${rows.map(p => { const u = userIndex[p.uid]; return `<tr class="border-t border-slate-50"><td class="py-1.5">${personLink(p.uid, u ? u.name : p.uid, 'tlink font-bold')}<span class="block text-[10px] text-slate-600">${esc(u && u.email ? u.email : '')}</span></td><td class="px-2">${planChip(p)}</td><td class="px-2 text-right">${planUntilMs(p) ? new Date(planUntilMs(p)).toLocaleDateString() : '—'}</td><td class="pl-2 text-slate-500">${esc(p.note || '')}</td></tr>`; }).join('')}</tbody></table>`
                 : emptyMsg('No Pro teachers yet. Open a teacher in Users and set their plan.');
             return card(`Pro teachers · ${rows.filter(planIsPro).length} active`, body);
         }
         function closeDrawer() {
             const wasTpt = tptView.open, wasBlog = blogView.open;
-            tptView.open = null; blogView.open = null; classView.drawer = null;
+            tptView.open = null; blogView.open = null;
             $('drawer').removeAttribute('role'); $('drawer').removeAttribute('aria-modal'); $('drawer').removeAttribute('aria-labelledby'); $('drawer').removeAttribute('aria-label');
             if (wasTpt && $('page').dataset.page === 'tpt') $('page').querySelectorAll('[data-tpt-row]').forEach(tr => tr.classList.remove('tpt-sel'));
             $('drawer').classList.add('closed');
             $('drawer-backdrop').classList.add('hidden');
-            if (/^#\/(users|people)\//.test(location.hash)) history.replaceState(null, '', '#/people');
-            const back = peopleView.returnTo && $('page').dataset.page === 'users' ? $('page').querySelector(`a[data-open="${CSS.escape(peopleView.returnTo)}"]`) : null;
-            peopleView.returnTo = null;
             if (lastOpener && document.contains(lastOpener)) { lastOpener.focus(); lastOpener = null; }
-            else if (back) back.focus();
             else if (wasTpt) { const b = [...$('page').querySelectorAll('[data-tpt-open]')].find(x => x.dataset.tptOpen === wasTpt); if (b) b.focus(); lastOpener = null; }
             else if (wasBlog) { const b = [...$('page').querySelectorAll('[data-blog-open]')].find(x => x.dataset.blogOpen === wasBlog); if (b) b.focus(); lastOpener = null; }
         }
@@ -3831,7 +3995,7 @@
             const who = lo ? lo.who.filter(w => qMode === 'all' || w.first).sort((a, b) => b.ms - a.ms) : null;
             const tryWord = (w) => (w.try === 1 ? 'First try' : `Try ${w.try}`);
             const list = !who ? `<p class="text-sm v2-soft">Loading the answers…</p>` : who.length
-                ? `<div class="tscroll" tabindex="0" role="region" aria-label="Students who picked ${letter(i)}"><table class="v2-table"><caption class="sr-only">Students who picked ${letter(i)}, newest first. Choose a name to open their profile.</caption><thead><tr><th scope="col" class="text-left">Student</th><th scope="col" class="text-left">Class</th><th scope="col" class="text-left">Which try</th><th scope="col" class="text-left">When</th></tr></thead><tbody>${who.map(w => `<tr><th scope="row" class="text-left"><button type="button" class="tlink" data-open-user="${esc(w.uid)}">${esc(w.name || '(no nickname)')}</button></th><td class="font-mono">${esc(w.code || '—')}</td><td>${tryWord(w)}</td><td title="${esc(fmtDateTime(w.ms))}">${fmtAgo(w.ms)}</td></tr>`).join('')}</tbody></table></div>`
+                ? `<div class="tscroll" tabindex="0" role="region" aria-label="Students who picked ${letter(i)}"><table class="v2-table"><caption class="sr-only">Students who picked ${letter(i)}, newest first. Choose a name to open their profile.</caption><thead><tr><th scope="col" class="text-left">Student</th><th scope="col" class="text-left">Class</th><th scope="col" class="text-left">Which try</th><th scope="col" class="text-left">When</th></tr></thead><tbody>${who.map(w => `<tr><th scope="row" class="text-left"><a class="tlink" href="${personHref(w.uid)}" data-open-user="${esc(w.uid)}">${esc(nameOfUid(w.uid, w.name || '(no nickname)'))}</a></th><td class="font-mono">${esc(w.code || '—')}</td><td>${tryWord(w)}</td><td title="${esc(fmtDateTime(w.ms))}">${fmtAgo(w.ms)}</td></tr>`).join('')}</tbody></table></div>`
                 : `<p class="text-sm v2-soft">Nobody in the live data picked this ${qMode === 'first' ? 'on a first try' : ''} in the ${rangeLabel()}.</p>`;
             const sw = `<div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="Which tries to count"><button type="button" class="fchip" data-qmode="first" aria-pressed="${qMode === 'first'}">First tries</button><button type="button" class="fchip" data-qmode="all" aria-pressed="${qMode === 'all'}">All tries</button></div>`;
             return `${errorStrip()}${backLink(base, 'Back to the answers')}${questionHead(row, q)}
@@ -3878,7 +4042,6 @@
             const t = p.querySelector('#learn-type'); if (t) t.onchange = () => { learnView.type = t.value; paint(page); $('learn-type').focus(); };
             const k = p.querySelector('#learn-pack'); if (k) k.onchange = () => { learnView.pack = k.value; paint(page); $('learn-pack').focus(); };
             p.querySelectorAll('[data-qmode]').forEach(b => b.onclick = () => { qMode = b.dataset.qmode; route(); setTimeout(() => { const nb = $('page').querySelector(`[data-qmode="${qMode}"]`); if (nb) nb.focus(); }, 0); });
-            p.querySelectorAll('[data-open-user]').forEach(b => b.onclick = () => { lastOpener = b; openUserDrawer(b.dataset.openUser); });
         }
         let lastOpener = null;
 
@@ -3962,7 +4125,7 @@
                     <summary class="p-4 cursor-pointer font-bold text-slate-800 text-xs uppercase tracking-wide">Hardest scenarios · lowest average score <span class="font-normal normal-case text-slate-400">· open to load the scenario attempts</span></summary>
                     <div id="hardest-body" class="p-4 border-t border-slate-100">${emptyMsg('Loading scenario attempts…')}</div>
                 </details>` : ''}
-                ${card(`Learners · ${learners.length}`, learners.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Learner</th><th class="text-left font-bold py-1 pr-2">Status</th><th class="text-right font-bold py-1 px-2">Mastered</th><th class="text-right font-bold py-1 px-2">Progress</th><th class="text-right font-bold py-1 px-2">Best</th><th class="text-right font-bold py-1 px-2">Time</th><th class="text-right font-bold py-1 pl-2">Last</th></tr></thead><tbody>${learners.slice(0, 100).map(u => { const st = u.courseStatus[c.id]; return `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2"><span class="font-bold text-slate-700">${esc(u.name)}</span> ${typeBadge(u.type)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 px-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 px-2 text-right">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 px-2 text-right">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 px-2 text-right">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyMsg('Nobody has opened this module yet.'))}
+                ${card(`Learners · ${learners.length}`, learners.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Learner</th><th class="text-left font-bold py-1 pr-2">Status</th><th class="text-right font-bold py-1 px-2">Mastered</th><th class="text-right font-bold py-1 px-2">Progress</th><th class="text-right font-bold py-1 px-2">Best</th><th class="text-right font-bold py-1 px-2">Time</th><th class="text-right font-bold py-1 pl-2">Last</th></tr></thead><tbody>${learners.slice(0, 100).map(u => { const st = u.courseStatus[c.id]; return `<tr class="border-t border-slate-50"><td class="py-1.5 pr-2">${personLink(u.uid, u.name, 'tlink font-bold')} ${typeBadge(u.type)}</td><td class="py-1.5 pr-2">${statusChip(st.status)}</td><td class="py-1.5 px-2 text-right">${c.mastery ? (st.status === 'completed' ? masteredCell(st.mastered) : '<span class="text-slate-300">—</span>') : NOT_MEASURED}</td><td class="py-1.5 px-2 text-right">${st.furthestStep}/${c.stepsTotal}</td><td class="py-1.5 px-2 text-right">${st.bestScore !== null ? st.bestScore + '%' : '—'}</td><td class="py-1.5 px-2 text-right">${st.activeMs ? fmtDuration(st.activeMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(st.lastMs)}</td></tr>`; }).join('')}</tbody></table></div>` : emptyMsg('Nobody has opened this module yet.'))}
                 <div class="mt-4">${card('Written feedback', s.feedback.filter(f => f.feedback).length ? s.feedback.filter(f => f.feedback).slice(0, 20).map(f => feedbackRow(f)).join('') : emptyMsg('No written feedback in this range.'))}</div>`;
         }
 
@@ -3975,7 +4138,7 @@
            other teacher account, each student's join date and a name that opens the student
            drawer. "Show all modules" keeps the old grid (every module). Per-student extras are
            not shown: classroom_assignments has no admin read (firestore.rules #6c). */
-        let classView = { code: null, all: false, drawer: null };
+        let classView = { code: null, all: false };
         const ROLLUP_WORD = () => { const ppl = store.rows('insider_people'); const t = ppl.length ? Math.max(...ppl.map(d => toMs(d.asOf) || 0)) : 0; return t ? `as of ${stampLabel(t)} (the rollup)` : 'from the rollup, which has not run yet'; };
         // Teacher accounts never count as a class's students: the class's own teacher, and anyone
         // the rollup (isTeacherAccount) or their profile calls a teacher.
@@ -4029,17 +4192,19 @@
                 </dl>${warn}`;
         }
         function renderClassrooms(code) {
-            if (classView.code !== code) classView = { code, all: false, drawer: null };
+            if (classView.code !== code) classView = { code, all: false };
             const one = D.classrooms.filter(cl => cl.code === code);
             const cl = one[0];
             const t = cl && cl.teacherUid ? userIndex[cl.teacherUid] : null;
-            const back = `<p class="mb-3 flex flex-wrap gap-2"><a href="#/people" class="pill pill-quiet">← People</a>${t && !t.orphan ? `<a href="#/teachers/${encodeURIComponent(cl.teacherUid)}" class="pill pill-quiet">← ${esc(t.name)}'s profile</a>` : ''}</p>`;
+            // PP1: a breadcrumb, People › <teacher> › <class · code>.
+            const back = breadcrumb(crumbs({ teacher: cl ? teacherCrumb(cl.teacherUid) : null, klass: cl ? classCrumb(cl) : { label: `Class ${code || ''}` } }));
             if (!cl) return errorStrip() + back + card('Class', emptyMsg(`No class with the code ${esc(code || '')}.`));
             const { students, sum } = summaryOf(cl);
-            const teacherLink = cl.teacherUid ? `<a class="tlink font-bold" href="#/teachers/${encodeURIComponent(cl.teacherUid)}">${esc(cl.teacherName || (t && t.name) || 'Unknown teacher')}</a>` : esc(cl.teacherName || 'Unknown teacher');
+            const tName = teacherNameOf(cl) || 'Unknown teacher';
+            const teacherLink = cl.teacherUid && t && !t.orphan ? `<a class="tlink font-bold" href="${profileHref(cl.teacherUid, true)}">${esc(tName)}</a>` : esc(tName);
             const toggle = `<button type="button" class="pill pill-quiet" id="cl-all" aria-pressed="${classView.all}">${classView.all ? 'Show only what\'s assigned' : 'Show all modules'}</button>`;
             const head = `<section class="v2-card p-4 mb-4" aria-labelledby="cl-h">
-                <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h2 id="cl-h" class="text-xl font-bold v2-ink">${esc(cl.name || 'Class')} <span class="font-mono text-base v2-soft">(${esc(cl.code)})</span></h2>${toggle}</div>
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h2 id="cl-h" class="text-xl font-bold v2-ink">${esc(classLabelOf(cl).name)} <span class="font-mono text-base v2-soft">· ${esc(cl.code)}</span></h2>${toggle}</div>
                 <p class="text-sm v2-ink mb-3">Teacher: ${teacherLink} · Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''}</p>
                 <div id="cl-summary">${classFacts(sum, 'cl')}</div>
             </section>`;
@@ -4055,13 +4220,13 @@
             const rows = students.slice().sort((a, b) => (a.joinedMs || 0) - (b.joinedMs || 0) || a.name.localeCompare(b.name)).map(st => {
                 const lastMs = lastActionMs({ sessions: st.sessions, scores: st.scores });
                 return `<tr data-student-row="${esc(st.uid)}">
-                    <th scope="row" class="text-left"><button type="button" class="tlink font-bold" data-student="${esc(st.uid)}" aria-haspopup="dialog">${esc(st.name)}</button>${st.u.isTest ? ` ${testBadge()}` : ''}</th>
+                    <th scope="row" class="text-left"><a class="tlink font-bold" href="${profileHref(st.uid, false)}" data-student="${esc(st.uid)}">${esc(st.name)}</a>${st.u.isTest ? ` ${testBadge()}` : ''}</th>
                     <td class="whitespace-nowrap">${st.joinedMs ? `<span title="${esc(fmtDateTime(st.joinedMs))}">${fmtDate(st.joinedMs)}</span>` : `<span class="v2-soft">${st.joinedUnknown ? 'date unknown' : 'not in the rollup yet'}</span>`}</td>
                     ${cols.map(it => `<td>${cell(it.per[st.uid])}</td>`).join('')}
                     <td class="whitespace-nowrap">${lastMs ? `<span title="${esc(fmtDateTime(lastMs))}">${fmtAgo(lastMs)}</span>` : '<span class="v2-soft">none yet</span>'}</td>
                 </tr>`;
             }).join('');
-            const table = students.length ? `<div class="tscroll"><table class="v2-table" id="cl-table"><caption class="sr-only">${esc(cl.name || cl.code)}: each student and what the class was assigned</caption>
+            const table = students.length ? `<div class="tscroll"><table class="v2-table" id="cl-table"><caption class="sr-only">${esc(classLabelOf(cl).name)}: each student and what the class was assigned. A name opens the student's profile.</caption>
                 <thead><tr><th scope="col">Student</th><th scope="col">Joined</th>${cols.map(it => `<th scope="col" data-col="${esc(it.id)}">${esc(it.name)}<span class="block text-xs font-normal v2-soft">${it.due ? esc(dueLabel(it.due)) : 'assigned'}</span></th>`).join('')}<th scope="col">Last active</th></tr></thead>
                 <tbody>${rows}</tbody></table></div>` : '<p class="text-sm v2-ink">No students have joined with this code yet.</p>';
             const note = `<p class="text-xs v2-soft mt-3">Joined dates ${ROLLUP_WORD()}. Students, what's assigned and each status are live (this class's sessions read by its students' uids${cap(`sessions@class=${cl.code}`)}), by Mission Control's own rule. ${cols.length ? '' : 'Nothing is assigned, so there are no columns: Show all modules lists every module. '}Work a teacher gave only some students (per-student extras) is not shown here yet.</p>`;
@@ -4077,73 +4242,49 @@
            itemStatus); their own previews and Present-mode sessions, collapsed; plan and
            account, collapsed. No learner tables. */
         function renderTeacher(uid) {
-            const back = '<p class="mb-3 flex flex-wrap gap-2"><a href="#/teachers" class="pill pill-quiet">← Teachers</a><a href="#/people" class="pill pill-quiet">People</a></p>';
             const u = userIndex[uid];
-            if (!u || u.orphan) return errorStrip() + back + `<section class="v2-card p-4"><h2 class="text-base font-bold v2-ink">Teacher</h2><p class="text-sm v2-ink mt-1">No user with uid <span class="font-mono">${esc(uid)}</span>.</p></section>`;
+            if (!u || u.orphan) return errorStrip() + breadcrumb(crumbs({ person: { label: 'Teacher' } })) + `<section class="v2-card p-4"><h2 class="text-base font-bold v2-ink">Teacher</h2><p class="text-sm v2-ink mt-1">No user with uid <span class="font-mono">${esc(uid)}</span>.</p></section>`;
             const now = Date.now(), p = peopleIndex().get(uid) || null, ob = onboarding(p, now);
             const classes = D.classrooms.filter(cl => cl.teacherUid === uid).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
             const sums = classes.map(cl => ({ cl, ...summaryOf(cl) }));
             const where = whereSentence(ob, sums.map(x => x.sum), now);
-            const own = (D.teacherOwn || {})[uid] || { sessions: [], scores: [], launches: [] };
+            const rec = personRecords(u);
+            const own = rec.own;
             const src = teacherSource(u, own.sessions);
             const lastSeen = Math.max(u.lastLoginMs || 0, ...own.sessions.map(x => Math.max(x.lastMs || 0, x.startMs || 0)));
-            const fact = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
+            const trail = breadcrumb(crumbs({ person: { label: u.name } }));
+            const classLinks = classes.length ? classes.map(cl => `<a class="tlink" href="#/classrooms/${encodeURIComponent(cl.code)}">${classLabelHtml(cl)}</a>`).join('<br>') : 'No class yet';
             const header = `<section class="v2-card p-5 mb-4" aria-labelledby="tp-name">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0"><h2 id="tp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
-                        <p class="text-sm v2-ink break-all">${esc(u.email || 'No email on this account')}</p>
-                        <div class="flex flex-wrap items-center gap-2 mt-2">${u.isTest ? testBadge() : ''}${planWord(planOf(uid))}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
-                    <button type="button" class="pill pill-quiet" id="btn-msg-teacher" data-uid="${esc(uid)}">Message this teacher</button>
-                </div>
-                <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-                    ${fact('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
-                    ${fact('Last seen', lastSeen ? fmtAgo(lastSeen) : 'Not seen yet', lastSeen ? `${fmtDateTime(lastSeen)} · live: last sign-in or own visit` : '')}
-                    ${fact('Where they came from', esc(src.label), src.detail ? esc(src.detail) : 'Growth\'s "Where they come from" rule')}
-                    ${fact('Classes', String(classes.length), classes.length ? nStudents(sums.reduce((a, x) => a + x.sum.joined, 0)) + ' in all · live' : '')}
+                <div class="min-w-0"><h2 id="tp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
+                    <p class="text-sm v2-ink break-all" id="tp-email">${esc(realEmail(u.email) || 'No email on this account')}</p>
+                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Teacher</span>${u.isTest ? testBadge() : ''}${planWord(planOf(uid))}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
+                <dl class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
+                    ${factHtml(`Class${classes.length === 1 ? '' : 'es'}`, classLinks, classes.length ? nStudents(sums.reduce((a, x) => a + x.sum.joined, 0)) + ' in all · live' : '')}
+                    ${factHtml('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
+                    ${factHtml('Last seen', lastSeen ? fmtAgo(lastSeen) : 'Not seen yet', lastSeen ? `${fmtDateTime(lastSeen)} · live: last sign-in or own visit` : '')}
+                    ${factHtml('Where they came from', esc(src.label), src.detail ? esc(src.detail) : 'Growth\'s "Where they come from" rule')}
                 </dl>
             </section>`;
-            const steps = p && ob ? stepItems(p, ob) : [];
-            const stepper = steps.length ? `<ol class="tp-steps mt-4" aria-label="Getting-started steps, ${ob.doneN} of ${ob.done.length} done">${steps.map((st, i) => `<li class="tp-step${st.done ? ' done' : ''}${st.current ? ' current' : ''}"${st.current ? ' aria-current="step"' : ''}>
-                    <span class="tp-mark" aria-hidden="true">${st.done ? '✓' : i + 1}</span>
-                    <span class="tp-label">${esc(st.label)}</span>
-                    <span class="tp-when"><span class="sr-only">${st.done ? 'Done' : 'Not done'}: </span>${st.when}</span>
-                </li>`).join('')}</ol>` : '';
             const whereCard = `<section class="v2-card p-5 mb-4" aria-labelledby="tp-where-h">
                 <h2 id="tp-where-h" class="text-sm font-bold v2-ink">Where they are</h2>
                 <p class="tp-where tp-${where.tone}" id="tp-where">${esc(where.text)}</p>
-                ${stepper}
-                <p class="text-xs v2-soft mt-3">The steps and their dates are ${ROLLUP_WORD()}. Student and assignment counts are live.</p>
+                ${stepperHtml(p, ob)}
+                <p class="text-xs v2-soft mt-3">The steps and their dates are ${ROLLUP_WORD()}. Student and assignment counts are live. "All set" needs a student to have opened something assigned.</p>
             </section>`;
             const classCards = sums.length ? sums.map(({ cl, sum }) => `<article class="v2-card p-4" aria-labelledby="tc-${esc(cl.code)}" data-class="${esc(cl.code)}">
-                    <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h3 id="tc-${esc(cl.code)}" class="text-lg font-bold v2-ink">${esc(cl.name || 'Class')} <span class="font-mono text-sm v2-soft">(${esc(cl.code)})</span></h3><a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(cl.code)}" data-open-class="${esc(cl.code)}">Open class →</a></div>
+                    <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h3 id="tc-${esc(cl.code)}" class="text-lg font-bold v2-ink">${classLabelHtml(cl)}</h3><a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(cl.code)}" data-open-class="${esc(cl.code)}">Open class →</a></div>
                     <p class="text-xs v2-soft mb-3">Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''}${isCapped(`sessions@class=${cl.code}`) ? ` ${cap(`sessions@class=${cl.code}`)}` : ''}</p>
                     ${classFacts(sum, `tc-${cl.code}`)}
                 </article>`).join('') : '<p class="v2-card p-4 text-sm v2-ink" id="tp-noclass">No class yet.</p>';
-            const classesSec = `<section class="mb-4" aria-labelledby="tp-classes-h"><h2 id="tp-classes-h" class="text-base font-bold v2-ink mb-2">Their classes${sums.length ? ` (${sums.length})` : ''}</h2><div class="space-y-3">${classCards}</div>${sums.length ? `<p class="text-xs v2-soft mt-2">Started and finished are Mission Control's own rule (a simulation's own stream; finished as metrics.js isFinished). Join dates ${ROLLUP_WORD()}.</p>` : ''}</section>`;
-            // Their own activity: previews and Present-mode sessions (D.teacherOwn), collapsed.
-            const ownList = own.sessions.slice().sort((a, b) => b.startMs - a.startMs).slice(0, 20);
-            const present = (x) => !!(x.summary && x.summary.mode === 'class');
-            const ownSec = `<details class="v2-card p-4 mb-4" id="tp-own"><summary class="font-bold v2-ink cursor-pointer">Their own activity <span class="font-normal v2-soft">· ${own.sessions.length} preview${own.sessions.length === 1 ? '' : 's'} and Present-mode session${own.sessions.length === 1 ? '' : 's'}${own.launches.length ? ` · ${own.launches.length} dashboard launch${own.launches.length === 1 ? '' : 'es'}` : ''}</span></summary>
-                <div class="mt-3">${ownList.length ? `<ul class="space-y-1">${ownList.map(x => `<li class="text-sm v2-ink flex flex-wrap justify-between gap-2 border-t border-[var(--color-hairline)] pt-1"><span><strong>${esc(x.course ? x.course.name : (moduleNameById[x.module] || x.module || x.stream || 'Unknown'))}</strong>${present(x) ? ' · Present mode' : ' · preview'}</span><span class="v2-soft">${fmtDuration(timeOnScreen(x))} · ${fmtDateTime(x.startMs)}</span></li>`).join('')}</ul>` : '<p class="text-sm v2-ink">No previews or Present-mode sessions in the loaded sessions.</p>'}
-                <p class="text-xs v2-soft mt-2">Left out of every learner figure (teacherActivity, AA-68). From the newest sessions Insider has loaded${cap('sessions')}.</p></div></details>`;
-            const acctSec = `<details class="v2-card p-4" id="tp-account"><summary class="font-bold v2-ink cursor-pointer">Plan and account</summary><div class="mt-3 space-y-3">${planControl(u)}${accountCard(u)}<p class="text-[10px] font-mono v2-soft break-all">uid ${esc(uid)}</p></div></details>`;
-            return errorStrip() + back + header + whereCard + classesSec + ownSec + acctSec;
+            const classesSec = `<section class="mb-4" aria-labelledby="tp-classes-h"><h2 id="tp-classes-h" class="text-base font-bold v2-ink mb-2">Their work: their classes${sums.length ? ` (${sums.length})` : ''}</h2><div class="space-y-3">${classCards}</div>${sums.length ? `<p class="text-xs v2-soft mt-2">Started and finished are Mission Control's own rule (a simulation's own stream; finished as metrics.js isFinished). Join dates ${ROLLUP_WORD()}.</p>` : ''}</section>`;
+            return errorStrip() + trail + header + whereCard + classesSec + activitySection(u, true, rec, 'tp') + accountSection(u, true, rec, 'tp');
         }
         // The plan as a readable chip (planChip's 9px slate-on-slate fails WCAG AA contrast).
         const planWord = (p) => (!p || p.plan !== 'pro' ? '<span class="pchip bg-slate-100 text-slate-800">Free plan</span>'
             : planIsPro(p) ? `<span class="pchip bg-[var(--color-teal-deep)] text-white">Pro until ${fmtDate(planUntilMs(p))}</span>` : '<span class="pchip bg-amber-100 text-amber-900">Pro ended</span>');
-        function bindTeacher(uid) {
-            const u = userIndex[uid];
-            const msg = $('btn-msg-teacher');
-            if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; openMessageTeachers(); };
-            if (u) bindAccountCard(u);
-            const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
-            const planLen = $('plan-interval'); if (planLen) planLen.onchange = () => { $('plan-until').value = localDay(planEndFrom(Date.now(), planLen.value)); if ($('plan-plan').value !== 'pro') $('plan-plan').value = 'pro'; };
-        }
         function bindClassroom() {
             const p = $('page');
             const t = p.querySelector('#cl-all'); if (t) t.onclick = () => { classView.all = !classView.all; route(); };
-            p.querySelectorAll('[data-student]').forEach(b => b.onclick = () => { lastOpener = b; classView.drawer = b.dataset.student; openUserDrawer(b.dataset.student); });
         }
         function classroomCards(classrooms) {
             /* Simulations and Español stories (and Take the Bait) report on their own streams,
@@ -4173,9 +4314,9 @@
                 const extra = [...simsAndStories, ...games].filter(id => offIds.has(id));
                 // Every story the class PLAYED gets a column too, assigned or not (Prompt HF).
                 const playedOnly = playedStoryIds(storyList, students.map(u => ({ raw: storyIndex[u.uid] || {} }))).filter(id => !extra.includes(id));
-                return card(`${cl.teacherUid ? `<a class="tlink" href="#/teachers/${encodeURIComponent(cl.teacherUid)}">${esc(cl.teacherName || 'Unknown teacher')}</a>` : esc(cl.teacherName || 'Unknown teacher')} <span class="font-mono text-slate-400 normal-case">(${esc(cl.code)})</span>`, `
+                return card(`${cl.teacherUid ? `<a class="tlink" href="${profileHref(cl.teacherUid, true)}">${esc(teacherNameOf(cl) || 'Unknown teacher')}</a>` : esc(teacherNameOf(cl) || 'Unknown teacher')} <span class="font-mono text-slate-400 normal-case">(${esc(cl.code)})</span>`, `
                     <p class="text-[10px] text-slate-400 mb-3">Created ${fmtDate(toMs(cl.createdAt))} · Assigned: ${assigned.length ? assigned.join(' · ') : 'nothing yet'}</p>
-                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${playedOnly.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap" title="Español story played by students in this class, not assigned">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700"><button type="button" class="tlink font-bold" data-student="${esc(u.uid)}" aria-haspopup="dialog">${esc(u.name)}</button></td>${[...extra, ...playedOnly].map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length || playedOnly.length ? `<p class="text-[10px] text-slate-400 mt-2">${extra.length ? 'Teal columns are the simulations, Español stories and off-funnel games assigned to this class. ' : ''}${playedOnly.length ? 'Plain Español columns are stories students in this class played without them being assigned (a session, a finished playthrough or saved progress). ' : ''}Time is lesson and game time only.</p>` : ''}` : emptyMsg('No students have joined with this code yet.')}
+                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${playedOnly.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap" title="Español story played by students in this class, not assigned">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700"><a class="tlink font-bold" href="${profileHref(u.uid, false)}" data-student="${esc(u.uid)}">${esc(u.name)}</a></td>${[...extra, ...playedOnly].map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length || playedOnly.length ? `<p class="text-[10px] text-slate-400 mt-2">${extra.length ? 'Teal columns are the simulations, Español stories and off-funnel games assigned to this class. ' : ''}${playedOnly.length ? 'Plain Español columns are stories students in this class played without them being assigned (a session, a finished playthrough or saved progress). ' : ''}Time is lesson and game time only.</p>` : ''}` : emptyMsg('No students have joined with this code yet.')}
                 `, `<span class="text-xs font-bold text-[#357889]">${students.length} student${students.length === 1 ? '' : 's'}</span>`, cap('sessions'));
             }).join('')}</div>`;
         }
@@ -4186,12 +4327,12 @@
         function messageRow(m) {
             return `<div class="border border-slate-100 rounded p-3 mb-2">
                 <div class="flex items-center justify-between mb-1 gap-2">
-                    <div class="flex items-center gap-2 min-w-0"><a href="#/users/${esc(m.senderUid || '')}" class="font-bold text-slate-700 text-xs truncate hover:underline">${esc(m.senderName || 'Anonymous')}</a><span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
-                    <span class="text-[10px] text-slate-400 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
+                    <div class="flex items-center gap-2 min-w-0">${personLink(m.senderUid, nameOfUid(m.senderUid, m.senderName), 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
+                    <span class="text-[10px] text-slate-600 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                 </div>
-                ${m.senderEmail ? `<p class="text-[10px] text-slate-400 mb-1">${esc(m.senderEmail)}</p>` : ''}
-                ${m.replyTo ? `<p class="text-[10px] text-slate-400 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> <span class="text-slate-400">(typed by the sender, not verified)</span></p>` : ''}
-                ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
+                ${m.senderEmail ? `<p class="text-[10px] text-slate-600 mb-1">${esc(m.senderEmail)}</p>` : ''}
+                ${m.replyTo ? `<p class="text-[10px] text-slate-600 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> <span class="text-slate-600">(typed by the sender, not verified)</span></p>` : ''}
+                ${m.teaches ? `<p class="text-[10px] text-slate-600 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
                 <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
             </div>`;
         }
@@ -4207,13 +4348,13 @@
         }
         function inboxRow(m) {
             const unread = isUnread(m), open = inboxView.open.has(m.id), checked = inboxView.selected.has(m.id);
-            const id = `ik-${String(m.id).replace(/[^A-Za-z0-9_-]/g, '_')}`, who = m.senderName || 'Anonymous';
+            const id = `ik-${String(m.id).replace(/[^A-Za-z0-9_-]/g, '_')}`, who = nameOfUid(m.senderUid, m.senderName);
             return `<li class="border ${unread ? 'border-[#357889]' : 'border-slate-100'} rounded p-3 mb-2">
                 <div class="flex items-start gap-3">
                     <input type="checkbox" id="${id}" class="i-check mt-1 w-4 h-4 shrink-0" data-id="${esc(m.id)}" ${checked ? 'checked' : ''} aria-label="Select the message from ${esc(who)}, ${esc(fmtDateTime(m.ms))}">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between mb-1 gap-2">
-                            <div class="flex items-center gap-2 min-w-0 flex-wrap"><a href="#/users/${esc(m.senderUid || '')}" class="font-bold text-slate-700 text-xs truncate hover:underline">${esc(who)}</a><span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
                             <span class="text-[10px] text-slate-500 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                         </div>
                         ${open ? `<div id="im-${esc(m.id)}">
@@ -4298,7 +4439,7 @@
         // Delete: a preview of exactly what goes, then one confirm. Audited by the callable.
         async function inboxDelete(ids) {
             const rows = ids.map(id => store.rows('messages').find(m => m.id === id)).filter(Boolean);
-            const list = rows.slice(0, 12).map(m => `<li class="py-1 border-t border-slate-100"><span class="font-bold">${esc(m.senderName || 'Anonymous')}</span> <span class="text-slate-500">· ${esc(m.source || 'Unknown portal')} · ${fmtDate(m.ms)}</span><span class="block text-slate-600">${esc(inboxExcerpt(m, 90))}</span></li>`).join('');
+            const list = rows.slice(0, 12).map(m => `<li class="py-1 border-t border-slate-100"><span class="font-bold">${esc(nameOfUid(m.senderUid, m.senderName))}</span> <span class="text-slate-500">· ${esc(m.source || 'Unknown portal')} · ${fmtDate(m.ms)}</span><span class="block text-slate-600">${esc(inboxExcerpt(m, 90))}</span></li>`).join('');
             const ok = await dialog(`<h2 class="font-bold text-sm uppercase tracking-wide mb-2 text-red-600">Delete ${rows.length} message${rows.length === 1 ? '' : 's'}?</h2>
                 <p class="text-xs text-slate-600 leading-relaxed mb-2">These go for good. The senders' accounts and everything else stay. Written to the audit log.</p>
                 <ul class="text-xs mb-1">${list}</ul>${rows.length > 12 ? `<p class="text-xs text-slate-500">and ${rows.length - 12} more</p>` : ''}
@@ -4338,7 +4479,7 @@
             renderComposer();
         }
         function composerTeachers() {
-            return store.rows('users').filter(u => u.role === 'teacher').map(u => ({ uid: u.uid, name: u.displayName || u.email || u.uid, email: u.email || '', test: u.isTest === true }))
+            return store.rows('users').filter(u => u.role === 'teacher').map(u => ({ uid: u.uid, name: displayNameOf(u, { teacher: true }), email: u.email || '', test: u.isTest === true }))
                 .sort((a, b) => a.name.localeCompare(b.name));
         }
         function renderComposer(note = '') {
@@ -4418,7 +4559,7 @@
         // ------------------------------------------------------------------
         function feedbackRow(f) {
             return `<div class="border border-slate-100 rounded p-3 mb-2">
-                <div class="flex items-center justify-between mb-1 gap-2"><span class="truncate"><a href="#/users/${esc(f.uid || '')}" class="font-bold text-slate-700 text-xs hover:underline">${esc(f.name || 'Anonymous')}</a> <span class="text-[10px] text-slate-400">· ${esc(f.gameName || '')}</span></span><span class="text-[10px] text-slate-400 shrink-0" title="${fmtDateTime(f.ms)}">${fmtAgo(f.ms)}</span></div>
+                <div class="flex items-center justify-between mb-1 gap-2"><span class="truncate">${personLink(f.uid, nameOfUid(f.uid, f.name), 'font-bold text-slate-700 text-xs hover:underline')} <span class="text-[10px] text-slate-600">· ${esc(f.gameName || '')}</span></span><span class="text-[10px] text-slate-600 shrink-0" title="${fmtDateTime(f.ms)}">${fmtAgo(f.ms)}</span></div>
                 <p class="text-sm mb-1">${stars(f.rating)}</p>
                 ${f.feedback ? `<p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(f.feedback)}</p>` : ''}
             </div>`;
@@ -4643,7 +4784,7 @@
             const p = $('page');
             const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
             if (page === 'playbook') bindPlaybook(arg);
-            if (page === 'teacher') bindTeacher(arg);
+            if (page === 'teacher' || page === 'student') bindProfile(arg);
             if (page === 'classrooms') bindClassroom();
             if (page === 'modules' || page === 'module') bindLearning(page);
             if (page === 'channels') {
@@ -4813,7 +4954,7 @@
                     <button class="${BTN}" id="acct-disable">${u.disabled ? 'Enable' : 'Disable'}</button>
                     <button class="${BTN} !border-red-200 !text-red-600" id="acct-delete">Delete</button>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-2">${u.isTest ? 'A test account: you can set its password here.' : 'A real account: its password can only be reset by email (a link from learning@), never set here.'}</p>
+                <p class="text-[10px] text-slate-600 mt-2">${u.isTest ? 'A test account: you can set its password here.' : 'A real account: its password can only be reset by email (a link from learning@), never set here.'}</p>
                 <div id="acct-form" class="hidden mt-3 grid gap-2">
                     ${field('Display name', `<input id="ed-name" type="text" maxlength="60" class="${INPUT}" value="${esc(u.displayName || '')}">`)}
                     ${field('Email', `<input id="ed-email" type="email" class="${INPUT}" value="${esc(u.email || '')}" ${isCode ? 'disabled' : ''}>`, isCode ? 'A guest or code student has no email.' : 'Changing it marks the address unverified.')}
@@ -4821,7 +4962,7 @@
                         ${field('Role', `<select id="ed-role" class="${INPUT}"><option value="student"${u.role === 'teacher' ? '' : ' selected'}>Student</option><option value="teacher"${u.role === 'teacher' ? ' selected' : ''}>Teacher</option></select>`)}
                         ${field('Class code', `<input id="ed-class" type="text" maxlength="64" class="${INPUT} font-mono uppercase" value="${esc(u.classroomCode || '')}">`)}
                     </div>
-                    ${u.role === 'teacher' ? `<label class="flex items-center gap-2 text-xs"><input id="ed-pro" type="checkbox" ${planIsPro(planOf(u.uid)) ? 'checked' : ''}> Mission Control Pro <span class="text-slate-400">(ticking it sets one year from today; the Plan card above sets any date)</span></label>` : ''}
+                    ${u.role === 'teacher' ? `<label class="flex items-center gap-2 text-xs"><input id="ed-pro" type="checkbox" ${planIsPro(planOf(u.uid)) ? 'checked' : ''}> Mission Control Pro <span class="text-slate-600">(ticking it sets one year from today; the Plan card above sets any date)</span></label>` : ''}
                     <label class="flex items-center gap-2 text-xs"><input id="ed-test" type="checkbox" ${u.isTest ? 'checked' : ''}> Test account</label>
                     <div class="flex gap-2"><button class="${BTN_PRIMARY}" id="ed-save">Save changes</button><button class="${BTN}" id="ed-cancel">Cancel</button></div>
                 </div>
@@ -4901,7 +5042,10 @@
                         await callFn('adminDeleteUsers', { uids: part });
                         done += part.length; $('del-status').textContent = `Deleted ${done} of ${uids.length}…`;
                     }
-                    peopleView.selected.clear(); closeModal(); closeDrawer(); afterChange();
+                    // PP1: deleting from a profile goes back to People (the profile is gone).
+                    peopleView.selected.clear(); closeModal(); closeDrawer();
+                    if (['teacher', 'student'].includes($('page').dataset.page)) history.replaceState(null, '', '#/people');
+                    afterChange();
                 } catch (e) { $('del-status').textContent = `Stopped after ${done}: ${fnError(e)}`; $('del-status').className = 'text-[11px] mt-2 text-red-600'; store.invalidate(); }
             };
         }

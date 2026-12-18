@@ -74,6 +74,12 @@ export function classSummary({ cl = {}, students = [], registryById = new Map(),
     });
     const joins = students.map((st) => st.joinedMs).filter((t) => typeof t === 'number' && t > 0);
     const lastActivityMs = Math.max(0, ...students.map((st) => lastActionMs({ sessions: st.sessions || [], scores: st.scores || [] }) || 0));
+    // AA-116: the last activity on ASSIGNED work only (a session of an assigned module or its
+    // stream, or a score of one of its games), so "active today" means active on what was set.
+    const assignedIds = new Set(assigned.map((x) => x.id));
+    const gameNames = new Set(assigned.flatMap(({ id }) => itemOf(id).gameNames || []));
+    const onAssigned = (x) => assignedIds.has(x.module) || assignedIds.has(x.stream);
+    const lastAssignedMs = Math.max(0, ...students.map((st) => lastActionMs({ sessions: (st.sessions || []).filter(onAssigned), scores: (st.scores || []).filter((x) => gameNames.has(x.gameName)) }) || 0));
     // ASSIGNED AFTER STUDENTS JOINED. The class doc keeps one date, firstAssignedAt (set once,
     // when the first thing was assigned). Students who joined before it were in the class with
     // nothing to do; if none of the class has opened anything assigned since, say so.
@@ -87,7 +93,7 @@ export function classSummary({ cl = {}, students = [], registryById = new Map(),
         code: cl.code, name: cl.name || '', createdMs: toMillis(cl.createdAt), firstAssignedMs,
         joined: n, joinDatesKnown: joins.length,
         firstJoinedMs: joins.length ? Math.min(...joins) : 0, lastJoinedMs: joins.length ? Math.max(...joins) : 0,
-        items, lastActivityMs, warning,
+        items, lastActivityMs, lastAssignedMs, warning,
     };
 }
 
@@ -110,9 +116,20 @@ export function whereSentence(ob, classes = [], now = Date.now()) {
     const students = classes.reduce((a, c) => a + c.joined, 0);
     const assignments = classes.reduce((a, c) => a + c.items.length, 0);
     if (ob.nextKey === 'done') {
-        const last = Math.max(0, ...classes.map((c) => c.lastActivityMs));
+        // AA-116: "All set" needs a student to have opened something assigned. The rollup's
+        // "students active" step counts any learning action, so a class busy on something else
+        // read "All set" while nobody had opened The Dig (L7TKWQ, Dec 18).
+        const items = classes.flatMap((c) => c.items || []);
+        if (items.length && !items.some((x) => x.started > 0)) {
+            const names = [...new Set(items.map((x) => x.name))];
+            const what = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} or ${names[1]}` : `any of the ${names.length} assignments`;
+            return { tone: 'amber', text: `Students joined · nobody has opened ${what} yet` };
+        }
+        const last = Math.max(0, ...classes.map((c) => c.lastAssignedMs || 0));
+        const any = Math.max(0, ...classes.map((c) => c.lastActivityMs || 0));
         const parts = [`${students} student${students === 1 ? '' : 's'}`, `${assignments} assignment${assignments === 1 ? '' : 's'}`];
-        if (last) parts.push(ago(last, now));
+        if (last) parts.push(`${ago(last, now)} on assigned work`);
+        else if (any) parts.push(`${ago(any, now)}, on something not assigned`);
         return { tone: 'done', text: `All set: ${parts.join(', ')}.` };
     }
     const what = STUCK_AT[ob.nextKey] || String(ob.label || ob.nextKey).toLowerCase();

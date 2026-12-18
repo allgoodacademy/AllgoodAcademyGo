@@ -81,9 +81,34 @@ test('where they are: stuck with days, all set with counts, not in the rollup', 
     assert.deepEqual(whereSentence({ nextKey: 'student', days: 4, tone: 'amber' }, [], NOW), { tone: 'amber', text: 'Stuck at: class made, no students yet · 4 days' });
     assert.equal(whereSentence({ nextKey: 'class', days: 0, tone: 'teal' }, [], NOW).text, 'Stuck at: no class yet · since today');
     assert.equal(whereSentence({ nextKey: 'assign', days: 1, tone: 'teal' }, [], NOW).text, 'Stuck at: students joined, nothing assigned · 1 day');
-    const sum = { joined: 17, items: [{}], lastActivityMs: NOW - 3600e3 };
-    assert.equal(whereSentence({ nextKey: 'done', days: 0, tone: 'done' }, [sum], NOW).text, 'All set: 17 students, 1 assignment, active today.');
+    const sum = { joined: 17, items: [{ name: 'The Dig', started: 3 }], lastActivityMs: NOW - 3600e3, lastAssignedMs: NOW - 3600e3 };
+    assert.equal(whereSentence({ nextKey: 'done', days: 0, tone: 'done' }, [sum], NOW).text, 'All set: 17 students, 1 assignment, active today on assigned work.');
     assert.equal(whereSentence(null, [], NOW).tone, 'none');
+});
+
+// AA-116 (PP1): L7TKWQ read "All set" on Dec 18 while nobody had opened The Dig. The rollup's
+// "students active" step counts any learning action; "All set" now needs assigned work opened.
+test('"All set" needs a student to have opened something assigned', () => {
+    const done = { nextKey: 'done', days: 0, tone: 'done' };
+    const quiet = { joined: 17, items: [{ name: 'The Dig', started: 0 }], lastActivityMs: NOW - 3600e3, lastAssignedMs: 0 };
+    assert.deepEqual(whereSentence(done, [quiet], NOW), { tone: 'amber', text: 'Students joined · nobody has opened The Dig yet' });
+    const two = { ...quiet, items: [{ name: 'The Dig', started: 0 }, { name: 'El Viaje', started: 0 }] };
+    assert.equal(whereSentence(done, [two], NOW).text, 'Students joined · nobody has opened The Dig or El Viaje yet');
+    const three = { ...quiet, items: [{ name: 'A', started: 0 }, { name: 'B', started: 0 }, { name: 'C', started: 0 }] };
+    assert.equal(whereSentence(done, [three], NOW).text, 'Students joined · nobody has opened any of the 3 assignments yet');
+    // Opened, but the newest activity on assigned work is older than on something else: say so.
+    const opened = { joined: 2, items: [{ name: 'The Dig', started: 1 }], lastActivityMs: NOW - 3600e3, lastAssignedMs: NOW - 3 * DAY };
+    assert.equal(whereSentence(done, [opened], NOW).text, 'All set: 2 students, 1 assignment, active 3 days ago on assigned work.');
+    const elsewhere = { ...opened, lastAssignedMs: 0 };
+    assert.equal(whereSentence(done, [elsewhere], NOW).text, 'All set: 2 students, 1 assignment, active today, on something not assigned.');
+});
+
+test('classSummary: lastAssignedMs counts only sessions of assigned work', () => {
+    const play = (module, stream, h) => ({ sessionId: `${module}${h}`, module, stream, maxStep: 2, startedAt: ts(NOW - h * 3600e3), lastSeenAt: ts(NOW - h * 3600e3), lastActionAt: ts(NOW - h * 3600e3), activeMs: 60000 });
+    const students = roster(2, (i) => ({ sessions: i === 0 ? [play('other-lab', 'core', 1)] : [play('the-dig', 'dig', 5)] }));
+    const sum = classSummary({ cl: digClass(), students, registryById, moduleData: MODULE_DATA, now: NOW });
+    assert.ok(sum.lastActivityMs >= NOW - 1.5 * 3600e3, 'any activity: the newest session');
+    assert.ok(sum.lastAssignedMs > 0 && sum.lastAssignedMs <= NOW - 4.5 * 3600e3, 'assigned work only: The Dig, five hours ago');
 });
 
 test("where they came from: Growth's rule (article, else first visit, else not recorded)", () => {

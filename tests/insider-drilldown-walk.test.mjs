@@ -1,0 +1,337 @@
+// DRILL-DOWN WALK (AA-116, PP1, 2026-12-18): every name in Insider opens a full profile page.
+//   People → teacher name → teacher profile → class → student name → student profile → a module
+//   they opened → back to the profile → back via the breadcrumb to People.
+//   People → student name → student profile.
+// Plus every other way in (Teachers, New users, Today, a class page, a module's learner list,
+// the Inbox, old #/people/<uid> and #/users/<uid> links). Against the LOCAL Firebase emulators.
+//
+//   npm run test:drilldown   (starts the auth + firestore emulators, runs this file)
+//
+// Seeded like L7TKWQ on Dec 18: a teacher whose profile name is a generated nickname ("Brave
+// Hawk 62") and whose own profile carries the class code; a class with no name and The Dig
+// assigned (due date set); three students active this week on something else, nobody has opened
+// The Dig. The real rollup (functions/rollups.js) then writes insider_people, so the teacher's
+// steps are all done, which is how L7TKWQ read "All set".
+//
+// The New users panel needs the adminNewUsers callable: this file starts the local stand-in
+// (scripts/uat/serve-admin-functions.cjs, real handlers) on 127.0.0.1:5001 when functions/ has
+// its dependencies, and skips only that check otherwise.
+// Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST.
+// PP_SHOTS=<dir> saves screenshots; PP_AXE=<path to axe.min.js> runs axe (WCAG 2.1 AA).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { readFileSync, existsSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { chromium = null; }
+const EMU = process.env.FIRESTORE_EMULATOR_HOST || '';
+const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
+const skip = !chromium ? 'Playwright with Chromium is not installed'
+    : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:drilldown)' : false;
+const SHOTS = process.env.PP_SHOTS || '';
+const AXE = process.env.PP_AXE ? readFileSync(process.env.PP_AXE, 'utf8') : '';
+
+const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
+const FN_DEPS = existsSync(fileURLToPath(new URL('../functions/node_modules/firebase-admin', import.meta.url)));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const APP = 'allgood-academy';
+const CODE = 'L7TKWQ';
+const DAY = 864e5;
+const NOW = Date.now();
+const DUE = new Date(NOW + 2 * DAY).toISOString().slice(0, 10);
+const TEACHER = { uid: 'pp1_teacher', email: 'kbelcher@example.com', nick: 'Brave Hawk 62' };
+const STUDENTS = [
+    { uid: 'pp1_s0', name: 'Jonathan' },
+    { uid: 'pp1_s1', name: 'Maya' },
+    { uid: 'pp1_s2', name: 'Leo' },
+];
+const LAB = 'social-intelligence';
+const GAME = 'read-the-signal';
+const NAME = `${TEACHER.email}'s class`;
+
+let srv, base, browser, fnShell = null, fnUp = false;
+
+before(async () => {
+    if (skip) return;
+    const { initializeApp, getApp } = require('firebase-admin/app');
+    const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
+    const { getAuth } = require('firebase-admin/auth');
+    initializeApp({ projectId: APP }, 'pp1-walk');
+    const db = getFirestore(getApp('pp1-walk'));
+    const auth = getAuth(getApp('pp1-walk'));
+    const T = (ms) => Timestamp.fromMillis(ms);
+    const root = db.collection('artifacts').doc(APP);
+
+    // Auth: the teacher (no Auth display name, like a teacher who signed up by email) and the
+    // students' anonymous accounts are not needed: the rollup reads Joined from Auth for the teacher.
+    await auth.deleteUsers([TEACHER.uid]).catch(() => {});
+    const res = await auth.importUsers([{ uid: TEACHER.uid, email: TEACHER.email, emailVerified: true, metadata: { creationTime: new Date(NOW - 6 * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } }]);
+    assert.equal(res.failureCount, 0, 'importUsers');
+
+    const w = db.bulkWriter();
+    w.set(root.collection('users').doc(TEACHER.uid), { role: 'teacher', displayName: TEACHER.nick, email: TEACHER.email, classroomCode: CODE, recruitCode: 'HAWK62', lastLogin: T(NOW - DAY), teacherConsent: { acceptedAt: T(NOW - 6 * DAY + 600e3) } });
+    w.set(root.collection('classrooms').doc(CODE), {
+        teacherUid: TEACHER.uid, teacherName: TEACHER.nick, createdAt: T(NOW - 6 * DAY + 900e3),
+        assignedModules: [], assignedGames: [], assignedSims: ['the-dig'], assignedDue: { 'the-dig': DUE },
+        firstAssignedAt: T(NOW - 5 * DAY),
+    });
+    const sess = (id, uid, module, stream, startMs, extra = {}) => w.set(root.collection('sessions').doc(id), {
+        sessionId: id, uid, module, stream, schema: 1, startedAt: T(startMs), lastSeenAt: T(startMs + 9 * 60e3), lastActionAt: T(startMs + 8 * 60e3),
+        maxStep: 3, stepsTotal: 7, activeMs: 8 * 60e3, completed: false, classroomCode: CODE, entry: 'dashboard', device: 'desktop', ...extra,
+    });
+    STUDENTS.forEach((s, i) => {
+        w.set(root.collection('users').doc(s.uid), { role: 'student', displayName: s.name, classroomCode: CODE, isGuest: true, lastLogin: T(NOW - (i + 1) * DAY), ...(i === 2 ? { deletionRequestedAt: T(NOW - 2 * DAY) } : {}) });
+        w.set(root.collection('classroom_members').doc(`${CODE}_${s.uid}`), { classroomCode: CODE, uid: s.uid, joinedAt: T(NOW - 5.5 * DAY + i * 3600e3) });
+        // Active this week, on something other than The Dig.
+        sess(`pp1_${s.uid}_lab`, s.uid, LAB, 'core', NOW - (i + 1) * DAY, { maxStep: 4 });
+    });
+    // Jonathan: a busy day of short game rounds three days ago (more than 10: one line), a
+    // finished game_scores record, and a Help Center read yesterday.
+    for (let k = 0; k < 12; k++) sess(`pp1_s0_game${k}`, 'pp1_s0', GAME, 'core', NOW - 3 * DAY + k * 600e3, { maxStep: 10, stepsTotal: 10, activeMs: 4 * 60e3, ...(k === 11 ? { completed: true } : {}) });
+    w.set(root.collection('users').doc('pp1_s0').collection('game_scores').doc('pp1_s0_game11'), { gameName: 'Read the Signal', percentage: 90, completed: true, lastUpdated: T(NOW - 3 * DAY + 11 * 600e3 + 300e3) });
+    w.set(root.collection('events').doc('pp1_help1'), { uid: 'pp1_s0', module: 'help', stream: 'help', event: 'help_open', meta: { from: 'dashboard' }, ts: T(NOW - DAY + 3600e3) });
+    // The teacher's own preview of The Dig (a teacher session: never learner activity).
+    sess('pp1_t_preview', TEACHER.uid, 'the-dig', 'dig', NOW - 4 * DAY, { classroomCode: null });
+    // A message the teacher sent (the Inbox), under the nickname the portal stamped on it.
+    w.set(root.collection('messages').doc('pp1_msg'), { senderUid: TEACHER.uid, senderName: TEACHER.nick, senderEmail: TEACHER.email, source: 'Teacher portal', message: 'Is The Dig ready for Friday?', timestamp: T(NOW - 2 * DAY) });
+    await w.close();
+
+    const { createRollups } = require('../functions/rollups.js');
+    const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(require('../functions/shared/modules-registry.json'));
+    await createRollups({ db, appId: APP, FieldValue, loadCatalog, auth, log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'pp1-walk' });
+
+    // The callables (New users) on 127.0.0.1:5001, the real handlers in a local shell.
+    if (FN_DEPS) {
+        fnShell = spawn(process.execPath, [fileURLToPath(new URL('../scripts/uat/serve-admin-functions.cjs', import.meta.url))], { env: { ...process.env, FIRESTORE_EMULATOR_HOST: EMU, FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMU }, stdio: ['ignore', 'pipe', 'inherit'] });
+        fnUp = await new Promise((r) => { const t = setTimeout(() => r(false), 15000); fnShell.stdout.on('data', (d) => { if (/127\.0\.0\.1:5001/.test(String(d))) { clearTimeout(t); r(true); } }); fnShell.on('exit', () => { clearTimeout(t); r(false); }); });
+    }
+
+    srv = createServer(async (req, res) => {
+        try {
+            let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+            if (p.endsWith('/')) p += 'index.html';
+            const file = normalize(join(ROOT, p));
+            if (!file.startsWith(ROOT)) throw new Error('outside');
+            const body = await readFile(file);
+            res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+            res.end(body);
+        } catch { res.writeHead(404); res.end(); }
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    base = `http://127.0.0.1:${srv.address().port}`;
+    browser = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] });
+    if (SHOTS) await mkdir(SHOTS, { recursive: true });
+});
+after(async () => { if (browser) await browser.close(); if (srv) srv.close(); if (fnShell) fnShell.kill(); });
+
+async function insider(hash) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 });
+    const emuHosts = new Set([EMU, AUTH_EMU, '127.0.0.1:5001']);
+    await ctx.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        if (r.request().url().startsWith(base) || u.host === 'www.gstatic.com' || emuHosts.has(u.host)) return r.continue();
+        return r.abort();
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
+    await page.goto(`${base}/insider/?emu=1${hash}`);
+    await page.waitForFunction(() => typeof window.__insiderSignIn === 'function', null, { timeout: 20000 });
+    await page.evaluate(() => window.__insiderSignIn('learning@allgoodacademy.com'));
+    await settle(page);
+    return { ctx, page, errors };
+}
+async function settle(page) {
+    await page.waitForFunction(() => { const s = document.getElementById('loading-strip'); const p = document.getElementById('page'); return s && s.classList.contains('hidden') && p && p.children.length && !p.querySelector('.skeleton'); }, null, { timeout: 60000 });
+    await page.waitForTimeout(400);
+}
+const text = (page, sel) => page.$eval(sel, (el) => el.innerText.replace(/\s+/g, ' ').trim());
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true }); };
+async function axe(page, label) {
+    if (!AXE) return;
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+    assert.deepEqual(v, [], `axe on ${label}`);
+}
+const hashIs = (page, h, sel) => page.waitForFunction(([want, s]) => location.hash === want && (!s || document.querySelector(s)), [h, sel], { timeout: 20000 });
+const crumbsOf = (page) => page.$$eval('#crumbs li', (lis) => lis.map((li) => li.innerText.replace(/\s+/g, ' ').trim()));
+
+test('PP1: People → teacher → class → student → a module → back to People by the breadcrumb', { skip, timeout: 300000 }, async () => {
+    const { ctx, page, errors } = await insider('#/people');
+
+    // People: the teacher is their email (no real name on the account), never the nickname;
+    // the email under it; the Class column names the class with its code.
+    const tLink = page.locator(`a[data-open="u:${TEACHER.uid}"]`);
+    assert.equal(await tLink.innerText(), TEACHER.email);
+    assert.equal(await tLink.getAttribute('href'), `#/teachers/${TEACHER.uid}`);
+    const tRow = page.locator(`tr:has(a[data-open="u:${TEACHER.uid}"])`);
+    assert.match(await tRow.locator('.pname').innerText(), new RegExp(`${TEACHER.email}\\s+${TEACHER.email}`), 'the email is the second line');
+    assert.equal((await tRow.locator('[data-label="Class"]').innerText()).replace(/\s+/g, ' ').trim(), `${NAME} · ${CODE}`);
+    assert.doesNotMatch(await text(page, '#page'), /Brave Hawk/, 'the nickname is nowhere on People');
+    const sLink = page.locator(`a[data-open="u:${STUDENTS[0].uid}"]`);
+    assert.equal(await sLink.getAttribute('href'), `#/students/${STUDENTS[0].uid}`);
+    await axe(page, 'People');
+    await shot(page, 'people');
+
+    // → the teacher's profile.
+    await tLink.click();
+    await hashIs(page, `#/teachers/${TEACHER.uid}`, '#tp-where');
+    await settle(page);
+    assert.equal(await text(page, '#tp-name'), TEACHER.email);
+    assert.equal(await text(page, '#tp-email'), TEACHER.email);
+    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email]);
+    assert.equal(await text(page, '#tp-where'), 'Students joined · nobody has opened The Dig yet', 'not "All set"');
+    assert.equal(await page.locator('ol.tp-steps > li.done').count(), 6, 'the rollup has every step done (that is why it read All set)');
+    assert.match(await text(page, `#tc-${CODE}`), new RegExp(`${NAME} · ${CODE}`));
+    assert.match(await text(page, '#tp-act'), /Preview The Dig/, "their own preview is in the Activity timeline");
+    assert.ok(!(await page.$('#drawer:not(.closed)')), 'no drawer');
+    // Account (collapsed): UID, nickname (auto), plan, delete; Message this teacher still works.
+    assert.equal(await page.$eval('#tp-account', (d) => d.open), false);
+    await page.focus('#tp-account > summary');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.$eval('#tp-account', (d) => d.open), true, 'opens by keyboard');
+    assert.equal(await text(page, '[data-acct="uid"] dd'), TEACHER.uid);
+    assert.equal(await text(page, '[data-acct="nickname"] dd'), TEACHER.nick);
+    assert.equal(await text(page, '[data-acct="plan"] dd'), 'Free plan');
+    assert.equal(await text(page, '[data-acct="recruit"] dd'), 'HAWK62');
+    assert.ok(await page.isVisible('#acct-delete'), 'the deletion tool');
+    assert.ok(await page.isVisible('#plan-save'), 'the plan control');
+    await axe(page, 'teacher profile');
+    await shot(page, 'teacher-profile');
+    await page.click('#btn-msg-teacher');
+    await page.waitForSelector('#modal:not(.hidden)', { timeout: 10000 });
+    assert.match(await text(page, '#modal'), new RegExp(TEACHER.email));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#modal.hidden', { timeout: 10000 }).catch(async () => { await page.evaluate(() => document.querySelector('#modal [data-close]') && document.querySelector('#modal [data-close]').click()); });
+
+    // → the class.
+    await page.click(`a[data-open-class="${CODE}"]`);
+    await hashIs(page, `#/classrooms/${CODE}`, '#cl-table');
+    await settle(page);
+    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, `${NAME} · ${CODE}`]);
+    assert.equal(await text(page, '#cl-h'), `${NAME} · ${CODE}`);
+    assert.equal(await page.locator('#cl-table tbody tr').count(), 3);
+    await axe(page, 'class page');
+    await shot(page, 'class-page');
+
+    // → a student, by keyboard.
+    const name = page.locator(`#cl-table a[data-student="${STUDENTS[0].uid}"]`);
+    await name.focus();
+    await page.keyboard.press('Enter');
+    await hashIs(page, `#/students/${STUDENTS[0].uid}`, '#sp-name');
+    await settle(page);
+    assert.equal(await text(page, '#sp-name'), STUDENTS[0].name);
+    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, `${NAME} · ${CODE}`, STUDENTS[0].name]);
+    assert.equal(await page.getAttribute('#crumbs li:last-child span', 'aria-current'), 'page');
+    // Header, the stepper (five steps), their class with The Dig Not started and its due day.
+    assert.match(await text(page, 'section[aria-labelledby="sp-name"]'), new RegExp(`Student .*Class ${NAME} · ${CODE}`));
+    assert.equal(await page.locator('ol.tp-steps > li').count(), 5);
+    assert.ok((await text(page, '#sp-where')).length > 0);
+    const dig = await text(page, `#sw-${CODE}-items [data-item="the-dig"]`);
+    const dueWords = new Date(`${DUE}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    assert.equal(dig, `The Dig Not started due ${dueWords}`);
+    // Only the modules they opened (two), never a 25-row Not started table.
+    const mods = await page.$$eval('#sp-modules tbody tr', (trs) => trs.map((tr) => tr.dataset.module));
+    assert.deepEqual(mods.sort(), [GAME, LAB].sort());
+    assert.doesNotMatch(await text(page, '#page'), /Course progress/);
+    assert.match(await text(page, `#sp-modules tr[data-module="${GAME}"]`), /Finished 90%/);
+    // Activity: newest first; the busy day (12 rounds) is one line until opened; Help is there.
+    const days = await page.$$eval('#sp-act .act-day', (ds) => ds.map((d) => d.tagName + ':' + d.querySelector('.act-head').innerText.replace(/\s+/g, ' ').trim()));
+    assert.equal(days.length, 2, days.join(' | '));
+    assert.match(days[0], /^SECTION:/, 'yesterday (2 entries) is open');
+    const busy = page.locator('#sp-act details.act-day');
+    assert.equal(await busy.count(), 1, 'one collapsed day');
+    assert.match(await busy.locator('summary').innerText(), /13 entries[\s\S]*12 sessions, 1 finish/);
+    assert.match(await text(page, '#sp-act'), /Help Opened Help/);
+    // Account: every field and tool the old drawer had, edit and delete included.
+    await page.click('#sp-account > summary');
+    for (const k of ['uid', 'nickname', 'email', 'signin', 'recruit', 'type', 'login', 'seen', 'time', 'launches', 'sent']) assert.ok(await page.isVisible(`[data-acct="${k}"]`), k);
+    assert.equal(await text(page, '[data-acct="uid"] dd'), STUDENTS[0].uid);
+    assert.ok(await page.isVisible('#acct-delete'));
+    await page.click('#acct-edit');
+    assert.ok(await page.isVisible('#ed-name'), 'the edit form');
+    assert.equal(await page.inputValue('#ed-name'), STUDENTS[0].name);
+    await page.click('#ed-cancel');
+    await busy.locator('summary').click();
+    await axe(page, 'student profile');
+    await shot(page, 'student-profile');
+    if (SHOTS) await page.locator('#crumbs').screenshot({ path: join(SHOTS, 'breadcrumb.png') });
+
+    // → a module they opened (the module page), and back.
+    await page.click(`a[data-open-module="${LAB}"]`);
+    await hashIs(page, `#/module/${LAB}`);
+    await settle(page);
+    await page.goBack();
+    await hashIs(page, `#/students/${STUDENTS[0].uid}`, '#sp-name');
+    await settle(page);
+
+    // Back up the breadcrumb, by keyboard: class → teacher → People.
+    for (const [label, want, sel] of [[`${NAME} · ${CODE}`, `#/classrooms/${CODE}`, '#cl-table'], [TEACHER.email, `#/teachers/${TEACHER.uid}`, '#tp-where'], ['People', '#/people', `a[data-open="u:${TEACHER.uid}"]`]]) {
+        const a = page.locator('#crumbs a', { hasText: label }).first();
+        await a.focus();
+        await page.keyboard.press('Enter');
+        await hashIs(page, want, sel);
+        await settle(page);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('PP1: People → a student name → their profile', { skip, timeout: 120000 }, async () => {
+    const { ctx, page, errors } = await insider('#/people');
+    await page.click(`a[data-open="u:${STUDENTS[1].uid}"]`);
+    await hashIs(page, `#/students/${STUDENTS[1].uid}`, '#sp-name');
+    await settle(page);
+    assert.equal(await text(page, '#sp-name'), STUDENTS[1].name);
+    assert.deepEqual(await page.$$eval('#sp-modules tbody tr', (trs) => trs.map((tr) => tr.dataset.module)), [LAB]);
+    assert.ok(!(await page.$('#drawer:not(.closed)')));
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('PP1: every other way in opens a profile; old links redirect by role', { skip, timeout: 240000 }, async (t) => {
+    const { ctx, page, errors } = await insider(`#/people/${STUDENTS[0].uid}`);
+    await hashIs(page, `#/students/${STUDENTS[0].uid}`, '#sp-name');
+    const go = async (h, want, sel) => { await page.evaluate((x) => { location.hash = x; }, h); await hashIs(page, want, sel); await settle(page); };
+    await go(`#/users/${TEACHER.uid}`, `#/teachers/${TEACHER.uid}`, '#tp-where');
+    await go(`#/people/${TEACHER.uid}`, `#/teachers/${TEACHER.uid}`, '#tp-where');
+    await go(`#/users/${STUDENTS[1].uid}`, `#/students/${STUDENTS[1].uid}`, '#sp-name');
+    await go(`#/teachers/${STUDENTS[1].uid}`, `#/students/${STUDENTS[1].uid}`, '#sp-name');
+    await go(`#/students/${TEACHER.uid}`, `#/teachers/${TEACHER.uid}`, '#tp-where');
+
+    // Teachers (People with Teachers selected).
+    await go('#/teachers', '#/people', `a[data-open="u:${TEACHER.uid}"]`);
+    assert.equal(await page.getAttribute(`a[data-open="u:${TEACHER.uid}"]`, 'href'), `#/teachers/${TEACHER.uid}`);
+    // Today: the deletion request's "Open profile".
+    await go('#/today', '#/today', '#page');
+    assert.ok(await page.locator(`#page a[href="#/students/${STUDENTS[2].uid}"]`).count() > 0, "Today's deletion request opens the student's profile");
+    // New users (the adminNewUsers callable): the teacher is their email, linked to the profile.
+    if (fnUp) {
+        await page.waitForSelector('#nu-h ~ div table, section[aria-labelledby="nu-h"] table', { timeout: 30000 });
+        const a = page.locator(`section[aria-labelledby="nu-h"] a[data-person="${TEACHER.uid}"]`);
+        assert.equal(await a.getAttribute('href'), `#/teachers/${TEACHER.uid}`);
+        assert.equal(await a.innerText(), TEACHER.email);
+        assert.doesNotMatch(await text(page, 'section[aria-labelledby="nu-h"]'), /Brave Hawk/);
+    } else t.diagnostic('New users not walked: functions/ has no node_modules, so the local callable shell did not start');
+    // The Inbox: the sender's name is their account's (the email), and it opens their profile.
+    await go('#/inbox', '#/inbox', '#page');
+    const sender = page.locator(`#page a[data-person="${TEACHER.uid}"]`).first();
+    assert.equal(await sender.getAttribute('href'), `#/teachers/${TEACHER.uid}`);
+    assert.equal(await sender.innerText(), TEACHER.email);
+    // A module's learner list (the older module page, #/old/courses/<id>, linked from the drill-down).
+    await go(`#/old/courses/${LAB}`, `#/old/courses/${LAB}`, `#page a[data-person="${STUDENTS[0].uid}"]`);
+    assert.equal(await page.getAttribute(`#page a[data-person="${STUDENTS[0].uid}"]`, 'href'), `#/students/${STUDENTS[0].uid}`);
+    await page.click(`#page a[data-person="${STUDENTS[0].uid}"]`);
+    await hashIs(page, `#/students/${STUDENTS[0].uid}`, '#sp-name');
+    // No person name anywhere opens the drawer.
+    assert.equal(await page.locator('[data-open-user][aria-haspopup], [data-student][aria-haspopup]').count(), 0);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});

@@ -1,5 +1,6 @@
 // TEACHER PROFILE WALK (AA-114, TP1, 2026-12-18): Insider → People → a teacher's name → their
-// profile (#/teachers/<uid>) → Open class → a student's name → the student drawer. Against the
+// profile (#/teachers/<uid>) → Open class → a student's name → their profile (#/students/<uid>,
+// PP1; the drawer before AA-116). Against the
 // LOCAL Firebase emulators only.
 //
 //   npm run test:teacher-profile   (starts the auth + firestore emulators, runs this file)
@@ -138,7 +139,7 @@ async function axe(page, label) {
     assert.deepEqual(v, [], `axe on ${label}`);
 }
 
-test('TP1: People → teacher → profile → Open class → student → drawer', { skip, timeout: 240000 }, async () => {
+test('TP1: People → teacher → profile → Open class → student → profile', { skip, timeout: 240000 }, async () => {
     const { ctx, page, errors } = await insider('#/people');
 
     // People: the teacher's name links to the profile, not the learner drawer.
@@ -152,6 +153,9 @@ test('TP1: People → teacher → profile → Open class → student → drawer'
     assert.equal(await text(page, '#tp-name'), TEACHER.name);
     assert.match(await text(page, '#page'), /tp1-teacher@example\.com/);
     assert.match(await text(page, '#page'), /Where they came from Blog How I Build: the-dig/);
+    // PP1: Message this teacher sits in the collapsed Account section.
+    assert.equal(await page.$eval('#tp-account', (d) => d.open), false);
+    await page.click('#tp-account > summary');
     assert.ok(await page.isVisible('#btn-msg-teacher'), 'Message this teacher');
     const where = await text(page, '#tp-where');
     assert.match(where, /^Stuck at: assigned, students quiet this week( · \d+ days?| · since today)?$/, where);
@@ -175,8 +179,8 @@ test('TP1: People → teacher → profile → Open class → student → drawer'
     const all = await text(page, '#page');
     assert.doesNotMatch(all, /Course progress|Score history|NOT STARTED/i);
     assert.equal(await page.locator('#page .bg-slate-100:has-text("Not started")').count(), 0);
-    // Their own activity is collapsed.
-    assert.equal(await page.$eval('#tp-own', (d) => d.open), false);
+    // PP1: their own activity is the Activity timeline (previews and Present mode only).
+    assert.ok(await page.isVisible('#tp-act-h'));
     await axe(page, 'teacher profile');
     await shot(page, 'teacher-profile');
 
@@ -205,21 +209,19 @@ test('TP1: People → teacher → profile → Open class → student → drawer'
     await settle(page);
     assert.equal(await page.getAttribute('#cl-all', 'aria-pressed'), 'false');
 
-    // A student's name opens the existing student drawer, by keyboard; Escape closes it and
-    // focus goes back to the name.
+    // PP1: a student's name is a link to their profile (no drawer), by keyboard.
     const name = page.locator(`#cl-table [data-student="${STUDENTS[0].uid}"]`);
+    assert.equal(await name.getAttribute('href'), `#/students/${STUDENTS[0].uid}`);
     await name.focus();
     await page.keyboard.press('Enter');
-    await page.waitForSelector('#drawer:not(.closed) #drawer-name', { timeout: 10000 });
-    assert.equal(await text(page, '#drawer-name'), STUDENTS[0].name);
-    assert.equal(await page.getAttribute('#drawer', 'role'), 'dialog');
-    assert.match(location(page), new RegExp(`#/classrooms/${CODE}$`));
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('#drawer.closed', { timeout: 5000 });
-    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.student), STUDENTS[0].uid);
+    await page.waitForFunction((uid) => location.hash === `#/students/${uid}` && document.getElementById('sp-name'), STUDENTS[0].uid, { timeout: 20000 });
+    assert.equal(await text(page, '#sp-name'), STUDENTS[0].name);
+    assert.ok(await page.$('#drawer.closed'), 'the drawer stays closed');
+    await page.goBack();
+    await page.waitForFunction((c) => location.hash === `#/classrooms/${c}` && document.getElementById('cl-table'), CODE, { timeout: 20000 });
 
     // The class header's teacher name goes back to the profile.
-    await page.click(`#page a[href="#/teachers/${TEACHER.uid}"].tlink`);
+    await page.click(`section[aria-labelledby="cl-h"] > p a[href="#/teachers/${TEACHER.uid}"].tlink`);
     await page.waitForFunction(() => document.getElementById('tp-where'), null, { timeout: 20000 });
     assert.deepEqual(errors, []);
     await ctx.close();
