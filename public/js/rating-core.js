@@ -18,7 +18,11 @@
 //     keeps its comment and is never a rating (AuthCore stores rating: null);
 //   - the first save calls onFirstSave once (the "Saved. Change it anytime." line) and, where
 //     the page gives a moduleId, merges `rated: true` into the student's own
-//     module_progress/{moduleId}. No other field, nothing new collected.
+//     module_progress/{moduleId}. No other field, nothing new collected;
+//   - every saved star is announced on the page (announce(): a document event,
+//     'ag-rating-saved', { gameName, rating, from }), so a second rating UI for the same module
+//     shows it as saved (AA-120: a story's corner card and its in-page box). Page-local only:
+//     nothing is sent anywhere.
 // WHO IS ASKED: never in class or Present mode, never a signed-in teacher. askable() answers it
 // once for every page; hideUnlessAskable(box) hides a box that should not ask (story-tracking.js
 // asks askable() before it shows the story box). This file never draws a box itself.
@@ -31,7 +35,27 @@
     // THE RATING RULE: the same as AuthCore.isRating and functions/rollups.js isRating.
     function isRating(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= 1 && n <= 5; }
 
-    // opts: { gameName, moduleId?, source?, onFirstSave?(), save?(row, now) }
+    // ONE RATING, TWO PLACES (AA-120). A story and an Estampas nivel ask with the corner card
+    // (/js/rating-prompt.js) and with their in-page box (/js/story-rating.js). Both save to the
+    // same course_feedback document; after each save the one that saved says so here, and the
+    // other one listens (onSaved) and shows "Saved" with that star picked. `from` names the
+    // sender, so a UI can ignore its own announcements.
+    var EVENT = 'ag-rating-saved';
+    function announce(gameName, rating, from) {
+        if (!isRating(rating)) return;
+        try { document.dispatchEvent(new CustomEvent(EVENT, { detail: { gameName: String(gameName || ''), rating: rating, from: from || '' } })); } catch (e) { /* ignore */ }
+    }
+    // fn(rating, from) for every save of this module's rating by a UI other than `self`.
+    function onSaved(gameName, self, fn) {
+        var h = function (e) {
+            var d = (e && e.detail) || {};
+            if (d.gameName === String(gameName || '') && d.from !== self && isRating(d.rating)) { try { fn(d.rating, d.from); } catch (err) { /* ignore */ } }
+        };
+        document.addEventListener(EVENT, h);
+        return function () { document.removeEventListener(EVENT, h); };
+    }
+
+    // opts: { gameName, moduleId?, source?, from?, onFirstSave?(), save?(row, now) }
     // `save` replaces the default (AuthCore.saveCourseRating) where a page must decide more
     // first: the stories pass StoryTrack's, which waits for the page's session.
     function create(opts) {
@@ -49,7 +73,8 @@
             if (opts.source) row.source = opts.source;
             return c.saveCourseRating(row, now ? { delayMs: 0 } : undefined);
         }
-        function firstSave(ok) {
+        function firstSave(ok, n) {
+            if (ok !== false && n) announce(opts.gameName, n, opts.from || 'box');
             if (ok === false || rated) return ok;
             rated = true;
             var c = core();
@@ -65,7 +90,7 @@
             n = Number(n);
             if (!isRating(n)) return false;
             picked = n;
-            write({ gameName: opts.gameName, rating: n }, false).then(firstSave, function () { /* AuthCore reports */ });
+            write({ gameName: opts.gameName, rating: n }, false).then(function (ok) { return firstSave(ok, n); }, function () { /* AuthCore reports */ });
             return true;
         }
         // "Send": the comment, and the star if one was picked, now. Nothing to send: false.
@@ -74,12 +99,23 @@
             if (!picked && !text.trim()) return Promise.resolve(false);
             var row = { gameName: opts.gameName, feedback: text };
             if (picked) row.rating = picked;
-            return write(row, true).then(function (ok) { return picked ? firstSave(ok) : ok; }, function () { return false; });
+            var n = picked;
+            return write(row, true).then(function (ok) { return n ? firstSave(ok, n) : ok; }, function () { return false; });
+        }
+        // Another UI saved this star (onSaved): take it as picked and saved, without writing it
+        // again. Runs onFirstSave (and `rated: true`) the first time, like a tap of our own.
+        function adopt(n) {
+            n = Number(n);
+            if (!isRating(n)) return false;
+            picked = n;
+            firstSave(true);
+            return true;
         }
 
         return {
             pick: pick,
             send: send,
+            adopt: adopt,
             // After a lab's Restart: a new run, no star picked. The saved document stays.
             reset: function () { picked = 0; rated = false; },
             get picked() { return picked; },
@@ -130,5 +166,5 @@
         });
     }
 
-    window.AgRating = { isRating: isRating, create: create, askable: askable, hideUnlessAskable: hideUnlessAskable };
+    window.AgRating = { isRating: isRating, create: create, askable: askable, hideUnlessAskable: hideUnlessAskable, announce: announce, onSaved: onSaved };
 })();

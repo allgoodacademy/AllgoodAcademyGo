@@ -45,5 +45,8 @@ test('the counter and the rating prompt keep their promises in source', () => {
   assert.ok(/credentials: 'omit'/.test(pv));
   const rp = readFileSync(new URL('../public/js/rating-prompt.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.ok(!/<textarea|<input|feedback:/.test(rp), 'the shared rating prompt has no text box and sends no comment');
-  assert.ok(/pattern-lab/.test(rp) && /present/i.test(rp));
+  // Pattern Lab is skipped by name; Present mode, Presentar and teachers by the one who-is-asked
+  // rule, AgRating.askable() (/js/rating-core.js), since AA-120 instead of a copy here.
+  assert.ok(/pattern-lab/.test(rp) && /\.askable\(\)/.test(rp));
+  assert.ok(/present/i.test(readFileSync(new URL('../public/js/rating-core.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '')));
 });

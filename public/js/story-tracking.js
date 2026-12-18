@@ -18,7 +18,8 @@
 //   - logCompletion(gameName, fields): one game_scores doc per finished playthrough,
 //     { gameName, completed: true, score, ... }, the record the dashboard's Done pill and
 //     Mission Control's roster read. It also opens the end-of-story rating box
-//     (/js/story-rating.js, loaded from here) on the story's final screen.
+//     (/js/story-rating.js, loaded from here) on the story's final screen, and then the corner
+//     card (/js/rating-prompt.js askOnStory, AA-120): one rating, two places to give it.
 //   - markRated(slug): merges ONLY `rated: true` into module_progress/{slug} once the
 //     student's first star is saved (RT3), so a replay shows the thanks line. Resume state is untouched.
 //
@@ -269,7 +270,7 @@
             return Promise.all([whenRatingLoaded(), loadProgress(slug), ask]).then(function (r) {
                 var R = r[0], saved = r[1];
                 if (!R || r[2] === false || prog.classMode || projected()) return false;
-                R.show({
+                var box = R.show({
                     slug: slug,
                     gameName: gameName,
                     rated: !!(saved && saved.rated === true),
@@ -291,9 +292,34 @@
                     },
                     markRated: function () { return markRated(slug); },
                 });
-                return true;
+                // THE CORNER CARD (AA-120, docs/ratings.md): a moment later, the card the games
+                // and sims ask with, unless the box was answered already (rated on an earlier
+                // playthrough, or a star tapped meanwhile) or the class has taken over the screen.
+                // The save card keeps waiting until the card has decided (`hold.story`), then for
+                // the card itself while it is open.
+                if (!box || answered(box)) return true;
+                hold.story = Date.now() + 10000;
+                return loadCard().then(function (C) {
+                    if (!C || !C.askOnStory) return true;
+                    return C.askOnStory({
+                        gameName: gameName,
+                        still: function () { return !prog.classMode && !projected() && !answered(box); },
+                    }).then(function () { return true; }, function () { return true; });
+                });
             });
         }).then(release, function () { return release(false); });
+    }
+
+    // The box is answered: a star saved there (data-ag-rated) or the thanks line showing.
+    function answered(box) {
+        try {
+            var ask = box.querySelector('.sr-ask');
+            return !ask || ask.hidden || ask.hasAttribute('data-ag-rated');
+        } catch (e) { return true; }
+    }
+    // The corner card is an ES module (/js/rating-prompt.js). Never blocks the story.
+    function loadCard() {
+        try { return import('/js/rating-prompt.js').catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
     }
 
     // Only `rated`: never step, state or anything else the story resumes from.
