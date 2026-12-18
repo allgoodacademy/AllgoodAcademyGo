@@ -190,7 +190,9 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     assert.equal(await text(page, '#tp-where'), 'Students joined · nobody has opened The Dig yet', 'not "All set"');
     assert.equal(await page.locator('ol.tp-steps > li.done').count(), 6, 'the rollup has every step done (that is why it read All set)');
     assert.match(await text(page, `#tc-${CODE}`), new RegExp(`${NAME} · ${CODE}`));
-    assert.match(await text(page, '#tp-act'), /Preview The Dig/, "their own preview is in the Activity timeline");
+    // AA-117: a teacher's Activity is by visit; an older visit is one line (collapsed) that names it.
+    assert.match(await text(page, '#tp-act'), /previewed The Dig/, "their own preview is in the Activity timeline");
+    assert.match(await page.$eval('#tp-act', (el) => el.textContent.replace(/\s+/g, ' ')), /Preview\s*The Dig/, 'its step, inside the visit');
     assert.ok(!(await page.$('#drawer:not(.closed)')), 'no drawer');
     // Account (collapsed): UID, nickname (auto), plan, delete; Message this teacher still works.
     assert.equal(await page.$eval('#tp-account', (d) => d.open), false);

@@ -19,6 +19,8 @@ export const KINDS = {
     preview: 'Preview',
     present: 'Present mode',
     score: 'Score',
+    view: 'View',        // AA-117: a teacher's dashboard / Mission Control view
+    action: 'Action',    // AA-117: a named Mission Control action (made a class, assigned …)
 };
 // A day with more than this many entries collapses to one line (its counts by kind).
 export const DAY_COLLAPSE_AT = 10;
@@ -98,18 +100,37 @@ export function countsLine(counts) {
     return Object.keys(KIND_NOUN).filter((k) => counts[k]).map((k) => plural(counts[k], KIND_NOUN[k])).join(', ');
 }
 
+// One entry as a row: time, kind (a word), what, and its time on screen when known.
+function entryRow(e, { esc, time, duration }) {
+    return `<li class="act-row"><span class="act-time">${esc(time(e.ms))}</span><span class="act-kind act-${esc(e.kind)}">${esc(KINDS[e.kind] || e.kind)}</span><span class="act-what"><strong>${esc(e.label)}</strong>${e.detail ? ` <span class="v2-soft">· ${esc(e.detail)}</span>` : ''}${e.durationMs ? ` <span class="v2-soft">· ${esc(duration(e.durationMs))} on screen</span>` : ''}${e.stopped ? ` <span class="act-stop">Stopped here</span>` : ''}</span></li>`;
+}
+
 /* DRAW IT. `fmt` is the page's own { esc, dayLabel(ms), time(ms), duration(ms) }. `id` prefixes
    element ids. Days are headed; a busy day is a <details> whose summary is its one line. The
    kind is a word, never colour alone. */
 export function renderActivity(entries, { esc, dayLabel, time, duration, id = 'act', empty = 'No activity in the records Insider has loaded.' }) {
     const days = groupByDay(entries);
     if (!days.length) return `<p class="text-sm v2-ink" id="${id}-empty">${esc(empty)}</p>`;
-    const row = (e) => `<li class="act-row"><span class="act-time">${esc(time(e.ms))}</span><span class="act-kind act-${esc(e.kind)}">${esc(KINDS[e.kind] || e.kind)}</span><span class="act-what"><strong>${esc(e.label)}</strong>${e.detail ? ` <span class="v2-soft">· ${esc(e.detail)}</span>` : ''}${e.durationMs ? ` <span class="v2-soft">· ${esc(duration(e.durationMs))} on screen</span>` : ''}</span></li>`;
+    const row = (e) => entryRow(e, { esc, time, duration });
     return `<div class="act" id="${id}">${days.map((d) => {
         const head = `${esc(dayLabel(d.ms))} <span class="font-normal v2-soft">· ${d.entries.length} ${d.entries.length === 1 ? 'entry' : 'entries'}</span>`;
         const list = `<ol class="act-list">${d.entries.map(row).join('')}</ol>`;
         return d.collapsed
             ? `<details class="act-day" data-day="${d.key}"><summary class="act-head"><span class="font-bold v2-ink">${head}</span><span class="block text-xs v2-soft">${esc(countsLine(d.counts))}</span></summary>${list}</details>`
             : `<section class="act-day" data-day="${d.key}" aria-label="${esc(dayLabel(d.ms))}"><h3 class="act-head font-bold v2-ink text-sm">${head}</h3>${list}</section>`;
+    }).join('')}</div>`;
+}
+
+/* DRAW IT BY VISIT (AA-117, TA1): a teacher's path. `visits` come from teacher-activity.js
+   (groupVisits, then markStopped): newest first, each { startMs, summary, entries (oldest
+   first), quietDays }. Each visit is a <details> whose summary is its one line
+   ("Dec 17, 1:57–2:20 PM · 23 min · made a class, assigned The Dig, opened Help twice"); open,
+   it lists the steps in the order they happened. The newest visit starts open. The entry
+   before 3+ quiet days says "Stopped here" in words. Same rows as renderActivity. */
+export function renderVisits(visits, { esc, time, duration, id = 'act', empty = 'No activity in the records Insider has loaded.' }) {
+    if (!visits || !visits.length) return `<p class="text-sm v2-ink" id="${id}-empty">${esc(empty)}</p>`;
+    return `<div class="act" id="${id}">${visits.map((v, i) => {
+        const quiet = v.quietDays ? `<span class="block text-xs v2-soft">${v.quietUntilNow ? `Nothing since: ${v.quietDays} days` : `Then ${v.quietDays} quiet days`}</span>` : '';
+        return `<details class="act-day act-visit" data-visit="${v.startMs}"${i === 0 ? ' open' : ''}><summary class="act-head"><span class="font-bold v2-ink">${esc(v.summary)}</span> <span class="font-normal v2-soft">· ${v.entries.length} ${v.entries.length === 1 ? 'step' : 'steps'}</span>${quiet}</summary><ol class="act-list">${v.entries.map((e) => entryRow(e, { esc, time, duration })).join('')}</ol></details>`;
     }).join('')}</div>`;
 }

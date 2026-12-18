@@ -228,6 +228,32 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 | `help_stuck` | "Still stuck" from an article (`article`). | Articles that fail. | Admin · Teacher | 2 years |
 | `help_success` | The job the help was for got done within 10 minutes (`key`, `article`, `via`, `ms`). | Whether help works. | Admin · Teacher | 2 years |
 
+### Teacher activity (`t_*`, stream `teacher`, AA-117, TA1, 2026-12-18)
+
+A teacher's own path through the dashboard and Mission Control, for Insider's teacher profile (the Activity timeline: where teachers stop or get confused). Written by `telemetry.js`'s teacher channel (`window.Telemetry.teacher`; no session document, no page view) **only for a signed-in, non-anonymous account whose profile says `role: 'teacher'`**: never for a student, a guest or an anonymous session, and `firestore.rules` #11 (`teacherStreamOk`) refuses it from anyone else. Every one carries `stream: 'teacher'`, `role: 'teacher'`, `isGuest: false`, `module` (`mission-control` for dashboard and Mission Control views and actions; the module previewed for `t_preview`), `step` (the event's order within the page load, 1, 2, …, so two events written in the same millisecond keep their order) and a per-tab visit id as `sessionId` (for `t_preview`, the module's own session id, so it joins that session's time on screen). Mission Control's `track()` (`public/mission-control/teacher.js`, and `/mission-control/`'s sign-up page) writes every GA event it sends here too, as one `t_action`, with only the keys listed below. **Not collected:** keystrokes, typed text, pointer positions, recordings, or anything about the teacher's students; Help's search words stay in `help_search` (above). Learner figures never see these rows (they drop `role: 'teacher'` and non-core streams at the door). Cost: a view is 2 writes (open, leave) and an action 1. Measured: the TA1 walk (sign up, make a class, assign The Dig, Help, preview) is 9–10 writes; a 20-minute visit with 25 view changes and 10 actions is about 60; at most 200 per page load.
+**Who sees it:** Admin only (rule #11; rule #11b never returns a teacher account's events). **Retention:** 2 years from `ts` (the events prune, `functions/upkeep.js`), and deleted with the account.
+
+| Event | Meaning (meta) | Why we keep it | Who sees it | Retention |
+|---|---|---|---|---|
+| `t_view` | A view opened (`view`): `dashboard` (Home), `dashboard:<tab>` (`labs`, `games`, `sims`, `espanol`), `settings` (Profile), `mc:class:<code>` (Class overview), `mc:assign`, `mc:students`, `mc:reports`, `mc:guides`, `mc:student` (the student panel; which student is not recorded), `mc:billing` (the Pro panel), `mc:classes` (new, rename or delete a class), `mc:poster` (Show on screen). A tab shown again after being hidden opens its view again. | Which views teachers reach, in what order, and where they stop. | Admin | 2 years |
+| `t_view_end` | That view was left (`view`, `ms`: the time it was on screen, visible tab only). Written when the view changes, the tab is hidden, or the page closes; a write at page close is best-effort, so the last view of a visit can have no end (no time shown). | Time spent per view; where teachers linger or give up. | Admin | 2 years |
+| `t_action` | A named action (`action`): `class_created`, `class_deleted`, `content_assigned` (`scope`: `class` / `students`, `count`: items added, `items` or `itemId`: which ones), `assignment_removed` (`scope`: `class` / `students` / `item`, `count`, `items` or `itemId`), `due_date_set` (`itemId`), `poster_printed`, `code_copied`, `guide_download` (`guide`, `via`), `pro_panel_open` (`reason`), `get_pro_click`, `terms_accepted`, `weekly_report_toggled` (`on`). ⚠ `student_removed` is named in AA-117 but Mission Control has no remove-a-student control today, so it is never sent. | Whether a view led to the next step (opened Assign → assigned something). | Admin | 2 years |
+| `t_preview` | A teacher opened a module, simulation or story (`module`) to preview or present (`present`: `true` in a present or Presentar mode). One per page load. | Which modules teachers check before assigning or show the class. | Admin | 2 years |
+
+| `meta` key (AA-117) | Meaning | Sent by |
+|---|---|---|
+| `action` | The Mission Control action name (`t_action`). | `t_action` |
+| `view` | The view's name (list above). Already on the allowlist for Help. | `t_view`, `t_view_end` |
+| `ms` | Milliseconds the view was on screen. Already on the allowlist. | `t_view_end` |
+| `scope` | Who an assignment change was for: `class`, `students` or `item` (one item's sheet). | `t_action` (`content_assigned`, `assignment_removed`) |
+| `count` | How many items were assigned or removed. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`) |
+| `items` | The module ids assigned or removed by a Save (Assign several). Already on the allowlist. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`) |
+| `itemId` | The one module assigned, removed or given a due date from its own sheet. Already on the allowlist. Not sent to GA. | `t_action` (`content_assigned`, `assignment_removed`, `due_date_set`) |
+| `guide` | The guide's id (`plan-config.js` `GUIDES`). | `t_action` (`guide_download`) |
+| `reason` | What opened the Pro panel (`students`, `class`, `csv`, …). | `t_action` (`pro_panel_open`) |
+| `on` | The new weekly-report setting. Already on the allowlist. | `t_action` (`weekly_report_toggled`) |
+| `present` | The module was opened in a present or Presentar mode. | `t_preview` |
+
 ## 5. Flat collections a student or adult writes
 
 | Record / field | Meaning | Decision it serves | Who sees it | Retention |

@@ -783,7 +783,7 @@ service cloud.firestore {
     // 175-key list literal a 16-key meta ran out of budget).
     function metaKeyPattern() {
       // META KEYS
-      return '^(activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|chosen|city|classMode|control|correct|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|itemType|items|itemsAnswered|itemsPlanned|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|q|question|rank|reachesNext|realOrBaitScore|release|replay|reread|res|results|right|role|round|rounds|routingReason|scenarioId|scenarioIndex|scenariosPlayed|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
+      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())
@@ -836,8 +836,25 @@ service cloud.firestore {
            ])
         && (!('schema' in request.resource.data) || request.resource.data.schema is int)
         && (!('meta' in request.resource.data) || (request.resource.data.meta is map && metaOk(request.resource.data.meta)))
-        && isTestOk();
+        && isTestOk()
+        && teacherStreamOk(appId);
       allow read, delete: if isAllowlistedAdmin();
+    }
+
+    // 11, the TEACHER stream (AA-117, TA1, 2026-12-18). stream: 'teacher' is a teacher's own
+    //     path through the dashboard and Mission Control (t_view, t_view_end, t_action,
+    //     t_preview: see THE TEACHER CHANNEL in /js/telemetry.js). Only a signed-in,
+    //     non-anonymous account whose profile says role: 'teacher' may write one, and it must
+    //     say so itself (role: 'teacher', isGuest: false). A student, a guest or an anonymous
+    //     session cannot. Every other stream is unchanged by this. Read: the admin allowlist
+    //     only (above); 11b below leaves teacher-stream events out, so a teacher who joined
+    //     another teacher's class as a member is not readable by that teacher.
+    function teacherStreamOk(appId) {
+      return request.resource.data.get('stream', 'core') != 'teacher'
+        || (request.auth.token.get('firebase', {}).get('sign_in_provider', 'anonymous') != 'anonymous'
+          && request.resource.data.get('role', NONE()) == 'teacher'
+          && request.resource.data.get('isGuest', true) == false
+          && get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)).data.get('role', NONE()) == 'teacher');
     }
 
     // 11b. NEW (2026-11-25) — Mission Control's drill-down: a teacher reads the events of
@@ -854,7 +871,18 @@ service cloud.firestore {
     //      events the student has. A class-wide query would not.
     match /artifacts/{appId}/events/{eventId} {
       allow read: if request.auth != null
-        && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid);
+        && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid)
+        && eventOwnerIsNotATeacher(appId, resource.data.get('uid', NONE()));
+    }
+    // AA-117 (2026-12-18): a teacher account's events are teacher activity, never a
+    // student's work, and since AA-117 they include the teacher stream (their own path
+    // through Mission Control). So 11b never returns them, even for a teacher who joined
+    // another teacher's class as a member. Decided by the owner's profile (resource.data.uid,
+    // which a query pins with where('uid','==',…)), not by the event's own stream: rules are
+    // not filters, and a stream condition would refuse Mission Control's per-student query.
+    function eventOwnerIsNotATeacher(appId, uid) {
+      return !exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(uid))
+        || get(/databases/$(database)/documents/artifacts/$(appId)/users/$(uid)).data.get('role', NONE()) != 'teacher';
     }
 
     // 13. NEW (2026-11-25) — TEACHER PLANS. teacher_plans/{uid}: { plan: 'free' | 'pro',

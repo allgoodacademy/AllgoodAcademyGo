@@ -1990,6 +1990,69 @@ console.log('\nPostcard rubric taps:');
   });
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════
+// AA-117 (TA1): THE TEACHER STREAM. Only a signed-in, non-anonymous teacher writes a
+// stream: 'teacher' event; only the admin reads one; no teacher reads another teacher's
+// events through 11b, not even one who joined their class as a member.
+// ═══════════════════════════════════════════════════════════════════════════════════════
+console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only the admin reads it');
+{
+  const pw = (uid, email) => env.authenticatedContext(uid, { email, firebase: { sign_in_provider: 'password', identities: { email: [email] } } }).firestore();
+  const t1 = pw('teacher_1', 't@school.org');
+  const t2 = pw('teacher_2', 'o@school.org');
+  const kid = pw('student_1', 'kid@notsave.example');
+  const anonT = env.authenticatedContext('anon_teacher', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(U(db, 'anon_teacher'), { role: 'teacher', classroomCode: 'KM7QPD', displayName: 'Anon' });
+    // teacher_2 joined teacher_1's class as a member (it happens: AA-68's fixture has one).
+    await setDoc(MEMBER(db, 'KM7QPD', 'teacher_2'), { classroomCode: 'KM7QPD', uid: 'teacher_2', joinedAt: 1 });
+    await setDoc(doc(db, 'artifacts', APP, 'events', 'tev_t2'), { uid: 'teacher_2', role: 'teacher', isGuest: false, stream: 'teacher', module: 'mission-control', event: 't_view', meta: { view: 'mc:assign' }, ts: 5 });
+    await setDoc(doc(db, 'artifacts', APP, 'events', 'tev_t2_learn'), { uid: 'teacher_2', role: 'teacher', stream: 'core', module: 'privacy-security', event: 'choice', meta: { score: 3 }, ts: 6 });
+  });
+  const TEV = (uid, extra = {}) => ({ schema: 1, uid, role: 'teacher', isGuest: false, module: 'mission-control', stream: 'teacher', sessionId: 'tv_1', event: 't_action', step: 0, meta: { action: 'content_assigned', scope: 'class', count: 1, items: ['the-dig'] }, device: 'desktop', ts: serverTimestamp(), clientTs: 1, ...extra });
+  await it('a signed-in teacher CAN write their own teacher-stream event (allowlisted meta)', async () => {
+    await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1')));
+    await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { event: 't_view_end', meta: { view: 'mc:assign', ms: 5000 } })));
+    await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { event: 't_preview', module: 'the-dig', meta: { present: false } })));
+  });
+  await it('a student uid CANNOT write a teacher-stream event, even claiming role: teacher', async () => {
+    await assertFails(addDoc(EVENTS(kid), TEV('student_1')));
+    await assertFails(addDoc(EVENTS(student), TEV('student_1')));
+    await assertFails(addDoc(EVENTS(guest), TEV('guest_1')));
+  });
+  await it('an anonymous session CANNOT write one, even when its profile says teacher', async () => {
+    await assertFails(addDoc(EVENTS(anonT), TEV('anon_teacher')));
+  });
+  await it('a teacher-stream event must say role: teacher and isGuest: false, and be the writer\'s own', async () => {
+    await assertFails(addDoc(EVENTS(t1), TEV('teacher_1', { role: 'student' })));
+    await assertFails(addDoc(EVENTS(t1), TEV('teacher_1', { isGuest: true })));
+    await assertFails(addDoc(EVENTS(t1), TEV('teacher_2')));
+    await assertFails(addDoc(EVENTS(t1), TEV('teacher_1', { meta: { action: 'x', typedText: 'hello' } })));
+  });
+  await it('...and every other stream is unchanged: a student still writes their own learning events', async () => {
+    await assertSucceeds(addDoc(EVENTS(kid), { uid: 'student_1', role: 'student', module: 'privacy-security', stream: 'core', event: 'choice', meta: { score: 3 }, ts: serverTimestamp() }));
+  });
+  await it('a teacher CANNOT read another teacher\'s events, even one who joined their class as a member', async () => {
+    await assertFails(getDoc(doc(t1, 'artifacts', APP, 'events', 'tev_t2')));
+    await assertFails(getDoc(doc(t1, 'artifacts', APP, 'events', 'tev_t2_learn')));
+    await assertFails(getDocs(query(EVENTS(t1), where('uid', '==', 'teacher_2'))));
+    await assertFails(getDocs(query(EVENTS(t1), where('uid', '==', 'teacher_2'), where('stream', '==', 'teacher'))));
+    await assertFails(getDocs(query(EVENTS(t2), where('uid', '==', 'teacher_1'), where('stream', '==', 'teacher'))));
+  });
+  await it('...a teacher cannot read back even their own teacher-stream events (admin only)', async () => {
+    await assertFails(getDocs(query(EVENTS(t1), where('uid', '==', 'teacher_1'), where('stream', '==', 'teacher'))));
+  });
+  await it('...while their students\' events stay readable one student at a time (11b unchanged for students)', async () => {
+    await assertSucceeds(getDocs(query(EVENTS(t1), where('uid', '==', 'member_1'))));
+    await assertSucceeds(getDocs(query(EVENTS(t1), where('uid', '==', 'student_1'))));
+  });
+  await it('the admin CAN read a teacher\'s teacher-stream events (Insider\'s profile query)', async () => {
+    await assertSucceeds(getDocs(query(EVENTS(admin), where('uid', '==', 'teacher_2'), where('stream', '==', 'teacher'), orderBy('ts', 'desc'), limit(500))));
+    await assertSucceeds(getDoc(doc(admin, 'artifacts', APP, 'events', 'tev_t2')));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
