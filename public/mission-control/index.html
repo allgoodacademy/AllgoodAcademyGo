@@ -322,9 +322,12 @@ body.present .nav-shell.activity{display:none}
 
 <!-- Identity/init lives in auth-core.js, as on every other Allgood Academy page. -->
 <script type="module" src="/js/auth-core.js"></script>
+<!-- Defines window.Telemetry.teacher only (AA-117): no session, no page view. -->
+<script type="module" src="/js/telemetry.js"></script>
 <script type="module">
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { createClass as createClassShared } from './classes.js';
+import { recordAction } from './track.js';
 
 const { db, appId, waitForAuthReady } = window.AuthCore;
 const $ = (id) => document.getElementById(id);
@@ -462,10 +465,18 @@ function loadTeacherAnalytics() {
     s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
     document.head.appendChild(s);
     gaScript = s;
-    gaPending.splice(0).forEach(([n, p]) => track(n, p));
+    gaPending.splice(0).forEach(([n, p]) => sendGA(n, p));
 }
+// AA-117: each event is also one first-party t_action on the teacher stream (a signed-in
+// teacher only: window.Telemetry.teacher checks the profile, and firestore.rules #11 again),
+// for Insider's teacher activity timeline. Names only; GA's params stay with GA.
+const firstParty = (name) => recordAction(name, {});
 function track(name, params) {
+    firstParty(name);
     if (!gaReady) { if (gaPending.length < 5) gaPending.push([name, params]); return; }
+    sendGA(name, params);
+}
+function sendGA(name, params) {
     if (typeof window.gtag !== 'function') return;
     try { window.gtag('event', name, { ...(params || {}), transport_type: 'beacon' }); } catch (e) { /* never break the page */ }
 }
@@ -497,6 +508,9 @@ async function showSetup(user) {
             // free class is known if Pro ever lapses.
             const marker = await getDoc(doc(db, 'artifacts', appId, 'teacher_free_class', user.uid)).catch(() => null);
             await createClass(user, $('setup-class-name').value.trim(), { needMarker: !(marker && marker.exists()) });
+            // Recorded once the profile says role: 'teacher' (createClass wrote it), the only
+            // moment a teacher-stream event can be written. GA never had this one.
+            if (!accepted) firstParty('terms_accepted');
             // Optional, never blocks setup: the product-updates choice (unchecked by default).
             await window.AuthCore.setProductUpdates(user.uid, $('updates-checkbox').checked, 'setup')
                 .catch((e) => console.warn('[Mission Control] could not save the updates choice', e && e.code));
@@ -529,6 +543,8 @@ async function load() {
     try { window.AuthCore.markAccount(); } catch (e) { /* storage blocked */ }
     // A queued event (class_created, right after setup) needs the GA library to have loaded
     // before the page goes. Wait for it, never more than 1.5 s; with no GA, go at once.
+    // ...and the first-party ones (class_created, terms_accepted) likewise, at most 1.5 s.
+    if (window.Telemetry && window.Telemetry.teacher) await window.Telemetry.teacher.settle(1500);
     if (gaScript) {
         await new Promise((resolve) => {
             gaScript.addEventListener('load', () => setTimeout(resolve, 300));

@@ -49,6 +49,10 @@ import {
 import { loadRegistry } from '/js/skill-routing.js';
 import { createClass as createClassShared } from './classes.js';
 import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote } from './espanol-report.js';
+// The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
+// counts no page view; it only defines the API (see THE TEACHER CHANNEL in telemetry.js).
+import '/js/telemetry.js';
+import { recordAction, gaParams } from './track.js';
 
 // Embarque → Aduana (the growth view and the postcard rubric) is behind a flag: on for
 // staging, off for production until the item bank has had its native-speaker review. See
@@ -336,8 +340,38 @@ function showGate(title, body, linkText, linkHref) {
 /* Analytics: the dashboard's own GA4 (loaded only behind its ag_account gate, i.e. for a
    signed-in teacher) receives these events; with no gtag on the page, nothing is sent.
    Events carry NO uid, email, class code, nickname or student data — only the event name
-   and, at most, a content type or guide id. */
-function track(name, params) {
+   and, at most, a content type or guide id.
+
+   FIRST-PARTY TOO (AA-117, TA1). Every track() call is also written to Allgood's own events
+   collection as one t_action on the teacher stream (window.Telemetry.teacher: a signed-in
+   teacher only; nothing for anyone else), so Insider's teacher profile can show it. Only the
+   keys listed for the action in ./track.js (T_ACTION_META) go with it, each on the
+   /js/event-meta.js allowlist; the rest of a GA call's params stay with GA. */
+// The view a teacher is looking at (one t_view, and a t_view_end with its visible time when
+// they leave it). Names: dashboard, dashboard:<tab>, settings, mc:class:<code> (Class
+// overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
+// mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
+// screen).
+let tabView = null;          // the Class tab's own view, to go back to when an overlay closes
+function teacherView(name) {
+    try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
+}
+const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', guides: 'mc:guides' };
+function viewOfTab(tab) { return TAB_VIEW[tab] || (state.code ? `mc:class:${state.code}` : 'mc:class'); }
+const MODAL_VIEW = { 'pro-panel': 'mc:billing', 'name-dlg': 'mc:classes', 'del-dlg': 'mc:classes' };
+function overlayClosed() { if (tabView) teacherView(tabView); }
+// The dashboard's own views (showcase.js announces each one it shows, 'ag:view'). The Class
+// tab's sections are reported by renderView() below, which knows the section.
+const DASH_VIEW = { home: 'dashboard', profile: 'settings' };
+window.addEventListener('ag:view', (e) => {
+    const v = (e.detail || {}).view;
+    if (!v || v === 'class') return;
+    tabView = DASH_VIEW[v] || `dashboard:${v}`;
+    teacherView(tabView);
+});
+function track(name, fullParams) {
+    recordAction(name, fullParams);
+    const params = gaParams(fullParams);   // GA gets what it always did (track.js)
     // The Help Center listens for real successes (assigned, class made, guide downloaded) to
     // credit the article or tour that helped. The name only, never the params.
     try { window.dispatchEvent(new CustomEvent('ag:track', { detail: { name } })); } catch (e) { /* never break the page */ }
@@ -486,6 +520,7 @@ async function load() {
             const said = $('weekly-saved');
             try {
                 await window.AuthCore.setWeeklyReport(user.uid, wk.checked);
+                track('weekly_report_toggled', { on: wk.checked });
                 said.textContent = wk.checked ? ' Saved — reports on Fridays when your class played.' : ' Saved — no Friday reports.';
             } catch (e) {
                 console.warn('[Mission Control] could not save the weekly report choice', e && e.code);
@@ -612,6 +647,8 @@ async function load() {
     showOnly('app');
     state.loaded = true;
     renderAll();
+    // The Class tab opened before the class had loaded: its view is known now.
+    if (DEFAULT_TAB[location.hash.slice(1)]) { tabView = viewOfTab(state.tab); teacherView(tabView); }
 }
 
 /* The free plan shows the first FREE_STUDENT_LIMIT students by join time. Nobody is ever
@@ -700,7 +737,10 @@ async function loadStudent(row) {
         getDocs(scoresCol).catch(() => null),
         getDocs(collection(db, 'artifacts', appId, 'users', row.uid, 'module_progress')).catch(() => null),
         readPerStudent('sessions', row.uid, 'sessionsReadable'),
-        readPerStudent('events', row.uid, 'eventsReadable'),
+        // A teacher account on the roster (one who joined this class as a member) has no
+        // student answers to show, and firestore.rules 11b refuses their events (AA-117): asking
+        // would latch eventsReadable off for the whole class.
+        row.role === 'teacher' ? Promise.resolve(null) : readPerStudent('events', row.uid, 'eventsReadable'),
     ]);
     const sess = sessions || [];
     const scores = scoreSnap ? scoreSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
@@ -951,10 +991,13 @@ function openModal(id, focusEl) {
     lastFocus = document.activeElement;
     $(id).hidden = false;
     (focusEl || $(id).querySelector('button, a, input')).focus();
+    if (MODAL_VIEW[id]) teacherView(MODAL_VIEW[id]);
 }
 function closeModal(id) {
+    const was = !$(id).hidden;
     $(id).hidden = true;
     if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (was && MODAL_VIEW[id]) overlayClosed();
 }
 for (const id of ['pro-panel', 'name-dlg', 'del-dlg']) {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
@@ -1055,11 +1098,12 @@ function renderJoinQr(code) {
         note.hidden = true;
     }
 }
-$('btn-print-code').addEventListener('click', () => window.print());
+$('btn-print-code').addEventListener('click', () => { track('poster_printed'); window.print(); });
 function showWall(on) {
+    const was = !$('wall').hidden;
     $('wall').hidden = !on;
-    if (on) { lastFocus = document.activeElement; $('btn-hide-wall').focus(); }
-    else if (lastFocus) lastFocus.focus();
+    if (on) { lastFocus = document.activeElement; $('btn-hide-wall').focus(); teacherView('mc:poster'); }
+    else { if (lastFocus) lastFocus.focus(); if (was) overlayClosed(); }
 }
 $('btn-hide-wall').addEventListener('click', () => showWall(false));
 
@@ -1092,7 +1136,9 @@ function renderView(view) {
     let tab = navigatingTo && VIEW_OF_TAB[navigatingTo] === view ? navigatingTo : DEFAULT_TAB[view];
     if (!navigatingTo && view === 'reports') state.drillId = null;
     state.tab = tab;
-    if (!state.code) return;   // still loading: load() renders when it is done
+    tabView = viewOfTab(tab);
+    if (!state.code) return;   // still loading: load() renders (and reports the view) when it is done
+    teacherView(tabView);
     renderTab(tab);
     scrollTop();
 }
@@ -1833,8 +1879,11 @@ function openPanel(uid) {
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-modal', 'true');
     const x = d.querySelector('.x'); if (x) x.focus();
+    teacherView('mc:student');
 }
 function closePanel() {
+    const was = !!state.panelUid;
+    if (was) overlayClosed();
     state.panelUid = null;
     $('scrim').hidden = true;
     const d = $('drawer');
@@ -2125,12 +2174,17 @@ async function saveAssignments() {
             resetDraft();
             setTab('students');
             renderAll();
-            track('content_assigned', { scope: 'students' });
+            const nAdded = KINDS.reduce((n, k) => n + added[k].length, 0);
+            const nRemoved = KINDS.reduce((n, k) => n + removed[k].length, 0);
+            track('content_assigned', { scope: 'students', count: nAdded, items: KINDS.flatMap((k) => added[k]) });
+            if (nRemoved) track('assignment_removed', { scope: 'students', count: nRemoved, items: KINDS.flatMap((k) => removed[k]) });
             toast(`Saved — extra work for ${count === 1 ? who : `${count} students`}. Everyone else's list is unchanged.`);
         } else {
             const next = { assignedModules: [...state.draft.modules], assignedGames: [...state.draft.games], assignedSims: [...state.draft.sims] };
             // A due date goes with its item: unassigned here, its date goes too (AA-58).
             const dropped = KINDS.flatMap((k) => [...state.draftBase[k]].filter((id) => !state.draft[k].has(id)));
+            const addedIds = KINDS.flatMap((k) => [...state.draft[k]].filter((id) => !state.draftBase[k].has(id)));
+            const nAdded = addedIds.length;
             const any = next.assignedModules.length + next.assignedGames.length + next.assignedSims.length > 0;
             const write = { ...(dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next), ...(firstPatch && any ? firstPatch : {}) };
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
@@ -2143,7 +2197,8 @@ async function saveAssignments() {
             setTab('overview');
             renderAll();
             toast('Assignments saved.');
-            track('content_assigned', { scope: 'class' });
+            track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
+            if (dropped.length) track('assignment_removed', { scope: 'class', count: dropped.length, items: dropped });
         }
     } catch (e) {
         console.warn('[Mission Control] saving assignments failed', e);
@@ -2197,6 +2252,9 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
     const field = CLASS_FIELD[k];
     const cur = (state.classroom && state.classroom[field]) || [];
     const remove = !whole && !uids.length;
+    const before = whoFor(id);
+    const wasAssigned = !!(before && before.assigned);
+    const dueBefore = (before && before.due) || '';
     const nextField = whole ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id);
     const dueVal = whole && isDueDay(due) ? due : null;
     const firstPatch = !remove ? firstAssignedPatch() : null;
@@ -2223,7 +2281,9 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
     rebuildAll();
     resetDraft();
     renderAll();
-    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students' });
+    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id });
+    else if (wasAssigned) track('assignment_removed', { scope: 'item', count: 1, itemId: id });
+    if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -2539,9 +2599,9 @@ function publishApi() {
         remove: () => openDeleteDialog(),
         openPro,
         showWall,
-        print: () => window.print(),
+        print: () => { track('poster_printed'); window.print(); },
         async copyCode() {
-            try { await navigator.clipboard.writeText(state.code); toast(`Class code ${state.code} copied.`); }
+            try { await navigator.clipboard.writeText(state.code); toast(`Class code ${state.code} copied.`); track('code_copied'); }
             catch (e) { toast(`Couldn't copy automatically. Your code is ${state.code}.`, true); }
         },
         billingUrl,

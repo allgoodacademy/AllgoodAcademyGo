@@ -464,6 +464,7 @@ async function handleUser(user) {
     }
     if (state.uid !== user.uid) return;   // another sign-in overtook this one
     state.accountReady = true;
+    maybeTeacherPreview(user);
     await openSession();
     await drainPending();
 }
@@ -482,6 +483,166 @@ function listenForAuth() {
     const c = core();
     if (!c) { console.warn('[Telemetry] AuthCore not loaded — telemetry disabled on this page'); return; }
     c.onAuthStateChanged(c.auth, (user) => { handleUser(user); });
+}
+
+// --- THE TEACHER CHANNEL (AA-117, TA1) ------------------------------------------------------
+// A teacher's path through the product: which dashboard and Mission Control views they
+// opened, how long each was on screen, the named actions they took there (the Mission
+// Control track() names) and the modules they previewed or presented. Insider's teacher
+// profile reads it back as a timeline, so William can see where teachers stop or get stuck.
+//
+// It is NOT the learning pipe above: no init(), no session document, no page view. Each call
+// writes one event to the same events collection with stream: 'teacher' (so every learner
+// figure, which already drops role: 'teacher' rows and non-core streams, never sees it), a
+// per-tab visit id as its sessionId, and meta cleaned to /js/event-meta.js like any event.
+//
+// WHO. Only a signed-in, NON-anonymous account whose profile says role: 'teacher' (and is not
+// a guest). Anyone else: nothing is written, not even a failed attempt. firestore.rules #11
+// enforces the same thing on the server (teacherStreamOk), so a student uid cannot write a
+// teacher-stream event whatever a page does.
+//
+// WHAT, and what not. Event names and short codes only: t_view { view } on open, t_view_end
+// { view, ms } on leave (ms = time the tab was visible), t_action { action, ...the action's
+// own allowlisted keys }, t_preview { present } (module = the module previewed). Never typed
+// text, keystrokes, pointer positions, recordings, or anything about the teacher's students.
+//
+// COST. A view is two writes (open, leave; a tab hidden and shown again is a leave and a new
+// open), an action one. A 20-minute Mission Control visit is typically 30–60 writes; a page
+// load never writes more than TEACHER_MAX_EVENTS.
+const TEACHER_STREAM = 'teacher';
+const TEACHER_MAX_EVENTS = 200;
+const teacherState = {
+    uid: null, gate: null,   // the account check for the uid it was made for
+    visitId: null,           // one per page load: every view/action's sessionId
+    sent: 0,
+    view: null, viewSince: 0, resume: null, wired: false,
+    inflight: new Set(),
+    previewed: false,
+};
+
+function teacherVisitId() {
+    if (!teacherState.visitId) teacherState.visitId = 'tv_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    return teacherState.visitId;
+}
+
+// The signed-in account, if (and only if) it is a real teacher. A negative answer is not kept,
+// so a teacher who just finished sign-up (role written a moment ago) is recognised next call.
+function teacherGate() {
+    const c = core();
+    const user = c && c.auth && c.auth.currentUser;
+    if (!user || user.isAnonymous || !c.getAccount) return Promise.resolve(null);
+    if (teacherState.uid !== user.uid || !teacherState.gate) {
+        teacherState.uid = user.uid;
+        teacherState.gate = c.getAccount(user.uid)
+            .then((a) => (a && a.role === 'teacher' && !a.isGuest ? { uid: user.uid, isTest: a.isTest === true } : null))
+            .catch(() => null)
+            .then((ok) => { if (!ok && teacherState.uid === user.uid) teacherState.gate = null; return ok; });
+    }
+    return teacherState.gate;
+}
+
+function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, account } = {}) {
+    const p = (async () => {
+        const acct = account || await teacherGate();
+        if (!acct || !acct.uid) return false;
+        if (teacherState.sent >= TEACHER_MAX_EVENTS) return false;
+        teacherState.sent += 1;
+        const clean = cleanMeta(meta, (key, why) => console.warn(`[Telemetry] ${event}: meta.${key} left out: ${why}`));
+        try {
+            await addDoc(eventsCol(), {
+                schema: SCHEMA,
+                uid: acct.uid,
+                role: 'teacher',
+                isGuest: false,
+                ...(acct.isTest ? { isTest: true } : {}),
+                module: String(module).slice(0, 120),
+                ...(gameName ? { gameName: String(gameName).slice(0, 120) } : {}),
+                stream: TEACHER_STREAM,
+                sessionId: sessionId || teacherVisitId(),
+                event,
+                step: 0,
+                meta: clean,
+                device: detectDevice(),
+                ts: serverTimestamp(),
+                clientTs: Date.now(),
+            });
+            return true;
+        } catch (e) {
+            console.warn('[Telemetry] teacher event write failed', event, e && e.code);
+            return false;
+        }
+    })();
+    teacherState.inflight.add(p);
+    p.finally(() => teacherState.inflight.delete(p));
+    return p;
+}
+
+let teacherModule = 'teacher';
+function endTeacherView({ keepForResume = false } = {}) {
+    const view = teacherState.view;
+    if (!view) return Promise.resolve(false);
+    const ms = teacherState.viewSince ? Date.now() - teacherState.viewSince : 0;
+    teacherState.view = null;
+    teacherState.viewSince = 0;
+    if (keepForResume) teacherState.resume = view;
+    return teacherWrite('t_view_end', { view, ms: Math.max(0, Math.round(ms)) }, { module: teacherModule });
+}
+function wireTeacherView() {
+    if (teacherState.wired) return;
+    teacherState.wired = true;
+    // Hidden: the view ends there (its ms is visible time only). Shown again: it reopens.
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') endTeacherView({ keepForResume: true });
+        else if (teacherState.resume && !teacherState.view) { const v = teacherState.resume; teacherState.resume = null; teacherView(v); }
+    });
+    window.addEventListener('pagehide', () => endTeacherView());
+}
+// A view opened (one t_view). The previous one, if any, ends first (its t_view_end).
+function teacherView(name, { module } = {}) {
+    const view = String(name || '').slice(0, 120);
+    if (!view) return Promise.resolve(false);
+    if (module) teacherModule = String(module);
+    wireTeacherView();
+    if (teacherState.view === view) return Promise.resolve(false);
+    endTeacherView();
+    teacherState.resume = null;
+    if (document.visibilityState === 'hidden') { teacherState.resume = view; return Promise.resolve(false); }
+    teacherState.view = view;
+    teacherState.viewSince = Date.now();
+    return teacherWrite('t_view', { view }, { module: teacherModule });
+}
+// A named action (one t_action). `meta` is the action's own keys (scope, count, guide, ...).
+function teacherAction(name, meta, { module } = {}) {
+    const action = String(name || '').slice(0, 120);
+    if (!action) return Promise.resolve(false);
+    return teacherWrite('t_action', { ...(meta || {}), action }, { module: module || teacherModule });
+}
+// The writes still in flight, for a page about to navigate away (at most `ms` to wait).
+function teacherSettle(ms = 1500) {
+    const all = Promise.allSettled([...teacherState.inflight]);
+    return Promise.race([all, new Promise((r) => setTimeout(r, ms))]);
+}
+// A module page opened by a teacher: one t_preview, joined to the module's own session by
+// its session id (the session carries the time on screen). Presenting = the page's present
+// or Presentar mode (?mode=presentar | class, ?present=1, #present).
+function isPresenting() {
+    try {
+        const q = new URLSearchParams(window.location.search);
+        const mode = (q.get('mode') || '').toLowerCase();
+        return mode === 'presentar' || mode === 'class' || q.get('present') === '1' || window.location.hash === '#present'
+            || document.body.classList.contains('present') || document.documentElement.classList.contains('presentar');
+    } catch (e) { return false; }
+}
+function maybeTeacherPreview(user) {
+    const a = state.account;
+    if (teacherState.previewed || !user || user.isAnonymous || !a || a.role !== 'teacher' || a.isGuest) return;
+    if (!state.configured || state.stream === 'help') return;   // Help is not a module
+    teacherState.previewed = true;
+    if (!state.baseSessionId) state.baseSessionId = window.sessionId || ('session_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+    teacherWrite('t_preview', { present: isPresenting() }, {
+        module: state.module, gameName: state.gameName, sessionId: state.sessionId || state.baseSessionId,
+        account: { uid: user.uid, isTest: a.isTest === true },
+    });
 }
 
 // --- public API ---
@@ -654,6 +815,8 @@ function complete(meta) {
 
 window.Telemetry = {
     init, plan, restart, track, step, choice, complete, summary, error,
+    // The teacher channel (AA-117): see THE TEACHER CHANNEL above. Teachers only.
+    teacher: { view: teacherView, action: teacherAction, end: () => endTeacherView(), settle: teacherSettle },
     get stream() { return state.stream; },
     flush: () => flushSession(true),
     get sessionId() { return state.sessionId; },

@@ -1,0 +1,37 @@
+// MISSION CONTROL'S track(), FIRST-PARTY (AA-117, TA1, 2026-12-18). The one helper both of
+// Mission Control's track() functions go through (/mission-control/teacher.js inside the
+// dashboard, and /mission-control/'s sign-up page), so every action they send to GA is also
+// written to Allgood's own events collection as one t_action on the teacher stream, which
+// Insider's teacher profile reads back.
+//
+// Who: window.Telemetry.teacher (public/js/telemetry.js, THE TEACHER CHANNEL) writes only for
+// a signed-in, non-anonymous account whose profile says role: 'teacher'; for a student, a guest
+// or an anonymous session it writes nothing. firestore.rules #11 refuses it too.
+// What: the action's name and only the keys listed for it below (each on the
+// /js/event-meta.js allowlist). The keys only the first-party copy needs are kept out of GA
+// (gaParams), so GA receives exactly what it did before AA-117.
+export const T_ACTION_META = {
+    content_assigned: ['scope', 'count', 'itemId', 'items'],
+    assignment_removed: ['scope', 'count', 'itemId', 'items'],
+    due_date_set: ['itemId'],
+    guide_download: ['guide', 'via'],
+    pro_panel_open: ['reason'],
+    weekly_report_toggled: ['on'],
+};
+export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items'];
+
+export function actionMeta(name, params) {
+    const meta = {};
+    (T_ACTION_META[name] || []).forEach((k) => { if (params && params[k] !== undefined) meta[k] = params[k]; });
+    return meta;
+}
+export function gaParams(params) {
+    return params ? Object.fromEntries(Object.entries(params).filter(([k]) => !FIRST_PARTY_ONLY.includes(k))) : params;
+}
+// One t_action. Returns the channel's promise (true when written), or a resolved false.
+export function recordAction(name, params, channel = (typeof window !== 'undefined' && window.Telemetry && window.Telemetry.teacher) || null) {
+    try {
+        if (!channel || !name) return Promise.resolve(false);
+        return channel.action(String(name), actionMeta(name, params), { module: 'mission-control' });
+    } catch (e) { return Promise.resolve(false); }   // never break the page
+}

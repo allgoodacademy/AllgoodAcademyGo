@@ -302,6 +302,10 @@ function show(v, { focus = false, scroll = true } = {}) {
     });
     if (scroll) window.scrollTo({ top: 0 });
     if (sub && classOnShow) classOnShow(sub);
+    // Says which view is showing. Only Mission Control (loaded for a signed-in teacher
+    // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
+    // listener, so this records nothing for them.
+    try { window.dispatchEvent(new CustomEvent('ag:view', { detail: { view: VIEW, sub } })); } catch (e) { /* old browser */ }
     if (focus) {
         const h = root.querySelector(`.sc-view[data-v="${VIEW}"] h1`);
         if (h) h.focus({ preventScroll: true });
