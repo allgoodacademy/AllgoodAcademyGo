@@ -324,6 +324,37 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El V
     });
 }
 
+// ---- AA-119: a REAL story finish. Embarque first (five taps, as every student does since the
+// checks went on in production on 2026-11-27), then every Puerta's Continue, then the box. The
+// walks above skip Embarque, so Aduana never ran in them; in production it always does. ----
+async function embarque(page) {
+    await page.waitForSelector('#embq .ea-op', { timeout: 15000 });
+    for (let i = 0; i < 5; i++) {
+        await page.waitForFunction((k) => { const p = document.querySelector('#embq .ea-lbl'); return p && p.textContent.includes(`${k} de 5`); }, i + 1);
+        await page.click('#embq .ea-op');
+    }
+    await page.waitForSelector('#ea-ready');
+}
+for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La Habana']]) {
+    path(`story-real-${slug}`, async (size, name) => {
+        const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
+        await embarque(page);
+        // The story's own Continue buttons in order (each Puerta's answer is the story's own logic;
+        // the Continue is what unlocks the next section), ending with the one after the last Puerta.
+        const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
+        for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
+        await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
+        await sleep(1500);
+        assert.equal(await has(page, '#aduana'), true, `${name}: Aduana ran, as it does for every real student`);
+        await page.click('.story-rating [data-star="4"]');
+        await page.waitForFunction(() => /Saved\. Change it anytime\./.test(document.querySelector('.story-rating .sr-saved').textContent), null, { timeout: 15000 });
+        await expectOneDoc(uid, gameName, { rating: 4, source: 'lesson' });
+        noRatingErrors(logs);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
 // ---- the corner card (games, simulations) ----
 const overlaps = (page, a, b) => page.evaluate(([x, y]) => {
     const r = document.querySelector(x).getBoundingClientRect();

@@ -126,6 +126,34 @@ async function main() {
     [...errBy.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => line(`- ${k}: ${n}`));
     line('');
 
+    // AA-119: what students did AFTER a story's finish (the end screen, where the rating box
+    // is). Event names and counts only, for every story session that finished in range.
+    line('## Story end screens: events after the finish (counts)');
+    line('');
+    const storyDone = done.filter((s) => s.stream === 'espanol');
+    const evMs = (e) => (e.ts && e.ts.toMillis ? e.ts.toMillis() : 0) || e.clientTs || 0;
+    const after = new Map();
+    let reached = 0;
+    for (let i = 0; i < storyDone.length; i += 30) {
+        const ids = storyDone.slice(i, i + 30).map((s) => s.sessionId).filter(Boolean);
+        if (!ids.length) continue;
+        const snap = await base.collection('events').where('sessionId', 'in', ids).get();
+        const bySess = new Map();
+        snap.docs.forEach((d) => { const e = d.data(); if (!bySess.has(e.sessionId)) bySess.set(e.sessionId, []); bySess.get(e.sessionId).push(e); });
+        bySess.forEach((list) => {
+            list.sort((a, b) => evMs(a) - evMs(b));
+            const k = list.findIndex((e) => e.event === 'complete');
+            if (k < 0) return;
+            reached++;
+            const seen = new Set(list.slice(k + 1).map((e) => e.event));
+            seen.forEach((n) => after.set(n, (after.get(n) || 0) + 1));
+        });
+    }
+    line(`Story sessions finished in range: ${storyDone.length}; with a complete event: ${reached}. Sessions with each event after it:`);
+    if (!after.size) line('- (no event after the finish)');
+    [...after.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).forEach(([k, n]) => line(`- ${k}: ${n}`));
+    line('');
+
     line('## Finishing students and their profile');
     line('');
     const noProfile = uids.filter((u) => !profiles.get(u)).length;
