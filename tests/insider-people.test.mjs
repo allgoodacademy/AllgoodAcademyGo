@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    isGeneratedNickname, NICK_ADJECTIVES, NICK_ANIMALS, displayNameOf, emailLineOf, autoNicknameOf,
+    isGeneratedNickname, NICK_ADJECTIVES, NICK_ANIMALS, displayNameOf, realNameOf, secondLineOf, signInLineOf, autoNicknameOf,
     classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail,
 } from '../public/insider/people.js';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
@@ -29,17 +29,22 @@ test("the nickname rule is auth-core.js's, word for word (no drift)", () => {
     assert.ok(!isGeneratedNickname('Brave Eagle 62'), 'Eagle is not one of the animals');
 });
 
-test('a teacher: real name, else email, never "Brave Hawk 62"; the email is the second line', () => {
+test('a teacher: real name, else email, never "Brave Hawk 62"; the email is never said twice', () => {
     const nick = { role: 'teacher', displayName: 'Brave Hawk 62', email: 'kbelcher@school.org' };
     assert.equal(displayNameOf(nick), 'kbelcher@school.org');
-    assert.equal(emailLineOf(nick), 'kbelcher@school.org', 'the email is always the second line');
+    assert.equal(secondLineOf(nick), 'Signed in with email', 'the name above is the email: the second line says how they sign in');
+    assert.equal(secondLineOf(nick, { via: 'google' }), 'Signed in with Google');
     assert.equal(autoNicknameOf(nick), 'Brave Hawk 62', 'the nickname moves to Account');
     const named = { role: 'teacher', displayName: 'Ms. Belcher', email: 'kbelcher@school.org' };
     assert.equal(displayNameOf(named), 'Ms. Belcher');
-    assert.equal(emailLineOf(named), 'kbelcher@school.org');
+    assert.equal(secondLineOf(named, { via: 'google' }), 'kbelcher@school.org', 'under a real name, the email');
     assert.equal(autoNicknameOf(named), '');
     // Auth's own name (the New users panel's listUsers data) wins over the email.
     assert.equal(displayNameOf(nick, { authName: 'Kate Belcher' }), 'Kate Belcher');
+    assert.equal(secondLineOf(nick, { authName: 'Kate Belcher', via: 'google' }), 'kbelcher@school.org');
+    assert.equal(realNameOf(nick, { authName: 'Kate Belcher' }), 'Kate Belcher');
+    assert.equal(realNameOf(nick), '', 'no real name anywhere');
+    assert.equal(realNameOf({ displayName: 'kb@school.org' }), '', 'an address is not a name');
     assert.equal(displayNameOf(nick, { authName: 'Swift Owl 10' }), 'kbelcher@school.org', 'not another nickname');
     // The rollup's role overrides the profile's.
     assert.equal(displayNameOf({ role: 'student', displayName: 'Calm Fox 11', email: 't@x.org' }, { teacher: true }), 't@x.org');
@@ -49,6 +54,17 @@ test('a teacher: real name, else email, never "Brave Hawk 62"; the email is the 
     assert.equal(displayNameOf({ role: 'teacher', displayName: 'Guest', email: 'x@save.allgoodacademy.com' }), 'Guest');
     assert.equal(displayNameOf({ role: 'teacher', displayName: '', email: '' }), 'Teacher');
     assert.equal(realEmail('ab12@save.allgoodacademy.com'), '');
+});
+
+test('AA-116b: the second line never repeats the email; it says how they sign in', () => {
+    const onlyEmail = { role: 'teacher', displayName: 'Bold Wolf 33', email: 'a@b.org' };
+    for (const via of ['google', 'email', 'code', 'guest', '']) {
+        const name = displayNameOf(onlyEmail), line = secondLineOf(onlyEmail, { via });
+        assert.equal(name, 'a@b.org');
+        assert.notEqual(line, name, `via ${via || '(unknown)'}: the email once`);
+    }
+    assert.equal(signInLineOf({ email: '' }), 'No email on this account');
+    assert.equal(signInLineOf({}, { via: 'code' }), 'Signed in with a save code');
 });
 
 test('a student keeps their nickname (no email, by design)', () => {
@@ -63,8 +79,17 @@ test("a class by name: its own name, else \"<teacher>'s class\", the code after 
     assert.equal(classLabelText({ code: 'L7TKWQ', name: 'Period 3' }, 'Ms. Belcher'), 'Period 3 · L7TKWQ');
     // Teacher not loaded: the class doc's teacherName, unless it is a nickname.
     assert.equal(classLabel({ code: 'AB', teacherName: 'Mr. Okafor' }).name, "Mr. Okafor's class");
-    assert.equal(classLabel({ code: 'AB', teacherName: 'Brave Hawk 62' }).name, 'Class AB');
+    assert.deepEqual(classLabel({ code: 'AB', teacherName: 'Brave Hawk 62' }), { name: 'Class AB', code: '' });
     assert.deepEqual(classLabel(null), { name: '', code: '' });
+});
+
+test('AA-116b: a class name is never built from an email: no real name anywhere is "Class L7TKWQ"', () => {
+    assert.equal(classLabelText({ code: 'L7TKWQ', name: '' }, 'kbelcher@school.org'), 'Class L7TKWQ', 'the code once');
+    assert.equal(classLabel({ code: 'L7TKWQ', name: '' }, 'kbelcher@school.org').name, 'Class L7TKWQ');
+    assert.equal(classLabel({ code: 'L7TKWQ', teacherName: 'kb@school.org' }).name, 'Class L7TKWQ', "nor from the class doc's teacherName");
+    const nick = { role: 'teacher', displayName: 'Brave Hawk 62', email: 'kbelcher@school.org' };
+    assert.equal(classLabel({ code: 'L7TKWQ' }, realNameOf(nick)).name, 'Class L7TKWQ');
+    assert.equal(classLabel({ code: 'L7TKWQ' }, realNameOf(nick, { authName: 'Kate Belcher' })).name, "Kate Belcher's class", 'the Google name does name it');
 });
 
 test('profile links: #/teachers/<uid> or #/students/<uid>', () => {
@@ -77,6 +102,7 @@ test('where a student is, in one sentence', () => {
     assert.equal(studentWhere(null).tone, 'none');
     assert.deepEqual(studentWhere({ nextKey: 'start', days: 4, tone: 'amber' }), { tone: 'amber', text: "Hasn't started a module yet · 4 days" });
     assert.equal(studentWhere({ nextKey: 'finish', days: 0, tone: 'teal' }).text, 'Started a module, nothing finished yet · since today');
+    assert.equal(studentWhere({ nextKey: 'finish', days: 1, tone: 'teal' }).text, 'Started a module, nothing finished yet · since yesterday');
     assert.equal(studentWhere({ nextKey: 'done', days: 0, tone: 'done' }).tone, 'done');
 });
 

@@ -18,7 +18,7 @@
 // anonymous account past the cap is still counted as a guest: Auth alone says it has no sign-in.
 //
 // PRIVACY. Admin-only (the callable checks isAdmin). Returns a name or email, role, dates and
-// the sign-in kind: no visits, no answers. A save-code account's address is never returned
+// the sign-in kind (and, for a teacher, their Auth account's own name): no visits, no answers. A save-code account's address is never returned
 // (it is derived from the code); it shows as "Save code".
 'use strict';
 
@@ -61,6 +61,9 @@ function createNewUsers({ db, auth, appId, now = () => Date.now() }) {
         return {
             uid: acct.uid, role, via, createdMs: acct.createdMs, lastSignInMs: acct.lastSignInMs || null,
             name: String((u && u.displayName) || acct.authName || '').slice(0, 80),
+            // A teacher's own account name from Auth (Google's), apart from the profile's name,
+            // which can be a generated nickname (AA-116b). Never a student's.
+            authName: role === 'teacher' ? String(acct.authName || '').slice(0, 80) : '',
             email: shownEmail, isTest: !!(u && u.isTest === true), profile: !!u,
         };
     }

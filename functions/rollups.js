@@ -812,6 +812,7 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
             };
             row = {
                 uid: u.uid, role: 'teacher', via: viaOf(u, acct), createdMs, lastSignInMs,
+                ...(acct && acct.authName ? { authName: acct.authName } : {}),
                 lastActiveMs: Math.max(lastSignInMs || 0, toMs(u.lastLogin), ...own.map((s) => Math.max(toMs(s.lastSeenAt), toMs(s.startedAt)))) || null,
                 visits30: ownStarts.filter((ms) => ms >= D30 && ms <= now).length,
                 days30: days30Of(ownStarts), weeks: weeksOf(ownStarts), steps,
@@ -915,6 +916,9 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
                     createdMs: toMs(u.metadata && u.metadata.creationTime) || Date.parse((u.metadata && u.metadata.creationTime) || '') || 0,
                     lastSignInMs: Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0,
                     providers: (u.providerData || []).map((p) => p.providerId),
+                    // The Google (or other provider) account's own name: only a teacher's row
+                    // keeps it (AA-116b), so Insider can show it when the profile holds a nickname.
+                    authName: String(u.displayName || '').slice(0, 80),
                 }));
                 token = page.pageToken;
             } while (token);

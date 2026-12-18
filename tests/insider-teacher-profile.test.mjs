@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classAssignments, classSummary, whereSentence, teacherSource, isTeacherFilter, TEACHER_FILTER_WORDS } from '../public/insider/teacher-profile.js';
+import { classAssignments, classSummary, whereSentence, calendarDays, teacherSource, isTeacherFilter, TEACHER_FILTER_WORDS } from '../public/insider/teacher-profile.js';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 
 const registry = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8'));
@@ -80,7 +80,7 @@ test('no warning when the students joined after it was assigned, or nothing is a
 test('where they are: stuck with days, all set with counts, not in the rollup', () => {
     assert.deepEqual(whereSentence({ nextKey: 'student', days: 4, tone: 'amber' }, [], NOW), { tone: 'amber', text: 'Stuck at: class made, no students yet · 4 days' });
     assert.equal(whereSentence({ nextKey: 'class', days: 0, tone: 'teal' }, [], NOW).text, 'Stuck at: no class yet · since today');
-    assert.equal(whereSentence({ nextKey: 'assign', days: 1, tone: 'teal' }, [], NOW).text, 'Stuck at: students joined, nothing assigned · 1 day');
+    assert.equal(whereSentence({ nextKey: 'assign', days: 1, tone: 'teal' }, [], NOW).text, 'Stuck at: students joined, nothing assigned · since yesterday');
     const sum = { joined: 17, items: [{ name: 'The Dig', started: 3 }], lastActivityMs: NOW - 3600e3, lastAssignedMs: NOW - 3600e3 };
     assert.equal(whereSentence({ nextKey: 'done', days: 0, tone: 'done' }, [sum], NOW).text, 'All set: 17 students, 1 assignment, active today on assigned work.');
     assert.equal(whereSentence(null, [], NOW).tone, 'none');
@@ -118,4 +118,19 @@ test("where they came from: Growth's rule (article, else first visit, else not r
     assert.equal(teacherSource({}, [s(NOW, { refHost: 'www.teacherspayteachers.com' })]).label, 'TPT');
     assert.equal(teacherSource({}, [s(NOW, {})]).label, 'Direct / email');
     assert.equal(teacherSource({}, []).label, 'Not recorded');
+});
+
+test('AA-116b: days by the calendar, so a step made Dec 17 is "since yesterday" on Dec 18, not "since today"', () => {
+    const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime(); // local time, as the page sees it
+    assert.equal(calendarDays(at(17, 19), at(18, 9)), 1, '14 hours, but yesterday');
+    assert.equal(calendarDays(at(18, 0, 5), at(18, 23, 50)), 0, 'the same day');
+    assert.equal(calendarDays(at(17, 23, 59), at(18, 0, 1)), 1, 'two minutes, across midnight');
+    assert.equal(calendarDays(at(11, 12), at(18, 9)), 7);
+    assert.equal(calendarDays(0, at(18, 9)), null);
+    assert.equal(calendarDays(at(19, 9), at(18, 9)), 0, 'a clock a little ahead is never negative');
+    assert.equal(whereSentence({ nextKey: 'class', days: calendarDays(at(17, 19), at(18, 9)), tone: 'teal' }, [], at(18, 9)).text, 'Stuck at: no class yet · since yesterday');
+    // Insider's onboarding() (every "Where they are" and People's chip) counts days the same way.
+    const page = readFileSync(new URL('../public/insider/index.html', import.meta.url), 'utf8');
+    assert.match(page, /const days = calendarDays\(lastMs, now\);/);
+    assert.doesNotMatch(page, /const days = lastMs \? Math\.floor\(\(now - lastMs\) \/ DAY\)/);
 });

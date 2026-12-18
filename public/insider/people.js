@@ -35,37 +35,57 @@ const realName = (n) => { const s = String(n || '').trim(); return s && !isGener
 /* ONE NAME FOR A PERSON, everywhere in Insider (People, Teachers, New users, Today, class pages,
    Inbox, the profiles). `u` is a users/{uid} profile, or anything with displayName / email /
    role (a New users row: { name, email, role }). `opts.teacher` overrides the role (the
-   rollup's isTeacherAccount, when the page has it).
-     teacher: their real name (the profile's displayName, or Auth's name as the New users panel
-              lists it, when that is not a generated nickname), else their email, else the
-              nickname, else "Teacher".
+   rollup's isTeacherAccount, when the page has it); `opts.authName` is the teacher's own
+   Firebase Auth (Google) account name, which the rollup's insider_people row and the New users
+   callable carry since AA-116b.
+     teacher: their real name (the profile's displayName, else their Auth account's name, when
+              not a generated nickname), else their email, else the nickname, else "Teacher".
      student: their nickname (displayName), else "—". */
 export function displayNameOf(u, opts = {}) {
     if (!u) return '—';
     const teacher = opts.teacher !== undefined ? !!opts.teacher : isTeacher(u);
     const shown = u.displayName !== undefined ? u.displayName : u.name;
     if (!teacher) return String(shown || '').trim() || '—';
-    return realName(shown) || realName(opts.authName) || realEmail(u.email) || String(shown || '').trim() || 'Teacher';
+    return realNameOf(u, opts) || realEmail(u.email) || String(shown || '').trim() || 'Teacher';
 }
-// The second line under a teacher's name: their email, always (even when the email is also the
-// name shown above it: "The email is always the second line", AA-116).
-export function emailLineOf(u) {
-    return realEmail(u && u.email);
+// A teacher's real name, or '' when there is none anywhere (no email, no nickname).
+export function realNameOf(u, opts = {}) {
+    if (!u) return '';
+    const shown = u.displayName !== undefined ? u.displayName : u.name;
+    return personName(shown) || personName(opts.authName);
+}
+// A name is a person's when it is not a nickname, a placeholder or an address.
+const personName = (n) => { const s = realName(n); return s && !s.includes('@') ? s : ''; };
+
+/* THE SECOND LINE UNDER A TEACHER'S NAME (AA-116b). Their email, when the line above is their
+   real name; when the line above IS their email (no real name anywhere), the email is not said
+   twice: the line says how they sign in instead ("Signed in with Google"). `opts.via` is the
+   rollup's / New users' sign-in kind (google | email | code | guest). */
+const SIGNED_IN = { google: 'Signed in with Google', email: 'Signed in with email', code: 'Signed in with a save code', guest: 'Not signed in (guest)' };
+export function signInLineOf(u, opts = {}) {
+    if (opts.via && SIGNED_IN[opts.via]) return SIGNED_IN[opts.via];
+    return realEmail(u && u.email) ? 'Signed in with email' : 'No email on this account';
+}
+export function secondLineOf(u, opts = {}) {
+    const email = realEmail(u && u.email);
+    return realNameOf(u, opts) && email ? email : signInLineOf(u, opts);
 }
 // "Brave Hawk 62" when the account's displayName is one startSession() made up, else ''.
 export const autoNicknameOf = (u) => (u && isGeneratedNickname(u.displayName) ? String(u.displayName) : '');
 
 /* A CLASS BY NAME. The class's own name, else "<teacher>'s class", with the code kept apart so
    the page can set it small after the name ("Ms. Belcher's class · L7TKWQ"). `teacherName`
-   is displayNameOf(the teacher), so a nickname never becomes "Brave Hawk 62's class"; when the
-   teacher is not loaded, the class doc's own teacherName is used unless it is a nickname. */
+   must be the teacher's REAL name (realNameOf): a class name is never built from a nickname
+   ("Brave Hawk 62's class") or an email ("kb@school.org's class", AA-116b). With neither the
+   class's own name nor a real teacher name it is "Class L7TKWQ". */
 export function classLabel(cl, teacherName = '') {
     if (!cl) return { name: '', code: '' };
     const code = String(cl.code || '');
     const own = String(cl.name || '').trim();
     if (own) return { name: own, code };
-    const t = String(teacherName || '').trim() || realName(cl.teacherName);
-    return { name: t ? `${t}'s class` : `Class ${code}`, code };
+    const t = personName(teacherName) || personName(cl.teacherName);
+    // "Class L7TKWQ" already holds its code: it is not set again after the name.
+    return t ? { name: `${t}'s class`, code } : { name: `Class ${code}`, code: '' };
 }
 export const classLabelText = (cl, teacherName) => { const l = classLabel(cl, teacherName); return l.code ? `${l.name} · ${l.code}` : l.name; };
 
@@ -81,7 +101,7 @@ const STUDENT_AT = {
     klass: 'Not in a class yet',
     save: 'Progress not saved yet',
 };
-const daysWord = (d) => (d <= 0 ? 'since today' : d === 1 ? '1 day' : `${d} days`);
+const daysWord = (d) => (d <= 0 ? 'since today' : d === 1 ? 'since yesterday' : `${d} days`);
 export function studentWhere(ob) {
     if (!ob) return { tone: 'none', text: 'Not in the rollup yet: their steps appear after its next run.' };
     if (ob.nextKey === 'done') return { tone: 'done', text: 'All set: started and finished a module, in a class, progress saved.' };
