@@ -7,7 +7,13 @@
 //     written to the registry) shows in the Español tab's "Práctica" row, in the Games tab and
 //     in Home's Quick games, and its product page says "Una práctica de La Habana" with a link
 //     to that story;
-//   - the Práctica row holds only the registry's real practiceFor games (¿Ser o estar?, AA-66).
+//   - the Juegos row (AA-118; it was "Práctica") holds only the registry's real practiceFor games
+//     (¿Ser o estar?, AA-66);
+//   - ESTAMPAS (AA-118, ES1b): the Español tab is Juegos, Estampas, Historias, in that order; an
+//     Estampa is ONE tile ("ESTAMPA", "Nivel n de 3", a three-part bar, the niveles ✓ / ▶ / ○ with
+//     their focus lines) and no nivel is a card anywhere; with Nivel 1 finished on the account the
+//     tile reads "Nivel 2 de 3" and its page's Continuar opens Nivel 2; the level chips filter all
+//     three rows; Historia cards show their focus line; the teacher's page has Assign all 3 levels.
 //
 // Needs Playwright with Chromium (pre-installed in Claude Code cloud sessions; elsewhere
 // `npx playwright install chromium`); skipped without it. Outside hosts are blocked, so nothing
@@ -36,7 +42,7 @@ const FAKE = {
 
 // A stand-in for the dashboard page's module (public/dashboard/index.html publish()): the same
 // three files, filtered the same way, for a new student with no progress and no class.
-const harness = (fake) => `<!DOCTYPE html><html lang="en" class="ag-showcase"><head><meta charset="utf-8">
+const harness = (fake, done = [], teacher = false) => `<!DOCTYPE html><html lang="en" class="ag-showcase"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/assets/css/design-tokens.css"><link rel="stylesheet" href="/dashboard/showcase.css"></head><body>
 <script type="module">
 const [reg, sims, es] = await Promise.all(['/data/modules-registry.json', '/data/simulations.json', '/data/espanol.json'].map((u) => fetch(u).then((r) => r.json())));
@@ -44,11 +50,11 @@ const registry = [...reg.modules, ...${JSON.stringify(fake ? [FAKE] : [])}];
 const modules = registry.filter((m) => m.url && !m.retired && !m.hidden && m.type !== 'sim' && m.type !== 'story');
 window.agDash = {
     modules, registry, sims: sims.simulations.filter((s) => s.url).map((s) => ({ ...s, type: 'simulation' })),
-    stories: es.stories.filter((s) => s.url).map((s) => ({ ...s, type: 'story' })),
+    stories: es.stories.filter((s) => s.url).map((s) => ({ ...s, type: 'story' })), series: es.series || [],
     packs: [{ id: 'digital-decisions', name: 'Digital Decisions', hub: '/jsh/digital-decisions-lab/' }, { id: 'real-world-ready', name: 'Real World Ready', hub: '/jsh/real-world-ready-lab/' }, { id: 'room-to-think', name: 'Room to Think', hub: '/jsh/room-to-think-lab/' }],
-    kind: {}, start: { game: 'read-the-signal', challenge: 'ddc' }, uid: '', db: null, appId: 'test',
-    status: new Map(), ready: true, profile: {}, name: '', chosenName: '', saveState: '', saveCode: '', classInfo: null,
-    teacher: false, teacherMode: '', signedIn: false,
+    kind: {}, start: { game: 'read-the-signal', challenge: 'ddc' }, uid: ${done.length || teacher ? "'test-uid'" : "''"}, db: null, appId: 'test',
+    status: new Map(${JSON.stringify(done.map((id) => [id, { state: 'done', at: 1 }]))}), ready: true, profile: {}, name: '', chosenName: '', saveState: '', saveCode: '', classInfo: null,
+    teacher: ${teacher}, teacherMode: ${teacher ? "'preview'" : "''"}, signedIn: false,
     isDone: () => false, minutesOf: (m) => m.minutes ? String(m.minutes) : (m.durationMinutes ? m.durationMinutes + ' min' : (m.type === 'game' ? '5–10 min' : '')),
     badges: () => [], openSave() {}, openSignOut() {},
 };
@@ -61,7 +67,7 @@ function serve() {
             const u = new URL(req.url, 'http://x');
             if (u.pathname === HARNESS) {
                 res.writeHead(200, { 'content-type': 'text/html' });
-                return res.end(harness(u.searchParams.get('fake') === '1'));
+                return res.end(harness(u.searchParams.get('fake') === '1', (u.searchParams.get('done') || '').split(',').filter(Boolean), u.searchParams.get('teacher') === '1'));
             }
             let p = decodeURIComponent(u.pathname);
             if (p.endsWith('/')) p += 'index.html';
@@ -75,13 +81,18 @@ function serve() {
     return new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
-async function open(browser, base, fake) {
-    const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+async function open(browser, base, fake, { done = [], teacher = false, width = 1366, init } = {}) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    if (init) await ctx.addInitScript(init);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.route('**/*', (route) => (new URL(route.request().url()).host === new URL(base).host ? route.continue() : route.abort()));
-    await page.goto(`${base}${HARNESS}${fake ? '?fake=1' : ''}`);
+    const q = new URLSearchParams();
+    if (fake) q.set('fake', '1');
+    if (done.length) q.set('done', done.join(','));
+    if (teacher) q.set('teacher', '1');
+    await page.goto(`${base}${HARNESS}?${q}`);
     await page.waitForSelector('#sc-games-grid .sc-card', { state: 'attached' });
     return { ctx, page, errors };
 }
@@ -114,29 +125,29 @@ test('every card in every tab draws its thumb file, never the fallback', { skip 
         await page.waitForFunction(() => [...document.querySelectorAll('.sc-art > img')].every((i) => i.complete), null, { timeout: 15000 });
         const broken = await page.$$eval('.sc-art > img', (is) => is.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')));
         assert.deepEqual(broken, [], 'every thumb file loads');
-        // The Práctica row holds the real practiceFor games (¿Ser o estar?, AA-66) and nothing else.
-        assert.deepEqual(await page.$$eval('#sc-es-practice .sc-card', (cs) => cs.map((c) => c.dataset.id)), ['ser-o-estar']);
+        // The Juegos row holds the real practiceFor games (¿Ser o estar?, AA-66) and nothing else.
+        assert.deepEqual(await page.$$eval('#sc-es-games .sc-card', (cs) => cs.map((c) => c.dataset.id)), ['ser-o-estar']);
         assert.deepEqual(errors, []);
         await ctx.close();
     } finally { await browser.close(); srv.close(); }
 });
 
-test('a practiceFor game shows in Práctica, Games and Quick games, and links to its story', { skip }, async () => {
+test('a practiceFor game shows in Juegos, Games and Quick games, and links to its story', { skip }, async () => {
     const srv = await serve();
     const base = `http://127.0.0.1:${srv.address().port}`;
     const browser = await chromium.launch();
     try {
         const { ctx, page, errors } = await open(browser, base, true);
         const sel = `[data-id="${FAKE.id}"]`;
-        assert.equal(await page.$eval('#sc-es-practice-h', (h) => h.textContent), 'Práctica');
-        assert.equal(await page.$eval('#sc-es-practice-h', (h) => h.getAttribute('lang')), 'es');
-        assert.equal(await page.$$eval(`#sc-es-practice ${sel}`, (x) => x.length), 1, 'in the Español tab\'s Práctica row');
+        assert.equal(await page.$eval('#sc-es-games-h', (h) => h.textContent), 'Juegos');
+        assert.equal(await page.$eval('#sc-es-games-h', (h) => h.getAttribute('lang')), 'es');
+        assert.equal(await page.$$eval(`#sc-es-games ${sel}`, (x) => x.length), 1, 'in the Español tab\'s Juegos row');
         assert.equal(await page.$$eval(`#sc-games-grid ${sel}`, (x) => x.length), 1, 'in the Games tab');
         const quick = await page.$$eval('#sc-home-rows .sc-shelf', (ss) => ss.filter((s) => s.querySelector('h2').textContent === 'Quick games' && s.querySelector('[data-id="fake-practica"]')).length);
         assert.equal(quick, 1, 'in Home\'s Quick games row');
         // Its product page names the story and links to it.
         await page.click('a[data-sc-view="espanol"]');
-        await page.click(`#sc-es-practice ${sel}`);
+        await page.click(`#sc-es-games ${sel}`);
         await page.waitForSelector('#sc-detail[open] .sc-practice');
         const line = await page.$eval('#sc-detail .sc-practice', (p) => ({ text: p.textContent.trim(), lang: p.getAttribute('lang'), href: p.querySelector('a').getAttribute('href') }));
         assert.equal(line.text, 'Una práctica de La Habana');
@@ -152,5 +163,89 @@ test('a practiceFor game shows in Práctica, Games and Quick games, and links to
         assert.equal(await page.$$eval('#sc-detail .sc-practice', (x) => x.length), 0);
         assert.deepEqual(errors, []);
         await ctx.close();
+    } finally { await browser.close(); srv.close(); }
+});
+
+// ---------------------------------------------------------------- Estampas (AA-118) ----------
+const NIV = ['estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3'];
+test('ES1b: the Español tab is Juegos, Estampas, Historias; one tile per Estampa; no nivel card anywhere', { skip }, async () => {
+    const srv = await serve();
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const browser = await chromium.launch();
+    try {
+        const { ctx, page, errors } = await open(browser, base, false);
+        await page.click('a[data-sc-view="espanol"]');
+        assert.equal(await page.$eval('#sc-es-t', (h) => h.textContent), 'Español');
+        const heads = await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent));
+        assert.deepEqual(heads, ['Juegos', 'Estampas', 'Historias'], 'three rows, in order');
+        const notes = await page.$$eval('[data-v="espanol"] .sc-shelf-h .note', (ns) => ns.map((n) => n.textContent));
+        assert.equal(notes.length, 3, 'each row has a short English note');
+        // No nivel is a card of its own, anywhere a student browses.
+        assert.equal(await page.$$eval(NIV.map((id) => `.sc-card[data-id="${id}"]`).join(','), (x) => x.length), 0, 'no nivel card');
+        const tiles = await page.$$eval('#sc-es-estampas .sc-card', (cs) => cs.map((c) => ({ id: c.dataset.id, kind: c.querySelector('.sc-kind').textContent, badge: c.querySelector('.sc-badge').textContent, bars: c.querySelectorAll('.sc-esbar i').length, img: c.querySelector('.sc-art > img').getAttribute('src'), list: [...c.querySelectorAll('.sc-nlist .nv')].map((n) => n.className.replace('nv ', '') + ':' + n.textContent.trim()) })));
+        assert.equal(tiles.length, 1, 'one Estampas tile');
+        assert.equal(tiles[0].id, 'estampas-heredia');
+        assert.equal(tiles[0].kind, 'Estampa', 'its kind label is ESTAMPA, never HISTORIA');
+        assert.equal(tiles[0].badge, 'Nivel 1 de 3');
+        assert.equal(tiles[0].bars, 3, 'a three-part bar');
+        assert.equal(tiles[0].img, '/assets/thumbs/estampas-heredia-n1-v1.svg', 'the art is the current nivel');
+        assert.deepEqual(tiles[0].list.map((x) => x.split(':')[0]), ['next', 'later', 'later']);
+        assert.match(tiles[0].list[0], /Nivel 1\s*Los animales · canta, come, camina/);
+        // Historia cards show their focus line; the game shows what it practises.
+        assert.equal(await page.$eval('#sc-es-grid [data-id="la-habana"] .f', (f) => f.textContent), 'Ser vs. estar');
+        assert.equal(await page.$eval('#sc-es-games [data-id="ser-o-estar"] .f', (f) => f.textContent), 'Practica: ser vs. estar');
+        // The level chips filter all three rows.
+        await page.click('#sc-es-chips [data-esf="Intermedio"]');
+        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Historias']);
+        assert.ok(!(await page.$$eval('#sc-es-grid .sc-card', (cs) => cs.map((c) => c.dataset.id))).includes('la-habana'));
+        await page.click('#sc-es-chips [data-esf="Novato"]');
+        assert.deepEqual(await page.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Juegos', 'Estampas', 'Historias']);
+        // The Estampa's page: Empezar · Nivel 1, the three niveles side by side with "You'll practice".
+        await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
+        await page.waitForSelector('#sc-detail[open] .sc-nvs');
+        const d = await page.$eval('#sc-detail', (x) => ({ go: x.querySelector('.sc-btn.go').getAttribute('href'), goText: x.querySelector('.sc-btn.go span').textContent, niv: [...x.querySelectorAll('.sc-nv')].map((n) => ({ t: n.querySelector('h4').textContent, tag: n.querySelector('.sc-nv-tag').textContent, sk: n.querySelectorAll('.sc-nv-sk li').length, p: n.querySelector('.sc-nv-p').textContent })) }));
+        assert.equal(d.go, '/espanol/estampas/heredia/n1/');
+        assert.equal(d.goText, 'Empezar · Nivel 1');
+        assert.deepEqual(d.niv.map((n) => n.tag), ['Up next', 'Later', 'Later']);
+        assert.equal(d.niv[0].t, 'Nivel 1 · Las afueras');
+        assert.ok(d.niv.every((n) => n.sk >= 2 && n.p === "You'll practice"), `each nivel lists what it practises: ${JSON.stringify(d.niv)}`);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    } finally { await browser.close(); srv.close(); }
+});
+
+test('ES1b: with Nivel 1 finished on the account the tile reads Nivel 2 de 3 and Continuar opens Nivel 2', { skip }, async () => {
+    const srv = await serve();
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const browser = await chromium.launch();
+    try {
+        // A stale guest list in this browser is ignored once there is an account.
+        const { ctx, page, errors } = await open(browser, base, false, { done: [NIV[0]], init: () => { try { localStorage.setItem('ag_estampas_done', '{"estampas-heredia-n2":1}'); } catch (e) { /* */ } } });
+        await page.click('a[data-sc-view="espanol"]');
+        assert.equal(await page.$eval('#sc-es-estampas .sc-badge', (b) => b.textContent), 'Nivel 2 de 3');
+        assert.equal(await page.$eval('#sc-es-estampas .sc-art > img', (i) => i.getAttribute('src')), '/assets/thumbs/estampas-heredia-n2-v1.svg');
+        assert.deepEqual(await page.$$eval('#sc-es-estampas .sc-nlist .nv', (ns) => ns.map((n) => n.className.replace('nv ', ''))), ['done', 'next', 'later']);
+        await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
+        await page.waitForSelector('#sc-detail[open] .sc-nvs');
+        const d = await page.$eval('#sc-detail', (x) => ({ go: x.querySelector('.sc-btn.go').getAttribute('href'), goText: x.querySelector('.sc-btn.go span').textContent, replay: (x.querySelector('.sc-btn.ghost[href]') || {}).textContent, line: x.querySelector('.sc-eprog').textContent, tags: [...x.querySelectorAll('.sc-nv-tag')].map((n) => n.textContent) }));
+        assert.equal(d.goText, 'Continuar · Nivel 2');
+        assert.equal(d.go, '/espanol/estampas/heredia/n2/');
+        assert.match(d.replay, /^Replay Level 1/);
+        assert.equal(d.line, 'Level 1 done · Level 2 next');
+        assert.deepEqual(d.tags, ['✓ Done', 'Up next', 'Later']);
+        // A finished nivel can be replayed from its card.
+        assert.equal(await page.$eval('#sc-detail .sc-nv.done h4 a', (a) => a.getAttribute('href')), '/espanol/estampas/heredia/n1/');
+        assert.deepEqual(errors, []);
+        await ctx.close();
+        // All three done: ✓ Done.
+        const all = await open(browser, base, false, { done: NIV });
+        await all.page.click('a[data-sc-view="espanol"]');
+        assert.equal(await all.page.$eval('#sc-es-estampas .sc-badge', (b) => b.textContent), '✓ Done');
+        await all.ctx.close();
+        // A guest with NO account: this browser's own list counts.
+        const guest = await open(browser, base, false, { init: () => { try { localStorage.setItem('ag_estampas_done', '{"estampas-heredia-n1":1}'); } catch (e) { /* */ } } });
+        await guest.page.click('a[data-sc-view="espanol"]');
+        assert.equal(await guest.page.$eval('#sc-es-estampas .sc-badge', (b) => b.textContent), 'Nivel 2 de 3');
+        await guest.ctx.close();
     } finally { await browser.close(); srv.close(); }
 });

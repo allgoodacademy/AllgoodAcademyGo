@@ -146,6 +146,13 @@ addEventListener('pointerdown', () => { KB = false; }, true);
 function focusSoft(el) { const f = document.activeElement; if (!KB || !el || (f && (glossEl.contains(f) || cap.contains(f)))) return; try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
 
 const DONE_KEY = 'ag_estampas_done';
+/* AA-118: progress lives on the student's account (the finish record logCompletion writes, which
+   the dashboard and the level map read). This browser keeps its own list only for a guest with NO
+   account (no session: sign-in blocked or offline), and /js/estampas-progress.js reads it only then. */
+function markGuestDone(id) {
+  if (!STK) { markDone(id); return; }
+  STK.ready.then((core) => { if (!(core && core.auth && core.auth.currentUser)) markDone(id); }).catch(() => markDone(id));
+}
 function markDone(id) { try { const d = JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); d[id] = 1; localStorage.setItem(DONE_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ } }
 function saveProgress(fin) { const d = { v: V, finished: !!fin, state: JSON.stringify({ part: idx + 1 }) }; if (STK) STK.saveProgress(LV.module, d); else dlog('saveModuleProgress', d); }
 
@@ -218,7 +225,7 @@ function fork() {
 }
 
 function end() {
-  busy(); againB.hidden = true; nextB.hidden = true; markDone(LV.module);
+  busy(); againB.hidden = true; nextB.hidden = true; markGuestDone(LV.module);
   const ids = LV.items.map((i) => i.id), ft = ids.filter((i) => FIRST[i] === true).length, n = ids.length;
   TM.complete({ finalScore: ft, maxScore: n, percentage: n ? Math.round(ft / n * 100) : 0, summary: { firstTryCorrect: ft, itemsTotal: n, ...mode() } });
   if (STK) STK.logCompletion(LV.gameName, { score: ft, finalScore: ft, maxScore: n }); else dlog('game_scores', { gameName: LV.gameName, completed: true, score: ft });

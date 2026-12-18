@@ -395,6 +395,41 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
       for (const m of rows) if (hub.includes(`href="${m.url}"`)) fail(`public/espanol/index.html: links nivel ${m.url} directly; the hub links the level map ${mapUrl}, which lists every nivel`);
     }
   }
+  // ONE TILE PER ESTAMPA (AA-118, ES1b): espanol.json `series` has exactly one row per series place
+  // in the registry (and none for a place that has no live nivel). The dashboard draws that row as
+  // one tile and one page; a student's assigned list shows it as one item; the niveles stay their
+  // own registry rows (tracked, reported and assigned under their own ids).
+  {
+    const seriesList = (JSON.parse(read(ES_FILE)).series || []);
+    const livePlaces = new Map();
+    for (const m of REGISTRY.filter((x) => x.type === 'story' && x.series && !x.retired && !x.hidden)) {
+      const k = `${m.series.id}-${m.series.place}`;
+      if (!livePlaces.has(k)) livePlaces.set(k, []);
+      livePlaces.get(k).push(m);
+    }
+    const seen = new Set();
+    for (const r of seriesList) {
+      const where = `${ES_FILE} series "${r.id}"`;
+      if (seen.has(r.id)) fail(`${where}: listed twice`);
+      seen.add(r.id);
+      const sid = r.series && `${r.series.id}-${r.series.place}`;
+      if (!sid || sid !== r.id) { fail(`${where}: needs series: { id, place } with id "<series>-<place>" (got ${JSON.stringify(r.series)})`); continue; }
+      if (!livePlaces.has(r.id)) { fail(`${where}: no live registry story row has series { id: "${r.series.id}", place: "${r.series.place}" }`); continue; }
+      if (r.url !== `/espanol/${r.series.id}/${r.series.place}/`) fail(`${where}: url must be the level map /espanol/${r.series.id}/${r.series.place}/ (got ${JSON.stringify(r.url)})`);
+      for (const k of ['name', 'place', 'level', 'minutes', 'perLevel', 'blurb']) if (!String(r[k] || '').trim()) fail(`${where}: needs \`${k}\` (the tile and the Estampa page show it)`);
+      if (!r.teacher || !String(r.teacher.objective || '').trim() || !String(r.teacher.line || '').trim()) fail(`${where}: needs teacher { objective, line } (the teacher's page)`);
+      if (r.added && !/^\d{4}-\d{2}-\d{2}$/.test(r.added)) fail(`${where}: added must be YYYY-MM-DD`);
+      if (REGISTRY.some((m) => m.id === r.id) || stories.some((st) => st.id === r.id)) fail(`${where}: its id must not also be a module or story id (it stands for the place, not a nivel)`);
+    }
+    // Each nivel's card row carries its level.json name (nivelName), for the Estampa page.
+    for (const rows of livePlaces.values()) for (const m of rows) {
+      const st = stories.find((x) => x.id === m.id);
+      let L = null;
+      try { L = JSON.parse(read(`public${m.url}level.json`)); } catch (e) { /* the level.json check below reports it */ }
+      if (st && L && st.nivelName !== L.name) fail(`${ES_FILE}: "${m.id}" needs nivelName ${JSON.stringify(L.name)} (its level.json name; got ${JSON.stringify(st.nivelName)})`);
+    }
+    for (const k of livePlaces.keys()) if (!seen.has(k)) fail(`${ES_FILE}: no \`series\` row "${k}" for the series place its registry niveles name, so the dashboard has no tile for it`);
+  }
   // A folder under /espanol/ is a story (espanol.json) or a registry practice game
   // (practiceFor, AA-66): the dashboard draws the game from the registry, in Práctica.
   const practice = REGISTRY.filter((m) => m.type === 'game' && m.practiceFor && !m.hidden && !m.retired);
@@ -1030,6 +1065,8 @@ try {
   for (const [id, sk] of Object.entries(SK)) {
     if (!/^es\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(id)) fail(`${SKILLS_FILE}: skill id "${id}" must be es.<area>.<topic>[.<detail>]`);
     if (!sk || !String(sk.name || '').trim() || !String(sk.canDo || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a plain \`name\` and a teacher-facing \`canDo\``);
+    // AA-118 (ES1b): the student-facing name an Estampa's page lists under "You'll practice".
+    if (!sk || !String(sk.studentName || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a student-facing \`studentName\` (the Estampa page's "You'll practice" list)`);
   }
   const series = REGISTRY.filter((m) => m.series && !m.retired);
   // A key may carry an argument ("pollitos:3", "garzaEn:arbol", "ruedaPaint:#D7262B"): it is valid when

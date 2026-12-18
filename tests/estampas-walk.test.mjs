@@ -3,9 +3,15 @@
 //
 //   npm run test:estampas-walk   (starts the auth + firestore emulators, runs this file)
 //
-// 1. A student joins a class on /join/ and opens the dashboard's Español view: three Estampas cards,
-//    each marked New. For each nivel the student opens its card, presses its start link, presses
-//    Empezar and plays every scene with Siguiente. A hint is opened on the first scene and its
+// ES1b (AA-118): the dashboard's Español view is Juegos, Estampas, Historias, and Heredia is ONE
+// Estampas tile ("Nivel 1 de 3"); no nivel is a card anywhere. axe (WCAG A/AA) finds nothing on the
+// Español view or the Estampa's page, student and teacher, at 390 and 1366 px.
+// 1. A student joins a class on /join/ and opens the dashboard's Español view. For each nivel, in
+//    order, the student opens the Estampa tile and presses its Continuar (Empezar for the first),
+//    which opens that nivel, presses Empezar and plays every scene with Siguiente. After Nivel 1
+//    the student saves with a save code; ANOTHER browser context opens that save and its dashboard
+//    reads "Nivel 2 de 3" and Continuar opens Nivel 2 (progress is on the account, not the
+//    browser), and its level map shows ✓ on Nivel 1. A hint is opened on the first scene and its
 //    English shown. The first check is answered wrong (the scene replays, no red X), then right;
 //    the second check's question is replayed; every other check is answered right on the first
 //    tap. The student takes a fork path and reaches ¡Pura vida!. The level map then shows ✓ on it.
@@ -15,9 +21,11 @@
 //    skills. Diana plays every line: each MP3 handed to the Audio element plays to its end, the
 //    browser voice is never used, and each underline lights at its fraction of the clip's REAL
 //    length (audio.duration), not of an estimate.
-// 2. A teacher sees Assign… on each nivel's product page and assigns Nivel 2 to the whole class
-//    through the dashboard's own Assign sheet; the open student dashboard lists it under
-//    "From <teacher>" without a reload (the live-assignment path, AA-113). The teacher's Present
+// 2. A teacher sees ONE card for the Estampa, its page (objective, the skills table) and Assign all
+//    3 levels, and assigns it once through the dashboard's own Assign sheet: the class stores the
+//    three nivel ids, and the open student dashboard lists exactly ONE item for it under
+//    "From <teacher>" without a reload (the live-assignment path, AA-113), as does the student's
+//    /join/ list (one item, opening at their next nivel). The teacher's Present
 //    opens a nivel in class mode (Presentar): its hints show the picture only, never the English.
 //
 // auth-core.js is served pointed at the emulators (the rewrite rating-walk and
@@ -28,7 +36,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -41,6 +49,8 @@ const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const skip = !chromium ? 'Playwright with Chromium is not installed'
     : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:estampas-walk)' : false;
 const SHOTS = process.env.ESTAMPAS_SHOTS || '';
+const AXE_PATH = (() => { try { return require.resolve('axe-core/axe.min.js'); } catch { return ''; } })();
+const AXE = AXE_PATH && existsSync(AXE_PATH) ? readFileSync(AXE_PATH, 'utf8') : '';
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
@@ -153,6 +163,38 @@ function watchErrors(page) {
     return errors;
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
+// axe, WCAG 2.0/2.1/2.2 A and AA rules, on what is on screen now.
+async function axe(page, label) {
+    assert.ok(AXE, 'axe-core is installed (npm ci)');
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
+        .map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
+    assert.deepEqual(v, [], `axe on ${label}`);
+}
+// The Español view and the Estampa's page, at 1366 and 390 px, axe-clean; screenshots of each.
+async function axeEspanol(page, who) {
+    for (const [w, h] of [[1366, 768], [390, 844]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.evaluate(() => { const d = document.getElementById('sc-detail'); if (d.open) d.close(); location.hash = '#espanol'; });
+        await page.waitForSelector('#sc-es-estampas [data-id="estampas-heredia"]', { state: 'visible', timeout: 15000 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        // The tab bar's colours ease over 0.2 s when the layout switches: let them settle before axe.
+        await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running'), null, { timeout: 5000 }).catch(() => {});
+        await sleep(300);
+        await shot(page, `${who}-espanol-${w}`);
+        await axe(page, `${who}: the Español view at ${w}`);
+        await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
+        await page.waitForSelector(who === 'teacher' ? '#sc-detail[open] .sc-table' : '#sc-detail[open] .sc-nvs', { timeout: 10000 });
+        await sleep(300);
+        await shot(page, `${who}-estampa-page-${w}`);
+        await axe(page, `${who}: the Estampa's page at ${w}`);
+        await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 1366, height: 768 });
+}
+const NIVEL_CARDS = '.sc-card[data-id^="estampas-heredia-n"]';
+// The Estampa tile's badge on the dashboard's Español view, once progress has been read.
+const tileBadge = (page) => page.evaluate(() => { const b = document.querySelector('#sc-es-estampas [data-id="estampas-heredia"] .sc-badge'); return b ? b.textContent : null; });
 async function until(fn, ok, what, ms = 8000) {
     const t0 = Date.now();
     let last;
@@ -257,7 +299,7 @@ async function eventsFor(uid, module, want, ms = 15000) {
     return ev;
 }
 
-test('ES1: every Estampas · Heredia nivel, opened from the dashboard and played to ✓ on the level map', { skip, timeout: 900000 }, async () => {
+test('ES1b: one Estampas tile; each nivel opened from Continuar and played to ✓; progress saved to the account', { skip, timeout: 900000 }, async () => {
     assert.equal(NIVELES.length, 3, 'three Heredia niveles in the registry');
     const ctx = await context();
     const join = await ctx.newPage();
@@ -273,19 +315,25 @@ test('ES1: every Estampas · Heredia nivel, opened from the dashboard and played
     errors.push(...watchErrors(dash));
     await dash.goto(`${base}/#espanol`);
     await dash.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
-    await dash.waitForSelector('#sc-es-grid [data-id="estampas-heredia-n1"]', { timeout: 15000 });
-    const cards = await dash.evaluate((ids) => ids.map((id) => { const c = document.querySelector(`#sc-es-grid [data-id="${id}"]`); return { id, shown: !!c, isNew: !!(c && c.querySelector('.sc-badge.new')) }; }), NIVELES.map((m) => m.id));
-    assert.deepEqual(cards.filter((c) => !c.shown || !c.isNew), [], `three Estampas cards marked New: ${JSON.stringify(cards)}`);
-    await dash.evaluate(() => document.querySelector('#sc-es-grid [data-id="estampas-heredia-n2"]').scrollIntoView({ block: 'center' }));
-    await shot(dash, 'dashboard-espanol-1366');
+    await dash.waitForSelector('#sc-es-estampas [data-id="estampas-heredia"]', { timeout: 15000 });
+    // Juegos, Estampas, Historias, in that order; ONE Estampas tile, "Nivel 1 de 3"; no nivel card anywhere.
+    assert.deepEqual(await dash.$$eval('[data-v="espanol"] .sc-shelf-h h2', (hs) => hs.map((h) => h.textContent)), ['Juegos', 'Estampas', 'Historias']);
+    assert.equal(await dash.locator('#sc-es-estampas .sc-card').count(), 1, 'one Estampas tile');
+    assert.equal(await dash.$eval('#sc-es-estampas .sc-kind', (k) => k.textContent), 'Estampa');
+    assert.equal(await tileBadge(dash), 'Nivel 1 de 3');
+    assert.equal(await dash.locator(NIVEL_CARDS).count(), 0, 'no nivel is a card of its own, in any tab');
+    await axeEspanol(dash, 'student');
 
     for (const m of NIVELES.filter((x) => !ONLY || x.series.level === ONLY)) {
-        // From the dashboard's Español view: the card, then its start link.
+        // From the dashboard's Español view: the Estampa tile, then its Continuar (Empezar first).
         await dash.goto(`${base}/#espanol`);
-        await dash.waitForSelector(`#sc-es-grid [data-id="${m.id}"]`, { timeout: 15000 });
-        await dash.click(`#sc-es-grid [data-id="${m.id}"]`);
-        const start = dash.locator(`a.sc-btn[href="${m.url}"]`).first();
+        await dash.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
+        await until(() => tileBadge(dash), (b) => b === `Nivel ${m.series.level} de 3`, `the tile reads Nivel ${m.series.level} de 3`, 15000);
+        await dash.click('#sc-es-estampas [data-id="estampas-heredia"]');
+        const start = dash.locator('#sc-detail[open] a.sc-btn.go');
         await start.waitFor({ state: 'visible', timeout: 10000 });
+        assert.equal(await start.getAttribute('href'), m.url, `the Estampa page starts Nivel ${m.series.level}`);
+        assert.match(await start.textContent(), new RegExp(`${m.series.level === 1 ? 'Empezar' : 'Continuar'} · Nivel ${m.series.level}`));
         await Promise.all([dash.waitForURL(`**${m.url}`), start.click()]);
         await dash.evaluate(() => { window.__clips = []; window.__marks = []; });
         const { L, pick } = await playNivel(dash, m, uid);
@@ -346,21 +394,74 @@ test('ES1: every Estampas · Heredia nivel, opened from the dashboard and played
         const done = ev.find((e) => e.event === 'module_complete');
         assert.equal(done.meta.maxScore, L.items.length);
         assert.equal(done.meta.finalScore, L.items.length - 1, 'every check but the first was right first time');
+        // The finish record on the account: what the dashboard, the level map and Mission Control read.
+        await until(async () => (await db.collection(`artifacts/${APP}/users/${uid}/game_scores`).where('gameName', '==', m.name).get()).docs.some((d) => d.data().completed === true), Boolean, `${m.id}: a completed game_scores record`, 15000);
+        // Progress lives on the account: a student with an account gets nothing in localStorage.
+        assert.equal(await dash.evaluate(() => localStorage.getItem('ag_estampas_done')), null, 'no guest list for a student with an account');
 
-        // The level map stamps ✓ on it.
+        // The level map stamps ✓ on it (from the account).
         await dash.click('#es-stage .es-ghost');
         await dash.waitForURL('**/espanol/estampas/heredia/');
+        await dash.waitForFunction(() => document.body.dataset.progress === 'ready', null, { timeout: 15000 });
         const stamped = await dash.evaluate((id) => !!document.querySelector(`.es-lvl[data-mod="${id}"] .es-stamp`), m.id);
         assert.ok(stamped, `${m.id}: the level map shows ✓`);
+
+        if (m.series.level === 1) {
+            // Saved to the ACCOUNT: save with a code, open it in another browser context (no shared
+            // storage), and the dashboard there reads Nivel 2 de 3, with Continuar opening Nivel 2.
+            await dash.goto(`${base}/#espanol`);
+            await dash.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
+            await shot(dash, 'student-after-n1-1366');
+            const { code } = await dash.evaluate(async () => (await import('/js/student-save.js')).saveWithCode('Ana'));
+            assert.match(code, /^[A-Z]+-[A-Z]+-[A-Z]+-\d{4}$/);
+            const ctx2 = await context();
+            const other = await ctx2.newPage();
+            const oErr = watchErrors(other);
+            await other.addInitScript(() => { try { localStorage.setItem('ag_role', 'student'); } catch (e) { /* */ } });
+            await other.goto(`${base}/`);
+            await other.waitForFunction(() => window.AuthCore && window.agDash && window.agDash.settled, null, { timeout: 20000 });
+            const opened = await other.evaluate(async (c) => (await import('/js/student-save.js')).openWithCode(c), code);
+            assert.deepEqual(opened, { ok: true });
+            assert.equal(await other.evaluate(() => window.AuthCore.auth.currentUser.uid), uid, 'the same account');
+            // A real reload (a hash change alone would keep the page from before the sign-in).
+            await other.goto(`${base}/#espanol`);
+            await other.reload();
+            await other.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
+            await until(() => tileBadge(other), (b) => b === 'Nivel 2 de 3', 'another browser shows Nivel 2 de 3', 15000);
+            assert.equal(await other.evaluate(() => localStorage.getItem('ag_estampas_done')), null, 'nothing came from this browser');
+            await shot(other, 'student-other-browser-1366');
+            await other.click('#sc-es-estampas [data-id="estampas-heredia"]');
+            const cont = other.locator('#sc-detail[open] a.sc-btn.go');
+            await cont.waitFor({ state: 'visible', timeout: 10000 });
+            assert.match(await cont.textContent(), /Continuar · Nivel 2/);
+            await shot(other, 'student-other-browser-estampa-1366');
+            await Promise.all([other.waitForURL(`**${NIVELES[1].url}`), cont.click()]);
+            await other.waitForSelector('#es-begin', { timeout: 15000 });
+            // Its level map: ✓ on Nivel 1, from the account.
+            await other.goto(`${base}/espanol/estampas/heredia/`);
+            await other.waitForFunction(() => document.body.dataset.progress === 'ready', null, { timeout: 15000 });
+            assert.ok(await other.evaluate(() => !!document.querySelector('.es-lvl[data-mod="estampas-heredia-n1"] .es-stamp')), 'the other browser\'s level map shows ✓ on Nivel 1');
+            assert.ok(await other.evaluate(() => document.querySelector('.es-lvl.sug').dataset.mod === 'estampas-heredia-n2'), 'and suggests Nivel 2');
+            assert.deepEqual(oErr, [], 'the other browser logged no console errors');
+            await ctx2.close();
+            await dash.reload(); // closes the save modal the code opened
+        }
     }
     await shot(dash, 'level-map-done-1366');
+    if (!ONLY) {
+        await dash.goto(`${base}/#espanol`);
+        await dash.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: 20000 });
+        await until(() => tileBadge(dash), (b) => b === '✓ Done', 'the tile reads ✓ Done once all three are finished', 15000);
+        await shot(dash, 'student-all-done-1366');
+    }
     assert.deepEqual(errors, [], 'no console errors');
     await ctx.close();
 });
 
-test('ES1: a teacher sees Assign… on each nivel, Present opens class mode, and an assigned nivel reaches the student live', { skip, timeout: 180000 }, async () => {
+test('ES1b: a teacher sees one Estampa, assigns all 3 levels once, and the student sees exactly one assigned item, live', { skip, timeout: 240000 }, async () => {
     const sctx = await context();
     const join = await sctx.newPage();
+    const jErr = watchErrors(join);
     await join.goto(`${base}/join/?c=${CODE}`);
     await join.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
     await join.fill('#nickname', 'Luis');
@@ -382,27 +483,54 @@ test('ES1: a teacher sees Assign… on each nivel, Present opens class mode, and
         await signInWithEmailAndPassword(window.AuthCore.auth, email, password);
     }, TEACHER);
     await t.goto(`${base}/#espanol`);
-    for (const m of NIVELES) {
-        await t.waitForSelector(`#sc-es-grid [data-id="${m.id}"]`, { timeout: 20000 });
-        await t.click(`#sc-es-grid [data-id="${m.id}"]`);
-        const assign = t.locator(`[data-t="assign"][data-tid="${m.id}"]`);
-        await assign.waitFor({ state: 'visible', timeout: 15000 });
-        assert.match(await assign.textContent(), /Assign…/);
-        if (m.series.level === 2) {
-            await shot(t, 'teacher-assign-n2-1366');
-            await assign.click();
-            await t.waitForSelector('#sc-assign[open] [data-asdone]', { timeout: 5000 });
-            await t.click('#sc-assign [data-asdone]');
-            await t.waitForSelector(`[data-t="assign"][data-tid="${m.id}"].on`, { timeout: 10000 });
-        }
-        await t.keyboard.press('Escape');
-        await t.goto(`${base}/#espanol`);
-    }
-    // Present (Presentar): the product page's Present opens the nivel in class mode; hints show the
-    // picture only (no English), and what it sends is marked as the class's, not a student's.
-    await t.click('#sc-es-grid [data-id="estampas-heredia-n1"]');
-    const presentHref = await t.locator('a.sc-btn[href*="mode=presentar"]').first().getAttribute('href');
-    assert.match(presentHref, /^\/espanol\/estampas\/heredia\/n1\/\?mode=presentar&class=/, 'Present opens the nivel in Presentar mode');
+    await t.waitForSelector('#sc-es-estampas [data-id="estampas-heredia"]', { timeout: 20000 });
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 20000 });
+    assert.equal(await t.locator(NIVEL_CARDS).count(), 0, 'no nivel card anywhere the teacher browses');
+    await axeEspanol(t, 'teacher');
+    // The teacher's page: the objective, the level and grades line, the skills table, Assign all 3 levels.
+    await t.click('#sc-es-estampas [data-id="estampas-heredia"]');
+    const assign = t.locator('#sc-detail [data-t="assign"][data-tid="estampas-heredia"]');
+    await assign.waitFor({ state: 'visible', timeout: 15000 });
+    assert.match(await assign.textContent(), /^Assign all 3 levels/);
+    assert.match(await t.$eval('#sc-detail .sc-tobj', (p) => p.textContent), /^Objective: students understand/);
+    assert.match(await t.$eval('#sc-detail .sc-tmeta', (p) => p.textContent), /Grades 4–8/);
+    const skills = await t.$$eval('#sc-detail .sc-table tbody tr', (rs) => rs.map((r) => [...r.children].map((c) => c.textContent)));
+    assert.ok(skills.length >= 6, `the skills table lists the skills (${skills.length})`);
+    assert.deepEqual(skills[0], ['Farm animal words', '1 · 2 · 3', 'I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes).']);
+    assert.ok(await t.locator('#sc-detail a.sc-btn[href*="mode=presentar"]').count(), 'Presentar en clase');
+    await shot(t, 'teacher-estampa-1366');
+    await assign.click();
+    await t.waitForSelector('#sc-assign[open] [data-asdone]', { timeout: 5000 });
+    await shot(t, 'teacher-assign-sheet-1366');
+    await t.click('#sc-assign [data-asdone]');
+    await t.waitForSelector('#sc-detail [data-t="assign"][data-tid="estampas-heredia"].on', { timeout: 15000 });
+    // The class stores the three niveles (each still reports as its own module).
+    await until(async () => ((await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data().assignedSims || []).slice().sort().join(' '), (x) => x === NIVELES.map((m) => m.id).sort().join(' '), 'the class stores the three niveles', 15000);
+
+    // The student: exactly ONE item for the Estampa under "From <teacher>", live, and one on /join/.
+    const fromRow = () => dash.evaluate(() => {
+        const sh = [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => /^From /.test((x.querySelector('.sc-shelf-h h2') || {}).textContent || ''));
+        return sh ? [...sh.querySelectorAll('.sc-card')].map((c) => c.dataset.id) : null;
+    });
+    const ids = await until(fromRow, (r) => r && r.includes('estampas-heredia'), 'the Estampa reaches the student dashboard without a reload', 15000);
+    assert.deepEqual(ids.filter((id) => /^estampas-heredia/.test(id)), ['estampas-heredia'], 'exactly one item for the Estampa');
+    assert.equal(await dash.evaluate(() => performance.getEntriesByType('navigation').length), 1);
+    assert.equal(await dash.locator(NIVEL_CARDS).count(), 0, 'no nivel card on the student dashboard');
+    await until(() => dash.evaluate(() => document.getElementById('sc-class-new').textContent), (x) => x === 'New from your teacher: Estampas · Heredia.', 'the live line names the Estampa once', 10000);
+    await shot(dash, 'student-assigned-1366');
+    await dash.setViewportSize({ width: 390, height: 844 });
+    await dash.evaluate(() => { const sh = [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => /^From /.test(x.querySelector('h2').textContent)); sh.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); });
+    await shot(dash, 'student-assigned-390');
+    await dash.setViewportSize({ width: 1366, height: 768 });
+    // /join/'s list (the student's assigned items): one item, which opens at their next nivel.
+    const joined = await until(() => join.$$eval('#joined-items .item', (as) => as.map((a) => ({ id: a.dataset.id, href: a.getAttribute('href'), name: a.querySelector('.name').textContent, meta: a.querySelector('.meta').textContent }))), (r) => r.some((x) => x.id === 'estampas-heredia'), 'the /join/ list shows the Estampa', 15000);
+    assert.deepEqual(joined.filter((x) => /^estampas-heredia/.test(x.id)), [{ id: 'estampas-heredia', href: '/espanol/estampas/heredia/?next=1', name: 'Estampas · Heredia', meta: 'Estampa · 3 levels' }]);
+    await shot(join, 'student-join-list-1366');
+    await Promise.all([join.waitForURL(`**${NIVELES[0].url}`), join.click('#joined-items .item[data-id="estampas-heredia"]')]);
+
+    // Present (Presentar): opens Nivel 1 in class mode; hints show the picture only, never the English.
+    const presentHref = await t.locator('#sc-detail a.sc-btn[href*="mode=presentar"]').first().getAttribute('href');
+    assert.match(presentHref, /^\/espanol\/estampas\/heredia\/n1\/\?mode=presentar&class=/, 'Presentar opens Nivel 1 in Presentar mode');
     await t.goto(`${base}${presentHref}`);
     await t.waitForSelector('#es-begin', { timeout: 15000 });
     await t.waitForFunction(() => window.StoryTrack && window.StoryTrack.presentar, null, { timeout: 15000 });
@@ -414,17 +542,21 @@ test('ES1: a teacher sees Assign… on each nivel, Present opens class mode, and
     assert.equal(await t.locator('#es-gl-eb').count(), 0, 'no English in class mode: pictures only');
     await shot(t, 'presentar-hint-1366');
     const tev = await eventsFor(TEACHER.uid, 'estampas-heredia-n1', (e) => e.some((x) => x.event === 'estampas_hint_open'));
-    const hint = tev.find((e) => e.event === 'estampas_hint_open');
-    assert.ok(hint, 'the class-mode hint was recorded');
+    assert.ok(tev.find((e) => e.event === 'estampas_hint_open'), 'the class-mode hint was recorded');
     assert.ok(!tev.some((e) => e.event === 'estampas_hint_english'), 'no English hint in class mode');
-    await t.goto(`${base}/#espanol`);
 
-    const c = (await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data();
-    assert.deepEqual(c.assignedSims, ['estampas-heredia-n2'], 'the class has Nivel 2 assigned (a story goes in assignedSims)');
-    await until(() => dash.evaluate(() => [...document.querySelectorAll('#sc-home-rows .sc-shelf')].some((sh) => { const h = sh.querySelector('.sc-shelf-h h2'); return h && /^From /.test(h.textContent) && !!sh.querySelector('[data-id="estampas-heredia-n2"]'); })), Boolean, 'Nivel 2 reaches the student dashboard without a reload', 10000);
-    assert.equal(await dash.evaluate(() => performance.getEntriesByType('navigation').length), 1);
-    await shot(dash, 'student-assigned-n2-1366');
+    // Removing it removes the one item.
+    await t.goto(`${base}/#espanol`);
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 20000 });
+    await t.click('#sc-es-estampas [data-id="estampas-heredia"]');
+    await t.click('#sc-detail [data-t="assign"][data-tid="estampas-heredia"]');
+    await t.waitForSelector('#sc-assign[open] [data-asremove]', { timeout: 5000 });
+    await t.click('#sc-assign [data-asremove]');
+    await until(fromRow, (r) => !r || !r.includes('estampas-heredia'), 'removing the Estampa removes it from the student dashboard', 15000);
+    assert.deepEqual(((await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data().assignedSims || []), []);
+
     assert.deepEqual(sErr, [], 'the student dashboard logged no console errors');
+    assert.deepEqual(jErr, [], 'the /join/ page logged no console errors');
     assert.deepEqual(tErr, [], 'the teacher pages logged no console errors');
     await tctx.close();
     await sctx.close();
