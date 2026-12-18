@@ -119,6 +119,16 @@ async function main() {
         }
         line(`| ${k} | ${solo.length} | ${doc} | ${fin} | ${step} | ${gs} |`);
     }
+    // AA-119: WHEN each story was finished (solo, not teacher/test), against the dates the box
+    // shipped (2026-12-07, Prompt HF) and moved into view (2026-12-11, RT2).
+    line('');
+    line('Solo story finishes by day (not teacher, not test):');
+    for (const k of [...byModule.keys()].filter((m) => byModule.get(m).some((s) => s.stream === 'espanol'))) {
+        const by = {};
+        byModule.get(k).filter((s) => !(s.summary && s.summary.mode === 'class') && s.role !== 'teacher' && s.isTest !== true)
+            .forEach((s) => { const d = day((s.startedAt && s.startedAt.toMillis) ? s.startedAt.toMillis() : 0); by[d] = (by[d] || 0) + 1; });
+        line(`- ${k}: ${Object.entries(by).sort().map(([d, n]) => `${d} ×${n}`).join(', ') || '—'}`);
+    }
     line('');
 
     // Take the Bait: Insider counts a session finished when ANY level ended (functions/rollups.js
