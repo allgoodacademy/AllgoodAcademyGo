@@ -34,6 +34,15 @@ const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const skip = !chromium ? 'Playwright with Chromium is not installed'
     : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:teacher-activity)' : false;
 const SHOTS = process.env.TA_SHOTS || '';
+// axe-core (WCAG 2.1 AA) on the Activity section and the views table, when it is installed.
+let AXE = '';
+try { AXE = require('node:fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch { AXE = ''; }
+async function axe(page, selector, label) {
+    if (!AXE) return;
+    if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(async (sel) => (await window.axe.run(sel, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), selector);
+    assert.deepEqual(v, [], `axe on ${label}`);
+}
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
@@ -237,8 +246,19 @@ test('TA1: that teacher\'s Insider profile shows one visit, its steps in order, 
         at = i;
     }
     assert.ok(!v.rows.some((r) => /Stopped here/.test(r.what)), 'no "Stopped here": nothing has been quiet for 3 days');
+    await axe(page, 'section:has(#tp-act)', 'the Activity section');
     if (SHOTS) await page.locator('#tp-act').evaluate((el) => el.closest('section').scrollIntoView());
     if (SHOTS) await page.locator('#tp-act').evaluate((el) => el.closest('section')).then(() => page.locator('section:has(#tp-act)').screenshot({ path: join(SHOTS, 'teacher-activity.png') }));
+    // People → Teachers: "Views and the next step", read only when asked for.
+    await page.goto(`${base}/insider/?emu=1#/teachers`);
+    await page.waitForSelector('#btn-teacher-views', { timeout: 30000 });
+    await page.click('#btn-teacher-views');
+    await page.waitForSelector('section[aria-labelledby="tvw-h"] table', { timeout: 30000 });
+    const table = await page.$$eval('section[aria-labelledby="tvw-h"] tbody tr', (trs) => trs.map((tr) => tr.innerText.replace(/\s+/g, ' ').trim()));
+    console.log(`# Teachers · views and the next step:\n#   ${table.join('\n#   ')}`);
+    assert.ok(table.some((r) => /^Assign 1 1 \(100%\)/.test(r)), `Assign: 1 teacher opened it, 1 assigned something, in:\n${table.join('\n')}`);
+    await axe(page, 'section[aria-labelledby="tvw-h"]', 'the views table');
+    if (SHOTS) await page.locator('section[aria-labelledby="tvw-h"]').screenshot({ path: join(SHOTS, 'teachers-views.png') });
     assert.deepEqual(errors, []);
     await ctx.close();
 });
