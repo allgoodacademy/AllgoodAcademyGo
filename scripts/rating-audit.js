@@ -142,14 +142,14 @@ async function main() {
         snap.docs.forEach((d) => { const e = d.data(); if (!bySess.has(e.sessionId)) bySess.set(e.sessionId, []); bySess.get(e.sessionId).push(e); });
         bySess.forEach((list) => {
             list.sort((a, b) => evMs(a) - evMs(b));
-            const k = list.findIndex((e) => e.event === 'complete');
+            const k = list.findIndex((e) => e.event === 'module_complete');
             if (k < 0) return;
             reached++;
             const seen = new Set(list.slice(k + 1).map((e) => e.event));
             seen.forEach((n) => after.set(n, (after.get(n) || 0) + 1));
         });
     }
-    line(`Story sessions finished in range: ${storyDone.length}; with a complete event: ${reached}. Sessions with each event after it:`);
+    line(`Story sessions finished in range: ${storyDone.length}; with a module_complete event: ${reached}. Sessions with each event after it:`);
     if (!after.size) line('- (no event after the finish)');
     [...after.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).forEach(([k, n]) => line(`- ${k}: ${n}`));
     line('');
