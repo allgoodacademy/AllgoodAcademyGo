@@ -136,6 +136,28 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
                     : query(col('events'), where('uid', '==', uid), where('module', '==', 'help'), limit(n))),
             };
         }
+        // ONE TEACHER'S PATH (AA-117, TA1): 'events@teacher=<uid>' is that teacher's teacher-stream
+        // events, where uid == X and stream == 'teacher', newest first, at most 500 (index uid,
+        // stream, ts desc). Asked for only when their profile is opened (their Help events come
+        // from PP1's 'help@uid=<uid>'). 'events@teachers=30d' is every teacher's teacher-stream events of the
+        // last 30 days (index stream, ts desc), for the Teachers page's views table, read only
+        // when that table is asked for.
+        const tm = /^events@(teacher)=([A-Za-z0-9_-]{1,128})$/.exec(key);
+        if (tm) {
+            const [, stream, uid] = tm;
+            return {
+                limit: 500, map: plain,
+                run: (n) => getDocs(query(col('events'), where('uid', '==', uid), where('stream', '==', stream), orderBy('ts', 'desc'), limit(n))),
+                fallback: (n) => getDocs(query(col('events'), where('uid', '==', uid), where('stream', '==', stream), limit(n))),
+            };
+        }
+        const tw = /^events@teachers=(\d+)d$/.exec(key);
+        if (tw) {
+            return {
+                limit: 5000, map: plain, noCache: true,
+                run: (n) => getDocs(query(col('events'), where('stream', '==', 'teacher'), where('ts', '>=', Timestamp.fromMillis(Date.now() - Number(tw[1]) * 86400000)), orderBy('ts', 'desc'), limit(n))),
+            };
+        }
         // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,
         // 'summary@test_overview' its with-test-data variant (AA-77). Read as a one-row source, or
         // no rows when the rollup has never written it.

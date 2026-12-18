@@ -542,6 +542,10 @@ function teacherGate() {
 }
 
 function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, account } = {}) {
+    // The time it happened, taken now: the account check below is async, and a view's
+    // t_view_end must not land after the next t_view.
+    const clientTs = Date.now();
+    const visit = sessionId || teacherVisitId();
     const p = (async () => {
         const acct = account || await teacherGate();
         if (!acct || !acct.uid) return false;
@@ -558,13 +562,13 @@ function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, ac
                 module: String(module).slice(0, 120),
                 ...(gameName ? { gameName: String(gameName).slice(0, 120) } : {}),
                 stream: TEACHER_STREAM,
-                sessionId: sessionId || teacherVisitId(),
+                sessionId: visit,
                 event,
                 step: 0,
                 meta: clean,
                 device: detectDevice(),
                 ts: serverTimestamp(),
-                clientTs: Date.now(),
+                clientTs,
             });
             return true;
         } catch (e) {

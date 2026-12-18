@@ -291,6 +291,7 @@
         import { classSummary, whereSentence, teacherSource, isTeacherFilter, missionStudent, itemMaker } from './teacher-profile.js';
         import { displayNameOf, isGeneratedNickname, emailLineOf, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail } from './people.js';
         import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity } from './activity.js';
+        import { viewFunnel } from './teacher-activity.js';
         import { dueLabel } from '/js/due-date.js';
         import { READ_BUDGET_DOCS, readBudgetWarning, rollupLate } from './read-budget.js';
         import { stampLabel } from '/js/as-of.js';
@@ -686,8 +687,9 @@
                 // TP1: one teacher's profile: People's sources (cached when opened from People) plus
                 // each of their classes' sessions by uid. No other whole-collection read.
                 // PP1: plus their own sessions by uid (previews, Present mode) for the Activity timeline,
-                // and the Inbox's messages (what they sent).
-                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', 'messages', ...personKeys(arg, false), ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
+                // and the Inbox's messages (what they sent). TA1 (AA-117): plus their Help events and
+                // their teacher-stream events (views, actions, previews), each one query by uid.
+                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', 'messages', ...personKeys(arg, true), ...teacherActivityKeys(arg), ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
                 // PP1: one student's profile: People's sources (cached when opened from People) plus
                 // that student's own sessions and Help events, each one query by uid.
                 case 'student': return [M, ...CORE, 'classrooms', 'insider_people', 'messages', ...personKeys(arg, true)];
@@ -3294,7 +3296,28 @@
                 <section class="v2-card p-4" aria-labelledby="tf-h"><h2 id="tf-h" class="text-base font-bold v2-ink mb-3">Teacher funnel · all time</h2><ol class="space-y-2">${bars}</ol><p class="text-xs v2-soft mt-3">Each bar is every teacher who has reached that step, whatever order they did them in. Students active: a student in one of their classes had a learning action in the last 7 days. Test accounts are left out.</p></section>
                 <section class="v2-card p-4" aria-labelledby="tn-h"><div class="flex items-center justify-between gap-2 flex-wrap mb-2"><h2 id="tn-h" tabindex="-1" class="text-base font-bold v2-ink">Where they are now</h2>${peopleView.next ? '<button type="button" class="pill pill-quiet" data-tnext="">Show all teachers</button>' : ''}</div>
                     <ul class="space-y-1">${nexts.map(([k, l]) => nb(k, l)).join('')}</ul>${stuck}<p class="text-xs v2-soft mt-2">Each teacher's next step. Choose one to list those teachers.</p></section>
-            </div>`;
+            </div>${teacherViewsCard()}`;
+        }
+        /* ACROSS TEACHERS (AA-117, TA1): for each dashboard and Mission Control view, how many
+           teachers opened it in the last 30 days and how many did its next step in the same visit
+           (opened Assign → assigned something). Counts only, from the teacher stream
+           (events@teachers=30d), read only when asked for. Test accounts are left out unless
+           Show test data is on. */
+        const TEACHER_VIEWS_KEY = 'events@teachers=30d';
+        function teacherViewsCard() {
+            const head = `<div class="flex items-center justify-between gap-2 flex-wrap mb-2"><h2 id="tvw-h" tabindex="-1" class="text-base font-bold v2-ink">Views and the next step · last 30 days</h2>`;
+            if (!store.has(TEACHER_VIEWS_KEY)) {
+                return `<section class="v2-card p-4 mb-3" aria-labelledby="tvw-h">${head}<button type="button" class="pill pill-quiet" id="btn-teacher-views">Count views</button></div>
+                    <p class="text-xs v2-soft">Which views teachers open and whether they do the next thing there. Reads every teacher's activity of the last 30 days (at most 5,000 events), so it waits for you to ask.</p></section>`;
+            }
+            const rows = viewFunnel(store.rows(TEACHER_VIEWS_KEY).filter(e => showTest || !(userIndex[e.uid] && userIndex[e.uid].isTest)), { now: Date.now(), days: 30 });
+            const body = rows.length ? rows.map(r => `<tr class="border-t border-[var(--color-hairline)]"><th scope="row" class="py-1.5 pr-3 text-left font-bold v2-ink">${esc(r.name)}</th><td class="py-1.5 px-3 text-right v2-ink">${r.opened}</td><td class="py-1.5 px-3 text-right v2-ink">${r.next === null ? '<span class="v2-soft">—</span>' : `${r.next} <span class="v2-soft">(${pct(r.next, r.opened)}%)</span>`}</td><td class="py-1.5 pl-3 v2-soft">${r.nextWords ? esc(r.nextWords) : 'no next step defined'}</td></tr>`).join('')
+                : '<tr><td colspan="4" class="py-3 text-center v2-soft">No teacher activity recorded in the last 30 days.</td></tr>';
+            return `<section class="v2-card p-4 mb-3" aria-labelledby="tvw-h">${head}<span class="text-xs v2-soft">live · ${fmtDateTime((store.info(TEACHER_VIEWS_KEY) || {}).loadedAt || Date.now())}${cap(TEACHER_VIEWS_KEY)}</span></div>
+                <div class="overflow-x-auto"><table class="w-full text-sm"><caption class="sr-only">For each view, teachers who opened it in the last 30 days and how many did its next step in the same visit</caption>
+                <thead class="text-left text-xs v2-soft"><tr><th scope="col" class="py-1 pr-3 font-bold">View</th><th scope="col" class="py-1 px-3 font-bold text-right">Teachers who opened it</th><th scope="col" class="py-1 px-3 font-bold text-right">Did the next step</th><th scope="col" class="py-1 pl-3 font-bold">Next step</th></tr></thead>
+                <tbody>${body}</tbody></table></div>
+                <p class="text-xs v2-soft mt-2">The same visit: until a 30-minute gap. Recorded since AA-117 (Dec 18, 2026); a teacher's activity before that is not in it.</p></section>`;
         }
         function renderPeople() {
             const list = peopleRows(), sel = selectedRows();
@@ -3353,6 +3376,8 @@
                 peopleView.sort = k; paint('users'); refocus(`[data-psort="${k}"]`);
             });
             $('p-new').onclick = () => { peopleView.newOn = !peopleView.newOn; paint('users'); refocus('#p-new'); };
+            const tvw = $('btn-teacher-views');
+            if (tvw) tvw.onclick = async () => { tvw.disabled = true; tvw.textContent = 'Counting…'; await store.load([TEACHER_VIEWS_KEY]); paint('users'); refocus('#tvw-h'); };
             p.querySelectorAll('[data-newdays]').forEach(b => b.onclick = () => { peopleView.newDays = Number(b.dataset.newdays); paint('users'); refocus(`[data-newdays="${b.dataset.newdays}"]`); });
             p.querySelectorAll('[data-tnext]').forEach(b => b.onclick = () => { const k = b.dataset.tnext || null; peopleView.next = peopleView.next === k ? null : k; paint('users'); refocus(k ? `[data-tnext="${k}"]` : '#tn-h'); });
             // PP1: opening a profile remembers the row, so coming back to People returns focus to it.
@@ -4153,6 +4178,8 @@
             return store.rows('users').filter(u => u.classroomCode === code && u.uid !== cl.teacherUid && !isTeacherUid(u.uid)).map(u => u.uid);
         }
         const classStudentUids = (code) => classRosterUids(code);
+        // AA-117: one teacher's own path (teacher stream), by uid, newest 500 (their Help events: help@uid).
+        const teacherActivityKeys = (uid) => (/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || '')) ? [`events@teacher=${uid}`] : []);
         // sessions@class=CODE for each class, once the roster (users) is loaded.
         const classSessionKeys = (codes) => (store && store.fresh('users') && store.has('classrooms') ? codes.filter(c => /^[A-Za-z0-9_-]+$/.test(String(c || ''))).map(c => `sessions@class=${c}`) : []);
         // The roster as classSummary() takes it: every stream's sessions (the class's own query
