@@ -179,6 +179,19 @@ test('the rollup writes insider_people in chunks of at most 400 and removes a ch
     assert.equal((await root.collection('insider_summary').doc('meta').get()).data().baselineMs, 1234);
 });
 
+test("AA-116b: a teacher's row keeps their Auth account's own name; a student's never does", async () => {
+    const APP = 'allgood-people-authname';
+    const root = db.collection('artifacts').doc(APP);
+    await root.collection('users').doc('tNick').set({ role: 'teacher', displayName: 'Brave Hawk 62', email: 'kb@school.org' });
+    await root.collection('users').doc('sKid').set({ role: 'student', isGuest: true, displayName: 'Swift Fox 11' });
+    const at = (uid, displayName) => ({ uid, displayName, metadata: { creationTime: new Date(ago(2)).toUTCString(), lastSignInTime: new Date(ago(1)).toUTCString() }, providerData: [{ providerId: 'google.com' }] });
+    const auth = { listUsers: async () => ({ users: [at('tNick', 'Kate Belcher'), at('sKid', 'Riley Student')] }) };
+    await createRollups({ db, appId: APP, FieldValue, loadCatalog, loadArticles: async () => [], auth, now: () => NOW, log: quiet }).run({ by: 'test' });
+    const rows = (await root.collection('insider_people').get()).docs.flatMap((d) => d.data().rows);
+    assert.equal(rows.find((x) => x.uid === 'tNick').authName, 'Kate Belcher');
+    assert.equal('authName' in rows.find((x) => x.uid === 'sKid'), false, "a student's Auth name is never stored");
+});
+
 test('without Auth the rollup still runs and says the account dates are missing', async () => {
     const APP = 'allgood-people-noauth';
     const root = db.collection('artifacts').doc(APP);

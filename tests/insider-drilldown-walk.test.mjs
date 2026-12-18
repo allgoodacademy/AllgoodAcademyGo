@@ -54,7 +54,14 @@ const STUDENTS = [
 ];
 const LAB = 'social-intelligence';
 const GAME = 'read-the-signal';
-const NAME = `${TEACHER.email}'s class`;
+// No class name and no real teacher name: "Class L7TKWQ", never "<email>'s class" (AA-116b).
+const NAME = `Class ${CODE}`;
+// AA-116b: a teacher whose profile holds a nickname but whose Google account has a real name,
+// with a class whose long name once ran under the student header's Joined column (RILEIGH).
+const GTEACHER = { uid: 'pp1_gteacher', email: 'krivera@example.com', nick: 'Swift Owl 10', google: 'Kate Rivera' };
+const GCODE = 'RIV3RA';
+const LONG = 'Period 7 AdvancedDigitalCitizenshipAndMediaLiteracySeminarSpringCohort'; // one unbreakable word, as on RILEIGH's class
+const RILEIGH = { uid: 'pp1_riley', name: 'RILEIGH' };
 
 let srv, base, browser, fnShell = null, fnUp = false;
 
@@ -71,8 +78,11 @@ before(async () => {
 
     // Auth: the teacher (no Auth display name, like a teacher who signed up by email) and the
     // students' anonymous accounts are not needed: the rollup reads Joined from Auth for the teacher.
-    await auth.deleteUsers([TEACHER.uid]).catch(() => {});
-    const res = await auth.importUsers([{ uid: TEACHER.uid, email: TEACHER.email, emailVerified: true, metadata: { creationTime: new Date(NOW - 6 * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } }]);
+    await auth.deleteUsers([TEACHER.uid, GTEACHER.uid]).catch(() => {});
+    const res = await auth.importUsers([
+        { uid: TEACHER.uid, email: TEACHER.email, emailVerified: true, metadata: { creationTime: new Date(NOW - 6 * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } },
+        { uid: GTEACHER.uid, email: GTEACHER.email, emailVerified: true, displayName: GTEACHER.google, providerData: [{ providerId: 'google.com', uid: 'g-krivera', email: GTEACHER.email, displayName: GTEACHER.google }], metadata: { creationTime: new Date(NOW - 30 * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } },
+    ]);
     assert.equal(res.failureCount, 0, 'importUsers');
 
     const w = db.bulkWriter();
@@ -82,6 +92,10 @@ before(async () => {
         assignedModules: [], assignedGames: [], assignedSims: ['the-dig'], assignedDue: { 'the-dig': DUE },
         firstAssignedAt: T(NOW - 5 * DAY),
     });
+    w.set(root.collection('users').doc(GTEACHER.uid), { role: 'teacher', displayName: GTEACHER.nick, email: GTEACHER.email, classroomCode: GCODE, lastLogin: T(NOW - DAY) });
+    w.set(root.collection('classrooms').doc(GCODE), { teacherUid: GTEACHER.uid, teacherName: GTEACHER.nick, name: LONG, createdAt: T(NOW - 20 * DAY), assignedModules: [], assignedGames: [], assignedSims: [] });
+    w.set(root.collection('users').doc(RILEIGH.uid), { role: 'student', displayName: RILEIGH.name, classroomCode: GCODE, isGuest: true, lastLogin: T(NOW - DAY) });
+    w.set(root.collection('classroom_members').doc(`${GCODE}_${RILEIGH.uid}`), { classroomCode: GCODE, uid: RILEIGH.uid, joinedAt: T(NOW - 10 * DAY) });
     const sess = (id, uid, module, stream, startMs, extra = {}) => w.set(root.collection('sessions').doc(id), {
         sessionId: id, uid, module, stream, schema: 1, startedAt: T(startMs), lastSeenAt: T(startMs + 9 * 60e3), lastActionAt: T(startMs + 8 * 60e3),
         maxStep: 3, stepsTotal: 7, activeMs: 8 * 60e3, completed: false, classroomCode: CODE, entry: 'dashboard', device: 'desktop', ...extra,
@@ -172,8 +186,9 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     assert.equal(await tLink.innerText(), TEACHER.email);
     assert.equal(await tLink.getAttribute('href'), `#/teachers/${TEACHER.uid}`);
     const tRow = page.locator(`tr:has(a[data-open="u:${TEACHER.uid}"])`);
-    assert.match(await tRow.locator('.pname').innerText(), new RegExp(`${TEACHER.email}\\s+${TEACHER.email}`), 'the email is the second line');
-    assert.equal((await tRow.locator('[data-label="Class"]').innerText()).replace(/\s+/g, ' ').trim(), `${NAME} · ${CODE}`);
+    // AA-116b: the name above is already the email, so the line under it says how they sign in.
+    assert.equal((await tRow.locator('.pname').innerText()).replace(/\s+/g, ' ').trim(), `${TEACHER.email} Signed in with email`, 'the email once');
+    assert.equal((await tRow.locator('[data-label="Class"]').innerText()).replace(/\s+/g, ' ').trim(), NAME);
     assert.doesNotMatch(await text(page, '#page'), /Brave Hawk/, 'the nickname is nowhere on People');
     const sLink = page.locator(`a[data-open="u:${STUDENTS[0].uid}"]`);
     assert.equal(await sLink.getAttribute('href'), `#/students/${STUDENTS[0].uid}`);
@@ -185,11 +200,11 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     await hashIs(page, `#/teachers/${TEACHER.uid}`, '#tp-where');
     await settle(page);
     assert.equal(await text(page, '#tp-name'), TEACHER.email);
-    assert.equal(await text(page, '#tp-email'), TEACHER.email);
+    assert.equal(await text(page, '#tp-email'), 'Signed in with email', 'the email once (AA-116b)');
     assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email]);
     assert.equal(await text(page, '#tp-where'), 'Students joined · nobody has opened The Dig yet', 'not "All set"');
     assert.equal(await page.locator('ol.tp-steps > li.done').count(), 6, 'the rollup has every step done (that is why it read All set)');
-    assert.match(await text(page, `#tc-${CODE}`), new RegExp(`${NAME} · ${CODE}`));
+    assert.match(await text(page, `#tc-${CODE}`), new RegExp(NAME));
     // AA-117: a teacher's Activity is by visit; an older visit is one line (collapsed) that names it.
     assert.match(await text(page, '#tp-act'), /previewed The Dig/, "their own preview is in the Activity timeline");
     assert.match(await page.$eval('#tp-act', (el) => el.textContent.replace(/\s+/g, ' ')), /Preview\s*The Dig/, 'its step, inside the visit');
@@ -217,8 +232,8 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     await page.click(`a[data-open-class="${CODE}"]`);
     await hashIs(page, `#/classrooms/${CODE}`, '#cl-table');
     await settle(page);
-    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, `${NAME} · ${CODE}`]);
-    assert.equal(await text(page, '#cl-h'), `${NAME} · ${CODE}`);
+    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, NAME]);
+    assert.equal(await text(page, '#cl-h'), NAME);
     assert.equal(await page.locator('#cl-table tbody tr').count(), 3);
     await axe(page, 'class page');
     await shot(page, 'class-page');
@@ -230,10 +245,10 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     await hashIs(page, `#/students/${STUDENTS[0].uid}`, '#sp-name');
     await settle(page);
     assert.equal(await text(page, '#sp-name'), STUDENTS[0].name);
-    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, `${NAME} · ${CODE}`, STUDENTS[0].name]);
+    assert.deepEqual(await crumbsOf(page), ['People', TEACHER.email, NAME, STUDENTS[0].name]);
     assert.equal(await page.getAttribute('#crumbs li:last-child span', 'aria-current'), 'page');
     // Header, the stepper (five steps), their class with The Dig Not started and its due day.
-    assert.match(await text(page, 'section[aria-labelledby="sp-name"]'), new RegExp(`Student .*Class ${NAME} · ${CODE}`));
+    assert.match(await text(page, 'section[aria-labelledby="sp-name"]'), new RegExp(`Student .*Class ${NAME} Joined`));
     assert.equal(await page.locator('ol.tp-steps > li').count(), 5);
     assert.ok((await text(page, '#sp-where')).length > 0);
     const dig = await text(page, `#sw-${CODE}-items [data-item="the-dig"]`);
@@ -275,13 +290,45 @@ test('PP1: People → teacher → class → student → a module → back to Peo
     await settle(page);
 
     // Back up the breadcrumb, by keyboard: class → teacher → People.
-    for (const [label, want, sel] of [[`${NAME} · ${CODE}`, `#/classrooms/${CODE}`, '#cl-table'], [TEACHER.email, `#/teachers/${TEACHER.uid}`, '#tp-where'], ['People', '#/people', `a[data-open="u:${TEACHER.uid}"]`]]) {
+    for (const [label, want, sel] of [[NAME, `#/classrooms/${CODE}`, '#cl-table'], [TEACHER.email, `#/teachers/${TEACHER.uid}`, '#tp-where'], ['People', '#/people', `a[data-open="u:${TEACHER.uid}"]`]]) {
         const a = page.locator('#crumbs a', { hasText: label }).first();
         await a.focus();
         await page.keyboard.press('Enter');
         await hashIs(page, want, sel);
         await settle(page);
     }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test("AA-116b: a Google account's name shows (not the nickname), and a long class name wraps in the student header", { skip, timeout: 180000 }, async () => {
+    const { ctx, page, errors } = await insider('#/people');
+    // The rollup carried the Google name: the real name, the email under it, the class by its name.
+    const g = page.locator(`a[data-open="u:${GTEACHER.uid}"]`);
+    assert.equal(await g.innerText(), GTEACHER.google);
+    const gRow = page.locator(`tr:has(a[data-open="u:${GTEACHER.uid}"])`);
+    assert.equal((await gRow.locator('.pname').innerText()).replace(/\s+/g, ' ').trim(), `${GTEACHER.google} ${GTEACHER.email}`);
+    assert.doesNotMatch(await text(page, '#page'), new RegExp(GTEACHER.nick), 'the nickname is nowhere on People');
+    assert.doesNotMatch(await text(page, '#page'), /@[\w.]+'s class/, 'no class is named after an email');
+    await g.click();
+    await hashIs(page, `#/teachers/${GTEACHER.uid}`, '#tp-where');
+    await settle(page);
+    assert.equal(await text(page, '#tp-name'), GTEACHER.google);
+    assert.equal(await text(page, '#tp-email'), GTEACHER.email);
+
+    // RILEIGH: the long class name stays inside its own column, with the full name as a tooltip.
+    await page.evaluate((h) => { location.hash = h; }, `#/students/${RILEIGH.uid}`);
+    await hashIs(page, `#/students/${RILEIGH.uid}`, '#sp-name');
+    await settle(page);
+    const facts = page.locator('section[aria-labelledby="sp-name"] dl > div');
+    const [cls, joined] = [await facts.nth(0).boundingBox(), await facts.nth(1).boundingBox()];
+    const link = page.locator('section[aria-labelledby="sp-name"] dl > div').first().locator('a');
+    const lb = await link.boundingBox();
+    assert.ok(lb.x + lb.width <= joined.x + 1, `the class name (${Math.round(lb.x + lb.width)}px) ends before Joined starts (${Math.round(joined.x)}px)`);
+    assert.ok(cls.x + cls.width <= joined.x + 1, 'the class column does not run under Joined');
+    assert.equal(await link.getAttribute('title'), `${LONG} · ${GCODE}`);
+    await axe(page, 'student profile, long class name');
+    await shot(page, 'student-long-class');
     assert.deepEqual(errors, []);
     await ctx.close();
 });

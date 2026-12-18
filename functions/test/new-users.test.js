@@ -78,6 +78,20 @@ test('new accounts only, newest first, with the rollup\'s roles and sign-in kind
     assert.equal(out.unread, 0);
 });
 
+test("AA-116b: a teacher's row carries their Auth account's own name apart from a nickname profile; a student's never does", async () => {
+    await users.doc('nuNick').set({ displayName: 'Brave Hawk 62', email: 'kb@school.org', role: 'teacher', isGuest: false });
+    await users.doc('nuKid').set({ displayName: 'Swift Fox 11', isGuest: true });
+    const auth = fakeAuth([
+        acct('nuNick', 1, { providers: ['google.com'], email: 'kb@school.org', displayName: 'Kate Belcher' }),
+        acct('nuKid', 1, { providers: ['google.com'], email: 'kid@example.com', displayName: 'Riley Student' }),
+    ]);
+    const out = await createNewUsers({ db, auth, appId: APP, now: () => NOW }).list();
+    const R = Object.fromEntries(out.rows.map((r) => [r.uid, r]));
+    assert.equal(R.nuNick.name, 'Brave Hawk 62');
+    assert.equal(R.nuNick.authName, 'Kate Belcher');
+    assert.equal(R.nuKid.authName, '', "never a student's");
+});
+
 test('past the cap: signed-in accounts are read first; unread anonymous ones still count as guests', async () => {
     const list = [];
     for (let i = 0; i < 5; i++) list.push(acct(`anon${i}`, i * 0.1));           // newest five: anonymous

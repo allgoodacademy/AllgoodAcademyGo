@@ -97,9 +97,18 @@ export function classSummary({ cl = {}, students = [], registryById = new Map(),
     };
 }
 
-// "4 days" / "1 day" / "since today".
-const daysWord = (d) => (d <= 0 ? 'since today' : d === 1 ? '1 day' : `${d} days`);
-const ago = (ms, now) => { const d = Math.floor((now - ms) / DAY); return d <= 0 ? 'active today' : d === 1 ? 'active yesterday' : `active ${d} days ago`; };
+// "4 days" / "since yesterday" / "since today". `d` is calendarDays(), not 24-hour blocks.
+const daysWord = (d) => (d <= 0 ? 'since today' : d === 1 ? 'since yesterday' : `${d} days`);
+const ago = (ms, now) => { const d = calendarDays(ms, now); return d <= 0 ? 'active today' : d === 1 ? 'active yesterday' : `active ${d} days ago`; };
+/* DAYS BETWEEN TWO MOMENTS BY THE CALENDAR (AA-116b): midnight to midnight in the viewer's own
+   time zone, so a step made Dec 17 at 7 pm is "yesterday" on Dec 18 at 9 am, not "today" (the
+   old Math.floor((now - ms) / DAY) said 0 for anything under 24 hours). Daylight-saving days are
+   rounded away. null when there is no moment. */
+export function calendarDays(fromMs, nowMs = Date.now()) {
+    if (!fromMs) return null;
+    const midnight = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    return Math.max(0, Math.round((midnight(nowMs) - midnight(fromMs)) / DAY));
+}
 const STUCK_AT = {
     terms: 'teacher terms not accepted',
     class: 'no class yet',
