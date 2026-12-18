@@ -109,7 +109,7 @@ function watchErrors(page) {
     return errors;
 }
 const teacherEvents = async () => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', TEACHER.uid).get()).docs.map((d) => d.data())
-    .sort((a, b) => (a.clientTs || 0) - (b.clientTs || 0));
+    .sort((a, b) => ((a.clientTs || 0) - (b.clientTs || 0)) || ((a.stream === 'teacher' ? a.step : 0) - (b.stream === 'teacher' ? b.step : 0)));
 async function until(fn, ok, what, ms = 10000) {
     const t0 = Date.now();
     let last;
@@ -148,6 +148,7 @@ test('TA1: a teacher signs up, assigns The Dig, asks Help, previews The Dig: rec
     await page.click('#btn-assign-several');
     await page.waitForSelector('#pane-assign [data-item="the-dig"]', { state: 'visible', timeout: 10000 });
     await page.click('#pane-assign [data-item="the-dig"]');
+    await sleep(1500);   // reading the list
     await page.click('#btn-save-assign');
     await page.waitForFunction(() => { const t = document.getElementById('mc-toast'); return !!t && /Assignments saved\./.test(t.textContent); }, null, { timeout: 10000 });
 
@@ -173,7 +174,7 @@ test('TA1: a teacher signs up, assigns The Dig, asks Help, previews The Dig: rec
     const tstream = events.filter((e) => e.stream === 'teacher');
     const seq = tstream.map((e) => `${e.event}:${(e.meta || {}).action || (e.meta || {}).view || e.module}`);
     console.log(`# ${tstream.length} teacher-stream events (+ ${events.length - tstream.length} help/learning events) for this walk:\n#   ${seq.join('\n#   ')}`);
-    const expectOrder = ['t_action:class_created', 't_action:terms_accepted', `t_view:mc:class:${code}`, 't_view:mc:assign', 't_action:content_assigned', 't_preview:the-dig'];
+    const expectOrder = ['t_action:class_created', 't_action:terms_accepted', `t_view:mc:class:${code}`, 't_view:mc:assign', 't_action:content_assigned', `t_view:mc:class:${code}`, 't_preview:the-dig'];
     let at = -1;
     for (const want of expectOrder) { const i = seq.indexOf(want, at + 1); assert.ok(i > at, `${want} after ${expectOrder[expectOrder.indexOf(want) - 1] || 'the start'} in: ${seq.join(', ')}`); at = i; }
     for (const e of tstream) {
@@ -184,6 +185,60 @@ test('TA1: a teacher signs up, assigns The Dig, asks Help, previews The Dig: rec
     assert.deepEqual(assigned.meta, { action: 'content_assigned', scope: 'class', count: 1, items: ['the-dig'] });
     assert.ok(events.some((e) => e.event === 'help_search' && (e.meta || {}).q === 'how do students join'), 'the Help search (help stream, as before)');
     assert.ok(tstream.length < 100, `well under 100 writes (${tstream.length})`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('TA1: that teacher\'s Insider profile shows one visit, its steps in order, with times and the summary line', { skip, timeout: 240000 }, async () => {
+    // Insider's People rows come from the rollup, as in production (TP1's walk does the same).
+    const { getApp } = require('firebase-admin/app');
+    const { FieldValue } = require('firebase-admin/firestore');
+    const { getAuth } = require('firebase-admin/auth');
+    const { createRollups } = require('../functions/rollups.js');
+    const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(require('../functions/shared/modules-registry.json'));
+    await createRollups({ db, appId: APP, FieldValue, loadCatalog, auth: getAuth(getApp('teacher-activity-walk')), log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'ta1-walk' });
+
+    const ctx = await context();
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
+    await page.goto(`${base}/insider/?emu=1#/teachers/${TEACHER.uid}`);
+    await page.waitForFunction(() => typeof window.__insiderSignIn === 'function', null, { timeout: 20000 });
+    await page.evaluate(() => window.__insiderSignIn('learning@allgoodacademy.com'));
+    await page.waitForFunction(() => { const s = document.getElementById('loading-strip'); const a = document.getElementById('tp-act'); return s && s.classList.contains('hidden') && a; }, null, { timeout: 60000 })
+        .catch(async (e) => { console.log('# page:', (await page.evaluate(() => document.body.innerText)).slice(0, 1500).replace(/\n/g, '\n# '), errors); throw e; });
+    await sleep(400);
+
+    const visits = await page.$$eval('#tp-act .act-visit', (els) => els.map((v) => ({
+        open: v.open,
+        summary: v.querySelector('summary').innerText.replace(/\s+/g, ' ').trim(),
+        rows: [...v.querySelectorAll('.act-row')].map((r) => ({
+            time: r.querySelector('.act-time').innerText.trim(),
+            kind: r.querySelector('.act-kind').innerText.trim(),
+            what: r.querySelector('.act-what').innerText.replace(/\s+/g, ' ').trim(),
+        })),
+    })));
+    console.log(`# Insider: ${visits.length} visit(s)\n#   ${visits.map((v) => `${v.summary}\n#     ${v.rows.map((r) => `${r.time} | ${r.kind} | ${r.what}`).join('\n#     ')}`).join('\n#   ')}`);
+    assert.equal(visits.length, 1, 'one visit');
+    const [v] = visits;
+    assert.ok(v.open, 'the newest visit starts open');
+    // "Dec 18, 2:05–2:06 PM · 1 min · made a class, accepted the terms, assigned The Dig, previewed The Dig, opened Help once · 12 steps"
+    assert.match(v.summary, /^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}(–\d{1,2}:\d{2})? ?(AM|PM)?.* · \d+ min · made a class, accepted the terms, assigned The Dig, previewed The Dig, opened Help once · \d+ steps$/);
+    for (const r of v.rows) assert.match(r.time, /^\d{1,2}:\d{2}\s?(AM|PM)$/i, `a time on every step (${r.what})`);
+    const want = [
+        /^Made a class$/, /^Accepted the teacher terms$/, /^Opened Class overview \([A-Z0-9]{6}\) · \d+(s|m) on screen$/,
+        /^Opened Assign · \d+(s|m) on screen$/, /^Assigned The Dig to the class$/, /^Opened Class overview \([A-Z0-9]{6}\)/, /^Opened Help$/, /^Searched Help: 'how do students join'$/,
+        /^Previewed The Dig/,
+    ];
+    let at = -1;
+    for (const re of want) {
+        const i = v.rows.findIndex((r, k) => k > at && re.test(r.what));
+        assert.ok(i > at, `${re} after step ${at} in:\n${v.rows.map((r) => r.what).join('\n')}`);
+        at = i;
+    }
+    assert.ok(!v.rows.some((r) => /Stopped here/.test(r.what)), 'no "Stopped here": nothing has been quiet for 3 days');
+    if (SHOTS) await page.locator('#tp-act').evaluate((el) => el.closest('section').scrollIntoView());
+    if (SHOTS) await page.locator('#tp-act').evaluate((el) => el.closest('section')).then(() => page.locator('section:has(#tp-act)').screenshot({ path: join(SHOTS, 'teacher-activity.png') }));
     assert.deepEqual(errors, []);
     await ctx.close();
 });

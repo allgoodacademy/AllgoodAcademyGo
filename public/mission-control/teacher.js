@@ -2188,6 +2188,9 @@ async function saveAssignments() {
             const any = next.assignedModules.length + next.assignedGames.length + next.assignedSims.length > 0;
             const write = { ...(dropped.length ? { ...next, assignedDue: Object.fromEntries(dropped.map((id) => [id, deleteField()])) } : next), ...(firstPatch && any ? firstPatch : {}) };
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
+            // Saved: recorded now, while the teacher is still on Assign (setTab below leaves it).
+            track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
+            if (dropped.length) track('assignment_removed', { scope: 'class', count: dropped.length, items: dropped });
             if (firstPatch && any) noteFirstAssigned(firstPatch);
             const assignedDue = dueMapOf(state.classroom.assignedDue);
             dropped.forEach((id) => { delete assignedDue[id]; });
@@ -2197,8 +2200,6 @@ async function saveAssignments() {
             setTab('overview');
             renderAll();
             toast('Assignments saved.');
-            track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
-            if (dropped.length) track('assignment_removed', { scope: 'class', count: dropped.length, items: dropped });
         }
     } catch (e) {
         console.warn('[Mission Control] saving assignments failed', e);

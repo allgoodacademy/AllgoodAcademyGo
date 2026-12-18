@@ -546,6 +546,7 @@ function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, ac
     // t_view_end must not land after the next t_view.
     const clientTs = Date.now();
     const visit = sessionId || teacherVisitId();
+    const seq = (teacherState.seq = (teacherState.seq || 0) + 1);   // order within this page, for events in the same ms
     const p = (async () => {
         const acct = account || await teacherGate();
         if (!acct || !acct.uid) return false;
@@ -564,7 +565,7 @@ function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, ac
                 stream: TEACHER_STREAM,
                 sessionId: visit,
                 event,
-                step: 0,
+                step: seq,
                 meta: clean,
                 device: detectDevice(),
                 ts: serverTimestamp(),

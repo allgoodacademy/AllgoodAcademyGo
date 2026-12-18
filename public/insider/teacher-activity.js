@@ -25,7 +25,10 @@ const toMs = (v) => {
     const n = Date.parse(v);
     return Number.isFinite(n) ? n : 0;
 };
-const msOf = (e) => toMs(e && e.ts) || (e && e.clientTs) || (e && e.ms) || 0;
+// The teacher's own clock first: every event of a visit comes from the same browser, so its
+// order is the order things happened (the server's ts is when each write landed, and two writes
+// can land the other way round). The server's time when there is no client time.
+const msOf = (e) => (e && Number(e.clientTs)) || toMs(e && e.ts) || (e && e.ms) || 0;
 
 const VIEW_NAME = {
     dashboard: 'Home',
@@ -83,12 +86,12 @@ export function actionLabel(action, meta = {}, nameOf = () => '') {
     }
 }
 
-function helpLabel(e) {
+function helpLabel(e, articleTitle = () => '') {
     const m = e.meta || {};
     switch (e.event) {
         case 'help_open': return 'Opened Help';
         case 'help_search': return m.q ? `Searched Help: '${m.q}'` : 'Searched Help';
-        case 'help_article': return `Read a Help article${m.article ? ` (${m.article})` : ''}`;
+        case 'help_article': { const t = m.article ? articleTitle(m.article) : ''; return t ? `Read Help: ${t}` : `Read a Help article${m.article ? ` (${m.article})` : ''}`; }
         case 'help_read': return null;   // the article's reading time joins help_article's line
         case 'help_tour': return m.event === 'start' || m.event === 'begin' ? `Started the "${m.tour || 'Show me'}" tour` : null;
         case 'help_vote': return `Voted ${m.vote === 'up' || m.vote === true || m.vote === 'yes' ? 'yes' : 'no'} on a Help article`;
@@ -104,9 +107,10 @@ function helpLabel(e) {
      events    [{ event, ts|clientTs, meta, module, gameName, sessionId, stream }]
      sessions  the teacher's own sessions [{ sessionId|id, module, activeMs }]; a t_preview
                takes its time on screen from the session with its session id
-     nameOf    (moduleId) => a display name ('' when unknown) */
-export function teacherEntries({ events = [], sessions = [], nameOf = () => '' } = {}) {
-    const evs = events.filter(Boolean).map((e) => ({ ...e, _ms: msOf(e) })).sort((a, b) => a._ms - b._ms);
+     nameOf    (moduleId) => a display name ('' when unknown)
+     articleTitle (helpArticleId) => its title ('' when unknown) */
+export function teacherEntries({ events = [], sessions = [], nameOf = () => '', articleTitle = () => '' } = {}) {
+    const evs = events.filter(Boolean).map((e) => ({ ...e, _ms: msOf(e), _seq: e.stream === 'teacher' ? Number(e.step) || 0 : 0 })).sort((a, b) => (a._ms - b._ms) || (a._seq - b._seq));
     const sessionMs = new Map();
     sessions.filter(Boolean).forEach((s) => { const id = s.sessionId || s.id; if (id) sessionMs.set(id, Math.max(sessionMs.get(id) || 0, Number(s.activeMs) || 0)); });
     const out = [];
@@ -123,30 +127,30 @@ export function teacherEntries({ events = [], sessions = [], nameOf = () => '' }
                 }
                 if (x.event === 't_view' && (x.sessionId || '') === (e.sessionId || '') && (x.meta || {}).view === m.view) break;
             }
-            out.push({ ms: e._ms, kind: 'view', label: `Opened ${viewName(m.view)}`, detail: '', durationMs, view: m.view });
+            out.push({ ms: e._ms, seq: e._seq, kind: 'view', label: `Opened ${viewName(m.view)}`, detail: '', durationMs, view: m.view });
         } else if (e.event === 't_action') {
-            out.push({ ms: e._ms, kind: 'action', label: actionLabel(m.action, m, nameOf), detail: '', durationMs: null, action: m.action });
+            out.push({ ms: e._ms, seq: e._seq, kind: 'action', label: actionLabel(m.action, m, nameOf), detail: '', durationMs: null, action: m.action });
         } else if (e.event === 't_preview') {
             const name = nameOf(e.module) || e.gameName || e.module || 'a module';
             const d = sessionMs.has(e.sessionId) ? sessionMs.get(e.sessionId) : null;
-            out.push({ ms: e._ms, kind: 'preview', label: `${m.present ? 'Presented' : 'Previewed'} ${name}`, detail: '', durationMs: d, module: e.module });
+            out.push({ ms: e._ms, seq: e._seq, kind: 'preview', label: `${m.present ? 'Presented' : 'Previewed'} ${name}`, detail: '', durationMs: d, module: e.module });
         } else if (String(e.event || '').startsWith('help_')) {
             // Typing a search sends one help_search per pause: keep the last of a run.
             if (e.event === 'help_search' && m.q) {
                 const nx = evs.slice(i + 1).find((x) => x.event === 'help_search');
                 if (nx && nx._ms - e._ms < 15000 && String((nx.meta || {}).q || '').startsWith(m.q)) return;
             }
-            const label = helpLabel(e);
+            const label = helpLabel(e, articleTitle);
             if (!label) return;
             let durationMs = null;
             if (e.event === 'help_article') {
                 const read = evs.slice(i + 1).find((x) => x.event === 'help_read' && (x.meta || {}).article === m.article);
                 if (read && (read.meta || {}).secs) durationMs = Number(read.meta.secs) * 1000;
             }
-            out.push({ ms: e._ms, kind: 'help', label, detail: '', durationMs, help: e.event });
+            out.push({ ms: e._ms, seq: e._seq, kind: 'help', label, detail: '', durationMs, help: e.event });
         }
     });
-    return out.sort((a, b) => b.ms - a.ms);
+    return out.sort((a, b) => (b.ms - a.ms) || ((b.seq || 0) - (a.seq || 0)));
 }
 
 // "1:57–2:20 PM" (one AM/PM when both sides share it), in `timeZone` when given.
@@ -167,8 +171,8 @@ export function visitWords(entries, nameOf = () => '') {
     const parts = [];
     const acts = entries.filter((e) => e.kind === 'action');
     const count = (a) => acts.filter((e) => e.action === a).length;
-    if (count('terms_accepted')) parts.push('accepted the terms');
     const made = count('class_created'); if (made) parts.push(made === 1 ? 'made a class' : `made ${made} classes`);
+    if (count('terms_accepted')) parts.push('accepted the terms');
     const assigned = acts.filter((e) => e.action === 'content_assigned').map((e) => e.label.replace(/^Assigned /, '').replace(/ to (the class|some students)$/, ''));
     if (assigned.length) parts.push(`assigned ${assigned.length <= 2 ? assigned.join(' and ') : `${assigned.length} times`}`);
     if (count('assignment_removed')) parts.push('removed an assignment');
@@ -195,7 +199,7 @@ export function visitWords(entries, nameOf = () => '') {
      { startMs, endMs, entries (oldest first), minutes, summary }
    endMs counts a step's own time on screen when known. */
 export function groupVisits(entries = [], { timeZone, nameOf } = {}) {
-    const asc = entries.filter((e) => e && e.ms).slice().sort((a, b) => a.ms - b.ms);
+    const asc = entries.filter((e) => e && e.ms).slice().sort((a, b) => (a.ms - b.ms) || ((a.seq || 0) - (b.seq || 0)));
     const visits = [];
     let cur = null;
     asc.forEach((e) => {

@@ -157,6 +157,7 @@
         @media (max-width: 640px) { .act-row { grid-template-columns: 1fr; gap: 0; } }
         .act-time { font-variant-numeric: tabular-nums; }
         .act-kind { font-weight: 700; }
+        .act-stop { display: inline-block; margin-left: .35rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; font-weight: 700; color: var(--color-ink); }
         .tl { list-style: none; margin: 0; padding: 0; }
         .tl li { position: relative; padding: 0 0 .9rem 1.6rem; font-size: 14px; color: var(--color-ink); }
         .tl li::before { content: ''; position: absolute; left: .42rem; top: .9rem; bottom: 0; width: 2px; background: var(--color-hairline); }
@@ -290,8 +291,8 @@
         import { createStore } from './store.js';
         import { classSummary, whereSentence, teacherSource, isTeacherFilter, missionStudent, itemMaker } from './teacher-profile.js';
         import { displayNameOf, isGeneratedNickname, emailLineOf, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail } from './people.js';
-        import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity } from './activity.js';
-        import { viewFunnel } from './teacher-activity.js';
+        import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity, renderVisits } from './activity.js';
+        import { viewFunnel, teacherEntries, groupVisits, markStopped, durationWords } from './teacher-activity.js';
         import { dueLabel } from '/js/due-date.js';
         import { READ_BUDGET_DOCS, readBudgetWarning, rollupLate } from './read-budget.js';
         import { stampLabel } from '/js/as-of.js';
@@ -856,6 +857,8 @@
             // their profile. A teacher's land in D.teacherOwn through L(), as every other source.
             D.personSessions = Object.fromEntries(sessionKeys.filter(k => k.startsWith('sessions@uid=')).map(k => { const list = L(k); stampSessions(list); return [k.slice('sessions@uid='.length), list]; }));
             D.personHelp = Object.fromEntries(store.keys().filter(k => k.startsWith('help@uid=')).map(k => { const list = R(k); stampEvents(list); return [k.slice('help@uid='.length), list]; }));
+            // AA-117: one teacher's teacher-stream events (views, actions, previews), by uid.
+            D.teacherStream = Object.fromEntries(store.keys().filter(k => k.startsWith('events@teacher=')).map(k => { const list = R(k); stampEvents(list); return [k.slice('events@teacher='.length), list]; }));
             stampSessions(D.ttb.sessions); stampEvents(D.ttb.events);
             Object.values(D.sims).forEach(x => { stampSessions(x.sessions); stampEvents(x.events); });
             stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help);
@@ -3532,6 +3535,7 @@
         // ACTIVITY, one list of entries from every source this page holds (AA-117 adds teachers'
         // in-product actions here, as more entries).
         function activitySection(u, teacher, rec, id) {
+            if (teacher) return teacherActivitySection(u, rec, id);
             const sessionIds = new Set(rec.sessions.map(x => x.sessionId || x.id).filter(Boolean));
             const entries = [
                 ...fromSessions(rec.sessions, { nameOf: moduleName, teacher }),
@@ -3551,6 +3555,36 @@
             return `<section class="v2-card p-5 mb-4" aria-labelledby="${id}-act-h">
                 <h2 id="${id}-act-h" class="text-base font-bold v2-ink">Activity</h2>
                 <p class="text-xs v2-soft mb-3">Newest first, live: ${what}. A day with more than 10 entries is one line; open it to see them.${cap(keys)}</p>
+                ${body}
+            </section>`;
+        }
+        // A TEACHER'S PATH (AA-117, TA1): their teacher-stream events (views, actions, previews),
+        // their Help events and their own sessions, grouped by visit (a 30-minute gap starts a new
+        // one), each visit one line that opens to its steps, "Stopped here" before 3+ quiet days.
+        // A session that a t_preview already names is that preview's time on screen, not a second
+        // entry; older previews (before TA1) and messages stay as their own entries.
+        function teacherActivitySection(u, rec, id) {
+            const tRows = (D.teacherStream || {})[u.uid] || [];
+            const helpRows = (D.personHelp || {})[u.uid] || [];
+            const previewed = new Set(tRows.filter(e => e.event === 't_preview').map(e => e.sessionId).filter(Boolean));
+            const articleTitle = (aid) => (HELP_ARTICLES.find(a => a.id === aid) || {}).title || '';
+            const entries = [
+                ...teacherEntries({ events: [...tRows, ...helpRows], sessions: rec.sessions, nameOf: moduleName, articleTitle }),
+                // Help's own panel session is not a preview: its events are the Help entries.
+                ...fromSessions(rec.sessions.filter(x => !previewed.has(x.sessionId || x.id) && x.module !== 'help' && x.stream !== 'help'), { nameOf: moduleName, teacher: true }),
+                ...fromMessages(u.messages),
+            ];
+            const visits = markStopped(groupVisits(entries, { nameOf: moduleName }));
+            const keys = [...personKeys(u.uid, true), ...teacherActivityKeys(u.uid)];
+            const body = renderVisits(visits, {
+                esc, id: `${id}-act`,
+                time: (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+                duration: durationWords,
+                empty: 'No views, actions, previews, Help or messages in the records Insider has loaded.',
+            });
+            return `<section class="v2-card p-5 mb-4" aria-labelledby="${id}-act-h">
+                <h2 id="${id}-act-h" class="text-base font-bold v2-ink">Activity</h2>
+                <p class="text-xs v2-soft mb-3">Newest visit first, live: the dashboard and Mission Control views they opened (and for how long), what they did there, Help they opened or searched, their own previews and Present-mode sessions (left out of every learner figure, AA-68) and messages they sent. A gap of 30 minutes starts a new visit; open one to see its steps in order.${cap(keys)}</p>
                 ${body}
             </section>`;
         }
