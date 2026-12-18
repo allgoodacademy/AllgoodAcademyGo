@@ -12,7 +12,15 @@
     "a year, so a changed picture gets a NEW file name and this field points at it; never replace a file in place.",
     "added (YYYY-MM-DD) is the day the story went live: the dashboard marks a story New for 14 days after it.",
     "AA-115 (2026-12-18): a SERIES nivel (registry `series`, Estampas) has one card row per nivel here, so each is",
-    "found, played and assigned on its own; the hub shows ONE postcard for the place, linking its level map."
+    "found, played and assigned on its own; the hub shows ONE postcard for the place, linking its level map.",
+    "AA-118 (ES1b, 2026-12-18): `series` holds ONE row per series place (today Estampas · Heredia). It is what the",
+    "dashboard draws as one Estampa tile and one Estampa page (and the teacher's page), and what a student's assigned",
+    "list shows as one item: `series` { id, place } names the registry rows of its niveles (registry `series`), `url` is",
+    "the place's level map, `place` / `level` / `minutes` / `perLevel` / `blurb` are the card text and `teacher`",
+    "{ objective, line } the teacher's page. The nivel rows above stay: they are each nivel's own card text (focus line,",
+    "art), and each nivel is still tracked, reported and assigned under its own id. scripts/check-modules.js holds",
+    "every series place in the registry to exactly one row here, and back. A nivel row's `nivelName` is its level.json `name`",
+    "(\"Las afueras\"): the Estampa page's \"Nivel 1 · Las afueras\"."
   ],
   "stories": [
     {
@@ -83,6 +91,7 @@
     {
       "id": "estampas-heredia-n1",
       "name": "Estampas · Heredia, Nivel 1",
+      "nivelName": "Las afueras",
       "url": "/espanol/estampas/heredia/n1/",
       "place": "Heredia, Costa Rica",
       "level": "Novato",
@@ -96,6 +105,7 @@
     {
       "id": "estampas-heredia-n2",
       "name": "Estampas · Heredia, Nivel 2",
+      "nivelName": "La finca",
       "url": "/espanol/estampas/heredia/n2/",
       "place": "Heredia, Costa Rica",
       "level": "Novato",
@@ -109,6 +119,7 @@
     {
       "id": "estampas-heredia-n3",
       "name": "Estampas · Heredia, Nivel 3",
+      "nivelName": "Los colores de la finca",
       "url": "/espanol/estampas/heredia/n3/",
       "place": "Heredia, Costa Rica",
       "level": "Novato",
@@ -117,6 +128,27 @@
       "code": "SJO",
       "focus": "Los colores · grande y pequeño",
       "art": "/assets/espanol/cards/estampas-heredia-n3.svg",
+      "added": "2026-12-18"
+    }
+  ],
+  "series": [
+    {
+      "id": "estampas-heredia",
+      "name": "Estampas · Heredia",
+      "url": "/espanol/estampas/heredia/",
+      "series": {
+        "id": "estampas",
+        "place": "heredia"
+      },
+      "place": "Costa Rica",
+      "level": "Novato",
+      "minutes": "3 levels, about 15 min total",
+      "perLevel": "About 5 min a level",
+      "blurb": "A morning on the farms around Heredia, all in Spanish. Three short levels: listen, look, tap. Each level brings back the words from the one before.",
+      "teacher": {
+        "objective": "students understand short spoken sentences about farm animals, where things are and what they look like, with the picture carrying the meaning. No English in the audio.",
+        "line": "Novice Low → Novice Mid · Grades 4–8 · 3 levels, about 5 min each · ACTFL interpretive listening"
+      },
       "added": "2026-12-18"
     }
   ]

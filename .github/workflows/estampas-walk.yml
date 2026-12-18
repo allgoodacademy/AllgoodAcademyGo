@@ -3,7 +3,8 @@
 # then right, a hint and its English, a replay, the fork, the end. Asserts the events written to
 # Firestore (choice firstTry false then true with a category, hints, replays, the fork,
 # module_complete), that every recorded clip plays to its end with the underline timed to its real
-# length, and that a teacher's Assign reaches a joined student live. Against the LOCAL auth +
+# length, that progress follows the account to a second browser, and that a teacher's one Assign
+# reaches a joined student live as one item (AA-118). Against the LOCAL auth +
 # Firestore emulators: auth-core.js is served pointed at them and every other host but the
 # Firebase SDK is blocked.
 name: Estampas walk
@@ -21,6 +22,10 @@ on:
       - 'public/dashboard/**'
       - 'public/data/modules-registry.json'
       - 'public/data/espanol.json'
+      - 'public/data/skills-es.json'
+      - 'public/js/classroom-join.js'
+      - 'public/js/student-save.js'
+      - 'public/mission-control/teacher.js'
       - 'firestore.rules'
       - 'tests/estampas-walk.test.mjs'
       - 'tests/estampas-a11y.test.mjs'

@@ -116,17 +116,23 @@ ${GEN(`the registry rows with series { id: "${series}", place: "${place}" }`)}
 <div class="es-top"><a class="es-back" href="/espanol/">← Español</a><p class="es-brand"><b>${esc(SERIES[series] || series)}</b> · ${esc(name)} · Novato</p></div>
 <div class="es-stage es-mapstage"><div class="es-map"><h1>La finca de ${esc(name)}</h1>
 <ol class="es-lvls">
-${levels.map(({ m, L }) => `<li><a class="es-lvl" href="${m.url}" data-mod="${m.id}"><span class="es-lvl-art" aria-hidden="true">${A.card(L.map)}</span><b>${L.level} · ${esc(L.name)}</b><small>${esc(L.sub)}</small><span class="es-sr es-done-sr" hidden> · terminado</span><span class="es-sr es-sug-sr" hidden> · sugerido</span></a></li>`).join('\n')}
+${levels.map(({ m, L }) => `<li><a class="es-lvl" href="${m.url}" data-mod="${m.id}" data-game="${esc(m.name)}"><span class="es-lvl-art" aria-hidden="true">${A.card(L.map)}</span><b>${L.level} · ${esc(L.name)}</b><small>${esc(L.sub)}</small><span class="es-sr es-done-sr" hidden> · terminado</span><span class="es-sr es-sug-sr" hidden> · sugerido</span></a></li>`).join('\n')}
 </ol></div></div>
 <p class="es-foot">¿Qué nivel? Todos están abiertos. Sugerimos empezar por el ${esc(levels[0].L.label)}.</p>
 </main>
-<script>
-/* ✓ on each nivel finished on this device (the player writes localStorage ag_estampas_done), and
-   the suggested next one: the first not yet finished. Nothing is sent from this page. */
-(function(){var d={};try{d=JSON.parse(localStorage.getItem('ag_estampas_done')||'{}')||{}}catch(e){}
-var a=[].slice.call(document.querySelectorAll('.es-lvl')),sug=a.filter(function(x){return !d[x.dataset.mod]})[0]||a[0];
-a.forEach(function(x){if(d[x.dataset.mod]){x.insertAdjacentHTML('afterbegin','<span class="es-stamp" aria-hidden="true">✓</span>');x.querySelector('.es-done-sr').hidden=false}});
-if(sug){sug.classList.add('sug');sug.querySelector('.es-sug-sr').hidden=false}})();
+<script type="module">
+/* ✓ on each nivel this student has finished, from their ACCOUNT (the finish record the player
+   writes; /js/estampas-progress.js, AA-118), and the suggested next one: the first not finished.
+   ?next=1 (a student's assigned Estampa on /join/) goes straight to that nivel. Writes nothing. */
+import { doneNiveles } from '/js/estampas-progress.js';
+const a = [...document.querySelectorAll('.es-lvl')];
+const next = new URLSearchParams(location.search).get('next') === '1';
+const { done } = await doneNiveles(a.map((x) => ({ id: x.dataset.mod, gameName: x.dataset.game })));
+const sug = a.find((x) => !done.has(x.dataset.mod)) || a[0];
+if (next && sug) location.replace(sug.href);
+a.forEach((x) => { if (done.has(x.dataset.mod)) { x.insertAdjacentHTML('afterbegin', '<span class="es-stamp" aria-hidden="true">✓</span>'); x.querySelector('.es-done-sr').hidden = false; } });
+if (sug) { sug.classList.add('sug'); sug.querySelector('.es-sug-sr').hidden = false; }
+document.body.dataset.progress = 'ready';
 </script>
 </body>
 </html>

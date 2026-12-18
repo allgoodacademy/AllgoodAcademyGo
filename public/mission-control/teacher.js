@@ -2050,6 +2050,30 @@ function scopeNames() {
     const names = state.scope.map((uid) => (state.allStudents.find((s) => s.uid === uid) || {}).name || 'a student');
     return names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 }
+// The niveles of a series place (registry `series`) become one entry { estampa, name, ids }, where
+// the first of them stood. The name is the place's row in /data/espanol.json `series` (AA-118).
+let ES_SERIES = [];
+fetch('/data/espanol.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => { ES_SERIES = (d && d.series) || []; if (state.tab === 'assign') renderAssign(); }).catch(() => {});
+function groupEstampas(items) {
+    const out = [];
+    const by = new Map();
+    for (const it of items) {
+        const m = state.registryById.get(it.id);
+        const ser = m && m.series;
+        if (!ser) { out.push(it); continue; }
+        const key = `${ser.id}-${ser.place}`;
+        let g = by.get(key);
+        if (!g) {
+            const row = ES_SERIES.find((r) => r.id === key);
+            g = { estampa: true, name: row ? row.name : key, ids: [] };
+            by.set(key, g);
+            out.push(g);
+        }
+        g.ids.push(it.id);
+    }
+    for (const g of by.values()) g.ids.sort((a, b) => state.registryById.get(a).series.level - state.registryById.get(b).series.level);
+    return out;
+}
 function renderAssign() {
     const pane = $('pane-assign');
     if (!state.draft) resetDraft();
@@ -2069,11 +2093,22 @@ function renderAssign() {
             <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${TYPE_LABEL[type] || 'Lesson'} · ${item.minutes} min</span></span>
             <span class="tick" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
     };
-    const group = (title, sub, items) => `<div class="cat"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="grid">${items.map(card).join('')}</div></div>`;
+    // ONE CARD PER ESTAMPA (AA-118): a series place's niveles are one card that ticks all of them
+    // (each nivel is still saved under its own id, as the Showcase's "Assign all 3 levels" does).
+    const estCard = (g) => {
+        const k = 'sims';
+        const isClass = g.ids.every((id) => locked[k].has(id));
+        const on = isClass || g.ids.every((id) => locked[k].has(id) || state.draft[k].has(id));
+        return `<button class="ac${isClass ? ' cls' : ''}" type="button" data-items="${esc(g.ids.join(' '))}" data-kind="${k}" aria-pressed="${on}"${isClass || state.readOnly ? ' disabled' : ''}>
+            <span class="ic t-story" aria-hidden="true">${ICONS.story || ICONS.lab}</span>
+            <span class="grow"><b lang="es">${esc(g.name)}${isClass ? '<span class="wc" lang="en">Whole class</span>' : ''}</b><span class="meta">Estampa · all ${g.ids.length} levels, in order</span></span>
+            <span class="tick" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
+    };
+    const group = (title, sub, items) => `<div class="cat"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="grid">${items.map((x) => (x.estampa ? estCard(x) : card(x))).join('')}</div></div>`;
     const packs = state.catalog.packs.map((p) => group(p.name, p.slug ? 'Lab Pack' : 'Lessons', p.items)).join('');
     const games = state.catalog.gamePacks.flatMap((p) => p.items);
     const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story');
-    const stories = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story');
+    const stories = groupEstampas((state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story'));
     const intro = scoped
         ? `<div class="scope"><span><strong>Assigning just for ${esc(scopeNames())}.</strong> This adds to what the whole class has — it doesn't replace it, and nobody else's list changes. Whole-class work is shown greyed.</span>
             <button class="btn ghost sm" type="button" id="btn-scope-class">Whole class instead</button></div>`
@@ -2092,6 +2127,21 @@ function renderAssign() {
             <button class="btn sm" type="button" id="btn-save-assign">Save assignments (${plural(n, 'change')})</button></div>` : '');
 }
 $('pane-assign').addEventListener('click', (e) => {
+    const est = e.target.closest('[data-items]');
+    if (est && !est.disabled) {
+        const set = state.draft[est.dataset.kind];
+        const ids = est.dataset.items.split(' ');
+        const on = est.getAttribute('aria-pressed') === 'true';
+        ids.forEach((id) => { if (on) set.delete(id); else set.add(id); });
+        const y = window.scrollY;
+        const my = MAIN().scrollTop;
+        renderAssign();
+        window.scrollTo({ top: y });
+        MAIN().scrollTop = my;
+        const again = $('pane-assign').querySelector(`[data-items="${CSS.escape(est.dataset.items)}"]`);
+        if (again) again.focus();
+        return;
+    }
     const card = e.target.closest('[data-item]');
     if (card && !card.disabled) {
         const set = state.draft[card.dataset.kind];

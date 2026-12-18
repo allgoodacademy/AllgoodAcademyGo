@@ -27,6 +27,42 @@ import { effectiveAssignment, extrasFromDoc, GAME_MINUTES, SIM_MINUTES } from '/
 
 const { db, appId, auth } = window.AuthCore;
 
+// ONE ITEM PER ESTAMPA (AA-118, ES1b). A teacher assigns an Estampa once ("Assign all 3 levels"),
+// which stores each nivel's own id (in assignedSims, like any story), so reports and rules stay
+// per nivel. A student sees ONE item for it: the niveles of a series place (registry `series`)
+// are grouped under the place's row in /data/espanol.json `series`, whose level map opens at
+// their next unfinished nivel (?next=1). Loaded once per page, like the registry.
+let seriesPromise = null;
+function loadSeries() {
+    if (!seriesPromise) {
+        seriesPromise = fetch('/data/espanol.json', { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((d) => (Array.isArray(d && d.series) ? d.series : []))
+            .catch(() => []);
+    }
+    return seriesPromise;
+}
+function groupSeries(items, byId, series) {
+    const out = [];
+    const groups = new Map();
+    for (const it of items) {
+        const m = byId.get(it.id);
+        const s = m && m.series && series.find((r) => r.series && r.series.id === m.series.id && r.series.place === m.series.place && r.url);
+        if (!s) { out.push(it); continue; }
+        let g = groups.get(s.id);
+        if (!g) {
+            const n = [...byId.values()].filter((x) => x.series && x.series.id === m.series.id && x.series.place === m.series.place && x.url && !x.retired && !x.hidden).length;
+            g = { id: s.id, name: s.name, type: 'story', typeLabel: `Estampa · ${n} levels`, url: `${s.url}?next=1`, minutes: null, extra: it.extra, due: it.due, niveles: [] };
+            groups.set(s.id, g);
+            out.push(g);
+        }
+        g.niveles.push(it.id);
+        g.extra = g.extra && it.extra;
+        g.due = g.due || it.due;
+    }
+    return out;
+}
+
 // Codes come off a whiteboard, a projector or a phone keyboard that capitalises the first
 // letter and inserts spaces. Case, spaces and dashes never matter.
 export function normalizeClassCode(raw) {
@@ -161,7 +197,7 @@ function extrasQuery(code, uid) {
 // The one place a class doc + an extras doc + the registry become the student's list. Both
 // loadAssignedItems (one read) and watchAssignedItems (live) call it, so the two can't drift.
 // `extrasData` is the extras document's data, or null when there is none (or it can't be read).
-function buildAssigned(code, classroom, extrasData, registry) {
+function buildAssigned(code, classroom, extrasData, registry, series = []) {
     const extras = extrasData ? extrasFromDoc(extrasData) : null;
     const extraDue = extrasData ? dueMap(extrasData.due) : {};
     const classModules = Array.isArray(classroom.assignedModules) ? classroom.assignedModules : [];
@@ -190,7 +226,7 @@ function buildAssigned(code, classroom, extrasData, registry) {
         }))
         .sort((a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9));
 
-    return { code, classroom, name: classroomDisplayName(classroom), items };
+    return { code, classroom, name: classroomDisplayName(classroom), items: groupSeries(items, byId, series) };
 }
 
 /**
@@ -219,7 +255,8 @@ export async function loadAssignedItems(rawCode, uid) {
             console.warn('[ClassroomJoin] per-student extras unavailable — showing the class set', e);
         }
     }
-    return buildAssigned(code, classroomSnap.data(), extrasData, await loadRegistry());
+    const [registry, series] = await Promise.all([loadRegistry(), loadSeries()]);
+    return buildAssigned(code, classroomSnap.data(), extrasData, registry, series);
 }
 
 /**
@@ -248,14 +285,15 @@ export function watchAssignedItems(rawCode, uid, onChange, onError) {
     if (!code) { Promise.resolve().then(() => { if (!stopped) onChange(null); }); return stop; }
 
     let registry = null;        // loaded once, not on every change
+    let series = [];            // espanol.json's series rows (AA-118), loaded with it
     let classroom;              // undefined: not heard yet; null: the class doesn't exist
     let extrasData = uid ? undefined : null;
     const emit = () => {
         if (stopped || registry === null || classroom === undefined || extrasData === undefined) return;
-        onChange(classroom ? buildAssigned(code, classroom, extrasData, registry) : null);
+        onChange(classroom ? buildAssigned(code, classroom, extrasData, registry, series) : null);
     };
 
-    loadRegistry().then((r) => { registry = r; emit(); });
+    Promise.all([loadRegistry(), loadSeries()]).then(([r, s]) => { series = s; registry = r; emit(); });
 
     stops.push(onSnapshot(doc(db, 'artifacts', appId, 'classrooms', code), (snap) => {
         classroom = snap.exists() ? snap.data() : null;

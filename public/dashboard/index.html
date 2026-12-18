@@ -563,6 +563,9 @@ const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...
 // gameNames, so a finished story (game_scores) reads Done like everything else.
 const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
 const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
+// AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
+// Estampa tile over its niveles (which stay in STORIES, so their progress is read like any story's).
+const SERIES = (espanolData.series || []).filter((s) => s.url && s.series);
 // Comms (/js/message-hq.js) builds its topic chips from this.
 window.MODULE_REGISTRY = MODULES.filter((m) => m.type !== 'game').map((m) => ({ ...m, category: m.type }));
 
@@ -1128,7 +1131,7 @@ window.addEventListener('ag:role', (e) => { setRole((e.detail || {}).role); });
 function publish() {
     if (!window.agDash) {
         window.agDash = {
-            modules: MODULES, sims: SIMS, stories: STORIES, packs: PACKS, kind: KIND,
+            modules: MODULES, sims: SIMS, stories: STORIES, series: SERIES, packs: PACKS, kind: KIND,
             registry: registryData.modules || [], start: { game: START_GAME, challenge: START_CHALLENGE },
             db, appId, get uid() { return (auth.currentUser || {}).uid || ''; },
             get status() { return STATUS; },

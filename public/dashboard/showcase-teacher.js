@@ -55,7 +55,35 @@ function guideOf(i) {
     const gid = GUIDE_FOR_ITEM[i.id] || ((i.type === 'lab' || i.type === 'challenge') ? i.pack : i.id);
     return GUIDES.find((g) => g.id === gid && (g.storagePath || g.tptUrl)) || null;
 }
+// AN ESTAMPA (AA-118) is assigned as its niveles: "Assign all 3 levels" writes each nivel's id
+// through the same api.assign (Mission Control's setItemAssignment), in order, so every report,
+// rollup and rule keeps working per nivel and existing single-story assignments are untouched.
+// Who has it is read across the niveles (they are assigned together); a student sees ONE item.
+const nivIds = (i) => (i && i.type === 'estampa' ? i.niveles.map((nv) => nv.id) : null);
+function who(i) {
+    const t = T();
+    if (!t || !i) return null;
+    const ids = nivIds(i);
+    if (!ids) return t.whoFor(i.id);
+    const ws = ids.map((id) => t.whoFor(id)).filter(Boolean);
+    if (!ws.length) return null;
+    const on = ws.filter((w) => w.assigned);
+    return { whole: on.length > 0 && on.every((w) => w.whole), uids: [...new Set(on.flatMap((w) => w.uids))], due: (on.find((w) => w.due) || {}).due || '', assigned: on.length > 0 };
+}
+async function assignItem(i, opts) {
+    const ids = nivIds(i);
+    if (!ids) return T().assign(i.id, opts);
+    for (const id of ids) await T().assign(id, opts);
+    return undefined;
+}
+// Class progress and reports stay per nivel (ES2 brings the Estampa's own): its first nivel stands in.
+const firstId = (i) => (nivIds(i) ? nivIds(i)[0] : i.id);
 function presentHref(i) {
+    if (i.type === 'estampa') {
+        const nv = i.niveles[0];
+        const t = T();
+        return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
+    }
     if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
     // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Modo clase on.
     if (i.type === 'game') return i.src && i.src.present ? `${i.url}?clase=1` : '';
@@ -156,14 +184,13 @@ export function renderHero() {
         ? `<b class="sc-wfm">Worth five minutes tomorrow:</b> <span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.text)}</span> <span class="sc-faint">(<span${r.lang ? ` lang="${r.lang}"` : ''}>${esc(r.name)}</span>)</span>`
         : (n ? 'Once students answer, the choice most of them missed shows here, ready to talk through.'
             : 'Put the code on the board. Students go to allgoodacademy.com/join and type it. No accounts.');
-    const rows = ids.slice(0, 4).map((id) => {
-        const i = C.BY().get(id);
-        if (!i) return '';
+    const rows = C.dedupe(ids).slice(0, 4).map((i) => {
+        const id = firstId(i);
         const p = t.progress(id);
-        const w = t.whoFor(id);
+        const w = who(i);
         const pct = p.n ? Math.round((p.done / p.n) * 100) : 0;
         return `<button class="sc-arow" type="button" data-t="report" data-tid="${esc(id)}"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span>
-            <span class="grow"><b${i.type === 'story' ? ' lang="es"' : ''}>${esc(i.name)}</b><small>${p.done} of ${p.n} ${p.verb}${w && w.due ? ` · ${esc(dueLabel(w.due))}` : ''}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="n" aria-hidden="true">›</span></button>`;
+            <span class="grow"><b${i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : ''}>${esc(i.name)}</b><small>${p.done} of ${p.n} ${p.verb}${w && w.due ? ` · ${esc(dueLabel(w.due))}` : ''}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="n" aria-hidden="true">›</span></button>`;
     }).join('');
     inEl.innerHTML = `<div class="sc-slide sc-tslide"><div class="sc-hero-txt">
         <p class="sc-eyebrow"><i aria-hidden="true"></i>Mission Control · ${esc(t.className)}</p>
@@ -182,8 +209,8 @@ export function homeRows() {
     let out = '';
     if (t) {
         const opts = {};
-        const assigned = t.assignedIds().map((id) => C.BY().get(id)).filter(Boolean);
-        assigned.forEach((i) => { const w = t.whoFor(i.id); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
+        const assigned = C.dedupe(t.assignedIds());
+        assigned.forEach((i) => { const w = who(i); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
         out += C.row(`Assigned to ${t.className}`, assigned, { note: 'Tap one for class progress', opts });
         const ck = t.checkIns();
         if (ck.length) {
@@ -196,13 +223,13 @@ export function homeRows() {
     for (const p of d.packs) out += C.row(p.name, C.packItems(p.id), { note: 'Lab Pack', all: 'labs' });
     out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
+    out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
     out += C.row('Historias en español', C.of('story'), { all: 'espanol', wide: true });
     return out;
 }
 // Cards elsewhere (Labs, Games…) carry the same "Assigned" badge.
 export function cardOpts(i) {
-    const t = T();
-    const w = t && t.whoFor(i.id);
+    const w = who(i);
     if (!w || !w.assigned) return {};
     return { assigned: w.due ? dueLabel(w.due) : 'Assigned' };
 }
@@ -221,25 +248,29 @@ export function classPlaceholder() {
 export function detailButtons(i) {
     const t = T();
     const pres = presentHref(i);
-    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(i.name)}">${ICON.screen}<span>${i.type === 'game' ? 'Show on screen' : 'Present'}</span><span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
-    const tryIt = `<a class="sc-btn ghost" href="${esc(i.url)}" data-name="${esc(i.name)}">${C.UI.play}<span>Try it</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    const est = i.type === 'estampa';
+    const nm = est ? i.niveles[0].name : i.name;   // the launch log records the nivel that opens
+    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(nm)}">${ICON.screen}${est ? '<span lang="es">Presentar en clase</span>' : `<span>${i.type === 'game' ? 'Show on screen' : 'Present'}</span>`}<span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
+    const tryIt = `<a class="sc-btn ghost" href="${esc(est ? i.niveles[0].url : i.url)}" data-name="${esc(nm)}">${C.UI.play}<span>${est ? 'Try it yourself' : 'Try it'}</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
     let assign = '';
-    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_UP}">Assign… (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
-    else if (!t) assign = '<button class="sc-btn go" type="button" disabled>Assign…</button>';
+    if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_UP}">${what} (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
+    else if (!t) assign = `<button class="sc-btn go" type="button" disabled>${what}</button>`;
     else if (t.readOnly) assign = '';
     else {
-        const w = t.whoFor(i.id);
+        const w = who(i);
         if (w && w.assigned) assign = `<button class="sc-btn go on" type="button" data-t="assign" data-tid="${esc(i.id)}">✓ Assigned · ${esc(whoLine(w))} · Edit<span class="sr">: ${esc(i.name)}</span></button>`;
-        else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">Assign to ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
-        else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">Assign…<span class="sr"> ${esc(i.name)}</span></button>`;
+        else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
+        else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${what}<span class="sr">: ${esc(i.name)}</span></button>`;
     }
     return assign + present + tryIt;
 }
 export function detailAfter(i) {
     const t = T();
     let out = '';
-    const w = t && t.whoFor(i.id);
-    if (w && w.assigned) {
+    const w = who(i);
+    // An Estampa's class view (first-try right, by skill) comes with ES2: no class line here yet.
+    if (w && w.assigned && i.type !== 'estampa') {
         const p = t.progress(i.id);
         const pct = p.n ? Math.round((p.done / p.n) * 100) : 0;
         out += `<div class="sc-tclass"><div class="grow"><small>${esc(t.className)} · ${p.done} of ${p.n} ${p.verb}</small><span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(3, pct)}%"></i></span></div>
@@ -290,7 +321,7 @@ let sheetOpener = null;
 function openSheet(id, opener) {
     const t = T();
     if (!t || t.readOnly) return;
-    const w = t.whoFor(id);
+    const w = who(C.BY().get(id));
     if (!w) return;
     // From the banner, the picked students are added to whoever already has it; an item the
     // whole class has stays whole-class (it already reaches them).
@@ -307,20 +338,21 @@ function openSheet(id, opener) {
 function drawSheet(focusSel) {
     const t = T();
     const i = C.BY().get(AS.id);
-    const w = t.whoFor(AS.id);
+    const w = who(i);
     const dlg = $('sc-assign');
     const students = t.students;
     const n = AS.mode === 'class' ? students.length : AS.picks.size;
     const ck = t.checkIns();
     const ckReason = new Map(ck.map((s) => [s.uid, [s.labels.join(' and '), s.reason].filter(Boolean).join(': ')]));
-    const notStarted = t.notStarted(AS.id);
+    const notStarted = t.notStarted(firstId(i));
     const choices = dueChoices();
     if (AS.due && !choices.includes(AS.due)) choices.push(AS.due);
     const target = AS.mode === 'class' ? 'the whole class' : plural(n, 'student');
-    const es = i.type === 'story' ? ' lang="es"' : '';
+    const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
+    const kind = i.type === 'estampa' ? `${C.KIND.estampa} · all ${i.niveles.length} levels, in order` : C.KIND[i.type];
     dlg.innerHTML = `<div class="sc-sheet-h"><h2 id="sc-as-t">Assign</h2><button class="sc-round" type="button" data-asclose aria-label="Close">${C.UI.close}</button></div>
     <div class="sc-sheet-b">
-      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(C.KIND[i.type])}${i.minutes ? ` · ${esc(i.minutes)}` : ''}</small></span></div>
+      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(kind)}${i.minutes && i.type !== 'estampa' ? ` · ${esc(i.minutes)}` : ''}</small></span></div>
       <fieldset><legend>Who</legend>
         <div class="sc-opts">
           <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'class'}" data-asmode="class"><b>Whole class</b><small>All ${students.length} in ${esc(t.className)}, and anyone who joins later</small></button>
@@ -356,7 +388,7 @@ async function saveSheet(remove) {
     AS.busy = true; AS.err = '';
     drawSheet();
     try {
-        await t.assign(AS.id, { whole, uids, due: remove ? '' : AS.due });
+        await assignItem(i, { whole, uids, due: remove ? '' : AS.due });
         const due = !remove && isDueDay(AS.due) ? ` · ${dueLabel(AS.due).replace(/^Due/, 'due')}` : '';
         const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'))}${due}.`;
         FOR = null;
@@ -413,7 +445,7 @@ function sheetClick(t) {
         const k = t.dataset.aspick;
         if (k === 'clear') AS.picks.clear();
         else if (k === 'check') T_.checkIns().forEach((s) => AS.picks.add(s.uid));
-        else if (k === 'new') T_.notStarted(AS.id).forEach((uid) => AS.picks.add(uid));
+        else if (k === 'new') T_.notStarted(firstId(C.BY().get(AS.id))).forEach((uid) => AS.picks.add(uid));
         drawSheet(`[data-aspick="${k}"]`);
         C.live(`${AS.picks.size} picked`);
         return true;

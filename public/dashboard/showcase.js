@@ -40,7 +40,20 @@
 // (showcase-art.js, generated) still draw those scenes, the Lab Pack swatches and badge medals.
 //
 // PRÁCTICA (TH1): a game with `practiceFor: '<story id>'` also shows in the Español tab's
-// "Práctica" row (hidden when empty), and its product page links back to that story.
+// Juegos row (hidden when empty), and its product page links back to that story.
+//
+// ESTAMPAS (AA-118, ES1b, approved by William 2026-12-18): the Español tab is three rows, Juegos
+// (practiceFor games), Estampas, Historias, all under the level chips. An Estampa (espanol.json
+// `series`: one series place, today Heredia) is ONE tile and ONE page over its niveles: the tile's
+// art is the student's current nivel, its badge "Nivel n de 3" (or ✓ Done), a three-part bar, and
+// the niveles listed ✓ / ▶ / ○ with their focus lines; the page has Continuar · Nivel n, replays,
+// and the three niveles side by side with "You'll practice" (skills-es.json `studentName`). A
+// teacher's page is the objective, Assign all 3 levels / Presentar / Try it and the skills table.
+// The niveles stay their own registry rows and story cards (tracked, reported and assigned under
+// their own ids), but no nivel is a card of its own: BY maps each nivel id to its Estampa, so an
+// assigned nivel shows as the one Estampa. A nivel is done when its finish record exists on the
+// student's account (game_scores completed, the dashboard's progress read); this browser's
+// localStorage ag_estampas_done counts only when there is no account at all (no session).
 
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import { dueLabel } from '/js/due-date.js';
@@ -132,7 +145,7 @@ const UI = {
 
 // ---------------------------------------------------------------- the catalog --------------
 // One list of everything, in one shape, from the dashboard's own data.
-const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia' };
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia', estampa: 'Estampa' };
 let ITEMS = [];
 let BY = new Map();
 let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
@@ -157,15 +170,95 @@ function buildItems() {
         id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', thumb: regStory(s).thumb || '', place: s.place || '',
         level: s.level || '', focus: s.focus || '', minutes: s.minutes || '', added: s.added || '', src: s,
     }));
-    ITEMS = [...mods, ...sims, ...stories];
+    // ESTAMPAS (AA-118): one item per series place, over its niveles (registry `series`, in
+    // order). The niveles leave the catalog: no nivel is a card of its own anywhere.
+    const nivelOf = new Map();
+    const estampas = (d.series || []).map((s) => {
+        const rows = reg.filter((m) => m.type === 'story' && m.series && m.series.id === s.series.id && m.series.place === s.series.place && !m.retired && !m.hidden)
+            .sort((a, b) => a.series.level - b.series.level);
+        const niveles = rows.map((r) => {
+            const st = stories.find((x) => x.id === r.id);
+            if (!st) return null;
+            const skills = [...new Set(Object.values(r.items || {}).flatMap((it) => it.skills || []))];
+            return { ...st, n: r.series.level, nivelName: st.src.nivelName || '', skills, row: r };
+        }).filter(Boolean);
+        if (!niveles.length) return null;
+        const e = { id: s.id, type: 'estampa', name: s.name, blurb: s.blurb || '', icon: 'travel', place: s.place || '', level: s.level || '',
+            minutes: s.minutes || '', perLevel: s.perLevel || '', added: s.added || '', mapUrl: s.url, teacher: s.teacher || null, niveles, src: s };
+        niveles.forEach((nv) => nivelOf.set(nv.id, e));
+        Object.assign(e, estState(e));
+        return e;
+    }).filter(Boolean);
+    ITEMS = [...mods, ...sims, ...stories.filter((i) => !nivelOf.has(i.id)), ...estampas];
     BY = new Map(ITEMS.map((i) => [i.id, i]));
+    for (const [id, e] of nivelOf) BY.set(id, e);
 }
+
+// ---------------------------------------------------------------- estampas -----------------
+// A nivel is done when this student's account has its finish record (game_scores completed:
+// the dashboard's progress read, status 'done'). A browser with no account at all (no session:
+// sign-in blocked) falls back to the niveles the player marked done here (ag_estampas_done).
+// Saving links a sign-in onto the same account (student-save.js), so finished niveles carry over.
+function guestDone() {
+    if (D().uid) return {};
+    try { return JSON.parse(localStorage.getItem('ag_estampas_done') || '{}') || {}; } catch (e) { return {}; }
+}
+function estState(e) {
+    const st = D().status;
+    const ls = guestDone();
+    const done = e.niveles.map((nv) => (st.get(nv.id) || {}).state === 'done' || !!ls[nv.id]);
+    const started = e.niveles.map((nv, k) => done[k] || st.has(nv.id));
+    const cur = done.indexOf(false);           // the first unfinished nivel; -1 once all are done
+    const at = Math.max(0, ...e.niveles.map((nv) => (st.get(nv.id) || {}).at || 0));
+    const show = e.niveles[cur < 0 ? 0 : cur];
+    const lastDone = done.lastIndexOf(true);
+    return { done, started, cur, at, url: show.url, thumb: show.thumb || '', startName: show.name, lastDone };
+}
+const nOf = (e) => e.niveles.length;
+const allDone = (e) => e.cur < 0;
+// "Nivel 2 de 3", or "✓ Done" once every nivel is finished.
+const estBadge = (e) => (allDone(e) ? '✓ Done' : `Nivel ${e.niveles[e.cur].n} de ${nOf(e)}`);
+// The three-part bar: a done nivel is full, the current one shows how far into it.
+function estBar(e, cls = 'sc-esbar') {
+    const st = D().status;
+    return `<span class="${cls}" aria-hidden="true">${e.niveles.map((nv, k) => {
+        if (e.done[k]) return '<i class="on"></i>';
+        const s = st.get(nv.id);
+        const pct = k === e.cur && s && s.steps ? Math.round((s.steps.n / s.steps.of) * 100) : 0;
+        return `<i${pct ? ` style="--p:${Math.min(96, Math.max(8, pct))}%"` : ''}></i>`;
+    }).join('')}</span>`;
+}
+// ✓ done, ▶ next, ○ later.
+const nivState = (e, k) => (e.done[k] ? 'done' : k === e.cur ? 'next' : 'later');
+const NIV_WORD = { done: 'done', next: 'next', later: 'later' };
+const NIV_MARK = { done: '✓', next: '▶', later: '' };
+const estCta = (e) => (allDone(e) ? `Otra vez · Nivel ${e.niveles[0].n}` : `${e.done.some(Boolean) ? 'Continuar' : 'Empezar'} · Nivel ${e.niveles[e.cur].n}`);
+// "Level 1 done · Level 2 started"
+function estLine(e) {
+    if (allDone(e)) return `All ${nOf(e)} levels done`;
+    const d = e.niveles.filter((nv, k) => e.done[k]).map((nv) => nv.n);
+    const parts = [];
+    if (d.length) parts.push(`${d.length === 1 ? 'Level' : 'Levels'} ${d.length === 1 ? d[0] : `${d.slice(0, -1).join(', ')} and ${d[d.length - 1]}`} done`);
+    const c = e.niveles[e.cur];
+    if (e.started[e.cur]) parts.push(`Level ${c.n} started`);
+    else if (d.length) parts.push(`Level ${c.n} next`);
+    return parts.join(' · ') || 'Not started yet';
+}
+
 const of = (type) => ITEMS.filter((i) => i.type === type);
+// Items for a list of ids, each once: the three niveles of one Estampa are one item (AA-118).
+const dedupe = (ids) => ids.map((id) => BY.get(id)).filter((x, k, a) => x && a.indexOf(x) === k);
 const packName = (id) => ((D().packs.find((p) => p.id === id) || {}).name || '');
 const isNew = (i) => { const t = Date.parse(`${i.added || ''}T00:00:00`); return !!t && Date.now() - t < NEW_DAYS * DAY; };
 
 // This device's progress on one item: { state: 'go' | 'done', pct (0-100 or null), line }.
 function progressOf(i) {
+    if (i.type === 'estampa') {
+        if (!i.started.some(Boolean)) return null;
+        const n = i.done.filter(Boolean).length;
+        if (allDone(i)) return { state: 'done', pct: 100, line: 'Done' };
+        return { state: 'go', pct: Math.round((n / nOf(i)) * 100), line: estBadge(i), at: i.at };
+    }
     const s = D().status.get(i.id);
     if (!s) return null;
     let pct = null;
@@ -180,12 +273,42 @@ function progressOf(i) {
 function sub(i) {
     if (i.type === 'lab' || i.type === 'challenge') return [packName(i.pack), i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
+    if (i.type === 'estampa') return [i.place, i.level, i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'sim') return [i.topic || i.subject, i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
 
 // ---------------------------------------------------------------- cards and rows -----------
+// A Historia's focus line, and a practice game's ("Practica: ser vs. estar"), under the title.
+function focusLine(i) {
+    if (i.type === 'story' && i.focus) return `<span class="f" lang="es">${esc(i.focus)}</span>`;
+    const st = i.type === 'game' && i.practiceFor && BY.get(i.practiceFor);
+    if (st && st.type === 'story' && st.focus) return `<span class="f" lang="es">Practica: ${esc(st.focus.charAt(0).toLowerCase() + st.focus.slice(1))}</span>`;
+    return '';
+}
+// ONE TILE PER ESTAMPA (AA-118): the current nivel's art, "Nivel n de 3" (or ✓ Done), the
+// three-part bar, and the niveles ✓ / ▶ / ○ with their focus lines.
+function estampaCard(i, opts = {}) {
+    if (TCH && isT() && !opts.assigned) opts = { ...opts, ...TCH.cardOpts(i) };
+    const t = isT();
+    let badge = '';
+    let said = '';
+    if (opts.assigned) { badge = `<span class="sc-badge due">${esc(opts.assigned)}</span>`; said = opts.assigned.toLowerCase(); }
+    else if (!t) badge = `<span class="sc-badge${allDone(i) ? ' done' : ' lvl'}" lang="${allDone(i) ? 'en' : 'es'}">${esc(estBadge(i))}</span>`;
+    if (!t) said = [allDone(i) ? 'all levels done' : `Nivel ${i.niveles[i.cur].n} de ${nOf(i)}`, said].filter(Boolean).join(', ');
+    const list = i.niveles.map((nv, k) => {
+        const s = t ? 'later' : nivState(i, k);
+        return `<span class="nv ${t ? 'plain' : s}"><span class="m">${t ? '' : NIV_MARK[s]}</span><b lang="es">Nivel ${nv.n}</b> <span lang="es">${esc(nv.focus)}</span></span>`;
+    }).join('');
+    const where = t ? '' : `: ${i.niveles.map((nv, k) => `Nivel ${nv.n} ${NIV_WORD[nivState(i, k)]}`).join(', ')}`;
+    return `<button class="sc-card sc-ecard" type="button" data-id="${esc(i.id)}">
+        <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND.estampa}</span>${badge}${t ? '' : estBar(i)}</span>
+        <span class="sc-cap"><span class="t" lang="es">${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>
+            <span class="sc-nlist" aria-hidden="true">${list}</span><span class="sr">, ${KIND.estampa}${said ? `, ${esc(said)}` : ''}${esc(where)}</span></span>
+    </button>`;
+}
 function card(i, opts = {}) {
+    if (i.type === 'estampa') return estampaCard(i, opts);
     if (TCH && isT() && !opts.assigned) opts = { ...opts, ...TCH.cardOpts(i) };
     const p = isT() ? null : progressOf(i);
     let badge = '';
@@ -200,7 +323,7 @@ function card(i, opts = {}) {
     // art and its badges are decoration, re-said once in the hidden tail.
     return `<button class="sc-card" type="button" data-id="${esc(i.id)}">
         <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND[i.type]}</span>${badge}${bar}</span>
-        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span><span class="sr">, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
+        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>${focusLine(i)}<span class="sr">, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
 }
 let rowN = 0;
@@ -274,10 +397,11 @@ function frame() {
             <div id="sc-sims-grid"></div>
         </section>
         <section class="sc-view" data-v="espanol" aria-labelledby="sc-es-t" hidden>
-            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Historias</h1><p><span lang="es">Viaja, escucha y decide.</span> Short stories from real trips, all in Spanish. <a href="/espanol/">Visit the Español hub</a></p></div>
+            <div class="sc-page-h"><h1 id="sc-es-t" tabindex="-1" lang="es">Español</h1><p><span lang="es">Juega, escucha y decide.</span> Quick games, short scenes and stories from real trips, all in Spanish. <a href="/espanol/">Visit the <span lang="es">Español</span> hub</a></p></div>
             <div class="sc-chips" id="sc-es-chips" role="group" aria-label="Filter by level"></div>
+            <div id="sc-es-games"></div>
+            <div id="sc-es-estampas"></div>
             <div id="sc-es-grid"></div>
-            <div id="sc-es-practice"></div>
         </section>
         <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
             <div id="sc-profile"></div>
@@ -326,7 +450,7 @@ function pickHero() {
     const used = new Set();
     // 1. Keep going: the most recent thing in progress (or, on a new device, the first step).
     const going = keepGoing()[0];
-    if (going) slides.push({ i: going, eyebrow: 'Keep going', cta: going.type === 'story' ? 'Continuar' : 'Resume' });
+    if (going) slides.push({ i: going, eyebrow: 'Keep going', cta: going.type === 'estampa' ? estCta(going) : going.type === 'story' ? 'Continuar' : 'Resume' });
     else {
         const first = BY.get(d.start.game);
         if (first) slides.push({ i: first, eyebrow: 'Start here', cta: `Play ${first.name}`, line: 'Safe or not safe? It points you to the lesson you need.' });
@@ -343,6 +467,7 @@ function pickHero() {
     return slides;
 }
 function ctaFor(i) {
+    if (i.type === 'estampa') return estCta(i);
     const p = progressOf(i);
     const es = i.type === 'story';
     if (p && p.state === 'done') return es ? 'Otra vez' : 'Play again';
@@ -350,8 +475,10 @@ function ctaFor(i) {
     return es ? 'Empezar' : 'Start';
 }
 function startLink(i, label, cls = 'sc-btn go') {
-    const es = i.type === 'story' && /^(Empezar|Continuar|Otra vez)$/.test(label) ? ' lang="es"' : '';
-    return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(i.name)}">${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    const es = (i.type === 'story' || i.type === 'estampa') && /^(Empezar|Continuar|Otra vez)( · Nivel \d+)?$/.test(label) ? ' lang="es"' : '';
+    // An Estampa starts its current nivel: the launch log records that nivel's own name.
+    const name = i.type === 'estampa' ? i.startName : i.name;
+    return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(name)}">${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
 }
 // A teacher preview (WL1) sees the students' own hero: what students see, with the main button
 // reading Assign to a class (the sign-up path) and Try it beside it.
@@ -366,7 +493,7 @@ function renderHero() {
     inEl.innerHTML = HERO.map((h, k) => {
         const i = h.i;
         const p = progressOf(i);
-        const es = i.type === 'story' ? ' lang="es"' : '';
+        const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
         const meta = [KIND[i.type], i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
         const line = h.eyebrow === 'Keep going' && p ? p.line : (h.line || '');
         return `<div class="sc-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${HERO.length}"${k === heroAt ? '' : ' hidden'}>
@@ -439,6 +566,7 @@ function renderHome() {
     }
     out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
+    out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
     out += row('Historias en español', of('story'), { all: 'espanol', wide: true });
     $('sc-home-rows').innerHTML = out;
 }
@@ -477,13 +605,22 @@ function renderSims() {
     $('sc-sim-chips').innerHTML = ['', ...subjects].map((s) => `<button class="sc-chip" type="button" data-simf="${esc(s)}" aria-pressed="${s === SIM_F}">${esc(s || 'All')}</button>`).join('');
     $('sc-sims-grid').innerHTML = grid(of('sim').filter((i) => !SIM_F || i.subject === SIM_F), true);
 }
+// The Español tab (AA-118): Juegos, Estampas, Historias, in that order, each under a Spanish
+// heading with a short English note; the level chips filter all three. row() draws nothing for an
+// empty list, so a level with no games or no Estampas just shows fewer rows.
+const ES_LEVELS = ['Novato', 'Intermedio', 'Avanzado'];
+const levelOf = (i) => (i.type === 'game' ? (i.src && i.src.level) || '' : i.level);
 function renderEs() {
-    const levels = [...new Set(of('story').map((i) => i.level).filter(Boolean))];
+    const games = practiceGames();
+    const all = [...games, ...of('estampa'), ...of('story')];
+    const levels = [...new Set(all.map(levelOf).filter(Boolean))].sort((a, b) => (ES_LEVELS.indexOf(a) + 1 || 9) - (ES_LEVELS.indexOf(b) + 1 || 9));
+    if (ES_F && !levels.includes(ES_F)) ES_F = '';
     $('sc-es-chips').innerHTML = ['', ...levels].map((s) => `<button class="sc-chip" type="button" data-esf="${esc(s)}" aria-pressed="${s === ES_F}" lang="es">${esc(s || 'Todas')}</button>`).join('');
-    $('sc-es-grid').innerHTML = grid(of('story').filter((i) => !ES_F || i.level === ES_F), true);
-    // Práctica (TH1): games that practise a story, under the historias. row() draws nothing
-    // when the list is empty, so the row is hidden until such a game lands in the registry.
-    $('sc-es-practice').innerHTML = row('Práctica', practiceGames(), { note: 'Juegos para practicar una historia', lang: 'es', hid: 'sc-es-practice-h' });
+    const pick = (list) => list.filter((i) => !ES_F || levelOf(i) === ES_F);
+    $('sc-es-games').innerHTML = row('Juegos', pick(games), { note: 'Quick practice, 5 to 10 minutes', lang: 'es', hid: 'sc-es-games-h' });
+    $('sc-es-estampas').innerHTML = row('Estampas', pick(of('estampa')), { note: 'One scene, three levels. Keep going until all three are done.', lang: 'es', wide: true, hid: 'sc-es-estampas-h' });
+    const st = pick(of('story'));
+    $('sc-es-grid').innerHTML = st.length ? `<section class="sc-shelf" aria-labelledby="sc-es-historias-h"><div class="sc-shelf-h"><h2 id="sc-es-historias-h" lang="es">Historias</h2><span class="note">Stories from real trips, where your Spanish decides what happens</span></div>${grid(st)}</section>` : '';
 }
 // Games that practise an Español story (registry `practiceFor`, a story id that exists).
 const practiceGames = () => of('game').filter((i) => i.practiceFor && BY.has(i.practiceFor) && BY.get(i.practiceFor).type === 'story');
@@ -495,6 +632,7 @@ function openDetail(id, opener, keepFocus = false) {
     if (!i) return;
     const dlg = $('sc-detail');
     if (!dlg.open) detailOpener = opener || document.activeElement;
+    if (i.type === 'estampa') { openEstampa(i, dlg, keepFocus); return; }
     const p = progressOf(i);
     const es = i.type === 'story';
     const inPack = (i.type === 'lab' || i.type === 'challenge') && i.pack && packName(i.pack);
@@ -535,6 +673,94 @@ function openDetail(id, opener, keepFocus = false) {
     if (!keepFocus) dlg.scrollTop = 0;
     if (!keepFocus) { const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
     wireRows(dlg);
+}
+
+// THE ESTAMPA'S PAGE (AA-118). A student's: Continuar · Nivel n (the first unfinished nivel), a
+// replay of the last finished one, and the three niveles side by side, each with "You'll practice"
+// in plain words (skills-es.json studentName), each one playable (a finished one replays). A
+// teacher's: the objective, the level and grades line, Assign all 3 levels / Presentar / Try it,
+// and the skills table (skill · levels · Can-Do). Class data waits for ES2.
+let SKILLS = null;   // /data/skills-es.json's skills, once loaded
+let skillsLoading = null;
+function loadSkills() {
+    if (!skillsLoading) skillsLoading = fetch('/data/skills-es.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => j.skills || {}).catch(() => ({})).then((sk) => { SKILLS = sk; return sk; });
+    return skillsLoading;
+}
+function openEstampa(i, dlg, keepFocus) {
+    const draw = (sk) => {
+        drawEstampa(i, dlg, sk);
+        dlg.dataset.id = i.id;
+        if (!dlg.open) dlg.showModal();
+        if (!keepFocus) { dlg.scrollTop = 0; const go = dlg.querySelector('.sc-btn.go'); if (go) go.focus(); }
+    };
+    // Synchronous once the skills are in, so a redraw (the class changed) keeps focus in place.
+    if (SKILLS) draw(SKILLS); else loadSkills().then(draw);
+}
+function drawEstampa(i, dlg, sk) {
+    const t = isT();
+    const nameOfSkill = (id, k) => (sk[id] && sk[id][k]) || '';
+    const close = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>`;
+    const facts = [['Type', `Estampa (${nOf(i)} levels)`], ['Time', i.perLevel], ['Level', i.level]];
+    const factsHTML = `<dl class="sc-facts sc-efacts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${a === 'Level' ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>`;
+    if (t) {
+        // Every skill the niveles' items name, in order of first use, with the niveles that check it.
+        const rows = [];
+        for (const nv of i.niveles) for (const id of nv.skills) {
+            let r = rows.find((x) => x.id === id);
+            if (!r) rows.push(r = { id, levels: [] });
+            if (!r.levels.includes(nv.n)) r.levels.push(nv.n);
+        }
+        const tt = i.teacher || {};
+        const first = i.niveles[0];
+        dlg.innerHTML = `${close}
+        <div class="sc-d-head">
+            <div class="sc-d-txt">
+                <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND.estampa} · ${esc(i.place)} · Teacher view</p>
+                <h2 id="sc-d-title" lang="es">${esc(i.name)}</h2>
+                ${tt.objective ? `<p class="sc-tobj"><b>Objective:</b> ${esc(tt.objective)}</p>` : `<p>${esc(i.blurb)}</p>`}
+                ${tt.line ? `<p class="sc-tmeta">${esc(tt.line)}</p>` : ''}
+                <div class="sc-btns">${TCH ? TCH.detailButtons(i) : ''}</div>
+                <p class="sc-tnote">Students see it once on their dashboard and move through the levels in order. One assignment, not three.</p>
+                ${TCH ? TCH.detailAfter(i) : ''}
+            </div>
+            <div class="sc-art" aria-hidden="true">${first && first.thumb ? thumbImg(first.thumb) : artHTML(i)}</div>
+        </div>
+        <section class="sc-eskills" aria-labelledby="sc-esk-h"><h3 id="sc-esk-h">Skills it checks</h3>
+            <div class="sc-tablewrap"><table class="sc-table"><thead><tr><th scope="col">Skill</th><th scope="col">Levels</th><th scope="col">Can-do for students</th></tr></thead>
+            <tbody>${rows.map((r) => `<tr><th scope="row">${esc(nameOfSkill(r.id, 'name') || r.id)}</th><td>${r.levels.join(' · ')}</td><td>${esc(nameOfSkill(r.id, 'canDo'))}</td></tr>`).join('')}</tbody></table></div>
+        </section>`;
+        wireRows(dlg);
+        return;
+    }
+    const cur = allDone(i) ? i.niveles[0] : i.niveles[i.cur];
+    const replay = !allDone(i) && i.lastDone >= 0 ? i.niveles[i.lastDone] : null;
+    const btns = `${startLink(i, estCta(i))}${replay ? `<a class="sc-btn ghost" href="${esc(replay.url)}" data-name="${esc(replay.name)}">Replay Level ${replay.n}<span class="sr">: <span lang="es">Nivel ${replay.n} · ${esc(replay.nivelName)}</span></span></a>` : ''}`;
+    const cards = i.niveles.map((nv, k) => {
+        const s = nivState(i, k);
+        const tag = { done: '✓ Done', next: 'Up next', later: 'Later' }[s];
+        const skills = nv.skills.map((id) => nameOfSkill(id, 'studentName')).filter(Boolean);
+        const verb = s === 'done' ? 'play it again' : s === 'next' ? 'up next' : 'later';
+        return `<li class="sc-nv ${s}">
+            <span class="sc-art" aria-hidden="true">${nv.thumb ? thumbImg(nv.thumb) : ''}</span>
+            <div class="sc-nv-h"><h4><a href="${esc(nv.url)}" data-name="${esc(nv.name)}" lang="es">Nivel ${nv.n} · ${esc(nv.nivelName)}</a></h4><span class="sc-nv-tag ${s}" aria-hidden="true">${tag}</span><span class="sr">, ${verb}</span></div>
+            <p class="sc-nv-p">You'll practice</p>
+            <ul class="sc-nv-sk">${skills.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        </li>`;
+    }).join('');
+    dlg.innerHTML = `${close}
+    <div class="sc-d-head">
+        <div class="sc-d-txt">
+            <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND.estampa} · ${esc(i.place)}</p>
+            <h2 id="sc-d-title" lang="es">${esc(i.name)}</h2>
+            <p>${esc(i.blurb)}</p>
+            <div class="sc-eprog">${estBar(i, 'sc-esbar big')}<span>${esc(estLine(i))}</span></div>
+            <div class="sc-btns">${btns}</div>
+            ${factsHTML}
+        </div>
+        <div class="sc-art" aria-hidden="true">${cur.thumb ? thumbImg(cur.thumb) : artHTML(i)}<span class="sc-badge${allDone(i) ? ' done' : ' lvl'}">${esc(estBadge(i))}</span></div>
+    </div>
+    <section class="sc-eniv" aria-labelledby="sc-eniv-h"><h3 id="sc-eniv-h">The ${nOf(i) === 3 ? 'three' : nOf(i)} levels</h3><p class="note">Play them in order. What each one checks:</p>
+        <ol class="sc-nvs">${cards}</ol></section>`;
 }
 
 // The teacher tile: objective, "Grades 6–8 · 15 min · 6 Cases", and the note when there is one.
@@ -974,7 +1200,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, packItems, KIND, UI, show, render, closeAcct,
+            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, packItems, KIND, UI, show, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;
