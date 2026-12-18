@@ -178,6 +178,9 @@ async function axeEspanol(page, who) {
         await page.evaluate(() => { const d = document.getElementById('sc-detail'); if (d.open) d.close(); location.hash = '#espanol'; });
         await page.waitForSelector('#sc-es-estampas [data-id="estampas-heredia"]', { state: 'visible', timeout: 15000 });
         await page.evaluate(() => window.scrollTo(0, 0));
+        // The tab bar's colours ease over 0.2 s when the layout switches: let them settle before axe.
+        await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running'), null, { timeout: 5000 }).catch(() => {});
+        await sleep(300);
         await shot(page, `${who}-espanol-${w}`);
         await axe(page, `${who}: the Español view at ${w}`);
         await page.click('#sc-es-estampas [data-id="estampas-heredia"]');
