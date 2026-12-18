@@ -170,6 +170,23 @@ Every story event carries `v` (the story's version). No story event carries type
 | `historia_chapter_done` | El amanecer: a chapter played to its end (`part`, `step`: chapter number). | Drop-off between chapters. | Admin · Teacher | 2 years |
 | `historia_done` | El amanecer: the story ended (`score`: right first answers in the Repaso, `maxScore`, `percentage`). Sent beside `module_complete`. | Finishes, and how the Repaso went. | Admin · Teacher | 2 years |
 
+### Estampas (AA-115, ES1, 2026-12-18)
+
+Every nivel of an Estampas place (today Heredia, Niveles 1–3) is played by one shared player, `public/js/estampas-player.js`, which sends through `StoryTrack.TM`. Every event carries `v` (the player's version). The ids are fixed ones from the nivel's `level.json`: an item id (`heredia-n1-q2`), a line id (a scene id such as `gallo`, or `<scene>-l<n>` for one line), an option id (a picture key such as `vaca` or `pollitos:3`). **No event carries the skills**: what an item measures lives in the registry row's `items` and `public/data/skills-es.json`, so a report joins them by `itemId`. Nothing is typed, and no event carries a name, audio or text. Nothing is shown to students. In class mode (Presentar) events carry `mode: "class"` and describe the class, not a student. `choice` sends no `scenarioIndex`, so an Estampas check does not count toward **Struggling** (the Struggling metric reads only choices that carry one); the Estampas report (ES2) will read these events.
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `step` | A part of the nivel was reached (`step`, `part`: a scene id, `checks`, `fork` or `end`). | Drop-off between scenes. | Admin · Teacher | 2 years |
+| `choice` | A check was answered: `itemId`, `choiceId` (the picture tapped), `correct`, `firstTry` (true only on the first tap at this item), `attempt` (1, 2, …), `category` (for a wrong pick, the distractor's category from the registry `items`, such as `other-animal` or `same-family`; null when right), `pos` (where the picked option sat, 1–4, as the options are shuffled), `msToAnswer` (from the question's start to the tap). Every tap is sent. | Which items are hard, and which wrong answer students choose (the distractor category says what they confused); whether position or speed matters. | Admin · Teacher | 2 years |
+| `estampas_replay` | ↻ Otra vez: a scene's lines (`lineId`) or a check or fork question (`itemId`) was played again. | Which lines students need to hear twice. | Admin · Teacher | 2 years |
+| `estampas_scene_replay` | A wrong pick replayed the scene the answer is in, the reframe in place of a red X (`itemId`). | How often the reframe is needed, per item. | Admin · Teacher | 2 years |
+| `estampas_fork` | The student chose a path at the fork (`forkId`, `choiceId`). Unscored. | Which paths students pick. | Admin · Teacher | 2 years |
+| `estampas_hint_open` | An underlined word's picture hint was opened (`word`, the verb as spoken, such as `canta`; `lineId`). | Which words students need help with. | Admin · Teacher | 2 years |
+| `estampas_hint_english` | The hint's English was shown, a second tap (`word`, `lineId`). Never in class mode. | Whether the picture alone is enough. | Admin · Teacher | 2 years |
+| `module_complete` | The nivel ended (`finalScore` and `summary.firstTryCorrect`: checks right on the first tap; `maxScore` and `summary.itemsTotal`: the number of checks; `percentage`). | **Finished**; first-try accuracy per nivel. | Admin · Teacher | 2 years |
+
+Four `meta` keys are new on the allowlist: `forkId`, `lineId`, `msToAnswer` and `word`. `word` is a fixed word from the nivel's own text, never typed.
+
 ### ¿Ser o estar? (practice game)
 
 | Event | Meaning (meta) | Decision it serves | Who sees it | Retention |

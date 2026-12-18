@@ -13,6 +13,7 @@ on:
       - 'public/assets/audio/**'
       - 'scripts/espanol-audio/**'
       - 'scripts/render-espanol-audio.mjs'
+      - 'public/js/estampas-player.js'
       - 'tests/espanol-audio.test.mjs'
       - 'tests/espanol-audio-play.test.mjs'
       - '.github/workflows/espanol-audio-check.yml'

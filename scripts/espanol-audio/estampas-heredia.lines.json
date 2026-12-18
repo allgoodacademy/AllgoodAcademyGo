@@ -1,0 +1,478 @@
+{
+ "story": "estampas-heredia",
+ "prefix": "eh",
+ "model_id": "eleven_v4",
+ "cast": {
+  "narradora": "KUvfKweuqSul0lbDIZUB"
+ },
+ "_comment": [
+  "Estampas · Heredia, Niveles 1–3 (2026-12-18). One narrator: Diana – Cálida, Expresiva y Profesional (neutral Mexican Spanish), the voice William reviewed in the prototype. Every line uses the tag [warmly] [slowly] (Novice listeners)."
+ ],
+ "lines": [
+  {
+   "text": "Buenos días, Heredia.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Son las cinco de la mañana.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El gallo canta.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El gallo canta y canta.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "En el patio hay gallinas.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Hay una, dos, tres gallinas.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Las gallinas comen maíz.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Un caballo camina por la calle.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El carro espera.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "En la montaña hay vacas.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La vaca come pasto.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La vaca da leche.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién come pasto?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! La vaca come pasto.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: la vaca come pasto.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién canta?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! El gallo canta.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el gallo canta.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién camina por la calle?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! El caballo camina por la calle.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el caballo camina por la calle.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Dónde hay dos gallinas?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! Aquí hay dos gallinas.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: una, dos. Dos gallinas.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Uy! Una vaca en la calle.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Adónde va la vaca?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La vaca camina a la montaña.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Pura vida!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡No, vaca! Las gallinas comen maíz.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡La vaca come pasto!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Vamos a la montaña, vaca.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Hay dos bueyes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Los bueyes caminan.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La carreta canta: ¡tilín, tilín!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La vaca está en el pasto.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Una garza vuela.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La garza está en la vaca.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El yigüirro está en el árbol.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El yigüirro canta.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Va a llover!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El cerdo está en el lodo.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "En Costa Rica, el cerdo se llama chancho.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El pavo camina.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "En Costa Rica, el pavo se llama chompipe.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Dónde está la garza?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! La garza está en la vaca.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: la garza está en la vaca.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién está en el lodo?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! El cerdo está en el lodo.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el cerdo está en el lodo.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Dónde hay dos bueyes?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! Aquí hay dos bueyes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: hay dos bueyes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién da leche?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! La vaca da leche.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: la vaca da leche.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Quién es el chancho?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! En Costa Rica, el cerdo es el chancho.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el cerdo se llama chancho.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Llueve!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Adónde va el cerdo?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Pura vida, chancho!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El cerdo está en la casa…",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "…¡con lodo! ¡Ay, chancho!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La carreta es de muchos colores.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La rueda es roja, amarilla y azul.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El pavo es grande.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El pollito es pequeño.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Los bueyes son grandes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "La vaca es blanca y negra.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El gallo es rojo.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "El yigüirro es café.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Café… ¡como el café de Heredia!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Es la tarde. ¡Llueve!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Adiós, finca. ¡Pura vida!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Qué animal es blanco y negro?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! La vaca es blanca y negra.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: la vaca es blanca y negra.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Qué animal es pequeño?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! El pollito es pequeño.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el pollito es pequeño.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Dónde hay dos animales grandes?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! Dos bueyes: son grandes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: los bueyes son grandes.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿Dónde está el yigüirro café?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Sí! El yigüirro es café.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "Mira: el yigüirro es café.",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¿De qué color es tu rueda?",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Tu rueda es roja!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Qué bonita!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Tu rueda es amarilla!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Tu rueda es azul!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  },
+  {
+   "text": "¡Tu rueda es verde!",
+   "speaker": "narradora",
+   "tag": "[warmly] [slowly]"
+  }
+ ]
+}

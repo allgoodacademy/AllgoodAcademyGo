@@ -1,0 +1,299 @@
+{
+ "schema": 1,
+ "_comment": ["Estampas · Heredia, Nivel 1 (AA-115, ES1, 2026-12-18), ported from the reviewed prototype v2.2.", "Schema 1, read by /js/estampas-player.js; docs/estampas.md is the field reference. Every line's `t` marks", "its noun [in brackets] (the yellow highlight; `noun` is the actor that glows) and its verbs {in braces}", "(the underline; `verbs` are their hint ids). `acts` are [fraction of the clip, action, verb index?].", "Item skills, answers and distractor categories live in the registry row's `items`, never here and never", "in an event. Every line is a recorded clip in scripts/espanol-audio/estampas-heredia.lines.json."],
+ "module": "estampas-heredia-n1",
+ "series": "estampas",
+ "place": "heredia",
+ "level": 1,
+ "label": "Nivel 1",
+ "name": "Las afueras",
+ "sub": "el gallo, las gallinas, el caballo, la vaca",
+ "map": "gallo",
+ "cardScene": "amanecer",
+ "audio": "/assets/audio/espanol/estampas-heredia/manifest.json",
+ "scenes": [
+  {
+   "id": "s1",
+   "art": "amanecer",
+   "lines": [
+    {
+     "t": "Buenos días, Heredia."
+    },
+    {
+     "t": "Son las cinco de la mañana."
+    },
+    {
+     "t": "[El gallo] {canta}.",
+     "noun": "gallo",
+     "verbs": ["canta"],
+     "acts": [[0.4, "crow"]]
+    },
+    {
+     "t": "[El gallo] {canta} y {canta}.",
+     "noun": "gallo",
+     "verbs": ["canta", "canta"],
+     "acts": [[0.3, "crow"]]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "art": "patio",
+   "lines": [
+    {
+     "t": "En el patio hay [gallinas]."
+    },
+    {
+     "t": "Hay una, dos, tres [gallinas].",
+     "noun": "hens",
+     "acts": [[0.28, "hen1"], [0.42, "hen2"], [0.56, "hen3"]]
+    },
+    {
+     "t": "[Las gallinas] {comen} maíz.",
+     "noun": "hens",
+     "verbs": ["comen"],
+     "acts": [[0.4, "peck"]]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "art": "calle",
+   "lines": [
+    {
+     "t": "[Un caballo] {camina} por la calle.",
+     "noun": "caballo",
+     "verbs": ["camina"],
+     "acts": [[0.35, "walk"]]
+    },
+    {
+     "t": "[El carro] {espera}.",
+     "noun": "carro",
+     "verbs": ["espera"],
+     "acts": [[0.45, "brake"]]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "art": "montana",
+   "lines": [
+    {
+     "t": "En la montaña hay [vacas]."
+    },
+    {
+     "t": "[La vaca] {come} pasto.",
+     "noun": "vaca",
+     "verbs": ["come"],
+     "acts": [[0.4, "chew"]]
+    },
+    {
+     "t": "[La vaca] {da} leche.",
+     "noun": "vaca",
+     "verbs": ["da"],
+     "acts": [[0.45, "milk"]]
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "heredia-n1-q1",
+   "q": "¿Quién [come pasto]?",
+   "answer": "vaca",
+   "options": [
+    {
+     "id": "vaca"
+    },
+    {
+     "id": "gallinas",
+     "category": "same-verb-other-object"
+    },
+    {
+     "id": "gallo",
+     "category": "other-animal"
+    },
+    {
+     "id": "caballo",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [La vaca] {come} pasto.",
+   "replay": {
+    "art": "montana",
+    "line": {
+     "t": "Mira: [la vaca] {come} pasto.",
+     "noun": "vaca",
+     "verbs": ["come"],
+     "acts": [[0.45, "chew"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n1-q2",
+   "q": "¿Quién [canta]?",
+   "answer": "gallo",
+   "options": [
+    {
+     "id": "gallo"
+    },
+    {
+     "id": "gallinas",
+     "category": "same-family"
+    },
+    {
+     "id": "caballo",
+     "category": "other-animal"
+    },
+    {
+     "id": "vaca",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [El gallo] {canta}.",
+   "replay": {
+    "art": "amanecer",
+    "line": {
+     "t": "Mira: [el gallo] {canta}.",
+     "noun": "gallo",
+     "verbs": ["canta"],
+     "acts": [[0.4, "crow"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n1-q3",
+   "q": "¿Quién [camina] por la calle?",
+   "answer": "caballo",
+   "options": [
+    {
+     "id": "caballo"
+    },
+    {
+     "id": "vaca",
+     "category": "same-verb-other-place"
+    },
+    {
+     "id": "gallo",
+     "category": "other-animal"
+    },
+    {
+     "id": "gallinas",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [El caballo] {camina} por la calle.",
+   "replay": {
+    "art": "calle",
+    "line": {
+     "t": "Mira: [el caballo] {camina} por la calle.",
+     "noun": "caballo",
+     "verbs": ["camina"],
+     "acts": [[0.35, "walk"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n1-q4",
+   "q": "¿Dónde hay [dos gallinas]?",
+   "answer": "hens:2",
+   "options": [
+    {
+     "id": "hens:2"
+    },
+    {
+     "id": "hens:1",
+     "category": "number-miss"
+    },
+    {
+     "id": "hens:3",
+     "category": "story-memory"
+    },
+    {
+     "id": "hens:4",
+     "category": "number-miss"
+    }
+   ],
+   "yes": "¡Sí! Aquí hay [dos gallinas].",
+   "replay": {
+    "art": "patio",
+    "line": {
+     "t": "Mira: una, dos. [Dos gallinas].",
+     "noun": "hens",
+     "acts": [[0.25, "hen1"], [0.45, "hen2"]]
+    }
+   }
+  }
+ ],
+ "fork": {
+  "id": "heredia-n1-fork",
+  "art": "calleUy",
+  "lines": [
+   {
+    "t": "¡Uy! [Una vaca] en la calle.",
+    "noun": "vaca",
+    "acts": [[0.5, "moo"]]
+   },
+   {
+    "t": "[El carro] {espera}.",
+    "noun": "carro",
+    "verbs": ["espera"],
+    "acts": [[0.4, "brake"]]
+   },
+   {
+    "t": "¿Adónde va [la vaca]?"
+   }
+  ],
+  "ask": "¿Adónde va la vaca?",
+  "options": [
+   {
+    "id": "montana",
+    "card": "montana",
+    "label": "a la montaña",
+    "art": "montanaFin",
+    "lines": [
+     {
+      "t": "[La vaca] {camina} a la montaña.",
+      "noun": "vaca",
+      "verbs": ["camina"],
+      "acts": [[0.35, "cowgo"]]
+     },
+     {
+      "t": "[La vaca] {come} pasto.",
+      "noun": "vaca",
+      "verbs": ["come"],
+      "acts": [[0.4, "chew"]]
+     },
+     {
+      "t": "¡Pura vida!"
+     }
+    ]
+   },
+   {
+    "id": "patio",
+    "card": "patio",
+    "label": "al patio",
+    "art": "patioVaca",
+    "lines": [
+     {
+      "t": "¡No, vaca! [Las gallinas] {comen} maíz.",
+      "noun": "hens",
+      "verbs": ["comen"],
+      "acts": [[0.2, "scatter"]]
+     },
+     {
+      "t": "¡[La vaca] {come} pasto!",
+      "noun": "vaca",
+      "verbs": ["come"]
+     },
+     {
+      "t": "Vamos a la montaña, vaca."
+     }
+    ]
+   }
+  ]
+ },
+ "end": {
+  "line": "¡Pura vida!"
+ }
+}

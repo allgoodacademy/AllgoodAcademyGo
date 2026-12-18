@@ -1,0 +1,378 @@
+{
+ "schema": 1,
+ "_comment": ["Estampas · Heredia, Nivel 3 (AA-115, ES1, 2026-12-18), ported from the reviewed prototype v2.2.", "Schema 1, read by /js/estampas-player.js; docs/estampas.md is the field reference. Every line's `t` marks", "its noun [in brackets] (the yellow highlight; `noun` is the actor that glows) and its verbs {in braces}", "(the underline; `verbs` are their hint ids). `acts` are [fraction of the clip, action, verb index?].", "Item skills, answers and distractor categories live in the registry row's `items`, never here and never", "in an event. Every line is a recorded clip in scripts/espanol-audio/estampas-heredia.lines.json."],
+ "module": "estampas-heredia-n3",
+ "series": "estampas",
+ "place": "heredia",
+ "level": 3,
+ "label": "Nivel 3",
+ "name": "Los colores de la finca",
+ "sub": "los colores, grande y pequeño",
+ "map": "swatch:#D7262B",
+ "cardScene": "colores",
+ "audio": "/assets/audio/espanol/estampas-heredia/manifest.json",
+ "scenes": [
+  {
+   "id": "s1",
+   "art": "rueda",
+   "lines": [
+    {
+     "t": "[La carreta] es de muchos colores.",
+     "noun": "rueda"
+    },
+    {
+     "t": "[La rueda] es {roja:#D7262B}, {amarilla:#E9BF2E} y {azul:#2F6DB5}.",
+     "noun": "rueda",
+     "verbs": ["roja", "amarilla", "azul"],
+     "acts": [[0.38, "wR", 0], [0.58, "wY", 1], [0.78, "wB", 2]]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "art": "tamano",
+   "lines": [
+    {
+     "t": "[El pavo] es {grande}.",
+     "noun": "pavo",
+     "verbs": ["grande"],
+     "acts": [[0.45, "big"]]
+    },
+    {
+     "t": "[El pollito] es {pequeño}.",
+     "noun": "pollito",
+     "verbs": ["pequeño"],
+     "acts": [[0.15, "chick"]]
+    },
+    {
+     "t": "[Los bueyes] son {grandes}.",
+     "noun": "bueyes",
+     "verbs": ["grandes"],
+     "acts": [[0.55, "bigox"]]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "art": "colores",
+   "lines": [
+    {
+     "t": "[La vaca] es {blanca:#AEB8C0} y {negra:#23303A}.",
+     "noun": "vaca",
+     "verbs": ["blanca", "negra"],
+     "acts": [[0.45, "", 0], [0.7, "", 1]]
+    },
+    {
+     "t": "[El gallo] es {rojo:#D7262B}.",
+     "noun": "gallo",
+     "verbs": ["rojo"],
+     "acts": [[0.45, "crow"]]
+    },
+    {
+     "t": "[El yigüirro] es {café:#9C7A55}.",
+     "noun": "yigu",
+     "verbs": ["café"],
+     "acts": [[0.5]]
+    },
+    {
+     "t": "Café… ¡como el café de Heredia!",
+     "acts": [[0.2, "cup"]]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "art": "tarde",
+   "lines": [
+    {
+     "t": "Es la tarde. ¡Llueve!",
+     "acts": [[0.55, "rain"]]
+    },
+    {
+     "t": "[El yigüirro] {canta}.",
+     "noun": "yigu",
+     "verbs": ["canta"],
+     "acts": [[0.4, "sing"]]
+    },
+    {
+     "t": "Adiós, finca. ¡Pura vida!"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "heredia-n3-q1",
+   "q": "¿Qué animal es [blanco y negro]?",
+   "answer": "vaca",
+   "options": [
+    {
+     "id": "vaca"
+    },
+    {
+     "id": "gallo",
+     "category": "other-color"
+    },
+    {
+     "id": "yigu:#9C7A55",
+     "category": "other-color"
+    },
+    {
+     "id": "cerdo",
+     "category": "other-color"
+    }
+   ],
+   "yes": "¡Sí! [La vaca] es {blanca} y {negra}.",
+   "replay": {
+    "art": "colores",
+    "line": {
+     "t": "Mira: [la vaca] es {blanca} y {negra}.",
+     "noun": "vaca",
+     "verbs": ["blanca", "negra"]
+    }
+   }
+  },
+  {
+   "id": "heredia-n3-q2",
+   "q": "¿Qué animal es [pequeño]?",
+   "answer": "pollito",
+   "options": [
+    {
+     "id": "pollito"
+    },
+    {
+     "id": "pavo",
+     "category": "opposite-size"
+    },
+    {
+     "id": "bueyes:1",
+     "category": "opposite-size"
+    },
+    {
+     "id": "vaca",
+     "category": "opposite-size"
+    }
+   ],
+   "yes": "¡Sí! [El pollito] es {pequeño}.",
+   "replay": {
+    "art": "tamano",
+    "line": {
+     "t": "Mira: [el pollito] es {pequeño}.",
+     "noun": "pollito",
+     "verbs": ["pequeño"],
+     "acts": [[0.15, "chick"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n3-q3",
+   "q": "¿Dónde hay [dos animales grandes]?",
+   "answer": "bueyes:2",
+   "options": [
+    {
+     "id": "bueyes:2"
+    },
+    {
+     "id": "pollitos:2",
+     "category": "opposite-size"
+    },
+    {
+     "id": "bueyes:1",
+     "category": "number-miss"
+    },
+    {
+     "id": "pollitos:3",
+     "category": "opposite-size"
+    }
+   ],
+   "yes": "¡Sí! [Dos bueyes]: son {grandes}.",
+   "replay": {
+    "art": "tamano",
+    "line": {
+     "t": "Mira: [los bueyes] son {grandes}.",
+     "noun": "bueyes",
+     "verbs": ["grandes"],
+     "acts": [[0.5, "bigox"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n3-q4",
+   "q": "¿Dónde está [el yigüirro café]?",
+   "answer": "yigu:#9C7A55",
+   "options": [
+    {
+     "id": "yigu:#9C7A55"
+    },
+    {
+     "id": "yigu:#2F6DB5",
+     "category": "other-color"
+    },
+    {
+     "id": "yigu:#3E8A4E",
+     "category": "other-color"
+    },
+    {
+     "id": "yigu:#D7262B",
+     "category": "other-color"
+    }
+   ],
+   "yes": "¡Sí! [El yigüirro] es {café}.",
+   "replay": {
+    "art": "colores",
+    "line": {
+     "t": "Mira: [el yigüirro] es {café}.",
+     "noun": "yigu",
+     "verbs": ["café"]
+    }
+   }
+  },
+  {
+   "id": "heredia-n3-q5",
+   "q": "¿Dónde está [la garza]?",
+   "answer": "garzaEn:vaca",
+   "options": [
+    {
+     "id": "garzaEn:vaca"
+    },
+    {
+     "id": "garzaEn:arbol",
+     "category": "same-noun-other-place"
+    },
+    {
+     "id": "garzaEn:lodo",
+     "category": "same-noun-other-place"
+    },
+    {
+     "id": "garzaEn:carreta",
+     "category": "same-noun-other-place"
+    }
+   ],
+   "yes": "¡Sí! [La garza] está en la vaca.",
+   "replay": {
+    "art": "garza",
+    "line": {
+     "t": "Mira: [la garza] está en la vaca.",
+     "noun": "garza",
+     "acts": [[0.05, "fly"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n3-q6",
+   "q": "¿Quién [camina] por la calle?",
+   "answer": "caballo",
+   "options": [
+    {
+     "id": "caballo"
+    },
+    {
+     "id": "vaca",
+     "category": "other-animal"
+    },
+    {
+     "id": "gallo",
+     "category": "other-animal"
+    },
+    {
+     "id": "gallinas",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [El caballo] {camina} por la calle.",
+   "replay": {
+    "art": "calle",
+    "line": {
+     "t": "Mira: [el caballo] {camina} por la calle.",
+     "noun": "caballo",
+     "verbs": ["camina"],
+     "acts": [[0.35, "walk"]]
+    }
+   }
+  }
+ ],
+ "fork": {
+  "id": "heredia-n3-fork",
+  "art": "rueda",
+  "lines": [
+   {
+    "t": "¿De qué color es [tu rueda]?",
+    "noun": "rueda"
+   }
+  ],
+  "ask": "¿De qué color es tu rueda?",
+  "options": [
+   {
+    "id": "roja",
+    "card": "swatch:#D7262B",
+    "label": "roja",
+    "art": "ruedaPaint:#D7262B",
+    "lines": [
+     {
+      "t": "¡[Tu rueda] es {roja:#D7262B}!",
+      "noun": "rueda",
+      "verbs": ["roja"],
+      "acts": [[0.5, "", 0]]
+     },
+     {
+      "t": "¡Qué bonita!"
+     }
+    ]
+   },
+   {
+    "id": "amarilla",
+    "card": "swatch:#E9BF2E",
+    "label": "amarilla",
+    "art": "ruedaPaint:#E9BF2E",
+    "lines": [
+     {
+      "t": "¡[Tu rueda] es {amarilla:#E9BF2E}!",
+      "noun": "rueda",
+      "verbs": ["amarilla"],
+      "acts": [[0.5, "", 0]]
+     },
+     {
+      "t": "¡Qué bonita!"
+     }
+    ]
+   },
+   {
+    "id": "azul",
+    "card": "swatch:#2F6DB5",
+    "label": "azul",
+    "art": "ruedaPaint:#2F6DB5",
+    "lines": [
+     {
+      "t": "¡[Tu rueda] es {azul:#2F6DB5}!",
+      "noun": "rueda",
+      "verbs": ["azul"],
+      "acts": [[0.5, "", 0]]
+     },
+     {
+      "t": "¡Qué bonita!"
+     }
+    ]
+   },
+   {
+    "id": "verde",
+    "card": "swatch:#3E8A4E",
+    "label": "verde",
+    "art": "ruedaPaint:#3E8A4E",
+    "lines": [
+     {
+      "t": "¡[Tu rueda] es {verde:#3E8A4E}!",
+      "noun": "rueda",
+      "verbs": ["verde"],
+      "acts": [[0.5, "", 0]]
+     },
+     {
+      "t": "¡Qué bonita!"
+     }
+    ]
+   }
+  ]
+ },
+ "end": {
+  "line": "¡Pura vida!"
+ }
+}

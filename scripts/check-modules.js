@@ -375,14 +375,49 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
   {
     const hub = read('public/espanol/index.html');
     for (const st of stories) {
+      // A series nivel (Estampas, AA-115) has no postcard of its own: the hub shows ONE postcard per
+      // place, which opens the level map and uses one of that place's nivel pictures (checked below).
+      const ser = (REGISTRY.find((m) => m.id === st.id) || {}).series;
+      if (ser) continue;
       if (st.art && !hub.includes(`src="${st.art}"`)) fail(`public/espanol/index.html: the "${st.id}" postcard does not use ${st.art} (the hub and the dashboard share one card picture)`);
+    }
+    const places = new Map();
+    for (const m of REGISTRY.filter((x) => x.type === 'story' && x.series && !x.retired && !x.hidden)) {
+      const k = `/espanol/${m.series.id}/${m.series.place}/`;
+      if (!places.has(k)) places.set(k, []);
+      places.get(k).push(m);
+    }
+    for (const [mapUrl, rows] of places) {
+      const card = (hub.match(new RegExp(`<a class="post" href="${mapUrl.replace(/\//g, '\\/')}"[\\s\\S]*?<\\/a>`)) || [''])[0];
+      if (!card) { fail(`public/espanol/index.html: no postcard opens the level map ${mapUrl} (one postcard per series place, AA-115)`); continue; }
+      const arts = rows.map((m) => (stories.find((st) => st.id === m.id) || {}).art).filter(Boolean);
+      if (!arts.some((a) => card.includes(`src="${a}"`))) fail(`public/espanol/index.html: the ${mapUrl} postcard must use one of its niveles' card pictures (${arts.join(', ')})`);
+      for (const m of rows) if (hub.includes(`href="${m.url}"`)) fail(`public/espanol/index.html: links nivel ${m.url} directly; the hub links the level map ${mapUrl}, which lists every nivel`);
     }
   }
   // A folder under /espanol/ is a story (espanol.json) or a registry practice game
   // (practiceFor, AA-66): the dashboard draws the game from the registry, in Práctica.
   const practice = REGISTRY.filter((m) => m.type === 'game' && m.practiceFor && !m.hidden && !m.retired);
+  // A SERIES folder (AA-115: /espanol/estampas/) holds one folder per place, which holds the place's
+  // level map (index.html) and one folder per nivel; every nivel folder is a series row's url and in
+  // espanol.json, and the series and its places exist only while a registry row names them.
+  const seriesRows = REGISTRY.filter((m) => m.type === 'story' && m.series && !m.retired);
   for (const e of fs.readdirSync(path.join(root, 'public/espanol'), { withFileTypes: true })) {
-    if (e.isDirectory() && !stories.some((st) => st.url === `/espanol/${e.name}/`) && !practice.some((g) => g.url === `/espanol/${e.name}/`)) fail(`public/espanol/${e.name}/ is not in ${ES_FILE} or a practiceFor game in the registry, so no student can find it from the dashboard`);
+    if (!e.isDirectory()) continue;
+    if (seriesRows.some((m) => m.series.id === e.name)) {
+      for (const pl of fs.readdirSync(path.join(root, 'public/espanol', e.name), { withFileTypes: true })) {
+        if (!pl.isDirectory()) continue;
+        const inPlace = seriesRows.filter((m) => m.series.id === e.name && m.series.place === pl.name);
+        if (!inPlace.length) { fail(`public/espanol/${e.name}/${pl.name}/ is a place no registry series row names (series: { id: "${e.name}", place: "${pl.name}" })`); continue; }
+        if (!fs.existsSync(path.join(root, 'public/espanol', e.name, pl.name, 'index.html'))) fail(`public/espanol/${e.name}/${pl.name}/ has no level map (index.html): run npm run build:estampas`);
+        for (const nv of fs.readdirSync(path.join(root, 'public/espanol', e.name, pl.name), { withFileTypes: true })) {
+          const url = `/espanol/${e.name}/${pl.name}/${nv.name}/`;
+          if (nv.isDirectory() && !(inPlace.some((m) => m.url === url) && stories.some((st) => st.url === url))) fail(`public${url} is not a series nivel in the registry and ${ES_FILE}, so no student can find it from the dashboard`);
+        }
+      }
+      continue;
+    }
+    if (!stories.some((st) => st.url === `/espanol/${e.name}/`) && !practice.some((g) => g.url === `/espanol/${e.name}/`)) fail(`public/espanol/${e.name}/ is not in ${ES_FILE} or a practiceFor game in the registry, so no student can find it from the dashboard`);
   }
   // A practice game has a card in the hub's Práctica row, next to the stories.
   {
@@ -978,6 +1013,90 @@ try {
   }
   for (const row of esList) {
     if (!storyEntries.some((m) => m.id === row.id)) fail(`registry: story "${row.id}" is in public/data/espanol.json but has no type 'story' registry entry, so it is not tracked or assignable`);
+  }
+}
+
+// --- SERIES niveles (Estampas, AA-115, ES1, 2026-12-18) ---------------------------------
+// A series nivel is a story row with `series: { id, place, level }`, played by one shared player
+// from its data file, public<url>level.json (schema 1, docs/estampas.md). The data file names its
+// drawings, cards, actions and hints by key; /js/estampas-actors.js must draw every one. Its checks
+// (items) must match the registry row's `items` both ways, and every skill an item names must be in
+// public/data/skills-es.json. Events carry the item id, never the skills.
+{
+  const A = require(path.join(root, 'public/js/estampas-actors.js'));
+  const SKILLS_FILE = 'public/data/skills-es.json';
+  let SK = {};
+  try { SK = JSON.parse(read(SKILLS_FILE)).skills || {}; } catch (e) { fail(`${SKILLS_FILE}: missing or not valid JSON`); }
+  for (const [id, sk] of Object.entries(SK)) {
+    if (!/^es\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(id)) fail(`${SKILLS_FILE}: skill id "${id}" must be es.<area>.<topic>[.<detail>]`);
+    if (!sk || !String(sk.name || '').trim() || !String(sk.canDo || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a plain \`name\` and a teacher-facing \`canDo\``);
+  }
+  const series = REGISTRY.filter((m) => m.series && !m.retired);
+  // A key may carry an argument ("pollitos:3", "garzaEn:arbol", "ruedaPaint:#D7262B"): it is valid when
+  // the actors module draws it without throwing and returns a picture.
+  const keyOk = (table, key) => {
+    const [k, a] = String(key).split(':');
+    if (typeof table[k] !== 'function') return false;
+    if (table === A.ART) return a === undefined || (k === 'ruedaPaint' && /^#[0-9A-Fa-f]{6}$/.test(a));
+    try { const out = A.card(String(key)); return typeof out === 'string' && out.includes('<svg'); } catch (e) { return false; }
+  };
+  const verbsIn = (t) => [...String(t).matchAll(/\{([^}:]+)(?::#[0-9A-Fa-f]{6})?\}/g)].map((x) => x[1].toLowerCase());
+  for (const m of series) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    const s = m.series;
+    if (m.type !== 'story') { fail(`${where}: only a story may have \`series\``); continue; }
+    if (!s || !/^[a-z0-9-]+$/.test(String(s.id)) || !/^[a-z0-9-]+$/.test(String(s.place)) || !(Number.isInteger(s.level) && s.level > 0)) { fail(`${where}: \`series\` must be { id, place, level } (slugs and a whole number from 1)`); continue; }
+    if (m.url !== `/espanol/${s.id}/${s.place}/n${s.level}/`) fail(`${where}: a series nivel's url must be /espanol/${s.id}/${s.place}/n${s.level}/ (got ${m.url})`);
+    if (series.filter((x) => x.series.id === s.id && x.series.place === s.place && x.series.level === s.level).length > 1) fail(`${where}: two niveles share series ${s.id}/${s.place} level ${s.level}`);
+    const lvPath = path.join('public', m.url, 'level.json');
+    let L = null;
+    try { L = JSON.parse(read(lvPath)); } catch (e) { fail(`${lvPath}: missing or not valid JSON (the nivel's data file)`); continue; }
+    if (L.schema !== 1) fail(`${lvPath}: schema must be 1`);
+    if (L.module !== m.id || L.series !== s.id || L.place !== s.place || L.level !== s.level) fail(`${lvPath}: module/series/place/level must be ${m.id}/${s.id}/${s.place}/${s.level}`);
+    if (Number(m.stepsTotal) !== (L.scenes || []).length + 3) fail(`${where}: stepsTotal ${m.stepsTotal} != ${(L.scenes || []).length} scenes + checks + fork + end`);
+    if (!/^\/assets\/audio\/espanol\/[a-z0-9-]+\/manifest\.json$/.test(String(L.audio || ''))) fail(`${lvPath}: \`audio\` must name the place's manifest, /assets/audio/espanol/<story>/manifest.json`);
+    for (const k of [L.map, L.cardScene].filter(Boolean)) if (!keyOk(A.CARD, k) && !keyOk(A.ART, k)) fail(`${lvPath}: "${k}" is not a card or scene /js/estampas-actors.js draws`);
+    const lineCheck = (l, at, hints) => {
+      if (!l || typeof l.t !== 'string' || !l.t.trim()) { fail(`${lvPath}: ${at} has no text \`t\``); return; }
+      const v = verbsIn(l.t);
+      if (JSON.stringify(v) !== JSON.stringify(l.verbs || [])) fail(`${lvPath}: ${at} \`verbs\` ${JSON.stringify(l.verbs || [])} != the {words} in its text ${JSON.stringify(v)}`);
+      if (hints) for (const w of v) if (!A.GL[w]) fail(`${lvPath}: ${at} underlines "${w}", which has no hint picture in /js/estampas-actors.js GL`);
+      for (const a of l.acts || []) {
+        if (!Array.isArray(a) || typeof a[0] !== 'number' || a[0] < 0 || a[0] > 1) fail(`${lvPath}: ${at} act ${JSON.stringify(a)} must start with a fraction of the clip (0–1)`);
+        else if (a[1] && !A.ACTION_NAMES.includes(a[1])) fail(`${lvPath}: ${at} fires "${a[1]}", an action /js/estampas-actors.js does not have`);
+        else if (a[2] !== undefined && !(Number.isInteger(a[2]) && a[2] < v.length)) fail(`${lvPath}: ${at} act ${JSON.stringify(a)} names verb ${a[2]}, but the line underlines ${v.length}`);
+      }
+    };
+    const artCheck = (k, at) => { if (!keyOk(A.ART, k)) fail(`${lvPath}: ${at} art "${k}" is not a scene /js/estampas-actors.js draws`); };
+    (L.scenes || []).forEach((sc, i) => { artCheck(sc.art, `scene ${sc.id}`); (sc.lines || []).forEach((l, j) => lineCheck(l, `scene ${sc.id} line ${j + 1}`, true)); });
+    const F = L.fork || {};
+    if (!F.id || !Array.isArray(F.options) || F.options.length < 2) fail(`${lvPath}: needs a \`fork\` with an id and two or more options`);
+    else {
+      artCheck(F.art, 'the fork');
+      (F.lines || []).forEach((l, j) => lineCheck(l, `fork line ${j + 1}`, true));
+      for (const o of F.options) { if (!keyOk(A.CARD, o.card)) fail(`${lvPath}: fork option "${o.id}" card "${o.card}" is not a card /js/estampas-actors.js draws`); if (!o.label) fail(`${lvPath}: fork option "${o.id}" needs a \`label\` (its accessible name)`); artCheck(o.art, `fork option ${o.id}`); (o.lines || []).forEach((l, j) => lineCheck(l, `fork option ${o.id} line ${j + 1}`, true)); }
+    }
+    const items = (m.items && typeof m.items === 'object') ? m.items : null;
+    if (!items) { fail(`${where}: a series nivel needs \`items\` (itemId → { skills, answer, distractors, review })`); continue; }
+    const seen = new Set();
+    for (const it of L.items || []) {
+      seen.add(it.id);
+      const r = items[it.id];
+      if (!r) { fail(`${lvPath}: item "${it.id}" is not in ${where} \`items\` (its skills, answer and distractor categories live there)`); continue; }
+      const ids = (it.options || []).map((o) => o.id);
+      if (!ids.includes(it.answer)) fail(`${lvPath}: item "${it.id}" answer "${it.answer}" is not one of its options`);
+      if (r.answer !== it.answer) fail(`${where}: item "${it.id}" answer "${r.answer}" != the level file's "${it.answer}"`);
+      for (const o of it.options || []) { if (!keyOk(A.CARD, o.id)) fail(`${lvPath}: item "${it.id}" option "${o.id}" is not a card /js/estampas-actors.js draws`); if (o.id !== it.answer && !o.category) fail(`${lvPath}: item "${it.id}" option "${o.id}" needs a distractor \`category\``); }
+      const want = Object.fromEntries((it.options || []).filter((o) => o.id !== it.answer).map((o) => [o.id, o.category]));
+      if (JSON.stringify(want) !== JSON.stringify(r.distractors || {})) fail(`${where}: item "${it.id}" distractors ${JSON.stringify(r.distractors)} != the level file's ${JSON.stringify(want)}`);
+      if (!Array.isArray(r.skills) || !r.skills.length) fail(`${where}: item "${it.id}" names no skills`);
+      for (const sk of r.skills || []) if (!SK[sk]) fail(`${where}: item "${it.id}" names skill "${sk}", which is not in ${SKILLS_FILE}`);
+      if (r.review != null && !series.some((x) => x.id === r.review && x.series.id === s.id && x.series.level < s.level)) fail(`${where}: item "${it.id}" review "${r.review}" must be null or an earlier nivel of the same series`);
+      artCheck(it.replay && it.replay.art, `item ${it.id} replay`);
+      lineCheck(it.replay && it.replay.line, `item ${it.id} replay line`, false);
+      if (!(m.evidence || []).some((ev) => ev.item === it.id && ev.event === 'choice')) fail(`${where}: \`evidence\` has no { claim, event: "choice", item: "${it.id}" } entry`);
+    }
+    for (const id of Object.keys(items)) if (!seen.has(id)) fail(`${where}: \`items\` has "${id}", which ${lvPath} does not ask`);
   }
 }
 

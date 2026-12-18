@@ -15,6 +15,9 @@ const norm = t => String(t).replace(/[“”]/g, '').replace(/\s+/g, ' ').trim()
 const STORIES = fs.readdirSync(path.join(ROOT, 'scripts/espanol-audio'))
   .filter(f => f.endsWith('.lines.json')).map(f => f.replace(/\.lines\.json$/, '')).sort();
 
+// Stories whose lines are spoken by a series player from level files, not by one page.
+const SERIES = { 'estampas-heredia': { series: 'estampas', place: 'heredia' } };
+
 function load(story) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/espanol-audio', `${story}.lines.json`), 'utf8'));
   const dir = path.join(ROOT, 'public/assets/audio/espanol', story);
@@ -22,6 +25,18 @@ function load(story) {
   const manifest = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : null;
   // A story whose voices are rendered before its page is built (El amanecer, AA-92) has no page
   // yet: html is null, and every one of its lines must be in HELD (see the loop below).
+  // A series place (Estampas, AA-115) has no page of its own: every nivel is a thin generated page
+  // played by /js/estampas-player.js from its level.json. html is the nivel pages, js the player
+  // plus the level files (which name the manifest), and `levels` the parsed level files.
+  const ser = SERIES[story];
+  if (ser) {
+    const base = path.join(ROOT, 'public/espanol', ser.series, ser.place);
+    const niv = fs.readdirSync(base, { withFileTypes: true }).filter(e => e.isDirectory() && /^n\d+$/.test(e.name)).map(e => e.name).sort();
+    const levels = niv.map(n => JSON.parse(fs.readFileSync(path.join(base, n, 'level.json'), 'utf8')));
+    const html = niv.map(n => fs.readFileSync(path.join(base, n, 'index.html'), 'utf8')).join('\n');
+    const js = fs.readFileSync(path.join(ROOT, 'public/js/estampas-player.js'), 'utf8') + '\n' + niv.map(n => fs.readFileSync(path.join(base, n, 'level.json'), 'utf8')).join('\n');
+    return { src, dir, manifest, html, js, prefix: src.prefix || 'ev', levels };
+  }
   const page = path.join(ROOT, 'public/espanol', story, 'index.html');
   const html = fs.existsSync(page) ? fs.readFileSync(page, 'utf8') : null;
   const js = html ? html.slice(html.lastIndexOf('<script>')) : '';
@@ -32,7 +47,7 @@ function load(story) {
 }
 
 test('every story with recorded voices is checked', () => {
-  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
+  assert.ok(['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer', 'estampas-heredia'].every(s => STORIES.includes(s)), `stories found: ${STORIES.join(', ')}`);
 });
 
 // Lines recorded ahead of the page that will say them. Each one is exempt only from the
@@ -129,6 +144,25 @@ for (const story of STORIES) {
 /* ---------------------------------------------------------------- page extractors
    Everything a story page can hand to say(), gathered from the page itself. */
 const EXTRACT = {
+  // Estampas (AA-115): everything the shared player hands to play(), read from each nivel's
+  // level.json the way the player reads it (plain(): no [noun] / {verb} marks, no :#color).
+  'estampas-heredia': ({ js, levels }) => {
+    for (const re of [/playLines\(s\.lines, ready, s\.id\)/, /play\(C\.q\)/, /playLines\(\[\{ t: C\.yes \}\]/, /playLines\(\[C\.replay\.line\]/, /playLines\(F\.lines,/, /play\(F\.ask\)/, /playLines\(O\.lines, ready/, /play\(LV\.end\.line\)/]) {
+      assert.match(js, re, 'the player no longer speaks lines the way this test reads them');
+    }
+    const plain = t => norm(String(t).replace(/:#[0-9A-Fa-f]{6}/g, '').replace(/[\[\]{}«»]/g, ''));
+    const out = new Set();
+    const add = t => out.add(plain(t));
+    for (const L of levels) {
+      for (const sc of L.scenes) for (const l of sc.lines) add(l.t);
+      for (const it of L.items) { add(it.q); add(it.yes); add(it.replay.line.t); }
+      for (const l of L.fork.lines) add(l.t);
+      add(L.fork.ask);
+      for (const o of L.fork.options) for (const l of o.lines) add(l.t);
+      add(L.end.line);
+    }
+    return out;
+  },
   'el-viaje': ({ html, js }) => {
     const out = new Set();
     const add = t => out.add(norm(t));
@@ -347,6 +381,18 @@ const EXTRACT = {
 // in a browser). Every story fetches its manifest as the page loads and unlocks its one Audio
 // element on the first tap or key, so a clip that starts after a wait still plays on iPhone.
 const NO_VOICE = /speechSynthesis|SpeechSynthesisUtterance|\bsayTTS\b/;
+
+test('estampas-heredia (the shared Estampas player): never the browser voice; manifest on load; Audio unlocked on the first gesture', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'public/js/estampas-player.js'), 'utf8');
+  const { html } = load('estampas-heredia');
+  assert.ok(!NO_VOICE.test(js) && !NO_VOICE.test(html), 'Estampas must never call speechSynthesis (no robot voice)');
+  assert.match(js, /AUD\.url = lv\.audio; audManifest\(\);/, 'the manifest is fetched as the nivel loads, before Empezar');
+  assert.match(js, /function audEl\(\) \{ if \(!AUD\.el && typeof Audio === 'function'\) \{ AUD\.el = new Audio\(\); AUD\.el\.preload = 'none'; \} return AUD\.el; \}/, 'one shared Audio element');
+  assert.match(js, /addEventListener\('pointerdown', audUnlock, \{ capture: true, once: true \}\); addEventListener\('keydown', audUnlock, \{ capture: true, once: true \}\);/, 'the Audio element is unlocked on the first tap or key');
+  assert.match(js, /a\.muted = true; a\.src = SILENT; const q = a\.play\(\)/, 'the unlock is a muted play of a silent clip');
+  assert.match(js, /const fail = \(\) => \{ if \(n === AUD\.n\) \{ AUD\.n\+\+; quiet\(\); \} \};/, 'a clip that fails shows its text and waits its time');
+  assert.match(js, /a\.duration/, 'the highlight and actions follow the clip\'s real length');
+});
 
 for (const story of ['el-viaje', 'la-selva', 'el-mundial', 'la-habana', 'el-amanecer']) {
   test(`${story}: never the browser voice; manifest on load; Audio unlocked on the first gesture`, () => {
