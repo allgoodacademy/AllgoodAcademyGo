@@ -27,6 +27,7 @@ const DRILL_DOWNS = {
     simulations: 'old list hash → Learning', espanol: 'old list hash → Learning',
     takethebait: 'Games drill-down', classrooms: 'People → one class',
     sources: "Growth's Where visits come from", teachers: 'People → Teachers link',
+    teacher: 'People / Teachers / New users / a class → one teacher (#/teachers/<uid>, TP1)',
 };
 
 test('every Insider page has a way in', () => {

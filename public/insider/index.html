@@ -127,6 +127,22 @@
         .nowrow { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: .75rem; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-surface); color: var(--color-ink); font-size: 14px; text-align: left; }
         .nowrow:hover { border-color: var(--color-teal); background: var(--color-teal-wash); }
         .nowrow[aria-pressed="true"] { border-color: var(--color-teal); background: var(--color-teal); color: #fff; }
+        /* TP1 (AA-114): the teacher profile's "where they are" line and its six-step stepper (an
+           ordered list: each step says its date or "Not yet" in words, colour is never the only
+           signal), and the "assigned after students joined" warning. */
+        .tp-where { font-size: 1.5rem; line-height: 1.25; font-weight: 700; color: var(--color-ink); margin-top: .25rem; }
+        .tp-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; counter-reset: none; }
+        @media (max-width: 900px) { .tp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .tp-step { display: flex; flex-direction: column; gap: .15rem; padding: .6rem .7rem; border: 1px solid var(--color-hairline); border-radius: 12px; background: var(--color-surface); font-size: 14px; color: var(--color-ink); }
+        .tp-step.done { border-color: var(--color-teal); background: var(--color-teal-wash); }
+        .tp-step.current { border: 2px dashed var(--color-ink); }
+        .tp-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px; font-weight: 700; font-size: 13px; border: 2px solid var(--color-ink-soft); color: var(--color-ink); background: var(--color-surface); }
+        .tp-step.done .tp-mark { background: var(--color-teal-deep); border-color: var(--color-teal-deep); color: #fff; }
+        .tp-label { font-weight: 700; }
+        .tp-when { font-size: 12px; color: var(--color-ink); }
+        .tp-when .v2-soft { color: var(--color-ink); }
+        #cl-table thead th { text-align: left; }
+        .tp-warn { display: flex; align-items: flex-start; gap: .4rem; padding: .5rem .75rem; border-radius: 12px; border: 1px solid var(--color-rwr); background: var(--color-rwr-wash); color: var(--color-ink); font-size: 14px; font-weight: 700; }
         .tl { list-style: none; margin: 0; padding: 0; }
         .tl li { position: relative; padding: 0 0 .9rem 1.6rem; font-size: 14px; color: var(--color-ink); }
         .tl li::before { content: ''; position: absolute; left: .42rem; top: .9rem; bottom: 0; width: 2px; background: var(--color-hairline); }
@@ -258,6 +274,8 @@
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
+        import { classSummary, whereSentence, teacherSource, isTeacherFilter } from './teacher-profile.js';
+        import { dueLabel } from '/js/due-date.js';
         import { READ_BUDGET_DOCS, readBudgetWarning, rollupLate } from './read-budget.js';
         import { stampLabel } from '/js/as-of.js';
         // TPT growth per listing (AA-99): listing keys, reconcile, gains. Pure, tested in Node.
@@ -306,6 +324,7 @@
         let gameByModule = {}, OFF_FUNNEL_GAMENAMES = new Set();
         const SIM_STEPS = {};   // registry id -> the simulation's step names
         let moduleNameById = {};   // registry id -> name, for what a class was assigned
+        let registryById = new Map();   // registry id -> its row (the teacher profile's itemFromRegistry, TP1)
         const courseByGameName = {}, courseByLaunchName = {}, courseBySlug = {};
         async function loadCatalog() {
             const res = await fetch('/data/modules-registry.json', { cache: 'no-cache' });
@@ -313,6 +332,7 @@
             const registry = await res.json();
             ({ COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES } = buildCatalog(registry));
             moduleNameById = Object.fromEntries((registry.modules || []).map(m => [m.id, m.reportName || m.name]));
+            registryById = new Map((registry.modules || []).map(m => [m.id, m]));
             gameByModule = Object.fromEntries(GAMES.map(g => [g.module, g]));
             // Each simulation's step names (simulations.json, matched by url), for Learning's funnel.
             try { const sj = await (await fetch('/data/simulations.json', { cache: 'no-cache' })).json(); SIMS.forEach(x => { const m = (sj.simulations || []).find(y => y.url === x.url); if (m && Array.isArray(m.steps)) SIM_STEPS[x.id] = m.steps; }); } catch (e) { /* step numbers instead */ }
@@ -410,6 +430,8 @@
             store = createStore({
                 db, appId, owner: user.uid, limitOverride: TEST_LIMIT,
                 fs: { collection, collectionGroup, getDocs, getDoc, doc, query, where, orderBy, limit, Timestamp },
+                // TP1: 'sessions@class=CODE' reads one class's sessions by its students' uids.
+                classUids: (code) => classStudentUids(code),
             });
             derivedFor = '';
             if (USE_EMULATORS) window.__insiderStore = store;   // local testing only
@@ -643,7 +665,11 @@
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
-                case 'classrooms': return [...CORE, 'classrooms'];
+                // TP1: one class reads what People reads, plus that class's own sessions by uid.
+                case 'classrooms': return [...CORE, 'classrooms', 'insider_people', ...classSessionKeys(arg ? [arg] : [])];
+                // TP1: one teacher's profile: People's sources (cached when opened from People) plus
+                // each of their classes' sessions by uid. No other whole-collection read.
+                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
                 case 'takethebait': return TTB_KEYS;
                 case 'simulations': { const sim = pickedSim(arg); return [M, S('simulations'), ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
@@ -799,6 +825,8 @@
                 gameScores: scores.filter(s => gameNameSet.has(s.gameName)).map(s => ({ ...s, ms: toMs(s.lastUpdated) })),
                 loadedAt: store.oldest(store.keys()) || null,
             });
+            // TP1: each opened class's own sessions (sessions@class=CODE), by its students' uids.
+            D.classSessions = Object.fromEntries(sessionKeys.filter(k => k.startsWith('sessions@class=')).map(k => { const list = L(k); stampSessions(list); return [k.slice('sessions@class='.length), list]; }));
             stampSessions(D.ttb.sessions); stampEvents(D.ttb.events);
             Object.values(D.sims).forEach(x => { stampSessions(x.sessions); stampEvents(x.events); });
             stampSessions(D.espanol.sessions); stampEvents(D.espanol.events); stampEvents(D.help);
@@ -1069,7 +1097,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1087,7 +1115,7 @@
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
         const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth' };
-        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people' };
+        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
         ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
@@ -1103,6 +1131,8 @@
             try { arg = arg === undefined ? arg : decodeURIComponent(arg); } catch (e) { /* keep it as typed */ }
             page = ALIAS[page] !== undefined ? ALIAS[page] : page;
             if (page === 'classrooms' && !arg) page = 'users';   // the class list is People → Classes
+            // TP1: #/teachers/<uid> is one teacher's profile; #/teachers/<step> stays People's filter.
+            if (page === 'teachers' && arg && !isTeacherFilter(arg)) page = 'teacher';
             if (!legacy) {
                 // AA-73: the module drill-down keeps its whole path; every old per-module hash
                 // lands on it, and an old list hash on the one Learning table.
@@ -1143,7 +1173,7 @@
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
             // The range picker does nothing on pages with fixed windows.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
@@ -1153,9 +1183,11 @@
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
             derive();
+            // TP1: a teacher opened at #/people/<uid> (an Inbox sender, an old link) gets their profile.
+            if (page === 'users' && arg && isTeacherUid(arg)) { history.replaceState(null, '', `#/teachers/${encodeURIComponent(arg)}`); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1165,7 +1197,7 @@
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
             updateOpsBadge();
-            if (page === 'users' && arg) openUserDrawer(arg); else if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
+            if (page === 'users' && arg) openUserDrawer(arg); else if (page === 'classrooms' && classView.drawer) openUserDrawer(classView.drawer); else if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
             showLoadedAt(page);
         }
@@ -1179,13 +1211,14 @@
            is not fresh is read live, and the page is drawn again when it lands. A page whose
            sources are all fresh (a later visit) draws with no read at all. */
         let routeSeq = 0;
+        const safeDecode = (x) => { try { return decodeURIComponent(x); } catch (e) { return x; } };
         async function route() {
             if (mainView.classList.contains('hidden') || !store) return;
             const first = location.hash.replace(/^#\/?/, '').split('/');
             if (OLD_LIST[first[0]] !== undefined && !first[1]) { learnView.type = OLD_LIST[first[0]]; history.replaceState(null, '', '#/modules'); }
             // ON1: the Teachers page is People with Teachers selected; #/teachers/<next> also
             // filters to a "Where they are now" step (Today's "See them" uses #/teachers/stuck).
-            if (first[0] === 'teachers') { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
+            if (first[0] === 'teachers' && !(first[1] && !isTeacherFilter(safeDecode(first[1])))) { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
             const { page, arg } = currentRoute();
             const seq = ++routeSeq;
             if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
@@ -1359,7 +1392,7 @@
                         const who = r.name || r.email || (r.role === 'guest' ? 'Guest' : 'No name');
                         const sub = r.name && r.email ? `<span class="block text-xs v2-soft">${esc(r.email)}</span>` : '';
                         const test = r.isTest ? ' <span class="pchip bg-slate-100 text-slate-700">test</span>' : '';
-                        return `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2 pr-3"><a href="#/people/${encodeURIComponent(r.uid)}" class="font-bold v2-ink hover:underline">${esc(who)}</a>${test}${sub}</td><td class="py-2 pr-3 v2-ink">${ROLE_WORD[r.role] || esc(r.role)}</td><td class="py-2 pr-3 v2-ink whitespace-nowrap">${stampLabel(r.createdMs)}</td><td class="py-2 v2-ink">${VIA_WORD[r.via] || esc(r.via)}</td></tr>`;
+                        return `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2 pr-3"><a href="${r.role === 'teacher' ? '#/teachers/' : '#/people/'}${encodeURIComponent(r.uid)}" class="font-bold v2-ink hover:underline">${esc(who)}</a>${test}${sub}</td><td class="py-2 pr-3 v2-ink">${ROLE_WORD[r.role] || esc(r.role)}</td><td class="py-2 pr-3 v2-ink whitespace-nowrap">${stampLabel(r.createdMs)}</td><td class="py-2 v2-ink">${VIA_WORD[r.via] || esc(r.via)}</td></tr>`;
                     }).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft">No teachers or students among them${c.guest ? '; tick Show guests to list the guests' : ''}.</p>`;
                 const more = d.unread ? `<p class="text-xs v2-soft mt-2">${d.unread.toLocaleString()} more not listed (the list reads at most ${d.profilesRead.toLocaleString()} profiles; signed-in accounts come first)${d.unreadSignedIn ? `, ${d.unreadSignedIn.toLocaleString()} of them signed in` : ''}.</p>` : '';
                 body = summary + table + more;
@@ -3136,7 +3169,7 @@
         function peopleRow(r) {
             const checked = peopleView.selected.has(r.key);
             const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
-            const href = r.kind === 'user' ? `#/people/${encodeURIComponent(r.u.uid)}` : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
+            const href = r.kind === 'user' ? (r.role === 'Teacher' ? `#/teachers/${encodeURIComponent(r.u.uid)}` : `#/people/${encodeURIComponent(r.u.uid)}`) : `#/classrooms/${encodeURIComponent(r.cl.code)}`;
             const sub = r.kind === 'user' ? nameSub(r.u, r.p) : (r.teacherName ? `Teacher: ${r.teacherName}` : 'No teacher on record');
             const flags = r.kind === 'user' ? [r.delAt ? pChip('deletion', ` · ${daysLeft(r.delAt) >= 0 ? `${daysLeft(r.delAt)}d left` : `${-daysLeft(r.delAt)}d overdue`}`) : '', r.test ? pChip('test') : '', r.u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''].filter(Boolean).join(' ')
                 : r.test ? pChip('test') : '';
@@ -3346,6 +3379,26 @@
            Three facts, the getting-started timeline (each step's date; "+N days" when it came
            2+ days after the step before; "Done · date unknown"; "Not yet · N days since the
            last step" on the first step not done only) and days active per week for 8 weeks. */
+        /* The getting-started steps of one rollup row, in order: label, done, and the words for
+           when ("Dec 10 · +3 days", "Done · date unknown", "Not yet · 4 days since the last
+           step" on the first step not done). The drawer's timeline and the teacher profile's
+           stepper (TP1) both draw these. */
+        function stepItems(p, ob) {
+            let prev = 0, firstNot = true;
+            return ob.def.steps.map(([k, stepLabel]) => {
+                const v = p.steps[k];
+                // "Started El Viaje": the module of the first learning action, when the rollup has it.
+                const label = k === 'start' && ob.startModule ? `Started ${ob.startModule}` : stepLabel;
+                let when, done = true, current = false;
+                if (typeof v === 'number') {
+                    const gap = prev ? Math.floor((v - prev) / DAY) : 0;
+                    when = `${fmtDate(v)}${gap >= 2 ? ` <span class="v2-soft">· +${gap} days</span>` : ''}`;
+                    prev = v;
+                } else if (v === 'unknown') when = 'Done · date unknown';
+                else { done = false; current = firstNot; when = firstNot && ob.days !== null ? `Not yet · ${sinceLastStep(ob.days)}` : 'Not yet'; firstNot = false; }
+                return { key: k, label, done, current, when };
+            });
+        }
         function journeyBlock(u) {
             const p = peopleIndex().get(u.uid) || null;
             const teacher = u.role === 'teacher';
@@ -3356,20 +3409,7 @@
                 ${fact('Joined', p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p.createdMs ? fmtAgo(p.createdMs) : '')}
                 ${fact('Last active', p.lastActiveMs ? fmtAgo(p.lastActiveMs) : 'None yet', p.lastActiveMs ? fmtDate(p.lastActiveMs) : '')}
                 ${fact('Visits', `${p.visits30} · ${p.days30} day${p.days30 === 1 ? '' : 's'} active (30d)`)}</dl>`;
-            let prev = 0, firstNot = true;
-            const items = ob.def.steps.map(([k, stepLabel]) => {
-                const v = p.steps[k];
-                // "Started El Viaje": the module of the first learning action, when the rollup has it.
-                const label = k === 'start' && ob.startModule ? `Started ${ob.startModule}` : stepLabel;
-                let when, cls = '';
-                if (typeof v === 'number') {
-                    const gap = prev ? Math.floor((v - prev) / DAY) : 0;
-                    when = `${fmtDate(v)}${gap >= 2 ? ` <span class="v2-soft">· +${gap} days</span>` : ''}`;
-                    prev = v;
-                } else if (v === 'unknown') when = 'Done · date unknown';
-                else { cls = ' not'; when = firstNot && ob.days !== null ? `Not yet · ${sinceLastStep(ob.days)}` : 'Not yet'; firstNot = false; }
-                return `<li><span class="tl-dot${cls}" aria-hidden="true"></span><span class="font-bold">${esc(label)}</span><span class="block text-xs ${cls ? 'v2-soft' : 'v2-ink'}">${when}</span></li>`;
-            }).join('');
+            const items = stepItems(p, ob).map(st => `<li><span class="tl-dot${st.done ? '' : ' not'}" aria-hidden="true"></span><span class="font-bold">${esc(st.label)}</span><span class="block text-xs ${st.done ? 'v2-ink' : 'v2-soft'}">${st.when}</span></li>`).join('');
             const max = Math.max(1, ...p.weeks);
             const weekStart = (i) => now - (8 - i) * 7 * DAY;
             const bars = p.weeks.map((n, i) => `<div class="wk-col"><span class="font-bold">${n}</span><span class="wk-bar" style="height:${Math.round((n / max) * 70)}%;${n ? '' : 'min-height:2px;opacity:.35'}"></span><span class="wk-lab">${i === 7 ? 'This wk' : new Date(weekStart(i)).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</span></div>`).join('');
@@ -3585,7 +3625,7 @@
         }
         function closeDrawer() {
             const wasTpt = tptView.open, wasBlog = blogView.open;
-            tptView.open = null; blogView.open = null;
+            tptView.open = null; blogView.open = null; classView.drawer = null;
             $('drawer').removeAttribute('role'); $('drawer').removeAttribute('aria-modal'); $('drawer').removeAttribute('aria-labelledby'); $('drawer').removeAttribute('aria-label');
             if (wasTpt && $('page').dataset.page === 'tpt') $('page').querySelectorAll('[data-tpt-row]').forEach(tr => tr.classList.remove('tpt-sel'));
             $('drawer').classList.add('closed');
@@ -3930,11 +3970,180 @@
         // PAGE: CLASSROOMS
         // ------------------------------------------------------------------
         // One class (#/classrooms/CODE, opened from People since AA-72; the list is People → Classes).
+        /* TP1 (AA-114): the class page shows only what the class was assigned, one column each
+           (Mission Control's itemStatus), the roster without the teacher's own account or any
+           other teacher account, each student's join date and a name that opens the student
+           drawer. "Show all modules" keeps the old grid (every module). Per-student extras are
+           not shown: classroom_assignments has no admin read (firestore.rules #6c). */
+        let classView = { code: null, all: false, drawer: null };
+        const ROLLUP_WORD = () => { const ppl = store.rows('insider_people'); const t = ppl.length ? Math.max(...ppl.map(d => toMs(d.asOf) || 0)) : 0; return t ? `as of ${stampLabel(t)} (the rollup)` : 'from the rollup, which has not run yet'; };
+        // Teacher accounts never count as a class's students: the class's own teacher, and anyone
+        // the rollup (isTeacherAccount) or their profile calls a teacher.
+        function isTeacherUid(uid) {
+            const p = peopleIndex().get(uid);
+            if (p) return p.role === 'teacher';
+            const u = userIndex[uid] || store.rows('users').find(x => x.uid === uid);
+            return !!u && u.role === 'teacher';
+        }
+        function classRosterUids(code) {
+            const cl = store.rows('classrooms').find(c => c.code === code) || {};
+            return store.rows('users').filter(u => u.classroomCode === code && u.uid !== cl.teacherUid && !isTeacherUid(u.uid)).map(u => u.uid);
+        }
+        const classStudentUids = (code) => classRosterUids(code);
+        // sessions@class=CODE for each class, once the roster (users) is loaded.
+        const classSessionKeys = (codes) => (store && store.fresh('users') && store.has('classrooms') ? codes.filter(c => /^[A-Za-z0-9_-]+$/.test(String(c || ''))).map(c => `sessions@class=${c}`) : []);
+        // The roster as classSummary() takes it: every stream's sessions (the class's own query
+        // and the shared window, one copy each), game_scores and module_progress, and the join
+        // date (the student's rollup row: earliest classroom_members.joinedAt).
+        function classStudentRecords(cl) {
+            const uids = new Set(classRosterUids(cl.code));
+            const byUid = {};
+            ((D.classSessions || {})[cl.code] || []).forEach(x => { (byUid[x.uid] || (byUid[x.uid] = [])).push(x); });
+            const idx = peopleIndex();
+            return people().filter(u => uids.has(u.uid)).map(u => {
+                const seen = new Set(), sessions = [];
+                [...(byUid[u.uid] || []), ...u.rec.sessions].forEach(x => { const k = x.sessionId || x.id; if (k && seen.has(k)) return; seen.add(k); sessions.push(x); });
+                const k = (idx.get(u.uid) || {}).steps ? idx.get(u.uid).steps.klass : null;
+                return { uid: u.uid, name: u.name, u, joinedMs: typeof k === 'number' ? k : 0, joinedUnknown: k === 'unknown', sessions, scores: u.rec.scores, progress: u.progress };
+            });
+        }
+        const summaryOf = (cl) => { const students = classStudentRecords(cl); return { students, sum: classSummary({ cl, students, registryById, moduleData: MODULE_DATA }) }; };
+        const nStudents = (n) => `${n} student${n === 1 ? '' : 's'}`;
+        const dueWords = (ymd) => (ymd ? `<span title="${esc(fmtDate(dayOfYmd(ymd)))}">${esc(dueLabel(ymd))}</span>` : '<span class="v2-soft">no due date</span>');
+        const dayOfYmd = (ymd) => { const [y, m, d] = String(ymd).split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+        // One class in numbers: the teacher profile's class card and the class page's header both
+        // draw this, so they always agree.
+        function classFacts(sum, idp) {
+            const joined = sum.joined
+                ? `<strong>${nStudents(sum.joined)}</strong> joined${sum.firstJoinedMs ? ` <span class="block text-xs v2-soft">first ${fmtDate(sum.firstJoinedMs)}${sum.lastJoinedMs !== sum.firstJoinedMs ? ` · last ${fmtDate(sum.lastJoinedMs)}` : ''}</span>` : ''}`
+                : 'No students yet';
+            const last = sum.lastActivityMs ? `<span title="${esc(fmtDateTime(sum.lastActivityMs))}">${fmtAgo(sum.lastActivityMs)}</span>` : 'None yet';
+            const items = sum.items.length
+                ? `<ul class="space-y-1" id="${idp}-items">${sum.items.map(it => `<li class="text-sm v2-ink" data-item="${esc(it.id)}"><strong>${esc(it.name)}</strong> · ${dueWords(it.due)} · <span data-counts>started ${it.started} of ${it.n} · finished ${it.finished} of ${it.n}</span></li>`).join('')}</ul>`
+                : '<p class="text-sm v2-ink">Nothing assigned yet.</p>';
+            const warn = sum.warning ? `<p class="tp-warn mt-2" id="${idp}-warn"><i data-lucide="triangle-alert" class="w-4 h-4 shrink-0" aria-hidden="true"></i><span><span class="sr-only">Warning: </span>${esc(sum.warning.text)}</span></p>` : '';
+            return `<dl class="grid sm:grid-cols-3 gap-3">
+                    <div><dt class="text-xs v2-soft font-bold">Students</dt><dd class="text-sm v2-ink" id="${idp}-joined">${joined}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-xs v2-soft font-bold">What's assigned</dt><dd>${items}</dd></div>
+                    <div><dt class="text-xs v2-soft font-bold">Last student activity</dt><dd class="text-sm v2-ink">${last}</dd></div>
+                </dl>${warn}`;
+        }
         function renderClassrooms(code) {
-            const back = '<p class="mb-3"><a href="#/people" class="pill pill-quiet">← People</a></p>';
+            if (classView.code !== code) classView = { code, all: false, drawer: null };
             const one = D.classrooms.filter(cl => cl.code === code);
-            if (!one.length) return errorStrip() + back + card('Class', emptyMsg(`No class with the code ${esc(code || '')}.`));
-            return back + classroomCards(one);
+            const cl = one[0];
+            const t = cl && cl.teacherUid ? userIndex[cl.teacherUid] : null;
+            const back = `<p class="mb-3 flex flex-wrap gap-2"><a href="#/people" class="pill pill-quiet">← People</a>${t && !t.orphan ? `<a href="#/teachers/${encodeURIComponent(cl.teacherUid)}" class="pill pill-quiet">← ${esc(t.name)}'s profile</a>` : ''}</p>`;
+            if (!cl) return errorStrip() + back + card('Class', emptyMsg(`No class with the code ${esc(code || '')}.`));
+            const { students, sum } = summaryOf(cl);
+            const teacherLink = cl.teacherUid ? `<a class="tlink font-bold" href="#/teachers/${encodeURIComponent(cl.teacherUid)}">${esc(cl.teacherName || (t && t.name) || 'Unknown teacher')}</a>` : esc(cl.teacherName || 'Unknown teacher');
+            const toggle = `<button type="button" class="pill pill-quiet" id="cl-all" aria-pressed="${classView.all}">${classView.all ? 'Show only what\'s assigned' : 'Show all modules'}</button>`;
+            const head = `<section class="v2-card p-4 mb-4" aria-labelledby="cl-h">
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h2 id="cl-h" class="text-xl font-bold v2-ink">${esc(cl.name || 'Class')} <span class="font-mono text-base v2-soft">(${esc(cl.code)})</span></h2>${toggle}</div>
+                <p class="text-sm v2-ink mb-3">Teacher: ${teacherLink} · Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''}</p>
+                <div id="cl-summary">${classFacts(sum, 'cl')}</div>
+            </section>`;
+            if (classView.all) return errorStrip() + back + head + classroomCards(one);
+            const cols = sum.items;
+            // Mission Control's own words for each cell ("Step 3 of 7", "Finished", "Not started"),
+            // in a chip that passes AA contrast (statusChip's 9px slate-400 does not).
+            const cell = (st) => {
+                if (!st) return '<span class="v2-soft">—</span>';
+                const [icon, cls] = st.done ? ['check-circle-2', 'bg-emerald-100 text-emerald-900'] : st.started ? ['clock', 'bg-amber-100 text-amber-900'] : ['circle', 'bg-slate-100 text-slate-800'];
+                return `<span class="pchip ${cls}"><i data-lucide="${icon}" class="w-3 h-3" aria-hidden="true"></i>${esc(st.label || (st.done ? 'Finished' : st.started ? 'In progress' : 'Not started'))}</span>`;
+            };
+            const rows = students.slice().sort((a, b) => (a.joinedMs || 0) - (b.joinedMs || 0) || a.name.localeCompare(b.name)).map(st => {
+                const lastMs = lastActionMs({ sessions: st.sessions, scores: st.scores });
+                return `<tr data-student-row="${esc(st.uid)}">
+                    <th scope="row" class="text-left"><button type="button" class="tlink font-bold" data-student="${esc(st.uid)}" aria-haspopup="dialog">${esc(st.name)}</button>${st.u.isTest ? ` ${testBadge()}` : ''}</th>
+                    <td class="whitespace-nowrap">${st.joinedMs ? `<span title="${esc(fmtDateTime(st.joinedMs))}">${fmtDate(st.joinedMs)}</span>` : `<span class="v2-soft">${st.joinedUnknown ? 'date unknown' : 'not in the rollup yet'}</span>`}</td>
+                    ${cols.map(it => `<td>${cell(it.per[st.uid])}</td>`).join('')}
+                    <td class="whitespace-nowrap">${lastMs ? `<span title="${esc(fmtDateTime(lastMs))}">${fmtAgo(lastMs)}</span>` : '<span class="v2-soft">none yet</span>'}</td>
+                </tr>`;
+            }).join('');
+            const table = students.length ? `<div class="tscroll"><table class="v2-table" id="cl-table"><caption class="sr-only">${esc(cl.name || cl.code)}: each student and what the class was assigned</caption>
+                <thead><tr><th scope="col">Student</th><th scope="col">Joined</th>${cols.map(it => `<th scope="col" data-col="${esc(it.id)}">${esc(it.name)}<span class="block text-xs font-normal v2-soft">${it.due ? esc(dueLabel(it.due)) : 'assigned'}</span></th>`).join('')}<th scope="col">Last active</th></tr></thead>
+                <tbody>${rows}</tbody></table></div>` : '<p class="text-sm v2-ink">No students have joined with this code yet.</p>';
+            const note = `<p class="text-xs v2-soft mt-3">Joined dates ${ROLLUP_WORD()}. Students, what's assigned and each status are live (this class's sessions read by its students' uids${cap(`sessions@class=${cl.code}`)}), by Mission Control's own rule. ${cols.length ? '' : 'Nothing is assigned, so there are no columns: Show all modules lists every module. '}Work a teacher gave only some students (per-student extras) is not shown here yet.</p>`;
+            return errorStrip() + back + head + `<section class="v2-card p-4" aria-labelledby="cl-roster-h"><h2 id="cl-roster-h" class="text-base font-bold v2-ink mb-3">Students (${students.length})</h2>${table}${note}</section>`;
+        }
+
+        // ------------------------------------------------------------------
+        // PAGE: ONE TEACHER (TP1, AA-114): #/teachers/<uid>
+        // ------------------------------------------------------------------
+        /* How far did this teacher get, and where are they stuck? Header; "where they are" in one
+           sentence and the six getting-started steps (onboarding() + stepItems(), the drawer's
+           own logic); a card per class, newest first (classSummary(), Mission Control's
+           itemStatus); their own previews and Present-mode sessions, collapsed; plan and
+           account, collapsed. No learner tables. */
+        function renderTeacher(uid) {
+            const back = '<p class="mb-3 flex flex-wrap gap-2"><a href="#/teachers" class="pill pill-quiet">← Teachers</a><a href="#/people" class="pill pill-quiet">People</a></p>';
+            const u = userIndex[uid];
+            if (!u || u.orphan) return errorStrip() + back + `<section class="v2-card p-4"><h2 class="text-base font-bold v2-ink">Teacher</h2><p class="text-sm v2-ink mt-1">No user with uid <span class="font-mono">${esc(uid)}</span>.</p></section>`;
+            const now = Date.now(), p = peopleIndex().get(uid) || null, ob = onboarding(p, now);
+            const classes = D.classrooms.filter(cl => cl.teacherUid === uid).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+            const sums = classes.map(cl => ({ cl, ...summaryOf(cl) }));
+            const where = whereSentence(ob, sums.map(x => x.sum), now);
+            const own = (D.teacherOwn || {})[uid] || { sessions: [], scores: [], launches: [] };
+            const src = teacherSource(u, own.sessions);
+            const lastSeen = Math.max(u.lastLoginMs || 0, ...own.sessions.map(x => Math.max(x.lastMs || 0, x.startMs || 0)));
+            const fact = (label, value, extra = '') => `<div><dt class="text-xs v2-soft font-bold">${label}</dt><dd class="text-sm font-bold v2-ink">${value}${extra ? `<span class="block text-xs font-normal v2-soft">${extra}</span>` : ''}</dd></div>`;
+            const header = `<section class="v2-card p-5 mb-4" aria-labelledby="tp-name">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0"><h2 id="tp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
+                        <p class="text-sm v2-ink break-all">${esc(u.email || 'No email on this account')}</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">${u.isTest ? testBadge() : ''}${planWord(planOf(uid))}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
+                    <button type="button" class="pill pill-quiet" id="btn-msg-teacher" data-uid="${esc(uid)}">Message this teacher</button>
+                </div>
+                <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                    ${fact('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
+                    ${fact('Last seen', lastSeen ? fmtAgo(lastSeen) : 'Not seen yet', lastSeen ? `${fmtDateTime(lastSeen)} · live: last sign-in or own visit` : '')}
+                    ${fact('Where they came from', esc(src.label), src.detail ? esc(src.detail) : 'Growth\'s "Where they come from" rule')}
+                    ${fact('Classes', String(classes.length), classes.length ? nStudents(sums.reduce((a, x) => a + x.sum.joined, 0)) + ' in all · live' : '')}
+                </dl>
+            </section>`;
+            const steps = p && ob ? stepItems(p, ob) : [];
+            const stepper = steps.length ? `<ol class="tp-steps mt-4" aria-label="Getting-started steps, ${ob.doneN} of ${ob.done.length} done">${steps.map((st, i) => `<li class="tp-step${st.done ? ' done' : ''}${st.current ? ' current' : ''}"${st.current ? ' aria-current="step"' : ''}>
+                    <span class="tp-mark" aria-hidden="true">${st.done ? '✓' : i + 1}</span>
+                    <span class="tp-label">${esc(st.label)}</span>
+                    <span class="tp-when"><span class="sr-only">${st.done ? 'Done' : 'Not done'}: </span>${st.when}</span>
+                </li>`).join('')}</ol>` : '';
+            const whereCard = `<section class="v2-card p-5 mb-4" aria-labelledby="tp-where-h">
+                <h2 id="tp-where-h" class="text-sm font-bold v2-ink">Where they are</h2>
+                <p class="tp-where tp-${where.tone}" id="tp-where">${esc(where.text)}</p>
+                ${stepper}
+                <p class="text-xs v2-soft mt-3">The steps and their dates are ${ROLLUP_WORD()}. Student and assignment counts are live.</p>
+            </section>`;
+            const classCards = sums.length ? sums.map(({ cl, sum }) => `<article class="v2-card p-4" aria-labelledby="tc-${esc(cl.code)}" data-class="${esc(cl.code)}">
+                    <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h3 id="tc-${esc(cl.code)}" class="text-lg font-bold v2-ink">${esc(cl.name || 'Class')} <span class="font-mono text-sm v2-soft">(${esc(cl.code)})</span></h3><a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(cl.code)}" data-open-class="${esc(cl.code)}">Open class →</a></div>
+                    <p class="text-xs v2-soft mb-3">Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''}${isCapped(`sessions@class=${cl.code}`) ? ` ${cap(`sessions@class=${cl.code}`)}` : ''}</p>
+                    ${classFacts(sum, `tc-${cl.code}`)}
+                </article>`).join('') : '<p class="v2-card p-4 text-sm v2-ink" id="tp-noclass">No class yet.</p>';
+            const classesSec = `<section class="mb-4" aria-labelledby="tp-classes-h"><h2 id="tp-classes-h" class="text-base font-bold v2-ink mb-2">Their classes${sums.length ? ` (${sums.length})` : ''}</h2><div class="space-y-3">${classCards}</div>${sums.length ? `<p class="text-xs v2-soft mt-2">Started and finished are Mission Control's own rule (a simulation's own stream; finished as metrics.js isFinished). Join dates ${ROLLUP_WORD()}.</p>` : ''}</section>`;
+            // Their own activity: previews and Present-mode sessions (D.teacherOwn), collapsed.
+            const ownList = own.sessions.slice().sort((a, b) => b.startMs - a.startMs).slice(0, 20);
+            const present = (x) => !!(x.summary && x.summary.mode === 'class');
+            const ownSec = `<details class="v2-card p-4 mb-4" id="tp-own"><summary class="font-bold v2-ink cursor-pointer">Their own activity <span class="font-normal v2-soft">· ${own.sessions.length} preview${own.sessions.length === 1 ? '' : 's'} and Present-mode session${own.sessions.length === 1 ? '' : 's'}${own.launches.length ? ` · ${own.launches.length} dashboard launch${own.launches.length === 1 ? '' : 'es'}` : ''}</span></summary>
+                <div class="mt-3">${ownList.length ? `<ul class="space-y-1">${ownList.map(x => `<li class="text-sm v2-ink flex flex-wrap justify-between gap-2 border-t border-[var(--color-hairline)] pt-1"><span><strong>${esc(x.course ? x.course.name : (moduleNameById[x.module] || x.module || x.stream || 'Unknown'))}</strong>${present(x) ? ' · Present mode' : ' · preview'}</span><span class="v2-soft">${fmtDuration(timeOnScreen(x))} · ${fmtDateTime(x.startMs)}</span></li>`).join('')}</ul>` : '<p class="text-sm v2-ink">No previews or Present-mode sessions in the loaded sessions.</p>'}
+                <p class="text-xs v2-soft mt-2">Left out of every learner figure (teacherActivity, AA-68). From the newest sessions Insider has loaded${cap('sessions')}.</p></div></details>`;
+            const acctSec = `<details class="v2-card p-4" id="tp-account"><summary class="font-bold v2-ink cursor-pointer">Plan and account</summary><div class="mt-3 space-y-3">${planControl(u)}${accountCard(u)}<p class="text-[10px] font-mono v2-soft break-all">uid ${esc(uid)}</p></div></details>`;
+            return errorStrip() + back + header + whereCard + classesSec + ownSec + acctSec;
+        }
+        // The plan as a readable chip (planChip's 9px slate-on-slate fails WCAG AA contrast).
+        const planWord = (p) => (!p || p.plan !== 'pro' ? '<span class="pchip bg-slate-100 text-slate-800">Free plan</span>'
+            : planIsPro(p) ? `<span class="pchip bg-[var(--color-teal-deep)] text-white">Pro until ${fmtDate(planUntilMs(p))}</span>` : '<span class="pchip bg-amber-100 text-amber-900">Pro ended</span>');
+        function bindTeacher(uid) {
+            const u = userIndex[uid];
+            const msg = $('btn-msg-teacher');
+            if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; openMessageTeachers(); };
+            if (u) bindAccountCard(u);
+            const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
+            const planLen = $('plan-interval'); if (planLen) planLen.onchange = () => { $('plan-until').value = localDay(planEndFrom(Date.now(), planLen.value)); if ($('plan-plan').value !== 'pro') $('plan-plan').value = 'pro'; };
+        }
+        function bindClassroom() {
+            const p = $('page');
+            const t = p.querySelector('#cl-all'); if (t) t.onclick = () => { classView.all = !classView.all; route(); };
+            p.querySelectorAll('[data-student]').forEach(b => b.onclick = () => { lastOpener = b; classView.drawer = b.dataset.student; openUserDrawer(b.dataset.student); });
         }
         function classroomCards(classrooms) {
             /* Simulations and Español stories (and Take the Bait) report on their own streams,
@@ -3955,16 +4164,18 @@
             const nameOf = (id) => moduleNameById[id] || id;
             const list = (label, ids) => ids.length ? `<span class="text-slate-400">${label}:</span> ${ids.map(m => `<span class="font-bold text-slate-600">${esc(nameOf(m))}</span>`).join(', ')}` : '';
             return errorStrip() + `<div class="space-y-4">${classrooms.map(cl => {
-                const students = people().filter(u => u.classroomCode === cl.code && u.role !== 'teacher');
+                // TP1: the roster leaves out the class's own teacher and every teacher account.
+                const roster = new Set(classRosterUids(cl.code));
+                const students = people().filter(u => roster.has(u.uid));
                 const modules = cl.assignedModules || [], games = cl.assignedGames || [], simsAndStories = cl.assignedSims || [];
                 const storyIds = new Set(ESPANOL.map(x => x.module));
                 const assigned = [list('Lessons', modules), list('Games', games), list('Simulations', simsAndStories.filter(x => !storyIds.has(x))), list('Español', simsAndStories.filter(x => storyIds.has(x)))].filter(Boolean);
                 const extra = [...simsAndStories, ...games].filter(id => offIds.has(id));
                 // Every story the class PLAYED gets a column too, assigned or not (Prompt HF).
                 const playedOnly = playedStoryIds(storyList, students.map(u => ({ raw: storyIndex[u.uid] || {} }))).filter(id => !extra.includes(id));
-                return card(`${esc(cl.teacherName || 'Unknown teacher')} <span class="font-mono text-slate-400 normal-case">(${esc(cl.code)})</span>`, `
+                return card(`${cl.teacherUid ? `<a class="tlink" href="#/teachers/${encodeURIComponent(cl.teacherUid)}">${esc(cl.teacherName || 'Unknown teacher')}</a>` : esc(cl.teacherName || 'Unknown teacher')} <span class="font-mono text-slate-400 normal-case">(${esc(cl.code)})</span>`, `
                     <p class="text-[10px] text-slate-400 mb-3">Created ${fmtDate(toMs(cl.createdAt))} · Assigned: ${assigned.length ? assigned.join(' · ') : 'nothing yet'}</p>
-                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${playedOnly.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap" title="Español story played by students in this class, not assigned">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50 cursor-pointer" onclick="location.hash='#/users/${esc(u.uid)}'"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(u.name)}</td>${[...extra, ...playedOnly].map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length || playedOnly.length ? `<p class="text-[10px] text-slate-400 mt-2">${extra.length ? 'Teal columns are the simulations, Español stories and off-funnel games assigned to this class. ' : ''}${playedOnly.length ? 'Plain Español columns are stories students in this class played without them being assigned (a session, a finished playthrough or saved progress). ' : ''}Time is lesson and game time only.</p>` : ''}` : emptyMsg('No students have joined with this code yet.')}
+                    ${students.length ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1 pr-2">Student</th>${extra.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap text-[#357889]" title="Assigned to this class">${esc(nameOf(id))}</th>`).join('')}${playedOnly.map(id => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap" title="Español story played by students in this class, not assigned">${esc(nameOf(id))}</th>`).join('')}${COURSES.map(c => `<th class="text-left font-bold py-1 px-2 whitespace-nowrap">${esc(c.name.replace(' Challenge', ''))}</th>`).join('')}<th class="text-right font-bold py-1 pl-2">Time</th><th class="text-right font-bold py-1 pl-2">Last active</th></tr></thead><tbody>${students.map(u => `<tr class="border-t border-slate-50 hover:bg-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700"><button type="button" class="tlink font-bold" data-student="${esc(u.uid)}" aria-haspopup="dialog">${esc(u.name)}</button></td>${[...extra, ...playedOnly].map(id => `<td class="py-1.5 px-2">${statusChip(off[u.uid + '|' + id] || 'not_started')}</td>`).join('')}${COURSES.map(c => `<td class="py-1.5 px-2">${statusChip(u.courseStatus[c.id].status)}</td>`).join('')}<td class="py-1.5 pl-2 text-right">${u.totalActiveMs ? fmtDuration(u.totalActiveMs) : '—'}</td><td class="py-1.5 pl-2 text-right text-slate-400">${fmtAgo(u.lastActiveMs)}</td></tr>`).join('')}</tbody></table></div>${extra.length || playedOnly.length ? `<p class="text-[10px] text-slate-400 mt-2">${extra.length ? 'Teal columns are the simulations, Español stories and off-funnel games assigned to this class. ' : ''}${playedOnly.length ? 'Plain Español columns are stories students in this class played without them being assigned (a session, a finished playthrough or saved progress). ' : ''}Time is lesson and game time only.</p>` : ''}` : emptyMsg('No students have joined with this code yet.')}
                 `, `<span class="text-xs font-bold text-[#357889]">${students.length} student${students.length === 1 ? '' : 's'}</span>`, cap('sessions'));
             }).join('')}</div>`;
         }
@@ -4432,6 +4643,8 @@
             const p = $('page');
             const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
             if (page === 'playbook') bindPlaybook(arg);
+            if (page === 'teacher') bindTeacher(arg);
+            if (page === 'classrooms') bindClassroom();
             if (page === 'modules' || page === 'module') bindLearning(page);
             if (page === 'channels') {
                 const wkInput = p.querySelector('#channel-week');

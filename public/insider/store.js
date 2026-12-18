@@ -19,7 +19,7 @@
 const DB_NAME = 'insider-cache';
 const STORE = 'sources';
 
-export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
+export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids = () => [] }) {
     const { collection, collectionGroup, getDocs, getDoc, doc, query, where, orderBy, limit, Timestamp } = fs;
     const col = (name) => collection(db, 'artifacts', appId, name);
     const lim = (n) => (limitOverride > 0 ? Math.min(n, limitOverride) : n);
@@ -88,6 +88,7 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
 
     const TS_FIELD = { sessions: 'startedAt', events: 'ts' };
     const FILTER_LIMIT = { sessions: 5000, events: 10000 };
+    const CLASS_LIMIT = 3000;
     function defFor(key) {
         if (STATIC[key]) return STATIC[key];
         const m = /^(sessions|events)@(stream|module)=([A-Za-z0-9._-]+)$/.exec(key);
@@ -100,6 +101,24 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
                 // (served by the automatic single-field index) is used instead.
                 run: (n) => getDocs(query(col(name), where(field, '==', value), orderBy(TS_FIELD[name], 'desc'), limit(n))),
                 fallback: (n) => getDocs(query(col(name), where(field, '==', value), limit(n))),
+            };
+        }
+        // ONE CLASS'S SESSIONS (AA-114, TP1): 'sessions@class=CODE' is every session of the
+        // class's students, queried by their uids (30 to a query, Firestore's `in` limit), not
+        // the newest-5,000 window. classUids(code) is the roster the page already holds, so this
+        // key is only asked for once the users are loaded. Each query is capped at CLASS_LIMIT.
+        const cm = /^sessions@class=([A-Za-z0-9_-]+)$/.exec(key);
+        if (cm) {
+            return {
+                limit: CLASS_LIMIT, map: plain,
+                run: async (n) => {
+                    const uids = [...new Set(classUids(cm[1]) || [])];
+                    const parts = [];
+                    for (let i = 0; i < uids.length; i += 30) parts.push(uids.slice(i, i + 30));
+                    const snaps = await Promise.all(parts.map((p) => getDocs(query(col('sessions'), where('uid', 'in', p), limit(n)))));
+                    // Capped when any one query came back full: fetchOne reads `capped` as given.
+                    return { docs: snaps.flatMap((sn) => sn.docs), capped: snaps.some((sn) => sn.docs.length >= n) };
+                },
             };
         }
         // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,
@@ -181,7 +200,7 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0 }) {
         const rows = snap.docs.map(def.map);
         const entry = {
             rows, loadedAt: Date.now(), fresh: true, fromCache: false, ordered,
-            limit: n || null, capped: !!n && !def.noCap && rows.length >= n,
+            limit: n || null, capped: typeof snap.capped === 'boolean' ? snap.capped : !!n && !def.noCap && rows.length >= n,
             ms: Math.round(performance.now() - t0), error: null,
         };
         if (!def.noCache) cachePut(key, entry);
