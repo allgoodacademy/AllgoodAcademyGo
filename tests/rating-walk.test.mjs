@@ -32,6 +32,14 @@
 // Plus: with no session possible, submitCourseFeedback reports an `error` event and a console
 // error instead of returning quietly.
 //
+// ONE OF EACH TYPE (AA-119, 2026-12-18): a lab (Ten Voices), a Challenge (AI Decisions), a
+// historia (El Viaje), an Estampas nivel (Heredia 1, played through), a game (Read the Signal) and
+// a sim (The Dig) each finish, take a 4, and after a rollup run against the emulator
+// (functions/rollups.js) each module's Learning row has one more rating, one more rater, the
+// student as a solo finisher, and numbers that add up. RATING_ONLY=each-type runs it alone;
+// EACH_ONLY=<type> narrows it to one module. Also the real story finishes (Embarque, Aduana,
+// then the box) for El Mundial and La Habana: story-real-*.
+//
 // SAVE ON TAP, LAST SAVE WINS (RT3, AA-105). For a v2 lab (all four), a story (El Mundial, El
 // Viaje), Take the Bait and the sim, at both sizes:
 //   - tap 4 then 5 quickly → exactly one course_feedback document, at {uid}_{slug}, rating 5,
@@ -433,6 +441,111 @@ for (const { name, fn } of paths) {
         test(`${full}: the rating is in view on arrival and writes one course_feedback row`, { skip: skip || (ONLY && !full.includes(ONLY) ? 'RATING_ONLY' : false) }, () => fn(size, full));
     }
 }
+
+// ---- AA-119: one module of EACH TYPE (lab, Challenge, historia, Estampas nivel, game, sim):
+// a fresh student finishes it, taps a star, and after a rollup run (functions/rollups.js, the
+// code the scheduled job runs, here against the emulator) that rating is in the module's row
+// on Insider's Learning table: one more rating, one more rater, and its numbers add up. ----
+// The page's telemetry session is open (Telemetry.init ran and the first interaction opened it):
+// a finish before that is dropped, as it would be for a student who finished in the first second.
+async function telemetryOpen(page) {
+    for (let i = 0; i < 60; i++) {
+        if (await page.evaluate(() => !!(window.Telemetry && window.Telemetry.sessionId))) return;
+        await page.mouse.click(4, page.viewportSize().height - 4);
+        await sleep(250);
+    }
+    assert.fail('the telemetry session never opened');
+}
+const EACH_TYPE = [
+    { type: 'lab', row: 'ten-voices-one-source', gameName: 'Ten Voices, One Source', url: '/jsh/room-to-think-lab/ten-voices-one-source/', finish: async (page) => {
+        // Telemetry first: a finish before Telemetry.init is dropped (a student takes minutes; this takes ms).
+        await page.waitForFunction(() => typeof window.advanceFromPage === 'function');
+        await telemetryOpen(page);
+        for (let n = 1; n <= 5; n++) { await page.evaluate((k) => window.advanceFromPage(k), n); await sleep(400); }
+    }, star: '#case6-rating [data-star="4"]' },
+    { type: 'challenge', row: 'aic', gameName: 'AI Decisions Challenge', url: '/educational-games/ai-decisions/', finish: async (page) => {
+        await page.waitForFunction(() => typeof final === 'function' && typeof fresh === 'function');
+        await telemetryOpen(page);
+        await page.evaluate(() => { fresh(); final(); });   // eslint-disable-line no-undef
+    }, star: '#aic-rating .aic-star[data-v="4"]', saved: '#aic-rate-thanks' },
+    { type: 'story', row: 'el-viaje', gameName: 'El Viaje', url: '/espanol/el-viaje/', finish: async (page) => {
+        await telemetryOpen(page);
+        await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
+    }, star: '.story-rating [data-star="4"]', saved: '.story-rating .sr-saved' },
+    { type: 'estampa', row: 'estampas-heredia-n1', gameName: 'Estampas · Heredia, Nivel 1', url: '/espanol/estampas/heredia/n1/', finish: async (page) => {
+        // Played as a student plays it: every scene's Siguiente, each check's right answer, a fork path.
+        const L = require('../public/espanol/estampas/heredia/n1/level.json');
+        const answers = new Set(L.items.map((it) => it.answer)), forkPick = L.fork.options[0].id;
+        await page.waitForSelector('#es-begin', { timeout: 15000 });
+        await page.click('#es-begin');
+        const t0 = Date.now();
+        while (!(await has(page, '#es-stage .es-end'))) {
+            assert.ok(Date.now() - t0 < 240000, 'the nivel finishes within 4 minutes');
+            const step = await page.evaluate(([ans, fork]) => {
+                const st = document.getElementById('es-stage'), cards = [...document.querySelectorAll('#es-stage .es-cards button')];
+                if (cards.length > 1 && !st.dataset.lock) { const b = cards.find((c) => ans.includes(c.dataset.o)) || cards.find((c) => c.dataset.o === fork) || cards[0]; b.click(); return 'card'; }
+                const n = document.getElementById('es-next');
+                if (n && !n.hidden && !n.disabled && n.getAttribute('aria-disabled') !== 'true') { n.click(); return 'next'; }
+                return '';
+            }, [[...answers], forkPick]);
+            await sleep(step ? 400 : 250);
+        }
+    }, star: '.story-rating [data-star="4"]', saved: '.story-rating .sr-saved' },
+    { type: 'game', row: 'read-the-signal', gameName: 'Read the Signal', url: '/educational-games/read-the-signal/', finish: async (page) => {
+        await telemetryOpen(page);
+        await page.evaluate(() => window.Telemetry.complete({ finalScore: 5, maxScore: 5 }));
+    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved' },
+    { type: 'sim', row: 'dig', gameName: 'The Dig', url: '/simulations/the-dig/', finish: async (page) => {
+        await telemetryOpen(page);
+        await page.evaluate(() => window.Telemetry.complete({ summary: { checks: 1 } }));
+    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved' },
+];
+async function runRollup() {
+    const { FieldValue } = require('firebase-admin/firestore');
+    const { createRollups } = require('../functions/rollups.js');
+    const reg = require('../functions/shared/modules-registry.json');
+    const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(reg);
+    const rollups = createRollups({ db, appId: 'allgood-academy', FieldValue, loadCatalog, loadArticles: async () => [], auth: { async listUsers() { return { users: [] }; } }, log: { info() {}, error() {} } });
+    await rollups.run({ by: 'rating-walk' });
+    return (await db.doc('artifacts/allgood-academy/insider_summary/modules').get()).data();
+}
+test('AA-119: a lab, a Challenge, a historia, an Estampas nivel, a game and a sim each finish, take a star, and show it in their Learning row after a rollup run', { skip: skip || (ONLY && !'each-type'.includes(ONLY) ? 'RATING_ONLY' : false), timeout: 300000 }, async () => {
+    const rowOf = (doc, id) => { const r = doc.rows.find((x) => x.id === id); assert.ok(r, `the rollup has a row for ${id}`); return r.ranges['0']; };
+    const before = await runRollup();
+    for (const m of EACH_TYPE.filter((x) => !process.env.EACH_ONLY || x.type === process.env.EACH_ONLY)) {
+        const { ctx, page, uid, errors, logs } = await open(m.url, 'desktop');
+        await m.finish(page);
+        await page.waitForSelector(m.star, { state: 'visible', timeout: 20000 });
+        await sleep(800);
+        await page.click(m.star);
+        if (m.saved) await page.waitForFunction((sel) => /Saved\. Change it anytime\./.test((document.querySelector(sel) || {}).textContent || ''), m.saved, { timeout: 15000 });
+        await expectOneDoc(uid, m.gameName, { rating: 4 });
+        noRatingErrors(logs);
+        assert.deepEqual(errors, [], `${m.type}: no page errors`);
+        // The finish is on the session doc before the student leaves (what the rollup counts).
+        let ss = [];
+        for (let i = 0; i < 40; i++) {
+            ss = (await db.collection('artifacts/allgood-academy/sessions').where('uid', '==', uid).get()).docs.map((x) => x.data());
+            if (ss.some((x) => x.completed === true)) break;
+            await page.evaluate(() => window.Telemetry && window.Telemetry.flush()).catch(() => {});
+            await sleep(500);
+        }
+        assert.ok(ss.some((x) => x.completed === true), `${m.type}: the finish reached its session doc (${JSON.stringify(ss.map((x) => ({ module: x.module, completed: x.completed })))})`);
+        await ctx.close();
+        console.log(`# ${m.type} (${m.row}): finished and rated 4`);
+    }
+    const after = await runRollup();
+    for (const m of EACH_TYPE.filter((x) => !process.env.EACH_ONLY || x.type === process.env.EACH_ONLY)) {
+        const a = rowOf(before, m.row), b = rowOf(after, m.row);
+        assert.equal(b.ratingCount, a.ratingCount + 1, `${m.type} (${m.row}): one more rating in its row (${a.ratingCount} → ${b.ratingCount})`);
+        assert.equal(b.ratingDist[4], a.ratingDist[4] + 1, `${m.type}: the new rating is a 4`);
+        assert.ok(b.soloFinishers >= a.soloFinishers + 1, `${m.type}: the student is a solo finisher (${a.soloFinishers} → ${b.soloFinishers})`);
+        assert.equal(b.raters, a.raters + 1, `${m.type}: and a rater of the rate (${a.raters} → ${b.raters})`);
+        assert.ok(b.raters <= b.soloFinishers && b.soloFinishers <= b.finished && b.finished <= b.learners, `${m.type}: ${b.raters} ≤ ${b.soloFinishers} ≤ ${b.finished} ≤ ${b.learners}`);
+        assert.ok(b.rating >= 1 && b.rating <= 5);
+    }
+    assert.deepEqual(after.integrity.alarms.filter((x) => x.kind !== 'quiet'), [], 'no impossible numbers after the walk');
+});
 
 // RT3: a tap, then the student leaves (no Send, no ×): the rating is there. And a tap followed
 // at once by pagehide is sent by the flush, before the ~600 ms debounce would have sent it.
