@@ -420,6 +420,20 @@ for (const e of fs.readdirSync(path.join(root, 'public/simulations'), { withFile
       if (!r.teacher || !String(r.teacher.objective || '').trim() || !String(r.teacher.line || '').trim()) fail(`${where}: needs teacher { objective, line } (the teacher's page)`);
       if (r.added && !/^\d{4}-\d{2}-\d{2}$/.test(r.added)) fail(`${where}: added must be YYYY-MM-DD`);
       if (REGISTRY.some((m) => m.id === r.id) || stories.some((st) => st.id === r.id)) fail(`${where}: its id must not also be a module or story id (it stands for the place, not a nivel)`);
+      // The times it shows come from its niveles' durationMinutes (the content estimate), never
+      // typed separately: "<n> levels, about <total, to the nearest 5> min total", "About <min>–<max>
+      // min a level", and the teacher line "<n> levels, <min>–<max> min each".
+      const mins = livePlaces.get(r.id).map((m) => Number(m.durationMinutes));
+      if (mins.some((x) => !(x > 0))) fail(`${where}: every nivel needs durationMinutes (the Estampa's times add them up)`);
+      else {
+        const lo = Math.min(...mins), hi = Math.max(...mins), n = mins.length;
+        const range = lo === hi ? `${lo}` : `${lo}–${hi}`;
+        const total = Math.round(mins.reduce((a, x) => a + x, 0) / 5) * 5;
+        const want = { minutes: `${n} levels, about ${total} min total`, perLevel: `About ${range} min a level` };
+        for (const [k, v] of Object.entries(want)) if (r[k] !== v) fail(`${where}: ${k} must be ${JSON.stringify(v)} (from its niveles' durationMinutes ${mins.join(', ')}; got ${JSON.stringify(r[k])})`);
+        const each = `${n} levels, ${range} min each`;
+        if (r.teacher && r.teacher.line && !r.teacher.line.includes(each)) fail(`${where}: teacher.line must say ${JSON.stringify(each)} (from its niveles' durationMinutes)`);
+      }
     }
     // Each nivel's card row carries its level.json name (nivelName), for the Estampa page.
     for (const rows of livePlaces.values()) for (const m of rows) {
