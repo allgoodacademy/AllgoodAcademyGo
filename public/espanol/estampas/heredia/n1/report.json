@@ -1,0 +1,12 @@
+{
+  "_comment": [
+    "What Mission Control's Español report (Reports > Español) shows for Estampas · Heredia, Nivel 1 (AA-115, ES1, 2026-12-18).",
+    "Estampas has no Puertas, so nothing here is scored per Puerta (registry gates: 0), the way El amanecer does it.",
+    "Its checks report per item instead: choice events carry itemId, and the registry row's `items` maps each one",
+    "to its skills (public/data/skills-es.json). The per-item Estampas report is ES2. scripts/check-modules.js reads",
+    "this file to check `gates`."
+  ],
+  "story": "estampas-heredia-n1",
+  "focus": "Los animales · canta, come, camina",
+  "puertas": []
+}

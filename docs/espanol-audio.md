@@ -3,7 +3,8 @@
 Every Español story with a `scripts/espanol-audio/<story>.lines.json` plays pre-rendered MP3s
 instead of the browser's speech voice: El Viaje (`el-viaje`), La selva (`la-selva`, 2026-11-28),
 El Mundial (`el-mundial`, 2026-11-28), La Habana (`la-habana`, 2026-11-28) and El amanecer
-(`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below).
+(`el-amanecer`: voices 2026-12-10, page 2026-12-11, EA-B; see below) and Estampas · Heredia
+(`estampas-heredia`, 2026-12-18, AA-115: one folder and manifest for the place's three niveles).
 Every spoken line is rendered once with ElevenLabs, committed, and served from our own `/assets/`.
 Students' browsers never talk to ElevenLabs. `<story>` below is the story's folder name.
 
@@ -169,6 +170,37 @@ text when a clip won't play, never the browser voice), with two additions:
 Once the manifest has loaded the page sets `window.AUDIO_READY = true`: Katy's two `!listen`
 captions then show "🔊 Escucha…" and the pick prompts use `qListen`. If audio is unavailable, or a
 clip is refused (`AUD.blocked`), those lines show their words and the prompts their text.
+
+### Estampas · Heredia
+
+93 lines, 3,937 characters as billed (2,263 without the `[warmly] [slowly]` tag every line
+carries), first render 2026-12-18, `eleven_v4`, AA-115. Files start `eh-`. One narrator, Diana
+(`narradora`, voice `KUvfKweuqSul0lbDIZUB`, neutral Mexican Spanish). There is no page of its own:
+**every nivel's lines come from its `level.json`** (`public/espanol/estampas/heredia/n<level>/`),
+spoken by the shared player `/js/estampas-player.js`, which looks each one up by its text without
+the `[noun]` and `{verb}` marks and any `:#colour` (`plain()` in the player). So a line's text in
+`estampas-heredia.lines.json` is what a student sees in the caption, unmarked. The audio test
+reads the level files (`SERIES` and the `estampas-heredia` extractor in
+`tests/espanol-audio.test.mjs`): scene lines, each check's question, its `yes` and its replay
+line, the fork's lines, ask and paths, and the end line. A new nivel of the same place adds its lines
+here and renders only those (`npm run audio:estampas-heredia`); a new place gets its own
+`estampas-<place>.lines.json` (`docs/estampas.md`).
+
+The player's audio is the stories' pattern: the manifest is fetched as the nivel loads, one
+`Audio` element is unlocked by a muted silent clip on the first tap or key, and a line with no
+clip, or whose `play()` is refused, shows its caption and waits an estimate. The underline and
+the scene's actions are timed to the clip's **real** length (`audio.duration` once it is
+playing), so a re-render with a different pace needs no data change. `npm run test:estampas-walk`
+plays every nivel in Chromium and checks that each clip ends and each underline is on time.
+
+**Listen-check (2026-12-18, faster-whisper `small` and `medium`, 10 clips):** "El yigüirro está en
+el árbol." (`medium` hears it word for word; `small` hears "lliguirro", which is the sound),
+"En Costa Rica, el pavo se llama chompipe.", "La carreta canta: ¡tilín, tilín!", "Los bueyes
+caminan.", "¿Quién come pasto?", "Una garza vuela.", "La rueda es roja, amarilla y azul.",
+"¡Pura vida!", "El pollito es pequeño." all heard as written. "Buenos días, Heredia." was heard
+as "Erebia" by both models, so it was re-rendered once (39 characters); the new take is heard the
+same way, while "Café… ¡como el café de Heredia!" is heard correctly, so this is most likely the
+soft final *d* defeating the transcriber. It needs a human ear (William).
 
 ## Swap a character's voice
 

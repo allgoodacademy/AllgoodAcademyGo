@@ -1,0 +1,25 @@
+{
+  "_comment": [
+    "SPANISH SKILLS (AA-115, ES1, 2026-12-18): the skill ids an Español item can name, each with its plain",
+    "name and the Can-Do line a teacher reads. Stories carry no internal skillTags (they do no routing),",
+    "so an Estampas registry row maps each of its items to skills here instead: modules-registry.json",
+    "`items` { itemId: { skills, answer, distractors, review } }. Events carry the item id, NEVER the skills:",
+    "a report joins an event's itemId to the registry, and the registry to this file.",
+    "scripts/check-modules.js fails an item that names a skill not listed here. Ids are",
+    "es.<area>.<topic>[.<detail>]; add a skill here before an item uses it, and never rename one that is",
+    "live (old events would stop joining). First used by Estampas · Heredia, Niveles 1–3."
+  ],
+  "skills": {
+    "es.vocab.animals.farm": { "name": "Farm animal words", "canDo": "I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes)." },
+    "es.verb.present.3s": { "name": "Present tense, he/she/it", "canDo": "I can understand what one animal or person does when I hear it (canta, come, camina)." },
+    "es.verb.present.3p": { "name": "Present tense, they", "canDo": "I can understand what several animals or people do when I hear it (comen, caminan)." },
+    "es.number.1-10": { "name": "Numbers 1–10", "canDo": "I can understand a number from one to ten when I hear it, and count what I see." },
+    "es.plural.article": { "name": "Plurals (el → los, -s)", "canDo": "I can tell one from more than one by the article and the ending (el buey, los bueyes)." },
+    "es.location.estar-en": { "name": "Where things are (está en)", "canDo": "I can understand where something is when I hear está en (la garza está en la vaca)." },
+    "es.adj.color": { "name": "Colors", "canDo": "I can recognize colors when I hear them (rojo, amarillo, azul, café)." },
+    "es.adj.size": { "name": "Size (grande, pequeño)", "canDo": "I can understand big and small when I hear them (grande, pequeño)." },
+    "es.adj.agreement": { "name": "Adjective agreement", "canDo": "I can notice that a describing word changes with what it describes (blanco / blanca, grande / grandes)." },
+    "es.listen.question-words": { "name": "Question words (quién, dónde, qué)", "canDo": "I can understand a short question that starts with ¿quién?, ¿dónde? or ¿qué? and answer it with a picture." },
+    "es.culture.cr.regional-words": { "name": "Costa Rican words (chancho, chompipe, café)", "canDo": "I can recognize a few words Costa Ricans use for everyday things (chancho, chompipe, café for brown)." }
+  }
+}

@@ -1259,7 +1259,8 @@ test('buildCatalog puts every Español story in its own group beside the simulat
     const cat = buildCatalog(REGISTRY.modules);
     const grp = cat.simPacks.find((p) => p.slug === 'espanol');
     assert.ok(grp, 'an espanol group exists');
-    assert.deepEqual(grp.items.map((x) => x.id).sort(), ['el-amanecer', 'el-mundial', 'el-viaje', 'la-habana', 'la-selva']);
+    // The Estampas niveles (AA-115) are stories too: each one assignable on its own.
+    assert.deepEqual(grp.items.map((x) => x.id).sort(), ['el-amanecer', 'el-mundial', 'el-viaje', 'estampas-heredia-n1', 'estampas-heredia-n2', 'estampas-heredia-n3', 'la-habana', 'la-selva']);
     for (const it of grp.items) {
         assert.equal(it.type, 'sim');
         assert.equal(it.kind, 'story');

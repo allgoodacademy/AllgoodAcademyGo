@@ -10,7 +10,9 @@
     "AA-23 (2026-11-28): code is the city stamp (MTY, MOW, SJO, HAV); focus is the one grammar focus the card",
     "shows; art is the card picture, shared by the hub and the dashboard. /assets/espanol/cards/ is cached for",
     "a year, so a changed picture gets a NEW file name and this field points at it; never replace a file in place.",
-    "added (YYYY-MM-DD) is the day the story went live: the dashboard marks a story New for 14 days after it."
+    "added (YYYY-MM-DD) is the day the story went live: the dashboard marks a story New for 14 days after it.",
+    "AA-115 (2026-12-18): a SERIES nivel (registry `series`, Estampas) has one card row per nivel here, so each is",
+    "found, played and assigned on its own; the hub shows ONE postcard for the place, linking its level map."
   ],
   "stories": [
     {
@@ -77,6 +79,45 @@
       "focus": "Tenemos que + infinitivo",
       "art": "/assets/espanol/cards/el-amanecer.svg",
       "added": "2026-12-11"
+    },
+    {
+      "id": "estampas-heredia-n1",
+      "name": "Estampas · Heredia, Nivel 1",
+      "url": "/espanol/estampas/heredia/n1/",
+      "place": "Heredia, Costa Rica",
+      "level": "Novato",
+      "minutes": "8–10 min",
+      "blurb": "Five in the morning outside Heredia: a rooster, three hens, a horse and a cow. Listen, look, tap.",
+      "code": "SJO",
+      "focus": "Los animales · canta, come, camina",
+      "art": "/assets/espanol/cards/estampas-heredia-n1.svg",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "estampas-heredia-n2",
+      "name": "Estampas · Heredia, Nivel 2",
+      "url": "/espanol/estampas/heredia/n2/",
+      "place": "Heredia, Costa Rica",
+      "level": "Novato",
+      "minutes": "10 min",
+      "blurb": "On the farm: two oxen and a painted oxcart, an egret on a cow, the national bird, a pig in the mud.",
+      "code": "SJO",
+      "focus": "Está en · chancho, chompipe",
+      "art": "/assets/espanol/cards/estampas-heredia-n2.svg",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "estampas-heredia-n3",
+      "name": "Estampas · Heredia, Nivel 3",
+      "url": "/espanol/estampas/heredia/n3/",
+      "place": "Heredia, Costa Rica",
+      "level": "Novato",
+      "minutes": "10 min",
+      "blurb": "The colors of the farm, big and small, and an oxcart wheel you get to paint.",
+      "code": "SJO",
+      "focus": "Los colores · grande y pequeño",
+      "art": "/assets/espanol/cards/estampas-heredia-n3.svg",
+      "added": "2026-12-18"
     }
   ]
 }

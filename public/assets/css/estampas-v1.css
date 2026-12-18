@@ -1,0 +1,161 @@
+/* Estampas: the look of every nivel and level map (AA-115, ES1, 2026-12-18). Ported from the
+   reviewed prototype (estampas-heredia-prototype-v2.2.html); classes are prefixed es- so nothing
+   else on the site picks them up. The actor classes further down (.head, .peck, .gait, ...) are the
+   names /js/estampas-actors.js draws with and its actions toggle; keep the two in step.
+   Cached a year with /assets/css/**: a change is a new file (estampas-v2.css), never an edit here. */
+.es-page{--es-bg:var(--color-cream);--es-ink:#1E2A33;--es-soft:#5B6670;--es-card:#FFFFFF;--es-line:#E6DCCB;--es-tealdeep:var(--color-teal-deep);--es-hl:#F6D24A;--es-bronze:#B0773A;--es-hover:#EFE7D8;
+  margin:0;background:var(--es-bg);color:var(--es-ink);font:17px/1.5 var(--font-ui);overflow-x:clip}
+@media (prefers-color-scheme:dark){.es-page{--es-bg:var(--color-dark);--es-ink:#F3EEE6;--es-soft:#AEB8C0;--es-card:#18252F;--es-line:#2A3A46;--es-tealdeep:#7FC3D1;--es-hover:#22323D}}
+.es-page *{box-sizing:border-box;min-width:0}
+.es-page [hidden]{display:none!important}
+.es-page h1,.es-page h2,.es-page h3{font-family:var(--font-display);letter-spacing:-.02em;line-height:1.05;margin:0}
+.es-page button{font:inherit;cursor:pointer}
+.es-page :focus-visible{outline:3px solid var(--es-tealdeep);outline-offset:3px}
+.es-wrap{max-width:1000px;margin:0 auto;padding:16px}
+.es-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.es-brand{font:400 15px/1.4 var(--font-ui);letter-spacing:0;color:var(--es-soft);margin:0}
+.es-brand b{color:var(--es-ink)}
+.es-back{color:var(--es-ink);font-weight:700;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px 0 0}
+.es-back:hover{text-decoration:underline}
+.es-dots{display:flex;gap:6px;flex-wrap:wrap}
+.es-dots i{width:10px;height:10px;border-radius:50%;background:var(--es-line)}
+.es-dots i.on{background:var(--es-bronze)}
+.es-dots i.done{background:var(--es-tealdeep)}
+.es-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* the stage: one 16:9 picture */
+.es-stage{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--color-dark);box-shadow:0 1px 2px rgba(74,53,32,.15),0 12px 32px rgba(74,53,32,.18)}
+.es-stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.es-cards{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3%;padding:4%;background:var(--color-cream);grid-auto-rows:minmax(0,1fr)}
+.es-cards.two{padding:8% 6%}
+.es-cards button{background:#fff;border:3px solid #E6DCCB;border-radius:16px;padding:4px;display:grid;place-items:center;transition:transform .15s,border-color .15s;box-shadow:0 2px 6px rgba(74,53,32,.12);min-width:0;min-height:0;overflow:hidden}
+.es-cards button:hover{transform:translateY(-2px);border-color:var(--color-teal)}
+.es-cards button:focus-visible{outline:4px solid #1E2A33;outline-offset:2px;border-color:var(--color-teal)}
+.es-cards button.right{border-color:var(--color-teal);box-shadow:0 0 0 4px rgba(53,120,137,.25)}
+.es-cards svg{width:100%;height:100%;max-height:100%}
+@media(min-width:640px){.es-cards.four{grid-template-columns:repeat(4,minmax(0,1fr));padding:9% 4%}}
+.es-start{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:4%;padding:5% 6%;background:var(--color-dark);color:var(--color-cream)}
+.es-start h2{font-size:clamp(24px,5vw,50px)}
+.es-kick{margin:0 0 .4em;color:#D6CFC4;font-size:clamp(13px,1.8vw,17px);font-weight:700}
+.es-sub{margin:.6em 0 1.2em;color:#D6CFC4;font-size:clamp(14px,2vw,18px)}
+.es-start-art{background:var(--color-cream);border-radius:14px;padding:6%;aspect-ratio:4/3;display:grid;place-items:center;transform:rotate(2deg);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.es-start-art svg{width:100%;height:100%}
+.es-endb{display:flex;gap:10px;flex-wrap:wrap}
+.es-go{background:var(--color-orange);color:#fff;border:0;border-radius:999px;padding:12px 26px;font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.es-go:disabled{opacity:.45;cursor:default}
+.es-ghost{background:transparent;color:inherit;border:2px solid var(--es-line);border-radius:999px;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.es-onink{color:var(--color-cream);border-color:#3A4C59}
+@media(max-width:520px){.es-start{grid-template-columns:1fr;padding:6%}.es-start-art{display:none}}
+
+/* the level map */
+.es-map{position:absolute;inset:0;background:var(--color-dark);color:var(--color-cream);padding:4%;display:grid;grid-template-rows:auto 1fr;gap:3%}
+.es-map h1{font-size:clamp(22px,4.4vw,42px)}
+.es-lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3%;align-items:stretch;list-style:none;margin:0;padding:0}
+.es-lvls li{display:grid}
+.es-lvl{position:relative;background:var(--color-cream);color:#1E2A33;border-radius:16px;padding:6% 6% 8%;display:grid;grid-template-rows:1fr auto auto;text-align:left;gap:4px;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s;text-decoration:none}
+.es-lvl:hover{transform:translateY(-3px)}
+.es-lvl:focus-visible{outline:3px solid #F6D24A;outline-offset:4px}
+.es-lvl svg{width:100%;height:100%;min-height:0}
+.es-lvl b{font-family:var(--font-display);font-size:clamp(14px,2.2vw,22px)}
+.es-lvl small{font-size:clamp(11px,1.4vw,14px);color:#4E5963}
+.es-lvl .es-stamp{position:absolute;top:8px;right:8px;background:var(--color-teal-deep);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.es-lvl.sug{outline:3px solid #F6D24A;outline-offset:3px}
+.es-sug{font-size:13px;font-weight:700;color:#7A4E12}
+@media(max-width:520px){.es-map{position:static;aspect-ratio:auto}.es-stage.es-mapstage{aspect-ratio:auto}.es-lvls{grid-template-columns:1fr;gap:12px}.es-lvl{grid-template-columns:120px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center}.es-lvl svg{grid-row:span 2;height:80px}}
+
+/* the caption bar and hints */
+.es-bar{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.es-cap{flex:1 1 320px;font-family:var(--font-display);font-size:clamp(22px,3.6vw,34px);line-height:1.25;min-height:1.3em}
+.es-cap .n{border-radius:6px;padding:0 .12em;transition:background .25s}
+.es-cap .n.on{background:var(--es-hl);color:#1E2A33}
+.es-cap .v{text-decoration:underline 4px transparent;text-underline-offset:6px;transition:text-decoration-color .25s}
+.es-cap .v.on{text-decoration-color:var(--c,var(--color-teal))}
+.es-ctl{display:flex;gap:10px}
+.es-cap .g{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;border-bottom:2px dotted currentColor;line-height:inherit;border-radius:0}
+.es-cap .g:hover{background:var(--es-hover)}
+.es-cap .n.on .g:hover{background:transparent}
+.es-gloss{margin-top:10px;display:flex;gap:16px;align-items:center;background:var(--es-card);border:2px solid var(--es-line);border-radius:16px;padding:10px 14px;max-width:560px}
+.es-gloss[hidden]{display:none}
+.es-gl-art{width:132px;flex:none;aspect-ratio:4/3;background:var(--color-cream);border-radius:10px}
+.es-gl-art svg{width:100%;height:100%}
+.es-gl-word{font-family:var(--font-display);font-size:30px;font-weight:700}
+.es-gl-en{font-size:18px;color:var(--es-tealdeep);font-weight:700;margin:2px 0 4px}
+.es-gl-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.es-gl-btns .es-ghost{padding:6px 14px;font-size:15px}
+.es-rate{margin-top:18px}
+.es-rate[hidden]{display:none}
+.es-foot{margin-top:22px;font-size:14px;color:var(--es-soft);border-top:1px solid var(--es-line);padding-top:12px}
+.es-foot a{color:inherit}
+
+/* ===================== actors: what /js/estampas-actors.js draws and its actions toggle ===================== */
+.glow{filter:drop-shadow(0 0 7px #F6D24A) drop-shadow(0 0 3px #F6D24A)}
+.head,.cowhead,.jaw,.leg,.bob,.mover,.mover2,.rueda,.wing,.fan,.flyer,.wig,.es-grow,.hop,.pop{transform-box:fill-box}
+.head{transform-origin:15% 100%}
+.crow .head{animation:crow 1.3s ease-in-out}
+@keyframes crow{0%,100%{transform:rotate(0)}30%,70%{transform:rotate(-24deg)}}
+.crow .beakl{animation:beak .25s 4 alternate .3s;transform-box:fill-box;transform-origin:0 0}
+@keyframes beak{to{transform:rotate(22deg)}}
+.hen{opacity:0;transition:opacity .35s,transform .5s}
+.hen.show{opacity:1}
+.bob{transform-origin:75% 100%}
+.peck .bob{animation:peck .55s ease-in-out 4}
+@keyframes peck{50%{transform:rotate(30deg)}}
+.mover{transition:transform 3.2s linear}.mover.go{transform:translateX(260px)}
+.mover2{transition:transform 4s linear}.mover2.go{transform:translateX(200px)}
+.leg{transform-origin:50% 0}
+.gait .leg.a{animation:swing .5s ease-in-out infinite alternate}
+.gait .leg.b{animation:swing .5s ease-in-out infinite alternate-reverse}
+@keyframes swing{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.brake{transition:fill .2s}.wait .brake{fill:#FF3B2F;filter:drop-shadow(0 0 6px #FF3B2F)}
+.cowhead{transform-origin:0% 50%;transition:transform .6s}.chew .cowhead{transform:rotate(22deg)}
+.jaw{transform-origin:50% 0}.chew .jaw{animation:chew .35s ease-in-out 8 alternate .5s}
+@keyframes chew{to{transform:translateY(4px) scaleY(.85)}}
+.pop{opacity:0;transform:scale(.6);transform-origin:50% 100%;transition:opacity .3s,transform .3s}
+.pop.show{opacity:1;transform:scale(1)}
+.scatter>g:nth-child(1) .hen{transform:translate(-90px,-30px)}
+.scatter>g:nth-child(2) .hen{transform:translate(40px,-60px)}
+.scatter>g:nth-child(3) .hen{transform:translate(-60px,20px)}
+.cowwalk{transition:transform 2.6s ease-in-out}.cowwalk.go{transform:translateX(160px)}
+#leche .drop{opacity:0}
+#leche .fill{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.05);transition:transform 3s ease-out}
+#leche.milking .drop{animation:drip .6s linear 6}#leche.milking .fill{transform:scaleY(1)}
+@keyframes drip{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(20px)}}
+.rueda{transform-origin:50% 50%}
+.spin .rueda{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.seg{transition:opacity .3s,fill .5s}
+.fR .seg:not(.seg-r),.fY .seg:not(.seg-y),.fB .seg:not(.seg-b){opacity:.18}
+.flyer{transform:translate(-320px,-240px);opacity:0;transition:transform 2.4s ease-out,opacity .3s}
+.flyer.landed{transform:none;opacity:1}
+.wing{transform-origin:20% 60%}
+.flying .wing{animation:flap .22s infinite alternate}
+@keyframes flap{to{transform:rotate(-40deg)}}
+.wig{transform-origin:50% 100%}.wiggle .wig{animation:wig .35s 8 alternate}
+@keyframes wig{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.fan{transform-origin:50% 100%;transform:scale(.72);transition:transform .6s}
+.strut .fan{transform:scale(1.08)}
+.es-grow{transform-origin:50% 100%}.big .es-grow{animation:grow .5s 2 alternate}
+@keyframes grow{to{transform:scale(1.15)}}
+.hop{transform-origin:50% 100%}.hopping .hop{animation:hop .35s 6 alternate}
+@keyframes hop{to{transform:translateY(-16px)}}
+.rain line{animation:fall .55s linear infinite}
+@keyframes fall{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+.dim{opacity:0;transition:opacity .8s}.dim.show{opacity:.38}
+.sing .head{animation:crow 1s ease-in-out 2}
+.gn{animation:gnote 1.2s ease-in-out infinite}.gn2{animation-delay:.5s}
+@keyframes gnote{0%{transform:translateY(8px);opacity:0}40%{opacity:1}100%{transform:translateY(-10px);opacity:0}}
+.gjaw{transform-box:fill-box;transform-origin:50% 0;animation:gchomp .45s ease-in-out infinite alternate}
+@keyframes gchomp{to{transform:translateY(-9px)}}
+.ghand{transform-box:view-box;transform-origin:60px 45px;animation:spin 3s linear infinite}
+.gdrip{animation:drip .8s linear infinite}
+.gfall{transform-box:fill-box;animation:gfall 1.4s ease-in infinite}
+@keyframes gfall{0%{transform:translateY(-34px)}60%,100%{transform:translateY(0)}}
+.gpop{opacity:0;animation:gpop 2.4s infinite}.gpop.d2{animation-delay:.4s}.gpop.d3{animation-delay:.8s}
+@keyframes gpop{15%,80%{opacity:1}100%{opacity:0}}
+.ggrow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .7s ease-in-out infinite alternate}
+.gshrink{transform-box:fill-box;transform-origin:50% 100%;animation:gshr .7s ease-in-out infinite alternate}
+@keyframes gshr{to{transform:scale(.7)}}
+
+/* Reduced motion: nothing moves or loops; an action's end state still shows (the horse is down the
+   street, the hens are pecking still), and the highlight still follows the voice. */
+@media (prefers-reduced-motion:reduce){.es-page *,.es-page *::before,.es-page *::after{animation:none!important;transition:none!important}}

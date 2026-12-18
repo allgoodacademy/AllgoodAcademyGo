@@ -1,0 +1,324 @@
+{
+ "schema": 1,
+ "_comment": ["Estampas · Heredia, Nivel 2 (AA-115, ES1, 2026-12-18), ported from the reviewed prototype v2.2.", "Schema 1, read by /js/estampas-player.js; docs/estampas.md is the field reference. Every line's `t` marks", "its noun [in brackets] (the yellow highlight; `noun` is the actor that glows) and its verbs {in braces}", "(the underline; `verbs` are their hint ids). `acts` are [fraction of the clip, action, verb index?].", "Item skills, answers and distractor categories live in the registry row's `items`, never here and never", "in an event. Every line is a recorded clip in scripts/espanol-audio/estampas-heredia.lines.json."],
+ "module": "estampas-heredia-n2",
+ "series": "estampas",
+ "place": "heredia",
+ "level": 2,
+ "label": "Nivel 2",
+ "name": "La finca",
+ "sub": "los bueyes, la garza, el yigüirro, el chancho, el chompipe",
+ "map": "bueyes:1",
+ "cardScene": "carreta",
+ "audio": "/assets/audio/espanol/estampas-heredia/manifest.json",
+ "scenes": [
+  {
+   "id": "s1",
+   "art": "carreta",
+   "lines": [
+    {
+     "t": "Hay dos [bueyes].",
+     "noun": "bueyes"
+    },
+    {
+     "t": "[Los bueyes] {caminan}.",
+     "noun": "bueyes",
+     "verbs": ["caminan"],
+     "acts": [[0.3, "oxwalk"]]
+    },
+    {
+     "t": "[La carreta] {canta}: ¡tilín, tilín!",
+     "noun": "carreta",
+     "verbs": ["canta"],
+     "acts": [[0.4, "tilin"]]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "art": "garza",
+   "lines": [
+    {
+     "t": "[La vaca] está en el pasto.",
+     "noun": "vaca"
+    },
+    {
+     "t": "[Una garza] {vuela}.",
+     "noun": "garza",
+     "verbs": ["vuela"],
+     "acts": [[0.25, "fly"]]
+    },
+    {
+     "t": "[La garza] está en la vaca.",
+     "noun": "garza",
+     "acts": [[0.01, "landed"]]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "art": "yigu",
+   "lines": [
+    {
+     "t": "[El yigüirro] está en el árbol.",
+     "noun": "yigu"
+    },
+    {
+     "t": "[El yigüirro] {canta}.",
+     "noun": "yigu",
+     "verbs": ["canta"],
+     "acts": [[0.4, "sing"]]
+    },
+    {
+     "t": "¡Va a llover!",
+     "acts": [[0.4, "rain"]]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "art": "cerdo",
+   "lines": [
+    {
+     "t": "[El cerdo] está en el lodo.",
+     "noun": "cerdo",
+     "acts": [[0.4, "wiggle"]]
+    },
+    {
+     "t": "En Costa Rica, [el cerdo] se llama {chancho}.",
+     "noun": "cerdo",
+     "verbs": ["chancho"],
+     "acts": [[0.65, "reveal"]]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "art": "pavo",
+   "lines": [
+    {
+     "t": "[El pavo] {camina}.",
+     "noun": "pavo",
+     "verbs": ["camina"],
+     "acts": [[0.3, "strut"]]
+    },
+    {
+     "t": "En Costa Rica, [el pavo] se llama {chompipe}.",
+     "noun": "pavo",
+     "verbs": ["chompipe"],
+     "acts": [[0.65, "reveal"]]
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "heredia-n2-q1",
+   "q": "¿Dónde está [la garza]?",
+   "answer": "garzaEn:vaca",
+   "options": [
+    {
+     "id": "garzaEn:vaca"
+    },
+    {
+     "id": "garzaEn:arbol",
+     "category": "same-noun-other-place"
+    },
+    {
+     "id": "garzaEn:lodo",
+     "category": "same-noun-other-place"
+    },
+    {
+     "id": "garzaEn:carreta",
+     "category": "same-noun-other-place"
+    }
+   ],
+   "yes": "¡Sí! [La garza] está en la vaca.",
+   "replay": {
+    "art": "garza",
+    "line": {
+     "t": "Mira: [la garza] está en la vaca.",
+     "noun": "garza",
+     "acts": [[0.05, "fly"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n2-q2",
+   "q": "¿Quién está en [el lodo]?",
+   "answer": "cerdo",
+   "options": [
+    {
+     "id": "cerdo"
+    },
+    {
+     "id": "pavo",
+     "category": "other-animal"
+    },
+    {
+     "id": "vaca",
+     "category": "other-animal"
+    },
+    {
+     "id": "bueyes:1",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [El cerdo] está en el lodo.",
+   "replay": {
+    "art": "cerdo",
+    "line": {
+     "t": "Mira: [el cerdo] está en el lodo.",
+     "noun": "cerdo",
+     "acts": [[0.4, "wiggle"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n2-q3",
+   "q": "¿Dónde hay [dos bueyes]?",
+   "answer": "bueyes:2",
+   "options": [
+    {
+     "id": "bueyes:2"
+    },
+    {
+     "id": "bueyes:1",
+     "category": "number-miss"
+    },
+    {
+     "id": "bueyes:3",
+     "category": "number-miss"
+    },
+    {
+     "id": "vacas:2",
+     "category": "noun-miss"
+    }
+   ],
+   "yes": "¡Sí! Aquí hay [dos bueyes].",
+   "replay": {
+    "art": "carreta",
+    "line": {
+     "t": "Mira: hay dos [bueyes].",
+     "noun": "bueyes"
+    }
+   }
+  },
+  {
+   "id": "heredia-n2-q4",
+   "q": "¿Quién [da leche]?",
+   "answer": "vaca",
+   "options": [
+    {
+     "id": "vaca"
+    },
+    {
+     "id": "bueyes:1",
+     "category": "same-family"
+    },
+    {
+     "id": "cerdo",
+     "category": "other-animal"
+    },
+    {
+     "id": "pavo",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! [La vaca] {da} leche.",
+   "replay": {
+    "art": "montana",
+    "line": {
+     "t": "Mira: [la vaca] {da} leche.",
+     "noun": "vaca",
+     "verbs": ["da"],
+     "acts": [[0.45, "milk"]]
+    }
+   }
+  },
+  {
+   "id": "heredia-n2-q5",
+   "q": "¿Quién es [el chancho]?",
+   "answer": "cerdo",
+   "options": [
+    {
+     "id": "cerdo"
+    },
+    {
+     "id": "pavo",
+     "category": "regional-swap"
+    },
+    {
+     "id": "caballo",
+     "category": "other-animal"
+    },
+    {
+     "id": "garza",
+     "category": "other-animal"
+    }
+   ],
+   "yes": "¡Sí! En Costa Rica, [el cerdo] es {el chancho}.",
+   "replay": {
+    "art": "cerdo",
+    "line": {
+     "t": "Mira: [el cerdo] se llama {chancho}.",
+     "noun": "cerdo",
+     "verbs": ["chancho"],
+     "acts": [[0.5, "reveal"]]
+    }
+   }
+  }
+ ],
+ "fork": {
+  "id": "heredia-n2-fork",
+  "art": "cerdoLluvia",
+  "lines": [
+   {
+    "t": "¡Llueve!",
+    "acts": [[0.2, "rain"]]
+   },
+   {
+    "t": "¿Adónde va [el cerdo]?",
+    "noun": "cerdo"
+   }
+  ],
+  "ask": "¿Adónde va el cerdo?",
+  "options": [
+   {
+    "id": "lodo",
+    "card": "lodo",
+    "label": "al lodo",
+    "art": "cerdoLluvia",
+    "lines": [
+     {
+      "t": "[El cerdo] está en el lodo.",
+      "noun": "cerdo",
+      "acts": [[0.1, "rain"], [0.4, "wiggle"]]
+     },
+     {
+      "t": "¡Pura vida, chancho!"
+     }
+    ]
+   },
+   {
+    "id": "casa",
+    "card": "casa",
+    "label": "a la casa",
+    "art": "cerdoCasa",
+    "lines": [
+     {
+      "t": "[El cerdo] está en la casa…",
+      "noun": "cerdo"
+     },
+     {
+      "t": "…¡con lodo! ¡Ay, chancho!",
+      "acts": [[0.3, "wiggle"]]
+     }
+    ]
+   }
+  ]
+ },
+ "end": {
+  "line": "¡Pura vida!"
+ }
+}
