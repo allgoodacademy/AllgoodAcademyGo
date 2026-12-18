@@ -225,6 +225,7 @@ async function shot(page, name) {
 const report = (name, p) => console.log(`# ${name}: stars ${p.inView ? 'in view' : `end ${p.below}px below the fold`}${p.covered ? `, ${p.covered} covered` : ''} on arrival (${p.top}–${p.bottom} of a ${p.vh}px window)`);
 const noRatingErrors = (logs) => assert.deepEqual(logs.filter((l) => /rating not saved|not asked/.test(l)), [], 'no rating failure reported');
 
+// `scope`: one selector or a list (an end screen and the corner card over it).
 // The rating UI on arrival: in view, uncovered, axe-clean; saved as <name>-on-arrival.png.
 async function onArrival(page, name, sel, targets, axeScope) {
     const p = await place(page, sel, targets);
@@ -239,7 +240,7 @@ async function axe(page, name, scope) {
     if (!AXE) { console.log(`# ${name}: axe-core not installed, accessibility check skipped`); return; }
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
     const v = await page.evaluate(async (s) => {
-        const r = await window.axe.run({ include: [[s]] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        const r = await window.axe.run({ include: (Array.isArray(s) ? s : [s]).map((x) => [x]) }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
         return r.violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target.join(' ')).join(', ')}`);
     }, scope);
     assert.deepEqual(v, [], `${name}: axe finds no WCAG A/AA violation on the end screen`);
@@ -314,8 +315,11 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El V
         await sleep(1500);   // the end screen's own scroll lands
         await onArrival(page, name, '.story-rating .sr-stars', '[data-star]', '.story-rating');
         await noSaveCardYet(page, name);
+        // AA-120: the corner card opened beside the box (the box was still unanswered).
+        await page.waitForSelector('#ag-rating', { timeout: 10000 });
         await tapFourThenFive(page, '.story-rating .sr-stars', '.story-rating .sr-saved');
         await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: '', once: true });   // saved with no Send
+        await cardShowsSaved(page, name, 5);
         assert.equal(await page.textContent('.story-rating .sr-send'), 'Send comment');
         await shot(page, `${name}-saved`);
         await axe(page, `${name} (saved)`, '.story-rating');
@@ -324,6 +328,8 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El V
         await page.click('.story-rating .sr-send');
         await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
         await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: 'Me gustó' });
+        await noSaveCardYet(page, `${name} (corner card open)`);   // the save card waits for the card too
+        await page.click('#ag-rating-x');
         await saveCardAfter(page, name);
         await shot(page, `${name}-after-send`);
         noRatingErrors(logs);
@@ -361,6 +367,100 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La 
         await page.click('.story-rating [data-star="4"]');
         await page.waitForFunction(() => /Saved\. Change it anytime\./.test(document.querySelector('.story-rating .sr-saved').textContent), null, { timeout: 15000 });
         await expectOneDoc(uid, gameName, { rating: 4, source: 'lesson' });
+        noRatingErrors(logs);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+// ---- AA-120: the corner card on a story's end screen (El Mundial, an Estampas nivel) ----
+// It shows, covers none of the end screen's buttons, is axe-clean with the page; a tap saves
+// one rating; the in-page box then shows that star as saved; the comment joins the same document.
+async function cardShowsSaved(page, name, n) {
+    await page.waitForFunction(() => /Saved\. Change it anytime\./.test((document.querySelector('#ag-rating-saved') || {}).textContent || ''), null, { timeout: 10000 });
+    const pressed = await page.$$eval('#ag-rating [data-star]', (bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'true').length);
+    assert.equal(pressed, n, `${name}: the corner card shows the box's ${n} as saved`);
+}
+async function boxShowsSaved(page, name, n) {
+    await page.waitForFunction(() => /Saved\. Change it anytime\./.test((document.querySelector('.story-rating .sr-saved') || {}).textContent || ''), null, { timeout: 10000 });
+    const st = await page.evaluate(() => ({
+        pressed: [...document.querySelectorAll('.story-rating [data-star]')].filter((b) => b.getAttribute('aria-pressed') === 'true').length,
+        answered: document.querySelector('.story-rating .sr-ask').hasAttribute('data-ag-rated'),
+        send: !document.querySelector('.story-rating .sr-send').hidden,
+    }));
+    assert.deepEqual(st, { pressed: n, answered: true, send: true }, `${name}: the in-page box shows the card's ${n} as saved, and Send comment is offered`);
+}
+// Every visible button or link the card overlaps (none may be the end screen's).
+const coveredByCard = (page) => page.evaluate(() => {
+    const box = document.getElementById('ag-rating');
+    const r = box.getBoundingClientRect();
+    return [...document.querySelectorAll('button, a[href], [role="button"]')].filter((el) => {
+        if (box.contains(el) || !el.getClientRects().length) return false;
+        const q = el.getBoundingClientRect();
+        if (!q.width || !q.height || getComputedStyle(el).visibility === 'hidden') return false;
+        return r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
+    }).map((el) => (el.id ? `#${el.id}` : el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(' ')[0]}` : '')) + ` "${(el.textContent || '').trim().slice(0, 24)}"`);
+});
+async function playHeredia1(page) {
+    const L = require('../public/espanol/estampas/heredia/n1/level.json');
+    const answers = new Set(L.items.map((it) => it.answer)), forkPick = L.fork.options[0].id;
+    await page.waitForSelector('#es-begin', { timeout: 15000 });
+    await page.click('#es-begin');
+    const t0 = Date.now();
+    while (!(await has(page, '#es-stage .es-end'))) {
+        assert.ok(Date.now() - t0 < 240000, 'the nivel finishes within 4 minutes');
+        const step = await page.evaluate(([ans, fork]) => {
+            const st = document.getElementById('es-stage'), cards = [...document.querySelectorAll('#es-stage .es-cards button')];
+            if (cards.length > 1 && !st.dataset.lock) { const b = cards.find((c) => ans.includes(c.dataset.o)) || cards.find((c) => c.dataset.o === fork) || cards[0]; b.click(); return 'card'; }
+            const n = document.getElementById('es-next');
+            if (n && !n.hidden && !n.disabled && n.getAttribute('aria-disabled') !== 'true') { n.click(); return 'next'; }
+            return '';
+        }, [[...answers], forkPick]);
+        await sleep(step ? 400 : 250);
+    }
+}
+const STORY_CARD = [
+    // end: the end screen axe scans with the card over it (El Mundial: la carta, its last section;
+    // an Estampas nivel is one screen, so the whole page).
+    { key: 'el-mundial', gameName: 'El Mundial', url: '/espanol/el-mundial/', end: ['#carta', '#ag-rating'], finish: (page) => page.evaluate(() => document.querySelector('[data-unlock="g5"]').click()) },
+    { key: 'estampas-heredia-n1', gameName: 'Estampas · Heredia, Nivel 1', url: '/espanol/estampas/heredia/n1/', end: ['body'], finish: playHeredia1 },
+];
+for (const sc of STORY_CARD) {
+    path(`story-card-${sc.key}`, async (size, name) => {
+        const { ctx, page, uid, errors, logs } = await open(sc.url, size);
+        await sc.finish(page);
+        await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
+        await page.waitForSelector('#ag-rating', { timeout: 15000 });
+        await sleep(1200);   // the card's placement settles (it re-checks every second)
+        assert.equal(await has(page, '#ag-save-offer'), false, `${name}: the save card waits for the corner card`);
+        const p = await place(page, '#ag-rating', '[data-star]');
+        report(name, p);
+        await shot(page, `${name}-card-open`);
+        assert.ok(p.inView, `${name}: the corner card is in view`);
+        assert.equal(p.covered, 0, `${name}: nothing covers the card's stars`);
+        assert.deepEqual(await coveredByCard(page), [], `${name}: the card covers none of the end screen's buttons`);
+        if (page.viewportSize().width <= 480) {
+            const dock = await page.$eval('#ag-rating', (el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(window.innerWidth - r.right) }; });
+            assert.ok(dock.left <= 12 && dock.right <= 12, `${name}: on a phone the card docks full width (${JSON.stringify(dock)})`);
+        }
+        await axe(page, `${name} (end screen, card open)`, sc.end);
+        await page.click('#ag-rating [data-star="4"]');
+        await page.waitForFunction(() => /Saved\. Change it anytime\./.test(document.querySelector('#ag-rating-saved').textContent), null, { timeout: 15000 });
+        await expectOneDoc(uid, sc.gameName, { rating: 4, source: 'end-prompt' });
+        await boxShowsSaved(page, name, 4);
+        // The box's progress mark, as a tap in the box would set it: the student is not asked again.
+        let rated = null;
+        for (let i = 0; i < 40 && rated !== true; i++) { rated = ((await db.doc(`artifacts/allgood-academy/users/${uid}/module_progress/${sc.key}`).get()).data() || {}).rated; if (rated !== true) await sleep(250); }
+        assert.equal(rated, true, `${name}: module_progress says rated`);
+        await shot(page, `${name}-card-saved`);
+        await axe(page, `${name} (end screen, saved)`, sc.end);
+        await page.fill('.story-rating textarea', 'Me gustó');
+        await page.click('.story-rating .sr-send');
+        await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
+        await expectOneDoc(uid, sc.gameName, { rating: 4, feedback: 'Me gustó' });
+        assert.equal(await has(page, '#ag-save-offer'), false, `${name}: no save card while the corner card is open`);
+        await page.click('#ag-rating-x');
+        await saveCardAfter(page, name);
         noRatingErrors(logs);
         assert.deepEqual(errors, []);
         await ctx.close();
@@ -468,29 +568,15 @@ const EACH_TYPE = [
         await telemetryOpen(page);
         await page.evaluate(() => { fresh(); final(); });   // eslint-disable-line no-undef
     }, star: '#aic-rating .aic-star[data-v="4"]', saved: '#aic-rate-thanks' },
-    { type: 'story', row: 'el-viaje', gameName: 'El Viaje', url: '/espanol/el-viaje/', finish: async (page) => {
+    // AA-120: the historia and the Estampas nivel are rated on the corner card; the box then shows it.
+    { type: 'story', row: 'el-mundial', gameName: 'El Mundial', url: '/espanol/el-mundial/', finish: async (page) => {
         await telemetryOpen(page);
         await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
-    }, star: '.story-rating [data-star="4"]', saved: '.story-rating .sr-saved' },
+    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved', after: (page) => boxShowsSaved(page, 'El Mundial', 4) },
     { type: 'estampa', row: 'estampas-heredia-n1', gameName: 'Estampas · Heredia, Nivel 1', url: '/espanol/estampas/heredia/n1/', finish: async (page) => {
         // Played as a student plays it: every scene's Siguiente, each check's right answer, a fork path.
-        const L = require('../public/espanol/estampas/heredia/n1/level.json');
-        const answers = new Set(L.items.map((it) => it.answer)), forkPick = L.fork.options[0].id;
-        await page.waitForSelector('#es-begin', { timeout: 15000 });
-        await page.click('#es-begin');
-        const t0 = Date.now();
-        while (!(await has(page, '#es-stage .es-end'))) {
-            assert.ok(Date.now() - t0 < 240000, 'the nivel finishes within 4 minutes');
-            const step = await page.evaluate(([ans, fork]) => {
-                const st = document.getElementById('es-stage'), cards = [...document.querySelectorAll('#es-stage .es-cards button')];
-                if (cards.length > 1 && !st.dataset.lock) { const b = cards.find((c) => ans.includes(c.dataset.o)) || cards.find((c) => c.dataset.o === fork) || cards[0]; b.click(); return 'card'; }
-                const n = document.getElementById('es-next');
-                if (n && !n.hidden && !n.disabled && n.getAttribute('aria-disabled') !== 'true') { n.click(); return 'next'; }
-                return '';
-            }, [[...answers], forkPick]);
-            await sleep(step ? 400 : 250);
-        }
-    }, star: '.story-rating [data-star="4"]', saved: '.story-rating .sr-saved' },
+        await playHeredia1(page);
+    }, star: '#ag-rating [data-star="4"]', saved: '#ag-rating-saved', after: (page) => boxShowsSaved(page, 'Estampas · Heredia, Nivel 1', 4) },
     { type: 'game', row: 'read-the-signal', gameName: 'Read the Signal', url: '/educational-games/read-the-signal/', finish: async (page) => {
         await telemetryOpen(page);
         await page.evaluate(() => window.Telemetry.complete({ finalScore: 5, maxScore: 5 }));
@@ -520,6 +606,7 @@ test('AA-119: a lab, a Challenge, a historia, an Estampas nivel, a game and a si
         await page.click(m.star);
         if (m.saved) await page.waitForFunction((sel) => /Saved\. Change it anytime\./.test((document.querySelector(sel) || {}).textContent || ''), m.saved, { timeout: 15000 });
         await expectOneDoc(uid, m.gameName, { rating: 4 });
+        if (m.after) await m.after(page);
         noRatingErrors(logs);
         assert.deepEqual(errors, [], `${m.type}: no page errors`);
         // The finish is on the session doc before the student leaves (what the rollup counts).
@@ -583,6 +670,62 @@ test('RT3: pagehide sends a pending tap at once (the final tap is never lost)', 
     await expectOneDoc(uid, 'El Viaje', { rating: 4 });
     await ctx.close();
 });
+
+// AA-120: no corner card (and no box) on a story in Presentar, in the class vote, or for a
+// signed-in teacher playing it solo. The same who-is-asked rule as every rating.
+const RT4_TEACHER = { uid: 'rt4_teacher', email: 'rt4-teacher@example.com', password: 'rt4-password-1', name: 'Ms. Ruiz' };
+async function rt4Teacher() {
+    const { getAuth } = require('firebase-admin/auth');
+    const adminAuth = getAuth(require('firebase-admin/app').getApp('rating-walk'));
+    await adminAuth.createUser({ uid: RT4_TEACHER.uid, email: RT4_TEACHER.email, password: RT4_TEACHER.password, displayName: RT4_TEACHER.name, emailVerified: true }).catch((e) => { if (!/exists/.test(String(e && (e.code || e.message)))) throw e; });
+    await db.doc(`artifacts/allgood-academy/users/${RT4_TEACHER.uid}`).set({ role: 'teacher', displayName: RT4_TEACHER.name, email: RT4_TEACHER.email, classroomCode: 'RT4CLS', teacherConsent: { acceptedAt: Date.now() } });
+    await db.doc('artifacts/allgood-academy/classrooms/RT4CLS').set({ teacherUid: RT4_TEACHER.uid, teacherName: RT4_TEACHER.name, createdAt: new Date() });
+}
+async function signInTeacher(page) {
+    await page.evaluate(async ({ email, password }) => {
+        const { signInWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        await signInWithEmailAndPassword(window.AuthCore.auth, email, password);
+    }, RT4_TEACHER);
+}
+async function noRatingAsked(page, name) {
+    await sleep(6000);   // well past the box's load and the card's 2.5 s hold
+    assert.equal(await has(page, '#ag-rating'), false, `${name}: no corner card`);
+    assert.equal(await page.evaluate(() => { const b = document.querySelector('.story-rating .sr-ask'); return !!(b && b.getClientRects().length); }), false, `${name}: no in-page rating box`);
+}
+for (const size of Object.keys(SIZES)) {
+    test(`AA-120: no story rating card in Presentar, in the class vote, or for a teacher (${size})`, { skip: skip || (ONLY && !`not-asked-${size}`.includes(ONLY) ? 'RATING_ONLY' : false), timeout: 180000 }, async () => {
+        await rt4Teacher();
+        {   // the class vote: a student's screen once the class vote was opened
+            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            // Open the class vote as a teacher does (its link on a Puerta), then the finish.
+            await page.evaluate(() => { document.querySelector('.cv .cv-link').click(); document.querySelector('[data-unlock="g5"]').click(); });
+            await noRatingAsked(page, `class vote (${size})`);
+            await ctx.close();
+        }
+        {   // Presentar: a signed-in teacher projecting the story
+            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            await signInTeacher(page);
+            await page.goto(`${base}/espanol/el-mundial/?mode=presentar`);
+            await page.waitForFunction(() => window.StoryTrack && window.AuthCore && window.AuthCore.auth.currentUser && !window.AuthCore.auth.currentUser.isAnonymous, null, { timeout: 20000 });
+            assert.equal(await page.evaluate(() => window.StoryTrack.presentar), true, 'Presentar is on for the teacher');
+            await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
+            await noRatingAsked(page, `Presentar (${size})`);
+            await shot(page, `not-asked-presentar-${size}`);
+            await ctx.close();
+        }
+        {   // a teacher trying the story out on their own (no Presentar)
+            const { ctx, page } = await open('/espanol/el-mundial/', size);
+            await signInTeacher(page);
+            await page.goto(`${base}/espanol/el-mundial/?mode=solo`);
+            await page.waitForFunction(() => window.StoryTrack && window.AuthCore && window.AuthCore.auth.currentUser && !window.AuthCore.auth.currentUser.isAnonymous, null, { timeout: 20000 });
+            await page.evaluate(() => document.querySelector('[data-unlock="g5"]').click());
+            await noRatingAsked(page, `teacher (${size})`);
+            await ctx.close();
+        }
+        const fb = await db.collection('artifacts/allgood-academy/course_feedback').where('uid', '==', RT4_TEACHER.uid).get();
+        assert.equal(fb.size, 0, 'nothing rated for the teacher');
+    });
+}
 
 test('corner card: stays until the student rates or closes it (no timeout)', { skip: skip || (ONLY && !'corner-card'.includes(ONLY) ? 'RATING_ONLY' : false) }, async () => {
     const { ctx, page } = await open('/simulations/watercycle/', 'desktop');

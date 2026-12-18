@@ -7,7 +7,8 @@
 //   - a student who already rated (module_progress says rated) gets the thanks line;
 //   - Send writes ONE course_feedback row ({ gameName, rating, feedback }) and merges only
 //     `rated: true` into module_progress, so the resume state is untouched;
-//   - the corner card (rating-prompt.js) skips stories.
+//   - the corner card's telemetry path (rating-prompt.js maybeAsk) skips stories: since AA-120
+//     story-tracking.js opens it itself (askOnStory), after the same checks as the box.
 // The DOM itself (stars, Send, Enter / Shift+Enter, focus) is walked in a real browser for
 // the PR; here the box is a stand-in that records what it was given.
 // Run: node --test tests/story-rating.test.mjs
@@ -32,7 +33,7 @@ test('every registry story loads story-tracking.js and has the rating box mount'
   assert.match(SRC, /\/js\/story-rating\.js/, 'story-tracking.js loads the box');
 });
 
-test('the corner card skips stories (they ask on their own last screen)', () => {
+test('the corner card\'s telemetry path skips stories (story-tracking.js opens it, AA-120)', () => {
   const rp = read('public/js/rating-prompt.js');
   assert.match(rp, /OWN_PROMPT = new Set\(\[[^\]]*'story'[^\]]*\]\)/);
 });

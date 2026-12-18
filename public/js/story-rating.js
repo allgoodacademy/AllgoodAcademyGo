@@ -33,6 +33,13 @@
 // Caridad's goodbye; La selva: above the passport, where its own end scroll lands; El amanecer:
 // over the Repaso result), above the passport and photos. Nothing scrolls the page for it.
 // While the ask is showing (`data-ag-rating`), the save card (/js/save-offer.js) waits.
+//
+// THE CORNER CARD TOO (AA-120, 2026-12-18). story-tracking.js also opens the corner card
+// (/js/rating-prompt.js askOnStory) a moment after this box shows, because no student had ever
+// rated a story here. This box stays for the optional comment. One rating either way: both save
+// to the same course_feedback document, and a star saved on the card shows here as saved with
+// that star picked (AgRating.onSaved), so Send comment adds the comment to it. A box already
+// answered (a star tapped, or rated earlier) keeps the card from opening.
 (function () {
     if (window.StoryRating) return;
 
@@ -110,6 +117,9 @@
             if (focus) { try { thanks.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
         }
         if (opts.rated) { done(false); return box; }   // rated on an earlier playthrough
+        function paint(n) {
+            stars.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n)); });
+        }
 
         // The first save: say so once, mark the story rated, and let the save card know the
         // box is answered (/js/save-offer.js, `data-ag-rated`).
@@ -122,6 +132,7 @@
         // (story-tracking.js: AuthCore.saveCourseRating once the page's session is ready).
         var ctl = window.AgRating ? window.AgRating.create({
             gameName: opts.gameName,
+            from: 'box',
             onFirstSave: firstSave,
             save: function (row, now) {
                 try { return opts.submit ? opts.submit(row.rating, row.feedback, now) : false; } catch (e) { return false; }
@@ -130,9 +141,19 @@
         if (!ctl) { try { console.error('[StoryRating] /js/rating-core.js did not load: ratings will not save'); } catch (e) { /* ignore */ } }
         function pick(n) {
             picked = n;
-            stars.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n)); });
+            paint(n);
             send.hidden = false;
             if (ctl) ctl.pick(n);
+        }
+        // A star saved on the corner card (AA-120): picked and saved here too, nothing written again.
+        if (ctl && window.AgRating.onSaved) {
+            window.AgRating.onSaved(opts.gameName, 'box', function (n) {
+                if (sent) return;
+                picked = n;
+                paint(n);
+                send.hidden = false;
+                ctl.adopt(n);
+            });
         }
         function submit() {
             if (!picked || sent) return;

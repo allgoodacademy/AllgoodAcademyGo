@@ -7,7 +7,10 @@
 //   lab        /jsh/shared/lab-end.js (+ <div data-lab-end>) or the Case 6/7 box through
 //              /js/rating-core.js (AgRating.create + #case6-rating / #case7-rating)
 //   challenge  /js/rating-core.js, AgRating.create, a [data-ag-rating] box, hidden unless askable
-//   story      /js/story-tracking.js (it loads rating-core.js + story-rating.js) + data-story-rating
+//   story      /js/story-tracking.js (it loads rating-core.js + story-rating.js) + data-story-rating,
+//              and since AA-120 the corner card too (story-tracking.js → rating-prompt.js
+//              askOnStory), both on the one course_feedback document. Estampas niveles are
+//              registry stories, so they are checked here as well.
 //   game, sim  the corner card: /js/telemetry.js loads /js/rating-prompt.js after .complete(),
 //              and rating-prompt.js must not skip the type
 // Retired modules (no page) and hidden ones outside the student product (Pattern Lab, which
@@ -55,6 +58,8 @@ for (const m of modules) {
         } else if (m.type === 'story') {
             assert.match(src, /\/js\/story-tracking\.js/, 'loads story-tracking.js');
             assert.equal((src.match(/data-story-rating/g) || []).length, 1, 'one story rating mount');
+            // AA-120: no page of its own calls the card: story-tracking.js does it for every story.
+            assert.doesNotMatch(src, /rating-prompt\.js/, 'the corner card comes from story-tracking.js, not the page');
         } else {
             assert.match(src, /\/js\/telemetry\.js/, 'loads telemetry.js (which brings the corner card)');
             assert.match(src, /\.complete\(/, 'reports its finish (the corner card waits for it)');
@@ -70,15 +75,26 @@ test('the shared pieces hold the rule', () => {
     const core = read('js/rating-core.js');
     assert.match(core, /function isRating\(n\)/);
     assert.match(core, /if \(!isRating\(n\)\) return false;/, 'a star outside 1 to 5 is never sent');
-    assert.match(core, /window\.AgRating = \{ isRating: isRating, create: create, askable: askable, hideUnlessAskable: hideUnlessAskable \}/);
+    assert.match(core, /window\.AgRating = \{ isRating: isRating, create: create, askable: askable, hideUnlessAskable: hideUnlessAskable, announce: announce, onSaved: onSaved \}/);
+    assert.match(core, /if \(ok !== false && n\) announce\(/, 'every saved star is announced, so a second UI shows it');
     const tracking = read('js/story-tracking.js');
     assert.match(tracking, /\['\/js\/rating-core\.js', ?'\/js\/story-rating\.js'\]/, 'stories load rating-core first');
     assert.match(tracking, /AgRating\.askable\(\)/, 'stories ask askable() before showing the box');
     assert.match(read('js/story-rating.js'), /AgRating\.create\(/);
     assert.match(read('jsh/shared/lab-end.js'), /AgRating\.create\(/);
-    // The corner card covers games and sims; the other types ask on their own screen.
+    // The corner card covers games and sims through telemetry (maybeAsk); labs and Challenges ask on
+    // their own screen; stories through story-tracking.js (askOnStory, AA-120), after their own checks.
     const prompt = read('js/rating-prompt.js');
     assert.match(prompt, /const OWN_PROMPT = new Set\(\['lab', 'challenge', 'story'\]\)/);
+    assert.match(prompt, /export async function askOnStory\(/);
+    assert.match(tracking, /C\.askOnStory\(\{/, 'stories open the corner card');
+    assert.ok(tracking.indexOf('C.askOnStory({') > tracking.indexOf('AgRating.askable()'), 'only after askable()');
+    assert.match(tracking, /if \(!box \|\| answered\(box\)\) return true;/, 'never once the box is answered');
+    // AA-120: the card's who-is-asked is the one rule, not its own copy.
+    assert.match(prompt, /await R\.askable\(\)/, 'rating-prompt.js asks AgRating.askable()');
+    assert.doesNotMatch(prompt, /role === 'teacher'|classList\.contains\('presentar'\)/, 'no copy of the who-is-asked checks');
+    assert.match(prompt, /AgRating\.onSaved\(gameName, 'card'/, 'the card shows a star saved in the box');
+    assert.match(read('js/story-rating.js'), /AgRating\.onSaved\(opts\.gameName, 'box'/, 'the box shows a star saved on the card');
     const auth = read('js/auth-core.js');
     assert.match(auth, /function isRating\(n\)/, 'AuthCore rejects anything not 1 to 5');
 });
