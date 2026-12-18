@@ -100,6 +100,25 @@ async function main() {
         if (p.exists && p.data().rated === true) ratedFlag++;
     }
     line(`Solo finishers whose own module_progress/el-mundial says rated: ${ratedFlag} of ${progRead}.`);
+    // AA-119: the story's own writes (module_progress, game_scores) go through StoryTrack's
+    // `ready` (AuthCore.startSession); telemetry's session doc does not. Counts per story.
+    line('');
+    line('## Story finishers: did the story\'s own writes land? (counts)');
+    line('');
+    line('| Story | Solo finishers | module_progress doc | …finished: true | …with step | game_scores (completed) for it |');
+    line('|---|---|---|---|---|---|');
+    for (const k of [...byModule.keys()].filter((m) => byModule.get(m).some((s) => s.stream === 'espanol'))) {
+        const solo = [...new Set(byModule.get(k).filter((s) => !(s.summary && s.summary.mode === 'class') && s.uid).map((s) => s.uid))];
+        let doc = 0, fin = 0, step = 0, gs = 0;
+        const gname = [...namesOf(k)][0] || '';
+        for (const u of solo) {
+            const p = await base.collection('users').doc(u).collection('module_progress').doc(k).get();
+            if (p.exists) { doc++; if (p.data().finished === true) fin++; if (typeof p.data().step === 'number') step++; }
+            const g = await base.collection('users').doc(u).collection('game_scores').where('gameName', '==', gname).get();
+            if (g.docs.some((d) => d.get('completed') === true)) gs++;
+        }
+        line(`| ${k} | ${solo.length} | ${doc} | ${fin} | ${step} | ${gs} |`);
+    }
     line('');
 
     // Take the Bait: Insider counts a session finished when ANY level ended (functions/rollups.js
