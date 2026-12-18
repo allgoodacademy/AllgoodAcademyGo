@@ -574,6 +574,10 @@ let STATUS_READY = false;
 // the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
 let SETTLED = false;
 let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
+let CLASS_NEW = '';      // LA1: "New from your teacher: …" while those items are still assigned
+let CLASS_GONE = false;  // the class this profile names was deleted by its teacher
+let CLASS_STOP = null;   // stops the live class listeners (watchAssignedItems)
+let CLASS_GEN = 0;       // which renderClass call is current; an older one never subscribes
 
 function minutesOf(m) {
     if (m.minutes) return String(m.minutes);
@@ -709,28 +713,76 @@ async function saveName(name) {
 
 // --- My class: what the teacher assigned (classroom-join.js, the same logic /join/ uses),
 // joining and leaving. The Showcase draws it: From <teacher> on Home, the class card on Profile.
+//
+// LIVE (AA-113, LA1): renderClass listens (watchAssignedItems) instead of reading once, so a
+// student who joined before the teacher assigned anything sees it arrive on Home, with a
+// "New from your teacher: …" line, without reloading. It resolves on the first answer (so
+// refresh() still settles on the facts), then re-publishes on every change. Calling it again
+// (refresh after a join or rename), leaving the class and signing out stop the old listeners.
+// Teacher preview (isPreview) reads nothing, as before.
+function stopClass() {
+    if (CLASS_STOP) { const stop = CLASS_STOP; CLASS_STOP = null; stop(); }
+}
 async function renderClass(uid, profile) {
     const code = profile.role !== 'teacher' ? profile.classroomCode : null;
+    const gen = ++CLASS_GEN;
+    stopClass();
     CLASS_INFO = null;
+    CLASS_NEW = '';
+    CLASS_GONE = false;
     if (!code || isPreview()) return;
     try {
-        const { loadAssignedItems } = await classroomJoin();
-        const assigned = await loadAssignedItems(code, uid);
-        // The class is gone (its teacher deleted it): the Profile card offers the join form again.
-        if (!assigned) return;
-        const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
-        CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items };
+        const { watchAssignedItems, newAssignedItems, newFromTeacherLine } = await classroomJoin();
+        if (gen !== CLASS_GEN) return;
+        await new Promise((settle) => {
+            let prev = null;      // the items last published; null until the first answer
+            let shownNew = [];    // the items the "New from your teacher" line names
+            let first = true;
+            const done = () => { if (first) { first = false; settle(); } else publish(); };
+            const stop = watchAssignedItems(code, uid, (assigned) => {
+                if (!assigned) {
+                    // The class is gone (its teacher deleted it): the Profile card offers the
+                    // join form again, and Home drops the class row.
+                    CLASS_INFO = null;
+                    CLASS_NEW = '';
+                    CLASS_GONE = true;
+                    prev = null;
+                    done();
+                    return;
+                }
+                const fresh = newAssignedItems(prev, assigned.items);
+                const ids = new Set(assigned.items.map((it) => it.id));
+                shownNew = fresh.length ? fresh : shownNew.filter((it) => ids.has(it.id));
+                CLASS_NEW = newFromTeacherLine(shownNew);
+                CLASS_GONE = false;
+                const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
+                CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items };
+                prev = assigned.items;
+                done();
+            }, (e) => {
+                console.warn('[Dashboard] live class list stopped', e);
+                if (first) { first = false; settle(); }
+            });
+            // Stopping before the first answer (a second renderClass) must not leave this waiting.
+            CLASS_STOP = () => { stop(); if (first) { first = false; settle(); } };
+        });
     } catch (e) {
         console.error('[Dashboard] class', e);
     }
 }
 async function leaveClass(uid, code) {
     if (!confirm('Leave this class? Your teacher will stop seeing your progress. You can join again any time with the code.')) return;
+    stopClass();
     try {
         await deleteDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${uid}`));
         await setDoc(doc(db, 'artifacts', appId, 'users', uid), { classroomCode: deleteField() }, { merge: true });
         location.reload();
-    } catch (e) { console.error('[Dashboard] leave class', e); }
+    } catch (e) {
+        console.error('[Dashboard] leave class', e);
+        // Still in the class: keep its list live.
+        await renderClass(uid, PROFILE);
+        publish();
+    }
 }
 
 
@@ -893,6 +945,7 @@ async function signOutHere(btn) {
     const teacher = isTeacher();
     // AA-45: the next person on this device starts at the welcome screen.
     ['ag_role', 'ag_callout_student', 'ag_callout_preview'].forEach((k) => writeFlag(k, null));
+    stopClass();
     try {
         if (SAVE && !teacher) await SAVE.signOutDevice();
         else { window.AuthCore.clearSignedIn(); await window.AuthCore.signOut(auth); }
@@ -1087,6 +1140,8 @@ function publish() {
             get saveState() { return SAVE_STATE; },
             get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
             get classInfo() { return CLASS_INFO; },
+            get classNew() { return CLASS_NEW; },
+            get classGone() { return CLASS_GONE; },
             get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
             // 'signed-in' (Mission Control's class is here) or 'preview' (picked "I'm a teacher").
             get teacherMode() { return PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },

@@ -107,6 +107,11 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc-shelf-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:0 var(--sc-pad);margin-bottom:2px}
 .sc-shelf-h h2{font-family:var(--font-ui);font-size:19px;font-weight:700;letter-spacing:-.005em}
 .sc-shelf-h .note{font-size:13.5px;color:var(--sc-faint)}
+/* LA1 (AA-113): "New from your teacher: …" over the class row on Home, when the teacher assigns
+   while the page is open. Always in the page (a polite live region); no room while empty. */
+.sc-class-new{margin:22px var(--sc-pad) 0;padding:10px 14px;border-radius:12px;max-width:640px;
+  background:rgba(95,179,196,.16);color:#fff;font-weight:700;font-size:15px}
+.sc-class-new:empty{margin:0;padding:0}
 .sc-shelf-h .all{margin-left:auto;color:var(--sc-soft);font-weight:700;font-size:13.5px;padding:4px 6px;border-radius:6px;text-decoration:none}
 .sc-shelf-h .all:hover{color:#fff;text-decoration:underline}
 .sc-row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--sc-pad);padding:16px var(--sc-pad) 16px;scrollbar-width:none;margin:0;list-style:none}

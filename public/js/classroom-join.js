@@ -20,7 +20,7 @@
 //   classroom_assignments/{code}_{uid} per-student extras on top of the class-wide set
 
 import {
-    doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp,
+    doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp, onSnapshot,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { effectiveAssignment, extrasFromDoc, GAME_MINUTES, SIM_MINUTES } from '/mission-control/derive.js';
@@ -138,17 +138,6 @@ export async function joinClassroom(rawCode, { nickname } = {}) {
 const TYPE_ORDER = { game: 0, lab: 1, challenge: 2, sim: 3, story: 4 };
 const TYPE_LABEL = { game: 'Game', lab: 'Lesson', challenge: 'Challenge', sim: 'Simulation', story: 'Español story' };
 
-/**
- * Everything assigned to this student in this Task Force: the class-wide modules, games AND
- * simulations, plus any per-student extras. Games live in classrooms.assignedGames and
- * simulations in classrooms.assignedSims, separate arrays from assignedModules (see
- * saveAssignments in Mission Control) — reading only assignedModules is what made the
- * dashboard drop every assigned game, and would drop every assigned simulation.
- *
- * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra }] }
- * or null when the class does not exist. An id the registry no longer lists, or one with
- * no live page, is left out rather than rendered as a link to nowhere.
- */
 /* A due-date map ({ itemId: 'YYYY-MM-DD' }) from the class doc's assignedDue or a student's
    extras doc's due (AA-58). Anything else in it is ignored. */
 function dueMap(raw) {
@@ -158,33 +147,23 @@ function dueMap(raw) {
     return out;
 }
 
-export async function loadAssignedItems(rawCode, uid) {
-    const code = normalizeClassCode(rawCode);
-    if (!code) return null;
-    const classroomSnap = await getDoc(doc(db, 'artifacts', appId, 'classrooms', code));
-    if (!classroomSnap.exists()) return null;
-    const classroom = classroomSnap.data();
+// The student's per-student extras for this class: a query, not a get. Rule #6c is written
+// against resource.data, and a get of a student's extras document that doesn't exist would be
+// denied, not empty. loadAssignedItems reads it once; watchAssignedItems listens to it.
+function extrasQuery(code, uid) {
+    return query(
+        collection(db, 'artifacts', appId, 'classroom_assignments'),
+        where('uid', '==', uid),
+        where('classroomCode', '==', code),
+    );
+}
 
-    let extras = null;
-    let extraDue = {};
-    if (uid) {
-        try {
-            // A query, not a get: rule #6c is written against resource.data, and a get of a
-            // student's extras document that doesn't exist would be denied, not empty.
-            const snap = await getDocs(query(
-                collection(db, 'artifacts', appId, 'classroom_assignments'),
-                where('uid', '==', uid),
-                where('classroomCode', '==', code),
-            ));
-            if (!snap.empty) {
-                extras = extrasFromDoc(snap.docs[0].data());
-                extraDue = dueMap(snap.docs[0].data().due);
-            }
-        } catch (e) {
-            console.warn('[ClassroomJoin] per-student extras unavailable — showing the class set', e);
-        }
-    }
-
+// The one place a class doc + an extras doc + the registry become the student's list. Both
+// loadAssignedItems (one read) and watchAssignedItems (live) call it, so the two can't drift.
+// `extrasData` is the extras document's data, or null when there is none (or it can't be read).
+function buildAssigned(code, classroom, extrasData, registry) {
+    const extras = extrasData ? extrasFromDoc(extrasData) : null;
+    const extraDue = extrasData ? dueMap(extrasData.due) : {};
     const classModules = Array.isArray(classroom.assignedModules) ? classroom.assignedModules : [];
     const classGames = Array.isArray(classroom.assignedGames) ? classroom.assignedGames : [];
     const classSims = Array.isArray(classroom.assignedSims) ? classroom.assignedSims : [];
@@ -192,7 +171,6 @@ export async function loadAssignedItems(rawCode, uid) {
     const extraIds = new Set([...merged.extraModules, ...merged.extraGames, ...merged.extraSims]);
     const classDue = dueMap(classroom.assignedDue);
 
-    const registry = await loadRegistry();
     const byId = new Map(registry.map((m) => [m.id, m]));
     const items = [...merged.games, ...merged.modules, ...merged.sims]
         .map((id) => byId.get(id))
@@ -215,6 +193,111 @@ export async function loadAssignedItems(rawCode, uid) {
     return { code, classroom, name: classroomDisplayName(classroom), items };
 }
 
+/**
+ * Everything assigned to this student in this Task Force: the class-wide modules, games AND
+ * simulations, plus any per-student extras. Games live in classrooms.assignedGames and
+ * simulations in classrooms.assignedSims, separate arrays from assignedModules (see
+ * saveAssignments in Mission Control) — reading only assignedModules is what made the
+ * dashboard drop every assigned game, and would drop every assigned simulation.
+ *
+ * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra }] }
+ * or null when the class does not exist. An id the registry no longer lists, or one with
+ * no live page, is left out rather than rendered as a link to nowhere.
+ */
+export async function loadAssignedItems(rawCode, uid) {
+    const code = normalizeClassCode(rawCode);
+    if (!code) return null;
+    const classroomSnap = await getDoc(doc(db, 'artifacts', appId, 'classrooms', code));
+    if (!classroomSnap.exists()) return null;
+
+    let extrasData = null;
+    if (uid) {
+        try {
+            const snap = await getDocs(extrasQuery(code, uid));
+            if (!snap.empty) extrasData = snap.docs[0].data();
+        } catch (e) {
+            console.warn('[ClassroomJoin] per-student extras unavailable — showing the class set', e);
+        }
+    }
+    return buildAssigned(code, classroomSnap.data(), extrasData, await loadRegistry());
+}
+
+/**
+ * LIVE ASSIGNMENTS (AA-113, LA1). loadAssignedItems, kept up to date: a student who joined
+ * before their teacher assigned anything sees the assignment the moment it is saved, without
+ * reloading. On Dec 17, 2026, 28 students in two classes joined a minute or more before The
+ * Dig was assigned, kept looking at "Your teacher hasn't assigned anything yet", and 27 of
+ * them never opened it: students don't reload.
+ *
+ * Two listeners: the class doc classrooms/{code} (rule #5: get, any signed-in user) and the
+ * same extras query as above (rule #6c). onChange(result) is called with what
+ * loadAssignedItems would return (null once the class doesn't exist), first when both have
+ * answered, then on every change. If the extras listener is denied or fails, it carries on
+ * with the class set, the way loadAssignedItems does. onError(e), if given, is called when the
+ * class listener itself fails (it is then stopped); otherwise that is a console warning.
+ *
+ * Returns an unsubscribe function, which stops both listeners. No polling: Firestore pushes.
+ * Cost: a first read of the class doc and the extras query (1 read each, 1 for an empty
+ * query), then 1 read per change to either. See the AA-113 PR for a class period's count.
+ */
+export function watchAssignedItems(rawCode, uid, onChange, onError) {
+    const code = normalizeClassCode(rawCode);
+    let stopped = false;
+    const stops = [];
+    const stop = () => { stopped = true; stops.splice(0).forEach((f) => { try { f(); } catch (e) { /* already gone */ } }); };
+    if (!code) { Promise.resolve().then(() => { if (!stopped) onChange(null); }); return stop; }
+
+    let registry = null;        // loaded once, not on every change
+    let classroom;              // undefined: not heard yet; null: the class doesn't exist
+    let extrasData = uid ? undefined : null;
+    const emit = () => {
+        if (stopped || registry === null || classroom === undefined || extrasData === undefined) return;
+        onChange(classroom ? buildAssigned(code, classroom, extrasData, registry) : null);
+    };
+
+    loadRegistry().then((r) => { registry = r; emit(); });
+
+    stops.push(onSnapshot(doc(db, 'artifacts', appId, 'classrooms', code), (snap) => {
+        classroom = snap.exists() ? snap.data() : null;
+        emit();
+    }, (e) => {
+        if (stopped) return;
+        stop();
+        if (onError) onError(e);
+        else console.warn('[ClassroomJoin] live class listener stopped', e);
+    }));
+
+    if (uid) {
+        stops.push(onSnapshot(extrasQuery(code, uid), (snap) => {
+            extrasData = snap.empty ? null : snap.docs[0].data();
+            emit();
+        }, (e) => {
+            // Denied or failed: the class set is still right for everyone without extras.
+            if (stopped) return;
+            console.warn('[ClassroomJoin] per-student extras unavailable — showing the class set', e);
+            extrasData = null;
+            emit();
+        }));
+    }
+    return stop;
+}
+
+/* The items in `next` that were not in `prev` (both lists of items as above): what "New from
+   your teacher" names. Nothing is new on the first answer (prev null): that is the list. */
+export function newAssignedItems(prev, next) {
+    if (!prev || !next) return [];
+    const had = new Set(prev.map((it) => it.id));
+    return next.filter((it) => !had.has(it.id));
+}
+
+/* "New from your teacher: The Dig." / "… The Dig and Read the Signal." / "… A, B and C." */
+export function newFromTeacherLine(items) {
+    const names = (items || []).map((it) => it.name);
+    if (!names.length) return '';
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return `New from your teacher: ${list}.`;
+}
+
 window.ClassroomJoin = {
-    normalizeClassCode, normalizeNickname, NICKNAME_MAX, classroomDisplayName, joinClassroom, loadAssignedItems, myMemberships,
+    normalizeClassCode, normalizeNickname, NICKNAME_MAX, classroomDisplayName, joinClassroom, loadAssignedItems, watchAssignedItems, newAssignedItems, newFromTeacherLine, myMemberships,
 };
