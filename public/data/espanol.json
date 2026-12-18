@@ -20,6 +20,8 @@
     "{ objective, line } the teacher's page. The nivel rows above stay: they are each nivel's own card text (focus line,",
     "art), and each nivel is still tracked, reported and assigned under its own id. scripts/check-modules.js holds",
     "every series place in the registry to exactly one row here, and back. A nivel row's `nivelName` is its level.json `name`",
+    "The times (`minutes`, `perLevel`, the teacher line's \"<n> levels, <min>–<max> min each\") are worked out from the",
+    "niveles' registry durationMinutes (the content estimate) and check-modules fails any other wording.",
     "(\"Las afueras\"): the Estampa page's \"Nivel 1 · Las afueras\"."
   ],
   "stories": [
@@ -142,12 +144,12 @@
       },
       "place": "Costa Rica",
       "level": "Novato",
-      "minutes": "3 levels, about 15 min total",
-      "perLevel": "About 5 min a level",
+      "minutes": "3 levels, about 30 min total",
+      "perLevel": "About 8–10 min a level",
       "blurb": "A morning on the farms around Heredia, all in Spanish. Three short levels: listen, look, tap. Each level brings back the words from the one before.",
       "teacher": {
         "objective": "students understand short spoken sentences about farm animals, where things are and what they look like, with the picture carrying the meaning. No English in the audio.",
-        "line": "Novice Low → Novice Mid · Grades 4–8 · 3 levels, about 5 min each · ACTFL interpretive listening"
+        "line": "Novice Low → Novice Mid · Grades 4–8 · 3 levels, 8–10 min each · ACTFL interpretive listening"
       },
       "added": "2026-12-18"
     }
