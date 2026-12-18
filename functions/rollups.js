@@ -54,8 +54,39 @@ const { latestPerStudent, savedMs } = require('./ratings');
 
 const DAY = 86400000;
 const RANGES = [7, 30, 90, 0];
-// Fewer solo finishes than this in a range and Learning's "Rating rate" says "—" (RT1, AA-101).
+// Fewer solo-finishing STUDENTS than this in a range and Learning's "Rating rate" says "—"
+// (RT1, AA-101; students, not plays, since AA-119).
 const MIN_RATE_FINISHES = 5;
+// THE RATING RULE (AA-119, 2026-12-18; docs/ratings.md): a rating is a whole number from 1 to 5,
+// the rule AuthCore.isRating applies before anything is saved. A stored value outside it (a 0
+// written for a comment sent with no star, before AA-119) is not a rating: compute() drops it
+// once, where feedback comes in, and counts it in ratingsIgnored for Data health. A comment-only
+// row (rating null) keeps its comment and never counts toward an average.
+const isRating = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5;
+// THE INTEGRITY RULES (AA-119). For every module and range: raters <= soloFinishers <= finished
+// <= learners, and an average rating is null or between 1 and 5. Each break is one plain-English
+// line. Used by the rollup (Insider → Ops → Data health), scripts/check-invariants.js and
+// functions/test/rollups.test.js, so all three hold the same rules.
+// v1.19's quiet-module rule rides along: 5+ students finished on their own in the last 7 days
+// and nobody rated it.
+const RANGE_WORDS = { 7: 'in 7 days', 30: 'in 30 days', 90: 'in 90 days', 0: 'all time' };
+function ratingIntegrity(rows) {
+    const alarms = [];
+    (rows || []).forEach((m) => {
+        Object.entries(m.ranges || {}).forEach(([r, x]) => {
+            const when = RANGE_WORDS[r] || `range ${r}`;
+            const raters = x.raters || 0, solo = x.soloFinishers || 0, fin = x.finished || 0, ls = x.learners || 0;
+            const add = (kind, text) => alarms.push({ module: m.id, name: m.name, range: Number(r), kind, text });
+            if (raters > solo) add('raters', `${m.name}: ${raters} rated but only ${solo} finished on their own ${when}`);
+            if (solo > fin) add('solo', `${m.name}: ${solo} finished on their own but only ${fin} finished ${when}`);
+            if (fin > ls) add('finished', `${m.name}: ${fin} finished but only ${ls} learners ${when}`);
+            if (x.rating !== null && x.rating !== undefined && !(x.rating >= 1 && x.rating <= 5)) add('average', `${m.name}: an average rating of ${x.rating} ${when} (must be 1 to 5)`);
+        });
+        const w = (m.ranges || {})[7];
+        if (w && (w.soloFinishers || 0) >= 5 && !(w.ratingCount || 0)) alarms.push({ module: m.id, name: m.name, range: 7, kind: 'quiet', text: `${m.name}: ${w.soloFinishers} students finished on their own, 0 rated in 7 days` });
+    });
+    return alarms;
+}
 const MIN_CLASS = 5;   // the Learning page hides any class smaller than this
 
 const toMs = (t) => (!t ? 0 : typeof t === 'number' ? t : typeof t.toMillis === 'function' ? t.toMillis() : t.seconds ? t.seconds * 1000 : 0);
@@ -152,7 +183,11 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const progress = raw.progress.filter(keep()).map((p) => ({ ...p, ms: toMs(p.lastUpdated) }));
     // RATINGS (RT3, AA-105): each student's latest row per gameName only (functions/ratings.js),
     // so rows from before one-document-per-module never double-count; `ms` is its last save.
-    const feedback = latestPerStudent(raw.feedback.filter(keep())).map((f) => ({ ...f, ms: savedMs(f) }));
+    // AA-119: a stored value that is not a rating (isRating) becomes null here, so no figure
+    // below can count it; ratingsIgnored says how many there were (Data health).
+    const feedbackIn = raw.feedback.filter(keep());
+    const ratingsIgnored = feedbackIn.filter((f) => f && f.rating !== null && f.rating !== undefined && !isRating(f.rating)).length;
+    const feedback = latestPerStudent(feedbackIn).map((f) => ({ ...f, rating: isRating(f.rating) ? f.rating : null, ms: savedMs(f) }));
     const events = raw.events.filter(keep());
 
     // ---- the funnel split (stream 'core' only), as on Insider ----
@@ -224,7 +259,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     for (const r of RANGES) {
         const a = since(r);
         const sr = sessions.filter((s) => s.startMs >= a), lr = launches.filter((l) => l.ms >= a);
-        const rated = feedback.filter((f) => typeof f.rating === 'number' && f.ms >= a);
+        const rated = feedback.filter((f) => isRating(f.rating) && f.ms >= a);
         const allIn = sessionsAll.filter((s) => s.startMs >= a);
         ranges[r] = {
             sessions: sr.length, launches: lr.length, activeMs: M.timeOnScreen(sr),
@@ -258,7 +293,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         for (const r of RANGES) {
             const a = since(r);
             const sr = cs.filter((s) => s.startMs >= a), ids = new Set(sr.map((s) => s.sessionId || s.id));
-            const rated = cf.filter((f) => typeof f.rating === 'number' && f.ms >= a);
+            const rated = cf.filter((f) => isRating(f.rating) && f.ms >= a);
             per[r] = {
                 visits: sr.length + csc.filter((s) => s.ms >= a && !ids.has(s.sessionId)).length, launches: cl.filter((l) => l.ms >= a).length,
                 rating: rated.length ? mean(rated.map((f) => f.rating)).toFixed(1) : null, ratingCount: rated.length,
@@ -584,19 +619,23 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
     ];
-    // RATING RATE (RT1, AA-101, 2026-12-11): distinct students who rated the module in the range
-    // (their latest rating, RT3: one per student even when the module has several gameNames) ÷
-    // its SOLO finishes in the range (a finished session that started in the range, not a
-    // class play: a story whose class vote was opened, summary.mode 'class', or a simulation
-    // session with a Present-mode event). Teachers and test accounts are already out of
-    // d.ss. null under MIN_RATE_FINISHES: Insider shows "—" rather than a rate off 1 or 2 plays.
+    // RATING RATE (RT1, AA-101; students on both sides since AA-119, 2026-12-18; definitions in
+    // docs/data-dictionary.md §10): RATERS, the solo finishers below who rated the module in the
+    // range (their latest rating, RT3: one per student even when the module has several
+    // gameNames) ÷ SOLO FINISHERS, the distinct students (uid required) with a solo finish in
+    // the range. A SOLO FINISH is a finished session that started in the range and is not a
+    // class play (a story whose class vote was opened, summary.mode 'class', or a simulation
+    // session with a Present-mode event). soloFinishPlays counts those sessions (plays: replays
+    // count again); it was soloFinishes until AA-119, and Insider still reads that name for
+    // rollups written before. Teachers and test accounts are already out of d.ss. null under
+    // MIN_RATE_FINISHES students: Insider shows "—" rather than a rate off 1 or 2 students.
     // Take the Bait counts a Level 5 win (completed), the only finish that asks for a rating.
     const classPlay = new Set(events.filter((e) => e.meta && e.meta.mode === 'class' && e.sessionId).map((e) => e.sessionId));
     const isClassPlay = (s) => (s.summary && s.summary.mode === 'class') || classPlay.has(s.sessionId);
     const moduleRows = defs.map((d) => {
         const { c } = d, N = c.stepsTotal || 0;
         const names = pickNames([...c.gameNames, c.id, c.name, ...d.ss.map((s) => s.gameName)]);
-        const fb = latestPerStudent(feedback.filter((f) => typeof f.rating === 'number' && names.has(f.gameName)), () => d.id, (f) => f.ms);
+        const fb = latestPerStudent(feedback.filter((f) => isRating(f.rating) && names.has(f.gameName)), () => d.id, (f) => f.ms);
         const per = new Map();   // uid -> { acts, done, step, scores, sessions }
         const L = (uid) => per.get(uid) || per.set(uid, { last: 0, done: false, step: 0, scores: [], sessions: [] }).get(uid);
         d.ss.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.startMs, s.lastMs || 0); x.sessions.push(s); if (M.isFinished(s)) x.done = true; x.step = Math.max(x.step, s.maxStep || 0); });
@@ -618,7 +657,13 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 if (n && (!drop || n > drop.n)) drop = { step: k, n };
             }
             const rated = fb.filter((f) => f.ms >= a);
-            const soloFinishes = d.ss.filter((s) => s.startMs >= a && M.isFinished(s) && !isClassPlay(s)).length;
+            const solo = d.ss.filter((s) => s.startMs >= a && M.isFinished(s) && !isClassPlay(s));
+            const soloFinishPlays = solo.length;
+            const soloUids = new Set(solo.map((s) => s.uid).filter(Boolean)), soloFinishers = soloUids.size;
+            // RATERS: of those solo finishers, the ones with a rating saved in the range. Every
+            // rating still counts toward the average (ratingCount); a student who rated after a
+            // class play, or after a finish before the range, is not a rater of this range.
+            const raters = rated.filter((f) => soloUids.has(f.uid)).length;
             ranges[r] = {
                 learners: ls.length, finished: done,
                 mastered: c.mastery ? ls.filter((x) => M.isMastered(c, x.scores) === true).length : null,
@@ -626,8 +671,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 funnel, drop,
                 rating: rated.length ? Number(mean(rated.map((f) => f.rating)).toFixed(1)) : null, ratingCount: rated.length,
                 ratingDist: Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, rated.filter((f) => Math.round(f.rating) === k).length])),
-                soloFinishes,
-                ratingRate: soloFinishes >= MIN_RATE_FINISHES ? Number((rated.length / soloFinishes).toFixed(3)) : null,
+                soloFinishPlays, soloFinishers, raters,
+                ratingRate: soloFinishers >= MIN_RATE_FINISHES ? Number((raters / soloFinishers).toFixed(3)) : null,
             };
         }
         return { id: safeKey(d.id), registryId: c.registryId || d.id, name: c.name, type: d.type, pack: c.pack || null, stepsTotal: N, link: d.link, mastery: !!c.mastery, ranges };
@@ -665,7 +710,9 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             return [r, [...by.values()].sort((x, y) => x.firstRight / x.firstStudents - y.firstRight / y.firstStudents || x.step - y.step)];
         })) };
     }
-    const modules = { rows: moduleRows, questions };
+    // AA-119: impossible numbers, as plain-English alarms (Insider → Ops → Data health), and how
+    // many stored ratings were not 1 to 5. Live modules only: retired ones are not in defs.
+    const modules = { rows: moduleRows, questions, integrity: { alarms: ratingIntegrity(moduleRows), ratingsIgnored } };
 
     // ---- GROWTH (AA-73): one funnel and one table of sources, per range ----
     // FUNNEL: page views -> teachers who accepted the teacher terms -> classes created ->
@@ -994,4 +1041,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { isRating, ratingIntegrity, MIN_RATE_FINISHES, isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };

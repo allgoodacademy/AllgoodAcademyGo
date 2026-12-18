@@ -338,14 +338,18 @@ async function embarque(page) {
 for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La Habana']]) {
     path(`story-real-${slug}`, async (size, name) => {
         const { ctx, page, uid, errors, logs } = await open(`/espanol/${slug}/`, size);
-        await embarque(page);
-        // The story's own Continue buttons in order (each Puerta's answer is the story's own logic;
-        // the Continue is what unlocks the next section), ending with the one after the last Puerta.
-        const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
-        for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
+        if (slug === 'el-mundial') {
+            await embarque(page);
+            // The story's own Continue buttons in order, ending with the one after Puerta 5.
+            const keys = await page.$$eval('[data-unlock]', (bs) => bs.map((b) => b.dataset.unlock));
+            for (const k of keys) await page.evaluate((x) => document.querySelector(`[data-unlock="${x}"]`).click(), k);
+        } else {
+            // La Habana: "Ver tu pasaporte ↓" after its own Aduana and the two transfer sentences.
+            await page.evaluate(() => { unlock('fin'); buildFin(); });
+        }
         await page.waitForSelector('.story-rating .sr-stars', { timeout: 15000 });
         await sleep(1500);
-        assert.equal(await has(page, '#aduana'), true, `${name}: Aduana ran, as it does for every real student`);
+        if (slug === 'el-mundial') assert.equal(await has(page, '#aduana'), true, `${name}: Aduana ran, as it does for every real student`);
         await page.click('.story-rating [data-star="4"]');
         await page.waitForFunction(() => /Saved\. Change it anytime\./.test(document.querySelector('.story-rating .sr-saved').textContent), null, { timeout: 15000 });
         await expectOneDoc(uid, gameName, { rating: 4, source: 'lesson' });

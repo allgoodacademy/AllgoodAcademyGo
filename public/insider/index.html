@@ -520,7 +520,10 @@
         function rangeStart() { return rangeDays > 0 ? Date.now() - rangeDays * DAY : 0; }
         function inRange(ms) { return ms >= rangeStart(); }
         function rangeLabel() { return rangeDays > 0 ? `last ${rangeDays} days` : rangeDays < 0 ? 'all time (kept totals)' : 'all time'; }
-        function stars(r) { return r ? `<span class="text-amber-400">${'★'.repeat(r)}${'☆'.repeat(Math.max(0, 5 - r))}</span>` : '<span class="text-slate-300 italic">no rating</span>'; }
+        // THE RATING RULE (AA-119): a whole number from 1 to 5 (AuthCore.isRating, rollups.js isRating).
+        const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        const isRating = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5;
+        function stars(r) { return isRating(r) ? `<span class="text-amber-400">${'★'.repeat(r)}${'☆'.repeat(Math.max(0, 5 - r))}</span>` : '<span class="text-slate-600 italic">no rating</span>'; }
 
         const GENERIC_NAMES = ['Agent Learner', 'Guest', 'Learner', 'Agent', 'Anonymous'];
         function userType(u) {
@@ -680,7 +683,7 @@
                 // plus what the profile drawer shows.
                 case 'module': return parseModuleArg(arg).answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : [M, S('modules')];
                 case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
-                case 'health': return [M, S('today'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
+                case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
@@ -707,7 +710,10 @@
                 case 'tpt': return ['tpt_snapshots', 'tpt_listings'];
                 case 'learning': return [M, S('learning')];
                 case 'inbox': return ['messages'];
-                case 'feedback': return ['course_feedback'];
+                // AA-119: users too, so test accounts and teacher (founder) rows are left out here
+                // the way the rollup leaves them out. Without it, opened directly, the page had
+                // no test or teacher uids to filter by and showed them.
+                case 'feedback': return ['users', 'course_feedback'];
                 case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched'];
                 default: return CORE;
             }
@@ -1650,7 +1656,29 @@
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
                 <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}</section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
-            </div>${retentionCard()}${sourcesCard()}`;
+            </div>${ratingsCard()}${retentionCard()}${sourcesCard()}`;
+        }
+        // RATINGS INTEGRITY (AA-119): the rollup's plain-English alarms (functions/rollups.js
+        // ratingIntegrity): a module whose numbers can't all be true (more raters than solo
+        // finishers, more solo finishers than finished students, more finished than learners, an
+        // average outside 1 to 5), and v1.19's rule: 5+ solo finishers and 0 ratings in 7 days.
+        // Plus how many stored ratings were not 1 to 5 and so were not counted.
+        function ratingsCard() {
+            const d = sumDoc('modules');
+            const g = d && d.integrity;
+            if (!g) return `<section class="v2-card p-4 mb-4" aria-labelledby="ri-h"><h2 id="ri-h" class="text-base font-bold v2-ink mb-2">Ratings integrity</h2><p class="text-sm v2-soft">${d ? 'The last rollup ran before these checks existed. Run it now to see them.' : 'The rollup has not written Learning yet.'}</p></section>`;
+            const alarms = g.alarms || [];
+            // One line per alarm, the widest range first so the same module is not listed four times.
+            const seen = new Set();
+            const order = [0, 90, 30, 7];
+            const shown = [...alarms].sort((a, b) => order.indexOf(a.range) - order.indexOf(b.range)).filter((a) => { const k = `${a.module}|${a.kind}`; if (seen.has(k)) return false; seen.add(k); return true; });
+            const list = shown.length
+                ? `<ul>${shown.map((a) => needsRow('triangle-alert', esc(a.text), `#/module/${encodeURIComponent(a.module)}`, 'Open')).join('')}</ul>`
+                : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>Every module\'s numbers add up, and every module with 5+ solo finishers this week has a rating.</p>';
+            const ign = g.ratingsIgnored || 0;
+            return `<section class="v2-card p-4 mb-4" aria-labelledby="ri-h"><h2 id="ri-h" class="text-base font-bold v2-ink mb-2">Ratings integrity</h2>${list}
+                <p class="text-sm v2-ink mt-3">${ign ? `${plural(ign, 'stored rating was', 'stored ratings were')} not a whole 1 to 5 star rating (a comment sent with no star, saved as 0 before 2026-12-18) and ${ign === 1 ? 'is' : 'are'} not counted. Their comments still show under Feedback.` : 'Every stored rating is a whole 1 to 5.'}</p>
+                <p class="text-xs v2-soft mt-2">The rules, for every module and range: raters ≤ solo finishers ≤ finished ≤ learners, and an average between 1 and 5. A break means two figures disagree; scripts/check-invariants.js holds the same rules for the test data.</p></section>`;
         }
 
         // ------------------------------------------------------------------
@@ -3914,13 +3942,23 @@
         const metaFor = (row) => Object.values(MODULE_DATA).find(m => m.slug === row.id || m.id === row.registryId) || null;
         const shareText = (n, of) => (of >= MIN_SHARE ? `${pct(n, of)}%` : `${n} of ${of}`);
 
-        // Learning's "Rating rate" (RT1, AA-101): functions/rollups.js ratingRate, null under
-        // its 5 solo finishes. A rollup written before the column existed has no soloFinishes.
+        // Learning's "Rating rate" (RT1, AA-101; students on both sides since AA-119):
+        // functions/rollups.js ratingRate = raters ÷ soloFinishers, null under 5 solo-finishing
+        // students. The small line: "N rated of M solo finishers". A rollup written before
+        // AA-119 has only soloFinishes (plays), so its rate is not shown: it divided people by plays.
         const MIN_RATE_FINISHES = 5;
         function rateCell(c) {
-            if (typeof c.soloFinishes !== 'number') return dash;
-            const of = `<span class="block text-xs v2-soft">${c.soloFinishes} solo finish${c.soloFinishes === 1 ? '' : 'es'}</span>`;
+            if (typeof c.soloFinishers !== 'number' || typeof c.raters !== 'number') return dash;
+            const of = `<span class="block text-xs v2-soft">${c.raters} rated of ${plural(c.soloFinishers, 'solo finisher', 'solo finishers')}</span>`;
             return (c.ratingRate == null ? dash : `${Math.round(c.ratingRate * 100)}%`) + of;
+        }
+        // Plays (sessions) that finished on their own: soloFinishPlays since AA-119, soloFinishes before.
+        const soloPlays = (c) => (typeof c.soloFinishPlays === 'number' ? c.soloFinishPlays : typeof c.soloFinishes === 'number' ? c.soloFinishes : null);
+        // The module page's line under its ratings: students, then plays, each named.
+        function soloLine(c) {
+            const plays = soloPlays(c);
+            if (typeof c.soloFinishers !== 'number' || typeof c.raters !== 'number') return plays == null ? '' : `<p class="text-sm v2-soft mt-3">${plural(plays, 'play', 'plays')} finished on their own.</p>`;
+            return `<p class="text-sm v2-soft mt-3">${c.raters} rated of ${plural(c.soloFinishers, 'student', 'students')} who finished on their own${plays != null ? ` (${plural(plays, 'play', 'plays')})` : ''}. Rating rate: ${c.ratingRate == null ? `— (under ${MIN_RATE_FINISHES} students)` : `${Math.round(c.ratingRate * 100)}%`}.</p>`;
         }
         function renderModules() {
             if (rangeDays < 0) return renderModulesAllTime();
@@ -3943,7 +3981,7 @@
             };
             const cell = (r) => {
                 const c = r.cur, L = c.learners || 0;
-                const share = (n) => (L ? `${shareText(n, L)}<span class="block text-xs v2-soft">${n} of ${L}</span>` : dash);
+                const share = (n) => (L ? `${shareText(n, L)}<span class="block text-xs v2-soft">${n} of ${plural(L, 'student', 'students')}</span>` : dash);
                 return `<tr>
                     <th scope="row" class="text-left"><a class="tlink" href="#/module/${encodeURIComponent(r.id)}">${esc(r.name)}</a>${r.pack ? `<span class="block text-xs v2-soft">${esc(packName(r.pack))}</span>` : ''}</th>
                     <td>${esc(TYPE_LABEL[r.type] || r.type)}</td>
@@ -3961,7 +3999,7 @@
                 <label class="text-sm font-bold v2-ink">Lab Pack<select id="learn-pack" class="fselect">${opt('all', 'Every pack', learnView.pack)}${packs.map(p => opt(p, esc(packName(p)), learnView.pack)).join('')}</select></label>
                 <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · ${rangeLabel()}</p></div>`;
             const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, ${rangeLabel()}"><table class="v2-table"><caption class="sr-only">Every module, ${rangeLabel()}. Column headers sort the table.</caption><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(cell).join('') || `<tr><td colspan="9" class="v2-soft">No module matches these filters.</td></tr>`}</tbody></table></div>`;
-            const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Rating rate: ratings in the range ÷ solo finishes in the range (finished plays that were not class mode or Present mode); "—" under ${MIN_RATE_FINISHES} solo finishes. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
+            const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Every figure here counts students, not plays. Rating rate: students who rated the module in the range ÷ solo finishers, the students who finished it on their own in the range (a finished play that was not class mode or Present mode); "—" under ${MIN_RATE_FINISHES} solo finishers. Only a whole 1 to 5 star rating counts; a comment with no star never does. Plays are on each module's own page. Definitions: <span class="font-mono">docs/data-dictionary.md</span> §10. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
             return `${errorStrip()}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}</section>`;
         }
 
@@ -4009,7 +4047,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${stat('Learners', L)}${stat('Finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${stat('Mastered', row.mastery ? (L ? shareText(c.mastered || 0, L) : '—') : '<span class="text-base italic v2-soft">not measured yet</span>', row.mastery && L ? `${c.mastered || 0} of ${L}` : '')}${stat('Median time on screen', c.medianMs ? fmtDuration(c.medianMs) : '—')}${stat('Average rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     <section class="v2-card p-4" aria-labelledby="fun-h"><h3 id="fun-h" class="text-base font-bold v2-ink mb-3">How far learners got</h3>${funnel}${c.drop ? `<p class="text-sm v2-ink mt-3">Biggest drop-off: <strong>${esc(stepName(row, c.drop.step))}</strong>, where ${c.drop.n} learner${c.drop.n === 1 ? '' : 's'} (${pct(c.drop.n, L)}%) stopped without finishing.</p>` : ''}</section>
-                    <section class="v2-card p-4" aria-labelledby="rat-h"><h3 id="rat-h" class="text-base font-bold v2-ink mb-3">Ratings</h3>${ratings}</section>
+                    <section class="v2-card p-4" aria-labelledby="rat-h"><h3 id="rat-h" class="text-base font-bold v2-ink mb-3">Ratings</h3>${ratings}${soloLine(c)}</section>
                     <section class="v2-card p-4 lg:col-span-2" aria-labelledby="q-h"><h3 id="q-h" class="text-base font-bold v2-ink mb-3">Questions, hardest first</h3>${questions}</section>
                 </div>`;
         }
@@ -4646,9 +4684,11 @@
             const names = [...new Set(all.map(f => f.gameName || 'Unknown module'))].sort();
             if (feedbackView.course !== 'all' && !names.includes(feedbackView.course)) feedbackView.course = 'all';
             const list = all.filter(f => f.ms >= rangeStart() && (feedbackView.course === 'all' || (f.gameName || 'Unknown module') === feedbackView.course));
-            const rated = list.filter(f => typeof f.rating === 'number');
+            // AA-119: only a whole 1 to 5 star rating counts (AuthCore.isRating, the rollup's
+            // isRating). A comment-only row (rating null, or a stored 0) keeps its comment below.
+            const rated = list.filter(f => isRating(f.rating));
             const dist = {}; rated.forEach(f => dist[f.rating] = (dist[f.rating] || 0) + 1);
-            const byCourse = names.map(n => { const r = all.filter(f => f.gameName === n && typeof f.rating === 'number' && f.ms >= rangeStart()); return { n, count: r.length, avg: r.length ? mean(r.map(f => f.rating)).toFixed(1) : null }; });
+            const byCourse = names.map(n => { const r = all.filter(f => f.gameName === n && isRating(f.rating) && f.ms >= rangeStart()); return { n, count: r.length, avg: r.length ? mean(r.map(f => f.rating)).toFixed(1) : null }; });
             const chips = [['all', 'All modules'], ['espanol', 'Español']].map(([k, l]) => `<button type="button" data-fb-group="${k}" aria-pressed="${feedbackView.group === k}" class="chip border border-slate-200 rounded px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide bg-white${feedbackView.group === k ? ' active' : ''}">${l}</button>`).join('');
             return errorStrip() + `
                 <div class="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Filter the feedback">${chips}</div>

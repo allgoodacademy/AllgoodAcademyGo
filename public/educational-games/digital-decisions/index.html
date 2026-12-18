@@ -10,6 +10,7 @@
     <!-- Shared identity/login module — see /js/auth-core.js. Must load before the inline
          module script below (module scripts execute in document order, same as defer). -->
     <script type="module" src="/js/auth-core.js"></script>
+    <script src="/js/rating-core.js"></script>
 
     <!-- Shared learning-analytics telemetry (sessions + events for Insider) — see /js/telemetry.js. -->
     <script type="module" src="/js/telemetry.js"></script>
@@ -565,7 +566,7 @@ body.present .nav-shell.activity{display:none}
     <div class="review" id="review"></div>
     <div class="endrow"><a class="btn" href="/jsh/digital-decisions-lab/">Explore the Lab Pack</a><a class="btn ghost" href="/">Back to my dashboard</a><button type="button" class="btn ghost" id="retakebtn">Retake with a new shuffle</button></div>
     <!-- OPTIONAL RATING — never gates the results or the badge. -->
-    <div class="rate" id="rate">
+    <div class="rate" id="rate" data-ag-rating>
       <div id="rate-form">
         <h2 id="rate-h">Rate this Challenge <span>(optional)</span></h2>
         <div class="rstars" role="group" aria-labelledby="rate-h" id="stars"></div>
@@ -2136,15 +2137,17 @@ $('breakbtn').onclick = renderStart;
 $('retakebtn').onclick = performHardReset;
 
 // ---- optional rating ----
+// ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once and Send sends the
+// comment, through /js/rating-core.js. A comment with no star stays a comment, never a 0 rating.
+const challengeRating = window.AgRating ? window.AgRating.create({ gameName: "Digital Decisions Challenge" }) : null;
 $('stars').innerHTML = [1,2,3,4,5].map(v => `<button type="button" class="rstar" data-v="${v}" aria-pressed="false" aria-label="${v} star${v>1?'s':''}">${ICON.star}</button>`).join('');
-$('stars').querySelectorAll('.rstar').forEach(b => b.onclick = () => { currentStarRating = +b.dataset.v;
+$('stars').querySelectorAll('.rstar').forEach(b => b.onclick = () => { currentStarRating = +b.dataset.v; if (challengeRating) challengeRating.pick(currentStarRating);
   $('stars').querySelectorAll('.rstar').forEach(x => { const on = +x.dataset.v <= currentStarRating; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on && +x.dataset.v===currentStarRating ? 'true' : 'false'); }); });
+// Never asked in Present mode or of a signed-in teacher (docs/ratings.md).
+if (challengeRating) window.AgRating.hideUnlessAskable($('rate'));
 $('rate-send').onclick = () => {
   const text = $('feedback-text').value;
-  if (window.AuthCore && window.AuthCore.auth.currentUser) {
-    window.AuthCore.submitCourseFeedback({ gameName: "Digital Decisions Challenge", rating: currentStarRating, feedback: text })
-      .catch(e => console.error("Course feedback write failed", e));
-  }
+  if (challengeRating) challengeRating.send(text);
   $('rate-form').hidden = true; $('rate-thanks').hidden = false;
 };
 

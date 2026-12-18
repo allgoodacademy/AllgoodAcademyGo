@@ -12,12 +12,13 @@
 //
 // WHO SEES IT. Not in Presentar (a teacher projecting the story) and not in class mode (the
 // class vote was opened: S.mode 'class'); a projected class must not rate as one student.
-// story-tracking.js decides both before calling show(). Teachers trying a story see it, as
-// on the lessons. A student whose own module_progress/{story} says `rated` sees the thanks
+// story-tracking.js decides both before calling show(). Since AA-119 a signed-in teacher is
+// not asked either (/js/rating-core.js askable; the one standard, docs/ratings.md). A student whose own module_progress/{story} says `rated` sees the thanks
 // line instead: that is per account, not per browser, so a second student on a shared
 // Chromebook is asked too.
 //
-// WHAT IT SAVES (RT3, AA-105). A star tap saves at once (opts.submit → AuthCore.saveCourseRating,
+// WHAT IT SAVES (RT3, AA-105; through /js/rating-core.js since AA-119, the one rating standard in
+// docs/ratings.md, which story-tracking.js loads first). A star tap saves at once (opts.submit → AuthCore.saveCourseRating,
 // debounced about 600 ms so a quick 4 → 5 is one write, and sent on leaving the page) onto the
 // student's ONE course_feedback document for this story; changing the star saves again on the
 // same document, and "Send comment" adds the comment to it (firestore.rules #8). After the
@@ -102,7 +103,6 @@
         var saved = box.querySelector('.sr-saved');
         var picked = 0;
         var sent = false;
-        var rated = false;
 
         function done(focus) {
             ask.hidden = true;
@@ -114,29 +114,31 @@
         // The first save: say so once, mark the story rated, and let the save card know the
         // box is answered (/js/save-offer.js, `data-ag-rated`).
         function firstSave() {
-            if (rated) return;
-            rated = true;
             if (!sent) saved.textContent = 'Saved. Change it anytime.';
             ask.setAttribute('data-ag-rated', '');
             try { if (opts.markRated) opts.markRated(); } catch (e) { /* ignore */ }
         }
-        function save(rating, feedback, now) {
-            try {
-                if (!opts.submit) return;
-                Promise.resolve(opts.submit(rating, feedback, now)).then(function (ok) { if (ok !== false) firstSave(); }, function () { /* reported by AuthCore */ });
-            } catch (e) { /* ignore */ }
-        }
+        // What a tap and Send do: /js/rating-core.js, saving through the story's own submit
+        // (story-tracking.js: AuthCore.saveCourseRating once the page's session is ready).
+        var ctl = window.AgRating ? window.AgRating.create({
+            gameName: opts.gameName,
+            onFirstSave: firstSave,
+            save: function (row, now) {
+                try { return opts.submit ? opts.submit(row.rating, row.feedback, now) : false; } catch (e) { return false; }
+            },
+        }) : null;
+        if (!ctl) { try { console.error('[StoryRating] /js/rating-core.js did not load: ratings will not save'); } catch (e) { /* ignore */ } }
         function pick(n) {
             picked = n;
             stars.forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-star')) <= n)); });
             send.hidden = false;
-            save(n, undefined, false);
+            if (ctl) ctl.pick(n);
         }
         function submit() {
             if (!picked || sent) return;
             sent = true;
             send.disabled = true;
-            save(picked, String(text.value || '').slice(0, 1000), true);
+            if (ctl) ctl.send(String(text.value || '').slice(0, 1000));
             done(true);
         }
         stars.forEach(function (b) { b.addEventListener('click', function () { pick(Number(b.getAttribute('data-star'))); }); });

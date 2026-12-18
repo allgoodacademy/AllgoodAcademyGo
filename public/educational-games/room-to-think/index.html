@@ -11,6 +11,7 @@
     <!-- Shared identity/login module — see /js/auth-core.js. Must load before the inline
          module script below (module scripts execute in document order, same as defer). -->
     <script type="module" src="/js/auth-core.js"></script>
+    <script src="/js/rating-core.js"></script>
 
     <!-- Shared learning-analytics telemetry (sessions + events for Insider) — see /js/telemetry.js. -->
     <script type="module" src="/js/telemetry.js"></script>
@@ -430,7 +431,7 @@ body.present .nav-shell.activity{display:none}
 
                                             <!-- OPTIONAL FEEDBACK — never gates the evaluation or the badge. Same
                                                  structure as the GoodBlock Case 7 rating: rate if you like. -->
-                                            <div id="feedback-container" class="w-full bg-gray-50 p-4 rounded-lg shadow-inner border border-gray-200 text-left relative">
+                                            <div id="feedback-container" data-ag-rating class="w-full bg-gray-50 p-4 rounded-lg shadow-inner border border-gray-200 text-left relative">
                                                 <h3 class="font-bold text-allgood-dark text-xs uppercase tracking-wide mb-3 text-center">Rate this GoodBlock <span class="text-ink-soft font-normal normal-case">(optional)</span></h3>
                                                 <div class="flex justify-center space-x-2 mb-4" id="star-wrapper">
                                                     <button onclick="window.setRating(1)" class="star-btn focus:outline-none transition-transform hover:scale-110" data-val="1"><i id="star-1" class="fas fa-star text-2xl text-gray-300"></i></button>
@@ -2079,8 +2080,15 @@ body.present .nav-shell.activity{display:none}
             }
 
 
+            // ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once and Submit
+            // sends the comment, through /js/rating-core.js. A comment with no star is kept as a
+            // comment and never counted as a rating (until AA-119 it was saved as a 0).
+            const challengeRating = window.AgRating ? window.AgRating.create({ gameName: "Room to Think Challenge" }) : null;
+            // Never asked in Present mode or of a signed-in teacher (docs/ratings.md).
+            if (challengeRating) window.AgRating.hideUnlessAskable(document.getElementById('feedback-container'));
             window.setRating = function(n) {
                 currentStarRating = n;
+                if (challengeRating) challengeRating.pick(n);
                 for (let i = 1; i <= 5; i++) {
                     const star = document.getElementById(`star-${i}`);
                     if (i <= n) { star.classList.remove('text-gray-300'); star.classList.add('text-yellow-400'); }
@@ -2091,13 +2099,7 @@ body.present .nav-shell.activity{display:none}
             window.submitFeedback = function() {
                 const feedbackText = document.getElementById('feedback-text').value;
 
-                if (window.AuthCore.auth.currentUser) {
-                    window.AuthCore.submitCourseFeedback({
-                        gameName: "Room to Think Challenge",
-                        rating: currentStarRating,
-                        feedback: feedbackText,
-                    }).catch(e => console.error("Course feedback write failed", e));
-                }
+                if (challengeRating) challengeRating.send(feedbackText);
 
                 document.getElementById('feedback-container').classList.add('hidden');
                 document.getElementById('feedback-success').classList.remove('hidden');

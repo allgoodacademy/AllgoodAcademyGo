@@ -106,12 +106,13 @@
         s.type = 'module'; s.src = src; s.async = false;
         document.head.appendChild(s);
     });
-    // The end-of-story rating box (a classic script: it only defines window.StoryRating).
-    (function () {
+    // The end-of-story rating box (a classic script: it only defines window.StoryRating), after
+    // the one rating standard it saves through (/js/rating-core.js, AA-119). In order.
+    ['/js/rating-core.js', '/js/story-rating.js'].forEach(function (src) {
         var s = document.createElement('script');
-        s.src = '/js/story-rating.js'; s.async = false;
+        s.src = src; s.async = false;
         document.head.appendChild(s);
-    })();
+    });
 
     var tries = 0;
     (function poll() {
@@ -263,9 +264,11 @@
         function release(v) { hold.story = 0; return v; }
         return presentar.then(function (on) {
             if (on || prog.classMode || projected()) return false;
-            return Promise.all([whenRatingLoaded(), loadProgress(slug)]).then(function (r) {
+            // AA-119 (docs/ratings.md): never a signed-in teacher either (/js/rating-core.js askable).
+            var ask = window.AgRating && window.AgRating.askable ? window.AgRating.askable() : Promise.resolve(true);
+            return Promise.all([whenRatingLoaded(), loadProgress(slug), ask]).then(function (r) {
                 var R = r[0], saved = r[1];
-                if (!R || prog.classMode || projected()) return false;
+                if (!R || r[2] === false || prog.classMode || projected()) return false;
                 R.show({
                     slug: slug,
                     gameName: gameName,

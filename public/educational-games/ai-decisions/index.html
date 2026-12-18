@@ -16,6 +16,7 @@
 <script src="/assets/js/lucide.min.js"></script>
 
 <script type="module" src="/js/auth-core.js"></script>
+<script src="/js/rating-core.js"></script>
 <script type="module" src="/js/telemetry.js"></script>
 <script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: AI Decisions Challenge"></script>
 
@@ -1069,8 +1070,23 @@ function final() {
    <div class="fsig">${Object.entries(CATS).map(([k, c]) => `<div class="fs"><div class="ic" style="background:${c.color}">${icon(c.icon)}</div><div><b>${c.name}</b><small>${c.lab}</small><div class="sbar"><i style="width:${(G.pts[k] / 18 * 100).toFixed(1)}%;background:${c.color}"></i></div></div><span class="n">${G.pts[k]} / 18</span></div>`).join("")}</div>
    <p class="plain"><b>Strongest signal:</b> ${top.name}. ${ranked[3][1] < 18 ? `<b>One to work on:</b> ${low.name}. The ${low.lab} lab covers it.` : "All four signals maxed out."}</p>
    ${pass ? `<div class="badge2"><div class="medal">${icon("trophy")}</div><h3>AI Decisions Challenge: passed</h3><p style="margin:4px 0 0;color:var(--ink-soft)">Best streak: ${G.best} strong calls in a row</p></div>` : ""}
+   <div id="aic-rating" data-ag-rating><p class="rate-q" id="aic-rate-q">How was the AI Decisions Challenge?</p><div class="stars" role="group" aria-labelledby="aic-rate-q">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="aic-star" data-v="${n}" aria-pressed="false" aria-label="${n} star${n > 1 ? "s" : ""}">★</button>`).join("")}</div><p class="rate-thanks" id="aic-rate-thanks" role="status" aria-live="polite"></p></div>
    <div class="actions" style="gap:10px"><button type="button" class="go ghost" id="again">${icon("rotate-ccw")} Play another week</button></div></div>`);
   challengeCompleteLive({ total, pass, byCategory: G.pts, bestStreak: G.best });
+  mountRating();
+}
+// Optional rating, once, on the finish (docs/ratings.md): the shared save path in /js/rating-core.js.
+// Stars only. Never asked in Present mode or of a signed-in teacher.
+let aicRating = null;
+function mountRating() {
+  const box = $("#aic-rating");
+  if (!box || !window.AgRating) return;
+  const saved = () => { const t = $("#aic-rate-thanks"); if (t) t.textContent = "Saved. Change it anytime."; };
+  if (!aicRating) aicRating = window.AgRating.create({ gameName: "AI Decisions Challenge", onFirstSave: saved });
+  window.AgRating.hideUnlessAskable(box);
+  const show = (n) => box.querySelectorAll(".aic-star").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.v <= n)));
+  box.querySelectorAll(".aic-star").forEach((b) => { b.onclick = () => { const n = +b.dataset.v; show(n); if (aicRating.pick(n) && aicRating.rated) saved(); }; });
+  if (aicRating.picked) { show(aicRating.picked); saved(); }
 }
 // ── flow ──
 function advance() {

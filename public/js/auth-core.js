@@ -425,7 +425,21 @@ async function writeWithAck(ref, data, source) {
     }
 }
 
+// THE RATING RULE (AA-119, 2026-12-18). A rating is a whole number from 1 to 5. Anything else
+// (0, a fraction, 6, a string, null) is NOT a rating and is never stored as one. A UI that sends
+// a comment with no star picked (the Challenges send 0) stores the comment with rating null, so
+// it never counts toward an average (it was counted as a 0 until AA-119). A call with neither a
+// rating nor a comment saves nothing and returns false. The rollup applies the same
+// rule to rows already stored (functions/rollups.js, isRating) and Data health counts the rest.
+function isRating(n) { return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5; }
+const hasComment = (f) => typeof f === 'string' && f.trim() !== '';
+
 async function submitCourseFeedback({ gameName, rating, feedback, source }) {
+    if (!isRating(rating)) {
+        rating = undefined;
+        // Nothing to save. Not a lost save (no `error` event): the UI sent no star and no words.
+        if (!hasComment(feedback)) { console.warn('[AuthCore] not saved: no rating (1 to 5) and no comment'); return false; }
+    }
     let user = auth.currentUser;
     if (!user) {
         try { user = await anonymousSessionOnly(); } catch (e) { user = null; }
@@ -464,7 +478,7 @@ function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
         uid: user.uid,
         name: user.displayName || 'Anonymous',
         gameName,
-        rating: typeof rating === 'number' ? rating : null,
+        rating: isRating(rating) ? rating : null,
         feedback: feedback || '',
         // Where the rating was collected. Every row today is 'lesson' — the end-of-GoodBlock
         // star panel — but Comms will eventually be able to ask for a rating too, and once
@@ -480,7 +494,7 @@ function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
 // gameName go along unchanged so the merged document still passes the uid check.
 function buildFeedbackUpdate(user, { gameName, rating, feedback, source }) {
     const row = { uid: user.uid, gameName, source: source || 'lesson', updatedAt: serverTimestamp() };
-    if (typeof rating === 'number') row.rating = rating;
+    if (isRating(rating)) row.rating = rating;
     if (typeof feedback === 'string') row.feedback = feedback;
     return row;
 }
@@ -496,7 +510,8 @@ function saveCourseRating(args, { delayMs = RATING_DEBOUNCE_MS } = {}) {
     const key = String(args.gameName || '');
     const p = ratingPending.get(key) || { args: {}, timer: null, waiters: [] };
     // The newest tap wins; a comment sent earlier in the same burst is kept.
-    p.args = { ...p.args, ...Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined)) };
+    // A value that is not a rating (AA-119: a 0 from "no star picked") never replaces a real tap.
+    p.args = { ...p.args, ...Object.fromEntries(Object.entries(args).filter(([k, v]) => v !== undefined && (k !== 'rating' || isRating(v)))) };
     ratingPending.set(key, p);
     const done = new Promise((resolve) => p.waiters.push(resolve));
     if (p.timer) clearTimeout(p.timer);
@@ -670,7 +685,7 @@ window.AuthCore = {
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,
     hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport,
-    sendMessage, submitCourseFeedback, saveCourseRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
+    sendMessage, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
     onAuthStateChanged, signOut,

@@ -19,6 +19,7 @@
          string on message-hq.js.
          ============================================================================ -->
     <script type="module" src="/js/auth-core.js"></script>
+    <script src="/js/rating-core.js"></script>
     <script type="module" src="/js/telemetry.js"></script>
     <script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: Reading the Room"></script>
 
@@ -1800,8 +1801,17 @@ body.present .nav-shell.activity{display:none}
            Star selection never auto-submits; Submit appears on first star pick. The badge
            reveals after Submit, on this page, not inside the last scenario Case. */
         let selectedStars = 0;
+        // ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once and Submit sends the
+        // comment, through /js/rating-core.js and AuthCore.saveCourseRating, as on every other lab.
+        // This box's look and words are its own and unchanged.
+        const caseRating = window.AgRating ? window.AgRating.create({ gameName: 'Reading the Room' }) : null;
+        // Never asked in Present mode or of a signed-in teacher (docs/ratings.md): the box is hidden
+        // and the badge it holds back shows in its place, where it is, with no scroll and no write.
+        const notAsked = () => { if (caseRating) window.AgRating.hideUnlessAskable(document.getElementById('case7-rating'), () => { const r = document.getElementById('case7-reveal'); if (r) r.classList.remove('hidden'); }); };
+        notAsked();
         window.selectCaseRating = (stars) => {
             selectedStars = stars;
+            if (caseRating) caseRating.pick(stars);
             document.querySelectorAll('.star-btn').forEach(btn => {
                 const val = parseInt(btn.dataset.star);
                 btn.classList.toggle('text-amber-400', val <= stars);
@@ -1836,7 +1846,7 @@ body.present .nav-shell.activity{display:none}
             if (window.lucide) window.lucide.createIcons();
             try { reveal.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ }
             if (window.AuthCore && window.AuthCore.saveModuleProgress) {
-                window.AuthCore.saveModuleProgress('reading-the-room', { rated: _agRated });
+                window.AuthCore.saveModuleProgress('reading-the-room', { rated: _agRated || !!(caseRating && caseRating.picked) });
             }
         };
 
@@ -1845,9 +1855,8 @@ body.present .nav-shell.activity{display:none}
             const feedbackText = document.getElementById('case7-feedback-text')?.value || '';
             // Per-lab rating collection (course_feedback), separate from the general Message HQ
             // inbox. Same call every GoodBlock uses.
-            if (window.AuthCore && window.AuthCore.submitCourseFeedback) {
-                window.AuthCore.submitCourseFeedback({ gameName: 'Reading the Room', rating: selectedStars, feedback: feedbackText });
-            }
+            // AA-119: the comment (and the star) now, through the one rating standard (/js/rating-core.js).
+            if (caseRating) caseRating.send(feedbackText);
             if (window.sfx) window.sfx.success();
             _agRated = true;
             setTimeout(() => { window.revealCompletion(); }, 400);
@@ -1931,11 +1940,13 @@ body.present .nav-shell.activity{display:none}
 
             // Handoff
             selectedStars = 0;
+            if (caseRating) caseRating.reset();
             document.querySelectorAll('.star-btn').forEach(btn => { btn.classList.remove('text-amber-400'); btn.classList.add('text-gray-300'); });
             document.getElementById('case7-submit-btn').classList.add('hidden');
             document.getElementById('case7-feedback-text').value = '';
             document.getElementById('case7-rating').classList.remove('hidden');
             document.getElementById('case7-reveal').classList.add('hidden');
+            notAsked();
 
             window.closeSystemMenu();
             window.renderLocks();
