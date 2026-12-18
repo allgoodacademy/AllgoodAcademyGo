@@ -42,7 +42,12 @@ async function main() {
     // before it (random ids) may hold several per student. Count each student's latest row per
     // gameName only, as functions/rollups.js does; `ms` is that row's last save.
     const rawRows = fbSnap.docs.map((d) => d.data());
-    const feedback = latestPerStudent(rawRows).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: savedMs(f) }));
+    // AA-119: only a whole 1 to 5 is a rating (docs/ratings.md); a comment-only row (an old 0, or
+    // null) is kept out of the counts, as the rollup does, and counted on its own line below.
+    const isRating = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5;
+    const latest = latestPerStudent(rawRows);
+    const notRatings = latest.filter((f) => f.rating !== null && f.rating !== undefined && !isRating(f.rating)).length;
+    const feedback = latest.filter((f) => isRating(f.rating)).map((f) => ({ uid: f.uid, gameName: f.gameName, rating: f.rating, source: f.source || '(none)', ms: savedMs(f) }));
     const oneDocIds = fbSnap.docs.filter((d) => { const u = d.get('uid'); return u && d.id.startsWith(`${u}_`); }).length;
 
     const done = sessions.filter((s) => s.completed === true);
@@ -64,7 +69,7 @@ async function main() {
     const line = (s = '') => { out.push(s); console.log(s); };
     line(`# Ratings audit, last ${DAYS} days (read-only, counts only)`);
     line('');
-    line(`Sessions started in range: ${sessions.length}. Finished (completed: true): ${done.length}. course_feedback rows, all time: ${rawRows.length} (${oneDocIds} one-per-module documents since RT3); counted (each student's latest per module): ${feedback.length}; in range: ${feedback.filter((f) => f.ms >= since).length}.`);
+    line(`Sessions started in range: ${sessions.length}. Finished (completed: true): ${done.length}. course_feedback rows, all time: ${rawRows.length} (${oneDocIds} one-per-module documents since RT3); counted (each student's latest per module): ${feedback.length}; in range: ${feedback.filter((f) => f.ms >= since).length}. Stored values that are not a 1 to 5 rating (not counted): ${notRatings}.`);
     line('');
     line('## Finishes per module, and who rated');
     line('');
@@ -100,6 +105,35 @@ async function main() {
         if (p.exists && p.data().rated === true) ratedFlag++;
     }
     line(`Solo finishers whose own module_progress/el-mundial says rated: ${ratedFlag} of ${progRead}.`);
+    // AA-119: the story's own writes (module_progress, game_scores) go through StoryTrack's
+    // `ready` (AuthCore.startSession); telemetry's session doc does not. Counts per story.
+    line('');
+    line('## Story finishers: did the story\'s own writes land? (counts)');
+    line('');
+    line('| Story | Solo finishers | module_progress doc | …finished: true | …with step | game_scores (completed) for it |');
+    line('|---|---|---|---|---|---|');
+    for (const k of [...byModule.keys()].filter((m) => byModule.get(m).some((s) => s.stream === 'espanol'))) {
+        const solo = [...new Set(byModule.get(k).filter((s) => !(s.summary && s.summary.mode === 'class') && s.uid).map((s) => s.uid))];
+        let doc = 0, fin = 0, step = 0, gs = 0;
+        const gname = [...namesOf(k)][0] || '';
+        for (const u of solo) {
+            const p = await base.collection('users').doc(u).collection('module_progress').doc(k).get();
+            if (p.exists) { doc++; if (p.data().finished === true) fin++; if (typeof p.data().step === 'number') step++; }
+            const g = await base.collection('users').doc(u).collection('game_scores').where('gameName', '==', gname).get();
+            if (g.docs.some((d) => d.get('completed') === true)) gs++;
+        }
+        line(`| ${k} | ${solo.length} | ${doc} | ${fin} | ${step} | ${gs} |`);
+    }
+    // AA-119: WHEN each story was finished (solo, not teacher/test), against the dates the box
+    // shipped (2026-12-07, Prompt HF) and moved into view (2026-12-11, RT2).
+    line('');
+    line('Solo story finishes by day (not teacher, not test):');
+    for (const k of [...byModule.keys()].filter((m) => byModule.get(m).some((s) => s.stream === 'espanol'))) {
+        const by = {};
+        byModule.get(k).filter((s) => !(s.summary && s.summary.mode === 'class') && s.role !== 'teacher' && s.isTest !== true)
+            .forEach((s) => { const d = day((s.startedAt && s.startedAt.toMillis) ? s.startedAt.toMillis() : 0); by[d] = (by[d] || 0) + 1; });
+        line(`- ${k}: ${Object.entries(by).sort().map(([d, n]) => `${d} ×${n}`).join(', ') || '—'}`);
+    }
     line('');
 
     // Take the Bait: Insider counts a session finished when ANY level ended (functions/rollups.js
@@ -112,6 +146,46 @@ async function main() {
     line('## Take the Bait');
     line('');
     line(`Sessions: ${ttbSessions.length}. With a level_end (Insider's "finished"): ${ended.size}. With completed: true (a Level 5 win, the only thing that opens the rating card): ${ttbSessions.filter((s) => s.completed === true).length}.`);
+    line('');
+
+    // AA-119: a rating that fails to save is reported as an `error` event (AuthCore
+    // reportRatingFailure: failReason rating_<code>, source). Codes only, counted per module.
+    const errSnap = await base.collection('events').where('event', '==', 'error').get();
+    const errs = errSnap.docs.map((d) => d.data()).filter((e) => { const ms = (e.ts && e.ts.toMillis ? e.ts.toMillis() : 0) || e.clientTs || 0; return ms >= since; });
+    line('## Rating save failures reported (error events, in range)');
+    line('');
+    const errBy = new Map();
+    errs.forEach((e) => { const m = e.meta || {}; const k = `${e.module || e.stream || '(none)'} · ${m.failReason || '(no reason)'} · ${m.source || '(no source)'}`; errBy.set(k, (errBy.get(k) || 0) + 1); });
+    if (!errBy.size) line('- none');
+    [...errBy.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => line(`- ${k}: ${n}`));
+    line('');
+
+    // AA-119: what students did AFTER a story's finish (the end screen, where the rating box
+    // is). Event names and counts only, for every story session that finished in range.
+    line('## Story end screens: events after the finish (counts)');
+    line('');
+    const storyDone = done.filter((s) => s.stream === 'espanol');
+    const evMs = (e) => (e.ts && e.ts.toMillis ? e.ts.toMillis() : 0) || e.clientTs || 0;
+    const after = new Map();
+    let reached = 0;
+    for (let i = 0; i < storyDone.length; i += 30) {
+        const ids = storyDone.slice(i, i + 30).map((s) => s.sessionId).filter(Boolean);
+        if (!ids.length) continue;
+        const snap = await base.collection('events').where('sessionId', 'in', ids).get();
+        const bySess = new Map();
+        snap.docs.forEach((d) => { const e = d.data(); if (!bySess.has(e.sessionId)) bySess.set(e.sessionId, []); bySess.get(e.sessionId).push(e); });
+        bySess.forEach((list) => {
+            list.sort((a, b) => evMs(a) - evMs(b));
+            const k = list.findIndex((e) => e.event === 'module_complete');
+            if (k < 0) return;
+            reached++;
+            const seen = new Set(list.slice(k + 1).map((e) => e.event));
+            seen.forEach((n) => after.set(n, (after.get(n) || 0) + 1));
+        });
+    }
+    line(`Story sessions finished in range: ${storyDone.length}; with a module_complete event: ${reached}. Sessions with each event after it:`);
+    if (!after.size) line('- (no event after the finish)');
+    [...after.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).forEach(([k, n]) => line(`- ${k}: ${n}`));
     line('');
 
     line('## Finishing students and their profile');

@@ -11,6 +11,7 @@
     <!-- The shared modules, loaded exactly as Ten Voices, One Source loads them.
          Nothing here re-implements them; data-message-source is the only per-module config. -->
     <script type="module" src="/js/auth-core.js"></script>
+    <script src="/js/rating-core.js"></script>
     <script type="module" src="/js/telemetry.js"></script>
     <script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: Where You Say It"></script>
 
@@ -1726,8 +1727,17 @@ body.present .nav-shell.activity{display:none}
     <script>
         /* ===================== CASE 6: RATING + HANDOFF ===================== */
         let selectedStars = 0;
+        // ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once and Submit sends the
+        // comment, through /js/rating-core.js and AuthCore.saveCourseRating, as on every other lab.
+        // This box's look and words are its own and unchanged.
+        const caseRating = window.AgRating ? window.AgRating.create({ gameName: 'Where You Say It' }) : null;
+        // Never asked in Present mode or of a signed-in teacher (docs/ratings.md): the box is hidden
+        // and the badge it holds back shows in its place, where it is, with no scroll and no write.
+        const notAsked = () => { if (caseRating) window.AgRating.hideUnlessAskable(document.getElementById('case6-rating'), () => { const r = document.getElementById('case6-reveal'); if (r) r.classList.remove('hidden'); }); };
+        notAsked();
         window.selectCaseRating = (stars) => {
             selectedStars = stars;
+            if (caseRating) caseRating.pick(stars);
             document.querySelectorAll('.star-btn').forEach(btn => {
                 const val = parseInt(btn.dataset.star);
                 btn.classList.toggle('text-amber-400', val <= stars);
@@ -1750,16 +1760,15 @@ body.present .nav-shell.activity{display:none}
             if (window.lucide) window.lucide.createIcons();
             try { reveal.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ }
             if (window.AuthCore && window.AuthCore.saveModuleProgress) {
-                window.AuthCore.saveModuleProgress('where-you-say-it', { rated: _agRated });
+                window.AuthCore.saveModuleProgress('where-you-say-it', { rated: _agRated || !!(caseRating && caseRating.picked) });
             }
         };
 
         window.finalizeCaseRating = () => {
             if (!selectedStars) { if (window.sfx) window.sfx.tick(); return; }
             const feedbackText = document.getElementById('case6-feedback-text')?.value || '';
-            if (window.AuthCore && window.AuthCore.submitCourseFeedback) {
-                window.AuthCore.submitCourseFeedback({ gameName: 'Where You Say It', rating: selectedStars, feedback: feedbackText });
-            }
+            // AA-119: the comment (and the star) now, through the one rating standard (/js/rating-core.js).
+            if (caseRating) caseRating.send(feedbackText);
             if (window.sfx) window.sfx.success();
             _agRated = true;
             setTimeout(() => { window.revealCompletion(); }, 400);
@@ -1838,11 +1847,13 @@ body.present .nav-shell.activity{display:none}
             }
 
             selectedStars = 0;
+            if (caseRating) caseRating.reset();
             document.querySelectorAll('.star-btn').forEach(btn => { btn.classList.remove('text-amber-400'); btn.classList.add('text-gray-300'); });
             document.getElementById('case6-submit-btn').classList.add('hidden');
             document.getElementById('case6-feedback-text').value = '';
             document.getElementById('case6-rating').classList.remove('hidden');
             document.getElementById('case6-reveal').classList.add('hidden');
+            notAsked();
 
             window.closeSystemMenu();
             window.renderLocks();

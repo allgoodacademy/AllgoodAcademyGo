@@ -19,7 +19,8 @@
 // "Thanks! That helps us make the next one better." The ids are the ones the labs always had
 // (#case7-rating, #stars, #case7-feedback-text, #case7-submit-btn, #case7-thanks).
 //
-// WHAT IT SAVES (RT3, AA-105): a star tap saves at once, through AuthCore.saveCourseRating
+// WHAT IT SAVES (RT3, AA-105; through /js/rating-core.js since AA-119, the one rating standard
+// in docs/ratings.md, so load that first): a star tap saves at once, through AuthCore.saveCourseRating
 // (about 600 ms of debounce, so a quick 4 → 5 is one write; leaving the page sends it), onto
 // the student's ONE course_feedback document for this lab; changing the star saves again on
 // the same document. After the first save, "Saved. Change it anytime." is announced once
@@ -75,8 +76,8 @@
     }
 
     var cfg = null;
+    var ctl = null;         // window.AgRating.create(): what a tap and Send do (rating-core.js)
     var picked = 0;
-    var rated = false;      // a star has been saved this run
     var sent = false;       // the comment was sent: the thanks line took the box's place
     var $ = function (sel) { return document.querySelector(sel); };
 
@@ -90,21 +91,15 @@
         save(n);
     }
 
-    // Every tap saves (debounced in AuthCore). The first save says so, once, and marks the
-    // lab rated in the student's own module_progress, the one place they can read back.
-    function save(n) {
-        var core = window.AuthCore;
-        if (!core || !core.saveCourseRating) return;
-        core.saveCourseRating({ gameName: cfg.gameName, rating: n }).then(function (ok) {
-            if (!ok || rated) return;
-            rated = true;
-            var line = $('#case7-saved');
-            if (line && !sent) line.textContent = 'Saved. Change it anytime.';
-            // Answered: the save card (/js/save-offer.js) may come once the box is off screen.
-            var box = $('#case7-rating');
-            if (box) box.setAttribute('data-ag-rated', '');
-            if (core.saveModuleProgress) core.saveModuleProgress(cfg.moduleId, { rated: true });
-        });
+    // Every tap saves (debounced in AuthCore). The first save says so, once; rating-core.js
+    // marks the lab rated in the student's own module_progress, the one place they can read back.
+    function save(n) { if (ctl) ctl.pick(n); }
+    function firstSave() {
+        var line = $('#case7-saved');
+        if (line && !sent) line.textContent = 'Saved. Change it anytime.';
+        // Answered: the save card (/js/save-offer.js) may come once the box is off screen.
+        var box = $('#case7-rating');
+        if (box) box.setAttribute('data-ag-rated', '');
     }
 
     // After Send comment, the thank-you takes the box's place.
@@ -123,12 +118,7 @@
         var feedback = String((text && text.value) || '').slice(0, 1000);
         // course_feedback: Insider → Feedback shows the stars and this optional comment.
         // AuthCore reports its own failures (console + a telemetry `error` event).
-        var core = window.AuthCore;
-        if (core && core.saveCourseRating) {
-            core.saveCourseRating({ gameName: cfg.gameName, rating: picked, feedback: feedback }, { delayMs: 0 }).then(function (ok) {
-                if (ok && !rated && core.saveModuleProgress) { rated = true; core.saveModuleProgress(cfg.moduleId, { rated: true }); }
-            });
-        }
+        if (ctl) ctl.send(feedback);
         sent = true;
         thank();
     }
@@ -152,6 +142,9 @@
         if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'case7-feedback-text') { e.preventDefault(); send(); }
     }
 
+    // Never asked in Present mode or of a signed-in teacher (docs/ratings.md): the box is hidden.
+    function notAsked() { if (window.AgRating && window.AgRating.hideUnlessAskable) window.AgRating.hideUnlessAskable($('#case7-rating')); }
+
     // opts: { moduleId, gameName, title, icon, packUrl?, challengeUrl?, challengeLabel? }
     // The three URL/label options default to the Digital Decisions pack; the AI Decisions labs
     // (AID1, AA-106) pass their own hub and Challenge.
@@ -166,10 +159,13 @@
             challengeUrl: opts.challengeUrl || '/educational-games/digital-decisions/',
             challengeLabel: opts.challengeLabel || 'Try the Digital Decisions Challenge',
         };
+        if (window.AgRating) ctl = window.AgRating.create({ gameName: cfg.gameName, moduleId: cfg.moduleId, onFirstSave: firstSave });
+        else { try { console.error('[LabEnd] /js/rating-core.js did not load: ratings will not save'); } catch (e) { /* ignore */ } }
         var top = $('[data-lab-end]');
         if (top) top.innerHTML = topHTML(cfg);
         var nav = $('[data-lab-end-nav]');
         if (nav) nav.innerHTML = navHTML(cfg);
+        notAsked();
         document.addEventListener('click', onClick);
         document.addEventListener('keydown', onKey);
     }
@@ -177,7 +173,7 @@
     window.LabEnd = {
         init: init,
         // After restartModule(): the markup is back as it loaded; forget this run's stars.
-        reset: function () { picked = 0; rated = false; sent = false; },
+        reset: function () { picked = 0; sent = false; if (ctl) ctl.reset(); notAsked(); },
         // A returning student who already rated this lab sees the thanks line instead.
         showRated: function () {
             var box = $('#case7-rating');
@@ -185,7 +181,7 @@
             if (box) box.hidden = true;
             if (thanks) thanks.hidden = false;
         },
-        get rated() { return rated; },
+        get rated() { return !!(ctl && ctl.rated); },
         // For tests and the debrief: pick a star / send, exactly as a click would.
         pick: pick,
         send: send,

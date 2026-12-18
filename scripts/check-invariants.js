@@ -38,6 +38,12 @@
 //      Playbook pages never name a retired Insider route or page, a retired Mission Control
 //      status word, the yearly cleanup or a cancelled panel (AA-74, 2026-12-09; the list is
 //      scripts/lib/stale-help.js)
+//  14. ratings add up               — on the rollup's own code, over a fixture with every awkward
+//      case: raters <= solo finishers <= finished <= learners, every average null or 1 to 5,
+//      and only a whole 1 to 5 counts as a rating (AA-119, 2026-12-18: a comment sent with no
+//      star was counted as a 0, and the rating rate divided students by plays). The fixture
+//      and the run are scripts/lib/rating-integrity.mjs; the same rules raise Data health's
+//      alarms on live data (functions/rollups.js ratingIntegrity).
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -777,6 +783,16 @@ function isScheduled(file) {
       fail('help-words', `${file}${/\.md$/.test(file) ? `:${h.line}` : ''}: "${h.match}" is ${h.why}. Describe what is live now.`);
     }
   }
+}
+
+// --- 14. Ratings add up -------------------------------------------------------------
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'rating-integrity.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('ratings', `scripts/lib/rating-integrity.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else for (const b of res.breaks) fail('ratings', `${b}. The rollup's numbers contradict each other (functions/rollups.js; docs/data-dictionary.md §10).`);
 }
 
 // --- Report -----------------------------------------------------------------------

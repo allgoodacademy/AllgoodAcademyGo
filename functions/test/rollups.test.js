@@ -359,7 +359,7 @@ test('modules (AA-73): one row per registry module, and Professional Brand answe
     assert.equal(g.sources.find((x) => x.group === 'blog').classes, 1);
 });
 
-test('modules (RT1, AA-101): Rating rate is ratings ÷ solo finishes in the range, null under 5', async () => {
+test('modules (RT1, AA-101; AA-119): Rating rate is raters ÷ solo-finishing students in the range, null under 5', async () => {
     const catalog = await loadCatalog();
     const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
     const d = (n) => ts(NOW - n * DAY);
@@ -387,10 +387,12 @@ test('modules (RT1, AA-101): Rating rate is ratings ÷ solo finishes in the rang
     };
     const rows = compute(raw, catalog, NOW).modules.rows;
     const em30 = rows.find((r) => r.id === 'el-mundial').ranges['30'];
-    assert.deepEqual([em30.soloFinishes, em30.ratingCount, em30.ratingRate], [6, 2, 0.333], 'class-mode, unfinished and out-of-range plays are not solo finishes');
-    assert.equal(rows.find((r) => r.id === 'el-mundial').ranges['0'].soloFinishes, 7, 'all time includes the old play');
+    assert.deepEqual([em30.soloFinishPlays, em30.soloFinishers, em30.raters, em30.ratingRate], [6, 6, 2, 0.333], 'class-mode, unfinished and out-of-range plays are not solo finishes');
+    const em0 = rows.find((r) => r.id === 'el-mundial').ranges['0'];
+    assert.deepEqual([em0.soloFinishPlays, em0.soloFinishers], [7, 6], 'all time: the old play is a play, not another student');
+    assert.equal(em30.soloFinishes, undefined, 'the old field name is no longer written');
     const wc30 = rows.find((r) => r.id === 'water-cycle').ranges['30'];
-    assert.deepEqual([wc30.soloFinishes, wc30.ratingCount, wc30.ratingRate], [3, 1, null], 'Present mode is out; under 5 solo finishes there is no rate');
+    assert.deepEqual([wc30.soloFinishPlays, wc30.soloFinishers, wc30.raters, wc30.ratingRate], [3, 3, 1, null], 'Present mode is out; under 5 solo finishes there is no rate');
 });
 
 test('ratings (RT3, AA-105): the latest row per student and module counts once, old random-id rows mixed in', async () => {
@@ -424,8 +426,9 @@ test('ratings (RT3, AA-105): the latest row per student and module counts once, 
     assert.equal(r30.ratingCount, 3, 'a, b and c: one each, however many rows they left');
     assert.equal(r30.rating, Number(((5 + 1 + 4) / 3).toFixed(1)), 'each student\'s latest rating only');
     assert.deepEqual(r30.ratingDist, { 1: 1, 2: 0, 3: 0, 4: 1, 5: 1 });
-    assert.equal(r30.soloFinishes, 6);
-    assert.equal(r30.ratingRate, 0.5, 'distinct raters ÷ solo finishes: 3 / 6');
+    assert.equal(r30.soloFinishers, 6);
+    assert.equal(r30.raters, 3);
+    assert.equal(r30.ratingRate, 0.5, 'distinct raters ÷ solo-finishing students: 3 / 6');
     const all = row.ranges['0'];
     assert.equal(all.ratingCount, 4, 'all time: a, b, c, d once each');
     assert.equal(all.rating, Number(((5 + 1 + 4 + 3) / 4).toFixed(1)));
@@ -442,4 +445,80 @@ test('ratings (RT3): latestPerStudent keeps the latest save per uid + key, and k
     ];
     assert.deepEqual(latestPerStudent(rows).map((f) => f.rating), [4, 3, 5], 'X: the save at 9 beats the row created at 5; Y separate; no-uid row kept');
     assert.deepEqual(latestPerStudent(rows, () => 'one').map((f) => f.rating), [3, 5], 'keyed by module: one per student');
+});
+
+test('ratings (AA-119): only a whole 1 to 5 is a rating; a comment sent with no star keeps its comment and is never a 0', async () => {
+    const catalog = await loadCatalog();
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const raw = {
+        ...blank,
+        users: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((uid) => ({ uid, role: 'student' })).concat([{ uid: 'boss', role: 'student', isTest: true }]),
+        // The live Digital Decisions Challenge on 2026-12-18: two 5s and three comment-only rows
+        // stored as 0 (before AA-119), which read 2.0★ (5). Plus a 7 and a 4.5 nobody can tap,
+        // a comment-only row stored as null (AA-119), and a test account's 1.
+        feedback: [
+            { uid: 'a', gameName: 'Digital Decisions Challenge', rating: 5, timestamp: d(2) },
+            { uid: 'b', gameName: 'Digital Decisions Challenge', rating: 5, timestamp: d(2) },
+            { uid: 'c', gameName: 'Digital Decisions Challenge', rating: 0, feedback: 'more like this', timestamp: d(2) },
+            { uid: 'd', gameName: 'Digital Decisions Challenge', rating: 0, feedback: 'hard', timestamp: d(2) },
+            { uid: 'e', gameName: 'Digital Decisions Challenge', rating: 0, feedback: 'ok', timestamp: d(2) },
+            { uid: 'f', gameName: 'Digital Decisions Challenge', rating: 7, timestamp: d(2) },
+            { uid: 'g', gameName: 'Digital Decisions Challenge', rating: 4.5, timestamp: d(2) },
+            { uid: 'g', gameName: 'Social Intelligence', rating: null, feedback: 'fun', timestamp: d(2) },
+            { uid: 'boss', gameName: 'Digital Decisions Challenge', rating: 1, timestamp: d(2) },
+        ],
+    };
+    const out = compute(raw, catalog, NOW);
+    const ddc = out.modules.rows.find((r) => r.id === 'digital-decisions').ranges['30'];
+    assert.deepEqual([ddc.rating, ddc.ratingCount], [5, 2], 'the two 5s, and nothing else');
+    assert.deepEqual(ddc.ratingDist, { 1: 0, 2: 0, 3: 0, 4: 0, 5: 2 });
+    assert.equal(out.modules.integrity.ratingsIgnored, 5, 'three 0s, a 7 and a 4.5; a null is a comment, not an ignored rating; the test account is out before counting');
+});
+
+test('integrity (AA-119): raters ≤ solo finishers ≤ finished ≤ learners and averages in 1 to 5 hold on real data; seeded breaks raise plain-English alarms', async () => {
+    const { ratingIntegrity } = require('../rollups');
+    const catalog = await loadCatalog();
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const students = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    const em = (uid, extra = {}) => ({ uid, module: 'el-mundial', stream: 'espanol', sessionId: `em_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, completed: true, ...extra });
+    const dig = (uid, n = 0) => ({ uid, module: 'the-dig', stream: 'dig', sessionId: `dig_${uid}_${n}`, startedAt: d(2 + n), lastSeenAt: d(2 + n), activeMs: 600000, completed: true });
+    const raw = {
+        ...blank,
+        users: students.map((uid) => ({ uid, role: 'student' })),
+        sessions: [
+            // El Mundial: six students finish on their own this week; nobody rates (the v1.19 rule).
+            ...students.slice(0, 6).map((u) => em(u)),
+            // The Dig: five students, three of them twice; all five rate. g finished in class
+            // and rated: g counts toward the average but is not a rater of the rate.
+            ...students.slice(0, 5).map((u) => dig(u)), ...students.slice(0, 3).map((u) => dig(u, 1)),
+        ],
+        feedback: [...students.slice(0, 5), 'g'].map((uid) => ({ uid, gameName: 'The Dig', rating: 4, source: 'end-prompt', timestamp: d(1) })),
+    };
+    const out = compute(raw, catalog, NOW);
+    const rows = out.modules.rows;
+    for (const m of rows) for (const [r, x] of Object.entries(m.ranges)) {
+        assert.ok(x.raters <= x.soloFinishers && x.soloFinishers <= x.finished && x.finished <= x.learners, `${m.id} ${r}: ${x.raters} ≤ ${x.soloFinishers} ≤ ${x.finished} ≤ ${x.learners}`);
+        assert.ok(x.rating === null || (x.rating >= 1 && x.rating <= 5), `${m.id} ${r}: average ${x.rating}`);
+    }
+    const dig7 = rows.find((r) => r.id === 'dig').ranges['7'];
+    assert.deepEqual([dig7.soloFinishPlays, dig7.soloFinishers, dig7.raters, dig7.ratingCount, dig7.ratingRate], [8, 5, 5, 6, 1], 'The Dig reads in students on both sides: 5 rated of 5');
+    // The only alarm on this data is the real one: El Mundial, 6 finished on their own, 0 rated.
+    assert.deepEqual(out.modules.integrity.alarms.map((a) => a.text), ['El Mundial: 6 students finished on their own, 0 rated in 7 days']);
+    // Clean data: no alarm at all.
+    const clean = compute({ ...raw, sessions: raw.sessions.filter((s) => s.module !== 'el-mundial') }, catalog, NOW);
+    assert.deepEqual(clean.modules.integrity.alarms, []);
+    assert.equal(clean.modules.integrity.ratingsIgnored, 0);
+    // Seeded impossible rows: one alarm per broken rule, in plain English.
+    const bad = ratingIntegrity([{ id: 'x', name: 'El Mundial', ranges: {
+        30: { learners: 10, finished: 12, soloFinishers: 13, raters: 14, rating: 0.4, ratingCount: 14 },
+    } }]);
+    assert.deepEqual(bad.map((a) => a.kind), ['raters', 'solo', 'finished', 'average']);
+    assert.deepEqual(bad.map((a) => a.text), [
+        'El Mundial: 14 rated but only 13 finished on their own in 30 days',
+        'El Mundial: 13 finished on their own but only 12 finished in 30 days',
+        'El Mundial: 12 finished but only 10 learners in 30 days',
+        'El Mundial: an average rating of 0.4 in 30 days (must be 1 to 5)',
+    ]);
 });
