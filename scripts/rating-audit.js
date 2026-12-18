@@ -114,6 +114,18 @@ async function main() {
     line(`Sessions: ${ttbSessions.length}. With a level_end (Insider's "finished"): ${ended.size}. With completed: true (a Level 5 win, the only thing that opens the rating card): ${ttbSessions.filter((s) => s.completed === true).length}.`);
     line('');
 
+    // AA-119: a rating that fails to save is reported as an `error` event (AuthCore
+    // reportRatingFailure: failReason rating_<code>, source). Codes only, counted per module.
+    const errSnap = await base.collection('events').where('event', '==', 'error').get();
+    const errs = errSnap.docs.map((d) => d.data()).filter((e) => { const ms = (e.ts && e.ts.toMillis ? e.ts.toMillis() : 0) || e.clientTs || 0; return ms >= since; });
+    line('## Rating save failures reported (error events, in range)');
+    line('');
+    const errBy = new Map();
+    errs.forEach((e) => { const m = e.meta || {}; const k = `${e.module || e.stream || '(none)'} · ${m.failReason || '(no reason)'} · ${m.source || '(no source)'}`; errBy.set(k, (errBy.get(k) || 0) + 1); });
+    if (!errBy.size) line('- none');
+    [...errBy.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => line(`- ${k}: ${n}`));
+    line('');
+
     line('## Finishing students and their profile');
     line('');
     const noProfile = uids.filter((u) => !profiles.get(u)).length;
