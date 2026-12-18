@@ -187,6 +187,8 @@ export function visitWords(entries, nameOf = () => '') {
     const searches = entries.filter((e) => e.help === 'help_search').length;
     if (helpOpens) parts.push(`opened Help ${TIMES(helpOpens)}`);
     else if (searches) parts.push(`searched Help ${TIMES(searches)}`);
+    const sent = entries.filter((e) => e.kind === 'message').length;
+    if (sent) parts.push(sent === 1 ? 'sent a message' : `sent ${sent} messages`);
     if (!parts.length) {
         const views = new Set(entries.filter((e) => e.kind === 'view').map((e) => e.view));
         parts.push(views.size ? `looked at ${plural(views.size, 'page')}` : 'opened the dashboard');

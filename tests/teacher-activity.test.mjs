@@ -216,3 +216,9 @@ test('viewFunnel: teachers who opened each view in 30 days, and how many did its
     assert.equal(by['mc:guides'], undefined, 'outside 30 days');
     assert.equal(by['mc:assign'].nextWords, 'assigned something');
 });
+
+test('a visit with only a message says so, not "opened the dashboard"', async () => {
+    const { groupVisits } = await import('../public/insider/teacher-activity.js');
+    const [v] = groupVisits([{ ms: Date.UTC(2026, 11, 16, 20, 40), kind: 'message', label: 'Sent a message', detail: 'Teacher portal', durationMs: 0 }], { timeZone: 'America/Chicago' });
+    assert.match(v.summary, / · sent a message$/);
+});

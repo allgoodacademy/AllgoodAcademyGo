@@ -242,3 +242,55 @@ test('TA1: that teacher\'s Insider profile shows one visit, its steps in order, 
     assert.deepEqual(errors, []);
     await ctx.close();
 });
+
+// NO LEARNER FIGURE MOVES. The rollup's figures (Today, Learning, the module pages: every
+// insider_summary doc and insider_people) are the same with this teacher's teacher-stream
+// events and without them. Only run bookkeeping (when, by whom, how long) may differ.
+test('TA1: no learner figure changes: the rollup is the same with and without the teacher stream', { skip, timeout: 240000 }, async () => {
+    const { getApp } = require('firebase-admin/app');
+    const { FieldValue } = require('firebase-admin/firestore');
+    const { getAuth } = require('firebase-admin/auth');
+    const { createRollups } = require('../functions/rollups.js');
+    const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(require('../functions/shared/modules-registry.json'));
+    const run = () => createRollups({ db, appId: APP, FieldValue, loadCatalog, auth: getAuth(getApp('teacher-activity-walk')), log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'ta1-walk' });
+    const BOOKKEEPING = /^(asOf|at|ranAt|runAt|startedAt|finishedAt|updatedAt|generatedAt|by|ms|durationMs|tookMs|elapsedMs|reads|readCount|writes|run|runs|lastRun|version)$/;
+    const strip = (v) => {
+        if (Array.isArray(v)) return v.map(strip);
+        if (v && typeof v === 'object') {
+            if (typeof v.toMillis === 'function') return 'ts';
+            return Object.fromEntries(Object.keys(v).sort().filter((k) => !BOOKKEEPING.test(k)).map((k) => [k, strip(v[k])]));
+        }
+        return v;
+    };
+    const figures = async () => {
+        const out = {};
+        for (const c of ['insider_summary', 'insider_people']) (await db.collection(`artifacts/${APP}/${c}`).get()).docs.forEach((d) => { out[`${c}/${d.id}`] = strip(d.data()); });
+        return out;
+    };
+    // A learner in the teacher's class, with a played and finished session of The Dig, so the
+    // figures compared below are real learner figures, not zeros.
+    const { Timestamp } = require('firebase-admin/firestore');
+    const code = (await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).get()).data().classroomCode;
+    const now = Date.now(), S = 'ta1_student', sid = `session_${now}_ta1`;
+    const root = db.doc(`artifacts/${APP}`);
+    await root.collection('users').doc(S).set({ role: 'student', displayName: 'Brave Hawk 62', classroomCode: code, isGuest: true, lastLogin: Timestamp.fromMillis(now - 3600e3) });
+    await root.collection('classroom_members').doc(`${code}_${S}`).set({ classroomCode: code, uid: S, joinedAt: Timestamp.fromMillis(now - 7200e3) });
+    await root.collection('sessions').doc(sid).set({ schema: 1, uid: S, role: 'student', isGuest: true, module: 'the-dig', gameName: 'The Dig', stream: 'the-dig', sessionId: sid, stepsTotal: 5, startedAt: Timestamp.fromMillis(now - 3000e3), lastSeenAt: Timestamp.fromMillis(now - 2400e3), lastActionAt: Timestamp.fromMillis(now - 2400e3), activeMs: 540000, maxStep: 5, completed: true, device: 'desktop', entry: 'direct', source: 'class' });
+    for (const [i, ev] of ['level_start', 'choice', 'level_end'].entries()) {
+        await root.collection('events').add({ schema: 1, uid: S, role: 'student', isGuest: true, module: 'the-dig', gameName: 'The Dig', stream: 'the-dig', sessionId: sid, event: ev, step: i + 1, meta: ev === 'choice' ? { choice: 'a' } : {}, device: 'desktop', entry: 'direct', ts: Timestamp.fromMillis(now - 3000e3 + i * 60e3), clientTs: now - 3000e3 + i * 60e3 });
+    }
+    const tEvents = await db.collection(`artifacts/${APP}/events`).where('stream', '==', 'teacher').get();
+    assert.ok(tEvents.size > 0, 'the walk left teacher-stream events');
+    await run();
+    const withTeacher = await figures();
+    const saved = tEvents.docs.map((d) => [d.ref, d.data()]);
+    await Promise.all(saved.map(([ref]) => ref.delete()));
+    await run();
+    const without = await figures();
+    await Promise.all(saved.map(([ref, data]) => ref.set(data)));
+    assert.ok(Object.keys(withTeacher).length > 0, 'the rollup wrote its documents');
+    assert.ok(JSON.stringify(withTeacher).includes('the-dig'), 'the learner\'s The Dig session is in the figures');
+    assert.deepEqual(Object.keys(without).sort(), Object.keys(withTeacher).sort());
+    for (const k of Object.keys(withTeacher)) assert.deepEqual(without[k], withTeacher[k], `${k} is the same without the teacher stream`);
+    console.log(`# rollup: ${Object.keys(withTeacher).length} documents, identical with and without ${saved.length} teacher-stream events`);
+});

@@ -225,7 +225,11 @@ test('an unknown meta key fails check-modules, naming the file, the event, the k
 test('a key allowed in event-meta.js but not in firestore.rules fails check-modules', () => {
     const r = scratch((tmp) => {
         const p = path.join(tmp, 'firestore.rules');
-        fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace("'^(activeMs|", "'^("));
+        // activeMs, wherever it sits in the sorted alternation.
+        const before = fs.readFileSync(p, 'utf8');
+        const after = before.replace("'^(activeMs|", "'^(").replace('|activeMs|', '|');
+        assert.notEqual(after, before, 'the rules\' metaKeyPattern() still lists activeMs');
+        fs.writeFileSync(p, after);
     });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /firestore\.rules: metaKeyPattern\(\) is missing "activeMs"/);
