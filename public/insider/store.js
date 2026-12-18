@@ -89,6 +89,7 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
     const TS_FIELD = { sessions: 'startedAt', events: 'ts' };
     const FILTER_LIMIT = { sessions: 5000, events: 10000 };
     const CLASS_LIMIT = 3000;
+    const PERSON_LIMIT = 2000;
     function defFor(key) {
         if (STATIC[key]) return STATIC[key];
         const m = /^(sessions|events)@(stream|module)=([A-Za-z0-9._-]+)$/.exec(key);
@@ -119,6 +120,20 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
                     // Capped when any one query came back full: fetchOne reads `capped` as given.
                     return { docs: snaps.flatMap((sn) => sn.docs), capped: snaps.some((sn) => sn.docs.length >= n) };
                 },
+            };
+        }
+        // ONE PERSON'S RECORDS (AA-116, PP1): 'sessions@uid=UID' is every session of one person
+        // and 'help@uid=UID' their Help Center events, for their profile page. Equality filters
+        // only, so the automatic single-field indexes serve them (no composite index, no
+        // orderBy); the page sorts. Capped at PERSON_LIMIT each.
+        const pm = /^(sessions|help)@uid=([A-Za-z0-9_-]{1,128})$/.exec(key);
+        if (pm) {
+            const [, kind, uid] = pm;
+            return {
+                limit: PERSON_LIMIT, map: plain,
+                run: (n) => getDocs(kind === 'sessions'
+                    ? query(col('sessions'), where('uid', '==', uid), limit(n))
+                    : query(col('events'), where('uid', '==', uid), where('module', '==', 'help'), limit(n))),
             };
         }
         // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,

@@ -28,6 +28,7 @@ const DRILL_DOWNS = {
     takethebait: 'Games drill-down', classrooms: 'People → one class',
     sources: "Growth's Where visits come from", teachers: 'People → Teachers link',
     teacher: 'People / Teachers / New users / a class → one teacher (#/teachers/<uid>, TP1)',
+    student: 'People / a class / a module / the Inbox → one student (#/students/<uid>, PP1)',
 };
 
 test('every Insider page has a way in', () => {
