@@ -129,7 +129,7 @@ export const TERMS = [
   "unit": "",
   "window": "",
   "sources": "",
-  "text": "did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something. Opening a page, signing in or leaving a tab open doesn't count. Teachers and test accounts never count. Source: a session's `lastActionAt` (since AA-80, 2026-12-09; older sessions fall back to `lastSeenAt`) and a saved score's `lastUpdated`.",
+  "text": "did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something in a module. Opening a page, signing in or leaving a tab open doesn't count, and nor does anything in the Help Center: a Help visit (a session with module or stream `help`) is never a learning action, whatever it carries (AA-128, 2026-12-19; until then a student who only opened Help counted as Active, and could count as New). Teachers and test accounts never count. Source: a session's `lastActionAt` (since AA-80, 2026-12-09; older sessions fall back to `lastSeenAt`) and a saved score's `lastUpdated`.",
   "from": "Metric definitions"
  },
  {
@@ -139,7 +139,7 @@ export const TERMS = [
   "unit": "",
   "window": "",
   "sources": "",
-  "text": "their first learning action ever falls in the window. Signing in again is not new.",
+  "text": "their first learning action ever falls in the window. Signing in again is not new, and a Help visit is no learning action, so a student who has only opened Help is never New (AA-128).",
   "from": "Metric definitions"
  },
  {

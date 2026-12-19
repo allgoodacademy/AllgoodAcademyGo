@@ -175,18 +175,18 @@ const mcWho = (pred) => mcStudents.filter(pred).map((s) => s.uid).sort();
 // The Friday email, run as functions/index.js runs it: weekly-report.js with the synced copy
 // of derive.js (functions/shared/mc-derive.mjs), reading the fixture through a small in-memory
 // Firestore that answers the queries loadClassStudents() makes.
-function fakeDb() {
+function fakeDb(X = F) {
     const C = {
-        users: Object.fromEntries(F.users.map((u) => [u.uid, u])),
-        classrooms: { [F.CODE]: F.classroom },
-        classroom_members: Object.fromEntries(F.members.map((m) => [`${m.classroomCode}_${m.uid}`, m])),
+        users: Object.fromEntries(X.users.map((u) => [u.uid, u])),
+        classrooms: { [X.CODE]: X.classroom },
+        classroom_members: Object.fromEntries(X.members.map((m) => [`${m.classroomCode}_${m.uid}`, m])),
         classroom_assignments: {}, teacher_plans: {}, events: {},
-        sessions: Object.fromEntries(F.UIDS.flatMap((u) => F.S[u]).map((s) => [s.id, s])),
+        sessions: Object.fromEntries(X.UIDS.flatMap((u) => X.S[u]).map((s) => [s.id, s])),
     };
     const snap = (docs) => ({ docs, size: docs.length, empty: !docs.length });
     const docOf = (path, id, data) => ({ id, exists: data !== undefined, data: () => data, ref: docRef(path, id) });
     const sub = (path, id, name) => {
-        if (path === 'users' && name === 'game_scores') return Object.fromEntries((F.SCORES[id] || []).map((s) => [s.sessionId, s]));
+        if (path === 'users' && name === 'game_scores') return Object.fromEntries((X.SCORES[id] || []).map((s) => [s.sessionId, s]));
         return {};
     };
     function colRef(path, store, filters = []) {
@@ -202,13 +202,13 @@ function fakeDb() {
     const root = { collection: (name) => colRef(name, C[name] || {}) };
     return { collection: () => ({ doc: () => root }) };
 }
-async function email() {
+async function email(X = F) {
     const shared = {
         mc: { ...(await import('../functions/shared/mc-derive.mjs')), MODULE_DATA: (await import('../functions/shared/module-data.mjs')).MODULE_DATA },
         registry: registry.modules, FREE_STUDENT_LIMIT: 30,
     };
-    const wr = createWeeklyReport({ db: fakeDb(), appId: 'x', send: async () => {}, loadShared: async () => shared, offUrl: '', getLinkKey: () => 'k', now: () => NOW, log: { info() {}, warn() {}, error() {} } });
-    const classes = await wr.reportFor('t1', F.users[0], shared, NOW);
+    const wr = createWeeklyReport({ db: fakeDb(X), appId: 'x', send: async () => {}, loadShared: async () => shared, offUrl: '', getLinkKey: () => 'k', now: () => X.NOW, log: { info() {}, warn() {}, error() {} } });
+    const classes = await wr.reportFor('t1', X.users[0], shared, X.NOW);
     assert.equal(classes.length, 1);
     return classes[0].week;
 }
@@ -289,6 +289,48 @@ test('Mission Control\'s "Active this week" tile equals the Friday email\'s coun
     const src = readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url), 'utf8');
     assert.equal((src.match(/activeThisWeekOf\(/g) || []).length, 2, 'both the tile and agTeacher.activeThisWeek() use it');
     assert.doesNotMatch(src, /s\.lastSeen\)\s*<\s*ACTIVE_WINDOW_DAYS/, 'no lastSeen-based active count left');
+});
+
+/* ── Help is not learning (AA-128): a Help Center visit is never Active or New ───── */
+
+const HL = require('./fixtures/metrics/help-only.cjs');
+
+test('a Help session is never a learning action, whatever it carries (AA-128)', () => {
+    for (const s of HL.S.hal.concat(HL.S.hiro)) {
+        assert.equal(M.isHelpSession(s), true);
+        assert.equal(M.sessionActionMs(s), 0, `${s.id}: no learning action`);
+    }
+    assert.equal(M.isHelpSession({ module: 'help', stream: 'core' }), true, 'the module alone is enough');
+    assert.equal(M.isHelpSession({ module: 'digital-decisions', stream: 'core' }), false);
+    assert.equal(M.lastActionMs({ sessions: HL.S.hal }), 0);
+    assert.equal(M.firstActionMs({ sessions: HL.S.hiro }), 0);
+    assert.equal(M.isActive({ sessions: HL.S.hal }, HL.NOW), false);
+    assert.equal(M.isNew({ sessions: HL.S.hal }, HL.NOW, 0), false, 'not new even all time');
+    assert.equal(M.lastActionMs({ sessions: HL.S.jo, scores: HL.SCORES.jo }), HL.S.jo[0].lastActionAt, 'a later Help visit does not move the last action');
+    assert.equal(M.isQuiet({ sessions: HL.S.jo, scores: HL.SCORES.jo }, HL.NOW), true, 'and a Help visit does not end a quiet spell');
+});
+
+test('a student who only opened Help is not Active or New in the rollup, Mission Control or the Friday email (AA-128)', async () => {
+    const out = compute(HL.rollupRaw(), catalog, HL.NOW);
+    assert.equal(out.overview.users.active7, HL.EXPECT.active7.length, 'Insider overview');
+    assert.equal(out.classSummaries[HL.CODE].active7, HL.EXPECT.active7.length, 'class_summary');
+    assert.equal(out.overview.ranges['7'].newLearners, HL.EXPECT.new7.length, 'Insider new learners (7 days)');
+    assert.equal(out.overview.ranges['30'].newLearners, HL.EXPECT.new30.length, 'Insider new learners (30 days)');
+    assert.equal(out.overview.ranges['0'].newLearners, HL.EXPECT.everActed.length, 'all time: only the students who ever learned');
+    // Mission Control (derive.js)
+    const mineHL = MC.assignmentForStudent(HL.classroom, null, MODULE_DATA);
+    const raw = (uid) => { const r = HL.mcRaw(uid); return { ...r, gameSessions: MC.gameSessionsFromTelemetry(r.sessions) }; };
+    const studs = HL.UIDS.map((uid) => MC.studentFromRaw(raw(uid), mineHL, MODULE_DATA, HL.NOW));
+    const who = (pred) => studs.filter(pred).map((s) => s.uid).sort();
+    assert.equal(MC.countActiveThisWeek(studs, HL.NOW), HL.EXPECT.active7.length, 'Mission Control');
+    assert.equal(MC.activeThisWeek(studs, HL.NOW).active, HL.EXPECT.active7.length, 'Mission Control\'s "Active this week" tile');
+    assert.deepEqual(who((s) => M.isActive(MC.learnerRecord(s), HL.NOW, 7)), HL.EXPECT.active7);
+    assert.deepEqual(who((s) => M.isNew(MC.learnerRecord(s), HL.NOW, 7)), HL.EXPECT.new7);
+    assert.deepEqual(who((s) => M.isNew(MC.learnerRecord(s), HL.NOW, 30)), HL.EXPECT.new30);
+    // The Friday email (weekly-report.js over functions/shared/mc-derive.mjs)
+    const w = await email(HL);
+    assert.equal(w.active, HL.EXPECT.active7.length, 'the Friday email');
+    assert.equal(w.n, HL.UIDS.length);
 });
 
 /* ── La Habana's mastery rule (AA-74): the first written rule for a historia ───── */
