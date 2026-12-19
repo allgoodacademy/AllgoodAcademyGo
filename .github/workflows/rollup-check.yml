@@ -3,9 +3,11 @@
 #   logs  READ-ONLY. Reads Cloud Logging for insiderRollup / adminRefreshRollup (warnings and
 #         errors, the last `hours` hours) and prints each entry's time, function and message,
 #         with any email address masked. Nothing is written.
-#   run   workflow_dispatch with run=true, on main only: runs the deployed rollup code
-#         (functions/rollups.js createRollups().run(), by: 'ci') against production, exactly
-#         what Insider → Refresh now does, and prints its docs read, doc counts and time.
+#   run   workflow_dispatch with run=true, on main only: runs main's rollup code
+#         (scripts/ci/run-rollup.js → functions/rollups.js createRollups().run(), by: 'ci')
+#         against production, the same job as Insider → Refresh now (it reads every document,
+#         ~65k, like any refresh), and prints its docs read, doc counts and time. Fails when
+#         the run fails or its per-day documents were not written.
 #
 # Credentials: logs tries the Firestore-reading account and then the deploy account (whichever
 # has Logs Viewer); run uses the Firestore-reading account, like retention-report.yml.
@@ -25,11 +27,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/rollup-check.yml'
-  push:
-    branches-ignore:
-      - main
-    paths:
-      - '.github/workflows/rollup-check.yml'
+      - 'scripts/ci/run-rollup.js'
 
 permissions:
   contents: read
@@ -61,7 +59,9 @@ jobs:
             echo "Account $n could not read logs: $(head -c 300 "${RUNNER_TEMP}/err.txt")"
           done
           rm -f "${RUNNER_TEMP}/sa.json"
-          [ "$ok" = 1 ] || { echo "::error title=No log access::Neither account can read Cloud Logging."; exit 1; }
+          # Neither account had Logs Viewer on 2026-12-19 (AA-131). Say so and pass: this job
+          # only reads, and its absence must not block a PR.
+          if [ "$ok" != 1 ]; then echo "::warning title=No log access::Neither CI account can read Cloud Logging (grant one Logs Viewer, roles/logging.viewer)." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g' "${RUNNER_TEMP}/log.txt" | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Entries: $(wc -l < "${RUNNER_TEMP}/log.txt")"
 
