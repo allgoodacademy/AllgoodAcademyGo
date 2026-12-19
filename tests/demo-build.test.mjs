@@ -67,6 +67,9 @@ test('robots.txt disallows /demo/; sitemap.xml and the nav leave it out; Hosting
     // After the site-wide **/*.html block, so its CSP is the one a demo page gets.
     assert.ok(fb.hosting.headers.indexOf(h) > fb.hosting.headers.findIndex((x) => x.source === '**/*.html' && x.headers.some((y) => /Content-Security-Policy/.test(y.key))));
     assert.match(read('.gitignore'), /^public\/demo\/$/m);
+    // A redirect whose source is /demo matches /demo/ too on Firebase Hosting: it looped
+    // /demo/ -> /demo/ on the first live deploy. Hosting serves /demo as /demo/ by itself.
+    assert.deepEqual((fb.hosting.redirects || []).filter((r) => /^\/demo(\/|$|\{)/.test(r.source)), [], 'no redirect may match /demo/');
 });
 
 test('every persona stands on seed data', () => {

@@ -10,7 +10,6 @@
       { "source": "/Join/", "destination": "/join/", "type": 301 },
       { "source": "/allgoodacademyos", "destination": "/allgoodos", "type": 301 },
       { "source": "/allgoodacademyos/", "destination": "/allgoodos", "type": 301 },
-      { "source": "/demo", "destination": "/demo/", "type": 301 },
       { "source": "/allgoodos_hurtado001", "destination": "/AllgoodOS_Hurtado001/", "type": 301 },
       { "source": "/allgoodos_hurtado001/", "destination": "/AllgoodOS_Hurtado001/", "type": 301 },
       { "source": "/privacy", "destination": "/privacy.html", "type": 301 },
