@@ -21,6 +21,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/ci/build-demo.sh
+      # Cache-busting (AA-137): every first-party .js/.css URL gets ?v=<content hash>, after the
+      # demo is built so /demo/ is versioned too. firebase.json caches those files for a year, so
+      # this must never be skipped: if it fails, nothing deploys.
+      - name: Version scripts and stylesheets (cache-busting)
+        run: node scripts/stamp-asset-versions.js
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'

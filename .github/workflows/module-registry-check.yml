@@ -49,6 +49,9 @@ jobs:
       - run: node scripts/check-challenge-copy.js
       - run: node scripts/check-tokens.js
       - run: node scripts/sync-functions-shared.js --check
+      # Cache-busting (AA-137): nothing first-party would ship without ?v=.
+      - run: node scripts/stamp-asset-versions.js --check
+      - run: node --test tests/asset-versions.test.mjs
       - run: node scripts/build-nav.js --check
       - run: node scripts/build-how-i-build.js --check
       - run: node --test tests/how-i-build.test.mjs

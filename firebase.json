@@ -53,37 +53,13 @@
         ]
       },
       {
-        "source": "/educational-games/takethebait/*.js",
+        "source": "/insider{,/}",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
         ]
       },
       {
-        "source": "/assets/js/**",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/assets/css/**",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/js/**",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/insider/**",
-        "headers": [
-          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
-        ]
-      },
-      {
-        "source": "/mission-control/**",
+        "source": "/mission-control{,/}",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
         ]
@@ -92,6 +68,12 @@
         "source": "/data/**",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
         ]
       },
       {
