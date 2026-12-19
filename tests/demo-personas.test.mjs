@@ -1,0 +1,153 @@
+// PERSONA WALKS (AA-133): every persona of the /demo/ demo is a walk test, run in CI against
+// the BUILT demo on every deploy, after the seed step:
+//
+//   node scripts/build-demo.mjs && node --test tests/demo-personas.test.mjs
+//
+// For each persona it starts it (/demo/?persona=<id>, as Insider → Ops → Demo does) and
+// checks one thing that person should see, plus: the picker opens on a first visit, Reset
+// starts the person over, and no page asks anything of Firebase, Google Analytics or any
+// other host (every request off the local server is recorded and fails the test).
+// Skips (does not fail) without Playwright or without a built demo. DEMO_SHOTS=<dir> saves
+// a screenshot per persona.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { serve } from '../scripts/demo-seed/serve.mjs';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { chromium = null; }
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const built = existsSync(join(PUBLIC, 'demo/mock/boot.js'));
+const skip = !chromium ? 'Playwright with Chromium is not installed' : !built ? 'no built demo (run: node scripts/build-demo.mjs)' : false;
+const SHOTS = process.env.DEMO_SHOTS || '';
+const PERSONAS = JSON.parse(readFileSync(new URL('../scripts/demo-seed/personas.json', import.meta.url), 'utf8')).personas;
+const WAIT = 25000;
+
+let srv, browser;
+const offsite = [];
+before(async () => {
+    if (skip) return;
+    srv = await serve(PUBLIC);
+    browser = await chromium.launch();
+    if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+});
+after(async () => { if (browser) await browser.close(); if (srv) await srv.close(); });
+
+async function open(path) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    await ctx.route('**/*', (r) => {
+        const u = r.request().url();
+        if (u.startsWith(srv.base) || u.startsWith('data:') || u.startsWith('blob:')) return r.continue();
+        offsite.push(`${path}: ${u.slice(0, 120)}`);
+        return r.abort();
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+    await page.goto(srv.base + path);
+    return { ctx, page, errors };
+}
+const see = (page, text) => page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout: WAIT });
+async function asPersona(id, check) {
+    const { ctx, page, errors } = await open(`/demo/?persona=${id}`);
+    try {
+        await page.waitForSelector('#aa-bar', { timeout: WAIT });
+        const bar = await page.textContent('#aa-bar');
+        assert.match(bar, new RegExp(`Viewing as: ${PERSONAS.find((p) => p.id === id).name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+        assert.match(bar, /Demo with sample students\. Nothing here is real or saved\./);
+        await check(page);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `${id}.png`) });
+        assert.deepEqual(errors, [], `${id}: page errors`);
+    } finally { await ctx.close(); }
+}
+
+// One check per persona. A new persona fails here until it has one.
+const CHECKS = {
+    't-new': (page) => see(page, 'Welcome to Allgood Academy.'),
+    't-preview': (page) => see(page, "You're in teacher preview"),
+    't-just': async (page) => { await see(page, 'Nobody has joined yet'); await see(page, 'OKF2ND'); },
+    't-wait': (page) => see(page, 'Waiting on your students'),
+    't-free': async (page) => {
+        await see(page, '17 of 20 finished');
+        await page.waitForFunction(() => window.agTeacher && typeof window.agTeacher.openReport === 'function', null, { timeout: WAIT });
+        await page.evaluate(() => window.agTeacher.openReport('social-intelligence'));
+        await see(page, '17 of 20 finished.');
+    },
+    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); },
+    's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
+    's-code': async (page) => {
+        await page.fill('#pu-code', 'BELL3P');
+        await page.press('#pu-code', 'Enter');
+        await page.waitForSelector('#join-name', { timeout: WAIT });
+        await page.fill('#join-name', 'Demo Kid');
+        await page.click('[data-a="joinname"]');
+        await see(page, 'From Mr. Bell');
+    },
+    's-return': async (page) => { await see(page, 'From Ms. Rivera'); await see(page, 'Save my progress'); },
+    's-saved': (page) => see(page, 'Welcome back, Jada B.'),
+    's-device': async (page) => {
+        await page.click('#pu-have');
+        await page.waitForSelector('#have-code', { timeout: WAIT });
+        await page.fill('#have-code', 'acorn badger beacon 4821');
+        await page.click('[data-a="open"]');
+        await see(page, 'From Ms. Rivera');
+        await see(page, 'Jada B.');
+    },
+};
+
+test('every persona has a walk', { skip }, () => {
+    assert.deepEqual(PERSONAS.map((p) => p.id).filter((id) => !CHECKS[id]), [], 'personas without a check in tests/demo-personas.test.mjs');
+});
+
+test('a first visit opens "Who are you today?" with every persona', { skip }, async () => {
+    const { ctx, page } = await open('/demo/');
+    try {
+        await page.waitForSelector('#aa-pp[role="dialog"]', { timeout: WAIT });
+        assert.equal(await page.textContent('#aa-pp-h'), 'Who are you today?');
+        assert.equal(await page.locator('#aa-pp [data-pp]').count(), PERSONAS.length);
+        await page.waitForTimeout(1500);   // the welcome card underneath tries to take focus
+        assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-pp')), true, 'focus starts on the first person');
+        await page.click('[data-pp="t-just"]');
+        await see(page, 'Nobody has joined yet');
+        // Switch person reopens the picker; Escape closes it now that someone is chosen.
+        await page.click('#aa-bar [data-a="switch"]');
+        await page.waitForSelector('#aa-pp');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#aa-pp', { state: 'detached' });
+    } finally { await ctx.close(); }
+});
+
+for (const p of PERSONAS) {
+    test(`persona ${p.id}: ${p.name}`, { skip: skip || !CHECKS[p.id] }, () => asPersona(p.id, CHECKS[p.id]));
+}
+
+test('Reset starts the person over', { skip }, async () => {
+    const { ctx, page } = await open('/demo/?persona=s-code');
+    try {
+        await see(page, 'Welcome to Allgood Academy.');
+        await page.fill('#pu-code', 'BELL3P'); await page.press('#pu-code', 'Enter');
+        await page.waitForSelector('#join-name', { timeout: WAIT });
+        await page.fill('#join-name', 'Demo Kid'); await page.click('[data-a="joinname"]');
+        await see(page, 'From Mr. Bell');
+        await page.click('#aa-bar [data-a="reset"]');
+        await see(page, 'Welcome to Allgood Academy.');
+        await page.waitForFunction(() => !!localStorage.getItem('aa_mockup_db_v1'), null, { timeout: WAIT });
+        const joined = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path, d]) => /classroom_members\/BELL3P_/.test(path) && d.displayName === 'Demo Kid').length);
+        assert.equal(joined, 0, 'Reset puts the sample data back');
+    } finally { await ctx.close(); }
+});
+
+test('no demo page loads Google tags or asks any other host', { skip }, async () => {
+    for (const path of ['/demo/?persona=t-pro', '/demo/jsh/digital-decisions-lab/social-intelligence/', '/demo/mission-control/', '/demo/espanol/el-mundial/', '/demo/for-teachers/']) {
+        const { ctx, page } = await open(path);
+        try {
+            await page.waitForTimeout(3000);
+            assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="googletagmanager"]').length), 0, `${path}: a Google tag script`);
+        } finally { await ctx.close(); }
+    }
+    assert.deepEqual(offsite, [], 'requests to hosts other than the demo');
+});

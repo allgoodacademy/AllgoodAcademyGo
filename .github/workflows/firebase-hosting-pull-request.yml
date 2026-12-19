@@ -9,6 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # The persona demo (AA-133, docs/demo.md). Never blocks the deploy: if it fails, the
+      # site deploys (without /demo/ if the build itself failed) and the last step says so.
+      - name: Build the persona demo (/demo/)
+        id: demo
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ci/build-demo.sh
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
@@ -18,3 +30,17 @@ jobs:
           # from holding a quota slot for a week. firebase-preview-cleanup.yml
           # also deletes the channel when the PR closes.
           expires: 2d
+      - name: Keep the demo's fresh seed and screenshots
+        if: always() && steps.demo.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-seed
+          path: |
+            ${{ runner.temp }}/demo-seed.json
+            ${{ runner.temp }}/demo-shots/
+          if-no-files-found: ignore
+      - name: Persona demo verdict
+        if: steps.demo.outcome == 'failure'
+        run: |
+          echo "::error::The persona demo step failed (see 'Build the persona demo'). The site deployed regardless."
+          exit 1

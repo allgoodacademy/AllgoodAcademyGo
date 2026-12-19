@@ -10,6 +10,7 @@
       { "source": "/Join/", "destination": "/join/", "type": 301 },
       { "source": "/allgoodacademyos", "destination": "/allgoodos", "type": 301 },
       { "source": "/allgoodacademyos/", "destination": "/allgoodos", "type": 301 },
+      { "source": "/demo", "destination": "/demo/", "type": 301 },
       { "source": "/allgoodos_hurtado001", "destination": "/AllgoodOS_Hurtado001/", "type": 301 },
       { "source": "/allgoodos_hurtado001/", "destination": "/AllgoodOS_Hurtado001/", "type": 301 },
       { "source": "/privacy", "destination": "/privacy.html", "type": 301 },
@@ -193,6 +194,18 @@
           {
             "key": "Content-Security-Policy-Report-Only",
             "value": "default-src 'self'; script-src 'self' https://www.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://www.gstatic.com https://www.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; frame-src 'self' https://allgood-academy.firebaseapp.com https://accounts.google.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+          }
+        ]
+      },
+      {
+        "source": "/demo{,/,/**}",
+        "headers": [
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+          { "key": "Cache-Control", "value": "no-cache, must-revalidate" },
+          { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+          {
+            "key": "Content-Security-Policy-Report-Only",
+            "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://images.unsplash.com; media-src 'self' blob:; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
           }
         ]
       },

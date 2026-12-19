@@ -8,3 +8,6 @@ reports/
 
 # Dummy values for the local functions emulator only (never real secrets).
 functions/.secret.local
+
+# The persona demo (AA-133): generated from public/ by scripts/build-demo.mjs on deploy.
+public/demo/
