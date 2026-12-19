@@ -1260,6 +1260,13 @@ export function answerNotes(options = []) {
 }
 
 /* LESSONS: how far the class got, step by step, and the first-try rate on each check. */
+/* One student's graded first pass at one step of a lab, current lab version only: the rule
+   the per-question Reports (drillLesson's checks) and the Skills card (skillSplits) share, so
+   their numbers cannot drift apart. [] when the student has no graded answer there. */
+export function gradedFirstPass(student, meta, step) {
+    return firstPass(choicesFor(student, meta).filter(currentVersion(meta)), step).filter((c) => typeof c.score === 'number');
+}
+
 export function drillLesson(meta, students = []) {
     const n = students.length;
     const steps = meta.steps.map((st, i) => {
@@ -1281,7 +1288,7 @@ export function drillLesson(meta, students = []) {
         if (!st.choices || !st.choices.length) return;
         let attempted = 0, firstTry = 0;
         for (const s of students) {
-            const pass = firstPass(choicesFor(s, meta).filter(currentVersion(meta)), i).filter((c) => typeof c.score === 'number');
+            const pass = gradedFirstPass(s, meta, i);
             if (!pass.length) continue;
             attempted += 1;
             if (pass.every((c) => c.score >= 3)) firstTry += 1;
@@ -1290,6 +1297,84 @@ export function drillLesson(meta, students = []) {
         checks.push({ index: i, title: st.title, label: st.choices[0].text, attempted, firstTry, rate: Math.round((firstTry / attempted) * 100) });
     });
     return { kind: 'lesson', n, finished, steps, notStarted, checks };
+}
+
+/* SKILLS (AA-130, SK1, 2026-12-19): the class's first tries grouped by skill, for Mission
+   Control's Skills card (and, later, Insider). Nothing new is collected: each registry row's
+   `items` maps a step to skills (public/data/modules-registry.json), and this joins the choice
+   events Reports already reads to that map at read time.
+
+     metaById       module id -> module-data.js meta (MODULE_DATA)
+     itemsByModule  module id -> { "<step>": { skills: [ids] } } (the registry's `items`)
+     students       as choicesFor reads them ({ uid, name, modules } or { uid, events })
+
+   THE RULE. Per student and counted step, gradedFirstPass() (the same rule as the per-question
+   Reports, drillLesson). Every graded choice in that first pass is one CHECK for each skill the
+   step names, right when it scored 3 (the best answer). So a single-choice Case counts once,
+   with exactly the share the per-question list shows, and a Case that grades several items one
+   by one counts each item (the Learning Engineer's call, 2026-12-19). The per-question list
+   keeps its whole-Case rule (right only when every item in it is).
+   A skill fed by several labs combines them. Under SKILL_MIN_STUDENTS students it is "not
+   enough" (enough: false) and sorts last; the rest sort weakest first.
+
+   Returns { skills: [...] }, one per skill any counted step names:
+     { id, right, checks, share (null without checks), students (how many), enough,
+       byStudent: Map(uid -> { right, checks }),
+       items: [{ module, step, right, checks, share }] (each step that feeds it, weakest first) } */
+export const SKILL_MIN_STUDENTS = 5;
+export const SKILL_RETEACH_BELOW = 0.7;
+export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
+    const per = new Map();
+    const skill = (id) => {
+        if (!per.has(id)) per.set(id, { id, right: 0, checks: 0, byStudent: new Map(), items: new Map() });
+        return per.get(id);
+    };
+    for (const [mod, map] of Object.entries(itemsByModule || {})) {
+        const meta = metaById[mod];
+        if (!meta || !map) continue;
+        for (const [key, item] of Object.entries(map)) {
+            const step = Number(key);
+            const ids = (item && item.skills) || [];
+            if (!ids.length || !Number.isInteger(step)) continue;
+            ids.forEach((id) => { const k = skill(id); if (!k.items.has(`${mod}|${step}`)) k.items.set(`${mod}|${step}`, { module: mod, step, right: 0, checks: 0 }); });
+            for (const s of students) {
+                const pass = gradedFirstPass(s, meta, step);
+                if (!pass.length) continue;
+                const right = pass.filter((c) => c.score >= 3).length;
+                for (const id of ids) {
+                    const k = skill(id);
+                    k.right += right; k.checks += pass.length;
+                    const it = k.items.get(`${mod}|${step}`); it.right += right; it.checks += pass.length;
+                    const b = k.byStudent.get(s.uid) || { right: 0, checks: 0 };
+                    b.right += right; b.checks += pass.length;
+                    k.byStudent.set(s.uid, b);
+                }
+            }
+        }
+    }
+    const share = (x) => (x.checks ? x.right / x.checks : null);
+    const out = [...per.values()].map((k) => {
+        const items = [...k.items.values()].map((it) => ({ ...it, share: share(it) }))
+            .sort((a, b) => (a.share ?? 2) - (b.share ?? 2));
+        return { id: k.id, right: k.right, checks: k.checks, share: share(k), students: k.byStudent.size,
+            enough: k.byStudent.size >= SKILL_MIN_STUDENTS, byStudent: k.byStudent, items };
+    });
+    out.sort((a, b) => (a.enough === b.enough ? (a.share ?? 2) - (b.share ?? 2) || a.id.localeCompare(b.id) : (a.enough ? -1 : 1)));
+    return { skills: out };
+}
+
+/* What to reteach first: the weakest skill with enough students, when it is under
+   SKILL_RETEACH_BELOW right on the first try; null otherwise. `where` is the step that feeds it
+   where most of them missed it (lowest first-try share; ties go to the catalog's reteach Case). */
+export function reteachFirst(splits, catalog = {}) {
+    const top = ((splits && splits.skills) || []).find((k) => k.enough && k.share != null);
+    if (!top || top.share >= SKILL_RETEACH_BELOW) return null;
+    const best = (catalog[top.id] && catalog[top.id].reteach) || null;
+    const tried = top.items.filter((it) => it.checks);
+    const low = tried.length ? Math.min(...tried.map((it) => it.share)) : null;
+    const where = tried.find((it) => it.share === low && best && it.module === best.module && it.step === best.step)
+        || tried.find((it) => it.share === low) || null;
+    return { skill: top, where };
 }
 
 /* THE CHALLENGE: progress in groups of seven scenarios, and where the class split — the
