@@ -1205,6 +1205,8 @@ export function questionSplits(meta, students = [], { since = 0, names = false }
             classOnly: !!st.classOnly,
             options: (st.choices || []).map((c, i) => ({ i, text: c.text, best: typeof c.score === 'number' ? c.score >= 3 : null, first: 0, all: 0, ...(names && !st.classOnly ? { who: [] } : {}) })),
             firstStudents: 0, firstRight: 0, graded: (st.choices || []).some((c) => typeof c.score === 'number'), allTries: 0, allStudents: 0,
+            // allRight (BI1, AA-121): students right on some try in the range ("eventually").
+            allRight: 0,
         };
         qs.set(key, q);
         return q;
@@ -1236,6 +1238,7 @@ export function questionSplits(meta, students = [], { since = 0, names = false }
                 if (names && o.who) o.who.push({ uid: s.uid, name: s.name || '', code: s.code || '', try: n + 1, first: pass.includes(c), ms: c.ms });
             });
             if (counted) q.allStudents += 1;
+            if (list.some((c) => c.ms >= since && typeof c.score === 'number' && c.score >= 3)) q.allRight += 1;
         }
     }
     const rate = (q) => (q.graded && q.firstStudents ? q.firstRight / q.firstStudents : Infinity);

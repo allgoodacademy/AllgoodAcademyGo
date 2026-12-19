@@ -18,6 +18,8 @@
 //                                beside the same figures a week earlier, and the busiest modules
 //   insider_daily/{yyyy-mm-dd}   one document per UTC day: visits, completions, time, mixes
 //   class_summary/{code}         one per class, for Mission Control's first paint
+//   insider_summary/learners     BI1 (AA-121): the students behind each module tile (uids and
+//                                counts, no names), for Insider's drill-down lists
 //   insider_people/{chunk}       ON1 (AA-100): one row per non-test profile, at most 400 rows a
 //                                document: Joined, Last active, Visits and the onboarding steps
 //                                with dates, for Insider -> People. Counts only (peopleRows).
@@ -632,6 +634,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // Take the Bait counts a Level 5 win (completed), the only finish that asks for a rating.
     const classPlay = new Set(events.filter((e) => e.meta && e.meta.mode === 'class' && e.sessionId).map((e) => e.sessionId));
     const isClassPlay = (s) => (s.summary && s.summary.mode === 'class') || classPlay.has(s.sessionId);
+    const perByRow = new Map();   // row id -> what LEARNERS below lists (BI1, AA-121)
     const moduleRows = defs.map((d) => {
         const { c } = d, N = c.stepsTotal || 0;
         const names = pickNames([...c.gameNames, c.id, c.name, ...d.ss.map((s) => s.gameName)]);
@@ -675,9 +678,11 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 ratingRate: soloFinishers >= MIN_RATE_FINISHES ? Number((raters / soloFinishers).toFixed(3)) : null,
             };
         }
+        perByRow.set(safeKey(d.id), { d, c, per, fb });
         return { id: safeKey(d.id), registryId: c.registryId || d.id, name: c.name, type: d.type, pack: c.pack || null, stepsTotal: N, link: d.link, mastery: !!c.mastery, ranges };
     });
     const questions = {};
+    const rowMeta = new Map();   // row id -> its Mission Control module data (LEARNERS below)
     // Labs and Challenges: scenario_attempts, each found by its parent game_scores doc's gameName.
     const attemptsByMeta = new Map();
     attemptsAll.forEach((a) => {
@@ -693,6 +698,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             const meta = moduleData[id];
             const row = moduleRows.find((m) => m.id === safeKey(meta.slug) || m.registryId === meta.id);
             if (!row) return;
+            rowMeta.set(row.id, meta);
             const students = [...byUid.entries()].map(([uid, rows]) => ({ uid, modules: { [meta.id]: { attempts: catalog.attemptsByStep(meta, rows) } } }));
             questions[row.id] = { kind: 'answers', ranges: Object.fromEntries(RANGES.map((r) => [r, catalog.questionSplits(meta, students, { since: since(r) })])) };
         });
@@ -710,6 +716,62 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             return [r, [...by.values()].sort((x, y) => x.firstRight / x.firstStudents - y.firstRight / y.firstStudents || x.step - y.step)];
         })) };
     }
+    // ---- LEARNERS (BI1, AA-121): the students behind every module tile ----
+    // One compact row per learner per module, from the SAME `per` map the tile counts above
+    // were taken from, so a list filtered to a range is the tile (public/insider/drill.js
+    // tileTotals; scripts/check-invariants.js [drill] holds them equal on a fixture). Keys:
+    //   u  uid            c  class code ('' when none)     l  last activity (ms)
+    //   d  finished?      n  finished plays                s  furthest step (N when finished)
+    //   t  { range: time on screen in that range (ms) }, only ranges with time
+    //   m  mastered (true / false; null with no rule)   dev  the device most of their sessions used
+    //   cm true when any of their sessions was a class play (Present mode, a class vote)
+    //   sf start of their latest solo finish (ms; 0 when none): the rating rate's solo finishers
+    //   ft [right, of] graded first tries (labs, Challenges, simulation predictions)
+    //   q  { question number: 1 right on the first try, 2 right later, 0 not right }
+    // ratings: [{ u: uid, r: stars, ms: savedMs }], the latest per student (the tile's ratingCount
+    // source). Objects, not [uid, stars, ms]: Firestore refuses an array inside an array.
+    // Insider shows names from its own users read; this document holds uids, never a name.
+    // Admin-read-only like every insider_summary document (firestore.rules #17).
+    const learnersByRow = {};
+    perByRow.forEach(({ d, c, per, fb }, id) => {
+        const meta = rowMeta.get(id) || null;
+        const byUid = meta ? attemptsByMeta.get(meta.id) : null;
+        const simFirst = new Map();   // uid -> { number: right? }
+        if (d.type === 'sim') {
+            const ev = events.filter((e) => e.stream === d.sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
+            const classS = new Set(ev.filter((e) => e.meta.mode === 'class').map((e) => e.sessionId));
+            ev.forEach((e) => { if (e.event !== `${d.sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const m = simFirst.get(e.uid) || simFirst.set(e.uid, {}).get(e.uid); if (!(e.meta.step in m)) m[e.meta.step] = e.meta.matched ? 1 : 0; });
+        }
+        const rows = [];
+        per.forEach((x, uid) => {
+            const u = U.get(uid) || {};
+            const lastSess = [...x.sessions].sort((a, b) => b.startMs - a.startMs)[0];
+            const devs = {}; x.sessions.forEach((s) => bump(devs, s.device || 'unknown'));
+            const t = {};
+            for (const r of RANGES) { const ms = M.timeOnScreen(x.sessions.filter((s) => s.startMs >= since(r))); if (ms > 0) t[r] = ms; }
+            const solo = x.sessions.filter((s) => M.isFinished(s) && !isClassPlay(s)).map((s) => s.startMs);
+            const row = {
+                u: uid, c: String(u.classroomCode || (lastSess && lastSess.classroomCode) || ''), l: x.last, d: x.done,
+                n: x.sessions.filter((s) => M.isFinished(s)).length + x.scores.filter((s) => M.isFinished(s) && !x.sessions.some((ss) => ss.sessionId && ss.sessionId === s.sessionId)).length,
+                s: x.step, t, m: c.mastery ? M.isMastered(c, x.scores) === true : null,
+                dev: Object.entries(devs).sort((a, b) => b[1] - a[1])[0]?.[0] || 'unknown',
+                cm: x.sessions.some(isClassPlay), sf: solo.length ? Math.max(...solo) : 0,
+            };
+            let q = null;
+            if (byUid && byUid.has(uid) && catalog.questionSplits) {
+                q = {};
+                catalog.questionSplits(meta, [{ uid, modules: { [meta.id]: { attempts: catalog.attemptsByStep(meta, byUid.get(uid)) } } }]).forEach((qq) => { if (qq.graded && qq.firstStudents) q[qq.number] = qq.firstRight ? 1 : (qq.allRight ? 2 : 0); });
+            } else if (simFirst.has(uid)) q = simFirst.get(uid);
+            if (q && Object.keys(q).length) { row.q = q; const v = Object.values(q); row.ft = [v.filter((k) => k === 1).length, v.length]; }
+            rows.push(row);
+        });
+        learnersByRow[id] = { rows, ratings: fb.map((f) => ({ u: f.uid, r: f.rating, ms: f.ms })) };
+    });
+    const learnersOut = { asOf: now, modules: learnersByRow };
+    // A Firestore document holds 1 MiB. Should the lists outgrow ~900 KB, the per-question
+    // marks go first (the panels that need them say so); the tile lists stay whole.
+    if (JSON.stringify(learnersOut).length > 900e3) { Object.values(learnersByRow).forEach((m) => m.rows.forEach((r) => { delete r.q; })); learnersOut.trimmed = 'q'; }
+
     // AA-119: impossible numbers, as plain-English alarms (Insider → Ops → Data health), and how
     // many stored ratings were not 1 to 5. Live modules only: retired ones are not in defs.
     const modules = { rows: moduleRows, questions, integrity: { alarms: ratingIntegrity(moduleRows), ratingsIgnored } };
@@ -753,7 +815,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
     const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName: moduleNamer(catalog) });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, classSummaries, daily, teacherHidden, people: people2 };
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
 }
 
 /* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
@@ -910,7 +972,7 @@ function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 // loadArticles: the How I build articles in hub order (generated by scripts/build-how-i-build.js,
 // copied into functions/shared/ by scripts/sync-functions-shared.js).
 const defaultArticles = async () => require('./shared/how-i-build-articles.json').articles;
-const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth'];
+const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth', 'learners'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, auth = null, now = Date.now, log = console }) {

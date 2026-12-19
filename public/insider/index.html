@@ -180,6 +180,23 @@
             .ptable tr.prow td.col-visits { display: block; }
         }
         .tpt-x:hover .tpt-xl { opacity: .3; }
+        /* BI1 (AA-121): the drill-downs. */
+        .tile-link { color: var(--color-teal-deep); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 24px; }
+        .info-link { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; color: var(--color-teal-deep); border-radius: 9999px; }
+        .info-link:focus-visible, .tile-link:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+        .att-card { border-left: 4px solid var(--color-orange); overflow-wrap: anywhere; min-width: 0; }
+        .att-seat { color: var(--color-ink); }
+        .term { scroll-margin-top: 90px; padding: .5rem; border-radius: .5rem; }
+        .term-on { background: #eef6f8; }
+        button.pchip { min-height: 24px; cursor: pointer; border: 0; }
+        button.pchip:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+        #ins-tour-ring { position: absolute; z-index: 60; border: 3px solid var(--color-orange); border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(15, 23, 42, .25); }
+        #ins-tour { position: absolute; z-index: 61; background: #fff; color: var(--color-ink); border-radius: 12px; padding: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, .3); font-size: 14px; }
+        #ins-tour h2 { font-size: 16px; font-weight: 700; margin: 2px 0 6px; }
+        #ins-tour .ins-tour-n { font-size: 12px; font-weight: 700; color: var(--color-ink); }
+        #ins-tour .ins-tour-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+        #ins-tour button { min-height: 44px; padding: 0 14px; border-radius: 9999px; border: 1px solid var(--color-hairline); background: #fff; color: var(--color-ink); font-weight: 700; }
+        #ins-tour button.ins-tour-go { background: var(--color-teal-deep); border-color: var(--color-teal-deep); color: #fff; }
     </style>
 </head>
 <body class="min-h-screen">
@@ -286,7 +303,7 @@
         import { questionSplits, answerNotes, attemptsByStep, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
         import { MODULE_DATA } from '/mission-control/module-data.js';
         // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
-        import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs } from '/js/metrics.js';
+        import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs, masteryRule } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
@@ -301,6 +318,11 @@
         import * as TPT from './tpt.js';
         // BL1 (AA-103): "Don't count this browser" for the admin. A local flag, never sent.
         import { internalFlag, setInternalBrowser, markAdminBrowser } from '/js/internal-browser.js';
+        // BI1 (AA-121): the drill-down lists, What needs attention, What the numbers mean, the tour.
+        import * as DR from './drill.js';
+        import * as INS from './insights.js';
+        import { TERMS } from './terms.js';
+        import { runTour } from './tour.js';
 
         const firebaseConfig = {
             apiKey: "AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko",
@@ -677,18 +699,21 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'today': return [M, S('today'), ...ATTENTION_KEYS, 'insider_people', ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
+                case 'today': return [M, S('today'), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
                 case 'modules': return [M, S('modules'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
-                case 'module': return parseModuleArg(arg).answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : [M, S('modules')];
+                case 'module': { const pa = parseModuleArg(arg); return pa.answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : pa.tile ? [M, S('modules'), S('learners'), 'users', 'classrooms'] : [M, S('modules'), S('learners'), 'users']; }
+                // BI1 (AA-121): Questions is the rollup's questions block; the numbers page is static.
+                case 'questions': return [M, S('modules')];
+                case 'numbers': return [];
                 case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
                 case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // TP1: one class reads what People reads, plus that class's own sessions by uid.
-                case 'classrooms': return [...CORE, 'classrooms', 'insider_people', ...classSessionKeys(arg ? [arg] : [])];
+                case 'classrooms': return [...CORE, 'classrooms', 'insider_people', ...(arg ? [M, S('modules'), S('learners')] : []), ...classSessionKeys(arg ? [arg] : [])];
                 // TP1: one teacher's profile: People's sources (cached when opened from People) plus
                 // each of their classes' sessions by uid. No other whole-collection read.
                 // PP1: plus their own sessions by uid (previews, Present mode) for the Activity timeline,
@@ -1154,7 +1179,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1163,7 +1188,9 @@
             { key: 'today', label: 'Today', tabs: [] },
             // AA-73: Learning and Growth are one page each (one table; one funnel and one table).
             // Their older pages still open from those pages' links and by their old hashes.
-            { key: 'learning', label: 'Learning', tabs: [] },
+            // BI1 (AA-121): Questions and What the numbers mean are Learning's own tabs; every older
+            // Learning page (a module, Courses, Games, ...) sits under the Modules tab.
+            { key: 'learning', label: 'Learning', tabs: [['modules', 'Modules'], ['questions', 'Questions'], ['numbers', 'What the numbers mean']] },
             // AA-99: TPT growth per listing is its own tab after Channels. The How I build
             // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
             { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
@@ -1171,7 +1198,7 @@
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
-        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth' };
+        const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', module: 'modules', courses: 'modules', games: 'modules', simulations: 'modules', espanol: 'modules', learning: 'modules' };
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people', student: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
@@ -1232,7 +1259,7 @@
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
             // The range picker does nothing on pages with fixed windows.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt'].includes(page));
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt', 'numbers'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
@@ -1248,7 +1275,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools }[page];
+            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, questions: renderQuestions, numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1472,7 +1499,7 @@
             const figures = d && d.figures
                 ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">This week's numbers</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">${TODAY_FIGURES.map(f => figureCard(f, d)).join('')}</div></section>`
                 : `<div class="mb-6">${rollupStrip('today') || noRollup('Today')}</div>`;
-            return `${errorStrip()}${newUsersCard()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
+            return `${errorStrip()}${attentionRow()}${newUsersCard()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
                 <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(d)}</div>`;
         }
 
@@ -1885,12 +1912,13 @@
                 const done = runs.filter(r => r.end === 'done').length, already = runs.filter(r => r.end === 'already').length;
                 const quits = count(tt.filter(e => e.meta.event === 'exit'), e => e.meta.step);
                 const rows = t.steps.map((st, i) => ({ label: `Step ${i + 1}`, pct: pct(reached(i + 1), started), n: reached(i + 1), tip: st.text.replace(/\*\*/g, '') })).concat([{ label: 'Finished', pct: pct(done, started), n: done, tip: 'Reached the end' }]);
-                return card(`Tour: ${esc(t.title)} · ${t.who === 'teacher' ? 'teachers' : 'students'}`, started ? hbarRows(rows, r => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : 'Nobody has quit this tour.'}${already ? ` ${already} were already saved.` : ''}</p>` : emptyMsg('Nobody has started this tour in this range.'));
+                return card(`Tour: ${esc(t.title)} · ${t.who === 'teacher' ? 'teachers' : t.who === 'owner' ? 'Insider (you)' : 'students'}`, started ? hbarRows(rows, r => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : 'Nobody has quit this tour.'}${already ? ` ${already} were already saved.` : ''}</p>` : emptyMsg('Nobody has started this tour in this range.'));
             }).join('');
 
             const viewRows = count(opens.filter(e => e.meta.mode === 'panel'), e => e.meta.view).slice(0, 8);
             const maxV = viewRows.length ? viewRows[0][1] : 1;
             return `${errorStrip()}
+                <div class="v2-card p-4 mb-4 flex flex-wrap items-center justify-between gap-3" id="insider-tours"><p class="text-sm v2-ink"><strong>Insider's own tour:</strong> ${esc(HELP_TOURS['insider-bi'] ? HELP_TOURS['insider-bi'].title : '')}. It walks the drill-downs, records nothing, and is never shown to teachers.</p><button type="button" class="pill pill-primary" id="btn-bi-tour">Take the tour</button></div>
                 <p class="text-[11px] text-slate-500 mb-4">The Help Center reports on its own stream (<span class="font-mono">help</span>) and is in none of the other pages' figures. ${rangeLabel()}.</p>
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
                     ${tile('Help opened', opens.length, `${new Set(opens.map(e => e.uid)).size} different people`)}
@@ -4005,7 +4033,10 @@
 
         // #/module/<id>[/<question>[/<answer>]]
         function parseModuleArg(arg) {
-            const [id, q, a] = String(arg || '').split('/');
+            const [path, qs] = String(arg || '').split('?');
+            const [id, q, a] = path.split('/');
+            // BI1: #/module/<id>/<tile>[?class=CODE] is a tile's list.
+            if (q && TILE[q]) return { id: decodeURIComponent(id || ''), qkey: null, q: null, answer: null, tile: q, query: new URLSearchParams(qs || '') };
             let qkey = null;
             if (q) { const m = /^(\d+)-(\d+)$/.exec(q); if (m) qkey = `${m[1] === '0' ? '' : m[1]}|${m[2]}`; }
             return { id: decodeURIComponent(id || ''), qkey, q: q || null, answer: a != null && a !== '' ? Number(a) : null };
@@ -4013,12 +4044,13 @@
         const qSlug = (key) => { const [v, s] = key.split('|'); return `${v || 0}-${s}`; };
         const letter = (i) => String.fromCharCode(65 + i);
         function renderModule(arg) {
-            const { id, qkey, answer } = parseModuleArg(arg);
+            const { id, qkey, answer, tile, query } = parseModuleArg(arg);
             const d = modDoc();
             if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
             const raw = d.rows.find(r => r.id === id);
             if (!raw) return `${backLink('#/modules', 'All modules')}<p class="text-sm v2-ink">No module called <span class="font-mono">${esc(id)}</span> in the registry.</p>`;
             const row = modRow(raw);
+            if (tile) return renderTile(row, tile, query);
             const qs = (((d.questions || {})[row.id] || {}).ranges || {})[String(rangeDays)] || [];
             const kind = ((d.questions || {})[row.id] || {}).kind || null;
             if (qkey) {
@@ -4044,10 +4076,12 @@
             const old = row.id === 'take-the-bait' ? '#/takethebait' : `#/old/${OLD[row.type]}/${encodeURIComponent(row.id)}`;
             return `${errorStrip()}${rollupStrip('modules')}${backLink('#/modules', 'All modules')}
                 <div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink">${esc(row.name)}</h2><span class="text-sm v2-soft">${esc(TYPE_LABEL[row.type] || row.type)}${row.pack ? ` · ${esc(packName(row.pack))}` : ''} · ${rangeLabel()}</span><a class="tlink text-sm" href="${old}">Older detail page</a>${row.type === 'story' ? '<a class="tlink text-sm" href="#/learning">Embarque → Aduana growth</a>' : ''}</div>
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">${stat('Learners', L)}${stat('Finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${stat('Mastered', row.mastery ? (L ? shareText(c.mastered || 0, L) : '—') : '<span class="text-base italic v2-soft">not measured yet</span>', row.mastery && L ? `${c.mastered || 0} of ${L}` : '')}${stat('Median time on screen', c.medianMs ? fmtDuration(c.medianMs) : '—')}${stat('Average rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" id="module-tiles">${tileCard(row, 'learners', L)}${tileCard(row, 'finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${tileCard(row, 'mastered', row.mastery ? (L ? shareText(c.mastered || 0, L) : '—') : '<span class="text-base italic v2-soft">not measured yet</span>', row.mastery && L ? `${c.mastered || 0} of ${L}` : '')}${tileCard(row, 'time', c.medianMs ? fmtDuration(c.medianMs) : '—')}${tileCard(row, 'rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     <section class="v2-card p-4" aria-labelledby="fun-h"><h3 id="fun-h" class="text-base font-bold v2-ink mb-3">How far learners got</h3>${funnel}${c.drop ? `<p class="text-sm v2-ink mt-3">Biggest drop-off: <strong>${esc(stepName(row, c.drop.step))}</strong>, where ${c.drop.n} learner${c.drop.n === 1 ? '' : 's'} (${pct(c.drop.n, L)}%) stopped without finishing.</p>` : ''}</section>
                     <section class="v2-card p-4" aria-labelledby="rat-h"><h3 id="rat-h" class="text-base font-bold v2-ink mb-3">Ratings</h3>${ratings}${soloLine(c)}</section>
+                    ${worksForCard(row)}
+                    ${hardestCard(row, qs)}
                     <section class="v2-card p-4 lg:col-span-2" aria-labelledby="q-h"><h3 id="q-h" class="text-base font-bold v2-ink mb-3">Questions, hardest first</h3>${questions}</section>
                 </div>`;
         }
@@ -4154,6 +4188,250 @@
             p.querySelectorAll('[data-qmode]').forEach(b => b.onclick = () => { qMode = b.dataset.qmode; route(); setTimeout(() => { const nb = $('page').querySelector(`[data-qmode="${qMode}"]`); if (nb) nb.focus(); }, 0); });
         }
         let lastOpener = null;
+
+        // ------------------------------------------------------------------
+        // BI1 (AA-121, 2026-12-19): DRILL-DOWNS. Every tile on a module page opens the students
+        // behind it, the module page has Who it works for and Hardest steps, a student row opens
+        // a side panel, a class page has a grid, and Learning has Questions and What the numbers
+        // mean. The lists are the rollup's insider_summary/learners, from the same run and the
+        // same per-learner records as the tiles (public/insider/drill.js; check-invariants [drill]
+        // holds them equal). Names: initials in these new lists until "Show names" (one toggle per
+        // page, remembered in localStorage insider_show_names). Owner-only, like all of Insider:
+        // nothing here reaches Mission Control or a teacher page.
+        //   #/module/<id>/<tile>[?class=CODE]   tile: learners | finished | mastered | time | rating
+        //   #/questions                         the hardest questions and the biggest gains
+        //   #/numbers[/<term>]                  What the numbers mean (docs/data-dictionary.md §10)
+        // ------------------------------------------------------------------
+        const TILES = [['learners', 'Learners', 'learners'], ['finished', 'Finished', 'finished-students'], ['mastered', 'Mastered', 'mastered'], ['time', 'Median time on screen', 'median-time-on-screen'], ['rating', 'Average rating', 'rating']];
+        const TILE = Object.fromEntries(TILES.map(([k, label, term]) => [k, { label, term }]));
+        const learnDoc = () => sumDoc('learners');
+        const rk = () => DR.rangeKey(rangeDays);
+        let tileView = { key: '', filter: 'all', klass: 'all' };
+        let NAMES = {};
+        try { NAMES = JSON.parse(localStorage.getItem('insider_show_names') || '{}') || {}; } catch (e) { NAMES = {}; }
+        const namesOn = (k) => NAMES[k] === true;
+        const namesToggle = (k) => `<button type="button" class="fchip" data-names="${k}" aria-pressed="${namesOn(k)}">Show names</button>`;
+        const whoName = (uid, k) => { const n = nameOfUid(uid, '(no nickname)'); return namesOn(k) ? n : DR.initials(n); };
+        const infoLink = (term, label) => `<a class="info-link" href="#/numbers/${term}" aria-label="What ${esc(label)} means"><i data-lucide="info" class="w-4 h-4" aria-hidden="true"></i></a>`;
+        const codeLink = (code) => (code ? `<a class="tlink font-mono" href="#/classrooms/${encodeURIComponent(code)}">${esc(code)}</a>` : '<span class="v2-soft">no class</span>');
+        const learnerBtn = (modId, uid, k) => `<button type="button" class="tlink font-bold text-left" data-learner="${esc(uid)}" data-mod="${esc(modId)}" data-names-key="${k}">${esc(whoName(uid, k))}</button>`;
+        const statusText = (row, x) => (x.d ? `Finished${(x.n || 0) > 1 ? ` (${x.n} times)` : ''}` : x.s ? `Stopped at ${stepName(row, x.s)}` : 'Opened it, no step yet');
+        const ftText = (x) => (x.ft && x.ft[1] ? `${x.ft[0]} of ${x.ft[1]}` : '<span class="v2-soft">—</span>');
+        const timeText = (ms) => (ms ? fmtDuration(ms) : '<span class="v2-soft">—</span>');
+        const ratingOf = (ratings, uid) => { const g = ratings.find(y => y.u === uid); return g ? g : null; };
+        const starText = (g) => (g ? `${g.stars} <span aria-hidden="true">★</span><span class="sr-only">stars</span>` : '<span class="v2-soft">—</span>');
+        const noLists = () => `<section class="v2-card p-4"><p class="text-sm v2-ink">The students behind this tile arrive with the next rollup run (it writes <span class="font-mono">insider_summary/learners</span>). Press <strong>Refresh now</strong> on the rollup strip to run it.</p></section>`;
+
+        // A tile on the module page: its label opens its list; the info icon opens its definition.
+        function tileCard(row, key, value, sub = '') {
+            const t = TILE[key];
+            return `<div class="v2-card p-4 tile-card"><div class="flex items-start justify-between gap-2"><a class="tile-link text-sm font-bold" href="#/module/${encodeURIComponent(row.id)}/${key}" data-tile="${key}">${esc(t.label)}<span class="sr-only">: list the students</span> <span aria-hidden="true">›</span></a>${infoLink(t.term, t.label)}</div><p class="text-2xl font-bold v2-ink mt-1">${value}</p>${sub ? `<p class="text-sm v2-soft">${sub}</p>` : ''}</div>`;
+        }
+        // Does the list add up to its tile? One line under every list, and a warning if not.
+        function addsUp(row, tileKey, listN, tileN) {
+            const L = learnDoc(), mod = L && L.modules ? L.modules[row.id] : null, r = rk();
+            const diffs = mod ? DR.tileDiffs((row.ranges || {})[r] || {}, mod, r, L.asOf, { stepsTotal: row.stepsTotal, mastery: row.mastery }) : [];
+            const sameRun = L && modDoc() && toMs(L.asOf) === toMs(modDoc().asOf);
+            const warn = diffs.length || !sameRun ? `<p class="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded p-2 mt-2" role="note">${!sameRun ? 'These lists come from a different rollup run than the tiles, so they may not add up. Press Refresh.' : `This list does not add up to its tile: ${diffs.map(x => `${esc(x.key)} ${esc(JSON.stringify(x.tile))} on the tile, ${esc(JSON.stringify(x.list))} here`).join('; ')}.`}</p>` : '';
+            return `<p class="text-xs v2-soft mt-3" id="adds-up">${listN} here = ${tileN} on the ${esc(TILE[tileKey].label)} tile (${rangeLabel()}), from the same rollup run. Definitions: <a class="tlink" href="#/numbers/${TILE[tileKey].term}">What the numbers mean</a>.</p>${warn}`;
+        }
+        function learnerTable(row, list, k, cols, caption) {
+            const L = learnDoc(), ratings = DR.ratingsIn(L.modules[row.id], rk(), L.asOf);
+            const COLS = {
+                student: ['Student', (x) => learnerBtn(row.id, x.u, k), true],
+                klass: ['Class', (x) => codeLink(x.c)],
+                status: ['Finished or stopped at', (x) => esc(statusText(row, x))],
+                time: ['Time on screen', (x) => timeText(x.time)],
+                first: ['Right on the first try', (x) => ftText(x)],
+                rating: ['Rating', (x) => starText(ratingOf(ratings, x.u))],
+                plays: ['Finished plays', (x) => String(x.n || 0)],
+                last: ['Last active', (x) => `<span title="${esc(fmtDateTime(x.l))}">${fmtAgo(x.l)}</span>`],
+            };
+            if (!list.length) return `<p class="text-sm v2-soft">Nobody here in the ${rangeLabel()}.</p>`;
+            return `<div class="tscroll" tabindex="0" role="region" aria-label="${esc(caption)}"><table class="v2-table"><caption class="sr-only">${esc(caption)}. A student opens their side panel.</caption><thead><tr>${cols.map(c => `<th scope="col" class="text-left">${COLS[c][0]}</th>`).join('')}</tr></thead><tbody>${list.map(x => `<tr>${cols.map(c => (COLS[c][2] ? `<th scope="row" class="text-left">${COLS[c][1](x)}</th>` : `<td>${COLS[c][1](x)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+        }
+        function renderTile(row, tile, query) {
+            const t = TILE[tile], L = learnDoc(), r = rk(), x = (row.ranges || {})[r] || {};
+            const crumbsHtml = breadcrumb([{ label: 'Learning', href: '#/modules' }, { label: row.name, href: `#/module/${encodeURIComponent(row.id)}` }, { label: t.label }]);
+            const back = `<p class="mb-3"><a class="tlink text-sm font-bold" href="#/module/${encodeURIComponent(row.id)}" id="tile-back"><span aria-hidden="true">←</span> Back to ${esc(row.name)}</a></p>`;
+            const head = `<div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink" id="tile-h" tabindex="-1">${esc(row.name)}: ${esc(t.label)}</h2><span class="text-sm v2-soft">${rangeLabel()}${rangeDays < 0 ? ' (the lists have no kept totals, so this is everything still stored)' : ''}</span>${infoLink(t.term, t.label)}${namesToggle('tile')}</div>`;
+            const top = `${errorStrip()}${rollupStrip('modules')}${crumbsHtml}${back}${head}`;
+            if (!L || !L.modules) return top + noLists();
+            const mod = L.modules[row.id] || { rows: [], ratings: [] };
+            const rows = DR.inRange(mod, r, L.asOf);
+            const k = 'tile';
+            if (tileView.key !== row.id + tile) tileView = { key: row.id + tile, filter: 'all', klass: (query && query.get('class')) || 'all' };
+            const card = (id, title, body) => `<section class="v2-card p-4 mb-4" aria-labelledby="${id}"><h3 id="${id}" class="text-base font-bold v2-ink mb-3">${title}</h3>${body}</section>`;
+            if (tile === 'learners') {
+                const codes = [...new Set(rows.map(y => y.c).filter(Boolean))].sort();
+                const shown = rows.filter(y => (tileView.filter === 'all' || (tileView.filter === 'done' ? y.d : !y.d)) && (tileView.klass === 'all' || y.c === tileView.klass)).sort((a, b) => b.l - a.l);
+                const chip = (v, label) => `<button type="button" class="fchip" data-tile-filter="${v}" aria-pressed="${tileView.filter === v}">${label}</button>`;
+                const filters = `<div class="flex flex-wrap items-end gap-3 mb-3"><div class="flex flex-wrap gap-2" role="group" aria-label="Which learners">${chip('all', 'Everyone')}${chip('done', 'Finished')}${chip('not', 'Didn\'t finish')}</div><label class="text-sm font-bold v2-ink">Class<select id="tile-class" class="fselect"><option value="all">Every class</option>${codes.map(c => `<option value="${esc(c)}"${c === tileView.klass ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label><p class="text-sm v2-soft" role="status">${shown.length} of ${rows.length} learners</p></div>`;
+                return top + card('tl-h', `Every learner (${rows.length})`, filters + learnerTable(row, shown, k, ['student', 'klass', 'status', 'time', 'first', 'rating', 'last'], `Learners of ${row.name}`) + addsUp(row, tile, rows.length, x.learners || 0));
+            }
+            if (tile === 'finished') {
+                const f = DR.finishedSplit(rows, row.stepsTotal);
+                const stopped = f.stopped.length ? f.stopped.map(g => `<h4 class="text-sm font-bold v2-ink mt-4 mb-2" id="stop-${g.step}">${g.step ? `Stopped at ${esc(stepName(row, g.step))}` : 'Opened it, no step yet'} (${g.list.length})</h4>${learnerTable(row, g.list, k, ['student', 'klass', 'time', 'last'], `Stopped at step ${g.step}`)}`).join('') : `<p class="text-sm v2-soft">Everyone who started it finished.</p>`;
+                return top + card('fin-h', `Finished (${f.finishers.length} of ${rows.length})`, `<p class="text-sm v2-ink mb-3">${f.again ? `${plural(f.again, 'student', 'students')} finished it more than once.` : 'Nobody has finished it more than once.'}</p>${learnerTable(row, f.finishers, k, ['student', 'klass', 'plays', 'time', 'last'], `Finishers of ${row.name}`)}${addsUp(row, tile, f.finishers.length, x.finished || 0)}`)
+                    + card('nf-h', `Didn't finish (${rows.length - f.finishers.length}), by the step they stopped at`, stopped);
+            }
+            if (tile === 'mastered') {
+                const rule = row.mastery ? masteryRule(registryById.get(row.registryId) || {}) : null;
+                if (row.mastery) {
+                    const yes = rows.filter(y => y.m === true), finNo = rows.filter(y => y.d && y.m !== true), notYet = rows.filter(y => !y.d);
+                    return top + card('ms-h', `Mastered (${yes.length} of ${rows.length})`, `<p class="text-sm v2-ink mb-3">The rule: ${rule ? `<span class="font-mono">${esc(rule.field)}</span> at least ${rule.atLeast}` : 'the registry\'s mastery rule'}, on the student's first full attempt (a later replay that clears it does not count).</p>${learnerTable(row, yes, k, ['student', 'klass', 'first', 'time', 'last'], 'Mastered')}${addsUp(row, tile, yes.length, x.mastered || 0)}`)
+                        + card('ms2-h', `Finished, not mastered (${finNo.length})`, learnerTable(row, finNo, k, ['student', 'klass', 'first', 'time', 'last'], 'Finished, not mastered'))
+                        + card('ms3-h', `Not finished yet (${notYet.length})`, learnerTable(row, notYet, k, ['student', 'klass', 'status', 'last'], 'Not finished yet'));
+                }
+                const qs = ((((modDoc().questions || {})[row.id]) || {}).ranges || {})[r] || [];
+                const hs = DR.hardestSteps(qs, answerNotes);
+                const why = `<p class="text-sm v2-ink">Nobody has written a mastery rule for ${esc(row.name)} yet, so Insider can't say who mastered it. A rule comes from the module's Phase 0 evidence map: the score a student must reach on their first full attempt. Until one exists, here is what the rollup already counts: who was right on the first try.</p>`;
+                const withFt = rows.filter(y => y.ft && y.ft[1]).sort((a, b) => (b.ft[0] / b.ft[1]) - (a.ft[0] / a.ft[1]));
+                const steps = hs.length ? `<div class="tscroll mt-3" tabindex="0" role="region" aria-label="First tries by question"><table class="v2-table"><caption class="sr-only">Each graded question, hardest first: right on the first try and eventually.</caption><thead><tr><th scope="col" class="text-left">Question</th><th scope="col" class="text-right">Students</th><th scope="col" class="text-right">Right on the first try</th></tr></thead><tbody>${hs.map(h => `<tr><th scope="row" class="text-left">${esc(stepName(row, h.q.number))}</th><td class="num">${h.q.firstStudents}</td><td class="num">${h.first}%</td></tr>`).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft mt-3">This module records no graded first tries${row.type === 'story' || row.type === 'game' ? ' that the rollup reads yet' : ''}.</p>`;
+                return top + card('ms-h', 'Mastered: not measured yet', why + steps + `<p class="text-xs v2-soft mt-3" id="adds-up">No mastery rule, so the Mastered tile says "not measured yet" and there is nothing to add up. Definitions: <a class="tlink" href="#/numbers/mastered">What the numbers mean</a>.</p>`)
+                    + (withFt.length ? card('ft-h', `First tries, student by student (${withFt.length})`, learnerTable(row, withFt, k, ['student', 'klass', 'first', 'status'], 'First tries by student')) : '');
+            }
+            if (tile === 'time') {
+                const s = DR.timeSplit(rows), fit = DR.periodFit(s.all);
+                const mini = (label, ms) => `<div class="v2-card p-3"><p class="text-sm font-bold v2-soft">${label}</p><p class="text-xl font-bold v2-ink">${ms ? fmtDuration(ms) : '—'}</p></div>`;
+                const byClass = s.byClass.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Median time by class"><table class="v2-table"><caption class="sr-only">Median time on screen by class</caption><thead><tr><th scope="col" class="text-left">Class</th><th scope="col" class="text-right">Learners</th><th scope="col" class="text-right">Median time</th></tr></thead><tbody>${s.byClass.map(c => `<tr><th scope="row" class="text-left">${codeLink(c.code)}</th><td class="num">${c.n}</td><td class="num">${timeText(c.medianMs)}</td></tr>`).join('')}</tbody></table></div>` : '';
+                return top + card('tm-h', 'Median time on screen', `<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">${mini('Everyone', s.all)}${mini('Finishers', s.finishers)}${mini('Didn\'t finish', s.others)}</div>${fit ? `<p class="text-sm v2-ink" id="period-fit"><strong>Fits a class period?</strong> ${esc(fit.text)}</p>` : ''}${addsUp(row, tile, s.all ? fmtDuration(s.all) : '—', x.medianMs ? fmtDuration(x.medianMs) : '—')}`)
+                    + card('tc-h', 'By class', byClass || '<p class="text-sm v2-soft">No class has time on it.</p>')
+                    + card('ts-h', `By student, longest first (${s.students.length})`, learnerTable(row, s.students, k, ['student', 'klass', 'time', 'status'], 'Time on screen by student'));
+            }
+            if (tile === 'rating') {
+                const rs = DR.ratingSplit(rows, DR.ratingsIn(mod, r, L.asOf));
+                const rated = rs.rated.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Who rated it"><table class="v2-table"><caption class="sr-only">Who rated ${esc(row.name)}, newest first, beside their first try and time</caption><thead><tr><th scope="col" class="text-left">Student</th><th scope="col" class="text-left">Rating</th><th scope="col" class="text-left">Right on the first try</th><th scope="col" class="text-left">Time on screen</th><th scope="col" class="text-left">Rated</th></tr></thead><tbody>${rs.rated.map(g => `<tr><th scope="row" class="text-left">${learnerBtn(row.id, g.u, k)}</th><td>${starText(g)}</td><td>${g.row ? ftText(g.row) : '<span class="v2-soft">—</span>'}</td><td>${g.row ? timeText(g.row.time) : '<span class="v2-soft">not a learner in this range</span>'}</td><td><span title="${esc(fmtDateTime(g.ms))}">${fmtAgo(g.ms)}</span></td></tr>`).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft">Nobody rated it in the ${rangeLabel()}.</p>`;
+                return top + card('rt-h', `Who rated what (${rs.rated.length})`, rated + addsUp(row, tile, rs.rated.length, x.ratingCount || 0))
+                    + card('nr-h', `Finished, didn't rate (${rs.notRated.length})`, learnerTable(row, rs.notRated, k, ['student', 'klass', 'plays', 'time', 'last'], 'Finished and did not rate'));
+            }
+            return top;
+        }
+        // Who it works for and Hardest steps, on the module page.
+        function worksForCard(row) {
+            const L = learnDoc(), mod = L && L.modules ? L.modules[row.id] : null;
+            if (!mod) return `<section class="v2-card p-4" aria-labelledby="wf-h"><h3 id="wf-h" class="text-base font-bold v2-ink mb-2">Who it works for</h3><p class="text-sm v2-soft">Arrives with the next rollup run.</p></section>`;
+            const w = DR.worksFor(DR.inRange(mod, rk(), L.asOf));
+            const DEV = { desktop: 'Computer', mobile: 'Phone', tablet: 'Tablet', unknown: 'Unknown device' };
+            const block = (title, list, label) => `<h4 class="text-sm font-bold v2-ink mt-3 mb-1">${title}</h4>${list.length ? `<ul class="space-y-1">${list.map(g => `<li class="frow"><span class="flabel">${label(g.key)}</span><span class="fbar" aria-hidden="true"><span style="width:${g.pct}%"></span></span><span class="fnum">${g.pct}% <span class="v2-soft">(${g.finished} of ${g.learners})</span></span></li>`).join('')}</ul>` : '<p class="text-sm v2-soft">No learners.</p>'}`;
+            return `<section class="v2-card p-4" aria-labelledby="wf-h" id="works-for"><h3 id="wf-h" class="text-base font-bold v2-ink mb-1">Who it works for ${infoLink('who-it-works-for', 'Who it works for')}</h3><p class="text-sm v2-soft">Finish rate of the learners in the ${rangeLabel()}.</p>
+                ${block('By class', w.byClass, (k) => (k ? `<span class="font-mono">${esc(k)}</span>` : 'No class'))}${block('By device', w.byDevice, (k) => esc(DEV[k] || k))}${block('Solo or class mode', w.byMode, (k) => (k === 'class' ? 'Played in class mode' : 'On their own'))}</section>`;
+        }
+        function hardestCard(row, qs) {
+            const hs = DR.hardestSteps(qs, answerNotes).slice(0, 8);
+            const body = hs.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Hardest steps"><table class="v2-table"><caption class="sr-only">The hardest graded steps: right on the first try, right eventually, and the most-picked wrong answer.</caption><thead><tr><th scope="col" class="text-left">Step</th><th scope="col" class="text-right">First try</th><th scope="col" class="text-right">Eventually</th><th scope="col" class="text-left">Most-picked wrong answer</th></tr></thead><tbody>${hs.map(h => `<tr><th scope="row" class="text-left">${esc(stepName(row, h.q.number))}</th><td class="num">${h.first}% <span class="block text-xs v2-soft">${h.q.firstRight} of ${h.q.firstStudents}</span></td><td class="num">${h.ever == null ? dash : `${h.ever}%`}</td><td>${h.wrong ? `${letter(h.wrong.i)}. ${esc(h.wrong.text.length > 70 ? h.wrong.text.slice(0, 67) + '…' : h.wrong.text)} <span class="v2-soft">(${h.wrong.n})</span>` : '<span class="v2-soft">—</span>'}</td></tr>`).join('')}</tbody></table></div><p class="text-xs v2-soft mt-2">From the rollup's questions block. Eventually: right on some try in the range, the first included.</p>` : `<p class="text-sm v2-soft">No graded steps with answers in the ${rangeLabel()}.</p>`;
+            return `<section class="v2-card p-4" aria-labelledby="hs-h" id="hardest-steps"><h3 id="hs-h" class="text-base font-bold v2-ink mb-3">Hardest steps ${infoLink('right-on-the-first-try', 'Right on the first try')}</h3>${body}</section>`;
+        }
+        // THE SIDE PANEL: one student on this module, step by step, and their other modules.
+        function openLearnerPanel(modId, uid, k, opener) {
+            const L = learnDoc(), d = modDoc();
+            const raw = d && d.rows ? d.rows.find(r => r.id === modId) : null;
+            const mod = L && L.modules ? L.modules[modId] : null;
+            const x = mod ? (mod.rows || []).find(y => y.u === uid) : null;
+            if (!raw || !x) return;
+            lastOpener = opener || null;
+            const row = modRow(raw), N = row.stepsTotal || 0, name = whoName(uid, k);
+            const ratings = DR.ratingsIn(mod, '0', L.asOf), g = ratingOf(ratings, uid);
+            const steps = [];
+            for (let s = 1; s <= N; s++) {
+                const st = x.d || x.s > s ? ['check-circle-2', 'Passed', 'text-emerald-800'] : x.s === s ? ['flag', 'Stopped here', 'text-amber-900'] : ['circle', 'Not reached', 'text-slate-700'];
+                const q = x.q && x.q[s] != null ? [' · right on the first try', ' · not right on the first try', ' · right on a later try'][[1, 0, 2].indexOf(x.q[s])] : '';
+                steps.push(`<li class="flex gap-2 items-start py-1 border-t border-slate-100 first:border-t-0 text-sm ${st[2]}"><i data-lucide="${st[0]}" class="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true"></i><span><span class="v2-ink">${esc(stepName(row, s))}</span> <span>${st[1]}${q}</span></span></li>`);
+            }
+            const others = DR.studentModules(uid, L).filter(m => m.id !== modId).map(m => {
+                const r2 = d.rows.find(r => r.id === m.id);
+                return r2 ? `<li class="py-1 border-t border-slate-100 first:border-t-0 text-sm"><a class="tlink font-bold" href="#/module/${encodeURIComponent(m.id)}">${esc(r2.name)}</a> <span class="v2-soft">${esc(statusText(r2, m.row))}</span></li>` : '';
+            }).join('');
+            const drawer = $('drawer');
+            drawer.innerHTML = `
+                <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white z-10">
+                    <div class="min-w-0"><h2 id="lp-h" class="font-bold v2-ink text-lg leading-tight" tabindex="-1">${esc(name)} · ${esc(row.name)}</h2>
+                    <p class="text-sm v2-ink mt-1">${x.c ? `Class ${codeLink(x.c)} · ` : ''}${esc(statusText(row, x))} · last active ${fmtAgo(x.l)}</p></div>
+                    <button type="button" id="drawer-close" class="pill pill-quiet" aria-label="Close the student panel">Close</button>
+                </div>
+                <div class="p-5 space-y-5">
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="v2-card p-2"><p class="text-xs font-bold v2-soft">Time on screen</p><p class="font-bold v2-ink">${x.t && x.t['0'] ? fmtDuration(x.t['0']) : '—'}</p></div>
+                        <div class="v2-card p-2"><p class="text-xs font-bold v2-soft">First try</p><p class="font-bold v2-ink">${ftText(x)}</p></div>
+                        <div class="v2-card p-2"><p class="text-xs font-bold v2-soft">Rating</p><p class="font-bold v2-ink">${starText(g)}</p></div>
+                    </div>
+                    <div><h3 class="text-sm font-bold v2-ink mb-2">This module, step by step</h3>${N ? `<ol>${steps.join('')}</ol>` : '<p class="text-sm v2-soft">This module has no steps.</p>'}</div>
+                    <div><h3 class="text-sm font-bold v2-ink mb-2">Their other modules</h3>${others ? `<ul>${others}</ul>` : '<p class="text-sm v2-soft">None.</p>'}</div>
+                    <div class="flex flex-wrap gap-2"><a class="pill pill-primary" href="${personHref(uid)}" id="lp-profile">Open their profile</a>${x.c ? `<a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(x.c)}" id="lp-class">Open their class</a>` : ''}</div>
+                    <p class="text-xs v2-soft">From the rollup (${lastUpdated(L)}). Insider is owner-only: this panel is not shown to teachers.</p>
+                </div>`;
+            drawer.setAttribute('role', 'dialog'); drawer.setAttribute('aria-modal', 'true'); drawer.setAttribute('aria-labelledby', 'lp-h');
+            drawer.classList.remove('closed');
+            $('drawer-backdrop').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+            $('drawer-close').onclick = closeDrawer;
+            drawer.querySelectorAll('a[href^="#/"]').forEach(a => a.addEventListener('click', () => { lastOpener = null; closeDrawer(); }));
+            $('lp-h').focus();
+        }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('drawer').getAttribute('aria-labelledby') === 'lp-h' && !$('drawer').classList.contains('closed')) closeDrawer(); });
+        // THE CLASS GRID: students down the side, modules across the top.
+        function classGridSection(cl, students) {
+            const L = learnDoc(), d = modDoc();
+            const title = `<h2 id="cg-h" class="text-base font-bold v2-ink mb-1">Class grid</h2>`;
+            if (!L || !L.modules || !d || !d.rows) return `<section class="v2-card p-4 mt-4" aria-labelledby="cg-h" id="class-grid">${title}<p class="text-sm v2-soft">The grid arrives with the next rollup run.</p></section>`;
+            const byReg = new Map(d.rows.map(r => [r.registryId, r.id]));
+            const assigned = [...(cl.assignedModules || []), ...(cl.assignedGames || []), ...(cl.assignedSims || []), ...(cl.assignedStories || [])].map(id => byReg.get(id) || id);
+            const g = DR.classGrid(students.map(s => s.uid), L, assigned);
+            const k = 'grid', rowOf = (id) => d.rows.find(r => r.id === id);
+            if (!g.cols.length) return `<section class="v2-card p-4 mt-4" aria-labelledby="cg-h" id="class-grid">${title}<p class="text-sm v2-soft">Nobody in this class has opened a module yet.</p></section>`;
+            const cell = (u, id) => {
+                const c = g.rows.find(r => r.u === u).cells[id], r2 = rowOf(id);
+                const [cls, text] = !c ? ['bg-slate-100 text-slate-800', 'Not started'] : c.done ? ['bg-emerald-100 text-emerald-900', c.n > 1 ? `Finished ×${c.n}` : 'Finished'] : ['bg-amber-100 text-amber-900', c.step ? `Stopped at step ${c.step}` : 'Opened'];
+                return c ? `<button type="button" class="pchip ${cls}" data-learner="${esc(u)}" data-mod="${esc(id)}" data-names-key="${k}" aria-label="${esc(whoName(u, k))}, ${esc(r2 ? r2.name : id)}: ${text}">${text}</button>` : `<span class="pchip ${cls}">${text}</span>`;
+            };
+            const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Class grid"><table class="v2-table" id="cg-table"><caption class="sr-only">Each student down the side, each module across the top: finished, stopped at step N, or not started. A cell opens the student's side panel.</caption><thead><tr><th scope="col" class="text-left">Student</th>${g.cols.map(id => { const r2 = rowOf(id); return `<th scope="col" class="text-left"><a class="tlink" href="#/module/${encodeURIComponent(id)}">${esc(r2 ? r2.name : id)}</a>${assigned.includes(id) ? '<span class="block text-xs font-normal v2-soft">assigned</span>' : ''}</th>`; }).join('')}</tr></thead><tbody>${g.rows.map(r => `<tr><th scope="row" class="text-left">${personLink(r.u, whoName(r.u, k), 'tlink font-bold')}</th>${g.cols.map(id => `<td>${cell(r.u, id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+            return `<section class="v2-card p-4 mt-4" aria-labelledby="cg-h" id="class-grid"><div class="flex flex-wrap items-center justify-between gap-2 mb-2">${title}${namesToggle(k)}</div><p class="text-sm v2-soft mb-3">Every module anyone in the class opened, assigned ones first, from the rollup (${lastUpdated(L)}).</p>${table}</section>`;
+        }
+        // QUESTIONS (Learning): the hardest across modules, and the biggest gains.
+        function renderQuestions() {
+            const d = modDoc();
+            if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Questions');
+            const q = DR.questionsAcross(d.questions, d.rows, rk());
+            const link = (x) => {
+                const row = d.rows.find(r => r.id === x.id);
+                const t = esc(x.q.title ? `${x.q.number}. ${x.q.title.length > 90 ? x.q.title.slice(0, 87) + '…' : x.q.title}` : stepName(row, x.q.number));
+                return x.kind === 'answers' ? `<a class="tlink" href="#/module/${encodeURIComponent(x.id)}/${qSlug(x.q.key)}">${t}</a>` : t;
+            };
+            const table = (list, id, cap, extra) => (list.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="${cap}"><table class="v2-table" id="${id}"><caption class="sr-only">${cap}</caption><thead><tr><th scope="col" class="text-left">Question</th><th scope="col" class="text-left">Module</th><th scope="col" class="text-right">Students</th><th scope="col" class="text-right">First try</th><th scope="col" class="text-right">Eventually</th>${extra ? '<th scope="col" class="text-right">Gain</th>' : ''}</tr></thead><tbody>${list.map(x => `<tr><th scope="row" class="text-left">${link(x)}</th><td><a class="tlink" href="#/module/${encodeURIComponent(x.id)}">${esc(x.name)}</a></td><td class="num">${x.q.firstStudents}</td><td class="num">${Math.round(x.first * 100)}%</td><td class="num">${x.ever == null ? dash : `${Math.round(x.ever * 100)}%`}</td>${extra ? `<td class="num">+${Math.round(x.gain * 100)} points</td>` : ''}</tr>`).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft">No question has 3 or more students in the ${rangeLabel()}.</p>`);
+            return `${errorStrip()}${rollupStrip('modules')}<h2 class="sr-only">Questions</h2>
+                <section class="v2-card p-4 mb-4" aria-labelledby="qh-h" id="q-hardest"><h3 id="qh-h" class="text-base font-bold v2-ink mb-1">The hardest questions ${infoLink('right-on-the-first-try', 'Right on the first try')}</h3><p class="text-sm v2-soft mb-3">Lowest share right on the first try, across every lab, Challenge and simulation, ${rangeLabel()}. Questions with 3 or more students (${q.total} in all).</p>${table(q.hardest, 'q-hard-table', 'The hardest questions across modules')}</section>
+                <section class="v2-card p-4" aria-labelledby="qg-h" id="q-gains"><h3 id="qg-h" class="text-base font-bold v2-ink mb-1">The biggest gains ${infoLink('right-eventually', 'Right eventually')}</h3><p class="text-sm v2-soft mb-3">Where students most often got it wrong first and right later: the share right eventually minus the share right on the first try.</p>${table(q.gains, 'q-gain-table', 'The biggest gains from the first try to eventually', true)}</section>`;
+        }
+        // WHAT THE NUMBERS MEAN: docs/data-dictionary.md §10 and its metric definitions.
+        function renderNumbers(arg) {
+            const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code class="font-mono text-[13px]">$1</code>');
+            const item = (t) => `<div class="term${t.id === arg ? ' term-on' : ''}" id="term-${t.id}"><dt class="text-base font-bold v2-ink" tabindex="-1">${esc(t.term)}${t.field ? ` <span class="text-sm font-normal v2-soft">(${md(t.field)})</span>` : ''}</dt><dd class="text-sm v2-ink mt-1 space-y-1">${t.text ? `<p>${md(t.text)}</p>` : ''}${t.unit ? `<p><strong>Counts:</strong> ${md(t.unit)}</p>` : ''}${t.window ? `<p><strong>When:</strong> ${md(t.window)}</p>` : ''}${t.sources ? `<p><strong>From:</strong> ${md(t.sources)}</p>` : ''}</dd></div>`;
+            const s10 = TERMS.filter(t => t.from === '§10'), defs = TERMS.filter(t => t.from !== '§10');
+            return `<section class="v2-card p-4 mb-4" aria-labelledby="nm-h"><h2 id="nm-h" class="text-xl font-bold v2-ink mb-1">What the numbers mean</h2><p class="text-sm v2-soft mb-4">Every figure on Learning, a module page and its lists, word for word from <span class="font-mono">docs/data-dictionary.md</span> §10 and its metric definitions (generated, so it never drifts). Teachers, test accounts and test visits never count.</p><dl class="space-y-4">${s10.map(item).join('')}</dl></section>
+                <section class="v2-card p-4" aria-labelledby="nm2-h"><h2 id="nm2-h" class="text-base font-bold v2-ink mb-3">The definitions behind them</h2><dl class="space-y-4">${defs.map(item).join('')}</dl></section>`;
+        }
+        // WHAT NEEDS ATTENTION (Today): written rules, docs/insider-insights.md.
+        let attentionAll = false;
+        function attentionRow() {
+            const d = modDoc();
+            if (!d || !Array.isArray(d.rows)) return '';
+            const cards = INS.attention(d, learnDoc(), { range: '30', stepName, className: (code) => { const cl = classByCode(code); return cl ? classLabelText(cl, teacherRealNameOf(cl)) : `Class ${code}`; } });
+            const shown = attentionAll ? cards : cards.slice(0, 6);
+            const tour = `<button type="button" class="pill pill-quiet" id="btn-bi-tour"><i data-lucide="map" class="w-4 h-4" aria-hidden="true"></i>Tour the drill-downs</button>`;
+            const body = cards.length ? `<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${shown.map(c => `<li class="v2-card p-4 att-card" data-rule="${c.rule}"><p class="text-xs font-bold uppercase tracking-wide att-seat">For the ${esc(c.seat)}</p><h3 class="text-base font-bold v2-ink mt-1">${esc(c.name)}</h3><p class="text-sm v2-ink mt-1">${esc(c.text)}</p><p class="text-sm v2-ink mt-2"><strong>Do this:</strong> ${esc(c.doThis)}</p><a class="tlink text-sm font-bold mt-2 inline-block" href="${c.href}">See the students<span class="sr-only"> behind this (${esc(c.name)})</span> <span aria-hidden="true">›</span></a></li>`).join('')}</ul>${cards.length > 6 ? `<button type="button" class="pill pill-quiet mt-3" id="btn-att-all" aria-expanded="${attentionAll}">${attentionAll ? 'Show the top 6' : `Show all ${cards.length}`}</button>` : ''}` : '<p class="text-sm v2-ink">Nothing trips a rule in the last 30 days.</p>';
+            return `<section class="mb-6" aria-labelledby="att-h" id="attention"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 id="att-h" class="text-base font-bold v2-ink">What needs attention <span class="text-sm font-normal v2-soft">· ${plural(cards.length, 'card', 'cards')} · last 30 days · written rules (<span class="font-mono">docs/insider-insights.md</span>)</span></h2>${tour}</div>${body}</section>`;
+        }
+        function bindBI(page) {
+            const p = $('page');
+            p.querySelectorAll('[data-names]').forEach(b => b.onclick = () => { const k = b.dataset.names; NAMES[k] = !namesOn(k); try { localStorage.setItem('insider_show_names', JSON.stringify(NAMES)); } catch (e) { /* storage blocked */ } paint(currentRoute().page, currentRoute().arg); const nb = $('page').querySelector(`[data-names="${k}"]`); if (nb) nb.focus(); });
+            p.querySelectorAll('[data-learner]').forEach(b => b.onclick = () => openLearnerPanel(b.dataset.mod, b.dataset.learner, b.dataset.namesKey || 'tile', b));
+            p.querySelectorAll('[data-tile-filter]').forEach(b => b.onclick = () => { tileView.filter = b.dataset.tileFilter; paint(currentRoute().page, currentRoute().arg); const nb = $('page').querySelector(`[data-tile-filter="${tileView.filter}"]`); if (nb) nb.focus(); });
+            const tc = p.querySelector('#tile-class'); if (tc) tc.onchange = () => { tileView.klass = tc.value; paint(currentRoute().page, currentRoute().arg); $('tile-class').focus(); };
+            const aa = p.querySelector('#btn-att-all'); if (aa) aa.onclick = () => { attentionAll = !attentionAll; paint(page); $('btn-att-all').focus(); };
+            const bt = p.querySelector('#btn-bi-tour'); if (bt) bt.onclick = () => startBiTour();
+            if (page === 'numbers') { const a = currentRoute().arg; const el = a && $(`term-${a}`); if (el) { el.scrollIntoView({ block: 'start' }); el.querySelector('dt').focus(); } }
+        }
+        function startBiTour() { runTour(HELP_TOURS['insider-bi'], { document, onStep: () => {} }); }
 
         // ------------------------------------------------------------------
         // PAGE: COURSES
@@ -4342,7 +4620,7 @@
                 <thead><tr><th scope="col">Student</th><th scope="col">Joined</th>${cols.map(it => `<th scope="col" data-col="${esc(it.id)}">${esc(it.name)}<span class="block text-xs font-normal v2-soft">${it.due ? esc(dueLabel(it.due)) : 'assigned'}</span></th>`).join('')}<th scope="col">Last active</th></tr></thead>
                 <tbody>${rows}</tbody></table></div>` : '<p class="text-sm v2-ink">No students have joined with this code yet.</p>';
             const note = `<p class="text-xs v2-soft mt-3">Joined dates ${ROLLUP_WORD()}. Students, what's assigned and each status are live (this class's sessions read by its students' uids${cap(`sessions@class=${cl.code}`)}), by Mission Control's own rule. ${cols.length ? '' : 'Nothing is assigned, so there are no columns: Show all modules lists every module. '}Work a teacher gave only some students (per-student extras) is not shown here yet.</p>`;
-            return errorStrip() + back + head + `<section class="v2-card p-4" aria-labelledby="cl-roster-h"><h2 id="cl-roster-h" class="text-base font-bold v2-ink mb-3">Students (${students.length})</h2>${table}${note}</section>`;
+            return errorStrip() + back + head + `<section class="v2-card p-4" aria-labelledby="cl-roster-h"><h2 id="cl-roster-h" class="text-base font-bold v2-ink mb-3">Students (${students.length})</h2>${table}${note}</section>` + classGridSection(cl, students);
         }
 
         // ------------------------------------------------------------------
@@ -4901,6 +5179,7 @@
             if (page === 'teacher' || page === 'student') bindProfile(arg);
             if (page === 'classrooms') bindClassroom();
             if (page === 'modules' || page === 'module') bindLearning(page);
+            if (['module', 'classrooms', 'today', 'questions', 'numbers', 'help'].includes(page)) bindBI(page);
             if (page === 'channels') {
                 const wkInput = p.querySelector('#channel-week');
                 wkInput.onchange = () => { channelWeek = wkInput.value; route(); };

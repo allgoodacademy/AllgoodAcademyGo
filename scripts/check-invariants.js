@@ -44,6 +44,11 @@
 //      star was counted as a 0, and the rating rate divided students by plays). The fixture
 //      and the run are scripts/lib/rating-integrity.mjs; the same rules raise Data health's
 //      alarms on live data (functions/rollups.js ratingIntegrity).
+//  15. every list adds up to its tile — Insider's drill-downs (BI1, AA-121, 2026-12-19): on the
+//      rollup's own code, over the canvas's made-up month, each module tile's list in
+//      insider_summary/learners recomputes to the tile in insider_summary/modules, in every range,
+//      and the Finished, Rating and Who-it-works-for splits sum to it. The run is
+//      scripts/lib/drill-check.mjs; the definitions are docs/data-dictionary.md §10.
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -793,6 +798,19 @@ function isScheduled(file) {
   try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
   if (!res) fail('ratings', `scripts/lib/rating-integrity.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
   else for (const b of res.breaks) fail('ratings', `${b}. The rollup's numbers contradict each other (functions/rollups.js; docs/data-dictionary.md §10).`);
+}
+
+// --- 15. Every list adds up to its tile ----------------------------------------------
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'drill-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('drill', `scripts/lib/drill-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail('drill', 'scripts/lib/drill-check.mjs compared no tiles: the check proves nothing.');
+    for (const b of res.breaks) fail('drill', `${b}. A list in Insider would not add up to its tile (functions/rollups.js LEARNERS; public/insider/drill.js).`);
+  }
 }
 
 // --- Report -----------------------------------------------------------------------
