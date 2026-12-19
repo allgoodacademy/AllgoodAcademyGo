@@ -63,52 +63,7 @@ export function buildSeed(NOW = SEED_NOW) {
     const inClass = (code) => students.filter((s) => s.code === code);
 
     // ---- plays ----
-    let n = 0;
-    const GAME_IDS = new Set(['read-the-signal', 'before-you-send', 'the-rumor-mill', 'money-moves', 'take-the-bait']);
-    const sid = (uid, mod) => `cv_${mod}_${uid}_${++n}`;
-    const regRow = (id) => MODULE_REG[id];
-    /* One play: a telemetry session; for a lab, Challenge or funnel game also its game_scores
-       record (and, for a lab or Challenge, its scenario_attempts); for a simulation its reveals. */
-    function play(s, id, { daysAgo, step, done, minutes, classPlay = false, extra = {}, score = {}, right = 0.7 }) {
-        const r = regRow(id), start = NOW - daysAgo * DAY + Math.floor(rnd() * 6) * 3600e3;
-        const id2 = sid(s.uid, id);
-        const ms = Math.round(minutes * MIN);
-        const stepsTotal = r.stepsTotal;
-        put(`sessions/${id2}`, {
-            sessionId: id2, uid: s.uid, module: r.module, stream: r.stream, schema: 1, gameName: r.gameName,
-            startedAt: T(start), lastSeenAt: T(start + ms + 60e3), lastActionAt: T(start + ms),
-            maxStep: done ? stepsTotal : step, stepsTotal, activeMs: ms, completed: !!done,
-            ...(s.code ? { classroomCode: s.code } : {}), entry: classPlay ? 'class' : 'dashboard', device: s.device,
-            // A finished game round carries the summary the live roster reads (gameSessionsFromTelemetry).
-            ...(classPlay || (done && GAME_IDS.has(id)) ? { summary: { ...(classPlay ? { mode: 'class' } : {}), ...(done && GAME_IDS.has(id) ? { scenariosPlayed: stepsTotal, correct: Math.round(stepsTotal * right) } : {}) } } : {}), ...extra,
-        });
-        if (r.scores) {
-            const meta = r.meta ? MODULE_DATA[r.meta] : null;
-            const pctRight = done ? Math.round(right * 100) : null;
-            put(`users/${s.uid}/game_scores/${id2}`, { gameName: r.gameName, completed: !!done, ...(pctRight != null ? { percentage: pctRight } : {}), lastUpdated: T(start + ms), ...score });
-            if (meta) {
-                const upto = done ? meta.stepsTotal : Math.min(step, meta.stepsTotal);
-                for (let k = 0; k < upto; k++) {
-                    const st = meta.steps[k], choices = st.choices || [];
-                    if (!choices.length) continue;
-                    let best = choices.findIndex((c) => c.score === 3); if (best < 0) best = 0;
-                    const firstRight = rnd() < right;
-                    const wrong = (best + 1 + Math.floor(rnd() * Math.max(1, choices.length - 1))) % choices.length;
-                    const at = (j) => T(start + (k + 1) * (ms / (upto + 1)) + j * 1000);
-                    const base = { scenarioIndex: k + meta.indexBase, ...(meta.labVersion ? { labVersion: meta.labVersion } : {}) };
-                    put(`users/${s.uid}/game_scores/${id2}/scenario_attempts/${k}a`, { ...base, choiceIndex: firstRight ? best : wrong, score: firstRight ? 3 : 1, timestamp: at(0) });
-                    if (!firstRight && rnd() < 0.75) put(`users/${s.uid}/game_scores/${id2}/scenario_attempts/${k}b`, { ...base, choiceIndex: best, score: 3, replay: true, timestamp: at(1) });
-                }
-            }
-        }
-        if (r.prefix) {
-            const upto = done ? stepsTotal : step;
-            for (let k = 1; k <= Math.min(upto, 4); k++) put(`events/${id2}_rev${k}`, { uid: s.uid, sessionId: id2, module: r.module, stream: r.stream, event: `${r.prefix}_reveal`, meta: { step: k, matched: rnd() < right - k * 0.08, ...(classPlay ? { mode: 'class' } : {}) }, ts: T(start + k * 60e3) });
-            if (classPlay) put(`events/${id2}_mode`, { uid: s.uid, sessionId: id2, module: r.module, stream: r.stream, event: `${r.prefix}_mode`, meta: { mode: 'class' }, ts: T(start) });
-        }
-        return { start: start + ms, id2 };
-    }
-    const rate = (s, id, stars, at, comment) => put(`course_feedback/${s.uid}_${id}`, { uid: s.uid, gameName: regRow(id).gameName, rating: stars, ...(comment ? { feedback: comment } : {}), source: 'end-prompt', timestamp: T(at + 5 * MIN) });
+    const { play, rate } = player(NOW, rnd, put);
     const days = (k) => 1 + ((k * 7) % 24);   // spread over the last 24 days, never older
 
     // THE DIG: 28 learners, 19 finished, 9 stopped (5 at step 5), 4.8 stars from 18 solo finishers.
@@ -194,6 +149,99 @@ export function buildSeed(NOW = SEED_NOW) {
     // Auth accounts for the rollup's Joined dates (teachers only, as importUsers in the walk).
     const accounts = TEACHERS.map((t) => ({ uid: t.uid, email: t.email, emailVerified: true, displayName: t.google || '', providerData: t.google ? [{ providerId: 'google.com' }] : [{ providerId: 'password' }], metadata: { creationTime: new Date(NOW - t.created * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } }));
     return { docs, accounts, students, teachers: TEACHERS };
+}
+
+/* PRODUCTION-SIZED sample data (HF3, AA-131, 2026-12-19). Made up, like buildSeed: AA-124's
+   per-day documents passed on buildSeed's 45 students and failed on the live ~65k documents, so
+   tests/insider-rollup-scale.test.mjs runs the real rollup over this: about 2,000 students in
+   80 classes, plays spread over 90 days across every module type, ratings, and page views on
+   every day for 30 paths. About 65,000 documents. Deterministic for a given NOW. */
+export function buildProdSeed(NOW = SEED_NOW, { students: nStudents = 2000, classes = 80, days = 90, playsPerStudent = 5 } = {}) {
+    let seed = 11;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const T = (ms) => ({ __ts: Math.round(ms) });
+    const docs = [];
+    const put = (path, data) => docs.push({ path, data });
+    const { play, rate } = player(NOW, rnd, put);
+    const codes = Array.from({ length: classes }, (_, i) => `PS${String(i).padStart(4, '0')}`);
+    codes.forEach((code, i) => {
+        const uid = `ps_t${i}`, created = 5 + Math.floor(rnd() * (days - 5));
+        put(`users/${uid}`, { role: 'teacher', displayName: `Teacher ${i}`, email: `ps.teacher${i}@example.com`, classroomCode: code, lastLogin: T(NOW - DAY), teacherConsent: { acceptedAt: T(NOW - created * DAY) } });
+        put(`classrooms/${code}`, { teacherUid: uid, teacherName: `Teacher ${i}`, name: `Class ${i}`, createdAt: T(NOW - created * DAY + 600e3), assignedModules: ['privacy-security'], assignedGames: ['read-the-signal'], assignedSims: ['the-dig'] });
+    });
+    const ids = Object.keys(MODULE_REG);
+    for (let i = 0; i < nStudents; i++) {
+        const s = { uid: `ps_s${i}`, code: i % 20 === 19 ? '' : codes[i % classes], device: i % 5 ? 'desktop' : 'mobile' };
+        put(`users/${s.uid}`, { role: 'student', displayName: `Student ${i}`, ...(s.code ? { classroomCode: s.code } : {}), isGuest: true, lastLogin: T(NOW - Math.floor(rnd() * days) * DAY) });
+        if (s.code) put(`classroom_members/${s.code}_${s.uid}`, { classroomCode: s.code, uid: s.uid, joinedAt: T(NOW - days * DAY) });
+        const first = 1 + Math.floor(rnd() * (days - 1));
+        // Two modules a student (a class's assignments), played a few times each.
+        const mine = [ids[(i * 7) % ids.length], ids[(i * 7 + 3 + (i % 5)) % ids.length]];
+        for (let k = 0; k < playsPerStudent; k++) {
+            const id = mine[k % 2], done = rnd() < 0.6;
+            const p = play(s, id, { daysAgo: Math.max(0.05, first - k * (first / playsPerStudent)), step: 1 + Math.floor(rnd() * 5), done, minutes: 2 + rnd() * 25, classPlay: rnd() < 0.1, right: 0.4 + rnd() * 0.5 });
+            if (done && rnd() < 0.25) rate(s, id, 3 + Math.floor(rnd() * 3), p.start);
+        }
+    }
+    for (let k = 0; k < days; k++) {
+        const day = new Date(NOW - k * DAY).toISOString().slice(0, 10);
+        for (let j = 0; j < 30; j++) put(`pageviews_daily/${day}_p${j}`, { day, path: j ? `/page-${j}/` : '/', count: 5 + Math.floor(rnd() * 200), src: ['direct', 'google', 'teacher-link', 'newsletter'][j % 4] });
+    }
+    const accounts = codes.map((_, i) => ({ uid: `ps_t${i}`, email: `ps.teacher${i}@example.com`, displayName: '', providerData: [{ providerId: 'password' }], metadata: { creationTime: new Date(NOW - days * DAY).toUTCString(), lastSignInTime: new Date(NOW - DAY).toUTCString() } }));
+    return { docs, accounts };
+}
+
+/* The play writer (shared by buildSeed and buildProdSeed, HF3 AA-131): one play's session,
+   game_scores, answers and reveals, and a rating. `rnd` and `put` are the caller's. */
+function player(NOW, rnd, put) {
+    const T = (ms) => ({ __ts: Math.round(ms) });
+    let n = 0;
+    const GAME_IDS = new Set(['read-the-signal', 'before-you-send', 'the-rumor-mill', 'money-moves', 'take-the-bait']);
+    const sid = (uid, mod) => `cv_${mod}_${uid}_${++n}`;
+    const regRow = (id) => MODULE_REG[id];
+    /* One play: a telemetry session; for a lab, Challenge or funnel game also its game_scores
+       record (and, for a lab or Challenge, its scenario_attempts); for a simulation its reveals. */
+    function play(s, id, { daysAgo, step, done, minutes, classPlay = false, extra = {}, score = {}, right = 0.7 }) {
+        const r = regRow(id), start = NOW - daysAgo * DAY + Math.floor(rnd() * 6) * 3600e3;
+        const id2 = sid(s.uid, id);
+        const ms = Math.round(minutes * MIN);
+        const stepsTotal = r.stepsTotal;
+        put(`sessions/${id2}`, {
+            sessionId: id2, uid: s.uid, module: r.module, stream: r.stream, schema: 1, gameName: r.gameName,
+            startedAt: T(start), lastSeenAt: T(start + ms + 60e3), lastActionAt: T(start + ms),
+            maxStep: done ? stepsTotal : step, stepsTotal, activeMs: ms, completed: !!done,
+            ...(s.code ? { classroomCode: s.code } : {}), entry: classPlay ? 'class' : 'dashboard', device: s.device,
+            // A finished game round carries the summary the live roster reads (gameSessionsFromTelemetry).
+            ...(classPlay || (done && GAME_IDS.has(id)) ? { summary: { ...(classPlay ? { mode: 'class' } : {}), ...(done && GAME_IDS.has(id) ? { scenariosPlayed: stepsTotal, correct: Math.round(stepsTotal * right) } : {}) } } : {}), ...extra,
+        });
+        if (r.scores) {
+            const meta = r.meta ? MODULE_DATA[r.meta] : null;
+            const pctRight = done ? Math.round(right * 100) : null;
+            put(`users/${s.uid}/game_scores/${id2}`, { gameName: r.gameName, completed: !!done, ...(pctRight != null ? { percentage: pctRight } : {}), lastUpdated: T(start + ms), ...score });
+            if (meta) {
+                const upto = done ? meta.stepsTotal : Math.min(step, meta.stepsTotal);
+                for (let k = 0; k < upto; k++) {
+                    const st = meta.steps[k], choices = st.choices || [];
+                    if (!choices.length) continue;
+                    let best = choices.findIndex((c) => c.score === 3); if (best < 0) best = 0;
+                    const firstRight = rnd() < right;
+                    const wrong = (best + 1 + Math.floor(rnd() * Math.max(1, choices.length - 1))) % choices.length;
+                    const at = (j) => T(start + (k + 1) * (ms / (upto + 1)) + j * 1000);
+                    const base = { scenarioIndex: k + meta.indexBase, ...(meta.labVersion ? { labVersion: meta.labVersion } : {}) };
+                    put(`users/${s.uid}/game_scores/${id2}/scenario_attempts/${k}a`, { ...base, choiceIndex: firstRight ? best : wrong, score: firstRight ? 3 : 1, timestamp: at(0) });
+                    if (!firstRight && rnd() < 0.75) put(`users/${s.uid}/game_scores/${id2}/scenario_attempts/${k}b`, { ...base, choiceIndex: best, score: 3, replay: true, timestamp: at(1) });
+                }
+            }
+        }
+        if (r.prefix) {
+            const upto = done ? stepsTotal : step;
+            for (let k = 1; k <= Math.min(upto, 4); k++) put(`events/${id2}_rev${k}`, { uid: s.uid, sessionId: id2, module: r.module, stream: r.stream, event: `${r.prefix}_reveal`, meta: { step: k, matched: rnd() < right - k * 0.08, ...(classPlay ? { mode: 'class' } : {}) }, ts: T(start + k * 60e3) });
+            if (classPlay) put(`events/${id2}_mode`, { uid: s.uid, sessionId: id2, module: r.module, stream: r.stream, event: `${r.prefix}_mode`, meta: { mode: 'class' }, ts: T(start) });
+        }
+        return { start: start + ms, id2 };
+    }
+    const rate = (s, id, stars, at, comment) => put(`course_feedback/${s.uid}_${id}`, { uid: s.uid, gameName: regRow(id).gameName, rating: stars, ...(comment ? { feedback: comment } : {}), source: 'end-prompt', timestamp: T(at + 5 * MIN) });
+    return { play, rate };
 }
 
 // What each module's telemetry looks like (module id on the session, stream, gameName, steps),

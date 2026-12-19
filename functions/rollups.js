@@ -926,6 +926,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // fixed-range figure above (scripts/check-invariants.js [days] holds that for 7, 30 and 90
     // days). Medians do not combine: each day keeps its own (md), and a custom range shows the
     // median of the daily medians, labelled "≈". Definitions: docs/data-dictionary.md §10b.
+    // HF3 (AA-131): this part must never stop the run. Should it throw, daysOut is null, the
+    // error is kept (daysError), and run() writes everything else and records it for Data health.
+    let daysOut = null, daysError = null;
+    try {
     const idx = () => { const m = new Map(); return (k) => (m.has(k) ? m.get(k) : (m.set(k, m.size), m.size - 1)); };
     const uidN = idx(), classN = idx(), playN = idx(), teacherN = idx();
     const DD = {};
@@ -1001,12 +1005,13 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         if (Object.keys(bz).length) o.bz = bz;
         if (Object.keys(o).length) days2[k] = o;
     });
-    const daysOut = { asOfDay: dayKey(now), days: days2, classTeacher: classTeacher.map((t) => (t === undefined ? -1 : t)), pro: arr(proTeachers), modules: bzNames };
+    daysOut = { asOfDay: dayKey(now), days: days2, classTeacher: classTeacher.map((t) => (t === undefined ? -1 : t)), pro: arr(proTeachers), modules: bzNames };
+    } catch (e) { daysError = `computing the days: ${(e && e.message) || e}`; }
 
     // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
     const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName: moduleNamer(catalog) });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, daysError, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
 }
 
 /* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
@@ -1167,26 +1172,32 @@ const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
 // DR1 (AA-124): insider_summary/days_0 .. days_3 (and test_days_*), the per-day figures, newest
-// days first. Each part stays under DAYS_PART_BYTES of JSON (Firestore's limit is 1 MiB); days
-// that fit in none of the DAYS_PARTS parts are left out, oldest first, and part 0 says from
-// when (`trimmedBefore`). Part 0 also carries the run's small tables (classTeacher, pro,
-// modules). Every part is written on every run, so a part the days no longer fill is emptied.
+// days first. Part 0 also carries the run's small tables (classTeacher, pro, modules). Every
+// part is written on every run, so a part the days no longer fill is emptied; days that fit in
+// none of the DAYS_PARTS parts are left out, oldest first, and part 0 says from when
+// (`trimmedBefore`: the newest day left out; every day up to and including it is missing).
+//
+// HF3 (AA-131, 2026-12-19): each part holds its figures as ONE JSON string, `json` ({days,
+// classTeacher?, pro?, modules?}), read back by public/insider/range.js mergeParts. Written as
+// maps, every number in every day's lists was a Firestore index entry: at production size
+// (~65k documents) days_0 needed ~99,000 and Firestore refuses a document with more than
+// 40,000 ("too many index entries for entity"), so AA-124's first live run failed. A string is
+// two entries whatever its length. Each part's string stays under DAYS_PART_BYTES (UTF-8);
+// Firestore's limit is 1 MiB a document.
 const DAYS_PARTS = 4;
 const DAYS_PART_BYTES = 700000;
 function daysParts(daysOut, partBytes = DAYS_PART_BYTES) {
-    const { days, ...head } = daysOut;
+    const { days, asOfDay, ...tables } = daysOut;
     const keys = Object.keys(days).sort().reverse();
-    const parts = Array.from({ length: DAYS_PARTS }, (_, i) => ({ part: i, parts: DAYS_PARTS, days: {} }));
-    let i = 0, size = JSON.stringify(head).length, trimmedBefore = null;
+    const bodies = Array.from({ length: DAYS_PARTS }, (_, i) => (i === 0 ? { ...tables, days: {} } : { days: {} }));
+    let i = 0, size = Buffer.byteLength(JSON.stringify(bodies[0])), trimmedBefore = null;
     for (const k of keys) {
-        const n = JSON.stringify(days[k]).length + k.length + 4;
-        if (size + n > partBytes) { i++; size = 0; }
+        const n = Buffer.byteLength(JSON.stringify(days[k])) + k.length + 4;
+        if (size + n > partBytes) { i++; size = 16; }
         if (i >= DAYS_PARTS) { trimmedBefore = k; break; }
-        parts[i].days[k] = days[k]; size += n;
+        bodies[i].days[k] = days[k]; size += n;
     }
-    // trimmedBefore: the newest day left out; every day up to and including it is missing.
-    Object.assign(parts[0], head, { trimmedBefore });
-    return parts;
+    return bodies.map((b, part) => ({ part, parts: DAYS_PARTS, ...(part === 0 ? { asOfDay, trimmedBefore } : {}), json: JSON.stringify(b) }));
 }
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, auth = null, now = Date.now, log = console }) {
     const root = db.collection('artifacts').doc(appId);
@@ -1258,6 +1269,20 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         return lists.flat();
     }
 
+    // One variant's days_0..3 (HF3): each part its own write, so one refused part does not stop
+    // the others. Returns null, or what went wrong (at most 300 characters).
+    async function writeDays(S, o, prefix, m) {
+        const errs = [];
+        if (o.daysError || !o.days) errs.push(o.daysError || 'no days were computed');
+        else {
+            let parts = [];
+            try { parts = daysParts(o.days); } catch (e) { errs.push(`splitting the days: ${e.message || e}`); }
+            for (const d of parts) {
+                try { await S.doc(`${prefix}days_${d.part}`).set({ ...d, ...m }); } catch (e) { errs.push(`${prefix}days_${d.part}: ${e.message || e}`); }
+            }
+        }
+        return errs.length ? errs.join(' | ').slice(0, 300) : null;
+    }
     async function run({ full = false, by = 'schedule' } = {}) {
         const t0 = now();
         const catalog = { ...(await loadCatalog()), ARTICLES: await loadArticles() };
@@ -1285,8 +1310,6 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const S = root.collection('insider_summary');
         for (const k of SUMMARY_DOCS) put(S.doc(k), { ...out[k], ...meta });
         for (const k of SUMMARY_DOCS) put(S.doc(TEST_PREFIX + k), { ...outTest[k], ...metaTest });
-        daysParts(out.days).forEach((d) => put(S.doc(`days_${d.part}`), { ...d, ...meta }));
-        daysParts(outTest.days).forEach((d) => put(S.doc(`${TEST_PREFIX}days_${d.part}`), { ...d, ...metaTest }));
         // Every day on the first run (or when asked); afterwards the last 35, which are the only
         // days whose sessions can still change.
         const first = full || !(await S.doc('meta').get()).exists;
@@ -1307,15 +1330,19 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const tookMs = now() - t0;
         await w.close();
         if (lost.length) throw new Error(`insiderRollup: ${lost.length} document(s) were not written. ${lost.slice(0, 5).join(' | ')}`);
+        // The per-day documents (DR1) on their own, after everything else is in (HF3, AA-131): a
+        // failure here is recorded in meta.daysError (Ops → Data health) and never fails the run.
+        const daysError = await writeDays(S, out, '', meta) || await writeDays(S, outTest, TEST_PREFIX, metaTest);
+        if (daysError) log.error(`insiderRollup: the per-day documents were not written: ${daysError}`);
         // Last, and only when everything else is in: meta is what tells Insider a rollup exists.
-        await S.doc(TEST_PREFIX + 'meta').set({ ...metaTest, tookMs });
+        await S.doc(TEST_PREFIX + 'meta').set({ ...metaTest, tookMs, ...(daysError ? { daysError } : {}) });
         // The run-time baseline (ON1): the first run that writes People sets it, and Data health
         // warns when a run takes more than a minute longer than that.
         const prevMeta = (await S.doc('meta').get()).data() || null;
         const baselineMs = prevMeta && typeof prevMeta.baselineMs === 'number' ? prevMeta.baselineMs : tookMs;
-        await S.doc('meta').set({ ...meta, tookMs, baselineMs, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, accountDates: !acc.error, ...(acc.error ? { accountDatesError: String(acc.error).slice(0, 300) } : {}) });
+        await S.doc('meta').set({ ...meta, tookMs, baselineMs, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, accountDates: !acc.error, ...(acc.error ? { accountDatesError: String(acc.error).slice(0, 300) } : {}), ...(daysError ? { daysError } : {}) });
         log.info(`insiderRollup: ${docsRead} docs read, ${days.length} day(s), ${Object.keys(out.classSummaries).length} class(es), ${tookMs} ms (${by})`);
-        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, tookMs };
+        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, tookMs, ...(daysError ? { daysError } : {}) };
     }
     return { run };
 }
