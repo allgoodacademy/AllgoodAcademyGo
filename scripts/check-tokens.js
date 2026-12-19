@@ -153,6 +153,7 @@ const pages = [];
     if (entry.isDirectory()) {
       if (rel.replace(/\\/g, '/') === 'public/assets/css') continue; // generated bundles
       if (SERVED_VERBATIM.has(rel.replace(/\\/g, '/'))) continue;
+      if (rel.replace(/\\/g, '/') === 'public/demo') continue; // AA-133: generated copy of public/
       walk(rel);
     } else if (/\.(html|js)$/.test(entry.name)) {
       pages.push(rel.replace(/\\/g, '/'));

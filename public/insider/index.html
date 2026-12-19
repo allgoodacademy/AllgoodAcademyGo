@@ -853,6 +853,8 @@
                 // no test or teacher uids to filter by and showed them.
                 case 'feedback': return ['users', 'course_feedback'];
                 case 'tools': return ['users', 'teacher_plans', 'stripe_unmatched'];
+                // AA-133: the persona demo reads nothing from Firestore (its list is /demo/mock/personas.json).
+                case 'demo': return [];
                 default: return CORE;
             }
         }
@@ -1294,7 +1296,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1310,7 +1312,7 @@
             // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
             { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
-            { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help']] },
+            { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help'], ['demo', 'Demo']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
         const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', module: 'modules', courses: 'modules', games: 'modules', simulations: 'modules', espanol: 'modules', learning: 'modules' };
@@ -1400,7 +1402,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
+            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -5231,6 +5233,42 @@
             const loaded = store.keys().sort();
             return card(`Data sources read this session · ${loaded.length}`, `${loaded.map(srcRow).join('')}<p class="text-[10px] text-ink-soft mt-3">Each page reads only the sources it shows, and a source read once is reused until Refresh. A copy is saved in this browser so the next visit paints at once; signing out removes it. A query with a limit that comes back full is marked <span class="font-bold text-red-600">capped</span> here and on every figure built from it. Pattern Lab, Take the Bait, the simulations and the Español stories report on their own streams and are in none of the core figures.</p>`);
         }
+        // ---- Ops → Demo: "Experience as…" (AA-133) ---------------------------------------
+        // The persona demo at /demo/ is today's live code on in-browser sample data, rebuilt on
+        // every deploy (scripts/build-demo.mjs, docs/demo.md). This page only lists its people:
+        // Open starts one in a new tab (/demo/?persona=<id>). Nothing here reads or shows real
+        // data, and /demo/ is never linked from a public page.
+        let demoPersonas = null, demoError = '';
+        function loadDemoPersonas() {
+            if (demoPersonas || demoError === 'loading') return;
+            demoError = 'loading';
+            fetch('/demo/mock/personas.json', { cache: 'no-store' })
+                .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+                .then((list) => { demoPersonas = list; demoError = ''; })
+                .catch(() => { demoError = 'The demo is not built on this copy of the site (it is made on deploy: scripts/build-demo.mjs).'; })
+                .then(() => { if (currentRoute().page === 'demo') paint('demo'); });
+        }
+        function renderDemo() {
+            loadDemoPersonas();
+            const intro = `<p class="text-sm text-slate-700 mb-2">See exactly what each kind of teacher and student sees, on today's live code. Each person starts on their own sample class, so you can try anything and press Reset to start over. Nothing in the demo is real or saved, and it never reads or writes the real data.</p>
+                <p class="text-xs text-slate-500 mb-3">The demo is not linked from any public page and search engines are told to skip it. Send the plain link to a teacher when it helps; they pick who to be.</p>
+                <div class="flex flex-wrap items-center gap-2"><button type="button" id="demo-copy" class="pill pill-quiet">Copy the demo link</button><span id="demo-copy-status" class="text-[11px] text-slate-500" role="status" aria-live="polite"></span></div>`;
+            let list;
+            if (demoPersonas) {
+                list = ['Teachers', 'Students'].map((g) => card(g, `<ul class="divide-y divide-slate-100">${demoPersonas.filter((p) => p.g === g).map((p) => `<li class="py-3 flex items-start justify-between gap-3"><span><span class="block text-sm font-bold text-slate-800">${esc(p.name)}</span><span class="block text-xs text-slate-500 mt-0.5">${esc(p.who)}</span></span><a class="pill pill-quiet shrink-0" href="/demo/?persona=${encodeURIComponent(p.id)}" target="_blank" rel="noopener" data-demo-open="${esc(p.id)}">Open<span class="sr-only"> the demo as ${esc(p.name)} (new tab)</span></a></li>`).join('')}</ul>`)).join('');
+                list = `<div class="grid lg:grid-cols-2 gap-4">${list}</div>`;
+            } else list = card('People', `<p class="text-xs text-slate-500" role="status">${demoError && demoError !== 'loading' ? esc(demoError) : 'Loading the demo’s people…'}</p>`);
+            return `<div class="mb-4">${card('Experience as…', intro)}</div>${list}`;
+        }
+        function bindDemo() {
+            const b = $('demo-copy'); if (!b) return;
+            b.onclick = async () => {
+                const url = `${location.origin}/demo/`, said = $('demo-copy-status');
+                try { await navigator.clipboard.writeText(url); said.textContent = `Copied ${url}`; }
+                catch (e) { said.textContent = `Couldn't copy automatically. The link is ${url}`; }
+            };
+        }
+
         function renderTools() {
             return errorStrip() + `
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">${proTeachersCard()}${paymentsToMatchCard()}</div>
@@ -5415,6 +5453,7 @@
             const p = $('page');
             const rn = p.querySelector('#btn-rollup-now'); if (rn) rn.onclick = refreshRollupNow;
             if (page === 'playbook') bindPlaybook(arg);
+            if (page === 'demo') bindDemo();
             if (page === 'teacher' || page === 'student') bindProfile(arg);
             if (page === 'classrooms') bindClassroom();
             if (page === 'modules' || page === 'module') bindLearning(page);

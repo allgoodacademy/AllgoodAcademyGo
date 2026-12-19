@@ -19,13 +19,14 @@ export async function next(page, n) {
     await page.waitForSelector(`#page-${n + 1}:not([hidden])`);
 }
 
-// Picks one option of question q: { v } by its data-v, { pos } by its ON-SCREEN position, or
-// the first one on screen. Waits until the lab marks it chosen. Returns its data-v.
+// Picks one option of question q: { v } by its data-v, { pos } by its ON-SCREEN position,
+// { rand } (0..1) at random, or the first one on screen. Waits until the lab marks it chosen. Returns its data-v.
 export async function pick(page, q, how) {
     const btns = await page.$$(`[data-q="${q}"] button[data-v]`);
     let btn = btns[0];
     if (how && how.v) btn = await page.$(`[data-q="${q}"] [data-v="${how.v}"]`);
     else if (how && typeof how.pos === 'number') btn = btns[how.pos];
+    else if (how && typeof how.rand === 'number') btn = btns[Math.floor(how.rand * btns.length)];   // AA-133's demo seed bot
     const v = await btn.getAttribute('data-v');
     await btn.click();
     await page.waitForFunction(([qq, vv]) => document.querySelector(`[data-q="${qq}"] [data-v="${vv}"]`).getAttribute('aria-pressed') === 'true', [q, v]);

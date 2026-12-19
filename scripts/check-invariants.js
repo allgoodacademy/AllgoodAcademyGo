@@ -294,10 +294,12 @@ if (exists('public/mission-control/index.html')) {
 
 // --- 3. No third-party CDN for layout or icons (school firewalls) ------------------
 const CDN = [/unpkg\.com/, /cdn\.tailwindcss\.com/];
+// public/demo/ (AA-133) is a generated copy of public/ (scripts/build-demo.mjs): never checked twice.
+const GENERATED = path.join('public', 'demo');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = path.join(dir, e.name);
-    if (e.isDirectory()) walk(rel, out);
+    if (e.isDirectory()) { if (rel !== GENERATED) walk(rel, out); }
     else if (/\.(html|js)$/.test(e.name) && !/\.min\.js$/.test(e.name)) out.push(rel);
   }
   return out;
@@ -787,7 +789,7 @@ function isScheduled(file) {
   const list = (dir, out = []) => {
     for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
       const rel = path.join(dir, e.name);
-      if (e.isDirectory()) list(rel, out); else out.push(rel);
+      if (e.isDirectory()) { if (rel !== GENERATED) list(rel, out); } else out.push(rel);
     }
     return out;
   };

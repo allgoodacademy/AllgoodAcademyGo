@@ -1289,7 +1289,8 @@ let SKILL_CATALOG = {};
     const walkAll = (dir) => {
       for (const f of fs.readdirSync(path.join(root, dir))) {
         const rel = path.join(dir, f);
-        if (fs.statSync(path.join(root, rel)).isDirectory()) { if (f !== 'assets') walkAll(rel); }
+        // public/demo/ (AA-133) is a generated copy of public/: checked once, as public/.
+        if (fs.statSync(path.join(root, rel)).isDirectory()) { if (f !== 'assets' && rel !== path.join('public', 'demo')) walkAll(rel); }
         else if (/\.(html|js|mjs)$/.test(f)) files.push({ file: rel, src: read(rel) });
       }
     };

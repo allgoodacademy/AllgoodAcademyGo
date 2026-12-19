@@ -15,7 +15,7 @@ const AUTH = path.join('public', 'js', 'auth-core.js');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
+    if (e.isDirectory()) { if (p !== path.join(root, 'public', 'demo')) walk(p, out); }   // AA-133: generated copy of public/
     else if (/\.(html|js|mjs)$/.test(e.name)) out.push(p);
   }
   return out;
