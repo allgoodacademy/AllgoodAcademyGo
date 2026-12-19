@@ -854,6 +854,28 @@ function isScheduled(file) {
   }
 }
 
+// --- 18. Google's Classroom script stays on a teacher's click (GC1, AA-136) -------------
+// Share to Google Classroom loads https://apis.google.com/js/platform.js lazily, only for a
+// signed-in teacher (public/js/gc-share.js). No other public file may name it, and no learner
+// surface may name apis.google.com at all: students never get a Google script.
+{
+  const GC_FILE = 'public/js/gc-share.js';
+  if (!exists(GC_FILE)) fail('gc-share', `${GC_FILE} is missing (Share to Google Classroom).`);
+  else {
+    const gc = read(GC_FILE);
+    if (!/canUseGoogle\(\)\) return \{ ok: false, reason: 'not-teacher' \}/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() no longer refuses before canUseGoogle() says this is a teacher.`);
+  }
+  const files = walk('public').filter((f) => /\.(html|m?js)$/.test(f) && !f.startsWith('public/demo/'));
+  for (const f of files) {
+    if (f === GC_FILE) continue;
+    const src = read(f);
+    if (src.includes('apis.google.com/js/platform.js')) fail('gc-share', `${f}: names Google's platform.js. Only ${GC_FILE} may, and only on a teacher's click.`);
+  }
+  for (const f of LEARNER_SURFACES) {
+    if (exists(f) && read(f).includes('apis.google.com')) fail('gc-share', `${f}: a learner surface names apis.google.com.`);
+  }
+}
+
 // --- Report -----------------------------------------------------------------------
 if (!problems.length) {
   console.log('check-invariants: all invariants hold.');

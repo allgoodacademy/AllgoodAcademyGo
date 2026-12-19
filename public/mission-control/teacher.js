@@ -2991,6 +2991,9 @@ function publishApi() {
         },
         billingUrl,
         toast,
+        // AA-136 (GC1): the Showcase's Share to Google Classroom reports its one action here
+        // (track.js T_ACTION_META: share_gc { itemId, outcome }).
+        trackShare: (itemId, outcome) => track('share_gc', { itemId, outcome }),
     };
     window.agTeacher = T;
     try { window.dispatchEvent(new CustomEvent('ag:teacher')); } catch (e) { /* old browser */ }

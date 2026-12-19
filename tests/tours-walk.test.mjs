@@ -282,6 +282,11 @@ async function first5(page, { already, tag = '' }) {
     assert.match(btn, already ? /^Save to the whole class/ : /^Assign to the whole class/);
     await shot(page, `f5${tag}-${already ? 'again' : 'first'}-4-sheet`);
     await page.click('#sc-assign [data-asdone]');
+    // AA-136: the sheet stays open on "Assigned" (with Also post it in Google Classroom). The tour
+    // has moved on to step 5 (close this page) and rings the open sheet's ×: press that.
+    await page.waitForSelector('#sc-assign [data-assaved]', { timeout: 15000 });
+    await waitText(page, /Step 5 of 5[\s\S]*Close this page, then open Class\./);
+    await page.click('#sc-assign .sc-sheet-h [data-asclose]');
     await page.waitForFunction(() => !document.querySelector('#sc-assign[open]'), null, { timeout: 15000 });
     await waitText(page, /Step 5 of 5/);
     await page.waitForTimeout(500);
