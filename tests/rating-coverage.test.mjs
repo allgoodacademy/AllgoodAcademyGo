@@ -13,6 +13,8 @@
 //              registry stories, so they are checked here as well.
 //   game, sim  the corner card: /js/telemetry.js loads /js/rating-prompt.js after .complete(),
 //              and rating-prompt.js must not skip the type
+//   video      the same corner card (AA-129): the thin page loads /js/telemetry.js and
+//              /js/watch-answer.js, which calls .complete() on the finish
 // Retired modules (no page) and hidden ones outside the student product (Pattern Lab, which
 // rating-prompt.js skips by name) are left out, and the test says so.
 import test from 'node:test';
@@ -30,13 +32,14 @@ const CORE = /<script src="\/js\/rating-core\.js"><\/script>/;
 
 test('every live registry module is covered, and only known types exist', () => {
     const types = new Set(modules.map((m) => m.type));
-    for (const t of types) assert.ok(['lab', 'challenge', 'story', 'game', 'sim'].includes(t), `type "${t}" has no rating path: add one to docs/ratings.md and this test`);
+    for (const t of types) assert.ok(['lab', 'challenge', 'story', 'game', 'sim', 'video'].includes(t), `type "${t}" has no rating path: add one to docs/ratings.md and this test`);
     assert.ok(modules.length >= 38, `expected the whole registry, got ${modules.length}`);
 });
 
 for (const m of modules) {
     test(`${m.id} (${m.type}) asks through the shared rating path`, () => {
-        const src = page(m);
+        // A video's page is generated and thin: its finish is reported by the shared watch-answer.js.
+        const src = page(m) + (m.type === 'video' ? read('js/watch-answer.js') : '');
         if (m.type === 'lab') {
             if (LAB_END.test(src)) {
                 assert.match(src, CORE, 'rating-core.js loads before lab-end.js');

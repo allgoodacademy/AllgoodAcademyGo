@@ -2122,6 +2122,69 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
   });
 }
 
+console.log('\nVIDEO TALLIES (AA-129) — a class member adds one answer per stop; counts only');
+{
+  const TALLY = (db, code, id) => doc(db, 'artifacts', APP, 'classrooms', code, 'video_tallies', id);
+  const member = env.authenticatedContext('member_1').firestore();
+  const outsider = env.authenticatedContext('guest_1', { provider_id: 'anonymous' }).firestore();
+  // The page's write: the member's own progress flag and the tally, in one batch.
+  const answer = (db, uid, stop, picks, { flag = true, n = 1, id } = {}) => {
+    const b = writeBatch(db);
+    if (flag) b.set(PROGRESS(db, uid, 'wybdt-ep2'), { tallied: { [stop]: true } }, { merge: true });
+    b.set(TALLY(db, 'KM7QPD', id || `wybdt-ep2_${stop}`), {
+      video: 'wybdt-ep2', stop, n, counts: Object.fromEntries(picks.map((k) => [k, 1])), updatedAt: serverTimestamp(),
+    }, { merge: true });
+    return b.commit();
+  };
+  await it('a class member CAN add their answer to a stop (the first one creates the tally)', async () => {
+    await assertSucceeds(answer(member, 'member_1', 's1', ['half']));
+  });
+  await it('...but CANNOT add the same stop twice (their tallied flag is already set)', async () => {
+    await assertFails(answer(member, 'member_1', 's1', ['half'], { n: 2 }));
+  });
+  await it('another member adds theirs: n goes up by exactly 1', async () => {
+    const multi = env.authenticatedContext('multi_1').firestore();
+    await assertFails(answer(multi, 'multi_1', 's1', ['not-much'], { n: 5 }));
+    await assertSucceeds(answer(multi, 'multi_1', 's1', ['not-much'], { n: 2 }));
+  });
+  await it('without setting their own tallied flag in the same write, it is DENIED', async () => {
+    await assertFails(answer(member, 'member_1', 's2', ['stored'], { flag: false }));
+  });
+  await it('a field outside { video, stop, n, counts, updatedAt } is DENIED (no uid, no name)', async () => {
+    const b = writeBatch(member);
+    b.set(PROGRESS(member, 'member_1', 'wybdt-ep2'), { tallied: { s3: true } }, { merge: true });
+    b.set(TALLY(member, 'KM7QPD', 'wybdt-ep2_s3'), { video: 'wybdt-ep2', stop: 's3', n: 1, counts: { quiz: 1 }, uid: 'member_1', updatedAt: serverTimestamp() });
+    await assertFails(b.commit());
+  });
+  await it('the document id must be <video>_<stop>', async () => {
+    await assertFails(answer(member, 'member_1', 's4', ['d7'], { id: 'wybdt-ep2_s9' }));
+  });
+  await it('someone outside the class CANNOT add to it or read it', async () => {
+    await assertFails(answer(outsider, 'guest_1', 's1', ['half'], { n: 3 }));
+    await assertFails(getDoc(TALLY(outsider, 'KM7QPD', 'wybdt-ep2_s1')));
+  });
+  await it('a member and the class\'s teacher CAN read the tally; another teacher CANNOT', async () => {
+    await assertSucceeds(getDoc(TALLY(member, 'KM7QPD', 'wybdt-ep2_s1')));
+    await assertSucceeds(getDoc(TALLY(teacher, 'KM7QPD', 'wybdt-ep2_s1')));
+    // (teacher_2 joined this class as a member in an earlier fixture, so a third teacher here.)
+    const t3 = env.authenticatedContext('teacher_video_3', { email: 'v3@school.org' }).firestore();
+    await assertFails(getDoc(TALLY(t3, 'KM7QPD', 'wybdt-ep2_s1')));
+  });
+  await it('only the class\'s teacher CAN delete a tally', async () => {
+    await assertFails(deleteDoc(TALLY(member, 'KM7QPD', 'wybdt-ep2_s1')));
+    await assertSucceeds(deleteDoc(TALLY(teacher, 'KM7QPD', 'wybdt-ep2_s1')));
+  });
+  await it('a teacher CAN store how one student should use an assigned video (extras `mode` map)', async () => {
+    const ref = doc(teacher, 'artifacts', APP, 'classroom_assignments', 'KM7QPD_member_1');
+    await assertSucceeds(setDoc(ref, { classroomCode: 'KM7QPD', uid: 'member_1', modules: [], games: [], sims: ['wybdt-ep2'], mode: { 'wybdt-ep2': 'watch' }, updatedAt: 1 }));
+    await assertFails(setDoc(ref, { classroomCode: 'KM7QPD', uid: 'member_1', modules: [], games: [], sims: ['wybdt-ep2'], mode: 'watch', updatedAt: 1 }));
+    await assertFails(setDoc(doc(member, 'artifacts', APP, 'classroom_assignments', 'KM7QPD_member_1'), { classroomCode: 'KM7QPD', uid: 'member_1', modules: [], games: [], sims: ['wybdt-ep2'], mode: { 'wybdt-ep2': 'choose' }, updatedAt: 1 }));
+  });
+  await it('a student event CAN carry the video meta keys (pct, stop, choices, stopsAnswered, rate)', async () => {
+    await assertSucceeds(setDoc(doc(member, 'artifacts', APP, 'events', 'ev_video_1'), { uid: 'member_1', role: 'student', isGuest: true, module: 'wybdt-ep2', gameName: 'Why You Forget What You Studied', stream: 'video', sessionId: 'sv1', event: 'video_stop_answer', step: 1, meta: { stop: 's3', choices: ['quiz', 'spread'], correct: true }, device: 'desktop', entry: 'dashboard', ts: Timestamp.now(), clientTs: Date.now() }));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

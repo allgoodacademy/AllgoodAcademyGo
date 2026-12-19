@@ -719,6 +719,23 @@ export function buildCatalog(registryModules = []) {
         eventPrefix: null,
         stepsTotal: Number(m.stepsTotal) || 0,
     }));
+    // Watch + Answer videos (registry type 'video', AA-129). Assigned like a simulation (they
+    // ride in assignedSims), but finished-ness comes from the student's own
+    // module_progress/{id} (watched + every stop answered, or 95% for Just watch), so they ride
+    // as type 'sim' with kind 'video'. Their stream 'video' is shared by every episode, so
+    // stream is null here: sessions are matched by module id alone.
+    const videos = live.filter((m) => m.type === 'video').map((m) => ({
+        id: m.id,
+        name: m.name,
+        type: 'sim',
+        kind: 'video',
+        url: m.url || null,
+        minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
+        stream: null,
+        eventPrefix: null,
+        stepsTotal: Number(m.stepsTotal) || 0,
+        series: m.series || null,
+    }));
 
     return {
         // A capstone always renders last within its pack, whatever order the registry
@@ -737,10 +754,11 @@ export function buildCatalog(registryModules = []) {
         simPacks: [
             ...(sims.length ? [{ slug: 'simulations', name: 'Simulations', items: sims }] : []),
             ...(stories.length ? [{ slug: 'espanol', name: 'Español stories', items: stories }] : []),
+            ...(videos.length ? [{ slug: 'videos', name: 'Videos', items: videos }] : []),
         ],
         moduleIds: live.filter((m) => m.type === 'lab' || m.type === 'challenge').map((m) => m.id),
         gameIds: live.filter((m) => m.type === 'game').map((m) => m.id),
-        simIds: [...sims, ...stories].map((m) => m.id),
+        simIds: [...sims, ...stories, ...videos].map((m) => m.id),
         byId: new Map(live.map((m) => [m.id, m])),
     };
 }
@@ -757,8 +775,9 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     const picked = [...modules, ...games, ...sims].map((id) => flat.get(id)).filter(Boolean);
     const mods = picked.filter((it) => it.type !== 'game' && it.type !== 'sim');
     const gms = picked.filter((it) => it.type === 'game');
-    const sms = picked.filter((it) => it.type === 'sim' && it.kind !== 'story');
+    const sms = picked.filter((it) => it.type === 'sim' && !it.kind);
     const sts = picked.filter((it) => it.type === 'sim' && it.kind === 'story');
+    const vds = picked.filter((it) => it.type === 'sim' && it.kind === 'video');
     const minutes = picked.reduce((n, it) => n + it.minutes, 0);
 
     const parts = [];
@@ -766,11 +785,13 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     if (gms.length) parts.push(`${gms.length} game${gms.length === 1 ? '' : 's'}`);
     if (sms.length) parts.push(`${sms.length} simulation${sms.length === 1 ? '' : 's'}`);
     if (sts.length) parts.push(`${sts.length} Español stor${sts.length === 1 ? 'y' : 'ies'}`);
+    if (vds.length) parts.push(`${vds.length} video${vds.length === 1 ? '' : 's'}`);
     return {
         moduleCount: mods.length,
         gameCount: gms.length,
         simCount: sms.length,
         storyCount: sts.length,
+        videoCount: vds.length,
         minutes,
         label: parts.length
             ? `${parts.join(' + ')} assigned · about ${minutes} minute${minutes === 1 ? '' : 's'} of class time`
@@ -1644,6 +1665,72 @@ export function choiceLevelRows(students = [], metas = []) {
     return rows;
 }
 
+/* WATCH + ANSWER VIDEOS (AA-129). One student's progress on one video, from their own
+   module_progress/{id} (watch-answer.js writes it: pct, mode, answers {stopId: [optionIds]},
+   skipped {stopId: true}, completed), falling back to their sessions for "started" when the
+   progress document is missing. Present mode writes nothing for students, so it never
+   shows here. */
+export function videoProgress(s, it) {
+    const p = (s && s.raw && s.raw.progress && s.raw.progress[it.id]) || null;
+    const ss = ((s && s.raw && s.raw.sessions) || []).filter((x) => x && x.module === (it.module || it.id));
+    const pct = Math.max(0, Math.min(100, Math.round(Number(p && p.pct) || 0)));
+    const finished = !!(p && p.completed) || isFinished(ss);
+    const answers = (p && p.answers && typeof p.answers === 'object') ? p.answers : {};
+    // watch-answer.js saves skipped as a map { stopId: true }; a list is read too.
+    const sk = p && p.skipped;
+    const skipped = Array.isArray(sk) ? sk : (sk && typeof sk === 'object' ? Object.keys(sk).filter((k) => sk[k] === true) : []);
+    return {
+        pct: finished ? Math.max(pct, 95) : pct,
+        finished,
+        started: finished || !!p || ss.length > 0,
+        mode: (p && p.mode) || null,
+        answers, skipped,
+        lastSeen: Math.max(0, toMillis(p && p.lastUpdated), ...ss.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt))),
+    };
+}
+
+/* The class report for one video. `watch` is its watch.json (stops with options; a check's
+   correct ids). Per stop: how many answered, counts per option, % right on a check (exactly
+   the correct set), and who skipped (names: a teacher already sees every student's name).
+   `talk` is the stop's "Talk about it tomorrow" prompt, shown as written in watch.json. */
+export function drillVideo(it, watch, students = []) {
+    const prog = students.map((s) => ({ s, v: videoProgress(s, it) }));
+    const stops = ((watch && watch.stops) || []).map((st, i) => {
+        const counts = Object.fromEntries((st.options || []).map((o) => [o.id, 0]));
+        let answered = 0, right = 0;
+        const skippedBy = [];
+        for (const { s, v } of prog) {
+            const a = v.answers[st.id];
+            if (Array.isArray(a) && a.length) {
+                answered += 1;
+                for (const id of a) if (id in counts) counts[id] += 1;
+                if (st.kind === 'check') {
+                    const want = new Set(st.answer || []);
+                    if (a.length === want.size && a.every((id) => want.has(id))) right += 1;
+                }
+            } else if (v.skipped.includes(st.id)) skippedBy.push(s.name || 'A student');
+        }
+        return {
+            n: i + 1, id: st.id, kind: st.kind, at: st.t, label: st.label || null, prompt: st.prompt, talk: st.talk || null,
+            options: (st.options || []).map((o) => ({ id: o.id, text: o.text, count: counts[o.id], correct: st.kind === 'check' && (st.answer || []).includes(o.id) })),
+            answered, right: st.kind === 'check' ? right : null,
+            pctRight: st.kind === 'check' && answered ? Math.round((100 * right) / answered) : null,
+            skippedBy,
+        };
+    });
+    const started = prog.filter(({ v }) => v.started);
+    const quartiles = [25, 50, 75, 95].map((q) => ({ q, n: prog.filter(({ v }) => v.pct >= q).length }));
+    const rows = prog.map(({ s, v }) => ({ uid: s.uid, name: s.name, pct: v.pct, finished: v.finished, started: v.started, mode: v.mode,
+        stopsAnswered: Object.keys(v.answers).filter((k) => Array.isArray(v.answers[k]) && v.answers[k].length).length }))
+        .sort((a, b) => (b.started - a.started) || String(a.name).localeCompare(String(b.name)));
+    return {
+        kind: 'video', n: students.length, started: started.length,
+        finished: prog.filter(({ v }) => v.finished).length,
+        avgPct: started.length ? Math.round(started.reduce((t, { v }) => t + v.pct, 0) / started.length) : 0,
+        quartiles, stops, rows,
+    };
+}
+
 /* FIRST TRIES, ONE ITEM, THE CLASS (AA-80): metrics.js firstTries() over each student's
    telemetry `choice` events for the item's module, whatever the module (it needs no
    module-data.js entry, only meta.scenarioIndex and meta.correct or meta.score).
@@ -1676,16 +1763,20 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
     if (!entry) return { id, name: (moduleData[id] && moduleData[id].name) || id, type: 'lab', kind: 'lab', minutes: 0, stepsTotal: 0, gameNames: [] };
     // An Español story is tracked like a simulation (buildCatalog), matched by its module id
     // only: every story shares the 'espanol' stream.
+    // A Watch + Answer video (AA-129) likewise: assigned as a sim, its status read from the
+    // student's module_progress/{id}, and every episode shares the 'video' stream.
     const story = entry.type === 'story';
+    const video = entry.type === 'video';
     return {
-        id, name: entry.name, type: story ? 'sim' : entry.type, kind: story ? 'story' : entry.type, url: entry.url,
+        id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : entry.type, url: entry.url,
         // The telemetry module its sessions and events carry (registry telemetryModule, else id).
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
-        stream: story ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
+        stream: story || video ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
         // The registry's mastery rule (metrics.js), or null: "not measured yet".
         mastery: masteryRule(entry),
+        ...(video ? { series: entry.series || null } : {}),
     };
 }
 
@@ -1699,6 +1790,10 @@ export function itemStatus(s, it) {
     return { ...st, mastered: isMastered(it, scores) };
 }
 function itemStatusOnly(s, it) {
+    if (it.kind === 'video') {
+        const v = videoProgress(s, it);
+        return { done: v.finished, started: v.started, label: v.finished ? 'Finished' : (v.started ? `${v.pct}% watched` : 'Not started') };
+    }
     if (it.type === 'sim') {
         const p = simProgress(s, it);
         return { done: p.completed, started: p.maxStep > 0, label: p.completed ? 'Finished' : (p.maxStep ? `Step ${p.maxStep} of ${it.stepsTotal}` : 'Not started') };
@@ -1758,6 +1853,7 @@ export function studentFromRaw(raw, mine, moduleData, now = Date.now(), itemFor 
    report.json) and for a lesson with no step data. */
 export function drillFor(it, students, moduleData = {}) {
     if (!it || it.kind === 'story') return null;
+    if (it.kind === 'video') return null;   // drillVideo needs the video's watch.json
     if (it.type === 'sim') return drillSim(it, students);
     if (it.type === 'game') return drillGame(it.id, students);
     const meta = moduleData[it.id];

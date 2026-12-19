@@ -407,7 +407,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // removes only the class document and its extras (a teacher may not delete a student's
     // membership, rule #6b), so this also clears what that leaves behind: run it on a code
     // whose class document is already gone and it finds the rest.
-    //   class level   classrooms/{code}, its presented_sessions and rubric_scores, every
+    //   class level   classrooms/{code}, its presented_sessions, rubric_scores and video_tallies (AA-129), every
     //                 classroom_members and classroom_assignments doc for the code,
     //                 class_summary/{code}, teacher_free_class/{uid} only where it names this
     //                 code, and classroomCode cleared on every profile that points at it (moved
@@ -463,8 +463,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     async function removeClass(request, { code, includeStudents, dryRun, action }) {
         const classRef = root.collection('classrooms').doc(code);
         const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
-        const [classSnap, presented, rubrics, members, extras, summary, freeMarkers, pointing] = await Promise.all([
-            classRef.get(), classRef.collection('presented_sessions').get(), classRef.collection('rubric_scores').get(),
+        const [classSnap, presented, rubrics, tallies, members, extras, summary, freeMarkers, pointing] = await Promise.all([
+            classRef.get(), classRef.collection('presented_sessions').get(), classRef.collection('rubric_scores').get(), classRef.collection('video_tallies').get(),
             byCode('classroom_members'), byCode('classroom_assignments'), root.collection('class_summary').doc(code).get(),
             byCode('teacher_free_class', 'firstClassCode'), byCode('users'),
         ]);
@@ -505,6 +505,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             classrooms: classSnap.exists ? [classRef] : [],
             presented_sessions: presented.docs.map((x) => x.ref),
             rubric_scores: rubrics.docs.map((x) => x.ref),
+            video_tallies: tallies.docs.map((x) => x.ref),
             classroom_members: members.map((x) => x.ref),
             classroom_assignments: extras.map((x) => x.ref),
             class_summary: summary.exists ? [summary.ref] : [],

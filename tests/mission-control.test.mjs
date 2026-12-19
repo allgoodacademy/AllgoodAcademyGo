@@ -1049,8 +1049,9 @@ test('extrasFromDoc collapses "no extras" and "malformed" to the same null', () 
 
 test('simulations are assignable: buildCatalog lists every registry sim with its stream and steps', () => {
     const cat = buildCatalog(REGISTRY.modules);
-    // The Español stories ride in simPacks too, in their own group (tested below).
-    const sims = cat.simPacks.flatMap((p) => p.items).filter((x) => x.kind !== 'story');
+    // The Español stories and the videos ride in simPacks too, in their own groups (tested below
+    // and in tests/video-surfaces.test.mjs).
+    const sims = cat.simPacks.flatMap((p) => p.items).filter((x) => !x.kind);   // not a story or a video (AA-129)
     assert.deepEqual(sims.map((x) => x.id).sort(), ['reasons-for-the-seasons', 'snowball', 'the-dig', 'water-cycle', 'wolves-and-deer']);
     for (const x of sims) {
         assert.equal(x.type, 'sim');

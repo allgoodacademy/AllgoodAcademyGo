@@ -32,7 +32,7 @@ const placeName = (p) => PLACES[p] || p;
 const problems = [];
 const wrote = [];
 
-const rows = REG.filter((m) => m.series && !m.retired);
+const rows = REG.filter((m) => m.type === 'story' && m.series && !m.retired);
 const byPlace = new Map();
 for (const m of rows) {
   const k = `${m.series.id}/${m.series.place}`;

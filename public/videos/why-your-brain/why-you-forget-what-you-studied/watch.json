@@ -1,0 +1,237 @@
+{
+ "schema": 1,
+ "id": "wybdt-ep2",
+ "series": "why-your-brain",
+ "episode": 2,
+ "title": "Why You Forget What You Studied",
+ "duration": 187.0,
+ "media": {
+  "mp4": "video.mp4",
+  "poster": "poster.jpg",
+  "captions": [
+   {
+    "lang": "en",
+    "label": "English",
+    "src": "captions.en.vtt",
+    "default": true
+   }
+  ]
+ },
+ "youtube": "https://youtu.be/Usc2rHj_Rx8",
+ "chapters": [
+  {
+   "t": 0,
+   "label": "How much do you still remember?"
+  },
+  {
+   "t": 19.5,
+   "label": "The forgetting curve"
+  },
+  {
+   "t": 47.3,
+   "label": "When a word disappears"
+  },
+  {
+   "t": 64.1,
+   "label": "Every memory has two strengths"
+  },
+  {
+   "t": 99.9,
+   "label": "What actually works"
+  },
+  {
+   "t": 139.4,
+   "label": "A word plus a picture"
+  },
+  {
+   "t": 153.0,
+   "label": "Try this"
+  }
+ ],
+ "stops": [
+  {
+   "id": "s1",
+   "t": 47.0,
+   "kind": "reflection",
+   "label": "Pulse check",
+   "prompt": "Think of a test from last month. How much of it could you still answer right now?",
+   "choose": 1,
+   "shuffle": false,
+   "options": [
+    {
+     "id": "almost-all",
+     "text": "Almost all of it"
+    },
+    {
+     "id": "half",
+     "text": "About half"
+    },
+    {
+     "id": "not-much",
+     "text": "Not much"
+    },
+    {
+     "id": "relearn",
+     "text": "I'd have to relearn it"
+    }
+   ],
+   "talk": "Ask: how many times did you see that material before the test, and how spread out was it?"
+  },
+  {
+   "id": "s2",
+   "t": 99.7,
+   "kind": "check",
+   "label": "Check your thinking",
+   "prompt": "You can't remember last year's locker combination, but you'd relearn it fast if you saw it. What does that tell you?",
+   "choose": 1,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "gone",
+     "text": "It's gone for good"
+    },
+    {
+     "id": "stored",
+     "text": "It's still stored. The path to it faded."
+    },
+    {
+     "id": "never",
+     "text": "You never really learned it"
+    },
+    {
+     "id": "worse",
+     "text": "Your memory is getting worse"
+    }
+   ],
+   "answer": [
+    "stored"
+   ],
+   "why": "Every memory has two strengths: how well it's stored, and how easy it is to find right now. Robert and Elizabeth Bjork (UCLA) call these storage strength and retrieval strength. Forgetting usually means the second one faded.",
+   "talk": "Ask anyone who picked another answer: if it were gone, why would relearning it be faster than learning a new one?"
+  },
+  {
+   "id": "s3",
+   "t": 139.2,
+   "kind": "check",
+   "label": "Check your thinking",
+   "prompt": "In a review of ten study techniques, which two came out on top? Pick two.",
+   "choose": 2,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "reread",
+     "text": "Rereading"
+    },
+    {
+     "id": "quiz",
+     "text": "Quizzing yourself"
+    },
+    {
+     "id": "highlight",
+     "text": "Highlighting"
+    },
+    {
+     "id": "spread",
+     "text": "Spreading it out over days"
+    }
+   ],
+   "answer": [
+    "quiz",
+    "spread"
+   ],
+   "why": "Dunlosky and colleagues (2013) rated practice testing and spreading study out highest. Rereading and highlighting rated low: they feel like work, but the test won't show you the page.",
+   "talk": "Ask: why does rereading feel like it's working? (The page looks familiar.)"
+  },
+  {
+   "id": "s4",
+   "t": 172.2,
+   "kind": "reflection",
+   "label": "Your plan",
+   "prompt": "Pick the three days you'll quiz yourself before your next test.",
+   "choose": 3,
+   "shuffle": false,
+   "options": [
+    {
+     "id": "d7",
+     "text": "A week before"
+    },
+    {
+     "id": "d5",
+     "text": "5 days before"
+    },
+    {
+     "id": "d3",
+     "text": "3 days before"
+    },
+    {
+     "id": "d2",
+     "text": "2 days before"
+    },
+    {
+     "id": "d1",
+     "text": "The day before"
+    },
+    {
+     "id": "d0",
+     "text": "The night before"
+    }
+   ],
+   "talk": "Look for plans that spread out. Ask anyone who picked the night before to swap it for an earlier day."
+  },
+  {
+   "id": "s5",
+   "t": 186.9,
+   "kind": "reflection",
+   "label": "Think deeper",
+   "prompt": "Think of something you learned a long time ago and still remember. Why do you think it stuck?",
+   "choose": 1,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "practice",
+     "text": "I practiced it again and again"
+    },
+    {
+     "id": "spaced",
+     "text": "I came back to it over days or weeks"
+    },
+    {
+     "id": "picture",
+     "text": "It came with a picture, song or story"
+    },
+    {
+     "id": "mattered",
+     "text": "It really mattered to me"
+    }
+   ],
+   "talk": "Turn and talk out loud: what was it, and which reason could you use for your next test?"
+  }
+ ],
+ "sources": [
+  {
+   "label": "Murre & Dros (2015), PLOS ONE",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4492928"
+  },
+  {
+   "label": "Bjork Learning and Forgetting Lab, UCLA",
+   "url": "https://bjorklab.psych.ucla.edu/research/"
+  },
+  {
+   "label": "Dunlosky et al. (2013), via APS",
+   "url": "https://www.psychologicalscience.org/news/releases/which-study-strategies-make-the-grade.html"
+  },
+  {
+   "label": "Yang et al. (2021), Psychological Bulletin",
+   "url": "https://scholars.hkbu.edu.hk/en/publications/testing-quizzing-boosts-classroom-learning-a-systematic-and-meta-/"
+  },
+  {
+   "label": "Latimier, Peyre & Ramus (2021)",
+   "url": "https://link.springer.com/10.1007/s10648-020-09572-8"
+  },
+  {
+   "label": "Clark & Paivio (1991)",
+   "url": "https://clark.faculty.uwinnipeg.ca/Clark/Publications/1991-Clark&Paivio-DCT&Educ.pdf"
+  }
+ ],
+ "teacherGuide": "https://www.teacherspayteachers.com/Product/18840550"
+}

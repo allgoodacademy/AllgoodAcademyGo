@@ -36,7 +36,7 @@ import {
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming,
     unionAssigned, extrasFromDoc,
-    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
+    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
     skillSplits, reteachFirst, SKILL_MIN_STUDENTS,
@@ -256,10 +256,12 @@ const ICONS = {
     challenge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>',
     game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="13" r=".8"/></svg>',
     sim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>',
 };
-const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Español story' };
-// What a teacher is shown: an Español story is tracked as a sim (itemOf) but labelled as a story.
-const shownType = (it) => (it && it.kind === 'story' ? 'story' : it.type);
+const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Español story', video: 'Video' };
+// What a teacher is shown: an Español story or a video is tracked as a sim (itemOf) but
+// labelled as what it is.
+const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video') ? it.kind : it.type);
 const AVATAR_COLORS = ['#357889', '#CF4616', '#2E7D52', '#5B4B8A', '#8F5E0E', '#204B55'];
 function colorForUid(uid) {
     let h = 0;
@@ -311,6 +313,7 @@ const state = {
     reportTab: null,         // Reports: lessons | challenges | games | sims | espanol
     presented: [],           // this class's presented sessions (Presentar en clase), newest first
     storyCfg: {},
+    videoWatch: {},          // id → a video's watch.json (false while loading, null if it could not load)
     soeItems: undefined,   // ¿Ser o estar?'s items.json: undefined (not asked), false (loading), [] or the items
     storyChecks: {},         // story id → its checks.json (flag on only; false loading, null failed)
     rubrics: {},             // `${uid}_${story}` → the teacher's postcard rubric taps (flag on only)            // story id → its report.json (false while loading, null if it failed)
@@ -615,7 +618,7 @@ async function load() {
         extraSnap.docs.forEach((d) => {
             const data = d.data() || {};
             const parsed = extrasFromDoc(data);
-            if (parsed && data.uid) state.extrasByUid[data.uid] = { ...parsed, due: dueMapOf(data.due) };
+            if (parsed && data.uid) state.extrasByUid[data.uid] = { ...parsed, due: dueMapOf(data.due), mode: modeMapOf(data.mode) };
         });
     } catch (e) {
         console.warn('[Mission Control] per-student extras unavailable — showing the class set only', e && e.code);
@@ -871,6 +874,7 @@ const DEL_ROWS = [
     ['classroom_assignments', (n) => `${plural(n, 'assignment')} made just for some students`],
     ['rubric_scores', (n) => `${plural(n, 'rubric mark')}`],
     ['presented_sessions', (n) => `${plural(n, 'Show on screen session')}`],
+    ['video_tallies', (n) => `${plural(n, 'video stop')} of class answer counts`],
     ['class_summary', () => 'the class report'],
 ];
 function delPreviewHtml(r) {
@@ -1351,7 +1355,7 @@ function workRow(id, justFor) {
     const who = justFor ? students.filter((s) => allAssignedIds(s.mine).includes(id)) : students;
     const done = who.filter((s) => statusFor(s, id).done).length;
     const np = it.kind === 'story' ? presentedFor(id).length : 0;
-    const hint = it.kind === 'story' ? `see where the class split${np ? ` · ${plural(np, 'presented session')}` : ''}` : 'see where they got stuck';
+    const hint = it.kind === 'story' ? `see where the class split${np ? ` · ${plural(np, 'presented session')}` : ''}` : (it.kind === 'video' ? 'see how the class answered' : 'see where they got stuck');
     const pct = who.length ? Math.round(done / who.length * 100) : 0;
     const verb = it.type === 'game' ? 'played' : 'finished';
     const w = whoFor(id);
@@ -1413,10 +1417,12 @@ const REPORT_TABS = [
     { id: 'games', label: 'Games', none: 'No games assigned yet.', from: 'Games', href: '#games' },
     { id: 'sims', label: 'Simulations', none: 'No simulations assigned yet.', from: 'Simulations', href: '#sims' },
     { id: 'espanol', label: 'Español', none: 'No Español stories assigned or played yet.', from: 'Español', href: '#espanol' },
+    { id: 'videos', label: 'Videos', none: 'No videos assigned yet.', from: 'Videos', href: '#videos' },
 ];
 function reportKindOf(id) {
     const it = itemOf(id);
     if (it.kind === 'story') return 'espanol';
+    if (it.kind === 'video') return 'videos';
     if (it.type === 'sim') return 'sims';
     if (it.type === 'game') return 'games';
     return it.type === 'challenge' ? 'challenges' : 'lessons';
@@ -1583,6 +1589,7 @@ function renderDrill(id) {
     const n = who.length;
     if (!n) body = '<div class="box"><p class="empty">Nobody in this class has this yet.</p></div>';
     else if (it.kind === 'story') body = drillStoryHtml(it, who);
+    else if (it.kind === 'video') body = drillVideoHtml(it, who);
     else if (it.type === 'sim') body = drillSimHtml(it, who);
     else if (it.type === 'game') body = drillGameHtml(it, who);
     else if (MODULE_DATA[id] && it.type === 'challenge') body = drillChallengeHtml(MODULE_DATA[id], who, it);
@@ -1753,6 +1760,11 @@ function studentRowsFor(it, who, cfg = null) {
             const need = (checks && checks.slots && checks.slots.length) || 5;
             if (c && Array.isArray(c.emb) && c.emb.length >= need) before = `${c.emb.filter((x) => Number(x) > 0).length} of ${need}`;
             if (c && Array.isArray(c.adu) && c.adu.length >= need && c.aduDone !== false) after = `${c.adu.filter((x) => Number(x) > 0).length} of ${need}`;
+        } else if (it.kind === 'video') {
+            const v = videoProgress(s, it);
+            const nStops = (videoWatchOf(it) || { stops: [] }).stops.length;
+            const ans = Object.values(v.answers).filter((a) => Array.isArray(a) && a.length).length;
+            result = v.started ? `${v.pct}% watched${nStops && v.mode !== 'watch' ? ` · ${ans} of ${nStops} stops answered` : ''}` : 'Not started';
         } else if (it.type === 'sim') {
             const p = simProgress(s, it);
             result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
@@ -1793,6 +1805,44 @@ function exportGradebook(id) {
     download(`class-${state.code}-${id}-gradebook.csv`, [head.map(q).join(','), ...body].join('\n') + '\n');
     toast(`Exported ${plural(rows.length, 'student')}.`);
 }
+
+/* WATCH + ANSWER VIDEOS (AA-129): who started and finished, how far the class watched, and
+   each stop's answers as bars (counts per option, % right on a check, who skipped), with the
+   stop's "Talk about it tomorrow" prompt. The stops' words come from the video's own
+   watch.json, fetched once. Answers are taps on fixed options: nothing a student typed. */
+function videoWatchOf(it) {
+    const hit = state.videoWatch[it.id];
+    if (hit !== undefined) return hit;
+    state.videoWatch[it.id] = false;
+    fetch(`${it.url}watch.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((w) => {
+        state.videoWatch[it.id] = w && Array.isArray(w.stops) ? w : null;
+        if (state.tab === 'reports' && state.drillId === it.id) renderReports();
+        if (state.panelUid) renderPanel(state.panelUid);
+    });
+    return false;
+}
+function drillVideoHtml(it, who) {
+    const w = videoWatchOf(it);
+    if (w === false) return '<div class="box"><p class="empty">Loading the video\'s stops…</p></div>';
+    const d = drillVideo(it, w || { stops: [] }, who);
+    const fun = `<div class="box"><h3>How far the class watched</h3><p class="sub">${d.finished} of ${d.n} finished. Those who started watched ${d.avgPct}% on average. Finished means they watched it and answered every stop, or watched 95% when it was assigned as Just watch.</p>
+      <div class="fun">${funnelRow('Started', d.started, d.n)}${d.quartiles.map((q) => funnelRow(`Watched ${q.q}%`, q.n, d.n)).join('')}${funnelRow('Finished', d.finished, d.n)}</div></div>`;
+    const stops = d.stops.length ? d.stops.map((st) => {
+        const rows = st.options.map((o) => {
+            const share = st.answered ? Math.round((100 * o.count) / st.answered) : 0;
+            return `<div class="eo${o.correct ? ' ok' : ''}"><div class="t">${esc(o.text)}${o.correct ? ' <span class="mk b">✓ Right answer</span>' : ''}</div>
+              <div class="split" aria-hidden="true"><i style="width:${share}%"></i></div><div class="p">${o.count} <small>(${share}%)</small></div></div>`;
+        }).join('');
+        const right = st.kind === 'check' ? (st.answered ? ` · ${st.pctRight}% picked the right answer` : '') : ' · no right answer';
+        return `<div class="eblank"><div class="eyebrow" style="color:var(--faint)">Stop ${st.n} · ${st.kind === 'check' ? 'Check' : 'Reflection'} · ${esc(fmtClock(st.at))}</div>
+          <p class="q">${esc(st.prompt)}</p>
+          <p class="sub" style="margin:0 0 6px">${plural(st.answered, 'answer')}${right}</p>${rows}
+          ${st.skippedBy.length ? `<p class="note names">Skipped: ${esc(st.skippedBy.join(', '))}</p>` : ''}
+          ${st.talk ? `<div class="talk"><b>Talk about it tomorrow:</b> ${esc(st.talk)}</div>` : ''}</div>`;
+    }).join('') : `<p class="empty">${w ? 'This video has no stops.' : 'The video\'s stops could not be loaded. Try again in a moment.'}</p>`;
+    return fun + `<div class="box"><h3>How the class answered</h3><p class="sub">Each stop's answers, counted per option. Students tap to choose; nothing is typed.</p>${stops}</div>` + studentsHtml(it, who);
+}
+const fmtClock = (t) => { const n = Math.max(0, Math.round(Number(t) || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
 
 /* ESPAÑOL STORIES (2026-11-27): where the class split at each Puerta, with the real Spanish.
    The numbers come from espanol-report.js; the prompts, options and right answers from the
@@ -2136,6 +2186,22 @@ function panelItemBody(s, id) {
         const path = d.forks.filter((f) => f.text).map((f) => `<span lang="es">${esc(f.label)}: ${esc(f.text)}</span>`).join(' · ');
         return `${top}${rows}${path ? `<div class="pick">Path: ${path}</div>` : ''}${rubricHtml(it, s)}`;
     }
+    if (it.kind === 'video') {
+        const w = videoWatchOf(it);
+        if (w === false) return '<div class="pick">Loading…</div>';
+        const v = videoProgress(s, it);
+        const modeWord = { answer: 'Answer to finish', watch: 'Just watch', think: 'Watch + think' }[v.mode] || null;
+        const top = `<div class="pick">${v.finished ? 'Finished' : (v.started ? `${v.pct}% watched` : 'Not started')}${modeWord ? ` · ${esc(modeWord)}` : ''}</div>`;
+        const rows = ((w && w.stops) || []).map((st, i) => {
+            const a = Array.isArray(v.answers[st.id]) ? v.answers[st.id] : null;
+            const picked = a ? (st.options || []).filter((o) => a.includes(o.id)).map((o) => o.text).join(' · ') : '';
+            const ok = a && st.kind === 'check' ? (a.length === (st.answer || []).length && a.every((x) => (st.answer || []).includes(x))) : null;
+            const state_ = a ? (st.kind === 'check' ? (ok ? '✓ Right answer' : 'Not the right answer') : 'Answered') : (v.skipped.includes(st.id) ? 'Skipped' : 'Not reached');
+            return `<div class="stepl"><span class="s${a ? (ok === false ? ' h' : ' d') : ''}">${i + 1}</span>
+              <div>${esc(st.prompt)}${picked ? ` <span class="meta">· picked: ${esc(picked)}</span>` : ''}</div><span class="meta">${state_}</span></div>`;
+        }).join('');
+        return top + rows;
+    }
     if (it.type === 'sim') {
         const p = simProgress(s, it);
         const reveals = Array.isArray(s.events) ? s.events.filter((e) => e.event === `${it.eventPrefix}_reveal` && e.meta) : [];
@@ -2233,7 +2299,8 @@ $('drawer').addEventListener('click', (e) => {
    ═════════════════════════════════════════════════════════════════════════════ */
 const KINDS = ['modules', 'games', 'sims'];
 // An Español story is assigned beside the simulations, in assignedSims (no new class field).
-const kindOf = (type) => (type === 'game' ? 'games' : (type === 'sim' || type === 'story' ? 'sims' : 'modules'));
+// A video (AA-129) is kept with the simulations and stories, in assignedSims / extras `sims`.
+const kindOf = (type) => (type === 'game' ? 'games' : (type === 'sim' || type === 'story' || type === 'video' ? 'sims' : 'modules'));
 function classSet() {
     const c = state.classroom || {};
     return { modules: new Set(c.assignedModules || []), games: new Set(c.assignedGames || []), sims: new Set(c.assignedSims || []) };
@@ -2279,7 +2346,7 @@ function groupEstampas(items) {
     const by = new Map();
     for (const it of items) {
         const m = state.registryById.get(it.id);
-        const ser = m && m.series;
+        const ser = m && m.type === 'story' && m.series;
         if (!ser) { out.push(it); continue; }
         const key = `${ser.id}-${ser.place}`;
         let g = by.get(key);
@@ -2307,7 +2374,7 @@ function renderAssign() {
         const k = kindOf(item.type);
         const isClass = locked[k].has(item.id);
         const on = isClass || state.draft[k].has(item.id);
-        const type = item.kind === 'story' ? 'story' : (item.type === 'challenge' ? 'challenge' : item.type);
+        const type = item.kind === 'story' || item.kind === 'video' ? item.kind : (item.type === 'challenge' ? 'challenge' : item.type);
         return `<button class="ac${isClass ? ' cls' : ''}" type="button" data-item="${esc(item.id)}" data-kind="${k}" aria-pressed="${on}"${isClass || state.readOnly ? ' disabled' : ''}>
             <span class="ic t-${type}" aria-hidden="true">${ICONS[type] || ICONS.lab}</span>
             <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${TYPE_LABEL[type] || 'Lesson'} · ${item.minutes} min</span></span>
@@ -2480,7 +2547,7 @@ async function saveAssignments() {
 
 /* One student's extras doc. Only the delta, never the merged set; empty deletes the doc so
    "no extras" has one representation. */
-async function writeExtras(uid, { modules, games, sims, due }) {
+async function writeExtras(uid, { modules, games, sims, due, mode }) {
     const ref = doc(db, 'artifacts', appId, 'classroom_assignments', `${state.code}_${uid}`);
     if (!modules.length && !games.length && !sims.length) {
         await deleteDoc(ref).catch((e) => { if (!e || e.code !== 'not-found') throw e; });
@@ -2490,12 +2557,22 @@ async function writeExtras(uid, { modules, games, sims, due }) {
     // Due dates (AA-58, optional): only for items still in the doc; none means no field.
     const keep = new Set([...modules, ...games, ...sims]);
     const dueNext = Object.fromEntries(Object.entries(due || {}).filter(([id, v]) => keep.has(id) && isDueDay(v)));
+    // How a video should be used (AA-129, optional): kept for videos still in the doc. A caller
+    // that does not pass `mode` keeps what the doc already had.
+    const modeIn = mode === undefined ? ((state.extrasByUid[uid] || {}).mode || {}) : mode;
+    const modeNext = Object.fromEntries(Object.entries(modeOf(modeIn)).filter(([id]) => keep.has(id)));
     const data = { classroomCode: state.code, uid, modules, games, sims, updatedAt: Date.now() };
     if (Object.keys(dueNext).length) data.due = dueNext;
+    if (Object.keys(modeNext).length) data.mode = modeNext;
     await setDoc(ref, data);
-    state.extrasByUid[uid] = { modules, games, sims, due: dueNext };
+    state.extrasByUid[uid] = { modules, games, sims, due: dueNext, mode: modeNext };
 }
 const dueMapOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([, v]) => isDueDay(v)));
+// A video's "How should students use it?" (AA-129): answer (Answer to finish, the default),
+// watch (Just watch) or choose (Students choose). Stored as { videoId: mode }.
+const VIDEO_MODES = ['answer', 'watch', 'choose'];
+const modeOf = (raw) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' ? raw : {}).filter(([, v]) => VIDEO_MODES.includes(v)));
+const modeMapOf = modeOf;
 
 /* ONE ITEM, ONE SHEET (Showcase, AA-58). The Assign sheet assigns one thing to the whole
    class or to chosen students, with an optional due date, using the same fields as above:
@@ -2513,9 +2590,12 @@ function whoFor(id) {
     const uids = Object.keys(state.extrasByUid).filter((uid) => ((state.extrasByUid[uid] || {})[k] || []).includes(id));
     const due = whole ? (dueMapOf(c.assignedDue)[id] || '')
         : (uids.map((uid) => (state.extrasByUid[uid].due || {})[id]).find(Boolean) || '');
-    return { whole, uids, due, assigned: whole || uids.length > 0 };
+    // A video's mode (AA-129): the class's, or the chosen students' (one sheet sets them alike).
+    const mode = it.type !== 'video' ? null
+        : (whole ? modeOf(c.assignedMode)[id] : uids.map((uid) => (state.extrasByUid[uid].mode || {})[id]).find(Boolean)) || 'answer';
+    return { whole, uids, due, mode, assigned: whole || uids.length > 0 };
 }
-async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}) {
+async function setItemAssignment(id, { whole = false, uids = [], due = '', mode = 'answer' } = {}) {
     if (state.readOnly || !state.code) throw new Error('read-only');
     const it = state.registryById.get(id);
     if (!it) throw new Error(`unknown item ${id}`);
@@ -2529,30 +2609,37 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '' } = {}
     const nextField = whole ? (cur.includes(id) ? cur : [...cur, id]) : cur.filter((x) => x !== id);
     const dueVal = whole && isDueDay(due) ? due : null;
     const firstPatch = !remove ? firstAssignedPatch() : null;
+    const isVideo = it.type === 'video';
+    const modeVal = isVideo && VIDEO_MODES.includes(mode) ? mode : 'answer';
+    const modeWrite = isVideo ? { assignedMode: { [id]: whole ? modeVal : deleteField() } } : {};
     await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code),
-        { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() }, ...(firstPatch || {}) }, { merge: true });
+        { [field]: nextField, assignedDue: { [id]: dueVal || deleteField() }, ...modeWrite, ...(firstPatch || {}) }, { merge: true });
     noteFirstAssigned(firstPatch);
     const assignedDue = { ...dueMapOf(state.classroom.assignedDue) };
     if (dueVal) assignedDue[id] = dueVal; else delete assignedDue[id];
-    state.classroom = { ...state.classroom, [field]: nextField, assignedDue };
+    const assignedMode = { ...modeOf(state.classroom.assignedMode) };
+    if (isVideo && whole) assignedMode[id] = modeVal; else delete assignedMode[id];
+    state.classroom = { ...state.classroom, [field]: nextField, assignedDue, assignedMode };
     // Extras: the chosen students get it (with the due date); everyone else loses it.
     const chosen = new Set(whole ? [] : uids);
     const touch = new Set([...chosen, ...Object.keys(state.extrasByUid)]);
     await Promise.all([...touch].map((uid) => {
-        const x = state.extrasByUid[uid] || { modules: [], games: [], sims: [], due: {} };
+        const x = state.extrasByUid[uid] || { modules: [], games: [], sims: [], due: {}, mode: {} };
         const has = (x[k] || []).includes(id);
         const want = chosen.has(uid);
         const dueNow = (x.due || {})[id] || '';
-        if (has === want && (!want || dueNow === (isDueDay(due) ? due : ''))) return null;
-        const next = { modules: [...(x.modules || [])], games: [...(x.games || [])], sims: [...(x.sims || [])], due: { ...(x.due || {}) } };
+        const modeNow = (x.mode || {})[id] || '';
+        if (has === want && (!want || (dueNow === (isDueDay(due) ? due : '') && (!isVideo || modeNow === modeVal)))) return null;
+        const next = { modules: [...(x.modules || [])], games: [...(x.games || [])], sims: [...(x.sims || [])], due: { ...(x.due || {}) }, mode: { ...(x.mode || {}) } };
         next[k] = want ? (has ? next[k] : [...next[k], id]) : next[k].filter((y) => y !== id);
         if (want && isDueDay(due)) next.due[id] = due; else delete next.due[id];
+        if (want && isVideo) next.mode[id] = modeVal; else delete next.mode[id];
         return writeExtras(uid, next);
     }));
     rebuildAll();
     resetDraft();
     renderAll();
-    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id });
+    if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id, ...(isVideo ? { mode: modeVal } : {}) });
     else if (wasAssigned) track('assignment_removed', { scope: 'item', count: 1, itemId: id });
     if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });
 }
@@ -2806,6 +2893,7 @@ function reteachFor(id) {
             const d = storyReport(it, cfg, who);
             return d.worth ? { id, name: it.name, text: d.worth.text, lang: 'es' } : null;
         }
+        if (it.kind === 'video') return null;   // a video's report has its own Talk prompts per stop
         let d = null;
         let extra;
         if (it.type === 'sim') d = drillSim(it, who);
@@ -2822,6 +2910,7 @@ function assignedIds() {
 function presentUrl(id) {
     const it = itemOf(id);
     if (!it || !it.url) return '';
+    if (it.kind === 'video') return `${it.url}?clase=1`;
     if (it.kind === 'story') return state.code ? `${it.url}?mode=presentar&class=${encodeURIComponent(state.code)}${CHECKS_PREVIEW() ? '&checks=preview' : ''}` : '';
     if (it.type === 'sim') {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};

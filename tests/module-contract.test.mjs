@@ -194,9 +194,17 @@ function scratch(edit) {
     try {
         for (const d of ['scripts', 'public', 'docs', 'functions', 'nav', '.github']) {
             if (!fs.existsSync(path.join(root, d))) continue;
-            fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true, filter: (s) => !s.includes('node_modules') && !/\.(mp3|png|jpe?g|webp|woff2?)$/i.test(s) });
+            fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true, filter: (s) => !s.includes('node_modules') && !/\.(mp3|mp4|png|jpe?g|webp|woff2?)$/i.test(s) });
         }
         fs.copyFileSync(path.join(root, 'firestore.rules'), path.join(tmp, 'firestore.rules'));
+        // A Watch + Answer video's media (AA-129) is checked for existence only: an empty
+        // stand-in for each skipped poster and mp4 keeps the copy small.
+        const videos = path.join(root, 'public/videos');
+        if (fs.existsSync(videos)) {
+            for (const f of fs.readdirSync(videos, { recursive: true })) {
+                if (/\.(mp4|jpe?g|png|webp)$/i.test(f)) fs.writeFileSync(path.join(tmp, 'public/videos', f), '');
+            }
+        }
         edit(tmp);
         return spawnSync(process.execPath, [path.join(tmp, 'scripts', 'check-modules.js')], { cwd: tmp, encoding: 'utf8' });
     } finally {

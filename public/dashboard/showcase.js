@@ -141,11 +141,12 @@ const UI = {
     games: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01"/></svg>',
     sims: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     espanol: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h9M8.5 4v2M6 6c.5 3 3 5.5 6 6.5M11 6c-.6 3-3 6-6.5 7.5M13 20l4-9 4 9M14.3 17.2h5.4"/></svg>',
+    videos: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg>',
 };
 
 // ---------------------------------------------------------------- the catalog --------------
 // One list of everything, in one shape, from the dashboard's own data.
-const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia', estampa: 'Estampa' };
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia', estampa: 'Estampa', video: 'Video' };
 let ITEMS = [];
 let BY = new Map();
 let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
@@ -160,6 +161,8 @@ function buildItems() {
         id: m.id, type: m.type, name: m.name, url: m.url, blurb: m.blurb || '', pack: m.pack, icon: m.icon,
         topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0,
         thumb: m.thumb || '', practiceFor: (m.type === 'game' && m.practiceFor) || '', src: m,
+        // A video (AA-129): its series ({ id, name, episode }) draws the Videos tab's rows.
+        ...(m.type === 'video' ? { series: m.series || null } : {}),
     }));
     const sims = d.sims.map((s) => {
         const r = regSim(s);
@@ -264,7 +267,7 @@ function progressOf(i) {
     let pct = null;
     let line = 'In progress';
     if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
-    else if (s.frac != null) { pct = Math.round(s.frac * 100); line = `${pct}% done`; }
+    else if (s.frac != null) { pct = Math.round(s.frac * 100); line = i.type === 'video' ? `${pct}% watched` : `${pct}% done`; }
     else if (s.best != null && i.maxScore) { pct = Math.round((s.best / i.maxScore) * 100); line = `Best so far: ${s.best} of ${i.maxScore}`; }
     if (s.state === 'done') return { state: 'done', pct: 100, line: i.type === 'challenge' && s.best != null ? `Done · ${s.best}/${i.maxScore}` : 'Done' };
     return { state: 'go', pct, line, at: s.at || 0 };
@@ -275,6 +278,7 @@ function sub(i) {
     if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
     if (i.type === 'estampa') return [i.place, i.level, i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'sim') return [i.topic || i.subject, i.minutes].filter(Boolean).join(' · ');
+    if (i.type === 'video') return [i.series ? `Episode ${i.series.episode}` : '', i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
 
@@ -341,8 +345,8 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
 const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${items.map((x) => card(x)).join('')}</div>`;
 
 // ---------------------------------------------------------------- the frame ----------------
-const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'profile'];
-const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español']];
+const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile'];
+const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
 let VIEW = 'home';
 let root = null;
 
@@ -403,6 +407,10 @@ function frame() {
             <div id="sc-es-games"></div>
             <div id="sc-es-estampas"></div>
             <div id="sc-es-grid"></div>
+        </section>
+        <section class="sc-view" data-v="videos" aria-labelledby="sc-vid-t" hidden>
+            <div class="sc-page-h"><h1 id="sc-vid-t" tabindex="-1">Videos</h1><p>Short videos that stop to ask you something. Watch straight through, or answer along the way.</p></div>
+            <div id="sc-videos-rows"></div>
         </section>
         <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
             <div id="sc-profile"></div>
@@ -471,6 +479,7 @@ function ctaFor(i) {
     if (i.type === 'estampa') return estCta(i);
     const p = progressOf(i);
     const es = i.type === 'story';
+    if (i.type === 'video') return p && p.state === 'done' ? 'Watch again' : p ? 'Keep watching' : 'Watch';
     if (p && p.state === 'done') return es ? 'Otra vez' : 'Play again';
     if (p) return es ? 'Continuar' : 'Resume';
     return es ? 'Empezar' : 'Start';
@@ -570,6 +579,7 @@ function renderHome() {
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
     out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
     out += row('Historias en español', of('story'), { all: 'espanol', wide: true });
+    out += row('Videos', videoList(), { note: 'A few minutes each', all: 'videos', wide: true });
     $('sc-home-rows').innerHTML = out;
 }
 function packItems(id) {
@@ -624,6 +634,25 @@ function renderEs() {
     const st = pick(of('story'));
     $('sc-es-grid').innerHTML = st.length ? `<section class="sc-shelf" aria-labelledby="sc-es-historias-h"><div class="sc-shelf-h"><h2 id="sc-es-historias-h" lang="es">Historias</h2><span class="note">Stories from real trips, where your Spanish decides what happens</span></div>${grid(st)}</section>` : '';
 }
+// THE VIDEOS TAB (AA-129): one row per series (registry `series.id`), its episodes in order.
+// A new series is a new row with no new code.
+function videoList() {
+    return of('video').slice().sort((a, b) => ((a.series && a.series.name) || '').localeCompare((b.series && b.series.name) || '') || ((a.series && a.series.episode) || 0) - ((b.series && b.series.episode) || 0));
+}
+function seriesOf(i) {
+    return videoList().filter((x) => x.series && i.series && x.series.id === i.series.id);
+}
+function renderVideos() {
+    const groups = [];
+    for (const i of videoList()) {
+        const k = (i.series && i.series.id) || i.id;
+        let g = groups.find((x) => x.k === k);
+        if (!g) groups.push(g = { k, name: (i.series && i.series.name) || i.name, items: [] });
+        g.items.push(i);
+    }
+    $('sc-videos-rows').innerHTML = groups.map((g) => row(g.name, g.items, { note: `${g.items.length} ${g.items.length === 1 ? 'episode' : 'episodes'}`, wide: true, hid: `sc-vid-${g.k}-h` })).join('')
+        || '<p class="sc-empty">No videos yet.</p>';
+}
 // Games that practise an Español story (registry `practiceFor`, a story id that exists).
 const practiceGames = () => of('game').filter((i) => i.practiceFor && BY.has(i.practiceFor) && BY.get(i.practiceFor).type === 'story');
 
@@ -638,24 +667,26 @@ function openDetail(id, opener, keepFocus = false) {
     const p = progressOf(i);
     const es = i.type === 'story';
     const inPack = (i.type === 'lab' || i.type === 'challenge') && i.pack && packName(i.pack);
-    const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
-    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : `More ${KIND[i.type].toLowerCase()}s`;
+    const vid = i.type === 'video';
+    const more = inPack ? packItems(i.pack).filter((x) => x.id !== id) : vid ? seriesOf(i).filter((x) => x.id !== id) : of(i.type).filter((x) => x.id !== id);
+    const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : `More ${KIND[i.type].toLowerCase()}s`;
     const facts = [['Type', KIND[i.type]], ['Time', i.minutes || '']];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
     if (i.type === 'sim') facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
+    if (vid && i.series) facts.push(['Series', i.series.name], ['Episode', String(i.series.episode)], ['Captions', 'On, and a transcript']);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
     if (!isT()) facts.push(['Your progress', p ? p.line : 'Not started']);
     // The teacher tile (registry `teacher`, AID1): teacher view only. Students get the student
     // blurb and never a grade level.
     const tt = isT() && i.src && i.src.teacher;
-    if (tt) facts.push(['Standards', standardsLine(i)]);
+    if (tt && tt.standards && tt.standards.length) facts.push(['Standards', standardsLine(i)]);
     const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head">
             <div class="sc-d-txt">
-                <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}</p>
+                <p class="sc-eyebrow"><i aria-hidden="true"></i>${KIND[i.type]}${inPack ? ` · ${esc(packName(i.pack))}` : ''}${vid && i.series ? ` · ${esc(i.series.name)}` : ''}</p>
                 <h2 id="sc-d-title"${es || i.practiceFor ? ' lang="es"' : ''}>${esc(i.name)}</h2>
                 ${tt ? teacherTile(i, tt) : `<p>${esc(i.blurb)}</p>`}
                 ${practiceLine(i)}
@@ -767,7 +798,7 @@ function drawEstampa(i, dlg, sk) {
 
 // The teacher tile: objective, "Grades 6–8 · 15 min · 6 Cases", and the note when there is one.
 function teacherTile(i, t) {
-    const size = `${t.cases} ${i.type === 'challenge' ? 'moments' : (t.cases === 1 ? 'Case' : 'Cases')}`;
+    const size = `${t.cases} ${i.type === 'challenge' ? 'moments' : i.type === 'video' ? (t.cases === 1 ? 'stop' : 'stops') : (t.cases === 1 ? 'Case' : 'Cases')}`;
     const meta = [`Grades ${t.grades}`, i.minutes, size].filter(Boolean).join(' · ');
     return `<p class="sc-tobj">${esc(t.objective)}</p><p class="sc-tmeta">${esc(meta)}</p>${t.note ? `<p class="sc-tcnote">${esc(t.note)}</p>` : ''}`;
 }
@@ -968,6 +999,7 @@ function render() {
         $('sc-games-grid').innerHTML = grid(of('game'));
         renderSims();
         renderEs();
+        renderVideos();
         if (!isT() && !profileBusy()) renderProfile();
         if (isT()) renderClassHead();
         // An open product page keeps up with the class (Assigned ✓, progress).
