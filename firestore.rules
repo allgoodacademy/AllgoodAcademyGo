@@ -482,6 +482,48 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // 6f. NEW (AA-129, 2026-12-19) — VIDEO TALLIES (Watch + Answer's class bars).
+    //     classrooms/{code}/video_tallies/{videoId}_{stopId} = { video, stop, n, counts, updatedAt }:
+    //     how many of the class answered one stop of a video, and how many picked each option.
+    //     COUNTS ONLY: no uid, no name, nothing typed (a stop is tap-to-choose; option ids only).
+    //     - READ: the class's own teacher (Mission Control's per-stop bars) and the class's members
+    //       (the bars a student sees after locking in; the page shows them only from 5 answers).
+    //     - CREATE / UPDATE: a member of the class, adding ONE answer: n goes up by exactly 1, at
+    //       most 6 option counts change, and in the same write the member's own
+    //       users/{uid}/module_progress/{videoId}.tallied[stopId] turns true (it was not before),
+    //       so the same student cannot add the same stop twice from the page. The member owns that
+    //       progress document (2b), so this is a guard against double counting, not a proof; the
+    //       counts are a class discussion aid, never a grade.
+    //     - DELETE: the class's own teacher (deleting a class's records).
+    match /artifacts/{appId}/classrooms/{code}/video_tallies/{tallyId} {
+      allow read: if request.auth != null
+        && (classroomOwnedBy(appId, code, request.auth.uid) || isMemberOfClassroom(appId, request.auth.uid, code));
+      allow delete: if request.auth != null && classroomOwnedBy(appId, code, request.auth.uid);
+      allow create, update: if request.auth != null
+        && isMemberOfClassroom(appId, request.auth.uid, code)
+        && request.resource.data.keys().hasOnly(['video', 'stop', 'n', 'counts', 'updatedAt'])
+        && request.resource.data.video is string
+        && request.resource.data.video.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.stop is string
+        && request.resource.data.stop.matches('^[a-z0-9-]{1,20}$')
+        && tallyId == request.resource.data.video + '_' + request.resource.data.stop
+        && request.resource.data.n is int
+        && request.resource.data.n == (resource == null ? 0 : resource.data.n) + 1
+        && request.resource.data.counts is map
+        && request.resource.data.counts.size() <= 12
+        && (resource == null
+            ? (request.resource.data.counts.size() >= 1 && request.resource.data.counts.size() <= 6)
+            : (request.resource.data.counts.diff(resource.data.counts).affectedKeys().size() >= 1
+               && request.resource.data.counts.diff(resource.data.counts).affectedKeys().size() <= 6))
+        && request.resource.data.updatedAt == request.time
+        && videoTallyFlagged(appId, request.auth.uid, request.resource.data.video, request.resource.data.stop);
+    }
+    function videoTallyFlagged(appId, uid, video, stop) {
+      let p = /databases/$(database)/documents/artifacts/$(appId)/users/$(uid)/module_progress/$(video);
+      return getAfter(p).data.get('tallied', {}).get(stop, false) == true
+        && (!exists(p) || get(p).data.get('tallied', {}).get(stop, false) != true);
+    }
+
     // 6. NEW — Teachers can READ (not write) a classroom member's subcollections too
     //    (game_scores, launches) — needed so the roster can show real completion/scores,
     //    not just names. Still fully scoped to the teacher's own classroom, still read-only.
@@ -578,10 +620,16 @@ service cloud.firestore {
       //  one entry per item in this document at most. Optional, so every extras document
       //  written before due dates existed still validates. The values are a teacher's
       //  calendar days, not student data; the map is capped like the lists.
+      //
+      //  `mode` (AA-129, 2026-12-19) is an optional map of video id -> how the student should use
+      //  it ('answer' | 'watch' | 'choose'), the same map the classroom keeps in assignedMode. A
+      //  teacher's choice from the Assign sheet, not student data; capped like `due`.
       allow create, update: if request.auth != null
         && classroomOwnedBy(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
         && classWritable(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
-        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'modules', 'games', 'sims', 'due', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'modules', 'games', 'sims', 'due', 'mode', 'updatedAt'])
+        && (!('mode' in request.resource.data)
+            || (request.resource.data.mode is map && request.resource.data.mode.size() <= 100))
         && (!('sims' in request.resource.data)
             || (request.resource.data.sims is list && request.resource.data.sims.size() <= 100))
         && (!('due' in request.resource.data)
@@ -783,7 +831,7 @@ service cloud.firestore {
     // 175-key list literal a 16-key meta ran out of budget).
     function metaKeyPattern() {
       // META KEYS
-      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
+      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())
@@ -792,7 +840,7 @@ service cloud.firestore {
           || v is number
           || (v is string && v.size() <= 120)
           // META LIST KEYS
-          || (v is list && k.matches('^(cardsReal|checks|items|lookedUp|order|res|techniques)$') && v.size() <= 40)
+          || (v is list && k.matches('^(cardsReal|checks|choices|items|lookedUp|order|res|techniques)$') && v.size() <= 40)
           // META MAP KEYS
           || (v is map && k.matches('^(calls|counts|flags|picks|votes)$') && v.size() <= 12));
     }

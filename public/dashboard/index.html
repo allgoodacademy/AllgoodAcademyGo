@@ -670,12 +670,14 @@ async function loadStatus(uid) {
         const m = TRACKED.find((x) => x.id === d.id);
         if (!m) continue;
         const data = d.data();
-        // A finished game writes { completed: true } here (/js/game-finish.js).
-        const gameDone = m.type === 'game' && data.completed === true;
+        // A finished game writes { completed: true } here (/js/game-finish.js), and so does a
+        // finished video (/js/watch-answer.js, AA-129), with `pct` watched so far.
+        const gameDone = (m.type === 'game' || m.type === 'video') && data.completed === true;
+        const frac = m.type === 'video' && Number.isFinite(data.pct) ? Math.min(1, Math.max(0, data.pct / 100)) : fractionOf(data);
         // A story's furthest step (/js/story-tracking.js, AA-23); old saves have none.
         const steps = m.type === 'story' && Number.isFinite(data.step) && Number.isFinite(data.stepsTotal) && data.stepsTotal > 0 && data.step > 0
             ? { n: Math.min(Math.floor(data.step), data.stepsTotal), of: data.stepsTotal } : null;
-        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac: fractionOf(data), ...(steps ? { steps } : {}), ...(gameDone ? { state: 'done' } : {}) });
+        bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(gameDone ? { state: 'done' } : {}) });
     }
     for (const d of scores.docs) {
         const data = d.data();

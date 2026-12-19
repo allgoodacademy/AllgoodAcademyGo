@@ -32,7 +32,9 @@
 // No dependencies; run with `node scripts/check-modules.js`. Exits 1 on any mismatch.
 const fs = require('fs');
 const path = require('path');
-const root = path.join(__dirname, '..');
+// CHECK_MODULES_ROOT (tests only): read the site from another folder, so tests/watch-core.test.mjs
+// can hand it a broken watch.json without touching the real one.
+const root = process.env.CHECK_MODULES_ROOT || path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const problems = [];
 const fail = (msg) => problems.push(msg);
@@ -101,7 +103,7 @@ try {
 } catch (e) {
   fail(`public/data/modules-registry.json: not valid JSON — ${e.message}`);
 }
-const TYPES = new Set(['game', 'lab', 'challenge', 'sim', 'story']);
+const TYPES = new Set(['game', 'lab', 'challenge', 'sim', 'story', 'video']);
 const seenIds = new Set();
 for (const m of REGISTRY) {
   if (!m.id) { fail('registry: an entry has no id'); continue; }
@@ -132,14 +134,14 @@ for (const m of REGISTRY) {
   // A STREAMED game is visible and assignable but reports outside the core funnel (see the
   // `stream` contract in the registry's _comment). Like `hidden`, it is a decision someone
   // made, so it must say why; unlike `hidden`, it stays on every surface a teacher uses.
-  if (m.stream !== undefined && m.type !== 'sim' && m.type !== 'story') {
+  if (m.stream !== undefined && m.type !== 'sim' && m.type !== 'story' && m.type !== 'video') {
     if (m.type !== 'game') fail(`registry: "${m.id}" has a \`stream\` but only games may report on their own stream`);
     if (typeof m.stream !== 'string' || !m.stream.trim() || m.stream === 'core') fail(`registry: "${m.id}" \`stream\` must be a non-empty string other than 'core', got ${JSON.stringify(m.stream)}`);
     if (m.hidden === true) fail(`registry: "${m.id}" is both hidden and streamed — pick one (hidden = off every surface; streamed = visible but off the funnel)`);
     if (!(m.streamReason && String(m.streamReason).trim().length > 30)) fail(`registry: streamed game "${m.id}" needs a \`streamReason\` saying why it is outside the core funnel`);
   }
-  if (m.type === 'sim' && m.pack !== null) fail(`registry: sim "${m.id}" must have pack: null (got ${JSON.stringify(m.pack)})`);
-  if (m.type !== 'game' && m.type !== 'sim' && !m.retired && !m.pack) fail(`registry: "${m.id}" is a ${m.type} with no pack`);
+  if ((m.type === 'sim' || m.type === 'video') && m.pack !== null) fail(`registry: sim "${m.id}" must have pack: null (got ${JSON.stringify(m.pack)})`);
+  if (m.type !== 'game' && m.type !== 'sim' && m.type !== 'video' && !m.retired && !m.pack) fail(`registry: "${m.id}" is a ${m.type} with no pack`);
   // An Español story (2026-11-27) belongs to the 'espanol' pack, which is not a Lab Pack: it
   // has no hub prefix or planned list in PACKS. Checked against espanol.json further down.
   if (m.type === 'story' && m.pack !== 'espanol') fail(`registry: story "${m.id}" must have pack: "espanol" (got ${JSON.stringify(m.pack)})`);
@@ -300,7 +302,8 @@ for (const m of REGISTRY.filter((x) => x.teacher !== undefined)) {
   if (t.note !== null && typeof t.note !== 'string') fail(`${where}.note must be a string, or null when there is nothing to note`);
   if (!Number.isInteger(t.cases) || t.cases < 1) fail(`${where}.cases must be a positive whole number`);
   else if (m.stepsTotal !== undefined && t.cases !== m.stepsTotal) fail(`${where}.cases is ${t.cases} but stepsTotal is ${m.stepsTotal}`);
-  if (!Array.isArray(t.standards) || !t.standards.length) fail(`${where}.standards must be a non-empty list of codes`);
+  // A video (AA-129) may have no standards yet: [] says so out loud.
+  if (!Array.isArray(t.standards) || (!t.standards.length && m.type !== 'video')) fail(`${where}.standards must be a non-empty list of codes`);
   else {
     const codes = (m.skillTags || []).filter((x) => x.framework === 'iste' || x.framework === 'ccss').map((x) => x.code || x.tag);
     for (const c of t.standards) if (!codes.includes(c)) fail(`${where}.standards lists "${c}", which is not one of its iste/ccss skillTags`);
@@ -1065,6 +1068,57 @@ try {
   }
 }
 
+// --- VIDEOS (type 'video', Watch + Answer, AA-129, WA1, 2026-12-19) --------------------------
+// A video is a registry row with `series: { id, name, episode }` and a url /videos/<series>/<slug>/.
+// The folder holds the generated index.html (scripts/build-videos.js), watch.json (schema 1,
+// docs/videos.md), the mp4, the captions and the poster. watch.json is checked by the same rules the
+// page runs on (WatchCore.validateWatch in /js/watch-core.js): every stop inside the video, option
+// ids unique per stop, answers only on checks and only from the stop's options, choose ≤ options,
+// and every media file present. Students never type: a stop is tap-to-choose, so there is no text
+// field to check for.
+{
+  const WC = require(path.join(root, 'public/js/watch-core.js'));
+  const videos = REGISTRY.filter((m) => m.type === 'video' && !m.retired);
+  const insiderVideos = insiderCatalog.VIDEOS || [];
+  const wa = read('public/js/watch-answer.js');
+  if (!/stream:\s*'video'/.test(wa)) fail("public/js/watch-answer.js: Telemetry.init must pass stream: 'video' (every video reports on the video stream)");
+  const steps = Number((wa.match(/const STEPS = (\d+);/) || [])[1]);
+  for (const m of videos) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    const s = m.series || {};
+    if (!/^[a-z0-9-]+$/.test(String(s.id)) || typeof s.name !== 'string' || !s.name.trim() || !(Number.isInteger(s.episode) && s.episode > 0)) { fail(`${where}: a video needs \`series: { id, name, episode }\` (a slug, the series' display name, a whole number from 1)`); continue; }
+    if (!new RegExp(`^/videos/${s.id}/[a-z0-9-]+/$`).test(String(m.url))) fail(`${where}: a video's url must be /videos/${s.id}/<episode-slug>/ (got ${m.url})`);
+    if (m.stream !== 'video') fail(`${where}: a video must have stream: "video" (got ${JSON.stringify(m.stream)})`);
+    if (Number(m.stepsTotal) !== steps) fail(`${where}: stepsTotal ${m.stepsTotal} != ${steps}, the STEPS public/js/watch-answer.js reports (opened + the 25/50/75/95% marks)`);
+    if (!Array.isArray(m.gameNames) || m.gameNames[0] !== m.name) fail(`${where}: gameNames must start with its name "${m.name}"`);
+    if (m.present !== true) fail(`${where}: a video has present: true (Present to class, ?clase=1)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(m.added || ''))) fail(`${where}: needs added: "YYYY-MM-DD" (the dashboard's New row)`);
+    if (!String(m.blurb || '').trim()) fail(`${where}: needs a blurb (the product page and the card)`);
+    if (!m.teacher) fail(`${where}: needs a teacher block (the product page in teacher view)`);
+    if (videos.filter((x) => x.series && x.series.id === s.id && x.series.episode === s.episode).length > 1) fail(`${where}: two videos are episode ${s.episode} of "${s.id}"`);
+    const dir = path.join('public', m.url || '');
+    let w = null;
+    try { w = JSON.parse(read(path.join(dir, 'watch.json'))); } catch (e) { fail(`${dir}watch.json: missing or not valid JSON`); continue; }
+    for (const p of WC.validateWatch(w, { id: m.id, exists: (rel) => fs.existsSync(path.join(root, dir, rel)) })) fail(`${dir}watch.json: ${p}`);
+    if (w.series !== s.id || w.episode !== s.episode) fail(`${dir}watch.json: series/episode "${w.series}" ${w.episode} != the registry's "${s.id}" ${s.episode}`);
+    if (w.title !== m.name.replace(/’/g, "'")) fail(`${dir}watch.json: title "${w.title}" != the registry name "${m.name}" (curly apostrophes aside)`);
+    if (typeof w.duration === 'number' && Number(m.durationMinutes) !== Math.max(1, Math.round(w.duration / 60))) fail(`${where}: durationMinutes ${m.durationMinutes} != ${Math.max(1, Math.round(w.duration / 60))} (watch.json duration ${w.duration} s, rounded)`);
+    if (m.teacher && Array.isArray(w.stops) && m.teacher.cases !== w.stops.length) fail(`${where}: teacher.cases ${m.teacher.cases} != ${w.stops.length} stops in watch.json`);
+    const page = fs.existsSync(path.join(root, dir, 'index.html')) ? read(path.join(dir, 'index.html')) : '';
+    if (page) {
+      const tag = (page.match(/<main[^>]*id="wa"[^>]*>/) || [''])[0];
+      const attr = (k) => (tag.match(new RegExp(`${k}="([^"]*)"`)) || [])[1];
+      if (attr('data-module') !== m.id) fail(`${dir}index.html: data-module "${attr('data-module')}" != registry id "${m.id}" (it is the Telemetry module)`);
+      if (attr('data-watch') !== `${m.url}watch.json`) fail(`${dir}index.html: data-watch must be ${m.url}watch.json`);
+      for (const js of ['/js/watch-core.js', '/js/video-player.js', '/js/watch-answer.js', '/js/telemetry.js', '/js/auth-core.js']) if (!page.includes(`src="${js}"`)) fail(`${dir}index.html: does not load ${js}`);
+      if (/<(textarea|input)\b(?![^>]*type="range")/i.test(page + wa)) fail(`${dir}: a text field on a video page. Stops are tap-to-choose only: students never type (AA-129)`);
+    }
+    const ins = insiderVideos.find((x) => x.module === m.id);
+    if (!ins) fail(`insider: VIDEOS has no entry for video "${m.id}" (public/insider/registry.js builds it from the registry)`);
+    else if (ins.stepsTotal !== Number(m.stepsTotal)) fail(`insider: VIDEOS "${m.id}" stepsTotal ${ins.stepsTotal} != ${m.stepsTotal}`);
+  }
+}
+
 // --- SERIES niveles (Estampas, AA-115, ES1, 2026-12-18) ---------------------------------
 // A series nivel is a story row with `series: { id, place, level }`, played by one shared player
 // from its data file, public<url>level.json (schema 1, docs/estampas.md). The data file names its
@@ -1082,7 +1136,7 @@ try {
     // AA-118 (ES1b): the student-facing name an Estampa's page lists under "You'll practice".
     if (!sk || !String(sk.studentName || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a student-facing \`studentName\` (the Estampa page's "You'll practice" list)`);
   }
-  const series = REGISTRY.filter((m) => m.series && !m.retired);
+  const series = REGISTRY.filter((m) => m.series && m.type !== 'video' && !m.retired);
   // A key may carry an argument ("pollitos:3", "garzaEn:arbol", "ruedaPaint:#D7262B"): it is valid when
   // the actors module draws it without throwing and returns a picture.
   const keyOk = (table, key) => {
