@@ -298,7 +298,10 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
 
 /* ---------- smaller screens ---------- */
 @media (max-width:1180px){.sc-slide{grid-template-columns:minmax(0,1fr) minmax(0,400px)}.sc-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:1000px){html.ag-showcase{--sc-pad:24px}.sc-tab{padding:8px 12px}}
+/* Six tabs since Videos (AA-129): the pills tighten before the bar runs out of room. */
+@media (max-width:1440px){.sc-tab{padding:8px 13px}}
+@media (max-width:1200px){.sc-tab{padding:8px 11px}}
+@media (max-width:1000px){html.ag-showcase{--sc-pad:24px}.sc-tab{padding:8px 10px}}
 @media (max-width:900px){
   html.ag-showcase{--sc-card-w:230px;--sc-pad:18px}
   .sc-top{grid-template-columns:auto 1fr auto}
@@ -604,7 +607,7 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
         (≤1180) then goes (≤1090), then its code goes too (≤900; the dot and the chevron stay).
         Hidden words are clipped, not removed, so they stay the button's name;
      3. a row: "See it as a student" sits under the other buttons, right-aligned (≤1280: TS1),
-        and the tabs get their own row under the bar (641 to 780). A phone (≤640) moves the tabs
+        and the tabs get their own row under the bar (641 to 900; 780 before the sixth tab). A phone (≤640) moves the tabs
         to the bottom tab bar, as before.
    "See it as a student" always keeps its words, and Comms and the avatar never shrink.
    tests/tours-walk.test.mjs measures every button's edges at 700 to 1440px in all four faces. */
@@ -631,7 +634,7 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   .sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sc-clsbtn{padding:9px}
 }
-@media (min-width:641px) and (max-width:780px){
+@media (min-width:641px) and (max-width:900px){
   .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
   .sc-brand{grid-area:brand}
   .sc-me{grid-area:me}
