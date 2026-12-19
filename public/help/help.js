@@ -30,6 +30,7 @@
  *     about that job is recorded as help_success.
  */
 import { ARTICLES, GROUPS, ON_VIEW, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
+import { point, stop as stopPoint, active as pointing } from '/help/pointer.js';
 
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 const PAGE = document.getElementById('agh-page');
@@ -43,6 +44,10 @@ const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 // screen is the .sc-view not hidden; in Class, the Mission Control pane not hidden
 // (class = Overview, students, reports, guides).
 const isTeacherPage = () => document.documentElement.classList.contains('ag-sc-teacher');
+// A teacher preview (picked "I'm a teacher", no class yet): tours marked `needsClass` aren't
+// offered there (AA-132: "Your first 5 minutes" pointed at a class pill that doesn't exist yet).
+const isPreview = () => isTeacherPage() && !!window.agDash && window.agDash.teacherMode === 'preview';
+const SIGN_UP = '/mission-control/?new=1';
 const currentView = () => {
     const v = document.querySelector('.sc-view:not([hidden])');
     if (!v) return location.hash.slice(1) || 'home';
@@ -135,7 +140,8 @@ function item(a, showTag) {
 function articleHTML(a) {
     const who = a.who;
     const tour = a.tour && TOURS[a.tour];
-    const showMe = tour ? (MODE === 'page'
+    const noClass = !!(tour && tour.needsClass && MODE === 'panel' && isPreview());
+    const showMe = noClass ? `<a class="agh-btn" href="${SIGN_UP}">Make your free class first</a>` : tour ? (MODE === 'page'
         ? `<a class="agh-btn" href="/?help-tour=${a.tour}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>Show me</a>`
         : `<button class="agh-btn" type="button" data-agh-tour="${a.tour}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>Show me</button>`) : '';
     const cuts = (a.shortcuts || []).filter((id) => SHORTCUTS[id] && (MODE === 'page' || SHORTCUTS[id].who === 'any' || (SHORTCUTS[id].who === 'teacher') === isTeacherPage())).map((id) => MODE === 'page'
@@ -334,6 +340,7 @@ const TOUR = { active: false, id: null, idx: 0, timer: null, ring: null, card: n
 function startTour(id, src) {
     const t = TOURS[id]; if (!t || t.who === 'owner') return;   // BI1: Insider's own tour runs only in Insider
     if (TOUR.active) endTour('replaced');
+    if (pointing()) stopPoint('tour');
     Object.assign(TOUR, { active: true, id, idx: 0, src: src || 'article', missT: 0, lastStepAt: Date.now(), mode: 'normal', paused: false, assigned: false, seen: new Set([1]) });
     remember((BY_ID.get(t.article) || {}).success, t.article, 'tour');
     TOUR.ring = document.createElement('div'); TOUR.ring.className = 'agh-ring'; TOUR.ring.hidden = true;
@@ -589,4 +596,12 @@ if (MODE === 'page') {
         ready();
     }
 }
-window.AgHelp = { open: openPanel, tour: startTour };
+/* ================= the Next step card's pointer and its events (AA-132) ================= */
+// ns_step: { step: 'try'|'class'|'code'|'assign'|'results', event: 'show'|'go'|'done'|'later' }.
+// A teacher's only: never recorded from a student's face (or a teacher's student view).
+const NS_STEPS = ['try', 'class', 'code', 'assign', 'results'], NS_EVENTS = ['show', 'go', 'done', 'later'];
+function nsStep(step, event) {
+    if (MODE !== 'panel' || !isTeacherPage() || !NS_STEPS.includes(step) || !NS_EVENTS.includes(event)) return;
+    track('ns_step', { step, event });
+}
+window.AgHelp = { open: openPanel, tour: startTour, point, stopPoint, pointing, nsStep };

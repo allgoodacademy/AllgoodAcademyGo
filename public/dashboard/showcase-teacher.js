@@ -254,7 +254,7 @@ export function detailButtons(i) {
     const est = i.type === 'estampa';
     const nm = est ? i.niveles[0].name : i.name;   // the launch log records the nivel that opens
     const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(nm)}">${ICON.screen}${est ? '<span lang="es">Presentar en clase</span>' : `<span>${i.type === 'game' ? 'Show on screen' : i.type === 'video' ? 'Present to class' : 'Present'}</span>`}<span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
-    const tryIt = `<a class="sc-btn ghost" href="${esc(est ? i.niveles[0].url : i.url)}" data-name="${esc(nm)}">${C.UI.play}<span>${est ? 'Try it yourself' : 'Try it'}</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    const tryIt = `<a class="sc-btn ghost" href="${esc(est ? i.niveles[0].url : i.url)}" data-name="${esc(nm)}" data-ns-try>${C.UI.play}<span>${est ? 'Try it yourself' : 'Try it'}</span><span class="sr"> ${esc(i.name)}</span></a>`;
     const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
     let assign = '';
     if (isPreview()) assign = `<a class="sc-btn go" href="${SIGN_UP}">${what} (make a class first)<span class="sr">: ${esc(i.name)}</span></a>`;
@@ -344,7 +344,9 @@ function drawSheet(focusSel) {
     const w = who(i);
     const dlg = $('sc-assign');
     const students = t.students;
-    const n = AS.mode === 'class' ? students.length : AS.picks.size;
+    // AA-132: whole class is always assignable, even before anyone joins (it reaches everyone who
+    // joins later; nothing per-student is written).
+    const n = AS.mode === 'class' ? Math.max(1, students.length) : AS.picks.size;
     const ck = t.checkIns();
     const ckReason = new Map(ck.map((s) => [s.uid, [s.labels.join(' and '), s.reason].filter(Boolean).join(': ')]));
     const notStarted = t.notStarted(firstId(i));
@@ -358,7 +360,7 @@ function drawSheet(focusSel) {
       <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(kind)}${i.minutes && i.type !== 'estampa' ? ` · ${esc(i.minutes)}` : ''}</small></span></div>
       <fieldset><legend>Who</legend>
         <div class="sc-opts">
-          <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'class'}" data-asmode="class"><b>Whole class</b><small>All ${students.length} in ${esc(t.className)}, and anyone who joins later</small></button>
+          <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'class'}" data-asmode="class"><b>Whole class</b><small>${students.length ? `All ${students.length} in ${esc(t.className)}, and anyone who joins later` : `Everyone who joins ${esc(t.className)}`}</small></button>
           <button class="sc-opt" type="button" aria-pressed="${AS.mode === 'some'}" data-asmode="some"><b>Choose students</b><small>${AS.picks.size ? `${AS.picks.size} picked` : 'Just the ones who need it'}</small></button>
         </div>
         ${AS.mode === 'some' ? `<div class="sc-pickbar" role="group" aria-label="Quick pick"><span aria-hidden="true">Quick pick:</span>

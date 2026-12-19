@@ -1,9 +1,10 @@
 // THE WELCOME PATH AFTER THE CARD (WL1, AA-89, approved 2026-12-09). Loaded by
 // /dashboard/index.html after the Showcase and Help. The card itself is index.html's (a plain
 // script, so it works at first paint); this module does what follows each choice:
-//   - TEACHER TOUR: after "I'm a teacher" (or the avatar menu's "I'm a teacher, switch"), the
-//     teacher preview opens and Help's 'teacher-welcome' tour starts (/help/help-data.js, run by
-//     /help/help.js: a ring and a card, 3 steps). Leaving it early says once where it lives.
+//   - TEACHER TOUR: Help's 'teacher-welcome' tour (/help/help-data.js, run by /help/help.js: a
+//     ring and a card, 3 steps), counted here when it runs. Leaving it early says once where it
+//     lives. Since AA-132 it no longer starts after "I'm a teacher": the Next step card
+//     (/dashboard/nextstep.js) takes its place, and the tour stays in Help.
 //   - THE RETURN-VISIT STRIP: a thin strip under the top bar (#wl-strip, drawn by showcase.js),
 //     once per browser session, on visits after the first. Teacher preview: make a free class.
 //     A student with something finished and nothing saved: save it. A saved student: a quiet
@@ -15,7 +16,7 @@
 // read here beyond what this device's dashboard already shows them.
 //
 // Storage: sessionStorage ag_wl_first (this session showed the card), ag_wl_strip (the strip
-// was shown this session), ag_wl_tour (a teacher tour is due); localStorage ag_wl_nudged (the
+// was shown this session); localStorage ag_wl_nudged (the
 // save nudge was shown on this device), ag_wl_tourhint (the "lives under ?" line was said).
 
 import { count, preload, tourCount, stripFor, nudgeFor, SIGN_UP, SIGN_IN, TOUR_ID } from '/dashboard/welcome-core.js';
@@ -31,7 +32,6 @@ const store = (kind) => ({
 });
 const ss = store('sessionStorage');
 const ls = store('localStorage');
-const visible = (el) => !!el && !el.hidden && el.getClientRects().length > 0 && !el.closest('[inert]');
 
 preload();
 
@@ -63,26 +63,9 @@ function toast(text) {
     toast.timer = setTimeout(() => { t.hidden = true; t.textContent = ''; }, 7000);
 }
 
-// Due after "I'm a teacher" (the card, or the switch): wait for the teacher preview to be on
-// screen (the card gone, the pill drawn), then start the tour. Gives up quietly after 15 s.
-let tourWait = null;
-function maybeTour() {
-    if (tourWait || !(ss.get('ag_wl_tour') === '1' || window.agWlTour)) return;
-    const t0 = Date.now();
-    tourWait = setInterval(() => {
-        const d = D();
-        const ready = window.AgHelp && d && d.teacherMode === 'preview' && !html.classList.contains('ag-welcome')
-            && visible($('sc-mkclass')) && document.querySelector('#sc-hero-in .sc-slide');
-        if (!ready && Date.now() - t0 < 15000) return;
-        clearInterval(tourWait);
-        tourWait = null;
-        ss.del('ag_wl_tour');
-        window.agWlTour = false;
-        if (ready) window.AgHelp.tour(TOUR_ID, 'welcome');
-    }, 200);
-}
-window.addEventListener('ag:role', () => setTimeout(maybeTour, 0));
-maybeTour();
+// AA-132: "I'm a teacher" no longer starts the tour (the Next step card replaces it). Clear the
+// flag older pages may still set, so it can't start one later.
+try { sessionStorage.removeItem('ag_wl_tour'); } catch (e) { /* storage blocked */ }
 
 // ---------------------------------------------------------------- strip and nudge ----------
 // Decided once per page load, when the dashboard knows everything about this visitor.

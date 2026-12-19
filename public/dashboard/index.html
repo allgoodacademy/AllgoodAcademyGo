@@ -414,7 +414,6 @@ body.present .nav-shell.activity{display:none}
   function picked(role, via) {
     powerOn();
     put('ag_role', role);
-    if (role === 'teacher') { sput('ag_wl_tour', '1'); window.agWlTour = true; }
     close();
     try { window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: role, via: via } })); } catch (err) { /* old browser */ }
   }
@@ -1221,5 +1220,6 @@ if (user) {
 <script type="module" src="/dashboard/showcase.js"></script>
 <script type="module" src="/help/help.js"></script>
 <script type="module" src="/dashboard/welcome.js"></script>
+<script type="module" src="/dashboard/nextstep.js"></script>
 </body>
 </html>
