@@ -181,8 +181,27 @@ to sign in.
 | `users/{uid}.classroomCode` (the teacher's own) | the class switcher (rule `teacherCodeOk`) |
 | `teacher_free_class/{uid}` | once, with the first class (or backfilled on first load for a class that predates the plan) |
 | `classroom_assignments/{code}_{uid}` | the Assign tab, per-student scope (rule #6c) |
+| `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` |
 
 Nothing else. It never writes to a student's records.
+
+### The teacher check-in (TF1, AA-123, 2026-12-19)
+
+A small card at the top of the Class tab's **Overview** (never a pop-up; it blocks nothing) asks
+**"How did [module] go with [class]?"** once per class per module, when **at least half** of the
+students the module was assigned to have finished it, **or** its due date has passed, whichever comes
+first. Never at the moment of assigning. One card at a time, in the order Assigned work lists them.
+
+- Three one-tap rows (radio buttons drawn as chips, each with its row as the `<legend>`): **Time**
+  Too long · About right · Too short; **Level** Too hard · About right · Too easy; **Again?** I'd assign
+  it again · Maybe · No. Then **Anything else?** (optional, 500 characters, counted under the box).
+- **Send** needs all three rows; it shows "Thanks, this goes straight to the person who builds these."
+- **Not now** hides it for this visit and stores `later`; the next visit asks again, and the button
+  then reads **Don't ask about this one again** (`never`). A read-only class (Pro lapsed) never asks.
+- When to ask and what is stored: `public/mission-control/checkin.js` (pure, `tests/teacher-checkin.test.mjs`).
+  Where it goes: Insider → Inbox (kind **Teacher check-ins**) and the module's **Teacher pulse**, and
+  What needs attention rule 8 (`docs/insider-insights.md`). Only the admin reads a check-in; the teacher
+  cannot read it back. Walk: `npm run test:checkin`.
 
 ### Per-student extras
 

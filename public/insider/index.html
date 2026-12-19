@@ -333,6 +333,8 @@
         import * as DR from './drill.js';
         import * as RG from './range.js';
         import * as INS from './insights.js';
+        // TF1 (AA-123): the Teacher pulse and rule 8 over teacher_checkins.
+        import * as PULSE from './pulse.js';
         import { TERMS } from './terms.js';
         import { runTour } from './tour.js';
 
@@ -405,7 +407,7 @@
         // STATE
         // ------------------------------------------------------------------
         const D = {                 // raw data
-            users: [], classrooms: [], messages: [], feedback: [],
+            users: [], classrooms: [], messages: [], checkins: [], feedback: [],
             launches: [], scores: [], progress: [], sessions: [], events: [],
             scoreBySession: {}, plans: {}, unmatched: [],
             // Telemetry from products that are deliberately NOT part of this funnel —
@@ -453,7 +455,7 @@
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
         try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
-        let inboxView = { source: 'all', search: '', selected: new Set(), open: new Set() };   // AA-75: ticked rows, expanded rows
+        let inboxView = { source: 'all', kind: 'all', search: '', selected: new Set(), open: new Set() };   // AA-75: ticked rows, expanded rows
         let feedbackView = { course: 'all', group: 'all' };   // group: 'all' | 'espanol'
 
         const $ = id => document.getElementById(id);
@@ -809,11 +811,11 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'today': return [M, S('today'), ...DAYS_KEYS(), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', ...(rangeChoice.today.kind === 'all' ? ALLTIME_KEYS : [])];
+                case 'today': return [M, S('today'), ...DAYS_KEYS(), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', 'teacher_checkins', ...(rangeChoice.today.kind === 'all' ? ALLTIME_KEYS : [])];
                 case 'modules': return [M, S('modules'), ...(RG.fixedKey(rangeChoice.learning) ? [] : DAYS_KEYS()), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
-                case 'module': { const pa = parseModuleArg(arg); return pa.answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : pa.tile ? [M, S('modules'), S('learners'), 'users', 'classrooms'] : [M, S('modules'), S('learners'), 'users']; }
+                case 'module': { const pa = parseModuleArg(arg); return pa.answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : pa.tile ? [M, S('modules'), S('learners'), 'users', 'classrooms'] : [M, S('modules'), S('learners'), 'users', 'classrooms', 'teacher_checkins']; }
                 // BI1 (AA-121): Questions is the rollup's questions block; the numbers page is static.
                 case 'questions': return [M, S('modules')];
                 case 'numbers': return [];
@@ -845,7 +847,7 @@
                 case 'channels': return ['social_weekly', 'tpt_monthly', 'tpt_snapshots', 'stripe_events', 'stripe_unmatched', 'insider_daily', 'channels_daily', 'channel_config'];
                 case 'tpt': return ['tpt_snapshots', 'tpt_listings'];
                 case 'learning': return [M, S('learning')];
-                case 'inbox': return ['messages'];
+                case 'inbox': return ['messages', 'classrooms'];
                 // AA-119: users too, so test accounts and teacher (founder) rows are left out here
                 // the way the rollup leaves them out. Without it, opened directly, the page had
                 // no test or teacher uids to filter by and showed them.
@@ -975,6 +977,8 @@
             Object.assign(D, {
                 errors: store.errors(),
                 users: store.rows('users'), classrooms: store.rows('classrooms'), messages: R('messages'), feedback: L('course_feedback'),
+                // TF1 (AA-123): teacher check-ins, test teachers left out like every row; ms is createdAt.
+                checkins: R('teacher_checkins').map(x => ({ ...x, ms: toMs(x.createdAt) })),
                 launches: L('launches'), progress: L('module_progress'),
                 // game_scores carry no stream, so an off-funnel game's rows are split by gameName.
                 scores: scores.filter(s => !OFF_FUNNEL_GAMENAMES.has(s.gameName)),
@@ -4210,7 +4214,8 @@
             const { id, qkey, answer, tile, query } = parseModuleArg(arg);
             const d = modDoc();
             if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
-            const raw = d.rows.find(r => r.id === id);
+            // TF1 (AA-123): a registry id (a check-in's moduleId, e.g. the-dig) opens its catalog row (dig).
+            const raw = d.rows.find(r => r.id === id) || d.rows.find(r => r.registryId === id);
             if (!raw) return `${backLink('#/modules', 'All modules')}<p class="text-sm v2-ink">No module called <span class="font-mono">${esc(id)}</span> in the registry.</p>`;
             const row = modRow(raw);
             if (tile) return renderTile(row, tile, query);
@@ -4252,7 +4257,25 @@
                     ${worksForCard(row)}
                     ${hardestCard(row, qs)}
                     <section class="v2-card p-4 lg:col-span-2" aria-labelledby="q-h"><h3 id="q-h" class="text-base font-bold v2-ink mb-3">Questions, hardest first</h3>${questions}</section>
+                    ${pulseCard(row)}
                 </div>`;
+        }
+        /* TEACHER PULSE (TF1, AA-123): what teachers said in Mission Control's check-in about this
+           module, in the page's range: the count per answer and the latest comments, each with its
+           teacher and class. Live from teacher_checkins (admin-read, firestore.rules #7c). */
+        function pulseRange() {
+            const b = RG.bounds(rangeChoice.learning, RG.dayKey(Date.now()));
+            return b ? { range: { fromMs: RG.dayMs(b.from), toMs: RG.dayMs(b.to) + RG.DAY }, label: b.label } : { range: null, label: 'all time' };
+        }
+        function pulseCard(row) {
+            const { range, label } = pulseRange();
+            const p = PULSE.pulseFor(D.checkins, row.registryId || row.id, range);   // check-ins carry the registry id
+            const head = `<h3 id="pulse-h" class="text-base font-bold v2-ink mb-1">Teacher pulse</h3><p class="text-sm v2-soft mb-3">${p.n ? `${plural(p.n, 'check-in', 'check-ins')} from teachers` : 'No check-ins from teachers'} · ${esc(label)}. A teacher is asked once per class, after half the class finishes it or its due date passes.${cap('teacher_checkins')}</p>`;
+            if (!p.n) return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}</section>`;
+            const q = (x) => `<div><h4 class="text-sm font-bold v2-ink mb-2">${esc(x.label)}</h4><ul class="space-y-1">${x.options.map(o => { const n = p.counts[x.key][o.v]; return `<li class="frow"><span class="flabel">${esc(o.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, p.n)}%"></span></span><span class="fnum">${n} <span class="v2-soft">of ${p.n}</span></span></li>`; }).join('')}</ul></div>`;
+            const com = (c) => { const cl = classByCode(c.classCode); return `<li class="border-t border-slate-100 pt-2"><p class="text-sm v2-ink whitespace-pre-wrap">${esc(c.comment)}</p><p class="text-sm v2-soft mt-1"><a class="tlink" href="${profileHref(c.teacherUid, true)}" data-person="${esc(c.teacherUid)}">${esc(nameOfUid(c.teacherUid, 'A teacher'))}</a> · ${cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `Class ${esc(c.classCode)}`} · ${PULSE.QUESTIONS.map(x => esc(PULSE.labelOf(x.key, c[x.key]))).join(' · ')} · ${fmtDate(c.ms)}</p></li>`; };
+            const comments = p.comments.length ? `<h4 class="text-sm font-bold v2-ink mt-4 mb-2">Latest comments${p.commentCount > p.comments.length ? ` <span class="font-normal v2-soft">(${p.comments.length} of ${p.commentCount}; the rest are in the Inbox)</span>` : ''}</h4><ul class="space-y-2">${p.comments.map(com).join('')}</ul>` : '<p class="text-sm v2-soft mt-4">No comments, only taps.</p>';
+            return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}<div class="grid sm:grid-cols-3 gap-4">${PULSE.QUESTIONS.map(q).join('')}</div>${comments}</section>`;
         }
         /* WATCH + ANSWER VIDEOS (AA-129): one video's panel. From the rollup's questions block
            (functions/rollups.js, kind 'video'): learners reaching each quarter, the mode they
@@ -4624,10 +4647,10 @@
         function attentionRow() {
             const d = modDoc();
             if (!d || !Array.isArray(d.rows)) return '';
-            const cards = INS.attention(d, learnDoc(), { range: '30', stepName, className: (code) => { const cl = classByCode(code); return cl ? classLabelText(cl, teacherRealNameOf(cl)) : `Class ${code}`; } });
+            const cards = INS.attention(d, learnDoc(), { range: '30', stepName, className: (code) => { const cl = classByCode(code); return cl ? classLabelText(cl, teacherRealNameOf(cl)) : `Class ${code}`; }, checkins: D.checkins, nowMs: Date.now(), moduleName: (id) => { const m = registryById.get(id); return m ? m.name : id; } });
             const shown = attentionAll ? cards : cards.slice(0, 6);
             const tour = `<button type="button" class="pill pill-quiet" id="btn-bi-tour"><i data-lucide="map" class="w-4 h-4" aria-hidden="true"></i>Tour the drill-downs</button>`;
-            const body = cards.length ? `<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${shown.map(c => `<li class="v2-card p-4 att-card" data-rule="${c.rule}"><p class="text-xs font-bold uppercase tracking-wide att-seat">For the ${esc(c.seat)}</p><h3 class="text-base font-bold v2-ink mt-1">${esc(c.name)}</h3><p class="text-sm v2-ink mt-1">${esc(c.text)}</p><p class="text-sm v2-ink mt-2"><strong>Do this:</strong> ${esc(c.doThis)}</p><a class="tlink text-sm font-bold mt-2 inline-block" href="${c.href}">See the students<span class="sr-only"> behind this (${esc(c.name)})</span> <span aria-hidden="true">›</span></a></li>`).join('')}</ul>${cards.length > 6 ? `<button type="button" class="pill pill-quiet mt-3" id="btn-att-all" aria-expanded="${attentionAll}">${attentionAll ? 'Show the top 6' : `Show all ${cards.length}`}</button>` : ''}` : '<p class="text-sm v2-ink">Nothing trips a rule in the last 30 days.</p>';
+            const body = cards.length ? `<ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${shown.map(c => `<li class="v2-card p-4 att-card" data-rule="${c.rule}"><p class="text-xs font-bold uppercase tracking-wide att-seat">For the ${esc(c.seat)}</p><h3 class="text-base font-bold v2-ink mt-1">${esc(c.name)}</h3><p class="text-sm v2-ink mt-1">${esc(c.text)}</p><p class="text-sm v2-ink mt-2"><strong>Do this:</strong> ${esc(c.doThis)}</p><a class="tlink text-sm font-bold mt-2 inline-block" href="${c.href}">${c.linkText ? esc(c.linkText) : 'See the students'}<span class="sr-only"> ${c.linkText ? 'on' : 'behind this'} (${esc(c.name)})</span> <span aria-hidden="true">›</span></a></li>`).join('')}</ul>${cards.length > 6 ? `<button type="button" class="pill pill-quiet mt-3" id="btn-att-all" aria-expanded="${attentionAll}">${attentionAll ? 'Show the top 6' : `Show all ${cards.length}`}</button>` : ''}` : '<p class="text-sm v2-ink">Nothing trips a rule in the last 30 days.</p>';
             return `<section class="mb-6" aria-labelledby="att-h" id="attention"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 id="att-h" class="text-base font-bold v2-ink">What needs attention <span class="text-sm font-normal v2-soft">· ${plural(cards.length, 'card', 'cards')} · last 30 days · written rules (<span class="font-mono">docs/insider-insights.md</span>)</span></h2>${tour}</div>${body}</section>`;
         }
         function bindBI(page) {
@@ -4943,7 +4966,7 @@
         const inboxExcerpt = (m, n = 140) => { const t = String(m.message || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
         function inboxList() {
             const term = inboxView.search.trim().toLowerCase();
-            return D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
+            return D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (inboxView.kind === 'all' || (inboxView.kind === 'checkin') === (m.kind === 'checkin')) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
         }
         function inboxRow(m) {
             const unread = isUnread(m), open = inboxView.open.has(m.id), checked = inboxView.selected.has(m.id);
@@ -4953,13 +4976,14 @@
                     <input type="checkbox" id="${id}" class="i-check mt-1 w-4 h-4 shrink-0" data-id="${esc(m.id)}" ${checked ? 'checked' : ''} aria-label="Select the message from ${esc(who)}, ${esc(fmtDateTime(m.ms))}">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between mb-1 gap-2">
-                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}</div>
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}${m.kind === 'checkin' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-emerald-100 text-emerald-800">Check-in</span>' : ''}</div>
                             <span class="text-[10px] text-slate-500 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                         </div>
                         ${open ? `<div id="im-${esc(m.id)}">
                             ${m.senderEmail ? `<p class="text-[10px] text-slate-500 mb-1">${esc(m.senderEmail)}</p>` : ''}
                             ${m.replyTo ? `<p class="text-[10px] text-slate-500 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> (typed by the sender, not verified)</p>` : ''}
                             ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
+                            ${m.kind === 'checkin' ? checkinLinks(m) : ''}
                             <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
                             ${m.readAt ? `<p class="text-[10px] text-slate-500 mt-2">Read ${fmtAgo(toMs(m.readAt))}${m.readBy ? ` by ${esc(m.readBy)}` : ''}</p>` : ''}</div>`
                         : `<p class="text-sm ${unread ? 'text-slate-800 font-bold' : 'text-slate-600'} truncate">${esc(inboxExcerpt(m))}</p>`}
@@ -4967,6 +4991,11 @@
                     </div>
                 </div>
             </li>`;
+        }
+        // TF1 (AA-123): a check-in's links: the teacher, the class and the module's Teacher pulse.
+        function checkinLinks(m) {
+            const mod = registryById.get(m.moduleId), cl = classByCode(m.classCode);
+            return `<p class="text-xs text-slate-600 mb-1 flex flex-wrap gap-3" data-checkin-links>${m.senderUid ? `<a class="tlink" href="${profileHref(m.senderUid, true)}" data-person="${esc(m.senderUid)}">${esc(nameOfUid(m.senderUid, m.senderName))}</a>` : ''}${m.classCode ? (cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(m.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `<span>Class ${esc(m.classCode)}</span>`) : ''}${m.moduleId ? `<a class="tlink" href="#/module/${encodeURIComponent(m.moduleId)}">${esc(mod ? mod.name : m.moduleId)}: Teacher pulse</a>` : ''}</p>`;
         }
         function inboxBatchBar(list) {
             const sel = list.filter(m => inboxView.selected.has(m.id));
@@ -4992,7 +5021,7 @@
             const body = list.length ? `<div class="flex items-center gap-2 mb-3"><input type="checkbox" id="ik-all" class="w-4 h-4" ${allTicked ? 'checked' : ''}><label for="ik-all" class="text-xs text-slate-600">Select all ${list.length} shown</label></div><ul aria-label="Messages">${list.map(inboxRow).join('')}</ul>
                 <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count.</p>` : emptyMsg('No messages match.');
             return errorStrip() + inboxBatchBar(list) + card(`Message Inbox · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
-                <div class="flex gap-2 flex-wrap items-center"><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
+                <div class="flex gap-2 flex-wrap items-center"><label for="inbox-kind" class="sr-only">Kind</label><select id="inbox-kind" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All kinds</option><option value="checkin" ${inboxView.kind === 'checkin' ? 'selected' : ''}>Teacher check-ins</option><option value="note" ${inboxView.kind === 'note' ? 'selected' : ''}>Notes and forms</option></select><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
         }
         // Change the stored rows in place after a callable succeeded, so the page and the Ops
         // badge update at once (the next Refresh reads the server's copy).
@@ -5057,6 +5086,7 @@
         function bindInbox() {
             const p = $('page');
             p.querySelector('#inbox-source').addEventListener('change', (e) => { inboxView.source = e.target.value; route(); });
+            p.querySelector('#inbox-kind').addEventListener('change', (e) => { inboxView.kind = e.target.value; route(); const k = $('inbox-kind'); if (k) k.focus(); });
             let t; p.querySelector('#inbox-search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { inboxView.search = e.target.value; const pos = e.target.selectionStart; route(); const inp = $('inbox-search'); inp.focus(); inp.setSelectionRange(pos, pos); }, 250); });
             p.querySelectorAll('.i-check').forEach(c => c.onchange = () => { if (c.checked) inboxView.selected.add(c.dataset.id); else inboxView.selected.delete(c.dataset.id); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $(c.id); if (again) again.focus(); });
             const all = $('ik-all'); if (all) all.onchange = (e) => { inboxList().forEach(m => { if (e.target.checked) inboxView.selected.add(m.id); else inboxView.selected.delete(m.id); }); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $('ik-all'); if (again) again.focus(); };

@@ -24,7 +24,7 @@
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
    gate set up, and does nothing when there is none. */
 import {
-    doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp,
+    doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 import { isDueDay, dueLabel } from '/js/due-date.js';
@@ -54,6 +54,8 @@ import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowt
 // counts no page view; it only defines the API (see THE TEACHER CHANNEL in telemetry.js).
 import '/js/telemetry.js';
 import { recordAction, gaParams } from './track.js';
+// The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
+import * as CK from './checkin.js';
 
 // Embarque → Aduana (the growth view and the postcard rubric) is behind a flag: on for
 // staging, off for production until the item bank has had its native-speaker review. See
@@ -322,6 +324,11 @@ const state = {
     draft: null,             // { modules:Set, games:Set, sims:Set } while editing
     draftBase: null,         // what the draft started from, to count changes
     panelUid: null,
+    // The check-in card (TF1, AA-123): modules dismissed this visit, the answers being typed,
+    // and the module just sent (its thanks line shows until the next class switch).
+    checkinSnoozed: {},        // class code → Set of module ids
+    checkinDraft: { id: null, picked: {}, comment: '' },
+    checkinSent: null,
 };
 
 /* ── screens ──────────────────────────────────────────────────────────────────
@@ -1221,8 +1228,126 @@ const ESPANOL_CARD = `<a class="es-card" href="/espanol/">
 /* The class at a glance: the four numbers, Assigned work and Could use a check-in, on the
    Class tab's Overview. */
 function renderOverview() {
-    $('pane-overview').innerHTML = capBanner() + classSummaryHtml() + historyNote() + ESPANOL_CARD;
+    const ae = document.activeElement, keep = ae && ae.closest && ae.closest('#ckin') ? ae.id : '';
+    $('pane-overview').innerHTML = capBanner() + checkinHtml() + classSummaryHtml() + historyNote() + ESPANOL_CARD;
+    if (keep && $(keep)) $(keep).focus();
 }
+
+/* TEACHER CHECK-IN (TF1, AA-123, 2026-12-19). A small card at the top of the Overview, never a
+   pop-up: once at least half of the students a module was assigned to have finished it, or its
+   due date has passed, it asks "How did [module] go with [class]?" with three one-tap rows and
+   an optional box. Sending writes, in one batch: teacher_checkins/{code}_{moduleId} (rules #7c:
+   only for a class this teacher owns, once; only the admin reads it), a message for Insider's
+   Inbox (kind 'checkin') and classrooms/{code}.checkins[moduleId] = 'sent'. "Not now" stores
+   'later' (back next visit), and a second one 'never'. checkin.js holds the rules of when. */
+function checkinItems() {
+    const items = classItems();
+    const extraOnly = unionAll().filter((id) => !items.includes(id));
+    return [...items.map((id) => [id, false]), ...extraOnly.map((id) => [id, true])].filter(([id]) => state.registryById.has(id)).map(([id, justFor]) => {
+        const who = justFor ? state.students.filter((s) => allAssignedIds(s.mine).includes(id)) : state.students;
+        const w = whoFor(id);
+        return { id, assigned: who.length, done: who.filter((s) => statusFor(s, id).done).length, due: (w && w.due) || '' };
+    });
+}
+const checkinStates = () => ((state.classroom && state.classroom.checkins) || {});
+const snoozedHere = () => (state.checkinSnoozed[state.code] || (state.checkinSnoozed[state.code] = new Set()));
+const ckClassName = () => { const n = className(state.classroom); return n === 'Your class' ? 'your class' : n; };
+function checkinHtml() {
+    if (state.readOnly || !state.code || !state.students.length) return '';
+    if (state.checkinSent && state.checkinSent.code === state.code) {
+        return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h"><h2 id="ckin-h" class="sr">Check-in sent</h2>
+            <p class="ckin-thanks" role="status"><b>${esc(state.checkinSent.name)}:</b> ${esc(CK.THANKS)}</p></section>`;
+    }
+    const it = CK.pick(checkinItems(), checkinStates(), snoozedHere());
+    if (!it) return '';
+    const d = state.checkinDraft.id === it.id ? state.checkinDraft : (state.checkinDraft = { id: it.id, picked: {}, comment: '' });
+    const name = itemOf(it.id).name;
+    const again = checkinStates()[it.id] === 'later';
+    const rows = CK.QUESTIONS.map((q) => `<fieldset class="ckq"><legend>${esc(q.label)}</legend><div class="ckopts">${q.options.map((o) => `<label class="ckopt"><input type="radio" name="ck-${q.key}" id="ck-${q.key}-${o.v}" value="${o.v}"${d.picked[q.key] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div></fieldset>`).join('');
+    const n = d.comment.length;
+    return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h" data-ckin="${esc(it.id)}">
+        <div class="boxhead"><div><h2 id="ckin-h">${esc(CK.header(name, ckClassName()))}</h2>
+          <p class="sub">${it.why === 'due' ? 'Its due date has passed.' : `${it.done} of ${it.assigned} students finished it.`} Three taps, read by the person who builds these. Your students never see it.</p></div>
+          <button class="btn ghost sm" type="button" data-ckin-act="later">${again ? "Don't ask about this one again" : 'Not now'}</button></div>
+        <form id="ckin-form" novalidate>
+          ${rows}
+          <label class="cklabel" for="ckin-comment">Anything else? <span class="opt">(optional)</span></label>
+          <textarea id="ckin-comment" rows="3" maxlength="${CK.COMMENT_MAX}" aria-describedby="ckin-count">${esc(d.comment)}</textarea>
+          <p class="note" id="ckin-count">${n} of ${CK.COMMENT_MAX} characters</p>
+          <div class="row ckin-send"><button class="btn sm" type="submit" id="ckin-send">Send</button><span id="ckin-status" role="status" aria-live="polite"></span></div>
+        </form></section>`;
+}
+async function checkinDismiss(id) {
+    const next = CK.dismissState(checkinStates()[id]);
+    snoozedHere().add(id);
+    state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: next } };
+    renderOverview();
+    toast(next === 'never' ? "Got it. We won't ask about this one again." : "Not now. We'll ask next time.");
+    try {
+        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkins: { [id]: next } }, { merge: true });
+    } catch (e) { console.warn('[Mission Control] saving the check-in dismissal failed', e && e.code); }
+}
+async function checkinSend(id) {
+    const d = state.checkinDraft;
+    const st = $('ckin-status');
+    const a = CK.answers(d.picked, d.comment);
+    if (!a.ok) {
+        if (st) st.textContent = `Pick one answer for ${a.missing.join(', ')}.`;
+        const q = CK.QUESTIONS.find((x) => x.label === a.missing[0]);
+        const first = q && $(`ck-${q.key}-${q.options[0].v}`);
+        if (first) first.focus();
+        return;
+    }
+    const btn = $('ckin-send');
+    if (btn) btn.disabled = true;
+    if (st) st.textContent = 'Sending…';
+    const code = state.code, user = state.user || auth.currentUser;
+    const name = itemOf(id).name, cname = className(state.classroom);
+    try {
+        const batch = writeBatch(db);
+        const ref = doc(db, 'artifacts', appId, 'teacher_checkins', CK.checkinId(code, id));
+        batch.set(ref, { teacherUid: user.uid, classCode: code, moduleId: id, ...a.data, createdAt: serverTimestamp() });
+        batch.set(doc(collection(db, 'artifacts', appId, 'messages')), {
+            senderUid: user.uid, senderName: user.displayName || (state.classroom && state.classroom.teacherName) || 'Teacher', senderEmail: user.email || null,
+            source: 'Teacher check-in', kind: 'checkin', checkinId: ref.id, moduleId: id, classCode: code,
+            message: CK.messageText(name, cname, a.data), timestamp: serverTimestamp(), isGuest: false,
+        });
+        batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { checkins: { [id]: 'sent' } }, { merge: true });
+        await batch.commit();
+        state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: 'sent' } };
+        state.checkinDraft = { id: null, picked: {}, comment: '' };
+        state.checkinSent = { code, name };
+        renderOverview();
+        const t = document.querySelector('#ckin .ckin-thanks');
+        if (t) { t.tabIndex = -1; t.focus(); }
+    } catch (e) {
+        console.warn('[Mission Control] sending the check-in failed', e && e.code);
+        if (btn) btn.disabled = false;
+        if (st) st.textContent = 'That did not send. Your answers are still here: try again.';
+    }
+}
+$('pane-overview').addEventListener('change', (e) => {
+    const r = e.target.closest && e.target.closest('#ckin input[type="radio"]');
+    if (!r) return;
+    state.checkinDraft.picked[r.name.replace(/^ck-/, '')] = r.value;
+    const st = $('ckin-status'); if (st) st.textContent = '';
+});
+$('pane-overview').addEventListener('input', (e) => {
+    if (e.target.id !== 'ckin-comment') return;
+    state.checkinDraft.comment = e.target.value.slice(0, CK.COMMENT_MAX);
+    const c = $('ckin-count'); if (c) c.textContent = `${state.checkinDraft.comment.length} of ${CK.COMMENT_MAX} characters`;
+});
+$('pane-overview').addEventListener('submit', (e) => {
+    if (e.target.id !== 'ckin-form') return;
+    e.preventDefault();
+    const box = e.target.closest('[data-ckin]');
+    if (box) checkinSend(box.dataset.ckin);
+});
+$('pane-overview').addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-ckin-act="later"]');
+    const box = b && b.closest('[data-ckin]');
+    if (box) checkinDismiss(box.dataset.ckin);
+});
 // One row of assigned work; tapping it opens that piece of work's report.
 function workRow(id, justFor) {
     const students = state.students;
