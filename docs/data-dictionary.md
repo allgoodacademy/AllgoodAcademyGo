@@ -54,6 +54,7 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 | `step`, `stepsTotal` | A story's position (`story-tracking.js`). | Same, for the Español stories. | Admin · Teacher · Student | With the account |
 | `checks` | A story's Embarque / Aduana check results (`story-tracking.js`). | Mission Control's Español report. | Admin · Teacher · Student | With the account |
 | `completed`, `finishedCount`, `lastFinishedAt` | A finished game (`game-finish.js`). | The dashboard's "finished" tick for games. | Admin · Teacher · Student | With the account |
+| `video`, `pct`, `mode`, `answers`, `skipped`, `tallied`, `stopsAnswered`, `completed`, `finishedAt` | A Watch + Answer video (AA-129, `watch-answer.js`): `video: true`; `pct` the furthest point reached by playing (0–100; seeking doesn't count); `mode` how it was last watched (`answer`, `watch`, `think`); `answers` `{stopId: [optionId]}` (**option ids only: no typed answer exists anywhere**); `skipped` `{stopId: true}`; `tallied` `{stopId: true}` (this answer is in the class tally, so it is counted once); `completed` once finished (Answer to finish: every stop answered and the end reached; Just watch: 95% watched; Watch + think: 95% watched with every stop answered or skipped). | Resume and the end card; Mission Control's video report (who started, % watched, finished, each student's picks). | Admin · Teacher · Student | With the account |
 | `rated` | The student already rated this module. | Never ask twice. | Admin · Teacher · Student | With the account |
 | `state` in the AI Decisions modules (AID1, 2026-12-12) | One JSON string. A lab: `{ deal, answers, log }`: the shuffled option order, the canonical answers per Case, and the clicks to replay (selectors only, never typed text). The Challenge (`aic`): `{ deal, picks }`, plus `answeredScenarioScores`, `totalChallengeScore`, `completed`, `challengeVersion`. | Resume on the same deal after a reload. | Admin · Teacher · Student | With the account |
 | Continuity answers (e.g. `passwordHabit`, `passwordPrediction`) | A Digital Decisions lab's own copy of the answers it used to also put in `continuity_bank` (retired 2026-12-09). | Shows the student's earlier answer back later in the same lab. | Admin · Teacher · Student | With the account |
@@ -199,6 +200,23 @@ Four `meta` keys are new on the allowlist: `forkId`, `lineId`, `msToAnswer` and 
 | `soe_again` | Play again (`game`). | Replays. | Admin · Teacher | 2 years |
 | `soe_story_click` | Followed the link to La Habana (`destination`). | Practice → story conversion. | Admin · Teacher | 2 years |
 
+### Watch + Answer videos (`video_*`, stream `video`, AA-129, WA1, 2026-12-19)
+
+Every video shares the stream `video`; reports tell them apart by `module` (the registry id, `wybdt-ep1`, `wybdt-ep2`). `module_open`, `step` (1 = opened, 2–5 = the 25/50/75/95% marks) and `module_complete` (`summary.watchedPct`, `summary.mode`, `summary.stopsAnswered`) come from `telemetry.js` like every module. **Every stop is tap-to-choose: no event, field or tally carries text a student typed.** Present to class (`?clase=1`) sends none of these: it sends one `video_present` on the teacher's own stream.
+
+| Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
+|---|---|---|---|---|
+| `video_start` | Play began from the start card (`mode`: `answer` Answer to finish, `watch` Just watch, `think` Watch + think). | Starts; the mode split. | Admin · Teacher | 2 years |
+| `video_progress` | Playing reached a mark (`pct`: 25, 50, 75 or 95), once each per session. Seeking past it doesn't count. | How far students watch (Insider's quartiles). | Admin · Teacher | 2 years |
+| `video_stop_answer` | A stop was locked in (`stop`: the stop id, `choices`: the option ids picked, `correct`: on a thinking check only, true when the picks match the answer exactly). | Per-stop answer counts; % correct per check. | Admin · Teacher | 2 years |
+| `video_stop_skip` | A stop was skipped, in Watch + think (`stop`). | Which stops students skip. | Admin · Teacher | 2 years |
+| `video_complete` | The video counts as finished (`mode`, `stopsAnswered`). Sent beside `module_complete`. | **Finished**, by mode. | Admin · Teacher | 2 years |
+| `video_captions` | Captions turned on or off (`on`), once per session per setting. Captions start on. | Whether captions are used. | Admin · Teacher | 2 years |
+| `video_speed` | A playback speed picked (`rate`: 0.75, 1, 1.25, 1.5), once per session per setting. | Whether the speed control is used. | Admin · Teacher | 2 years |
+| `video_present` | A teacher presented the video to the class (`mode`: `present`), once per page load, on the `teacher` stream (`Telemetry.teacher.track`, sent only for a signed-in teacher). No student data. | How often videos are shown in class. | Admin | 2 years |
+
+Five `meta` keys are new on the allowlist: `pct`, `stop`, `choices` (a list of option ids), `stopsAnswered` and `rate`.
+
 ### Simulations
 
 Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_mode` (Present mode), `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
@@ -275,7 +293,9 @@ A teacher's own path through the dashboard and Mission Control, for Insider's te
 | `classrooms/{code}/presented_sessions/{autoId}` `{v, story, classroomCode, teacherUid, createdAt, puertas, forks, checks}` | A story presented to the class (Presentar). Class vote counts only, no student uid. | Mission Control's class story report. | Teacher (own) · Admin (rollup) | ⚠ Survives class deletion |
 | `classrooms/{code}/rubric_scores/{uid}_{story}` `{uid, story, classroomCode, teacherUid, levels, updatedAt}` | The teacher's postcard rubric taps for one student. | The student's Español report. | Teacher (own) · Admin (rollup) | ⚠ Survives class deletion |
 | `classroom_members/{code}_{uid}` `{classroomCode, uid, joinedAt}` | A student is in a class (many-to-many). No name here. | The roster; who a teacher may read. | Teacher (own class) · Student (own) · Admin (rollup) | ⚠ Survives class deletion; deleted when the student leaves |
-| `classroom_assignments/{code}_{uid}` `{classroomCode, uid, modules, games, sims, due?, updatedAt}` | Extras assigned to one student. Deleted when emptied. | What that student sees as assigned. | Teacher (own class) · Student (own) · Admin (rollup) | Deleted with the class |
+| `classrooms/{code}` `assignedMode` `{videoId: 'answer' \| 'watch' \| 'choose'}` | (AA-129) How the class should use an assigned video: Answer to finish (the default when absent), Just watch, or Students choose. Set by the Assign sheet's "How should students use it?". | Which start card students get, and what counts as finished. | Admin · Teacher · Student (get) | Until the class is deleted |
+| `classroom_assignments/{code}_{uid}` `{classroomCode, uid, modules, games, sims, due?, mode?, updatedAt}` | Extras assigned to one student. Deleted when emptied. `mode` (AA-129) is the same map as the class's `assignedMode`, for videos assigned to this student only. | What that student sees as assigned. | Teacher (own class) · Student (own) · Admin (rollup) | Deleted with the class |
+| `classrooms/{code}/video_tallies/{videoId}_{stopId}` `{video, stop, n, counts, updatedAt}` | (AA-129) How the class answered one stop of a video: `n` answers and `counts {optionId: n}`. **Counts only: no uid, no name.** Each member adds exactly one answer per stop (the rules hold the tally to +1 and need the member's own `module_progress.tallied` flag set in the same write). Classmates see the bars only from 5 answers. | The class bars after a student locks in; Mission Control's per-stop bars. | Teacher (own class) · Student (members of the class) · Admin | Deleted with the class |
 
 ## 7. Teachers and billing
 

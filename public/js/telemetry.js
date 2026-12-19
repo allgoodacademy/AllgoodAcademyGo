@@ -503,7 +503,8 @@ function listenForAuth() {
 //
 // WHAT, and what not. Event names and short codes only: t_view { view } on open, t_view_end
 // { view, ms } on leave (ms = time the tab was visible), t_action { action, ...the action's
-// own allowlisted keys }, t_preview { present } (module = the module previewed). Never typed
+// own allowlisted keys }, t_preview { present } (module = the module previewed), and a module's
+// own named event through teacher.track (AA-129: video_present { mode }). Never typed
 // text, keystrokes, pointer positions, recordings, or anything about the teacher's students.
 //
 // COST. A view is two writes (open, leave; a tab hidden and shown again is a leave and a new
@@ -621,6 +622,15 @@ function teacherAction(name, meta, { module } = {}) {
     const action = String(name || '').slice(0, 120);
     if (!action) return Promise.resolve(false);
     return teacherWrite('t_action', { ...(meta || {}), action }, { module: module || teacherModule });
+}
+// A teacher-stream event of a module's own (AA-129: Watch + Answer's `video_present`, one per
+// Present-to-class run). Same gate and write as every teacher event: nothing for a student, a
+// guest or an anonymous session, and nothing about the teacher's students. `module` names the
+// module presented. Keep the name literal at the call site, so check-invariants sees it.
+function teacherTrack(name, meta, { module, gameName } = {}) {
+    const event = String(name || '').slice(0, 80);
+    if (!event) return Promise.resolve(false);
+    return teacherWrite(event, meta || {}, { module: module || teacherModule, gameName });
 }
 // The writes still in flight, for a page about to navigate away (at most `ms` to wait).
 function teacherSettle(ms = 1500) {
@@ -821,7 +831,7 @@ function complete(meta) {
 window.Telemetry = {
     init, plan, restart, track, step, choice, complete, summary, error,
     // The teacher channel (AA-117): see THE TEACHER CHANNEL above. Teachers only.
-    teacher: { view: teacherView, action: teacherAction, end: () => endTeacherView(), settle: teacherSettle },
+    teacher: { view: teacherView, action: teacherAction, track: teacherTrack, end: () => endTeacherView(), settle: teacherSettle },
     get stream() { return state.stream; },
     flush: () => flushSession(true),
     get sessionId() { return state.sessionId; },

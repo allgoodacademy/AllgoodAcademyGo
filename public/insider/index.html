@@ -373,7 +373,9 @@
         //   ESPANOL  the Español stories, all on the 'espanol' stream.
         //   GAMES    every game (Pattern Lab too) and the live Challenges, for the Games page.
         // ------------------------------------------------------------------
-        let COURSES = [], OFF_FUNNEL_COURSES = [], SIMS = [], ESPANOL = [], GAMES = [];
+        //   VIDEOS   the Watch + Answer videos (AA-129), all on the 'video' stream.
+        let COURSES = [], OFF_FUNNEL_COURSES = [], SIMS = [], ESPANOL = [], GAMES = [], VIDEOS = [];
+        const VIDEO_WATCH = {};   // video id -> its watch.json (the stops' words, for the per-video panel)
         let gameByModule = {}, OFF_FUNNEL_GAMENAMES = new Set();
         const SIM_STEPS = {};   // registry id -> the simulation's step names
         let moduleNameById = {};   // registry id -> name, for what a class was assigned
@@ -383,12 +385,14 @@
             const res = await fetch('/data/modules-registry.json', { cache: 'no-cache' });
             if (!res.ok) throw new Error(`modules-registry.json: HTTP ${res.status}`);
             const registry = await res.json();
-            ({ COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES } = buildCatalog(registry));
+            ({ COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES, VIDEOS = [] } = buildCatalog(registry));
             moduleNameById = Object.fromEntries((registry.modules || []).map(m => [m.id, m.reportName || m.name]));
             registryById = new Map((registry.modules || []).map(m => [m.id, m]));
             gameByModule = Object.fromEntries(GAMES.map(g => [g.module, g]));
             // Each simulation's step names (simulations.json, matched by url), for Learning's funnel.
             try { const sj = await (await fetch('/data/simulations.json', { cache: 'no-cache' })).json(); SIMS.forEach(x => { const m = (sj.simulations || []).find(y => y.url === x.url); if (m && Array.isArray(m.steps)) SIM_STEPS[x.id] = m.steps; }); } catch (e) { /* step numbers instead */ }
+            // Each video's stops (watch.json): prompts, options and right answers, for its panel.
+            await Promise.all(VIDEOS.map(async v => { try { const r = await fetch(`${v.url}watch.json`, { cache: 'no-cache' }); if (r.ok) VIDEO_WATCH[v.module] = await r.json(); } catch (e) { /* ids instead of words */ } }));
             OFF_FUNNEL_GAMENAMES = new Set([...OFF_FUNNEL_COURSES.flatMap(c => c.gameNames), ...ESPANOL.flatMap(st => st.gameNames)]);
             COURSES.forEach(c => {
                 c.gameNames.forEach(n => courseByGameName[n] = c);
@@ -4086,7 +4090,7 @@
         // #/espanol/<story>) land on the drill-down; the pages they used to open are kept at
         // #/old/<page>/<id>, linked from the module page.
         // ------------------------------------------------------------------
-        const TYPE_LABEL = { lab: 'Lab', challenge: 'Challenge', game: 'Game', practice: 'Practice game', sim: 'Simulation', story: 'Historia' };
+        const TYPE_LABEL = { lab: 'Lab', challenge: 'Challenge', game: 'Game', practice: 'Practice game', sim: 'Simulation', story: 'Historia', video: 'Video' };
         const TYPE_ORDER = ['lab', 'challenge', 'game', 'practice', 'sim', 'story'];
         // A Lab Pack's name; the Español practice games sit in pack 'espanol'.
         const packName = (p) => PACK_NAMES[p] || (p === 'espanol' ? 'Español' : p);
@@ -4104,6 +4108,7 @@
             const meta = metaFor(row);
             if (meta && meta.kind === 'lab' && meta.steps[k - 1]) return `Step ${k} · ${meta.steps[k - 1].title}`;
             if (row.type === 'challenge') return `Scenario ${k}`;
+            if (row.type === 'video') return ['Watched 25%', 'Watched 50%', 'Watched 75%', 'Watched 95%', 'Finished'][k - 1] || `Step ${k}`;
             const sim = row.type === 'sim' && SIM_STEPS[row.registryId];
             if (sim && sim[k - 1]) return `Step ${k} · ${sim[k - 1]}`;
             return `Step ${k}`;
@@ -4209,8 +4214,10 @@
             if (!raw) return `${backLink('#/modules', 'All modules')}<p class="text-sm v2-ink">No module called <span class="font-mono">${esc(id)}</span> in the registry.</p>`;
             const row = modRow(raw);
             if (tile) return renderTile(row, tile, query);
-            const qs = (((d.questions || {})[row.id] || {}).ranges || {})[String(rangeDays)] || [];
             const kind = ((d.questions || {})[row.id] || {}).kind || null;
+            const qRange = (((d.questions || {})[row.id] || {}).ranges || {})[String(rangeDays)];
+            // A video's questions block is one object per range (videoPanel), not a question list.
+            const qs = kind === 'video' ? [] : (qRange || []);
             if (qkey) {
                 const q = qs.find(x => x.key === qkey);
                 if (!q) return `${backLink(`#/module/${encodeURIComponent(id)}`, row.name)}<p class="text-sm v2-ink">Nobody answered that question in the ${rangeLabel()}.</p>`;
@@ -4231,9 +4238,13 @@
             const dist = c.ratingDist || null;
             const ratings = c.rating != null ? `<p class="text-2xl font-bold v2-ink">${c.rating.toFixed(1)} <span aria-hidden="true">★</span><span class="sr-only">stars</span> <span class="text-sm font-normal v2-soft">average of ${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}</span></p>${dist ? `<ul class="mt-2 space-y-1">${[5, 4, 3, 2, 1].map(k => `<li class="frow"><span class="flabel">${k} star${k === 1 ? '' : 's'}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(dist[k] || 0, c.ratingCount)}%"></span></span><span class="fnum">${dist[k] || 0}</span></li>`).join('')}</ul>` : ''}` : `<p class="text-sm v2-soft">No ratings in the ${rangeLabel()}.</p>`;
             const OLD = { lab: 'courses', challenge: 'courses', game: 'games', practice: 'games', sim: 'simulations', story: 'espanol' };
-            const old = row.id === 'take-the-bait' ? '#/takethebait' : `#/old/${OLD[row.type]}/${encodeURIComponent(row.id)}`;
+            const old = row.id === 'take-the-bait' ? '#/takethebait' : (OLD[row.type] ? `#/old/${OLD[row.type]}/${encodeURIComponent(row.id)}` : '');
+            if (row.type === 'video') return `${errorStrip()}${rollupStrip('modules')}${backLink('#/modules', 'All modules')}
+                <div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink">${esc(row.name)}</h2><span class="text-sm v2-soft">Video · ${rangeLabel()}</span><a class="tlink text-sm" href="${esc((VIDEOS.find(v => v.module === row.registryId) || {}).url || '#/modules')}">Open the video</a></div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" id="module-tiles">${tileCard(row, 'learners', L)}${tileCard(row, 'finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${tileCard(row, 'mastered', '<span class="text-base italic v2-soft">not measured yet</span>')}${tileCard(row, 'time', c.medianMs ? fmtDuration(c.medianMs) : '—')}${tileCard(row, 'rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
+                ${videoPanel(row, qRange || null)}`;
             return `${errorStrip()}${rollupStrip('modules')}${backLink('#/modules', 'All modules')}
-                <div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink">${esc(row.name)}</h2><span class="text-sm v2-soft">${esc(TYPE_LABEL[row.type] || row.type)}${row.pack ? ` · ${esc(packName(row.pack))}` : ''} · ${rangeLabel()}</span><a class="tlink text-sm" href="${old}">Older detail page</a>${row.type === 'story' ? '<a class="tlink text-sm" href="#/learning">Embarque → Aduana growth</a>' : ''}</div>
+                <div class="mhead mb-4"><h2 class="text-xl font-bold v2-ink">${esc(row.name)}</h2><span class="text-sm v2-soft">${esc(TYPE_LABEL[row.type] || row.type)}${row.pack ? ` · ${esc(packName(row.pack))}` : ''} · ${rangeLabel()}</span>${old ? `<a class="tlink text-sm" href="${old}">Older detail page</a>` : ''}${row.type === 'story' ? '<a class="tlink text-sm" href="#/learning">Embarque → Aduana growth</a>' : ''}</div>
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4" id="module-tiles">${tileCard(row, 'learners', L)}${tileCard(row, 'finished', L ? shareText(c.finished || 0, L) : '—', L ? `${c.finished || 0} of ${L}` : '')}${tileCard(row, 'mastered', row.mastery ? (L ? shareText(c.mastered || 0, L) : '—') : '<span class="text-base italic v2-soft">not measured yet</span>', row.mastery && L ? `${c.mastered || 0} of ${L}` : '')}${tileCard(row, 'time', c.medianMs ? fmtDuration(c.medianMs) : '—')}${tileCard(row, 'rating', c.rating != null ? c.rating.toFixed(1) + ' ★' : '—', c.ratingCount ? `${c.ratingCount} rating${c.ratingCount === 1 ? '' : 's'}` : '')}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     <section class="v2-card p-4" aria-labelledby="fun-h"><h3 id="fun-h" class="text-base font-bold v2-ink mb-3">How far learners got</h3>${funnel}${c.drop ? `<p class="text-sm v2-ink mt-3">Biggest drop-off: <strong>${esc(stepName(row, c.drop.step))}</strong>, where ${c.drop.n} learner${c.drop.n === 1 ? '' : 's'} (${pct(c.drop.n, L)}%) stopped without finishing.</p>` : ''}</section>
@@ -4242,6 +4253,32 @@
                     ${hardestCard(row, qs)}
                     <section class="v2-card p-4 lg:col-span-2" aria-labelledby="q-h"><h3 id="q-h" class="text-base font-bold v2-ink mb-3">Questions, hardest first</h3>${questions}</section>
                 </div>`;
+        }
+        /* WATCH + ANSWER VIDEOS (AA-129): one video's panel. From the rollup's questions block
+           (functions/rollups.js, kind 'video'): learners reaching each quarter, the mode they
+           started in, and each stop's answers (latest per learner), with % right on a check.
+           The stops' words come from the video's own watch.json. Learners only; Present mode
+           sends nothing on the student stream. */
+        function videoPanel(row, v) {
+            const w = VIDEO_WATCH[row.registryId] || VIDEO_WATCH[row.id] || { stops: [] };
+            if (!v || !v.learners) return `<section class="v2-card p-4" aria-labelledby="vq-h"><h3 id="vq-h" class="text-base font-bold v2-ink mb-2">How learners watched and answered</h3><p class="text-sm v2-soft">Nobody watched this video in the ${rangeLabel()}.</p></section>`;
+            const L = v.learners;
+            const fbar = (label, n, total) => `<li class="frow"><span class="flabel">${label}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, total)}%"></span></span><span class="fnum">${n} <span class="v2-soft">(${pct(n, total)}%)</span></span></li>`;
+            const quart = `<ol class="space-y-2">${[25, 50, 75, 95].map((q, i) => fbar(`Reached ${q}%`, (v.quartiles || [])[i] || 0, L)).join('')}</ol>`;
+            const MODE = { answer: 'Answer to finish (assigned)', watch: 'Just watch', think: 'Watch + think' };
+            const modes = Object.entries(v.modes || {});
+            const modeList = modes.length ? `<ul class="space-y-2">${modes.sort((a, b) => b[1] - a[1]).map(([m, n]) => fbar(esc(MODE[m] || m), n, L)).join('')}</ul>` : '<p class="text-sm v2-soft">No mode recorded.</p>';
+            const stops = (w.stops || []).map((st, i) => {
+                const x = (v.stops || {})[st.id] || { answered: 0, counts: {}, right: null, skipped: 0 };
+                const right = st.kind === 'check' && x.answered ? ` · ${pct(x.right || 0, x.answered)}% right` : (st.kind === 'check' ? '' : ' · a reflection, no right answer');
+                const bars = (st.options || []).map(o => { const n = (x.counts || {})[o.id] || 0; const best = st.kind === 'check' && (st.answer || []).includes(o.id); return `<li class="frow"><span class="flabel">${esc(o.text)}${best ? ' <span class="best">(right answer)</span>' : ''}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, x.answered)}%"></span></span><span class="fnum">${n}</span></li>`; }).join('');
+                return `<div class="mt-4"><p class="text-sm font-bold v2-ink">Stop ${i + 1}. ${esc(st.prompt)}</p><p class="text-xs v2-soft mb-2">${x.answered} answered${x.skipped ? ` · ${x.skipped} skipped` : ''}${right}</p><ul class="space-y-1">${bars}</ul></div>`;
+            }).join('');
+            return `<div class="grid lg:grid-cols-2 gap-4">
+                <section class="v2-card p-4" aria-labelledby="vq-h"><h3 id="vq-h" class="text-base font-bold v2-ink mb-3">How far learners watched</h3>${quart}<p class="text-xs v2-soft mt-2">Of ${L} learner${L === 1 ? '' : 's'} with a video event in the ${rangeLabel()}.</p></section>
+                <section class="v2-card p-4" aria-labelledby="vm-h"><h3 id="vm-h" class="text-base font-bold v2-ink mb-3">How they watched</h3>${modeList}<p class="text-xs v2-soft mt-2">The mode each learner last started in. Present to class sends nothing for students, so it is not here.</p></section>
+                <section class="v2-card p-4 lg:col-span-2" aria-labelledby="vs-h"><h3 id="vs-h" class="text-base font-bold v2-ink">Answers at each stop</h3><p class="text-xs v2-soft">Each learner's latest answer. Answers are taps on fixed options; nothing is typed.</p>${stops || '<p class="text-sm v2-soft mt-2">This video\'s stops could not be loaded.</p>'}</section>
+            </div>`;
         }
         function backLink(href, label) { return `<p class="mb-3"><a class="tlink text-sm font-bold" href="${href}"><span aria-hidden="true">←</span> ${esc(label)}</a></p>`; }
         function questionHead(row, q) {

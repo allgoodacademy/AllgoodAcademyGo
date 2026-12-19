@@ -257,7 +257,7 @@ fetch(root.dataset.level).then((r) => r.json()).then((lv) => {
   SEQ = [...lv.scenes.map((s) => ({ t: 'scene', s })), { t: 'checks' }, { t: 'fork' }, { t: 'end' }];
   start();
   fetch('/data/modules-registry.json').then((r) => r.json()).then((reg) => {
-    const rows = (reg.modules || []).filter((m) => m.series && m.series.id === lv.series && m.series.place === lv.place && !m.hidden && !m.retired);
+    const rows = (reg.modules || []).filter((m) => m.type === 'story' && m.series && m.series.id === lv.series && m.series.place === lv.place && !m.hidden && !m.retired);
     const nx = rows.find((m) => m.series.level === lv.level + 1);
     if (nx) NEXT = { url: nx.url, label: `Nivel ${nx.series.level}` };
   }).catch(() => {});

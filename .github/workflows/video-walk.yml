@@ -1,0 +1,51 @@
+# Video walk (AA-129, WA1): Watch + Answer videos in headless Chromium against the LOCAL auth +
+# Firestore emulators (tests/video-walk.test.mjs). A no-class student's Watch + think (answer,
+# skip, finish, no typed input); a teacher's "Answer to finish" assignment through the dashboard
+# (the scrubber gate, all 5 stops, the class bars) and Mission Control's video report; "Just
+# watch" finishing at 95%; Present to class writing nothing for students; the player's keys,
+# speed, remembered captions and 44 px targets at 1366 and 390 px; axe (WCAG A/AA) on the video
+# page, its stop card, the transcript and the dashboard's Videos tab. auth-core.js is served
+# pointed at the emulators and every other host but the Firebase SDK is blocked.
+name: Video walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/videos/**'
+      - 'public/js/watch-core.js'
+      - 'public/js/watch-answer.js'
+      - 'public/js/video-player.js'
+      - 'public/assets/css/video-player-v1.css'
+      - 'public/js/telemetry.js'
+      - 'public/js/event-meta.js'
+      - 'public/js/classroom-join.js'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'scripts/build-videos.js'
+      - 'firestore.rules'
+      - 'tests/video-walk.test.mjs'
+      - '.github/workflows/video-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:video-walk

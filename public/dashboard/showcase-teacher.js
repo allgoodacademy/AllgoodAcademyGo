@@ -87,6 +87,8 @@ function presentHref(i) {
     if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
     // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Modo clase on.
     if (i.type === 'game') return i.src && i.src.present ? `${i.url}?clase=1` : '';
+    // A video (AA-129): Present to class, full screen with big controls; nothing saved for students.
+    if (i.type === 'video') return i.src && i.src.present ? `${i.url}?clase=1` : '';
     if (i.type !== 'story') return '';
     const t = T();
     const u = t && t.presentUrl(i.id);
@@ -225,6 +227,7 @@ export function homeRows() {
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
     out += C.row('Historias en español', C.of('story'), { all: 'espanol', wide: true });
+    out += C.row('Videos', C.of('video'), { note: 'Stops to answer, or present to the class', all: 'videos', wide: true });
     return out;
 }
 // Cards elsewhere (Labs, Games…) carry the same "Assigned" badge.
@@ -250,7 +253,7 @@ export function detailButtons(i) {
     const pres = presentHref(i);
     const est = i.type === 'estampa';
     const nm = est ? i.niveles[0].name : i.name;   // the launch log records the nivel that opens
-    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(nm)}">${ICON.screen}${est ? '<span lang="es">Presentar en clase</span>' : `<span>${i.type === 'game' ? 'Show on screen' : 'Present'}</span>`}<span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
+    const present = pres ? `<a class="sc-btn ghost" href="${esc(pres)}" data-name="${esc(nm)}">${ICON.screen}${est ? '<span lang="es">Presentar en clase</span>' : `<span>${i.type === 'game' ? 'Show on screen' : i.type === 'video' ? 'Present to class' : 'Present'}</span>`}<span class="sr"> ${esc(i.name)} to the class</span></a>` : '';
     const tryIt = `<a class="sc-btn ghost" href="${esc(est ? i.niveles[0].url : i.url)}" data-name="${esc(nm)}" data-ns-try>${C.UI.play}<span>${est ? 'Try it yourself' : 'Try it'}</span><span class="sr"> ${esc(i.name)}</span></a>`;
     const what = est ? `Assign all ${i.niveles.length} levels` : 'Assign…';
     let assign = '';
@@ -327,7 +330,7 @@ function openSheet(id, opener) {
     // whole class has stays whole-class (it already reaches them).
     const some = w.assigned ? !w.whole : !!FOR;
     const had = w.assigned && !w.whole ? w.uids : [];
-    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', err: '', busy: false };
+    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', use: w.mode || 'answer', err: '', busy: false };
     sheetOpener = opener || document.activeElement;
     const dlg = $('sc-assign');
     drawSheet();
@@ -367,6 +370,11 @@ function drawSheet(focusSel) {
           ${students.length ? `<div class="sc-plist" role="group" aria-label="Students">${students.map((s) => `<label class="sc-pl"><input type="checkbox" data-asp="${esc(s.uid)}"${AS.picks.has(s.uid) ? ' checked' : ''}>${tent(s.initials)}<span><b>${esc(s.name)}</b>${ckReason.has(s.uid) ? `<small>${esc(ckReason.get(s.uid))}</small>` : ''}</span></label>`).join('')}</div>`
             : '<p class="sc-faint">Nobody has joined yet. Whole class covers everyone who joins later.</p>'}` : ''}
       </fieldset>
+      ${i.type === 'video' ? `<fieldset><legend>How should students use it?</legend>
+        <div class="sc-opts sc-opts3">
+          ${VIDEO_USE.map(([v, b, sm]) => `<button class="sc-opt" type="button" aria-pressed="${AS.use === v}" data-asuse="${v}"><b>${esc(b)}</b><small>${esc(sm)}</small></button>`).join('')}
+        </div>
+      </fieldset>` : ''}
       <fieldset><legend>Due <span class="sc-faint">(optional)</span></legend>
         <div class="sc-chips sc-duechips">
           <button class="sc-chip" type="button" data-asdue="" aria-pressed="${!AS.due}">No due date</button>
@@ -381,6 +389,12 @@ function drawSheet(focusSel) {
       <button class="sc-btn go" type="button" data-asdone${n && !AS.busy ? '' : ' disabled'}>${w.assigned ? 'Save' : 'Assign'} to ${esc(target)}</button></div>`;
     if (focusSel) { const el = dlg.querySelector(focusSel); if (el) el.focus(); }
 }
+// A video's "How should students use it?" (AA-129). Answer to finish is the default.
+const VIDEO_USE = [
+    ['answer', 'Answer to finish', 'The video stops at each question. Students answer to keep going.'],
+    ['watch', 'Just watch', 'No stops. Finished when they watch it through.'],
+    ['choose', 'Students choose', 'They pick Just watch or Watch + think, and can skip a stop.'],
+];
 async function saveSheet(remove) {
     const t = T();
     const i = C.BY().get(AS.id);
@@ -390,7 +404,7 @@ async function saveSheet(remove) {
     AS.busy = true; AS.err = '';
     drawSheet();
     try {
-        await assignItem(i, { whole, uids, due: remove ? '' : AS.due });
+        await assignItem(i, { whole, uids, due: remove ? '' : AS.due, ...(i.type === 'video' ? { mode: AS.use } : {}) });
         const due = !remove && isDueDay(AS.due) ? ` · ${dueLabel(AS.due).replace(/^Due/, 'due')}` : '';
         const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'))}${due}.`;
         FOR = null;
@@ -410,7 +424,7 @@ async function saveSheet(remove) {
 // ---------------------------------------------------------------- events --------------------
 // Called first by showcase.js for every click inside the Showcase; true = handled.
 export function onClick(e) {
-    const t = e.target.closest('[data-t], [data-asmode], [data-aspick], [data-asdue], [data-asdone], [data-asremove], [data-asclose], [data-ascancel], #sc-cls-btn');
+    const t = e.target.closest('[data-t], [data-asmode], [data-asuse], [data-aspick], [data-asdue], [data-asdone], [data-asremove], [data-asclose], [data-ascancel], #sc-cls-btn');
     if (!t) {
         if (!e.target.closest('#sc-clsmenu, #sc-cls-btn')) closeClsMenu(false);
         return false;
@@ -443,6 +457,7 @@ function sheetClick(t) {
     const T_ = T();
     if (t.dataset.asclose !== undefined) { $('sc-assign').close(); return true; }
     if (t.dataset.asmode) { AS.mode = t.dataset.asmode; AS.err = ''; drawSheet(`[data-asmode="${AS.mode}"]`); return true; }
+    if (t.dataset.asuse) { AS.use = t.dataset.asuse; drawSheet(`[data-asuse="${AS.use}"]`); return true; }
     if (t.dataset.aspick !== undefined) {
         const k = t.dataset.aspick;
         if (k === 'clear') AS.picks.clear();

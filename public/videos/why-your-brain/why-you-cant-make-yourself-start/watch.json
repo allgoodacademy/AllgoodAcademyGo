@@ -1,0 +1,203 @@
+{
+ "schema": 1,
+ "id": "wybdt-ep1",
+ "series": "why-your-brain",
+ "episode": 1,
+ "title": "Why You Can't Make Yourself Start",
+ "duration": 237.6,
+ "media": {
+  "mp4": "video.mp4",
+  "poster": "poster.jpg",
+  "captions": [
+   {
+    "lang": "en",
+    "label": "English",
+    "src": "captions.en.vtt",
+    "default": true
+   }
+  ]
+ },
+ "youtube": "https://youtu.be/5A3sXRLaZv8",
+ "chapters": [
+  {
+   "t": 0,
+   "label": "The thing you keep putting off"
+  },
+  {
+   "t": 24.1,
+   "label": "A feeling, not laziness"
+  },
+  {
+   "t": 64.6,
+   "label": "My story"
+  },
+  {
+   "t": 88.6,
+   "label": "Future you is a stranger"
+  },
+  {
+   "t": 139.9,
+   "label": "One if-then"
+  },
+  {
+   "t": 189.4,
+   "label": "Small steps"
+  },
+  {
+   "t": 203.8,
+   "label": "Try this"
+  }
+ ],
+ "stops": [
+  {
+   "id": "s1",
+   "t": 64.3,
+   "kind": "reflection",
+   "label": "Pulse check",
+   "prompt": "Picture something you've been putting off. What feeling shows up first?",
+   "choose": 1,
+   "shuffle": false,
+   "options": [
+    {
+     "id": "bored",
+     "text": "Bored"
+    },
+    {
+     "id": "nervous",
+     "text": "Nervous"
+    },
+    {
+     "id": "too-big",
+     "text": "It feels too big"
+    },
+    {
+     "id": "other",
+     "text": "Something else"
+    }
+   ],
+   "talk": "Ask: what does your brain grab instead when that feeling shows up? (Scroll, snack, clean your room.)"
+  },
+  {
+   "id": "s2",
+   "t": 139.6,
+   "kind": "check",
+   "label": "Check your thinking",
+   "prompt": "In the brain-scan study, thinking about your future self looked a lot like thinking about...",
+   "choose": 1,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "now",
+     "text": "Yourself right now"
+    },
+    {
+     "id": "stranger",
+     "text": "Someone else"
+    },
+    {
+     "id": "nothing",
+     "text": "Nothing at all"
+    },
+    {
+     "id": "memory",
+     "text": "An old memory"
+    }
+   ],
+   "answer": [
+    "stranger"
+   ],
+   "why": "In Hal Hershfield's 2009 brain-scan study, brain activity for your future self looked more like activity for other people. To your brain, future you is kind of a stranger, and it's easy to hand a stranger your problems.",
+   "talk": "Ask: what's one thing you've handed to future you this week?"
+  },
+  {
+   "id": "s3",
+   "t": 189.2,
+   "kind": "check",
+   "label": "Check your thinking",
+   "prompt": "What helps more than waiting until you feel ready?",
+   "choose": 1,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "wait",
+     "text": "Waiting for motivation to show up"
+    },
+    {
+     "id": "ifthen",
+     "text": "One specific if-then plan"
+    },
+    {
+     "id": "giant",
+     "text": "A giant plan for the whole project"
+    },
+    {
+     "id": "all",
+     "text": "Doing it all at once"
+    }
+   ],
+   "answer": [
+    "ifthen"
+   ],
+   "why": "Across many studies, people who make one specific plan are more likely to follow through: if it's this time and place, then I'll do this first step. The step is small enough that it doesn't set off the bad feeling.",
+   "talk": "Ask a few students to read their if-then out loud. Is the first step small enough?"
+  },
+  {
+   "id": "s4",
+   "t": 224.8,
+   "kind": "reflection",
+   "label": "Your plan",
+   "prompt": "Pick the first step for your if-then. Which is the smallest one you'd actually do?",
+   "choose": 1,
+   "shuffle": false,
+   "options": [
+    {
+     "id": "open",
+     "text": "Open the file or the book"
+    },
+    {
+     "id": "sentence",
+     "text": "Write one sentence"
+    },
+    {
+     "id": "problem",
+     "text": "Do problem one"
+    },
+    {
+     "id": "phone",
+     "text": "Put my phone in another room"
+    }
+   ],
+   "talk": "Ask: when and where will you do it? The 'if' part is the time and place."
+  },
+  {
+   "id": "s5",
+   "t": 237.3,
+   "kind": "reflection",
+   "label": "Think deeper",
+   "prompt": "A year from now, what would you love to be doing more of?",
+   "choose": 1,
+   "shuffle": true,
+   "options": [
+    {
+     "id": "making",
+     "text": "Making or building something"
+    },
+    {
+     "id": "learning",
+     "text": "Learning a new skill"
+    },
+    {
+     "id": "helping",
+     "text": "Helping other people"
+    },
+    {
+     "id": "moving",
+     "text": "Playing a sport or moving more"
+    }
+   ],
+   "talk": "Turn and talk out loud: what's the smallest first step toward it you could take this week?"
+  }
+ ],
+ "sources": [],
+ "teacherGuide": null
+}
