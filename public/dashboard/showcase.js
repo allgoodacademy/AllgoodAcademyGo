@@ -58,6 +58,7 @@
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import { dueLabel } from '/js/due-date.js';
 import { count as wlCount, SIGN_UP } from '/dashboard/welcome-core.js';
+import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-core.js';
 
 const html = document.documentElement;
 let TCH = null;                         // /dashboard/showcase-teacher.js, once loaded
@@ -548,7 +549,7 @@ function renderHome() {
     // LA1 (AA-113): set only when it changes, so a re-render never reads it out again.
     const line = (ci && d.classNew) || '';
     if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
-    let out = '';
+    let out = focusShelf(ci);
     if (ci && ci.items && ci.items.length) {
         const items = [];
         const opts = {};
@@ -581,6 +582,32 @@ function renderHome() {
     out += row('Historias en español', of('story'), { all: 'espanol', wide: true });
     out += row('Videos', videoList(), { note: 'A few minutes each', all: 'videos', wide: true });
     $('sc-home-rows').innerHTML = out;
+}
+// "<Teacher> wants you to work on" (AA-134, FS1): the class's focus skills (classrooms/{code}.focus,
+// read by the dashboard's class listener) in student wording, and the Labs that teach them.
+// Above "From <teacher>"; nothing is required or locked, and everything else on Home stays.
+// A class with no focus (or only "Not sure yet") gets today's Home exactly.
+let FOCUS_CAT = null;
+let focusCatLoading = null;
+function focusShelf(ci) {
+    const f = ci && ci.focus;
+    if (!f || !((f.skills || []).length || (f.packs || []).length)) return '';
+    if (!FOCUS_CAT) {
+        if (!focusCatLoading) focusCatLoading = fetch('/data/skills.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ skills: {} })).then((j) => { FOCUS_CAT = j; render(); });
+        return '';
+    }
+    const c = { catalog: FOCUS_CAT, registry: D().registry || [], packs: D().packs || [] };
+    const pills = focusPills(f, { ...c, student: true });
+    if (!pills.length) return '';
+    const labs = focusSuggest(f, c).filter((x) => !x.popular).map((x) => BY.get(x.id)).filter((x, k, a) => x && a.indexOf(x) === k).slice(0, 4);
+    const id = `sc-r${rowN++}`;
+    return `<section class="sc-shelf fx-stu" aria-labelledby="fx-stu-h">
+        <div class="sc-shelf-h"><h2 id="fx-stu-h">${esc(ci.teacher || 'Your teacher')} wants you to work on</h2><span class="note">Your class: ${esc(ci.name)}</span></div>
+        <ul class="fx-stu-p" aria-label="Skills">${pills.map((p) => `<li class="fx-pill">${esc(p.name)}</li>`).join('')}</ul>
+        ${labs.length ? `<button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
+        <div class="sc-row" id="${id}">${labs.map((x) => card(x)).join('')}</div>
+        <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>` : ''}
+    </section>`;
 }
 function packItems(id) {
     const items = ITEMS.filter((i) => i.pack === id && (i.type === 'lab' || i.type === 'challenge'));

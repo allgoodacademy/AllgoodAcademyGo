@@ -70,14 +70,20 @@ const CHECKS = {
     't-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     't-preview': (page) => see(page, "You're in teacher preview"),
     't-just': async (page) => { await see(page, 'Nobody has joined yet'); await see(page, 'OKF2ND'); },
-    't-wait': (page) => see(page, 'Waiting on your students'),
+    't-wait': async (page) => {
+        await see(page, 'Waiting on your students');
+        // AA-134: no focus yet, so the Comms dot asks what 5th period is working on.
+        await page.waitForFunction(() => !document.getElementById('sc-ndot').hidden && window.AAFocus && (window.AAFocus.commsAsk() || {}).id === 'focus-ask-DZ5TH', null, { timeout: WAIT });
+        await page.click('#sc-comms');
+        await see(page, 'What is 5th period working on this term?');
+    },
     't-free': async (page) => {
         await see(page, '17 of 20 finished');
         await page.waitForFunction(() => window.agTeacher && typeof window.agTeacher.openReport === 'function', null, { timeout: WAIT });
         await page.evaluate(() => window.agTeacher.openReport('social-intelligence'));
         await see(page, '17 of 20 finished.');
     },
-    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); },
+    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); await see(page, '4th period is working on'); },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
         await page.fill('#pu-code', 'BELL3P');
@@ -87,7 +93,13 @@ const CHECKS = {
         await page.click('[data-a="joinname"]');
         await see(page, 'From Mr. Bell');
     },
-    's-return': async (page) => { await see(page, 'From Ms. Rivera'); await see(page, 'Save my progress'); },
+    's-return': async (page) => {
+        await see(page, 'Ms. Rivera wants you to work on');
+        await see(page, 'From Ms. Rivera');
+        await see(page, 'Save my progress');
+        // The focus shelf comes first on Home.
+        assert.equal(await page.evaluate(() => (document.querySelector('#sc-home-rows .sc-shelf h2') || {}).textContent), 'Ms. Rivera wants you to work on');
+    },
     's-saved': (page) => see(page, 'Welcome back, Jada B.'),
     's-device': async (page) => {
         await page.click('#pu-have');

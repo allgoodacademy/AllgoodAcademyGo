@@ -93,6 +93,19 @@ export const ARTICLES = [
         dynamic: ['Assign to the whole class'],
     },
     {
+        id: 'class-focus', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Tell us what your class is working on',
+        steps: [
+            'On Home, the Next step card asks **What should they work on?** Press **Pick skills**. (Already set? Press **Change** on the "is working on" strip.)',
+            'Pick up to 3 skills, like "Spot a scam" or "Pause before replying". Not sure? Press **Not sure yet**. Telling us what the class is (subject and grades) is optional.',
+            'Press **Save and suggest a lesson**. We show the Lab that teaches what you picked. Press **Assign to** your class, or **Look inside** first.',
+            'Your students see "Your teacher wants you to work on" first on their Home, with those skills in their own words. Everything else stays open to them.',
+        ],
+        success: 'assign',
+        words: 'focus skills goals working on this term pick skills class type subject grades suggest lesson what should they work on',
+        dynamic: ['Assign to'],
+    },
+    {
         id: 'assign-group', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Assign to one student or a group',
         steps: [

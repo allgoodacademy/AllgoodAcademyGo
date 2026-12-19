@@ -575,7 +575,7 @@ let STATUS_READY = false;
 // True once everything about this visitor is known (profile, progress, class, save state), so
 // the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
 let SETTLED = false;
-let CLASS_INFO = null;   // { code, name, teacher, items } once renderClass has read the class
+let CLASS_INFO = null;   // { code, name, teacher, items, focus } once renderClass has read the class
 let CLASS_NEW = '';      // LA1: "New from your teacher: …" while those items are still assigned
 let CLASS_GONE = false;  // the class this profile names was deleted by its teacher
 let CLASS_STOP = null;   // stops the live class listeners (watchAssignedItems)
@@ -760,7 +760,9 @@ async function renderClass(uid, profile) {
                 CLASS_NEW = newFromTeacherLine(shownNew);
                 CLASS_GONE = false;
                 const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
-                CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items };
+                // AA-134: the class's focus skills (ids only), read from the same listener.
+                const focus = (assigned.classroom && assigned.classroom.focus) || null;
+                CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items, focus };
                 prev = assigned.items;
                 done();
             }, (e) => {
@@ -1221,5 +1223,6 @@ if (user) {
 <script type="module" src="/help/help.js"></script>
 <script type="module" src="/dashboard/welcome.js"></script>
 <script type="module" src="/dashboard/nextstep.js"></script>
+<script type="module" src="/dashboard/focus.js"></script>
 </body>
 </html>
