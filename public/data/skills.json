@@ -1,0 +1,354 @@
+{
+  "_comment": [
+    "THE SKILL CATALOG (AA-130, SK1, 2026-12-19): every skill any item in the portfolio can measure, one file.",
+    "A skill is { name (the teacher's), studentName (short, student-facing), canDo (the \"I can…\" line a teacher",
+    "reads), standards (codes only from a signed-off coverage map; [] until Curriculum & Learning Science fills",
+    "it; never invent one), reteach: { module, step } (the item that teaches it best: a registry row id and the",
+    "key of that row's `items`, a 0-based step index for a lab, an item id for an Estampa) }.",
+    "Registry rows map items to skills (modules-registry.json `items`). Events carry the item (a step index or an",
+    "item id), NEVER the skills: reports join at read time (docs/skills.md). Nothing new is collected.",
+    "ID RULE: <domain>.<area>.<skill>[.<detail>] (es = Español, sel = social-emotional, dc = digital citizenship).",
+    "A LIVE ID IS NEVER RENAMED: old events would stop joining. Retire a skill by leaving it here, unused.",
+    "scripts/check-modules.js fails a skill with no name, studentName or canDo, a bad id, a reteach that is not one",
+    "of the skill's own items, and an item naming a skill that is not here. public/data/skills-es.json is a copy of",
+    "the es.* skills, for the pages that read it (check-modules holds the two equal)."
+  ],
+  "skills": {
+    "es.vocab.animals.farm": {
+      "name": "Farm animal words",
+      "studentName": "Farm animals",
+      "canDo": "I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.verb.present.3s": {
+      "name": "Present tense, he/she/it",
+      "studentName": "canta · come · camina",
+      "canDo": "I can understand what one animal or person does when I hear it (canta, come, camina).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.verb.present.3p": {
+      "name": "Present tense, they",
+      "studentName": "They-verbs: caminan",
+      "canDo": "I can understand what several animals or people do when I hear it (comen, caminan).",
+      "standards": [],
+      "reteach": null
+    },
+    "es.number.1-10": {
+      "name": "Numbers 1–10",
+      "studentName": "Counting 1–10",
+      "canDo": "I can understand a number from one to ten when I hear it, and count what I see.",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q4"
+      }
+    },
+    "es.plural.article": {
+      "name": "Plurals (el → los, -s)",
+      "studentName": "One or more: el / los",
+      "canDo": "I can tell one from more than one by the article and the ending (el buey, los bueyes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q4"
+      }
+    },
+    "es.location.estar-en": {
+      "name": "Where things are (está en)",
+      "studentName": "Where things are: está en",
+      "canDo": "I can understand where something is when I hear está en (la garza está en la vaca).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n2",
+        "step": "heredia-n2-q1"
+      }
+    },
+    "es.adj.color": {
+      "name": "Colors",
+      "studentName": "Colors",
+      "canDo": "I can recognize colors when I hear them (rojo, amarillo, azul, café).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q1"
+      }
+    },
+    "es.adj.size": {
+      "name": "Size (grande, pequeño)",
+      "studentName": "Big and small: grande · pequeño",
+      "canDo": "I can understand big and small when I hear them (grande, pequeño).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q2"
+      }
+    },
+    "es.adj.agreement": {
+      "name": "Adjective agreement",
+      "studentName": "Matching words: rojo / roja",
+      "canDo": "I can notice that a describing word changes with what it describes (blanco / blanca, grande / grandes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q1"
+      }
+    },
+    "es.listen.question-words": {
+      "name": "Question words (quién, dónde, qué)",
+      "studentName": "¿Quién? ¿Dónde? ¿Qué?",
+      "canDo": "I can understand a short question that starts with ¿quién?, ¿dónde? or ¿qué? and answer it with a picture.",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.culture.cr.regional-words": {
+      "name": "Costa Rican words (chancho, chompipe, café)",
+      "studentName": "Costa Rica words",
+      "canDo": "I can recognize a few words Costa Ricans use for everyday things (chancho, chompipe, café for brown).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n2",
+        "step": "heredia-n2-q5"
+      }
+    },
+    "sel.social.right-room": {
+      "name": "Raise it in the right room",
+      "studentName": "Pick the right room",
+      "canDo": "I can raise a problem privately, with the person who can fix it, before taking it public.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Awareness",
+        "CASEL Social Awareness",
+        "ISTE 2a",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "social-intelligence",
+        "step": 2
+      }
+    },
+    "sel.social.clear-ask": {
+      "name": "Make a clear ask",
+      "studentName": "Say what you need",
+      "canDo": "I can say what happened, why it matters and what I want, without a threat.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "social-intelligence",
+        "step": 3
+      }
+    },
+    "sel.social.upstander": {
+      "name": "Help someone who's targeted",
+      "studentName": "Back someone up",
+      "canDo": "I can help someone who's being picked on without piling on, and tell an adult if it keeps happening.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Social Awareness",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "social-intelligence",
+        "step": 4
+      }
+    },
+    "sel.self.pause-reply": {
+      "name": "Pause before replying",
+      "studentName": "Three seconds first",
+      "canDo": "I can stop, breathe and reread before I send an angry reply.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "social-intelligence",
+        "step": 5
+      }
+    },
+    "dc.safety.spot-scam": {
+      "name": "Spot a scam",
+      "studentName": "Spot a scam",
+      "canDo": "I can tell a scam from a real message by its pressure, prize or strange link.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CSTA MS-SYS-SE-33"
+      ],
+      "reteach": {
+        "module": "privacy-security",
+        "step": 1
+      }
+    },
+    "dc.privacy.app-permissions": {
+      "name": "Only allow what an app needs",
+      "studentName": "App permissions",
+      "canDo": "I can allow only the access an app really needs and deny the rest.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 2d",
+        "CSTA MS-DAT-IM-28"
+      ],
+      "reteach": {
+        "module": "privacy-security",
+        "step": 2
+      }
+    },
+    "dc.security.passwords": {
+      "name": "Make a strong password",
+      "studentName": "Strong passwords",
+      "canDo": "I can explain why a long passphrase beats a short, tricky password.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 2d",
+        "CSTA MS-SYS-SE-33"
+      ],
+      "reteach": {
+        "module": "privacy-security",
+        "step": 3
+      }
+    },
+    "dc.safety.data-grab": {
+      "name": "Spot when someone fishes for personal info",
+      "studentName": "Protect your info",
+      "canDo": "I can tell when a stranger is asking where I am or who's home, and block, report and tell an adult.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 2b",
+        "ISTE 2d",
+        "CSTA MS-DAT-IM-28",
+        "CSTA MS-SOC-HU-43"
+      ],
+      "reteach": {
+        "module": "privacy-security",
+        "step": 4
+      }
+    },
+    "dc.security.sign-out": {
+      "name": "Sign out on shared devices",
+      "studentName": "Sign out",
+      "canDo": "I can sign out of my accounts on a shared device, because closing the app isn't enough.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 2b",
+        "ISTE 2d",
+        "CSTA MS-SOC-HU-43",
+        "CSTA MS-SYS-SE-33"
+      ],
+      "reteach": {
+        "module": "privacy-security",
+        "step": 5
+      }
+    },
+    "dc.info.check-source": {
+      "name": "Check who's behind a source",
+      "studentName": "Check the source",
+      "canDo": "I can leave a site and search its name to find out who's behind it before I use it.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 3b"
+      ],
+      "reteach": {
+        "module": "digital-citizenship",
+        "step": 1
+      }
+    },
+    "dc.info.verify-citations": {
+      "name": "Look up every source an AI gives",
+      "studentName": "Check AI sources",
+      "canDo": "I can look up each source a chatbot gives to see if it's real and says what it claims.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 3b"
+      ],
+      "reteach": {
+        "module": "digital-citizenship",
+        "step": 2
+      }
+    },
+    "dc.ethics.credit-creators": {
+      "name": "Credit and permission",
+      "studentName": "Give credit",
+      "canDo": "I can find who made something and get permission or give the credit the rules require.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness",
+        "ISTE 2c"
+      ],
+      "reteach": {
+        "module": "digital-citizenship",
+        "step": 3
+      }
+    },
+    "dc.info.verify-before-acting": {
+      "name": "Check before you give or share",
+      "studentName": "Check it first",
+      "canDo": "I can check a fundraiser or post myself before I give money or share it.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness",
+        "ISTE 2b",
+        "ISTE 3b"
+      ],
+      "reteach": {
+        "module": "digital-citizenship",
+        "step": 4
+      }
+    },
+    "dc.safety.report-block": {
+      "name": "Report and block",
+      "studentName": "Report and block",
+      "canDo": "I can report and block someone who's being hateful, instead of answering back.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "digital-citizenship",
+        "step": 5
+      }
+    },
+    "dc.brand.audience": {
+      "name": "Know who can see it",
+      "studentName": "Who can see it",
+      "canDo": "I can predict who will see what I post or share, including people I didn't send it to.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Awareness",
+        "CASEL Social Awareness",
+        "ISTE 2a",
+        "ISTE 2b"
+      ],
+      "reteach": {
+        "module": "professional-brand",
+        "step": 1
+      }
+    },
+    "dc.brand.fix-at-source": {
+      "name": "Fix it at the source",
+      "studentName": "Clean up a post",
+      "canDo": "I can untag myself and ask the person who posted something to take it down.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Awareness",
+        "ISTE 2a"
+      ],
+      "reteach": {
+        "module": "professional-brand",
+        "step": 5
+      }
+    }
+  }
+}

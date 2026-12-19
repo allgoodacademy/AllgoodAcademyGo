@@ -396,6 +396,19 @@ handful of students.
 - **Counting teachers.** `scripts/report-teacher-accounts.js` (or Actions → "Teacher accounts report") is read-only and prints counts only; per-account detail goes to the gitignored `reports/` folder. The same workflow's second step, `scripts/report-teacher-funnel.js`, breaks down who Insider's teacher funnel counts as a teacher (counts only; the rule is `isTeacherAccount` in `functions/rollups.js`).
 - **Refunds.** A full Stripe refund takes back only the paid year: `proUntil` goes back one year, never earlier than now. A Founding Teacher who paid and was refunded keeps their free months.
 
+## Reports opens with Skills (AA-130, SK1, 2026-12-19)
+
+Above the Reports tabs, when the class has any assigned lab whose registry row tags its steps
+with skills (`items`; Digital Decisions today), a **Skills** card answers "What do I reteach,
+and to whom?": **Reteach first** (the weakest skill with 5+ students, when under 70%, with the
+Case where the class's first-try share is lowest, **Open that report** and **Who needs it**),
+then a row per skill, weakest first ("Not enough yet" under 5 students, last), then **By
+student** (collapsed). Numbers come from `derive.js` `skillSplits()`, built on
+`gradedFirstPass()`, which the per-question list (`drillLesson`) uses too, so a single-item
+Case shows the same share in both. Nothing new is collected. Views: `mc:reports:skills` while
+the card shows; actions `skills_open_report` (`itemId`) and `skills_who_needs_it`. Rules and
+how to tag a new build: `docs/skills.md`; fields: `docs/data-dictionary.md` §11.
+
 ## Reports by kind of work, and Español (2026-11-27)
 
 **Reports** has one tab per kind of work: Lessons, Challenges, Games, Simulations, Español.
