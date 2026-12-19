@@ -383,7 +383,9 @@ test('TR1: Save your progress (a student) still passes', { skip, timeout: 120000
 
 /* ================= 4. The top bar fits ================= */
 // The widths the work item names, plus the edges of each collapse step (and a small tablet).
-const WIDTHS = process.env.TR1_SWEEP ? [320, 360, 390, 414, 640, ...Array.from({ length: 129 }, (_, k) => 641 + k * 10)] : [320, 360, 390, 414, 640, 700, 768, 781, 901, 960, 1001, 1024, 1041, 1091, 1100, 1181, 1280, 1300, 1341, 1366, 1440, 1920];   // TR1_SWEEP=1: every 10 px, 641 to 1921
+const WIDTHS = process.env.TR1_SWEEP ? [320, 360, 390, 414, 640, ...Array.from({ length: 129 }, (_, k) => 641 + k * 10)] : [320, 360, 390, 414, 640, 700, 768, 780, 781, 850, 900, 901, 960, 1000, 1001, 1024, 1041, 1091, 1100, 1181, 1200, 1201, 1280, 1300, 1341, 1366, 1440, 1441, 1920];   // TR1_SWEEP=1: every 10 px, 641 to 1921
+// AA-129: six tabs since Videos. 780/781 and 900/901 are either side of the tabs' own row (now up
+// to 900), and 1000/1001, 1200/1201 and 1440/1441 are where the tab pills tighten.
 // Every button and link in .sc-top that is shown: its right edge (and left edge) in the viewport.
 const overflow = (page) => page.evaluate(() => {
     const out = [];
@@ -411,6 +413,8 @@ async function faces(ctx) {
 test('TR1: the top bar fits at every width, in all four faces, with and without the strip', { skip, timeout: 300000 }, async () => {
     const problems = [];
     const check = async (page, face) => {
+        // The bar this measures is the six-tab one (Videos is the newest tab, AA-129).
+        assert.ok(await page.evaluate(() => [...document.querySelectorAll('.sc-tabs .sc-tab')].some((a) => /Videos/.test(a.textContent))), `${face}: the Videos tab is in the bar`);
         for (const strip of [false, true]) {
             await page.evaluate((on) => document.documentElement.classList.toggle('wl-strip-on', on), strip);
             for (const w of WIDTHS) {
