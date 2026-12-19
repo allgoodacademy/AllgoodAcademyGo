@@ -1,0 +1,44 @@
+# Teacher preview walk (TS1, AA-122): a new visitor picks "I'm a teacher"; the tour's first step
+# no longer claims the preview is exactly what students see; "See it as a student" shows the
+# student view (no Assign buttons, "Play Read the Signal") and "Back to teacher view" returns,
+# each surviving a reload; "Assign to a class" opens the sign-up in the dashboard look and
+# Google, consent and a class name still land on /#class with a new code; signed-in teachers
+# (free and Pro) and students never get the pill. Headless Chromium against the LOCAL auth +
+# Firestore emulators: auth-core.js is served pointed at the emulators and every other host but
+# the Firebase SDK is blocked.
+name: Teacher preview walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/help/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'firestore.rules'
+      - 'tests/teacher-preview-walk.test.mjs'
+      - '.github/workflows/teacher-preview-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:teacher-preview

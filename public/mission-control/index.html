@@ -17,8 +17,9 @@
      signed in with a class, this page sends them to /#class, keeping any query
      string (Stripe's ?pro=welcome return lands here and is finished there). Old links,
      printed guides and emails that say /mission-control/ keep working.
-     Styling: the site's cream canvas, Georgia headings and Verdana body, under the shared
-     pill nav (nav/nav.js). -->
+     Styling: since TS1 (AA-122) a white card over the dashboard's dimmed orbit photo, under a
+     small header back to the dashboard (auth-look.css, linked after the <style> below). The
+     generated site nav stays in the page for build-nav, hidden by auth-look.css. -->
 <style>
 :root{
   --canvas:var(--color-cream); --surface:var(--color-surface); --ink:var(--color-ink);
@@ -76,8 +77,10 @@ button.screen-link:disabled{opacity:.5;cursor:not-allowed}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
 </style>
+<link rel="stylesheet" href="/mission-control/auth-look.css">
 </head>
 <body>
+<header class="mk-top"><a class="logo" href="/#home"><img src="/assets/brand/allgood-lightbulb.svg" alt="">Allgood Academy</a><a class="back" href="/#home">← Back to the dashboard</a></header>
 
 <!-- BEGIN GENERATED NAV -->
 <!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
