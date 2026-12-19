@@ -1065,23 +1065,68 @@ try {
   }
 }
 
+// --- THE SKILL CATALOG (AA-130, SK1, 2026-12-19) ---------------------------------------
+// One file, public/data/skills.json, names every skill any item can measure (docs/skills.md).
+// Registry rows map their items to skills (`items`); events carry only the item; reports join
+// at read time. Here:
+//   - every skill has a good id (<domain>.<area>.<skill>[.<detail>]), a name, a studentName, a
+//     canDo, a `standards` list, and a `reteach` that is one of its own items (null only when no
+//     item names it yet);
+//   - public/data/skills-es.json is exactly the es.* skills (scripts/sync-skills-es.js);
+//   - a LAB's `items` are keyed by a 0-based step index inside 0…stepsTotal-1, every counted step
+//     names at least one skill, and every skill is in the catalog.
+// (A series nivel's `items` are checked in the SERIES section below.)
+let SKILL_CATALOG = {};
+{
+  const FILE = 'public/data/skills.json';
+  try { SKILL_CATALOG = JSON.parse(read(FILE)).skills || {}; } catch (e) { fail(`${FILE}: missing or not valid JSON`); }
+  const SK = SKILL_CATALOG;
+  // Where each skill is measured: registry row id -> items key -> skills.
+  const usedAt = {};
+  for (const m of REGISTRY) {
+    if (!m.items || typeof m.items !== 'object' || m.retired) continue;
+    for (const [key, it] of Object.entries(m.items)) for (const k of (it && it.skills) || []) (usedAt[k] = usedAt[k] || []).push({ module: m.id, step: m.series ? key : Number(key) });
+  }
+  for (const [id, sk] of Object.entries(SK)) {
+    if (!/^[a-z]+\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(id)) fail(`${FILE}: skill id "${id}" must be <domain>.<area>.<skill>[.<detail>] (lowercase)`);
+    if (!sk || !String(sk.name || '').trim()) fail(`${FILE}: "${id}" needs a plain teacher-facing \`name\``);
+    if (!sk || !String(sk.canDo || '').trim()) fail(`${FILE}: "${id}" has no \`canDo\` (the "I can…" line a teacher reads on its row)`);
+    // AA-118 (ES1b): the student-facing name (an Estampa's "You'll practice" list).
+    if (!sk || !String(sk.studentName || '').trim()) fail(`${FILE}: "${id}" needs a short, student-facing \`studentName\``);
+    if (!sk || !Array.isArray(sk.standards) || sk.standards.some((c) => typeof c !== 'string' || !c.trim())) fail(`${FILE}: "${id}" needs \`standards\`, a list of codes ([] until Curriculum & Learning Science fills it)`);
+    const at = usedAt[id] || [];
+    const r = sk && sk.reteach;
+    if (r === null || r === undefined) { if (at.length) fail(`${FILE}: "${id}" needs \`reteach\` { module, step }, the item that teaches it best (default: its first item, ${JSON.stringify(at[0])})`); }
+    else if (!at.some((x) => x.module === r.module && x.step === r.step)) fail(`${FILE}: "${id}" reteach ${JSON.stringify(r)} is not one of the items that name it (${at.map((x) => `${x.module}:${x.step}`).join(', ') || 'none'})`);
+  }
+  try {
+    const { want, TO } = require('./sync-skills-es.js');
+    if (read(TO) !== want()) fail(`${TO}: out of date with ${FILE} (it is a copy of the es.* skills). Run \`node scripts/sync-skills-es.js\` and commit the result.`);
+  } catch (e) { fail(`public/data/skills-es.json: ${e.message}`); }
+  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired)) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: \`items\` must map a step index to { skills }`); continue; }
+    if (m.type !== 'lab' && m.type !== 'challenge') fail(`${where}: only a lab, a Challenge or a series nivel may have \`items\` (got type "${m.type}")`);
+    for (const [key, it] of Object.entries(m.items)) {
+      const step = Number(key);
+      if (!/^\d+$/.test(key) || step > Number(m.stepsTotal) - 1) fail(`${where}: \`items\` names step "${key}", outside 0…${Number(m.stepsTotal) - 1} (0-based, as in MODULE_DATA)`);
+      if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: counted step ${key} names no skills`); continue; }
+      for (const k of it.skills) if (!SK[k]) fail(`${where}: step ${key} names skill "${k}", which is not in ${FILE}`);
+    }
+  }
+}
+
 // --- SERIES niveles (Estampas, AA-115, ES1, 2026-12-18) ---------------------------------
 // A series nivel is a story row with `series: { id, place, level }`, played by one shared player
 // from its data file, public<url>level.json (schema 1, docs/estampas.md). The data file names its
 // drawings, cards, actions and hints by key; /js/estampas-actors.js must draw every one. Its checks
 // (items) must match the registry row's `items` both ways, and every skill an item names must be in
-// public/data/skills-es.json. Events carry the item id, never the skills.
+// the skill catalog (public/data/skills.json since AA-130; its es.* skills are copied to
+// skills-es.json). Events carry the item id, never the skills.
 {
   const A = require(path.join(root, 'public/js/estampas-actors.js'));
-  const SKILLS_FILE = 'public/data/skills-es.json';
-  let SK = {};
-  try { SK = JSON.parse(read(SKILLS_FILE)).skills || {}; } catch (e) { fail(`${SKILLS_FILE}: missing or not valid JSON`); }
-  for (const [id, sk] of Object.entries(SK)) {
-    if (!/^es\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(id)) fail(`${SKILLS_FILE}: skill id "${id}" must be es.<area>.<topic>[.<detail>]`);
-    if (!sk || !String(sk.name || '').trim() || !String(sk.canDo || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a plain \`name\` and a teacher-facing \`canDo\``);
-    // AA-118 (ES1b): the student-facing name an Estampa's page lists under "You'll practice".
-    if (!sk || !String(sk.studentName || '').trim()) fail(`${SKILLS_FILE}: "${id}" needs a student-facing \`studentName\` (the Estampa page's "You'll practice" list)`);
-  }
+  const SKILLS_FILE = 'public/data/skills.json';
+  const SK = SKILL_CATALOG;
   const series = REGISTRY.filter((m) => m.series && !m.retired);
   // A key may carry an argument ("pollitos:3", "garzaEn:arbol", "ruedaPaint:#D7262B"): it is valid when
   // the actors module draws it without throwing and returns a picture.

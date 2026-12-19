@@ -17,6 +17,9 @@ export const T_ACTION_META = {
     guide_download: ['guide', 'via'],
     pro_panel_open: ['reason'],
     weekly_report_toggled: ['on'],
+    // AA-130 (SK1): the Skills card's "Open that report" (which lab's report) and "Who needs it".
+    skills_open_report: ['itemId'],
+    skills_who_needs_it: [],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items'];
 

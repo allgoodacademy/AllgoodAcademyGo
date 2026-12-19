@@ -169,6 +169,13 @@
     "              and the picked option's category: a report joins them here for the skills.",
     "              check-modules fails an item missing here, an answer or option that differs from the",
     "              level file, or a skill not in skills-es.json.",
+    "  items       (labs, AA-130 SK1, 2026-12-19) OPTIONAL on a lab: { \"<step>\": { skills } }, keyed by the",
+    "              0-based step index (as in MODULE_DATA; Case N = step N-1). Only the Cases that are",
+    "              counted are listed (Digital Decisions: Cases 2-6; Case 1 and the debrief are not).",
+    "              skills are ids from public/data/skills.json, the one skill catalog (skills-es.json is its",
+    "              es.* copy). Events carry only the step (scenarioIndex): Mission Control's Skills card",
+    "              joins them here at read time. check-modules fails a step outside 0..stepsTotal-1, a",
+    "              listed step with no skills, or a skill not in skills.json. docs/skills.md.",
     "",
     "ORPHANED SKILLS (top-level `orphanedSkills`, a sibling of `modules`)",
     "  A game diagnosing a skill that no GoodBlock teaches is normally a BUILD FAILURE: the",
@@ -497,6 +504,13 @@
       "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["sel.social.right-room"]},
+        "2": {"skills": ["sel.social.right-room"]},
+        "3": {"skills": ["sel.social.clear-ask"]},
+        "4": {"skills": ["sel.social.upstander"]},
+        "5": {"skills": ["sel.self.pause-reply"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -569,6 +583,13 @@
       "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.safety.spot-scam"]},
+        "2": {"skills": ["dc.privacy.app-permissions"]},
+        "3": {"skills": ["dc.security.passwords"]},
+        "4": {"skills": ["dc.safety.data-grab"]},
+        "5": {"skills": ["dc.security.sign-out"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -627,6 +648,13 @@
       "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.info.check-source"]},
+        "2": {"skills": ["dc.info.verify-citations"]},
+        "3": {"skills": ["dc.ethics.credit-creators"]},
+        "4": {"skills": ["dc.info.verify-before-acting"]},
+        "5": {"skills": ["dc.safety.report-block"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -699,6 +727,13 @@
       "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.brand.audience"]},
+        "2": {"skills": ["sel.social.right-room"]},
+        "3": {"skills": ["dc.ethics.credit-creators"]},
+        "4": {"skills": ["dc.brand.audience", "sel.social.right-room"]},
+        "5": {"skills": ["dc.brand.fix-at-source"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
