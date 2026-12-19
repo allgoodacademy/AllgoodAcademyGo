@@ -789,6 +789,7 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-gap{display:grid;gap:6px;font-size:14px;font-weight:700;margin-bottom:4px}
 .fx-gap input{font:inherit;font-weight:400;font-size:15px;padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff}
 .fx-gap input::placeholder{color:var(--sc-faint)}
+.fx-gap-n{font-size:13px;font-weight:400;color:rgba(255,255,255,.78)}
 .fx-count{font-size:13.5px;color:var(--sc-soft)}
 .fx-fb{display:flex;gap:10px;flex-wrap:wrap}
 .fx-link{border:0;background:none;color:var(--sc-soft);text-decoration:underline;cursor:pointer;font-weight:700;font-size:14px;padding:8px 4px;min-height:44px}
@@ -819,3 +820,4 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-stu-p{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:6px 0 4px;padding:0 var(--sc-pad)}
 .fx-stu .fx-pill{background:rgba(207,70,22,.24);border-color:rgba(235,141,105,.6)}
 @media (max-width:640px){.fx-skills{grid-template-columns:1fr}.fx-strip{margin:14px 16px 0}.fx-stu-p{padding:0 16px}.fx-sheet .sc-sheet-h h2{font-size:22px}}
+
