@@ -1,0 +1,40 @@
+# Cache-bust walk (AA-137, CB1): after a deploy, a returning teacher or student runs the new code
+# on their next load. Headless Chromium with its real HTTP cache, against the site served by
+# superstatic (Firebase Hosting's static server) with firebase.json's headers: deploy 1, load the
+# dashboard and a lab, deploy 2 (changed showcase.js and lab-end.js, stamped as the deploy workflows
+# stamp), load again: the new code runs and unchanged files stay cached. A control run without
+# versions shows the stale code the walk is there to catch. No emulators; outside hosts blocked.
+name: Cache-bust walk
+
+on:
+  pull_request:
+    paths:
+      - 'firebase.json'
+      - 'scripts/stamp-asset-versions.js'
+      - 'scripts/build-demo.mjs'
+      - 'public/dashboard/index.html'
+      - 'public/jsh/shared/**'
+      - 'tests/cache-bust-walk.test.mjs'
+      - 'tests/asset-versions.test.mjs'
+      - '.github/workflows/cache-bust-walk.yml'
+      - '.github/workflows/firebase-hosting-*.yml'
+      - '.github/workflows/staging-deploy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/asset-versions.test.mjs
+      - run: npm run test:cache-bust-walk

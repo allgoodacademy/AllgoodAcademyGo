@@ -8,7 +8,7 @@ Estampas are short Novato picture stories for Spanish 1. Each **place** (today H
 |---|---|---|
 | The player | `public/js/estampas-player.js` | Captions with the yellow noun highlight and the verb underline timed to the clip; scenes, checks, the fork and the end; hints; audio; telemetry. Reads everything from the nivel's `level.json`. |
 | The actors | `public/js/estampas-actors.js` | Every drawing (`ART`: scenes, `CARD`: option pictures), the named actions a line can fire (`makeActions`: `crow`, `peck`…), and the hint pictures (`GL`). Pure, so Node can load it (`check-modules` does). |
-| The look | `public/assets/css/estampas-v1.css` | Cached a year: a change is a new `-v2` file. |
+| The look | `public/assets/css/estampas-v1.css` | Cached a year under a per-deploy `?v=` (CB1, `docs/architecture.md` §2 Caching): edit it in place. |
 | A nivel's data | `public/espanol/estampas/<place>/n<level>/level.json` | Schema 1, below. |
 | A nivel's page | `public/espanol/estampas/<place>/n<level>/index.html` | **Generated** by `npm run build:estampas`. Never edit it by hand. |
 | The level map | `public/espanol/estampas/<place>/index.html` | **Generated**. Every nivel, in the suggested order, all open; ✓ on each nivel the student has finished (read from their account, below), and the first unfinished one marked as suggested. `?next=1` sends the student straight on to that one (the /join/ list links it so). The Español hub's single Estampas postcard opens it. |

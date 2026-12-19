@@ -3,6 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { buildCatalog } from '../public/insider/registry.js';
 
 const registry = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8'));
@@ -77,10 +79,20 @@ test('Insider never opens a native browser dialog (alert / confirm / prompt)', (
   assert.deepEqual(hits, [], 'use askConfirm / askText / tell (the in-page modal) instead');
 });
 
-test('everything under /insider/ is served no-cache, so the page and its scripts cannot go out of step', () => {
+// Since AA-137 (CB1) the page is no-cache and each deploy loads its scripts under new ?v= URLs
+// (scripts/stamp-asset-versions.js), which is what keeps them in step; tests/asset-versions.test.mjs
+// checks the headers as a whole.
+test('Insider\'s page is served no-cache and loads every script under a versioned URL, so the two cannot go out of step', async () => {
   const fb = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
-  const rule = fb.hosting.headers.find((h) => h.source === '/insider/**');
-  assert.ok(rule && rule.headers.some((x) => x.key === 'Cache-Control' && /no-cache/.test(x.value)));
+  const noCache = (src) => fb.hosting.headers.some((h) => h.source === src && h.headers.some((x) => x.key === 'Cache-Control' && /no-cache/.test(x.value)));
+  assert.ok(noCache('/insider{,/}') && noCache('**/*.html') && noCache('/**/'));
+  const { stampTree } = createRequire(import.meta.url)('../scripts/stamp-asset-versions.js');
+  const root = fileURLToPath(new URL('../public/', import.meta.url));
+  const r = stampTree(root);
+  const page = r.out.get(join(root, 'insider/index.html')).text;
+  const refs = [...page.matchAll(/(['"])((?:\/|\.\.?\/)[^'"]+\.(?:js|css)(?:\?[^'"]*)?)\1/g)].map((m) => m[2]);
+  assert.ok(refs.length > 3);
+  for (const u of refs) assert.match(u, /\?v=[0-9a-f]{10}$/, u);
 });
 
 test('forkPath: a student\'s saved path as the Español page\'s words (Prompt HF)', async () => {
