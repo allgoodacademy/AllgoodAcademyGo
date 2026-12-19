@@ -445,7 +445,7 @@ if (claimingPages.length) {
 //
 // Policy is NOT "remove the promise". A promise to delete children's data is a
 // compliance floor, not a marketing line. The fix is always to run the job.
-const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html'];
+const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html', 'public/policies/index.html'];
 // A deletion verb within ~120 characters of a duration. Deliberately narrow: prose about
 // "deleting your account" with no timeframe is not a retention promise, and a duration with
 // no deletion verb ("90 days of access") is not one either. Both halves, close together.

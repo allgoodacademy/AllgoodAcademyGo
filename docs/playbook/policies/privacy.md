@@ -3,10 +3,11 @@ id: pol-privacy
 title: "Policy: privacy in plain English"
 type: policy
 summary: No student accounts, no ads, never sold.
-verified: 2026-11-29
+verified: 2026-12-19
 help:
 draft: false
 public: true
+anchor: student-data
 ---
 
 ## In plain English
@@ -15,4 +16,4 @@ Students never need an account. We collect learning activity to improve lessons 
 
 ## What's actually happening
 
-The public version will be the summary at the top of /policies/ (next prompt). The full privacy page, `public/privacy.html`, stays the legal source; if the two ever disagree, the privacy page wins and this entry gets fixed.
+The public version is the Student data section of /policies/. The full privacy page, `public/privacy.html`, stays the legal source; if the two ever disagree, the privacy page wins and this entry gets fixed.

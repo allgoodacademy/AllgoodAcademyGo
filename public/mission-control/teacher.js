@@ -57,12 +57,13 @@ import { recordAction, gaParams } from './track.js';
 // The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
 import * as CK from './checkin.js';
 
-// Embarque → Aduana (the growth view and the postcard rubric) is behind a flag: on for
-// staging, off for production until the item bank has had its native-speaker review. See
-// /js/site-config.js, which the dashboard loads before this module.
-// The one exception while it is off: an admin account that opened the dashboard with
-// ?checks=preview (AG_CONFIG.espanolChecksFor). Decided in load(), once the user is known;
-// nothing reads it before then.
+// Embarque → Aduana (the growth view and the postcard rubric) is behind a flag, and the flag
+// is ON everywhere, production included, since the item bank's review on 2026-11-27
+// (PRODUCTION_ESPANOL_CHECKS in /js/site-config.js, which the dashboard loads before this
+// module). The rest only matters if that is ever set back to false: an admin account that
+// opened the dashboard with ?checks=preview still sees the checks
+// (AG_CONFIG.espanolChecksFor). Decided in load(), once the user is known; nothing reads it
+// before then.
 let CHECKS_ON = !!(window.AG_CONFIG && window.AG_CONFIG.ESPANOL_CHECKS_ON);
 const CHECKS_PREVIEW = () => CHECKS_ON && !(window.AG_CONFIG && window.AG_CONFIG.ESPANOL_CHECKS_ON);
 

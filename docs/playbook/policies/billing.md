@@ -3,10 +3,11 @@ id: pol-billing
 title: "Policy: Pro billing and refunds"
 type: policy
 summary: 30-day refund on the first payment, cancel any time. The one place prices live.
-verified: 2026-11-29
+verified: 2026-12-19
 help: pro
 draft: false
 public: true
+anchor: pro-billing
 ---
 
 ## In plain English
@@ -19,4 +20,4 @@ Of course. Thanks for giving Pro a try. I've refunded your payment in full, and 
 
 ## What's actually happening
 
-Refunds are issued in Stripe. Before refunding, check (1) it's within 30 days of the first payment and the teacher hasn't been refunded before, or (2) it's within 30 days of a yearly renewal and Pro hasn't been used since. Never use students' activity to decide a refund. Set the teacher's plan back to free after refunding (unless automatic billing already does).
+Refunds are issued in Stripe. Before refunding, check (1) it's within 30 days of the first payment and the teacher hasn't been refunded before, or (2) it's within 30 days of a yearly renewal and Pro hasn't been used since. Never use students' activity to decide a refund. Set the teacher's plan back to free after refunding (unless automatic billing already does). The public version is /policies/#pro-billing; `tests/policies.test.mjs` holds its prices to `public/mission-control/plan-config.js`.

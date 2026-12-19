@@ -124,7 +124,7 @@ ${renderColumns()}
     </div>
     <div class="legal">
       <span>© 2026 Allgood Academy</span>
-      <span><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+      <span><a href="/policies/">Policies</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
     </div>
   </div>
 </footer>
