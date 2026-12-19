@@ -14,13 +14,16 @@ export const LATEST = 5;   // comments shown on the module page
 
 export const inWindow = (r, range) => !range || (r.ms >= range.fromMs && r.ms < range.toMs);
 
-/* One module's pulse: { n, counts: { time: { long, right, short }, ... }, comments: [row] }. */
+/* One module's pulse: { n, counts: { time: { long, right, short }, ... }, answered: { time, level,
+   again } (how many check-ins answered each row), comments: [row] }. */
 export function pulseFor(rows, moduleId, range = null, { latest = LATEST } = {}) {
     const mine = (rows || []).filter((r) => r && r.moduleId === moduleId && inWindow(r, range));
     const counts = Object.fromEntries(QUESTIONS.map((q) => [q.key, Object.fromEntries(q.options.map((o) => [o.v, 0]))]));
-    mine.forEach((r) => QUESTIONS.forEach((q) => { if (r[q.key] in counts[q.key]) counts[q.key][r[q.key]]++; }));
+    // MH1 (AA-138): a check-in answers ONE row now, so each row has its own total (`answered`).
+    const answered = Object.fromEntries(QUESTIONS.map((q) => [q.key, 0]));
+    mine.forEach((r) => QUESTIONS.forEach((q) => { if (r[q.key] in counts[q.key]) { counts[q.key][r[q.key]]++; answered[q.key]++; } }));
     const comments = mine.filter((r) => typeof r.comment === 'string' && r.comment.trim()).sort((a, b) => b.ms - a.ms);
-    return { n: mine.length, counts, comments: comments.slice(0, latest), commentCount: comments.length };
+    return { n: mine.length, counts, answered, comments: comments.slice(0, latest), commentCount: comments.length };
 }
 
 /* What needs attention, rule 8 (docs/insider-insights.md): two or more check-ins on one module in
@@ -38,4 +41,16 @@ export function pulseAlerts(rows, nowMs, days = 30) {
         if (r.time === 'long' || r.level === 'hard') g.flagged++;
     });
     return [...by.values()].filter((g) => g.flagged >= PULSE_MIN).sort((a, b) => b.flagged - a.flagged || a.moduleId.localeCompare(b.moduleId));
+}
+
+/* THE RESPONSE RATE (MH1, AA-138): Data health's line, from the rollup's insider_summary/path
+   `checkins` ({ days: 30, shown, answered, dismissed }: Mission Control's checkin_* actions on the
+   teacher stream). Amber below RATE_WARN once at least RATE_MIN check-ins were shown. */
+export const RATE_WARN = 30, RATE_MIN = 10;
+export function checkinRate(c) {
+    if (!c || typeof c.shown !== 'number') return null;
+    const rate = c.shown ? Math.round((c.answered / c.shown) * 100) : null;
+    const warn = c.shown >= RATE_MIN && rate !== null && rate < RATE_WARN;
+    const text = `Teacher check-ins: shown ${c.shown}, answered ${c.answered}${rate === null ? '' : ` (${rate}%)`}, last ${c.days || 30} days`;
+    return { text, rate, warn, dismissed: c.dismissed || 0 };
 }

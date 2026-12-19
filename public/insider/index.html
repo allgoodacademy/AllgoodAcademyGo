@@ -335,6 +335,7 @@
         import * as INS from './insights.js';
         // TF1 (AA-123): the Teacher pulse and rule 8 over teacher_checkins.
         import * as PULSE from './pulse.js';
+        import { TEACHER_PATH, STUDENT_PATH, pathFold, PATH_FEW } from '/js/metrics.js';
         import { TERMS } from './terms.js';
         import { runTour } from './tour.js';
 
@@ -444,7 +445,7 @@
            folded from the rollup's per-day document (insider_summary/days_0..3) and compared
            with the previous range of the same length. The header's 7d / 30d / 90d / All picker
            stays for the pages that only have fixed ranges (Games, Help, Sources, Blog…). */
-        const RANGE_PAGE = { today: 'today', modules: 'learning', module: 'learning', questions: 'learning', growth: 'growth', users: 'people' };
+        const RANGE_PAGE = { today: 'today', modules: 'learning', module: 'learning', questions: 'learning', growth: 'growth', path: 'growth', users: 'people' };
         const RANGE_DEFAULT = { today: 'week', learning: '30', growth: '30', people: '7' };
         const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
         const rangeChoice = {};
@@ -820,8 +821,9 @@
                 case 'questions': return [M, S('modules')];
                 case 'numbers': return [];
                 case 'growth': return [M, S('growth'), ...DAYS_KEYS(), 'stripe_events', 'stripe_unmatched'];
+                case 'path': return [M, S('path'), ...DAYS_KEYS()];
                 // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
-                case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
+                case 'health': return [M, S('today'), S('modules'), S('path'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
@@ -1296,7 +1298,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', path: 'Happy path', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1310,7 +1312,8 @@
             { key: 'learning', label: 'Learning', tabs: [['modules', 'Modules'], ['questions', 'Questions'], ['numbers', 'What the numbers mean']] },
             // AA-99: TPT growth per listing is its own tab after Channels. The How I build
             // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
-            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
+            // MH1 (AA-138): Happy path, the teacher and student stage funnels, right after Growth.
+            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['path', 'Happy path'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help'], ['demo', 'Demo']] },
         ];
@@ -1319,7 +1322,7 @@
         const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people', student: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
-        ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
+        ['growth', 'path', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         // DR1: ?range=… is the range control's, not part of the route.
@@ -1402,7 +1405,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
+            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, path: renderPath, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1823,10 +1826,13 @@
             // the rest of the run still lands, and this says the ranges are out of date.
             if (meta && meta.daysError)
                 warn.push({ text: `The last rollup could not write its figures by day (${meta.daysError}), so ranges other than All time show the run before. Everything else is current.`, href: '#/health', act: 'Refresh' });
+            // MH1 (AA-138): the teacher check-in's response rate (rollup, insider_summary/path).
+            const ckRate = PULSE.checkinRate((sumDoc('path') || {}).checkins);
+            if (ckRate && ckRate.warn) warn.push({ text: `${ckRate.text}: under ${PULSE.RATE_WARN}% of the check-ins shown were answered. Ask fewer, or at a better moment (mission-control/checkin.js).`, href: '#/health', act: 'Data health' });
             if (meta && meta.accountDates === false)
                 warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
-                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}</section>
+                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}${meta ? `<p class="text-sm mt-3 ${ckRate && ckRate.warn ? 'text-amber-800 font-bold' : 'v2-ink'}" id="checkin-rate">${ckRate ? `${ckRate.warn ? '<i data-lucide="triangle-alert" class="w-4 h-4 inline-block align-[-3px]" aria-hidden="true"></i> ' : ''}${esc(ckRate.text)}.${ckRate.dismissed ? ` ${ckRate.dismissed} dismissed ("Not now").` : ''}${ckRate.warn ? ` Under ${PULSE.RATE_WARN}%.` : ''}` : 'Teacher check-ins: no figures yet (they arrive with the next rollup).'}</p>` : ''}</section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
             </div>${ratingsCard()}${retentionCard()}${sourcesCard()}`;
         }
@@ -4272,10 +4278,10 @@
         function pulseCard(row) {
             const { range, label } = pulseRange();
             const p = PULSE.pulseFor(D.checkins, row.registryId || row.id, range);   // check-ins carry the registry id
-            const head = `<h3 id="pulse-h" class="text-base font-bold v2-ink mb-1">Teacher pulse</h3><p class="text-sm v2-soft mb-3">${p.n ? `${plural(p.n, 'check-in', 'check-ins')} from teachers` : 'No check-ins from teachers'} · ${esc(label)}. A teacher is asked once per class, after half the class finishes it or its due date passes.${cap('teacher_checkins')}</p>`;
+            const head = `<h3 id="pulse-h" class="text-base font-bold v2-ink mb-1">Teacher pulse</h3><p class="text-sm v2-soft mb-3">${p.n ? `${plural(p.n, 'check-in', 'check-ins')} from teachers` : 'No check-ins from teachers'} · ${esc(label)}. A teacher is asked one question at a time, at most once a week, after half a class finishes it or its due date passes (Level first, then Again?, Time once 5 teachers answered Again?). Each row counts the check-ins that asked it.${cap('teacher_checkins')}</p>`;
             if (!p.n) return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}</section>`;
-            const q = (x) => `<div><h4 class="text-sm font-bold v2-ink mb-2">${esc(x.label)}</h4><ul class="space-y-1">${x.options.map(o => { const n = p.counts[x.key][o.v]; return `<li class="frow"><span class="flabel">${esc(o.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, p.n)}%"></span></span><span class="fnum">${n} <span class="v2-soft">of ${p.n}</span></span></li>`; }).join('')}</ul></div>`;
-            const com = (c) => { const cl = classByCode(c.classCode); return `<li class="border-t border-slate-100 pt-2"><p class="text-sm v2-ink whitespace-pre-wrap">${esc(c.comment)}</p><p class="text-sm v2-soft mt-1"><a class="tlink" href="${profileHref(c.teacherUid, true)}" data-person="${esc(c.teacherUid)}">${esc(nameOfUid(c.teacherUid, 'A teacher'))}</a> · ${cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `Class ${esc(c.classCode)}`} · ${PULSE.QUESTIONS.map(x => esc(PULSE.labelOf(x.key, c[x.key]))).join(' · ')} · ${fmtDate(c.ms)}</p></li>`; };
+            const q = (x) => `<div><h4 class="text-sm font-bold v2-ink mb-2">${esc(x.label)}</h4><ul class="space-y-1">${x.options.map(o => { const n = p.counts[x.key][o.v], of = p.answered[x.key]; return `<li class="frow"><span class="flabel">${esc(o.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, of)}%"></span></span><span class="fnum">${n} <span class="v2-soft">of ${of}</span></span></li>`; }).join('')}</ul></div>`;
+            const com = (c) => { const cl = classByCode(c.classCode); return `<li class="border-t border-slate-100 pt-2"><p class="text-sm v2-ink whitespace-pre-wrap">${esc(c.comment)}</p><p class="text-sm v2-soft mt-1"><a class="tlink" href="${profileHref(c.teacherUid, true)}" data-person="${esc(c.teacherUid)}">${esc(nameOfUid(c.teacherUid, 'A teacher'))}</a> · ${cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `Class ${esc(c.classCode)}`} · ${PULSE.QUESTIONS.filter(x => c[x.key] !== undefined).map(x => esc(PULSE.labelOf(x.key, c[x.key]))).join(' · ')} · ${fmtDate(c.ms)}</p></li>`; };
             const comments = p.comments.length ? `<h4 class="text-sm font-bold v2-ink mt-4 mb-2">Latest comments${p.commentCount > p.comments.length ? ` <span class="font-normal v2-soft">(${p.comments.length} of ${p.commentCount}; the rest are in the Inbox)</span>` : ''}</h4><ul class="space-y-2">${p.comments.map(com).join('')}</ul>` : '<p class="text-sm v2-soft mt-4">No comments, only taps.</p>';
             return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}<div class="grid sm:grid-cols-3 gap-4">${PULSE.QUESTIONS.map(q).join('')}</div>${comments}</section>`;
         }
@@ -4412,6 +4418,37 @@
             return `${errorStrip()}${rangeControl('growth', { compare: !!b })}${rollupStrip('growth')}<div class="space-y-4">
                 <section class="v2-card p-4" aria-labelledby="gf-h"><h2 id="gf-h" class="text-base font-bold v2-ink mb-3">From visit to Pro · ${esc(rangeWords)}</h2>${funnel}<p class="text-xs v2-soft mt-3">Each step counts what happened in the range. Insider has no school record, so a Pro teacher stands for a Pro school.</p>${note}</section>
                 <section class="v2-card p-4" aria-labelledby="gs-h"><h2 id="gs-h" class="text-base font-bold v2-ink mb-3">Where they come from</h2>${table}<p class="text-xs v2-soft mt-3">A teacher (and their classes) counts for the How I Build article they signed up from, else the source of their first tracked visit, else "Not recorded". Blog opens the articles; TPT, Facebook and the other channels open Channels; a tag opens its campaigns. <a class="tlink" href="#/teachers">Where each teacher stopped</a>.</p></section></div>`;
+        }
+        /* THE HAPPY PATH (MH1, AA-138, 2026-12-19). Growth → Happy path (#/path): the Happy Path
+           Map v1.0's five teacher stages and five student stages as two funnels, each bar a stage
+           with its count, its % of the stage before, and the median time between stages. From the
+           rollup's insider_summary/path (test_path with Show test data): per UTC day of each
+           person's first stage, counts and gaps only (metrics.js pathDays), folded here for the
+           Growth range with pathFold. A person counts in the range their first stage falls in.
+           Under each funnel, a stage under PATH_FEW says not to decide on it yet. */
+        function pathFunnel(key, title, stages, json, b) {
+            let days = {};
+            try { days = JSON.parse(json || '{}'); } catch (e) { days = {}; }
+            const f = pathFold(stages, days, b ? b.from : null, b ? b.to : null);
+            const top = Math.max(1, f[0].n);
+            const medText = (x) => {
+                if (x.med == null) return '';
+                const v = x.unit === 'minutes' ? `${x.med} min` : `${x.med} ${x.med === 1 ? 'day' : 'days'}`;
+                const from = x.gapFrom === 'signUp' ? 'from sign-up' : `from ${esc((stages.find(s => s.id === x.gapFrom) || {}).name || '')}`;
+                return `<span class="block text-xs v2-soft">median ${v} ${from}</span>`;
+            };
+            const rows = f.map((x, i) => `<li class="frow frow-wide" data-stage="${x.id}" data-n="${x.n}"><span class="flabel">${i + 1} · ${esc(x.name)}<span class="block text-xs v2-soft">${esc(x.counts)}</span></span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(x.n ? 1 : 0, pct(x.n, top))}%"></span></span><span class="fnum">${x.n.toLocaleString()}${x.pctPrev != null ? ` <span class="v2-soft">(${x.pctPrev}% of the stage before)</span>` : ''}${x.any > x.n ? `<span class="block text-xs v2-soft">${x.any.toLocaleString()} reached it at all</span>` : ''}${medText(x)}</span></li>`).join('');
+            const few = f.some(x => x.few);
+            const empty = !f[0].n;
+            return `<section class="v2-card p-4" aria-labelledby="${key}-h" id="path-${key}"><h2 id="${key}-h" class="text-base font-bold v2-ink mb-3">${title}</h2>${empty ? `<p class="text-sm v2-soft">Nobody started this path in this range.</p>` : `<ol class="space-y-2" aria-label="${esc(title)}, stage by stage">${rows}</ol>`}${few ? `<p class="text-sm mt-3 text-amber-800 font-bold" data-few>Few ${key === 'teachers' ? 'teachers' : 'students'} yet: don't decide on a stage with fewer than ${PATH_FEW}.</p>` : ''}</section>`;
+        }
+        function renderPath() {
+            const d = sumDoc('path'), c = rangeChoice.growth, b = RG.bounds(c, endDay());
+            if (!d) return rangeControl('growth', { compare: false }) + (rollupStrip('path') || noRollup('Happy path'));
+            const words = b ? RG.spanLabel(b.from, b.to) : 'all time';
+            return `${errorStrip()}${rangeControl('growth', { compare: false })}${rollupStrip('path')}
+                <p class="text-sm v2-ink mb-4">Where teachers and students drop off, stage by stage (the Happy Path Map v1.0). Each funnel follows the people whose first stage fell in <strong>${esc(words)}</strong>; a stage counts those who reached it and every stage before it. Counts only, ${testWords()}. <a class="tlink" href="#/numbers/happy-path">What each stage counts</a>.</p>
+                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>`;
         }
         function bindLearning(page) {
             const p = $('page');

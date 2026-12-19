@@ -2070,7 +2070,8 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
   });
   const me = env.authenticatedContext('ck_teacher', tok('ck_teacher')).firestore();
   const other = env.authenticatedContext('ck_other', tok('ck_other')).firestore();
-  const row = (code, moduleId, extra = {}) => ({ teacherUid: 'ck_teacher', classCode: code, moduleId, time: 'long', level: 'right', again: 'yes', comment: 'Two periods, not one.', createdAt: serverTimestamp(), ...extra });
+  // MH1 (AA-138): one row per check-in (the survey standard), so `row` carries Level only.
+  const row = (code, moduleId, extra = {}) => ({ teacherUid: 'ck_teacher', classCode: code, moduleId, level: 'right', comment: 'Two periods, not one.', createdAt: serverTimestamp(), ...extra });
 
   await it('teacher_checkins: a teacher CAN write one check-in for their own class, with its Inbox message and the class state, in one batch', async () => {
     const b = writeBatch(me);
@@ -2080,7 +2081,7 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
     await assertSucceeds(b.commit());
   });
   await it('...but CANNOT write a second one for the same class and module (create only)', async () => {
-    await assertFails(setDoc(CK(me, 'CKIN01_the-dig'), row('CKIN01', 'the-dig', { time: 'short' })));
+    await assertFails(setDoc(CK(me, 'CKIN01_the-dig'), row('CKIN01', 'the-dig', { level: 'easy' })));
   });
   await it("...and CANNOT write one for another teacher's class, or in another teacher's name", async () => {
     await assertFails(setDoc(CK(me, 'CKIN02_the-dig'), row('CKIN02', 'the-dig')));
@@ -2089,11 +2090,21 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
   });
   await it('...and CANNOT write a mismatched id, an answer outside the three, a long comment, an extra field or a client time', async () => {
     await assertFails(setDoc(CK(me, 'CKIN01_other-id'), row('CKIN01', 'the-dig')));
-    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { time: 'forever' })));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { level: 'forever' })));
     await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { comment: 'x'.repeat(501) })));
     await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { studentUid: 'student_1' })));
     await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { createdAt: 5 })));
     await assertSucceeds(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { comment: 'x'.repeat(500) })));
+  });
+  await it('MH1: a check-in carries exactly ONE of time, level and again (the survey standard)', async () => {
+    const one = (k, v, mod = 'ai-companions') => { const r = row('CKIN01', mod); delete r.level; return { ...r, [k]: v }; };
+    await assertFails(setDoc(CK(me, 'CKIN01_ai-companions'), { ...row('CKIN01', 'ai-companions'), again: 'yes' }), 'two rows');
+    await assertFails(setDoc(CK(me, 'CKIN01_ai-companions'), { ...row('CKIN01', 'ai-companions'), time: 'long', again: 'yes' }), 'all three');
+    const none = row('CKIN01', 'ai-companions'); delete none.level;
+    await assertFails(setDoc(CK(me, 'CKIN01_ai-companions'), none), 'no row');
+    await assertFails(setDoc(CK(me, 'CKIN01_ai-companions'), one('again', 'sometimes')), 'a value outside the three');
+    await assertSucceeds(setDoc(CK(me, 'CKIN01_ai-companions'), one('again', 'maybe')));
+    await assertSucceeds(setDoc(CK(me, 'CKIN01_creating-with-ai'), one('time', 'short', 'creating-with-ai')));
   });
   await it('...a student, a guest and an anonymous session with a teacher uid CANNOT write one', async () => {
     const anonT = env.authenticatedContext('ck_teacher', { firebase: { sign_in_provider: 'anonymous' } }).firestore();

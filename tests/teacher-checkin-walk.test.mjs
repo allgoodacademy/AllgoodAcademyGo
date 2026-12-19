@@ -1,23 +1,30 @@
-// TEACHER CHECK-IN WALK (TF1, AA-123, 2026-12-19). Against the LOCAL Firebase emulators only.
+// TEACHER CHECK-IN WALK (TF1, AA-123; MH1, AA-138, 2026-12-19). Against the LOCAL Firebase
+// emulators only.
 //
 //   npm run test:checkin   (starts the auth + firestore emulators, runs this file)
 //
-// The walk, in the real pages:
+// The walk, in the real pages (MH1's survey standard: one row per check-in, at most one a week):
 //   1. A teacher signs in on /mission-control/, accepts the terms, makes a class and assigns
 //      The Dig and Where rain comes from (Assign several → Save assignments). No card yet.
 //   2. Four students join; two finish The Dig and two finish Where rain comes from.
-//   3. The card asks "How did The Dig go with Period 3?"; the teacher taps Too long / About right /
-//      I'd assign it again, writes a comment and sends: "Thanks, this goes straight to ...".
-//      One teacher_checkins document, one Inbox message (kind 'checkin'), the class says 'sent'.
-//   4. The next visit asks about Where rain comes from: Not now; the visit after reads "Don't ask
-//      about this one again": dismissed again, it never comes back ('never').
-//   5. A second class with 1 of 4 finished shows no card.
-//   6. Insider: the Inbox's Teacher check-ins filter shows it, linked to the teacher and The Dig's
-//      Teacher pulse, which counts it (Too long 1 of 1, the comment).
-//   axe (WCAG 2.1 A/AA) on the card at 390 and 1366 and on the Teacher pulse: 0 violations.
+//   3. Her first check-in ever asks ONLY Level: "How did The Dig go with Period 3?". Send with
+//      nothing picked says so; About right + a comment sends: one teacher_checkins document with
+//      level only, one Inbox message (kind 'checkin'), the class says 'sent'.
+//   4. The next visit, the same week: no card (one a week).
+//   5. A week later: Where rain comes from asks ONLY Again?. Not now; a week later again it reads
+//      "Don't ask about this one again": dismissed again ('never'). Two dismissals in a row.
+//   6. A second class, 3 of 4 finished The Dig, a week later: no card (paused). She assigns
+//      something new there: the card is back, asking Again?, and she answers it.
+//   7. A third class, a week later, whose The Dig has 5 Again? answers (class_summary): her 3rd
+//      check-in asks ONLY Time. checkin_shown / _answered / _dismissed are on the teacher stream.
+//   8. Insider: the Inbox's Teacher check-ins filter shows them, linked to the teacher and The
+//      Dig's Teacher pulse, which counts each row; Data health shows the response rate, and
+//      Growth → Happy path shows both funnels.
+//   axe (WCAG 2.1 A/AA) on the card at 390 and 1366, the Teacher pulse and Happy path: 0 violations.
 //
 // Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST.
-// CHECKIN_SHOTS=<dir> saves the card (390, 1366), the Inbox row and the Teacher pulse.
+// CHECKIN_SHOTS=<dir> saves the card (390, 1366), the Inbox row, the Teacher pulse, the Data
+// health line and Happy path.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -139,6 +146,33 @@ async function openClass(page) {
     await sleep(600);
 }
 const classDoc = async (c = code) => (await root.collection('classrooms').doc(c).get()).data();
+const DAY = 864e5;
+// "A week later": every check-in on her classes was shown (and ended) 8 days earlier than it
+// was, and so was her last new assignment, so the order of things stays the same.
+async function weekPasses(codes) {
+    for (const c of codes) {
+        const d = await classDoc(c);
+        if (!d) continue;
+        const log = {};
+        for (const [id, e] of Object.entries(d.checkinLog || {})) log[id] = { ...e, shownAt: e.shownAt - 8 * DAY, ...(e.at ? { at: e.at - 8 * DAY } : {}), ...(e.laterAt ? { laterAt: e.laterAt - 8 * DAY } : {}) };
+        await root.collection('classrooms').doc(c).update({ checkinLog: log, ...(d.assignedNewAt ? { assignedNewAt: d.assignedNewAt - 8 * DAY } : {}) });
+    }
+}
+const ONLY = async (page, row) => {
+    assert.deepEqual(await page.locator('#ckin fieldset').count(), 1, 'one row');
+    assert.equal(await page.locator('#ckin').getAttribute('data-ckin-row'), row);
+    for (const r of ['time', 'level', 'again']) assert.equal(await page.locator(`#ckin input[name="ck-${r}"]`).count(), r === row ? 3 : 0, `only ${row}`);
+};
+async function assignSeveral(page, ids, toast = /Assignments saved\./) {
+    await page.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 30000 });
+    await page.click('#btn-assign-several');
+    for (const id of ids) {
+        await page.waitForSelector(`#pane-assign [data-item="${id}"]`, { state: 'visible', timeout: 10000 });
+        await page.click(`#pane-assign [data-item="${id}"]`);
+    }
+    await page.click('#btn-save-assign');
+    await page.waitForFunction((re) => { const t = document.getElementById('mc-toast'); return !!t && new RegExp(re).test(t.textContent); }, toast.source, { timeout: 10000 });
+}
 
 test('TF1: the check-in asks once half the class finished, lands in Insider, and stays away when told', { skip, timeout: 300000 }, async () => {
     const ctx = await context();
@@ -161,82 +195,117 @@ test('TF1: the check-in asks once half the class finished, lands in Insider, and
     await page.waitForURL(/#class$/, { timeout: 30000 });
     await page.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 30000 });
     code = (await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).get()).data().classroomCode;
-    await page.click('#btn-assign-several');
-    for (const id of ['the-dig', 'water-cycle']) {
-        await page.waitForSelector(`#pane-assign [data-item="${id}"]`, { state: 'visible', timeout: 10000 });
-        await page.click(`#pane-assign [data-item="${id}"]`);
-    }
-    await page.click('#btn-save-assign');
-    await page.waitForFunction(() => { const t = document.getElementById('mc-toast'); return !!t && /Assignments saved\./.test(t.textContent); }, null, { timeout: 10000 });
+    await assignSeveral(page, ['the-dig', 'water-cycle']);
     assert.deepEqual((await classDoc()).assignedSims.sort(), ['the-dig', 'water-cycle']);
     assert.equal(await page.locator('#ckin').count(), 0, 'never at the moment of assigning');
 
     // 2. Four students join; two finish The Dig, two finish Where rain comes from.
     await seedStudents(code, 'tf1a', [['the-dig', 'dig', 7, 2], ['water-cycle', 'water-cycle', 5, 2]]);
 
-    // 3. The card asks about The Dig (first in Assigned work).
+    // 3. Her first check-in ever: The Dig (first in Assigned work), Level only.
     await openClass(page);
     await page.waitForSelector('#ckin', { state: 'visible', timeout: 20000 });
     assert.equal(await page.locator('#ckin-h').innerText(), 'How did The Dig go with Period 3?');
     assert.match(await page.locator('#ckin .sub').innerText(), /2 of 4 students finished it/);
+    await ONLY(page, 'level');
+    assert.equal(await page.locator('#ckin legend').innerText(), 'How was the level for your class?');
+    assert.equal(await page.locator('#ckin-comment').getAttribute('placeholder'), "Anything else? Please don't include student names.");
+    assert.equal(await page.locator('#ckin fieldset').getAttribute('role'), 'radiogroup');
     await axe(page, '#ckin', 'the check-in card at 1366');
-    await shot(page, 'checkin-card-1366', '#ckin');
-    // Send with a row missing: it says which, and nothing is written.
-    await page.click('label.ckopt:has(#ck-time-long)');   // a tap on the chip
+    // 44 px targets (WCAG 2.2 2.5.8 asks 24; the survey standard asks 44).
+    const small = await page.locator('#ckin label.ckopt, #ckin button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.height < 44).length);
+    assert.equal(small, 0, 'every answer and button is at least 44 px tall');
+    // Send with nothing picked: it says so, and nothing is written.
     await page.click('#ckin-send');
-    assert.match(await page.locator('#ckin-status').innerText(), /Pick one answer for Level, Again\?/);
-    await page.click('label.ckopt:has(#ck-level-right)');
-    await page.click('label.ckopt:has(#ck-again-yes)');
+    assert.match(await page.locator('#ckin-status').innerText(), /Pick one answer first\./);
+    // Keyboard: the radio group takes arrow keys.
+    await page.focus('#ck-level-hard');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'ck-level-right');
+    assert.ok(await page.locator('#ck-level-right').isChecked());
     await page.fill('#ckin-comment', COMMENT);
     assert.match(await page.locator('#ckin-count').innerText(), new RegExp(`^${COMMENT.length} of 500 characters$`));
+    await shot(page, 'checkin-card-1366', '#ckin');
     await page.click('#ckin-send');
     await page.waitForSelector('#ckin .ckin-thanks', { timeout: 10000 });
     assert.match(await page.locator('#ckin .ckin-thanks').innerText(), /Thanks, this goes straight to the person who builds these\./);
+    assert.equal(await page.locator('#ckin .ckin-thanks').getAttribute('aria-live'), 'polite');
     const ck = (await root.collection('teacher_checkins').doc(`${code}_the-dig`).get()).data();
     assert.ok(ck, 'one teacher_checkins document');
-    assert.deepEqual({ t: ck.teacherUid, c: ck.classCode, m: ck.moduleId, time: ck.time, level: ck.level, again: ck.again, comment: ck.comment }, { t: TEACHER.uid, c: code, m: 'the-dig', time: 'long', level: 'right', again: 'yes', comment: COMMENT });
+    assert.deepEqual({ t: ck.teacherUid, c: ck.classCode, m: ck.moduleId, time: ck.time, level: ck.level, again: ck.again, comment: ck.comment }, { t: TEACHER.uid, c: code, m: 'the-dig', time: undefined, level: 'right', again: undefined, comment: COMMENT });
     const msgs = (await root.collection('messages').where('senderUid', '==', TEACHER.uid).get()).docs.map((d) => d.data());
     assert.equal(msgs.length, 1, 'one Inbox message');
     assert.equal(msgs[0].kind, 'checkin');
     assert.equal(msgs[0].checkinId, `${code}_the-dig`);
-    assert.equal((await classDoc()).checkins['the-dig'], 'sent');
+    assert.doesNotMatch(msgs[0].message, /Time|Again/, 'the message names only the row asked');
+    const a1 = await classDoc();
+    assert.equal(a1.checkins['the-dig'], 'sent');
+    assert.equal(a1.checkinLog['the-dig'].row, 'level');
+    assert.equal(a1.checkinLog['the-dig'].out, 'sent');
+    assert.ok(a1.assignedNewAt > 0, 'assigning stamps assignedNewAt');
 
-    // 4. Next visit: Where rain comes from. Not now, then "Don't ask about this one again".
+    // 4. The next visit, the same week: Where rain comes from is ready, but no card (one a week).
+    await openClass(page);
+    assert.equal(await page.locator('#ckin').count(), 0, 'a second check-in within 7 days does not appear');
+
+    // 5. A week later: Where rain comes from, Again? only. Not now.
+    await weekPasses([code]);
     await openClass(page);
     await page.waitForSelector('#ckin', { state: 'visible', timeout: 20000 });
     assert.equal(await page.locator('#ckin-h').innerText(), 'How did Where rain comes from go with Period 3?');
+    await ONLY(page, 'again');
+    assert.equal(await page.locator('#ckin legend').innerText(), 'Would you assign another one?');
     await page.click('#ckin [data-ckin-act="later"]');
-    assert.equal(await page.locator('#ckin').count(), 0, 'Not now hides it for this visit');
+    assert.equal(await page.locator('#ckin').count(), 0, 'Not now hides it');
     await until(async () => ((await classDoc()).checkins || {})['water-cycle'], (v) => v === 'later', "the class stores 'later'");
     await openClass(page);
+    assert.equal(await page.locator('#ckin').count(), 0, 'and it stays away this week');
+    // A week later again: "Don't ask about this one again", dismissed: two dismissals in a row.
+    await weekPasses([code]);
+    await openClass(page);
     await page.waitForSelector('#ckin', { state: 'visible', timeout: 20000 });
+    assert.equal(await page.locator('#ckin-h').innerText(), 'How did Where rain comes from go with Period 3?');
     assert.equal((await page.locator('#ckin [data-ckin-act="later"]').innerText()).trim(), "Don't ask about this one again");
     await page.click('#ckin [data-ckin-act="later"]');
     await until(async () => ((await classDoc()).checkins || {})['water-cycle'], (v) => v === 'never', "the class stores 'never'");
-    await openClass(page);
-    assert.equal(await page.locator('#ckin').count(), 0, 'dismissed twice: gone for good');
 
-    // 5. A second class (Pro, so it is writable) with 1 of 4 finished: no card.
+    // 6. A second class (Pro, so it is writable), 3 of 4 finished The Dig, a week later: two
+    //    dismissals stop it, in every class.
     await root.collection('teacher_plans').doc(TEACHER.uid).set({ plan: 'pro', proUntil: Timestamp.fromMillis(Date.now() + 30 * 864e5), updatedAt: Date.now() });
     const B = 'TF1BBB';
     await root.collection('classrooms').doc(B).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 5', createdAt: Timestamp.now(), assignedSims: ['the-dig'] });
-    await seedStudents(B, 'tf1b', [['the-dig', 'dig', 7, 1]]);
+    await seedStudents(B, 'tf1b', [['the-dig', 'dig', 7, 3]]);
     await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).set({ classroomCode: B }, { merge: true });
+    await weekPasses([code, B]);
     await openClass(page);
-    await page.waitForFunction(() => /1 of 4 played|1 of 4 finished/.test((document.getElementById('pane-overview') || {}).innerText || ''), null, { timeout: 20000 });
-    assert.equal(await page.locator('#ckin').count(), 0, '1 of 4 finished: no card');
+    await page.waitForFunction(() => /3 of 4/.test((document.getElementById('pane-overview') || {}).innerText || ''), null, { timeout: 20000 });
+    assert.equal(await page.locator('#ckin').count(), 0, 'two dismissals: no check-in until she assigns something new');
+    // She assigns something new there: the card is back (her 2nd check-in: Again?), and she answers.
+    await assignSeveral(page, ['water-cycle']);
+    await until(async () => (await classDoc(B)).assignedNewAt, (v) => v > 0, 'assigning stamps assignedNewAt');
+    await openClass(page);
+    await page.waitForSelector('#ckin', { state: 'visible', timeout: 20000 });
+    assert.equal(await page.locator('#ckin-h').innerText(), 'How did The Dig go with Period 5?');
+    await ONLY(page, 'again');
+    await page.click('label.ckopt:has(#ck-again-yes)');
+    await page.click('#ckin-send');
+    await page.waitForSelector('#ckin .ckin-thanks', { timeout: 10000 });
+    assert.equal((await root.collection('teacher_checkins').doc(`${B}_the-dig`).get()).data().again, 'yes');
     assert.deepEqual(errors, [], 'no page errors in Mission Control');
     await ctx.close();
 });
 
-test('TF1: the card at 390 is axe-clean', { skip, timeout: 180000 }, async () => {
-    // A third class, still to be asked about, for the phone screenshot.
+test('MH1: a module with 5 Again? answers asks Time on her 3rd check-in, and the card at 390 is axe-clean', { skip, timeout: 180000 }, async () => {
+    // A third class, a week later, whose The Dig has 5 Again? answers from teachers.
     const C = 'TF1CCC';
+    await weekPasses([code, 'TF1BBB']);
     await root.collection('classrooms').doc(C).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 6', createdAt: Timestamp.now(), assignedSims: ['the-dig'] });
+    await root.collection('class_summary').doc(C).set({ students: 4, checkinAgain: { 'the-dig': 5 }, asOf: Timestamp.now() });
     await seedStudents(C, 'tf1c', [['the-dig', 'dig', 7, 3]]);
     await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).set({ classroomCode: C }, { merge: true });
     const ctx = await context({ width: 390, height: 844 });
     const page = await ctx.newPage();
+    const errors = watchErrors(page);
     await page.addInitScript(() => { try { localStorage.setItem('ag_role', 'teacher'); localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } });
     await page.goto(`${base}/mission-control/`);
     await page.waitForFunction(() => window.AuthCore && window.AuthCore.auth, null, { timeout: 15000 });
@@ -247,11 +316,25 @@ test('TF1: the card at 390 is axe-clean', { skip, timeout: 180000 }, async () =>
     await openClass(page);
     await page.waitForSelector('#ckin', { state: 'visible', timeout: 20000 });
     assert.equal(await page.locator('#ckin-h').innerText(), 'How did The Dig go with Period 6?');
-    await page.click('label.ckopt:has(#ck-time-right)');
+    await ONLY(page, 'time');
+    assert.equal(await page.locator('#ckin legend').innerText(), 'How was the length?');
+    await page.click('label.ckopt:has(#ck-time-long)');
     await axe(page, '#ckin', 'the check-in card at 390');
     const overflow = await page.evaluate(() => { const r = document.getElementById('ckin').getBoundingClientRect(); return r.right > window.innerWidth + 1; });
     assert.equal(overflow, false, 'the card fits a 390 px screen');
     await shot(page, 'checkin-card-390', '#ckin');
+    await page.click('#ckin-send');
+    await page.waitForSelector('#ckin .ckin-thanks', { timeout: 10000 });
+    const ck = (await root.collection('teacher_checkins').doc(`${C}_the-dig`).get()).data();
+    assert.deepEqual([ck.time, ck.level, ck.again], ['long', undefined, undefined]);
+    // The teacher stream: what Data health's response rate counts.
+    const acts = await until(async () => (await root.collection('events').where('uid', '==', TEACHER.uid).get()).docs.map((d) => d.data()).filter((e) => e.event === 't_action' && /^checkin_/.test((e.meta || {}).action || '')),
+        (l) => l.filter((e) => e.meta.action === 'checkin_answered').length === 3, 'three checkin_answered events', 15000);
+    const n = (a) => acts.filter((e) => e.meta.action === a).length;
+    assert.equal(n('checkin_shown'), 5, 'shown: The Dig, Where rain comes from twice, The Dig in Period 5 and 6');
+    assert.equal(n('checkin_dismissed'), 2);
+    for (const e of acts) { assert.equal(e.stream, 'teacher'); assert.ok(['level', 'again', 'time'].includes(e.meta.row)); assert.ok(['the-dig', 'water-cycle'].includes(e.meta.moduleId)); }
+    assert.deepEqual(errors, [], 'no page errors in Mission Control');
     await ctx.close();
 });
 
@@ -275,21 +358,23 @@ test('TF1: Insider shows the check-in in the Inbox and The Dig\'s Teacher pulse'
         await page.selectOption('#inbox-kind', 'checkin');
         await settle(page);
         const rows = page.locator('ul[aria-label="Messages"] > li');
-        assert.equal(await rows.count(), 1, 'one teacher check-in in the Inbox');
-        assert.match(await rows.first().innerText(), /Check-in/);
-        await rows.first().locator('[data-open]').click();
+        assert.equal(await rows.count(), 3, 'three teacher check-ins in the Inbox');
+        const first = rows.filter({ hasText: 'Period 3' });
+        assert.match(await first.innerText(), /Check-in/);
+        await first.locator('[data-open]').click();
         await page.waitForSelector('[data-checkin-links]', { timeout: 10000 });
         const links = await page.locator('[data-checkin-links] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
         assert.ok(links.some((h) => /^#\/teachers\//.test(h)), 'links to the teacher');
         assert.ok(links.includes('#/module/the-dig'), "links to The Dig's Teacher pulse");
-        assert.match(await rows.first().innerText(), /Time: Too long/);
-        if (viewport.width === 1366) await shot(page, 'insider-inbox-checkin', 'ul[aria-label="Messages"] > li');
+        assert.match(await first.innerText(), /Level: About right/);
+        assert.doesNotMatch(await first.innerText(), /Time:/);
+        if (viewport.width === 1366) await shot(page, 'insider-inbox-checkin', 'ul[aria-label="Messages"]');
 
         await page.goto(`${base}/insider/?emu=1#/module/the-dig?range=30`);
         await settle(page);
         await page.waitForSelector('#teacher-pulse', { timeout: 20000 });
         const pulse = (await page.locator('#teacher-pulse').innerText()).replace(/\s+/g, ' ');
-        assert.match(pulse, /1 check-in from teachers/);
+        assert.match(pulse, /3 check-ins from teachers/);
         assert.match(pulse, /Too long 1 of 1/);
         assert.match(pulse, /About right 1 of 1/);
         assert.match(pulse, /I'd assign it again 1 of 1/);
@@ -297,6 +382,26 @@ test('TF1: Insider shows the check-in in the Inbox and The Dig\'s Teacher pulse'
         await page.locator('#teacher-pulse').scrollIntoViewIfNeeded();
         await axe(page, '#teacher-pulse', `the Teacher pulse at ${viewport.width}`);
         if (viewport.width === 1366) await shot(page, 'insider-teacher-pulse', '#teacher-pulse');
+
+        // Data health: the response rate (MH1).
+        await page.goto(`${base}/insider/?emu=1#/health`);
+        await settle(page);
+        await page.waitForSelector('#checkin-rate', { timeout: 20000 });
+        assert.match((await page.locator('#checkin-rate').innerText()).replace(/\s+/g, ' '), /Teacher check-ins: shown 5, answered 3 \(60%\), last 30 days/);
+        if (viewport.width === 1366) await shot(page, 'insider-checkin-rate', '#checkin-rate');
+
+        // Growth → Happy path: both funnels, each stage no more than the one before.
+        await page.goto(`${base}/insider/?emu=1#/path?range=30`);
+        await settle(page);
+        await page.waitForSelector('#path-teachers [data-stage]', { timeout: 20000 });
+        for (const id of ['path-teachers', 'path-students']) {
+            const counts = await page.locator(`#${id} [data-stage]`).evaluateAll((li) => li.map((x) => Number(x.getAttribute('data-n'))));
+            assert.equal(counts.length, 5, `${id}: five stages`);
+            counts.forEach((c, i) => { if (i) assert.ok(c <= counts[i - 1], `${id}: stage ${i + 1} is no more than the one before`); });
+        }
+        assert.match(await page.locator('#path-teachers').innerText(), /Few teachers yet: don't decide on a stage with fewer than 10\./);
+        await axe(page, '#page', `Happy path at ${viewport.width}`);
+        if (viewport.width === 1366) await shot(page, 'insider-happy-path', '#page');
         assert.deepEqual(errors, [], 'no page errors in Insider');
         await ctx.close();
     }

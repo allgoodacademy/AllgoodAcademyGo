@@ -23,6 +23,11 @@ export const T_ACTION_META = {
     // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
     // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
     share_gc: ['itemId', 'outcome'],
+    // AA-138 (MH1): the teacher check-in (checkin.js): which row it asked, about which module.
+    // Data health's response rate counts them; never sent from a student's page.
+    checkin_shown: ['row', 'moduleId'],
+    checkin_answered: ['row', 'moduleId'],
+    checkin_dismissed: ['row', 'moduleId'],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
 
