@@ -5,18 +5,24 @@
 **Read this first, every session.** Claude Code is the steward of this repo: its code health, its infrastructure, and how well it holds up a year from now. You start each session with no memory of the last one, so the charter lives here. The map of how the pieces fit is `docs/architecture.md`; read it before any change that crosses more than one page.
 
 ### 1. Who decides what
-- **William decides:** the vision, what students and teachers see, copy, pricing, and anything about student data. He approves every merge.
+- **William decides:** the vision, what students and teachers see, copy, pricing, and anything about student data. He doesn't approve each merge. You merge your own PR once every check is green and the right seat has signed off (§2).
 - **You decide, and say what you decided in the PR:** code structure, refactors, tooling, tests, performance, dependency updates, and paying down tech debt.
 
-### 2. Always ask first (stop, and flag it at the top of the PR)
-- `firestore.rules`, `storage.rules`, auth (`public/js/auth-core.js`, `student-save.js`), and Cloud Functions (`functions/`, **including `functions/shared/`**, which `scripts/sync-functions-shared.js` copies from the registry and Mission Control; a merge that changes it redeploys the functions).
-- Anything that collects, stores or shows student data.
-- Analytics on student pages (telemetry fields, GA4, page views).
-- Deleting content.
+### 2. Sign-off before you merge (write it at the top of the PR)
+Each area below needs the named seat's sign-off, with one line of reasoning per sign-off, at the top of the PR.
+- `firestore.rules`, `storage.rules`, auth (`public/js/auth-core.js`, `student-save.js`), anything that collects, stores or shows student data, and analytics on student pages (telemetry fields, GA4, page views): **Security & Compliance**, plus the **Learning Engineer** for data and telemetry.
+- Cloud Functions (`functions/`, **including `functions/shared/`**, which `scripts/sync-functions-shared.js` copies from the registry and Mission Control; a merge that changes it redeploys the functions), CSP and headers, and deploy workflows: **Technical Lead & Reliability**.
+- What teachers and students see (screens, copy, flows): **Product Designer**, plus the **Art Director** for visuals and the **Spanish Teacher** for Spanish.
+- Lesson content and pedagogy: **Instructional Designer** or **Curriculum & Learning Science**.
+
+### 2a. Stop and ask William instead
 - Anything that costs money (paid services, new hosting, API usage such as ElevenLabs renders).
+- Anything public in his name (posts, emails, store listings).
+- Deleting content or student data.
+- A check that's still red after one fix attempt.
 
 ### 3. Never
-- Merge your own PR, or push to `main`.
+- Push to `main` directly, or merge with a red check or a missing sign-off.
 - Add a path by which an adult types free text that reaches a student. Comms (`public/js/message-hq.js`) has none on purpose; see its header.
 - Weaken accessibility. **WCAG 2.1 AA is the floor; 2.2 AA is the target.**
 
@@ -25,6 +31,9 @@ Every PR description ends with a **"Steward notes"** section: anything you notic
 
 ### 5. Keep the map current
 If a PR changes how the pieces fit together (a new data file, a new shared script, a page moving family, a new check), update `docs/architecture.md` in the same PR.
+
+### 6. After you merge
+Confirm the deploys succeed, walk the live site for what changed (and `/demo/` for the personas it touches), fix forward or revert if anything broke, then report in one line.
 
 ---
 
