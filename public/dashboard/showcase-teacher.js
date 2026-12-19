@@ -416,13 +416,13 @@ function drawSaved(dlg, i, focusSel) {
 // shows only once Google's script or its share window didn't make it (school filters often
 // block apis.google.com). Google's script itself is /js/gc-share.js's business: it loads only
 // on this click, only for a signed-in teacher in their own view.
-const GC_ICON = '<svg class="sc-gcico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2" fill="#0F9D58"/><rect x="4" y="6" width="16" height="12" fill="#57BB8A"/><circle cx="12" cy="10.5" r="2" fill="#fff"/><path d="M8.5 16c.6-1.8 2-2.6 3.5-2.6s2.9.8 3.5 2.6z" fill="#fff"/></svg>';
+// Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
 function gcHTML(i, where) {
     const id = firstId(i);
     const label = where === 'sheet' ? 'Also post it in Google Classroom' : 'Share to Google Classroom';
     const cls = where === 'sheet' ? 'sc-btn ghost sc-gcbtn' : 'sc-linkbtn sc-gcbtn';
     return `<div class="sc-gc" data-gc-box="${esc(id)}" data-gc-where="${where}">
-        <button class="${cls}" type="button" data-gc="share" data-gc-id="${esc(id)}" data-gc-name="${esc(i.name)}">${GC_ICON}<span>${label}</span><span class="sr">: ${esc(i.name)}</span></button>
+        <button class="${cls}" type="button" data-gc="share" data-gc-id="${esc(id)}" data-gc-name="${esc(i.name)}"><span>${label}</span><span class="sr">: ${esc(i.name)}</span></button>
         <button class="sc-btn ghost sc-gcbtn" type="button" data-gc="copy" data-gc-id="${esc(id)}" hidden>Copy link for Classroom<span class="sr">: ${esc(i.name)}</span></button>
         <p class="sc-gcstat" role="status" aria-live="polite"></p>
     </div>`;

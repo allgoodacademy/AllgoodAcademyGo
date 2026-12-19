@@ -455,8 +455,6 @@ dialog.sc-sheet::backdrop{background:rgba(3,7,12,.74);backdrop-filter:blur(8px)}
 .sc-gc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 0}
 .sc-gcbtn{min-height:44px}
 .sc-linkbtn.sc-gcbtn{display:inline-flex;align-items:center;gap:8px;text-decoration:underline;text-underline-offset:3px}
-.sc-gcico{width:20px;height:20px;flex:none;border-radius:3px}
-.sc-btn .sc-gcico{width:20px;height:20px}
 .sc-gcstat{flex-basis:100%;margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--sc-soft)}
 .sc-gcstat:empty{margin:0}
 .sc-gcline{margin-top:8px}
