@@ -8,6 +8,8 @@
 //                                       and Today's "Needs you" count messages with no readAt.
 //                           markTest / unmarkTest   sets or clears isTest: a test message drops
 //                                       out of every count, as a test user does.
+//                           notSpam     (AA-126) clears spam and isTest on a message the spam
+//                                       check flagged; records notSpamBy / notSpamAt.
 //                           delete      deletes them (the rules let an admin delete from the
 //                                       browser too; this way the delete is audited).
 //   adminMessageTeachers  William's subject and text to teachers. A preview (dryRun) unless the
@@ -44,7 +46,7 @@ const CODE_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_MESSAGES = 100;
 const SUBJECT_MAX = 120;
 const BODY_MAX = 4000;
-const ACTIONS = { markRead: 'readAt', markTest: 'isTest', unmarkTest: 'isTest', delete: 'deleted' };
+const ACTIONS = { markRead: 'readAt', markTest: 'isTest', unmarkTest: 'isTest', notSpam: 'spam', delete: 'deleted' };
 const bad = (msg) => new AdminError('invalid-argument', msg);
 const NOT_A_TEACHER = 'That account is not a teacher. Message teachers only ever reaches teachers, never a student.';
 
@@ -69,7 +71,7 @@ function createTeacherMessages({ db, auth, appId, FieldValue, send, offUrl, getL
     async function updateMessages(request) {
         const d = guard(request);
         const action = d.action;
-        if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) throw bad('action must be markRead, markTest, unmarkTest or delete.');
+        if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) throw bad('action must be markRead, markTest, unmarkTest, notSpam or delete.');
         const ids = Array.isArray(d.ids) ? [...new Set(d.ids)] : [];
         if (!ids.length) throw bad('Choose at least one message.');
         if (ids.length > MAX_MESSAGES) throw bad(`At most ${MAX_MESSAGES} messages per call.`);
@@ -84,6 +86,9 @@ function createTeacherMessages({ db, auth, appId, FieldValue, send, offUrl, getL
             if (action === 'markRead') { if (m.readAt) continue; batch.update(snap.ref, { readAt: FieldValue.serverTimestamp(), readBy: by }); }
             else if (action === 'markTest') { if (m.isTest === true) continue; batch.update(snap.ref, { isTest: true }); }
             else if (action === 'unmarkTest') { if (m.isTest !== true) continue; batch.update(snap.ref, { isTest: FieldValue.delete() }); }
+            // AA-126: undo the spam check (espanol-idea-email.js). Clears both flags it set, so the
+            // message is back in the Inbox and its counts; who said so and when is kept on it.
+            else if (action === 'notSpam') { if (m.spam !== true) continue; batch.update(snap.ref, { spam: FieldValue.delete(), isTest: FieldValue.delete(), notSpamBy: by, notSpamAt: FieldValue.serverTimestamp() }); }
             else batch.delete(snap.ref);
             changed++;
         }

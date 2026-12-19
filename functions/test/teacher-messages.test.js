@@ -110,6 +110,21 @@ test('adminUpdateMessages: read flag, mark as test, batch delete; each audited',
     await assert.rejects(call('updateMessages', { ids: ['a/b'], action: 'delete' }), (e) => e.code === 'invalid-argument');
 });
 
+test('adminUpdateMessages notSpam (AA-126): clears spam and isTest on a flagged message only; audited', async () => {
+    const M = root.collection('messages');
+    await M.doc('s1').set({ senderUid: 'g9', message: 'hWbqPZkLrTxvMnDsYf', source: 'Español hub', timestamp: 9, spam: true, isTest: true, spamSignals: ['random-letters', 'dotted-gmail'], emailSkipped: 'spam' });
+    await M.doc('s2').set({ senderUid: 'g8', message: 'a real one', source: 'About', timestamp: 8, isTest: true });
+    const r = await call('updateMessages', { ids: ['s1', 's2'], action: 'notSpam' });
+    assert.deepEqual(r, { action: 'notSpam', changed: 1, missing: 0 }, 'a message the check did not flag is left alone');
+    const s1 = (await M.doc('s1').get()).data();
+    assert.ok(!('spam' in s1) && !('isTest' in s1), 'both flags cleared: back in the Inbox count');
+    assert.equal(s1.notSpamBy, 'learning@allgoodacademy.com');
+    assert.ok(s1.notSpamAt);
+    assert.equal(s1.message, 'hWbqPZkLrTxvMnDsYf');
+    assert.equal((await M.doc('s2').get()).data().isTest, true);
+    assert.ok((await audits('adminUpdateMessages')).some((x) => x.op === 'notSpam' && x.fieldsChanged.includes('spam') && x.changed === 1));
+});
+
 test('Message teachers, all teachers: the preview counts each channel and writes nothing', async () => {
     const p = await call('messageTeachers', { to: { kind: 'all' }, subject: 'New: La Habana', body: 'Hello teachers,\n\nLa Habana is live.' });
     assert.equal(p.dryRun, true);

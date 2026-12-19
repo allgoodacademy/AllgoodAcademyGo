@@ -18,7 +18,14 @@
 //   - at most DAILY_CAP emails per UTC day across all sources (a counter doc); past that
 //     the message is still in Insider, just not emailed
 //   - the message doc gets emailedAt / emailSkipped, so a retried event never sends twice
+//   - SPAM (AA-126, 2026-12-19): before anything is emailed, the message is scored
+//     (spam-score.js). Likely spam gets spam: true, isTest: true (out of the Inbox count and
+//     every figure, hidden by default), spamSignals and emailSkipped: 'spam', and is NOT
+//     emailed. It is kept, never deleted: Insider's Inbox has a "Not spam" button. A message
+//     that already carries spam: true is not emailed either.
 'use strict';
+
+const { scoreMessage, countRecent } = require('./spam-score');
 
 // source → email subject. The subject is fixed per source, never built from what was typed.
 const SUBJECTS = {
@@ -60,7 +67,9 @@ function buildEmail(data, { to, from }) {
 }
 
 // db: firebase-admin Firestore. sendMail: async (mailOptions) => any. now: () => ms.
-function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.now, log = console, cap = DAILY_CAP }) {
+// score: async (msgId, data) => { spam, signals } (tests can replace it).
+function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.now, log = console, cap = DAILY_CAP, score }) {
+    score = score || (async (msgId, data) => scoreMessage(data, await countRecent(db, appId, msgId, data, now)));
     to = oneLine(to);
     from = oneLine(from);
     return async function onMessageCreated(msgId, data) {
@@ -68,6 +77,11 @@ function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.no
         const msgRef = db.collection('artifacts').doc(appId).collection('messages').doc(msgId);
         const day = new Date(now()).toISOString().slice(0, 10);
         const counterRef = db.collection('artifacts').doc(appId).collection('email_counters').doc(`site_${day}`);
+        // Score outside the transaction (it queries); a scoring error must not lose the email.
+        let verdict = { spam: data.spam === true, signals: data.spam === true ? ['flagged-on-write'] : [] };
+        if (!verdict.spam) {
+            try { verdict = await score(msgId, data); } catch (e) { log.warn(`espanolIdeaEmail: spam score failed for ${msgId}: ${e && e.message}`); }
+        }
 
         // Claim the send (and a slot under the daily cap) in one transaction, so a redelivered
         // event or two concurrent ones can't both email.
@@ -75,6 +89,10 @@ function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.no
             const [msg, counter] = await Promise.all([tx.get(msgRef), tx.get(counterRef)]);
             const m = msg.exists ? msg.data() : {};
             if (m.emailedAt || m.emailSkipped || m.emailClaimedAt) return 'done-already';
+            if (verdict.spam) {
+                tx.set(msgRef, { spam: true, isTest: true, spamSignals: verdict.signals, spamCheckedAt: new Date(now()), emailSkipped: 'spam' }, { merge: true });
+                return 'spam';
+            }
             const sent = counter.exists ? counter.data().count || 0 : 0;
             if (sent >= cap) {
                 tx.set(msgRef, { emailSkipped: 'daily-cap' }, { merge: true });
@@ -86,6 +104,7 @@ function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.no
         });
         if (claim !== 'claimed') {
             if (claim === 'capped') log.warn(`espanolIdeaEmail: daily cap ${cap} reached; ${msgId} is in Insider only`);
+            if (claim === 'spam') log.info(`espanolIdeaEmail: ${msgId} flagged as spam (${verdict.signals.join(', ')}); kept in Insider, not emailed`);
             return claim;
         }
 

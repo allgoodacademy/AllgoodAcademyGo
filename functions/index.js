@@ -8,6 +8,7 @@
 // espanolIdeaEmail — when an adult-facing form writes a message (artifacts/allgood-academy/
 //   messages: the Español hub's "¿A dónde vamos después?" box, or /js/contact-form.js on Home,
 //   About and For teachers), email it to learning@. Student portals' messages are not emailed.
+//   AA-126: it scores each one first (spam-score.js); likely spam is flagged spam + isTest and not emailed.
 //   The name stays Español-only for history: renaming would delete and recreate the function.
 //   Sends through Gmail SMTP as learning@allgoodacademy.com with an app password:
 //   Secret: GMAIL_APP_PASSWORD (set by the Deploy functions workflow from the GitHub secret of

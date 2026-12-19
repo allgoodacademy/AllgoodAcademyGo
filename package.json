@@ -12,6 +12,7 @@
     "test:showcase": "node --test tests/showcase-practice.test.mjs tests/showcase-teacher-tile.test.mjs",
     "test:welcome": "node --test tests/welcome-wl1.test.mjs tests/telemetry-pageview.test.mjs",
     "test:ser-o-estar": "node --test tests/ser-o-estar.test.mjs",
+    "test:spam-guard-walk": "node --test tests/spam-guard-walk.test.mjs",
     "build:css": "node scripts/build-css.js",
     "check:css": "node scripts/build-css.js --check",
     "build:nav": "node scripts/build-nav.js",

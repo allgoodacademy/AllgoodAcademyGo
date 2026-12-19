@@ -455,7 +455,7 @@
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
         try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
-        let inboxView = { source: 'all', kind: 'all', search: '', selected: new Set(), open: new Set() };   // AA-75: ticked rows, expanded rows
+        let inboxView = { source: 'all', kind: 'all', search: '', spam: false, selected: new Set(), open: new Set() };   // spam: AA-126   // AA-75: ticked rows, expanded rows
         let feedbackView = { course: 'all', group: 'all' };   // group: 'all' | 'espanol'
 
         const $ = id => document.getElementById(id);
@@ -4968,11 +4968,16 @@
            Read opens a message and sets its readAt through the audited adminUpdateMessages
            callable, which is what the Ops badge and Today's "Needs you" count. A message marked
            as test leaves every count, as a test user does (D.messages drops it unless Show test
-           data is on). "Message teachers" opens the composer (adminMessageTeachers). */
+           data is on). "Message teachers" opens the composer (adminMessageTeachers).
+           SPAM (AA-126): the spam check (functions/spam-score.js) marks likely spam spam: true and
+           isTest: true, so it is out of every count and hidden like any test message. "Spam (N)"
+           lists exactly those, whatever Show test data says; "Not spam" on one clears both flags
+           (adminUpdateMessages notSpam, audited). Nothing flagged is ever deleted by the check. */
+        const spamRows = () => store.rows('messages').filter(m => m.spam === true).map(m => { if (m.ms == null) m.ms = toMs(m.timestamp); return m; });
         const inboxExcerpt = (m, n = 140) => { const t = String(m.message || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
         function inboxList() {
             const term = inboxView.search.trim().toLowerCase();
-            return D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (inboxView.kind === 'all' || (inboxView.kind === 'checkin') === (m.kind === 'checkin')) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
+            return (inboxView.spam ? spamRows() : D.messages).filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (inboxView.kind === 'all' || (inboxView.kind === 'checkin') === (m.kind === 'checkin')) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
         }
         function inboxRow(m) {
             const unread = isUnread(m), open = inboxView.open.has(m.id), checked = inboxView.selected.has(m.id);
@@ -4982,7 +4987,7 @@
                     <input type="checkbox" id="${id}" class="i-check mt-1 w-4 h-4 shrink-0" data-id="${esc(m.id)}" ${checked ? 'checked' : ''} aria-label="Select the message from ${esc(who)}, ${esc(fmtDateTime(m.ms))}">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between mb-1 gap-2">
-                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}${m.kind === 'checkin' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-emerald-100 text-emerald-800">Check-in</span>' : ''}</div>
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.spam === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-red-100 text-red-800">Likely spam</span>' : m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}${m.kind === 'checkin' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-emerald-100 text-emerald-800">Check-in</span>' : ''}</div>
                             <span class="text-[10px] text-slate-500 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                         </div>
                         ${open ? `<div id="im-${esc(m.id)}">
@@ -4990,10 +4995,12 @@
                             ${m.replyTo ? `<p class="text-[10px] text-slate-500 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> (typed by the sender, not verified)</p>` : ''}
                             ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
                             ${m.kind === 'checkin' ? checkinLinks(m) : ''}
+                            ${m.spam === true ? `<p class="text-[10px] text-red-800 mb-1">Flagged by the spam check${Array.isArray(m.spamSignals) && m.spamSignals.length ? `: ${esc(m.spamSignals.join(', '))}` : ''}. Not emailed, and left out of every count.</p>` : ''}
                             <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
                             ${m.readAt ? `<p class="text-[10px] text-slate-500 mt-2">Read ${fmtAgo(toMs(m.readAt))}${m.readBy ? ` by ${esc(m.readBy)}` : ''}</p>` : ''}</div>`
                         : `<p class="text-sm ${unread ? 'text-slate-800 font-bold' : 'text-slate-600'} truncate">${esc(inboxExcerpt(m))}</p>`}
                         <button type="button" class="${BTN} mt-2" data-open="${esc(m.id)}" aria-expanded="${open}" ${open ? `aria-controls="im-${esc(m.id)}"` : ''}>${open ? 'Close' : unread ? 'Read' : 'Open'}</button>
+                        ${m.spam === true ? `<button type="button" class="${BTN} mt-2 ml-2" data-notspam="${esc(m.id)}" aria-label="Not spam: put the message from ${esc(who)} back in the Inbox">Not spam</button>` : ''}
                     </div>
                 </div>
             </li>`;
@@ -5024,10 +5031,11 @@
             inboxView.selected.forEach(id => { if (!ids.has(id)) inboxView.selected.delete(id); });
             const unread = list.filter(isUnread).length;
             const allTicked = list.length > 0 && list.every(m => inboxView.selected.has(m.id));
+            const spamN = spamRows().length;
             const body = list.length ? `<div class="flex items-center gap-2 mb-3"><input type="checkbox" id="ik-all" class="w-4 h-4" ${allTicked ? 'checked' : ''}><label for="ik-all" class="text-xs text-slate-600">Select all ${list.length} shown</label></div><ul aria-label="Messages">${list.map(inboxRow).join('')}</ul>
-                <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count.</p>` : emptyMsg('No messages match.');
-            return errorStrip() + inboxBatchBar(list) + card(`Message Inbox · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
-                <div class="flex gap-2 flex-wrap items-center"><label for="inbox-kind" class="sr-only">Kind</label><select id="inbox-kind" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All kinds</option><option value="checkin" ${inboxView.kind === 'checkin' ? 'selected' : ''}>Teacher check-ins</option><option value="note" ${inboxView.kind === 'note' ? 'selected' : ''}>Notes and forms</option></select><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
+                <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count. Likely spam is kept as test, never deleted, and never emailed: Spam (${spamN}) lists it, and Not spam puts one back.</p>` : emptyMsg(inboxView.spam ? 'Nothing flagged as spam.' : 'No messages match.');
+            return errorStrip() + inboxBatchBar(list) + card(`${inboxView.spam ? 'Likely spam' : 'Message Inbox'} · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
+                <div class="flex gap-2 flex-wrap items-center"><button type="button" id="inbox-spam" class="pill pill-quiet" aria-pressed="${inboxView.spam}">Spam (${spamN})</button><label for="inbox-kind" class="sr-only">Kind</label><select id="inbox-kind" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All kinds</option><option value="checkin" ${inboxView.kind === 'checkin' ? 'selected' : ''}>Teacher check-ins</option><option value="note" ${inboxView.kind === 'note' ? 'selected' : ''}>Notes and forms</option></select><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
         }
         // Change the stored rows in place after a callable succeeded, so the page and the Ops
         // badge update at once (the next Refresh reads the server's copy).
@@ -5070,6 +5078,17 @@
                 $('sr-live').textContent = `${label}: ${changed} changed.`;
             } catch (e) { const s2 = $('inbox-status'); if (s2) s2.textContent = `Not done: ${fnError(e)}`; }
         }
+        // AA-126: "Not spam" clears spam and isTest on one flagged message (audited callable), so
+        // it is back in the Inbox and its counts at once.
+        async function notSpam(id) {
+            try {
+                await messagesAction('notSpam', [id]);
+                patchMessages([id], (m) => { const { spam, isTest, ...rest } = m; return { ...rest, notSpamBy: (auth.currentUser && auth.currentUser.email) || '' }; });
+                route();
+                $('sr-live').textContent = 'Back in the Inbox: no longer marked spam or test.';
+                const chip = $('inbox-spam'); if (chip) chip.focus();
+            } catch (e) { $('sr-live').textContent = `Not done: ${fnError(e)}`; }
+        }
         // Delete: a preview of exactly what goes, then one confirm. Audited by the callable.
         async function inboxDelete(ids) {
             const rows = ids.map(id => store.rows('messages').find(m => m.id === id)).filter(Boolean);
@@ -5097,6 +5116,8 @@
             p.querySelectorAll('.i-check').forEach(c => c.onchange = () => { if (c.checked) inboxView.selected.add(c.dataset.id); else inboxView.selected.delete(c.dataset.id); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $(c.id); if (again) again.focus(); });
             const all = $('ik-all'); if (all) all.onchange = (e) => { inboxList().forEach(m => { if (e.target.checked) inboxView.selected.add(m.id); else inboxView.selected.delete(m.id); }); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $('ik-all'); if (again) again.focus(); };
             p.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openMessage(b.dataset.open));
+            p.querySelector('#inbox-spam').onclick = () => { inboxView.spam = !inboxView.spam; inboxView.selected.clear(); route(); const b = $('inbox-spam'); if (b) b.focus(); };
+            p.querySelectorAll('[data-notspam]').forEach(b => b.onclick = () => notSpam(b.dataset.notspam));
             p.querySelectorAll('[data-iact]').forEach(b => b.onclick = () => { if (b.dataset.iact === 'clear') { inboxView.selected.clear(); $('sr-live').textContent = 'Selection cleared'; route(); } else inboxBatch(b.dataset.iact); });
             $('btn-message-teachers').onclick = openMessageTeachers;
         }
