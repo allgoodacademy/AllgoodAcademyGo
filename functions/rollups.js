@@ -89,6 +89,31 @@ function ratingIntegrity(rows) {
     });
     return alarms;
 }
+// TODAY'S RULES (AA-125, 2026-12-19). This week's Finishes is >= the finished count of any one
+// module in Busiest modules (both are 7-day figures from the same run), and every module listed
+// there is a registry module (never the Help Center). Used by the rollup (Insider → Ops → Data
+// health), scripts/check-invariants.js [today] and the tests, so all three hold the same rules.
+// `known`: registryModuleIds(catalog).
+function registryModuleIds(catalog) {
+    const ids = new Set();
+    const add = (x) => { if (x) ids.add(safeKey(x)); };
+    (catalog.COURSES || []).forEach((c) => { add(c.id); add(c.registryId); });
+    (catalog.OFF_FUNNEL_COURSES || []).forEach((c) => { add(c.id); add(c.registryId); });
+    (catalog.GAMES || []).forEach((g) => add(g.module));
+    (catalog.SIMS || []).forEach((x) => { add(x.id); add(x.stream); });
+    (catalog.ESPANOL || []).forEach((x) => add(x.module));
+    return ids;
+}
+function todayIntegrity(today, known) {
+    const alarms = [];
+    if (!today || !today.figures) return alarms;
+    const fin = (today.figures.finishes && today.figures.finishes.cur) || 0;
+    (today.busiest || []).forEach((b) => {
+        if (!known.has(b.module)) alarms.push({ module: b.module, name: b.name, kind: 'not-a-module', text: `Today lists "${b.name}" in Busiest modules, but it is not a module in the registry` });
+        if ((b.finished || 0) > fin) alarms.push({ module: b.module, name: b.name, kind: 'finishes', text: `Today: ${b.name} has ${b.finished} finished this week, but This week's Finishes is only ${fin}` });
+    });
+    return alarms;
+}
 const MIN_CLASS = 5;   // the Learning page hides any class smaller than this
 
 const toMs = (t) => (!t ? 0 : typeof t === 'number' ? t : typeof t.toMillis === 'function' ? t.toMillis() : t.seconds ? t.seconds * 1000 : 0);
@@ -254,7 +279,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // A dashboard launch within five minutes of that learner's session is the same visit.
     const loneLaunches = launches.filter((l) => !(sessByUid.get(l.uid) || []).some((t) => Math.abs(t - l.ms) < 5 * 60e3));
     // Finishes in [a, b): a finished score on a funnel course, plus a finished core session
-    // with no score row (the Overview's Completions; Today's Finishes uses the same function).
+    // with no score row (the Overview's Completions: the core funnel only).
+    // Today's Finishes counts every module (finishPlaysIn, AA-125), not this.
     const finishesIn = (a, b = Infinity) => scores.filter((s) => s.course && M.isFinished(s) && s.ms >= a && s.ms < b).length
         + sessions.filter((s) => s.startMs >= a && s.startMs < b && M.isFinished(s) && !scoreIds.has(s.sessionId)).length;
     const ranges = {};
@@ -574,21 +600,41 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     [...COURSES.map((c) => [c.gameNames, c.id]), ...GAMES.map((g) => [g.gameNames, g.module]), ...ESPANOL.map((x) => [x.gameNames, x.module])].forEach(([names, id]) => names.forEach((n) => { if (!moduleByName[n]) moduleByName[n] = id; }));
     const busy = new Map();   // module -> { learners: Set, finished: Set }
     const slot = (m) => busy.get(m) || busy.set(m, { learners: new Set(), finished: new Set() }).get(m);
-    sessionsAll.forEach((s) => { if (!s.uid || !s.module || s.startMs < then) return; const b = slot(s.module); b.learners.add(s.uid); if (M.isFinished(s)) b.finished.add(s.uid); });
+    // AA-125: only a registry module is a module. The Help Center's own sessions (module and
+    // stream 'help') were listed here as a busy "module" from AA-72 to AA-125.
+    const isModule = (m) => !!m && Object.prototype.hasOwnProperty.call(nameByModule, m);
+    sessionsAll.forEach((s) => { if (!s.uid || s.startMs < then || s.stream === 'help' || !isModule(s.module)) return; const b = slot(s.module); b.learners.add(s.uid); if (M.isFinished(s)) b.finished.add(s.uid); });
     scoresAll.forEach((s) => { const m = moduleByName[s.gameName]; if (!m || !s.uid || s.ms < then || !M.isFinished(s) || !busy.has(m)) return; const b = busy.get(m); if (b.learners.has(s.uid)) b.finished.add(s.uid); });
     const busiest = [...busy.entries()].map(([m, b]) => ({ module: safeKey(m), name: nameByModule[m] || m, link: linkByModule[m] || '#/courses', learners: b.learners.size, finished: b.finished.size, finishedPct: pct(b.finished.size, b.learners.size) }))
         .sort((x, y) => y.learners - x.learners || y.finished - x.finished || x.name.localeCompare(y.name)).slice(0, 3);
+    // FINISHES (AA-125, 2026-12-19): plays of ANY registry module (lab, Challenge, game, practice
+    // game, simulation, Español story) that reached their last screen in [a, b). A play is one
+    // session id (per learner): its session and its score row are the same play, finished when
+    // either is. From AA-72 (2026-12-09) to AA-125 Today used finishesIn(), the Overview's
+    // Completions, which counts the core lab/Challenge funnel only, so a week of The Dig (stream
+    // 'dig') read 0 while Busiest modules beside it showed 19 finished. Every learner Busiest
+    // modules counts as finished has a finished play here, so Finishes >= any one module's
+    // finished (todayIntegrity below; scripts/check-invariants.js [today]).
+    const moduleOfSession = (s) => (s.stream === 'help' ? null : isModule(s.module) ? s.module : moduleByName[s.gameName] || null);
+    const finishPlaysIn = (a, b = Infinity) => {
+        const plays = new Map(); let loose = 0;
+        const add = (key, fin) => { if (!key) { if (fin) loose++; return; } plays.set(key, plays.get(key) || fin); };
+        sessionsAll.forEach((s) => { if (s.startMs >= a && s.startMs < b && moduleOfSession(s)) add(s.sessionId && `${s.uid}|${s.sessionId}`, M.isFinished(s)); });
+        scoresAll.forEach((s) => { if (s.ms >= a && s.ms < b && moduleByName[s.gameName]) add(s.sessionId && `${s.uid}|${s.sessionId}`, M.isFinished(s)); });
+        return loose + [...plays.values()].filter(Boolean).length;
+    };
     const today = {
         windowDays: 7,
         figures: {
             activeLearners: figure(learnersActiveAt(now), learnersActiveAt(then)),
             newLearners: figure(learners.filter((u) => M.isNew(u.rec, now, 7)).length, learners.filter((u) => M.isNew(M.recordAsOf(u.rec, then), then, 7)).length),
-            finishes: figure(finishesIn(then), finishesIn(then - WEEK, then)),
+            finishes: figure(finishPlaysIn(then), finishPlaysIn(then - WEEK, then)),
             classesActive: figure(classesActiveAt(now), classesActiveAt(then)),
             teachersSignedUp: figure(teachersIn(then, Infinity), teachersIn(then - WEEK, then)),
         },
         busiest,
     };
+    today.integrity = { alarms: todayIntegrity(today, registryModuleIds(catalog)) };
 
     // ---- MODULES (AA-73): Insider's Learning table, one row per registry module ----
     // Every lab, Challenge, game, practice game, simulation and Español story, with the same
@@ -1103,4 +1149,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { isRating, ratingIntegrity, MIN_RATE_FINISHES, isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { isRating, ratingIntegrity, todayIntegrity, registryModuleIds, MIN_RATE_FINISHES, isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };

@@ -282,6 +282,10 @@ test('today (AA-72): five figures beside the same figures a week earlier, and th
             classrooms: [{ code: 'K1', teacherUid: 'tNew' }, { code: 'K2', teacherUid: 'tOld' }],
             members: [{ classroomCode: 'K1', uid: 'a' }, { classroomCode: 'K2', uid: 'c' }],
             sessions: [
+                // The Help Center is never a module (AA-125). (Only a and b, active anyway: see the PR's
+                // steward note on Help sessions and Active learners.)
+                { uid: 'a', sessionId: 'h1', module: 'help', stream: 'help', startedAt: d(1), lastSeenAt: d(1) },
+                { uid: 'b', sessionId: 'h2', module: 'help', stream: 'help', startedAt: d(1), lastSeenAt: d(1) },
                 // a: active both weeks (first action 10 days ago); b: new this week; c: last week only.
                 { uid: 'a', sessionId: 'a1', module: 'privacy-security', stream: 'core', startedAt: d(10), lastSeenAt: d(10), completed: true },
                 { uid: 'a', sessionId: 'a2', module: 'privacy-security', stream: 'core', startedAt: d(1), lastSeenAt: d(1), completed: true },
@@ -295,7 +299,8 @@ test('today (AA-72): five figures beside the same figures a week earlier, and th
         const t = compute(raw, catalog, NOW).today;
         assert.deepEqual(t.figures.activeLearners, { cur: 2, prev: 2 });
         assert.deepEqual(t.figures.newLearners, { cur: 1, prev: 2 });
-        assert.deepEqual(t.figures.finishes, { cur: 1, prev: 1 });
+        // AA-125: every module's plays (a2 and b's Water Cycle this week; a1 last week).
+        assert.deepEqual(t.figures.finishes, { cur: 2, prev: 1 });
         assert.deepEqual(t.figures.classesActive, { cur: 1, prev: 2 });
         assert.deepEqual(t.figures.teachersSignedUp, { cur: 1, prev: 1 });
         assert.equal(t.busiest[0].module, 'privacy-security');
@@ -305,7 +310,10 @@ test('today (AA-72): five figures beside the same figures a week earlier, and th
         const o = compute(raw, catalog, NOW).overview;
         assert.equal(t.figures.activeLearners.cur, o.users.active7);
         assert.equal(t.figures.newLearners.cur, o.ranges[7].newLearners);
-        assert.equal(t.figures.finishes.cur, o.ranges[7].completions);
+        // Not the Overview's Completions since AA-125: those are the core funnel only.
+        assert.equal(o.ranges[7].completions, 1);
+        assert.ok(t.figures.finishes.cur >= Math.max(...t.busiest.map((b) => b.finished)));
+        assert.deepEqual(t.integrity.alarms, []);
         const withTest = compute(raw, catalog, NOW, { withTest: true }).today;
         assert.equal(withTest.figures.activeLearners.cur, 3, 'the test variant keeps the test account');
     });

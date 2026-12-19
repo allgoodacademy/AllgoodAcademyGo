@@ -49,6 +49,12 @@
 //      insider_summary/learners recomputes to the tile in insider_summary/modules, in every range,
 //      and the Finished, Rating and Who-it-works-for splits sum to it. The run is
 //      scripts/lib/drill-check.mjs; the definitions are docs/data-dictionary.md §10.
+//  16. Today adds up               — on the rollup's own code, over a fixture shaped like the week
+//      that broke it (AA-125, 2026-12-19: Finishes read 0 beside The Dig's 19 finished, and the
+//      Help Center was listed as a module): This week's Finishes >= the finished count of any one
+//      module in Busiest modules, and every module listed is in the registry. The run is
+//      scripts/lib/today-check.mjs; the same rules raise Data health's alarm on live data
+//      (functions/rollups.js todayIntegrity).
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -810,6 +816,19 @@ function isScheduled(file) {
   else {
     if (!res.checked) fail('drill', 'scripts/lib/drill-check.mjs compared no tiles: the check proves nothing.');
     for (const b of res.breaks) fail('drill', `${b}. A list in Insider would not add up to its tile (functions/rollups.js LEARNERS; public/insider/drill.js).`);
+  }
+}
+
+// --- 16. Today adds up ---------------------------------------------------------------
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'today-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('today', `scripts/lib/today-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail('today', 'scripts/lib/today-check.mjs listed no busy modules: the check proves nothing.');
+    for (const b of res.breaks) fail('today', `${b}. Insider → Today would contradict itself (functions/rollups.js TODAY).`);
   }
 }
 

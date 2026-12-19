@@ -372,10 +372,10 @@ Today shows five figures for the last 7 days, each beside the same figure for th
 
 - **Active learners:** students who were **Active** in the last 7 days. Equals the Overview's "Active (7d)".
 - **New learners:** students who were **New** in the last 7 days.
-- **Finishes:** plays of a lesson, Challenge or funnel game that reached its last screen in the last 7 days: a finished score row, plus a finished core session with no score row. The Overview's "Completions" for 7 days.
+- **Finishes:** plays of any registry module (lab, Challenge, game, practice game, simulation, Español story) that reached its last screen in the last 7 days. A play is one session id: its session and its score row are the same play, finished when either is; a replay counts again. The Help Center is not a module. AA-125 (2026-12-19): from AA-72 (2026-12-09) until then this was the Overview's "Completions" (the core lab/Challenge funnel only), so simulations and stories never counted, and a week of The Dig read 0. Rule (`todayIntegrity`, checked by `check-invariants` [today] and as a Data health alarm): Finishes ≥ the finished count of any one module in Busiest modules.
 - **Classes with activity:** classes with at least one **Active** student in the last 7 days. The class's own teacher, teachers and test accounts never count.
 - **Teachers signed up:** teacher accounts whose teacher terms (`teacherConsent.acceptedAt`) were accepted in the last 7 days.
-- **Busiest modules:** the 3 modules with the most students who had a session on them in the last 7 days (every stream), with how many of those students **Finished** it in the same days.
+- **Busiest modules:** the 3 registry modules with the most students who had a session on them in the last 7 days (every stream), with how many of those students **Finished** it in the same days. Only a registry module is listed: the Help Center's own sessions (module and stream `help`) were listed as a module until AA-125 (2026-12-19).
 
 ## Where today's code differs from these definitions
 
