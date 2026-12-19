@@ -19,6 +19,8 @@ const SOURCES = [
     'public/dashboard/welcome-core.js',
     'public/dashboard/nextstep.js',
     'public/dashboard/nextstep-core.js',
+    'public/dashboard/focus.js',
+    'public/dashboard/focus-core.js',
     'public/mission-control/index.html',
     ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),
