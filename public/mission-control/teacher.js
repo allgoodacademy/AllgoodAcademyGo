@@ -49,7 +49,7 @@ import {
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
 import { createClass as createClassShared } from './classes.js';
-import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote } from './espanol-report.js';
+import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
 // The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
 // counts no page view; it only defines the API (see THE TEACHER CHANNEL in telemetry.js).
 import '/js/telemetry.js';
@@ -1673,7 +1673,9 @@ function drillSoeHtml(it, who) {
     if (r && r.sentence) {
         const verb = r.want ? r.want.split(' · ').pop() : '';
         teach = `<div class="box rteach"><div class="eyebrow">Reteach this one</div>
-            <p class="rtext"><i lang="es">${esc(r.sentence.replace(/\.$/, ''))}</i>${r.hint ? ` = ${esc(r.hint.replace(/\.$/, ''))}` : ''}. Only ${r.matched} of ${r.answered} students picked <i lang="es">${esc(verb)}</i> on their first try.${r.saidOther ? ` ${r.saidOther.n === r.answered - r.matched ? 'The rest' : `${r.saidOther.n}`} said <i lang="es">${esc(r.saidOther.sentence.replace(/\.$/, ''))}</i>${r.saidOther.mean ? ` = ${esc(r.saidOther.mean.replace(/\.$/, ''))}` : ''}.` : ''}</p>
+            <p class="rtext"><i lang="es">${esc(r.sentence.replace(/\.$/, ''))}</i>${r.hint ? ` = ${esc(r.hint.replace(/\.$/, ''))}` : ''}. Only ${r.matched} of ${r.answered} students picked <i lang="es">${esc(verb)}</i> on their first try.${r.saidOther ? ` ${r.saidOther.n === r.answered - r.matched ? 'The rest' : `${r.saidOther.n}`} said ${r.saidOther.mean
+                ? `<i lang="es">${esc(r.saidOther.sentence.replace(/\.$/, ''))}</i> = ${esc(endSentence(r.saidOther.mean.replace(/\.$/, '')))}`
+                : `<i lang="es">${esc(endSentence(r.saidOther.sentence.replace(/\.$/, '')))}</i>`}` : ''}</p>
             <p class="note">From the sentence with the lowest first-try match, among students who joined this class. Nothing here is written by AI.</p></div>`;
     } else {
         teach = `<div class="box rteach"><div class="eyebrow">Reteach this one</div>
