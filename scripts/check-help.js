@@ -86,7 +86,12 @@ for (const [id, t] of Object.entries(TOURS)) {
     t.steps.forEach((st, i) => {
         for (const c of st.check || []) if (!inSource(c)) fail(`help tour "${id}" step ${i + 1}: the dashboard no longer has ${c} (the ring would have nothing to point at)`);
         if (!(st.check || []).length) fail(`help tour "${id}" step ${i + 1} has no \`check\`: list what its target needs in the source`);
-        for (const label of (st.text.match(/\*\*(.+?)\*\*/g) || []).map((x) => x.slice(2, -2))) {
+        // AA-127: the words a step shows inside a dialog, closing one, or paused are checked too.
+        const words = [st.text, st.inside && st.inside.text, st.close && st.close.text, st.pause && st.pause.text].filter(Boolean).join(' ');
+        if (st.inside && !(st.inside.dialog && st.inside.target)) fail(`help tour "${id}" step ${i + 1}: \`inside\` needs a dialog and a target`);
+        if (st.close && !(st.close.dialog && st.close.target)) fail(`help tour "${id}" step ${i + 1}: \`close\` needs a dialog and a target`);
+        if (st.pause && !/\{n\}/.test(st.pause.text || '')) fail(`help tour "${id}" step ${i + 1}: a pause message must say which step ({n}) the tour resumes at`);
+        for (const label of (words.match(/\*\*(.+?)\*\*/g) || []).map((x) => x.slice(2, -2))) {
             const art = ARTICLES.find((a) => a.id === t.article) || {};
             if (!(art.dynamic || []).includes(label) && !inSource(label)) fail(`help tour "${id}" step ${i + 1}: **${label}** isn't on the dashboard any more`);
         }

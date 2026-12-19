@@ -15,6 +15,12 @@
  *     between its card and what it rings), and Esc closes the panel or exits the tour.
  *     A tour's ring and card move into an open modal <dialog> (the product page, the Assign
  *     sheet), so they stay above it and can be pressed.
+ *   - A tour never strands anyone, and its card never hides at a step it explains (AA-127).
+ *     When what a step points at is under an open dialog: if the step can be done inside that
+ *     dialog (`inside`), the card moves into it and says how; if the dialog must close first
+ *     (`close`, or any other dialog), the card says so and rings its close control. A step
+ *     can name a `pause` (the Welcome tour: a teacher's student view): the ring goes, the card
+ *     says exactly how to get back, and the tour resumes at the same step when they do.
  *   - Search words are recorded only for a teacher (panel mode, teacher views present),
  *     max 80 characters, with anything like an email or a 5+ digit number removed. For
  *     everyone else: only whether the search found anything, and how many results.
@@ -302,12 +308,16 @@ function cycle(e, list) {
 // and the menu or sheet those sit in.
 function tourZone() {
     if (!TOUR.card || !TOUR.id || !TOUR.active) return [];
+    // Inside a dialog (or closing it), the whole dialog is the person's to use.
+    if ((TOUR.mode === 'inside' || TOUR.mode === 'close') && topModal()) return [topModal()];
     const st = TOURS[TOUR.id].steps[TOUR.idx];
     return allVisible([].concat(st.target || [], st.click || [])).map((el) => el.closest('[role="menu"], .sc-acct, dialog, .overlay') || el);
 }
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         if (panelEl) { e.preventDefault(); e.stopImmediatePropagation(); closePanel(); return; }
+        // In (or closing) a dialog, Esc is the dialog's: it closes the sheet or the page.
+        if (TOUR.active && (TOUR.mode === 'inside' || TOUR.mode === 'close') && topModal()) return;
         if (TOUR.card && !TOUR.card.hidden) { e.preventDefault(); e.stopImmediatePropagation(); endTour(TOUR.active ? 'exit' : 'closed'); }
         return;
     }
@@ -320,11 +330,11 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 /* ================= tours: a ring on the real button, a card that says what to do ================= */
-const TOUR = { active: false, id: null, idx: 0, timer: null, ring: null, card: null, missT: 0, lastStepAt: 0, src: '' };
+const TOUR = { active: false, id: null, idx: 0, timer: null, ring: null, card: null, missT: 0, lastStepAt: 0, src: '', mode: 'normal', paused: false, assigned: false, seen: null };
 function startTour(id, src) {
     const t = TOURS[id]; if (!t || t.who === 'owner') return;   // BI1: Insider's own tour runs only in Insider
     if (TOUR.active) endTour('replaced');
-    Object.assign(TOUR, { active: true, id, idx: 0, src: src || 'article', missT: 0, lastStepAt: Date.now() });
+    Object.assign(TOUR, { active: true, id, idx: 0, src: src || 'article', missT: 0, lastStepAt: Date.now(), mode: 'normal', paused: false, assigned: false, seen: new Set([1]) });
     remember((BY_ID.get(t.article) || {}).success, t.article, 'tour');
     TOUR.ring = document.createElement('div'); TOUR.ring.className = 'agh-ring'; TOUR.ring.hidden = true;
     TOUR.card = document.createElement('div'); TOUR.card.className = 'agh-tcard'; TOUR.card.setAttribute('role', 'dialog'); TOUR.card.setAttribute('aria-live', 'polite'); TOUR.card.setAttribute('aria-label', `Tour: ${t.title}`); TOUR.card.tabIndex = -1;
@@ -341,73 +351,154 @@ function startTour(id, src) {
 // ends the tour). A step with actions has no Exit button: its actions are the ways out.
 function drawStep(note) {
     const t = TOURS[TOUR.id], st = t.steps[TOUR.idx];
+    TOUR.drawn = TOUR.paused ? 'paused' : TOUR.mode;
+    if (TOUR.paused) {
+        // Paused (the person stepped away, as the step invited): no Back, no Next, one way out.
+        const text = st.pause.text.replace('{n}', TOUR.idx + 1).replace('{of}', t.steps.length);
+        TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)} · Paused</div>
+        <div>${md(text)}</div>
+        <div class="agh-tr"><span class="sp"></span><button class="agh-btn ghost" type="button" data-agh-t="exit" style="min-height:38px">Exit tour</button></div>`;
+        position();
+        return;
+    }
+    const sub = TOUR.mode === 'inside' ? st.inside : TOUR.mode === 'close' ? (st.close || CLOSE_FIRST) : null;
     const acts = (st.actions || []).map((a, k) => (a.href
         ? `<a class="agh-btn${a.teal ? ' teal' : ''}" href="${esc(a.href)}" data-agh-act="${k}" style="min-height:44px">${esc(a.label)}</a>`
         : `<button class="agh-btn ghost" type="button" data-agh-act="${k}" style="min-height:44px">${esc(a.label)}</button>`)).join('');
     TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)} · Step ${TOUR.idx + 1} of ${t.steps.length}</div>
         ${st.title ? `<div class="agh-tt"><b>${esc(st.title)}</b></div>` : ''}
-        <div>${md(st.text)}</div>
+        <div>${md(sub ? sub.text : st.text)}</div>
         ${note ? `<div class="agh-nq">${esc(note)}</div>` : ''}
-        ${st.mine ? '<div class="agh-mine">This one\'s yours to press.</div>' : ''}
+        ${st.mine && TOUR.mode !== 'close' ? '<div class="agh-mine">This one\'s yours to press.</div>' : ''}
         <div class="agh-tr">${TOUR.idx ? '<button class="agh-link" type="button" data-agh-t="back">Back</button>' : ''}<span class="sp"></span>${st.skip ? `<button class="agh-link" type="button" data-agh-t="skip">${esc(st.skip)}</button>` : ''}${acts || '<button class="agh-btn ghost" type="button" data-agh-t="exit" style="min-height:38px">Exit tour</button>'}${st.next ? `<button class="agh-btn" type="button" data-agh-t="next" style="min-height:38px">${esc(st.next)}</button>` : ''}</div>`;
     position();
 }
-// Keep the ring and the card on top: inside the open modal dialog, if there is one.
+// When a step's target is under a dialog that declares neither `inside` nor `close` for it.
+const CLOSE_FIRST = { text: 'Close this window first, then carry on.' };
+// The close control of an open dialog: what the page marks as one, else its first "Close" button.
+const closeControl = (dlg, sel) => {
+    for (const one of [].concat(sel || [], '[data-close]', '[data-asclose]', 'button[aria-label="Close"]', 'button[aria-label^="Close"]')) {
+        const el = [...dlg.querySelectorAll(one)].find(visible); if (el) return el;
+    }
+    return null;
+};
+// Where the step stands now: 'paused', 'normal', 'inside' (done in the open dialog), or
+// 'close' (the open dialog has to close first).
+function stepMode(st) {
+    if (st.pause && PAUSE[st.pause.when] && PAUSE[st.pause.when]()) return 'paused';
+    const modal = topModal();
+    if (!modal) return 'normal';
+    const el = firstVisible(st.target);
+    if (el && modal.contains(el)) return 'normal';
+    if (st.inside && modal.matches(st.inside.dialog)) return 'inside';
+    if (st.close && modal.matches(st.close.dialog)) return 'close';
+    // Something else is open over the target (it exists, under the dialog): close it first.
+    let exists = false; try { exists = !!document.querySelector([].concat(st.target).join(', ')); } catch (e) { /* bad selector */ }
+    return exists ? 'close' : 'normal';
+}
+// Keep the ring and the card on top: inside the open modal dialog, if there is one. A step
+// done inside the dialog docks the card in it (`inside.dock`: at the top of its scrolling
+// body, in the flow), so it sits beside the controls and covers none of them.
 function host() {
     const h = topModal() || document.body;
-    if (TOUR.card && TOUR.card.parentNode !== h) {
-        const had = TOUR.card.contains(document.activeElement);
-        h.append(TOUR.ring, TOUR.card);
-        if (had) TOUR.card.focus();
-    }
+    if (!TOUR.card) return;
+    const st = TOUR.id && TOURS[TOUR.id].steps[TOUR.idx];
+    const dock = TOUR.mode === 'inside' && st && st.inside && st.inside.dock && h !== document.body ? h.querySelector(st.inside.dock) : null;
+    const had = TOUR.card.contains(document.activeElement);
+    if (TOUR.ring.parentNode !== h) h.append(TOUR.ring);
+    if (dock) { if (TOUR.card.parentNode !== dock || dock.firstElementChild !== TOUR.card) dock.prepend(TOUR.card); }
+    else if (TOUR.card.parentNode !== h) h.append(TOUR.card);
+    TOUR.card.classList.toggle('agh-docked', !!dock);
+    if (dock) TOUR.card.style.top = '';
+    if (had && !TOUR.card.contains(document.activeElement)) TOUR.card.focus();
 }
 // The card goes where it covers nothing it points at: above when the ring is in the lower
 // half (a phone's bottom tab bar), below otherwise; with no ring, above on a phone.
+// A card at the top sits under the dashboard's top bar, never over it (AA-127: on a phone the
+// paused card covered "Back to teacher view", the one thing it tells the person to press).
 function placeCard(r) {
     const up = r ? (r.top + r.height / 2) > innerHeight / 2 : innerWidth <= 640;
     TOUR.card.classList.toggle('agh-up', up);
+    const bar = !topModal() && document.getElementById('sc-top');
+    const below = up && bar && visible(bar) ? Math.round(bar.getBoundingClientRect().bottom) + 8 : 0;
+    TOUR.card.style.top = below > 16 ? below + 'px' : '';
 }
-function position() {
-    host();
-    const st = TOURS[TOUR.id].steps[TOUR.idx];
-    const el = firstVisible(st.target);
-    // What the step points at is under an open dialog (the Assign sheet, say): the card steps
-    // aside until the dialog closes, so it covers nothing the person is using in it.
-    const modal = topModal();
-    const under = !!modal && !!document.querySelector([].concat(st.target).join(', ')) && (!el || !modal.contains(el));
-    TOUR.card.hidden = under;
-    if (under) { TOUR.ring.hidden = true; return null; }
-    if (!el) { TOUR.ring.hidden = true; placeCard(null); return null; }
+function ringOn(el) {
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: 'center' });
     const r2 = el.getBoundingClientRect();
     Object.assign(TOUR.ring.style, { left: (r2.left - 6) + 'px', top: (r2.top - 6) + 'px', width: (r2.width + 12) + 'px', height: (r2.height + 12) + 'px' });
     TOUR.ring.hidden = false;
-    placeCard(r2);
+    return r2;
+}
+// The card is never hidden while the tour runs (AA-127): under a dialog it moves into it.
+function position() {
+    host();
+    TOUR.card.hidden = false;
+    const st = TOURS[TOUR.id].steps[TOUR.idx];
+    if (TOUR.paused) { TOUR.ring.hidden = true; placeCard(null); return null; }
+    const modal = topModal();
+    if (TOUR.mode === 'inside' || TOUR.mode === 'close') {
+        const sub = TOUR.mode === 'inside' ? st.inside : (st.close || {});
+        const el = modal && (TOUR.mode === 'inside' ? [...modal.querySelectorAll(sub.target || '')].find(visible) : closeControl(modal, sub.target));
+        if (!el) { TOUR.ring.hidden = true; placeCard(null); return null; }
+        const r = ringOn(el);
+        if (!TOUR.card.classList.contains('agh-docked')) placeCard(r);
+        return el;
+    }
+    const el = firstVisible(st.target);
+    if (!el) { TOUR.ring.hidden = true; placeCard(null); return null; }
+    placeCard(ringOn(el));
     return el;
 }
+// Pause conditions, by name (help-data.js `pause.when`).
+const PAUSE = {
+    // TS1's "See it as a student": the aa_asstu flag is set and the Showcase draws the student face.
+    asStudent: () => { let f = false; try { f = sessionStorage.getItem('aa_asstu') === '1'; } catch (e) { /* storage blocked */ } return f && !isTeacherPage(); },
+};
 const DONE = {
     ticked: () => !!document.querySelector('[data-tick]:checked'),
+    // The dashboard announced a saved assignment ('ag:track' content_assigned) during this step.
+    assigned: () => TOUR.assigned,
 };
+window.addEventListener('ag:track', (e) => { if (TOUR.active && e.detail && e.detail.name === 'content_assigned') TOUR.assigned = true; });
 function tick() {
     if (!TOUR.active) return;
     const st = TOURS[TOUR.id].steps[TOUR.idx];
+    // Paused, or the step moved into (or behind) a dialog: redraw the card for it. A pause and
+    // its resume are recorded (help_tour 'pause' / 'resume'), and the miss note never shows.
+    const mode = stepMode(st);
+    const paused = mode === 'paused';
+    if (paused !== TOUR.paused) {
+        TOUR.paused = paused;
+        track('help_tour', { tour: TOUR.id, event: paused ? 'pause' : 'resume', step: TOUR.idx + 1 });
+        TOUR.missT = 0; TOUR.lastStepAt = Date.now();
+    }
+    if (!paused) TOUR.mode = mode;
+    if (TOUR.drawn !== (paused ? 'paused' : TOUR.mode)) { TOUR.drawn = paused ? 'paused' : TOUR.mode; drawStep(); }
+    if (paused) { position(); return; }
     const el = position();
     if (st.done && DONE[st.done] && DONE[st.done]()) { next(); return; }
     if (!el && st.empty && Date.now() - TOUR.lastStepAt > 2500 && currentView() === 'students' && !document.querySelector('[data-tick]')) { finishTour('empty', st.empty); return; }
-    if (!el && !TOUR.card.hidden && Date.now() - TOUR.lastStepAt > 4000 && !TOUR.missT) { TOUR.missT = 1; drawStep(st.miss || 'Can\'t see it? Close anything that\'s open, and make sure you\'re on your dashboard.'); }
+    if (!el && TOUR.mode === 'normal' && Date.now() - TOUR.lastStepAt > 4000 && !TOUR.missT) { TOUR.missT = 1; drawStep(st.miss || 'Can\'t see it? Close anything that\'s open, and make sure you\'re on your dashboard.'); }
 }
 function next() {
     const t = TOURS[TOUR.id];
-    TOUR.idx += 1; TOUR.missT = 0; TOUR.lastStepAt = Date.now();
+    TOUR.idx += 1; TOUR.missT = 0; TOUR.lastStepAt = Date.now(); TOUR.assigned = false;
     if (TOUR.idx >= t.steps.length) { finishTour('done'); return; }
     track('help_tour', { tour: TOUR.id, event: 'step', step: TOUR.idx + 1 });
+    TOUR.seen.add(TOUR.idx + 1);
+    TOUR.mode = stepMode(t.steps[TOUR.idx]); if (TOUR.mode === 'paused') TOUR.mode = 'normal';
     drawStep();
 }
 function finishTour(how, msg) {
     const t = TOURS[TOUR.id];
+    // AA-127: a finish always follows its last step's event in the record, so Insider's
+    // funnel can never show Finished above the last step.
+    if (how === 'done' && TOUR.seen && !TOUR.seen.has(t.steps.length)) track('help_tour', { tour: TOUR.id, event: 'step', step: t.steps.length });
     track('help_tour', { tour: TOUR.id, event: how, step: Math.min(TOUR.idx + 1, t.steps.length) });
-    clearInterval(TOUR.timer); TOUR.ring.hidden = true;
+    clearInterval(TOUR.timer); TOUR.ring.hidden = true; TOUR.card.hidden = false; TOUR.card.classList.remove('agh-docked');
+    if (TOUR.card.parentNode !== (topModal() || document.body)) (topModal() || document.body).append(TOUR.card);
     const text = how === 'done' ? t.doneText : how === 'already' ? 'You\'re already saved ✓. Your save code is in **My profile & badges** (press your initial at the top right).' : msg;
     TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)}${how === 'done' ? ' · Done ✓' : ''}</div><div>${md(text || '')}</div><div class="agh-tr"><span class="sp"></span><button class="agh-btn" type="button" data-agh-t="close" style="min-height:38px">Close</button></div>`;
     TOUR.active = false;
@@ -418,7 +509,7 @@ function endTour(how) {
     clearInterval(TOUR.timer);
     const hadFocus = TOUR.card && TOUR.card.contains(document.activeElement);
     if (TOUR.ring) TOUR.ring.remove(); if (TOUR.card) TOUR.card.remove();
-    Object.assign(TOUR, { active: false, ring: null, card: null });
+    Object.assign(TOUR, { active: false, ring: null, card: null, paused: false, mode: 'normal' });
     // Focus goes back to the ? button (or the page's main region) rather than the void.
     if (hadFocus) { const back = firstVisible(['#sc-help', '#sc-main']); if (back) back.focus(); }
 }
@@ -427,6 +518,8 @@ function onCardClick(e) {
     if (act) {
         const a = (TOURS[TOUR.id].steps[TOUR.idx].actions || [])[+act.dataset.aghAct];
         if (!a) return;
+        const nSteps = TOURS[TOUR.id].steps.length;
+        if (TOUR.seen && !TOUR.seen.has(nSteps)) track('help_tour', { tour: TOUR.id, event: 'step', step: nSteps });
         track('help_tour', { tour: TOUR.id, event: 'done', step: TOUR.idx + 1 });
         TOUR.active = false;
         // A link goes where it points (the tour is over); "end" just closes the card.
@@ -438,12 +531,15 @@ function onCardClick(e) {
     if (k === 'exit') endTour('exit');
     else if (k === 'close') endTour('closed');
     else if (k === 'next') next();
-    else if (k === 'back') { TOUR.idx = Math.max(0, TOUR.idx - 1); TOUR.lastStepAt = Date.now(); drawStep(); }
+    else if (k === 'back') { TOUR.idx = Math.max(0, TOUR.idx - 1); TOUR.lastStepAt = Date.now(); TOUR.missT = 0; TOUR.assigned = false; TOUR.mode = stepMode(TOURS[TOUR.id].steps[TOUR.idx]); if (TOUR.mode === 'paused') TOUR.mode = 'normal'; drawStep(); }
     else if (k === 'skip') { track('help_tour', { tour: TOUR.id, event: 'skip', step: TOUR.idx + 1 }); next(); }
 }
 // The person does the step: a click on what the step asks for moves the tour on.
 document.addEventListener('click', (e) => {
     if (!TOUR.active || e.target.closest('.agh-tcard, .agh-panel')) return;
+    // Paused, or the step is being done in (or by closing) a dialog: nothing there is a miss.
+    if (TOUR.paused) return;
+    if (TOUR.mode !== 'normal' && topModal() && topModal().contains(e.target)) return;
     const st = TOURS[TOUR.id].steps[TOUR.idx];
     if ((st.click || []).some((sel) => e.target.closest(sel))) { setTimeout(next, 120); return; }
     // Pressing what's ringed (opening the class pill, say), using its menu, or anything the

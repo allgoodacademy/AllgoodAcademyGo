@@ -29,6 +29,18 @@
  * `mine: true` marks the step that changes something: the tour rings the button and the
  * person presses it; a tour never presses anything. `check` lists the literal strings the
  * dashboard's source must contain for the step's target to exist (scripts/check-help.js).
+ *
+ * AA-127 (tours that survive real use): when the step's target is under an open dialog,
+ *   `inside` { dialog, target, text, dock }: the step is done IN that dialog. The card moves into
+ *             it (docked in the flow at the top of `dock`, so it covers no control), says `text`
+ *             and rings `target`.
+ *   `close`   { dialog, target, text }: that dialog has to close first. The card says `text` and
+ *             rings its close control (`target`). Any other dialog over the target gets the same,
+ *             with "Close this window first, then carry on."
+ *   `pause`   { when, text }: while `when` holds (help.js PAUSE), the tour is paused: no ring, the
+ *             card says `text` ({n} = this step, {of} = the number of steps) with Exit tour, and
+ *             it resumes at the same step on its own. help_tour records 'pause' and 'resume'.
+ *   `done: 'assigned'` moves on when the dashboard announces a saved assignment.
  */
 
 export const SUCCESS = {
@@ -58,13 +70,13 @@ export const ARTICLES = [
             'Press **Teacher sign in** at the top of the site and sign in with Google or email. The first time, name your class and press **Create my class**.',
             'Your class and its code are in the pill at the top right. Open it and press **Copy**, or **Show the code on screen** for the projector.',
             'Students go to allgoodacademy.com/join and type the code. They don\'t need accounts or email.',
-            'Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press **Assign to the whole class**.',
+            'Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press the button at the bottom (**Assign to the whole class**, or **Save to the whole class** if it\'s already assigned).',
             'Open **Class** to see who joined, who is done and who could use a check-in.',
         ],
         tip: 'the **?** at the top of every page shows help for that page. Mission Control (your teacher dashboard: the **Class** tab and your class pill) is where your class lives.',
         tour: 'first5', shortcuts: ['copy-code', 'show-code'], success: 'assign',
         words: 'mission control setup start begin new class code join share projector where is',
-        dynamic: ['Assign to the whole class'],
+        dynamic: ['Assign to the whole class', 'Save to the whole class'],
     },
     {
         id: 'assign-whole-class', who: 'teacher', group: 'Getting started', read: '30-second read',
@@ -312,6 +324,8 @@ export const SHORTCUTS = {
 /* The tours, re-plotted on the Showcase (help-and-playbook-redesign-v1.4.md). Tab selectors
    work on a laptop (tabs across the top) and a phone (the bottom tab bar): same links. */
 const TAB = (v) => `.sc-tabs [data-sc-view="${v}"]`;
+// AA-127: the Welcome tour invites "See it as a student", so it pauses in a teacher's student view.
+const AS_STUDENT = { when: 'asStudent', text: 'You\'re seeing exactly what a student sees. Tap **Back to teacher view** to finish the tour (step {n} of {of}).' };
 export const TOURS = {
     first5: {
         who: 'teacher', article: 'first-5-minutes', title: 'Your first 5 minutes', view: 'home',
@@ -319,8 +333,15 @@ export const TOURS = {
             { target: ['#sc-clsmenu [data-t="copy"]', '#sc-cls-btn'], text: 'This is your class and its code. Open it, then press **Copy**, or **Show the code on screen** for the projector.', click: ['#sc-clsmenu [data-t="copy"]', '#sc-clsmenu [data-t="wall"]'], check: ['id="sc-cls-btn"', 'data-t="copy"', 'data-t="wall"'] },
             { target: TAB('labs'), text: 'Now pick something to assign. Open **Labs**.', click: [TAB('labs')], miss: 'Can\'t see it? Close the code screen (or anything that\'s open) first.', check: ["['labs', 'Labs', 'Labs']", 'data-v="labs"'] },
             { target: '.sc-view[data-v="labs"] .sc-card', text: 'Open any lesson.', click: ['.sc-view[data-v="labs"] .sc-card'], check: ['class="sc-card" type="button" data-id='] },
-            { target: '#sc-detail [data-t="assign"]', text: 'Press **Assign…**. Leave **Whole class** picked and press **Assign to the whole class**, or choose students. Add a due date if you like.', click: ['#sc-detail [data-t="assign"]'], mine: true, skip: 'Skip: I\'ll assign later', check: ['data-t="assign" data-tid='] },
-            { target: TAB('class'), text: 'Last one: **Class** is where you see who joined, who\'s done and who could use a check-in.', click: [TAB('class')], check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
+            // AA-127: the step lives on in the Assign sheet (the card moves into it) and moves on
+            // when the sheet saves, not when it opens. Its button reads "Assign to…" or, on an
+            // item that's already assigned, "Save to…", so the card names neither.
+            { target: '#sc-detail [data-t="assign"]', text: 'Press **Assign…**. Then leave **Whole class** picked and press the button at the bottom, or choose students. Add a due date if you like.', also: ['#sc-detail [data-t="assign"]'], done: 'assigned', mine: true, skip: 'Skip: I\'ll assign later',
+                inside: { dialog: '#sc-assign', target: '#sc-assign [data-asdone]', dock: '.sc-sheet-b', text: 'Leave **Whole class** picked and press the button at the bottom, or choose students. Add a due date if you like.' },
+                check: ['data-t="assign" data-tid=', 'id="sc-assign"', 'data-asdone', 'class="sc-sheet-b"'] },
+            { target: TAB('class'), text: 'Last one: **Class** is where you see who joined, who\'s done and who could use a check-in.', click: [TAB('class')],
+                close: { dialog: '#sc-detail', target: '#sc-detail [data-close]', text: 'Close this page, then open **Class**.' },
+                check: ["['class', 'Class', 'Class']", 'data-v="class"', 'id="sc-detail"', 'data-close aria-label="Close"'] },
         ],
         doneText: 'That\'s it. Students who join with your code will see everything you assigned.',
     },
@@ -351,9 +372,9 @@ export const TOURS = {
     'teacher-welcome': {
         who: 'teacher', preview: true, article: 'teacher-tour', title: 'Welcome, teacher', view: 'home',
         steps: [
-            { target: ['#sc-hero-in .sc-slide:not([hidden])', '#sc-hero'], title: 'The same Labs and games your students see', text: 'Every Lab, game, simulation and story is free and open. Students get these same cards, just without the Assign buttons: those are yours. Tap “See it as a student” (top right) for their exact view. Click anything to try it the way a student would.', next: 'Next', check: ['id="sc-hero-in"'] },
-            { target: TAB('class'), title: 'Class is Mission Control', text: 'Your class code, what you\'ve assigned, and who\'s quiet or needs support. It lives right here in the same dashboard.', next: 'Next', click: [TAB('class')], check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
-            { target: '#sc-mkclass', title: 'Make a free class when you\'re ready', text: 'About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.', actions: [{ label: 'Keep looking', end: true }, { label: 'Make my free class', href: '/mission-control/?new=1', teal: true }], check: ['id="sc-mkclass"'] },
+            { target: ['#sc-hero-in .sc-slide:not([hidden])', '#sc-hero'], title: 'The same Labs and games your students see', text: 'Every Lab, game, simulation and story is free and open. Students get these same cards, just without the Assign buttons: those are yours. Tap “See it as a student” for their exact view. Click anything to try it the way a student would.', next: 'Next', pause: AS_STUDENT, check: ['id="sc-hero-in"', 'id="sc-asstu"', 'aa_asstu'] },
+            { target: TAB('class'), title: 'Class is Mission Control', text: 'Your class code, what you\'ve assigned, and who\'s quiet or needs support. It lives right here in the same dashboard.', next: 'Next', click: [TAB('class')], pause: AS_STUDENT, check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
+            { target: '#sc-mkclass', title: 'Make a free class when you\'re ready', text: 'About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.', actions: [{ label: 'Keep looking', end: true }, { label: 'Make my free class', href: '/mission-control/?new=1', teal: true }], pause: AS_STUDENT, check: ['id="sc-mkclass"'] },
         ],
         doneText: 'The tour lives under the ? button any time.',
     },

@@ -159,7 +159,8 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     const step1 = await card.textContent();
     assert.match(step1, /Step 1 of 3/);
     assert.match(step1, /Students get these same cards, just without the Assign buttons: those are yours\./);
-    assert.match(step1, /Tap “See it as a student” \(top right\) for their exact view\./);
+    // AA-127: no "(top right)": the pill moves on narrow screens.
+    assert.match(step1, /Tap “See it as a student” for their exact view\./);
     assert.doesNotMatch(step1, /exactly what your students see/);
     await shot(page, '1-tour-step-1');
 

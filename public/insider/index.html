@@ -294,6 +294,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
+        import { tourFunnel, tourAlarms } from './help-funnel.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
         import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
@@ -708,7 +709,8 @@
                 case 'questions': return [M, S('modules')];
                 case 'numbers': return [];
                 case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
-                case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS];
+                // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
+                case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
@@ -1682,6 +1684,10 @@
             // takes more than a minute longer than the first run that did (meta.baselineMs).
             if (meta && typeof meta.tookMs === 'number' && typeof meta.baselineMs === 'number' && meta.tookMs > meta.baselineMs + ROLLUP_SLOWER_MS)
                 warn.push({ text: `The rollup is getting slower: the last run took ${(meta.tookMs / 1000).toFixed(1)} s, more than a minute over its ${(meta.baselineMs / 1000).toFixed(1)} s baseline. It stops at 540 s.`, href: '#/health', act: 'Refresh' });
+            // AA-127 (TR1): a tour whose record has more finishes than last-step events. Insider's Help
+            // page counts those finishes as skips; this says the recording is wrong somewhere.
+            tourAlarms(HELP_TOURS, D.help.filter(e => e.event === 'help_tour' && e.meta && e.ms >= Date.now() - 30 * 864e5)).forEach(a =>
+                warn.push({ text: `A tour's Finished is higher than its last step: "${a.title}" has ${a.doneRaw} finish${a.doneRaw === 1 ? '' : 'es'} but ${a.last} reached step ${a.steps} (last 30 days). The Help page counts the extra as skips; check what records help_tour in public/help/help.js.`, href: '#/help', act: 'Open Help' }));
             if (meta && meta.accountDates === false)
                 warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
@@ -1901,22 +1907,16 @@
 
             const tourCards = Object.entries(HELP_TOURS).map(([id, t]) => {
                 const tt = tours.filter(e => e.meta.tour === id);
-                // One run = a start and what follows it from the same person and visit, up to their next start.
-                // Furthest step per run, so Back/forward and Skip can't count a step twice.
-                const runs = [], open = new Map();
-                [...tt].sort((a, b) => a.ms - b.ms).forEach(e => {
-                    const k = e.uid + '|' + (e.sessionId || '');
-                    if (e.meta.event === 'start') { const r = { max: 1, end: null }; runs.push(r); open.set(k, r); return; }
-                    const r = open.get(k); if (!r) return;
-                    r.max = Math.max(r.max, Number(e.meta.step) || 1);
-                    if (e.meta.event !== 'step' && e.meta.event !== 'skip') { r.end = e.meta.event; open.delete(k); }
-                });
-                const started = runs.length;
-                const reached = n => runs.filter(r => r.max >= n).length;
-                const done = runs.filter(r => r.end === 'done').length, already = runs.filter(r => r.end === 'already').length;
+                // One run = a start and what follows it from the same person and visit (help-funnel.js:
+                // furthest step per run; pause/resume are not steps; a finish counts only after the
+                // last step's event, AA-127).
+                const f = tourFunnel(tt, t.steps.length);
+                const started = f.started;
+                const reached = n => f.reached[n - 1] || 0;
+                const done = f.done, already = f.already;
                 const quits = count(tt.filter(e => e.meta.event === 'exit'), e => e.meta.step);
                 const rows = t.steps.map((st, i) => ({ label: `Step ${i + 1}`, pct: pct(reached(i + 1), started), n: reached(i + 1), tip: st.text.replace(/\*\*/g, '') })).concat([{ label: 'Finished', pct: pct(done, started), n: done, tip: 'Reached the end' }]);
-                return card(`Tour: ${esc(t.title)} · ${t.who === 'teacher' ? 'teachers' : t.who === 'owner' ? 'Insider (you)' : 'students'}`, started ? hbarRows(rows, r => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : 'Nobody has quit this tour.'}${already ? ` ${already} were already saved.` : ''}</p>` : emptyMsg('Nobody has started this tour in this range.'));
+                return card(`Tour: ${esc(t.title)} · ${t.who === 'teacher' ? 'teachers' : t.who === 'owner' ? 'Insider (you)' : 'students'}`, started ? hbarRows(rows, r => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : 'Nobody has quit this tour.'}${already ? ` ${already} were already saved.` : ''}${f.doneEarly ? ` ${f.doneEarly} finish${f.doneEarly === 1 ? '' : 'es'} had no step ${t.steps.length} event, so ${f.doneEarly === 1 ? 'it is' : 'they are'} counted as skips (see Data health).` : ''}</p>` : emptyMsg('Nobody has started this tour in this range.'));
             }).join('');
 
             const viewRows = count(opens.filter(e => e.meta.mode === 'panel'), e => e.meta.view).slice(0, 8);
