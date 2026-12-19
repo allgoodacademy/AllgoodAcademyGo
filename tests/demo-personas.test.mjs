@@ -121,6 +121,24 @@ test('a first visit opens "Who are you today?" with every persona', { skip }, as
     } finally { await ctx.close(); }
 });
 
+// Seen live: the page being left signed in anonymously after the picker click, so the
+// reload came up as "Brave Owl" instead of the chosen teacher.
+test('the page being left cannot overwrite the chosen person', { skip }, async () => {
+    const { ctx, page } = await open('/demo/');
+    try {
+        await page.waitForSelector('#aa-pp[role="dialog"]', { timeout: WAIT });
+        const nav = page.waitForEvent('framenavigated');
+        await page.evaluate(() => {
+            window.__aaStartPersona('t-just');
+            localStorage.setItem('aa_mockup_user_v1', JSON.stringify({ uid: 'mk_anon_late', isAnonymous: true }));
+            localStorage.removeItem('aa_mockup_persona');
+        });
+        await nav;
+        await see(page, 'Nobody has joined yet');
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_user_v1')).uid), 'mk_okafor');
+    } finally { await ctx.close(); }
+});
+
 for (const p of PERSONAS) {
     test(`persona ${p.id}: ${p.name}`, { skip: skip || !CHECKS[p.id] }, () => asPersona(p.id, CHECKS[p.id]));
 }

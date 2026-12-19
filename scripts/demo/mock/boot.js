@@ -105,6 +105,10 @@
             Object.keys(p.flags || {}).forEach(function (k) { localStorage.setItem(k, p.flags[k]); });
             localStorage.setItem(PKEY, p.id);
         } catch (e) { /* storage blocked: the demo can't keep a person */ }
+        // The page being left keeps running until the reload lands; without this its
+        // anonymous sign-in or a db save could overwrite the new person (seen live).
+        var noop = function () {};
+        try { Storage.prototype.setItem = noop; Storage.prototype.removeItem = noop; Storage.prototype.clear = noop; } catch (e) { /* ignore */ }
         var to = ROOT.href + (hash || '#home');
         if (location.href.split('#')[0] === to.split('#')[0]) { location.hash = hash || '#home'; location.reload(); } else location.assign(to);
     }
