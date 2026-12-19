@@ -1364,7 +1364,7 @@
         const TODAY_FIGURES = [
             ['activeLearners', 'Active learners', 'Students with at least one learning action in the last 7 days. Opening a page or signing in does not count.'],
             ['newLearners', 'New learners', 'Students whose first learning action ever was in the last 7 days.'],
-            ['finishes', 'Finishes', 'Plays of a lesson, Challenge or game that reached its last screen in the last 7 days.'],
+            ['finishes', 'Finishes', 'Plays of a lesson, Challenge, game, simulation or Español story that reached its last screen in the last 7 days.'],
             ['classesActive', 'Classes with activity', 'Classes with at least one active student in the last 7 days.'],
             ['teachersSignedUp', 'Teachers signed up', 'Teachers who accepted the teacher terms in the last 7 days.'],
         ];
@@ -1674,6 +1674,10 @@
                 : `<p class="text-sm v2-ink">${store.fresh(S('meta')) ? 'The rollup has never run.' : 'Checking…'}</p>`;
             const warn = [...n.jobs, ...n.health];
             if (budget) warn.push({ text: budget.text, href: '#/health', act: 'Refresh' });
+            // AA-125: Today's rules (functions/rollups.js todayIntegrity): This week's Finishes is
+            // at least any one busy module's finished count, and every busy module is a registry module.
+            const todayDoc = sumDoc('today');
+            ((todayDoc && todayDoc.integrity && todayDoc.integrity.alarms) || []).forEach(a => warn.push({ text: `${a.text}. Today's figures disagree; the rollup's Today code needs a look.`, href: '#/today', act: 'Open Today' }));
             // ON1: the rollup now also lists every sign-in account (People). Warn when a run
             // takes more than a minute longer than the first run that did (meta.baselineMs).
             if (meta && typeof meta.tookMs === 'number' && typeof meta.baselineMs === 'number' && meta.tookMs > meta.baselineMs + ROLLUP_SLOWER_MS)
