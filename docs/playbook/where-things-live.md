@@ -3,7 +3,7 @@ id: where-things-live
 title: Where everything lives (the map)
 type: how
 summary: Every hub, tool and page, in one place, including the dashboard's tabs and menus.
-verified: 2026-12-09
+verified: 2026-12-19
 help:
 draft: false
 public: false
@@ -18,6 +18,7 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 - Student dashboard (/, the site root; old /dashboard/ links redirect there): Home's first row, **From your teacher**, is assigned work. The student's initial at the top right opens their menu: **My profile & badges**, **Save my progress**, **Join a class**, **Help** and **Sign out on this device**.
 - Teacher dashboard: the same tabs, plus **Class**, which is Mission Control: **Overview** (with **Assign several**), **Students**, **Reports** and **Teacher guides**. The class pill at the top right switches classes and holds the code (**Copy**, **Show the code on screen**, **New class**, **Rename this class**, **Delete this class**). The teacher's avatar menu has **Teacher guides**, **Plan & billing** and **Sign out on this device**. Assigning starts from any item's page: **Assign…**.
 - Top bar, everyone: the **?** button opens "Help on this page" (articles for the tab you're on, search, Show me tours). The speech-bubble button is Comms: messages from us, and for teachers **Write to the team**.
+- Tours pause when you step away and resume when you come back. A teacher who taps **See it as a student** during the welcome tour is told to tap **Back to teacher view** to finish it, and the tour carries on from the same step. In the Assign sheet, the tour's card sits inside the sheet.
 - /mission-control/: teacher sign-in and first-class setup, then it sends the teacher to the dashboard's Class tab.
 - /home/: the homepage (what Allgood Academy is, the founder story), linked as **About Allgood Academy** in the footer.
 - /jsh/: Jodi's Schoolhouse Labs, the landing page for all four Lab Packs (the **Labs** link at the top of the site).

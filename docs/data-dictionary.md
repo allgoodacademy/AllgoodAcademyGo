@@ -223,7 +223,7 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 | `help_read` | An article was read (`article`, `secs`, `scroll`). | Whether articles are read. | Admin · Teacher | 2 years |
 | `help_search` | A search (`results`, `found`; the cleaned query `q` **only for a teacher**, with emails and long numbers masked). | Missing articles. | Admin · Teacher | 2 years |
 | `help_shortcut` | A shortcut was followed (`shortcut`, `article`). | Which shortcuts help. | Admin · Teacher | 2 years |
-| `help_tour` | A "Show me" tour step (`tour`, `event`, `step`, `source`). | Whether tours are finished. | Admin · Teacher | 2 years |
+| `help_tour` | A "Show me" tour step (`tour`, `event`, `step`, `source`). `event` is `start`, `step`, `skip`, `done`, `exit`, `closed`, `replaced`, `already` or `empty`, plus (AA-127) `pause` (the person stepped away from the tour, as it invited: the Welcome tour in a teacher's student view) and `resume` (they came back; the tour carries on at the same `step`). A `done` always follows a `step` event for the tour's last step. | Whether tours are finished; how often a tour is paused and resumed. Insider's tour funnel (`public/insider/help-funnel.js`) ignores `pause`/`resume` for its step percentages. | Admin · Teacher | 2 years |
 | `help_vote` | "Did this help?" (`article`, `vote`). | Article quality. | Admin · Teacher | 2 years |
 | `help_stuck` | "Still stuck" from an article (`article`). | Articles that fail. | Admin · Teacher | 2 years |
 | `help_success` | The job the help was for got done within 10 minutes (`key`, `article`, `via`, `ms`). | Whether help works. | Admin · Teacher | 2 years |

@@ -1,0 +1,44 @@
+# Tours walk (TR1, AA-127): the "Show me" tours survive real use. Welcome, teacher pauses when the
+# teacher taps "See it as a student" and resumes when they come back (1366, 1024 and 390 wide);
+# Your first 5 minutes stays visible inside the Assign sheet, rings the lesson's × after Save,
+# then finishes (a first assign and an item already assigned); Assign to a group and Save your
+# progress still pass; the top bar's buttons stay on screen from 320 to 1920 px in all four
+# faces, with and without the return-visit strip; and the events a run writes give Insider's
+# funnel step 5 before Finished. Headless Chromium against the LOCAL auth + Firestore emulators:
+# auth-core.js is served pointed at the emulators and every other host but the Firebase SDK is
+# blocked.
+name: Tours walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/help/**'
+      - 'public/insider/help-funnel.js'
+      - 'public/mission-control/**'
+      - 'tests/tours-walk.test.mjs'
+      - '.github/workflows/tours-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:tours

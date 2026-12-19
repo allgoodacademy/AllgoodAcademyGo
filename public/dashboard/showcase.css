@@ -526,7 +526,7 @@ html.ag-showcase .mcx .wall .btn{background:#fff;color:var(--color-ink)}
 html.ag-showcase .mcx .wall .wall-k{display:block}
 
 @media (max-width:1180px){.sc-tslide{grid-template-columns:minmax(0,1fr) minmax(0,400px)}}
-@media (max-width:900px){.sc-tslide{grid-template-columns:1fr}.sc-hero-stat{display:none}.sc-clsbtn .cn{max-width:150px}}
+@media (max-width:900px){.sc-tslide{grid-template-columns:1fr}.sc-hero-stat{display:none}}
 @media (max-width:640px){
   .sc-clsbtn .cn,.sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sc-clsbtn{padding:9px}
@@ -591,11 +591,25 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 
 @media (max-width:900px){.sc-mkpill .t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sc-mkpill{padding:9px 15px;font-size:17px}
   #sc-asstu{font-size:13px;padding:9px 14px}#sc-asstu .t{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto}}
-/* TS1: below 1280px the top bar has no room for the pill's words beside the other buttons, so
-   while it shows, .sc-me is two rows: the usual buttons, then the pill under them, right-aligned
-   (the tab order is unchanged). The logo and tabs stay level with the first row, and the hero
-   starts lower by the extra row. On a phone the wordmark is the lightbulb alone while the pill
-   shows (as it already is from 641 to 900px); its words stay the link's name. */
+/* THE TOP BAR FITS (AA-127, TR1; it replaces TS1's own 1280px rule). Nothing in .sc-top may run
+   past the screen at any width from 320 to 1920, in any face: a teacher preview, a teacher's
+   student view ("Back to teacher view"), a signed-in teacher and a student, with or without the
+   return-visit strip. The bar is a grid (logo | tabs | buttons) whose side columns grow to fit
+   what is in them, so it overflows only when the three together are wider than the screen.
+   Before that happens, the cheapest things go first:
+     1. the wordmark's words: in a teacher's bar (≤1340px), beside a student's "Save my progress"
+        (≤1100), and everyone's from 641 to 900, as before;
+     2. pill labels: "Make my free class" becomes ＋ (≤1040), the class pill's name shortens
+        (≤1180) then goes (≤1090), then its code goes too (≤900; the dot and the chevron stay).
+        Hidden words are clipped, not removed, so they stay the button's name;
+     3. a row: "See it as a student" sits under the other buttons, right-aligned (≤1280: TS1),
+        and the tabs get their own row under the bar (641 to 780). A phone (≤640) moves the tabs
+        to the bottom tab bar, as before.
+   "See it as a student" always keeps its words, and Comms and the avatar never shrink.
+   tests/tours-walk.test.mjs measures every button's edges at 700 to 1440px in all four faces. */
+@media (max-width:1340px){
+  .sc-top:has(#sc-clsw:not([hidden])) .sc-brand span,.sc-top:has(#sc-asstu:not([hidden])) .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
 @media (max-width:1280px){
   .sc-top:has(#sc-asstu:not([hidden])){align-items:start}
   .sc-top:has(#sc-asstu:not([hidden])) .sc-brand{min-height:44px}
@@ -605,6 +619,25 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   .sc-me:has(#sc-mkclass[hidden]) #sc-asstu:not([hidden]){grid-column:1/span 3}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:170px}
   html:has(#sc-asstu:not([hidden])).wl-strip-on .sc-hero-in{padding-top:44px}
+}
+@media (max-width:1100px){
+  .sc-top:has(#sc-savepill:not([hidden])) .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+@media (max-width:1180px){.sc-clsbtn .cn{max-width:140px}}
+@media (max-width:1090px){.sc-clsbtn .cn{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:1040px){#sc-mkclass .t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#sc-mkclass{padding:9px 15px;font-size:17px}}
+@media (max-width:900px){
+  .sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .sc-clsbtn{padding:9px}
+}
+@media (min-width:641px) and (max-width:780px){
+  .sc-top{grid-template-columns:auto 1fr;grid-template-areas:"brand me" "tabs tabs";row-gap:10px}
+  .sc-brand{grid-area:brand}
+  .sc-me{grid-area:me}
+  .sc-tabs,.sc-top:has(#sc-asstu:not([hidden])) .sc-tabs{grid-area:tabs;justify-self:center;margin-top:0}
+  html:not(.wl-strip-on) .sc-hero-in{padding-top:178px}
+  html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
+  .sc-page-h,.sc-prof-h{padding-top:150px}
 }
 @media (max-width:640px){
   .sc-top:has(#sc-asstu:not([hidden])) .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

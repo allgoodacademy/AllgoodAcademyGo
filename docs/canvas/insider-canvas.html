@@ -1043,7 +1043,7 @@ var ARTICLES = [
       "Press **Teacher sign in** at the top of the site and sign in with Google or email. The first time, name your class and press **Create my class**.",
       "Your class and its code are in the pill at the top right. Open it and press **Copy**, or **Show the code on screen** for the projector.",
       "Students go to allgoodacademy.com/join and type the code. They don't need accounts or email.",
-      "Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press **Assign to the whole class**.",
+      "Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press the button at the bottom (**Assign to the whole class**, or **Save to the whole class** if it's already assigned).",
       "Open **Class** to see who joined, who is done and who could use a check-in."
     ],
     tip: "the **?** at the top of every page shows help for that page. Mission Control (your teacher dashboard: the **Class** tab and your class pill) is where your class lives.",
@@ -1051,7 +1051,7 @@ var ARTICLES = [
     shortcuts: ["copy-code", "show-code"],
     success: "assign",
     words: "mission control setup start begin new class code join share projector where is",
-    dynamic: ["Assign to the whole class"]
+    dynamic: ["Assign to the whole class", "Save to the whole class"]
   },
   {
     id: "assign-whole-class",
@@ -1325,6 +1325,7 @@ var SHORTCUTS = {
   "open-comms": { label: "Open the message box", who: "any", call: "openMessageModal", check: ["window.openMessageModal", 'id="sc-comms"'] }
 };
 var TAB = (v) => `.sc-tabs [data-sc-view="${v}"]`;
+var AS_STUDENT = { when: "asStudent", text: "You're seeing exactly what a student sees. Tap **Back to teacher view** to finish the tour (step {n} of {of})." };
 var TOURS = {
   first5: {
     who: "teacher",
@@ -1335,8 +1336,26 @@ var TOURS = {
       { target: ['#sc-clsmenu [data-t="copy"]', "#sc-cls-btn"], text: "This is your class and its code. Open it, then press **Copy**, or **Show the code on screen** for the projector.", click: ['#sc-clsmenu [data-t="copy"]', '#sc-clsmenu [data-t="wall"]'], check: ['id="sc-cls-btn"', 'data-t="copy"', 'data-t="wall"'] },
       { target: TAB("labs"), text: "Now pick something to assign. Open **Labs**.", click: [TAB("labs")], miss: "Can't see it? Close the code screen (or anything that's open) first.", check: ["['labs', 'Labs', 'Labs']", 'data-v="labs"'] },
       { target: '.sc-view[data-v="labs"] .sc-card', text: "Open any lesson.", click: ['.sc-view[data-v="labs"] .sc-card'], check: ['class="sc-card" type="button" data-id='] },
-      { target: '#sc-detail [data-t="assign"]', text: "Press **Assign…**. Leave **Whole class** picked and press **Assign to the whole class**, or choose students. Add a due date if you like.", click: ['#sc-detail [data-t="assign"]'], mine: true, skip: "Skip: I'll assign later", check: ['data-t="assign" data-tid='] },
-      { target: TAB("class"), text: "Last one: **Class** is where you see who joined, who's done and who could use a check-in.", click: [TAB("class")], check: ["['class', 'Class', 'Class']", 'data-v="class"'] }
+      // AA-127: the step lives on in the Assign sheet (the card moves into it) and moves on
+      // when the sheet saves, not when it opens. Its button reads "Assign to…" or, on an
+      // item that's already assigned, "Save to…", so the card names neither.
+      {
+        target: '#sc-detail [data-t="assign"]',
+        text: "Press **Assign…**. Then leave **Whole class** picked and press the button at the bottom, or choose students. Add a due date if you like.",
+        also: ['#sc-detail [data-t="assign"]'],
+        done: "assigned",
+        mine: true,
+        skip: "Skip: I'll assign later",
+        inside: { dialog: "#sc-assign", target: "#sc-assign [data-asdone]", dock: ".sc-sheet-b", text: "Leave **Whole class** picked and press the button at the bottom, or choose students. Add a due date if you like." },
+        check: ['data-t="assign" data-tid=', 'id="sc-assign"', "data-asdone", 'class="sc-sheet-b"']
+      },
+      {
+        target: TAB("class"),
+        text: "Last one: **Class** is where you see who joined, who's done and who could use a check-in.",
+        click: [TAB("class")],
+        close: { dialog: "#sc-detail", target: "#sc-detail [data-close]", text: "Close this page, then open **Class**." },
+        check: ["['class', 'Class', 'Class']", 'data-v="class"', 'id="sc-detail"', 'data-close aria-label="Close"']
+      }
     ],
     doneText: "That's it. Students who join with your code will see everything you assigned."
   },
@@ -1377,9 +1396,9 @@ var TOURS = {
     title: "Welcome, teacher",
     view: "home",
     steps: [
-      { target: ["#sc-hero-in .sc-slide:not([hidden])", "#sc-hero"], title: "The same Labs and games your students see", text: "Every Lab, game, simulation and story is free and open. Students get these same cards, just without the Assign buttons: those are yours. Tap “See it as a student” (top right) for their exact view. Click anything to try it the way a student would.", next: "Next", check: ['id="sc-hero-in"'] },
-      { target: TAB("class"), title: "Class is Mission Control", text: "Your class code, what you've assigned, and who's quiet or needs support. It lives right here in the same dashboard.", next: "Next", click: [TAB("class")], check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
-      { target: "#sc-mkclass", title: "Make a free class when you're ready", text: "About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.", actions: [{ label: "Keep looking", end: true }, { label: "Make my free class", href: "/mission-control/?new=1", teal: true }], check: ['id="sc-mkclass"'] }
+      { target: ["#sc-hero-in .sc-slide:not([hidden])", "#sc-hero"], title: "The same Labs and games your students see", text: "Every Lab, game, simulation and story is free and open. Students get these same cards, just without the Assign buttons: those are yours. Tap “See it as a student” for their exact view. Click anything to try it the way a student would.", next: "Next", pause: AS_STUDENT, check: ['id="sc-hero-in"', 'id="sc-asstu"', "aa_asstu"] },
+      { target: TAB("class"), title: "Class is Mission Control", text: "Your class code, what you've assigned, and who's quiet or needs support. It lives right here in the same dashboard.", next: "Next", click: [TAB("class")], pause: AS_STUDENT, check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
+      { target: "#sc-mkclass", title: "Make a free class when you're ready", text: "About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.", actions: [{ label: "Keep looking", end: true }, { label: "Make my free class", href: "/mission-control/?new=1", teal: true }], pause: AS_STUDENT, check: ['id="sc-mkclass"'] }
     ],
     doneText: "The tour lives under the ? button any time."
   },
@@ -1404,6 +1423,50 @@ var TOURS = {
     doneText: "Tour finished."
   }
 };
+
+// public/insider/help-funnel.js
+function tourFunnel(rows, nSteps) {
+  const runs = [], open = /* @__PURE__ */ new Map();
+  [...rows].sort((a, b) => a.ms - b.ms || (a.clientTs || 0) - (b.clientTs || 0)).forEach((e) => {
+    const ev = e.meta && e.meta.event;
+    const k = e.uid + "|" + (e.sessionId || "");
+    if (ev === "start") {
+      const r2 = { max: 1, end: null, endStep: null };
+      runs.push(r2);
+      open.set(k, r2);
+      return;
+    }
+    const r = open.get(k);
+    if (!r) return;
+    if (ev === "pause" || ev === "resume") return;
+    if (ev === "step" || ev === "skip") {
+      r.max = Math.max(r.max, Number(e.meta.step) || 1);
+      return;
+    }
+    r.end = ev;
+    r.endStep = Number(e.meta.step) || null;
+    open.delete(k);
+  });
+  const reached = Array.from({ length: nSteps }, (_, i) => runs.filter((r) => r.max >= i + 1).length);
+  const doneRuns = runs.filter((r) => r.end === "done");
+  const done = doneRuns.filter((r) => r.max >= nSteps).length;
+  return {
+    started: runs.length,
+    reached,
+    done,
+    doneRaw: doneRuns.length,
+    doneEarly: doneRuns.length - done,
+    already: runs.filter((r) => r.end === "already").length,
+    exits: runs.filter((r) => r.end === "exit").map((r) => r.endStep || r.max),
+    runs
+  };
+}
+function tourAlarms(tours, rows) {
+  return Object.entries(tours).filter(([, t]) => t.who !== "owner").map(([id, t]) => {
+    const f = tourFunnel(rows.filter((e) => e.meta && e.meta.tour === id), t.steps.length);
+    return { id, title: t.title, doneRaw: f.doneRaw, last: f.reached[t.steps.length - 1] || 0, steps: t.steps.length };
+  }).filter((a) => a.doneRaw > a.last);
+}
 
 // public/insider/insider-index.js
 init_firebase_shim();
@@ -8357,8 +8420,9 @@ function pageNeeds(page, arg) {
       return [];
     case "growth":
       return [M, S("growth"), "stripe_events", "stripe_unmatched"];
+    // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
     case "health":
-      return [M, S("today"), S("modules"), "channel_config", "retention_config", ...ALLTIME_KEYS];
+      return [M, S("today"), S("modules"), "channel_config", "retention_config", ...ALLTIME_KEYS, evOf("module", "help")];
     case "audit":
       return ["users", "admin_audit"];
     case "users":
@@ -9499,6 +9563,7 @@ function renderHealth() {
   if (budget) warn.push({ text: budget.text, href: "#/health", act: "Refresh" });
   if (meta && typeof meta.tookMs === "number" && typeof meta.baselineMs === "number" && meta.tookMs > meta.baselineMs + ROLLUP_SLOWER_MS)
     warn.push({ text: `The rollup is getting slower: the last run took ${(meta.tookMs / 1e3).toFixed(1)} s, more than a minute over its ${(meta.baselineMs / 1e3).toFixed(1)} s baseline. It stops at 540 s.`, href: "#/health", act: "Refresh" });
+  tourAlarms(TOURS, D.help.filter((e) => e.event === "help_tour" && e.meta && e.ms >= Date.now() - 30 * 864e5)).forEach((a) => warn.push({ text: `A tour's Finished is higher than its last step: "${a.title}" has ${a.doneRaw} finish${a.doneRaw === 1 ? "" : "es"} but ${a.last} reached step ${a.steps} (last 30 days). The Help page counts the extra as skips; check what records help_tour in public/help/help.js.`, href: "#/help", act: "Open Help" }));
   if (meta && meta.accountDates === false)
     warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ""}, so People's Joined dates fall back to first visits.`, href: "#/people", act: "Open People" });
   return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
@@ -9729,29 +9794,13 @@ function renderHelp() {
                 <p class="text-[10px] text-slate-400 mt-2">Helped = a real success (e.g. something assigned, a save code made, a class joined) within 10 minutes of reading, counted against the number of different people who opened the article. Read rarely followed by success? Rewrite it.</p>`;
   const tourCards = Object.entries(TOURS).map(([id, t]) => {
     const tt = tours.filter((e) => e.meta.tour === id);
-    const runs = [], open = /* @__PURE__ */ new Map();
-    [...tt].sort((a, b) => a.ms - b.ms).forEach((e) => {
-      const k = e.uid + "|" + (e.sessionId || "");
-      if (e.meta.event === "start") {
-        const r2 = { max: 1, end: null };
-        runs.push(r2);
-        open.set(k, r2);
-        return;
-      }
-      const r = open.get(k);
-      if (!r) return;
-      r.max = Math.max(r.max, Number(e.meta.step) || 1);
-      if (e.meta.event !== "step" && e.meta.event !== "skip") {
-        r.end = e.meta.event;
-        open.delete(k);
-      }
-    });
-    const started = runs.length;
-    const reached = (n) => runs.filter((r) => r.max >= n).length;
-    const done = runs.filter((r) => r.end === "done").length, already = runs.filter((r) => r.end === "already").length;
+    const f = tourFunnel(tt, t.steps.length);
+    const started = f.started;
+    const reached = (n) => f.reached[n - 1] || 0;
+    const done = f.done, already = f.already;
     const quits = count(tt.filter((e) => e.meta.event === "exit"), (e) => e.meta.step);
     const rows = t.steps.map((st, i) => ({ label: `Step ${i + 1}`, pct: pct2(reached(i + 1), started), n: reached(i + 1), tip: st.text.replace(/\*\*/g, "") })).concat([{ label: "Finished", pct: pct2(done, started), n: done, tip: "Reached the end" }]);
-    return card(`Tour: ${esc(t.title)} · ${t.who === "teacher" ? "teachers" : t.who === "owner" ? "Insider (you)" : "students"}`, started ? hbarRows(rows, (r) => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : "Nobody has quit this tour."}${already ? ` ${already} were already saved.` : ""}</p>` : emptyMsg("Nobody has started this tour in this range."));
+    return card(`Tour: ${esc(t.title)} · ${t.who === "teacher" ? "teachers" : t.who === "owner" ? "Insider (you)" : "students"}`, started ? hbarRows(rows, (r) => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : "Nobody has quit this tour."}${already ? ` ${already} were already saved.` : ""}${f.doneEarly ? ` ${f.doneEarly} finish${f.doneEarly === 1 ? "" : "es"} had no step ${t.steps.length} event, so ${f.doneEarly === 1 ? "it is" : "they are"} counted as skips (see Data health).` : ""}</p>` : emptyMsg("Nobody has started this tour in this range."));
   }).join("");
   const viewRows = count(opens.filter((e) => e.meta.mode === "panel"), (e) => e.meta.view).slice(0, 8);
   const maxV = viewRows.length ? viewRows[0][1] : 1;
