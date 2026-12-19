@@ -186,12 +186,13 @@ export const ARTICLES = [
         id: 'teacher-tour', who: 'teacher', group: 'Getting started', read: '3-step tour',
         title: 'Take the 3-step teacher tour',
         steps: [
-            'Home shows exactly what your students see. Open anything to try it the way a student would.',
+            'Home shows the same Labs and games your students see, plus Assign buttons that only you get. Open anything to try it the way a student would.',
             '**Class** is Mission Control: your class code, what you\'ve assigned, and who\'s quiet or needs support.',
             'When you\'re ready, press **Make my free class** at the top. It takes about a minute: sign in with Google or email, name your class, get a code.',
         ],
+        tip: 'in the teacher preview, tap **See it as a student** to see exactly what students get.',
         tour: 'teacher-welcome',
-        words: 'tour welcome preview look around new teacher start show me first time',
+        words: 'tour welcome preview look around new teacher start show me first time student view as a student',
     },
 
     /* ---------- students ---------- */
@@ -350,7 +351,7 @@ export const TOURS = {
     'teacher-welcome': {
         who: 'teacher', preview: true, article: 'teacher-tour', title: 'Welcome, teacher', view: 'home',
         steps: [
-            { target: ['#sc-hero-in .sc-slide:not([hidden])', '#sc-hero'], title: 'This is exactly what your students see', text: 'Every Lab, game, simulation and story is free and open. Click anything to try it the way a student would.', next: 'Next', check: ['id="sc-hero-in"'] },
+            { target: ['#sc-hero-in .sc-slide:not([hidden])', '#sc-hero'], title: 'The same Labs and games your students see', text: 'Every Lab, game, simulation and story is free and open. Students get these same cards, just without the Assign buttons: those are yours. Tap “See it as a student” (top right) for their exact view. Click anything to try it the way a student would.', next: 'Next', check: ['id="sc-hero-in"'] },
             { target: TAB('class'), title: 'Class is Mission Control', text: 'Your class code, what you\'ve assigned, and who\'s quiet or needs support. It lives right here in the same dashboard.', next: 'Next', click: [TAB('class')], check: ["['class', 'Class', 'Class']", 'data-v="class"'] },
             { target: '#sc-mkclass', title: 'Make a free class when you\'re ready', text: 'About a minute: sign in with Google or email, name your class, get a code. Or keep looking around first.', actions: [{ label: 'Keep looking', end: true }, { label: 'Make my free class', href: '/mission-control/?new=1', teal: true }], check: ['id="sc-mkclass"'] },
         ],

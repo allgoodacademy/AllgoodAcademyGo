@@ -361,6 +361,7 @@ function frame() {
             <div class="sc-clsw sc-tonly" id="sc-clsw" hidden><button class="sc-clsbtn" type="button" id="sc-cls-btn" aria-expanded="false" aria-controls="sc-clsmenu"><span class="sc-dotg" aria-hidden="true"></span><span class="cn"></span> <span class="cc"></span><span class="sr">: switch class or show the code</span>${UI.chev}</button></div>
             <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
             <a class="sc-mkpill sc-tonly" id="sc-mkclass" href="${SIGN_UP}" hidden><span aria-hidden="true">＋</span><span class="t">Make my free class</span></a>
+            <button class="sc-mkpill" id="sc-asstu" type="button" hidden><span class="t">See it as a student</span></button>
             <button class="sc-iconbtn" type="button" id="sc-help" aria-haspopup="dialog" aria-label="Help on this page">${UI.help}</button>
             <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
@@ -915,6 +916,13 @@ function renderTop() {
     // WL1: a teacher preview's pill, where a student's "Save my progress" sits. A signed-in
     // teacher keeps the class switcher (showcase-teacher.js).
     $('sc-mkclass').hidden = d.teacherMode !== 'preview';
+    // TS1 (AA-122): "See it as a student", for a teacher preview only, and "Back to teacher
+    // view" in the student view it flipped into (the sessionStorage flag aa_asstu marks that
+    // one). A signed-in teacher and a real student never get it.
+    const flipped = asStudentFlag() && !d.teacher;
+    const asstu = $('sc-asstu');
+    asstu.hidden = !(d.teacherMode === 'preview' || flipped);
+    asstu.querySelector('.t').textContent = d.teacherMode === 'preview' ? 'See it as a student' : 'Back to teacher view';
     if (TCH && isT()) TCH.renderTop();
 }
 
@@ -1009,7 +1017,7 @@ function wire() {
         // Mission Control's own markup (the Class tab) has its own clicks; only its section
         // links (data-sc-view) are ours.
         if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;
-        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill');
+        const t = e.target.closest('[data-sc-view], [data-id], [data-open], [data-dot], [data-hero], [data-row], [data-close], [data-simf], [data-esf], [data-acct], [data-set], [data-prof], #sc-av, #sc-help, #sc-comms, #sc-savepill, #sc-asstu');
         if (!t || !(root.contains(t) || document.getElementById('sc-detail').contains(t))) {
             // A help tour's card (help.js) can sit beside an open menu without closing it.
             if (!e.target.closest('#sc-acct, #sc-av, .agh-tcard')) closeAcct(false);
@@ -1034,6 +1042,7 @@ function wire() {
         if (t.id === 'sc-help') { closeAcct(false); openHelp(); return; }
         if (t.id === 'sc-comms') { closeAcct(false); window.openComms(); return; }
         if (t.id === 'sc-savepill') { D().openSave('save'); return; }
+        if (t.id === 'sc-asstu') { asStudent(); return; }
         if (t.dataset.acct) { acctAction(t.dataset.acct); return; }
         if (t.dataset.set) { setting(t.dataset.set, t.dataset.val, t); return; }
         if (t.dataset.prof) profAction(t.dataset.prof, t);
@@ -1142,6 +1151,20 @@ function switchRole() {
     const h = $('sc-hero-title');
     if (VIEW !== 'home') { history.replaceState(null, '', '#home'); show('home'); }
     requestAnimationFrame(() => { const h2 = $('sc-hero-title'); if (h2) h2.focus({ preventScroll: true }); else if (h) h.focus(); });
+}
+// TS1 (AA-122): the teacher preview's "See it as a student" pill and its way back. The same
+// 'ag:role' event as the switch above (the dashboard stores ag_role, so a reload stays put),
+// but counted nowhere and with no tour. aa_asstu (sessionStorage) remembers that this student
+// view is a teacher's look, so the pill can offer the way back.
+const ASSTU_KEY = 'aa_asstu';
+function asStudentFlag() { try { return sessionStorage.getItem(ASSTU_KEY) === '1'; } catch (e) { return false; } }
+function asStudent() {
+    const toStudent = D().teacherMode === 'preview';
+    try { if (toStudent) sessionStorage.setItem(ASSTU_KEY, '1'); else sessionStorage.removeItem(ASSTU_KEY); } catch (e) { /* storage blocked */ }
+    window.dispatchEvent(new CustomEvent('ag:role', { detail: { role: toStudent ? 'student' : 'teacher', via: 'switch' } }));
+    $('sc-live').textContent = toStudent ? 'Showing exactly what a student sees.' : 'Back to teacher preview.';
+    if (VIEW !== 'home') { history.replaceState(null, '', '#home'); show('home'); }
+    window.scrollTo({ top: 0 });
 }
 // The ? panel is /help/help.js (loaded by index.html after this module).
 function openHelp() { if (window.AgHelp) window.AgHelp.open(); }
