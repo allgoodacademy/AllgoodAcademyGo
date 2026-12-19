@@ -55,6 +55,10 @@
 //      module in Busiest modules, and every module listed is in the registry. The run is
 //      scripts/lib/today-check.mjs; the same rules raise Data health's alarm on live data
 //      (functions/rollups.js todayIntegrity).
+//  17. any range adds up           — Insider's range control (DR1, AA-124, 2026-12-19): on the
+//      rollup's own code, over the canvas's made-up month, the per-day document folded by the
+//      page's own public/insider/range.js gives exactly the stored 7 / 30 / 90-day figures of
+//      Today, Growth and every module. The run is scripts/lib/days-check.mjs.
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -829,6 +833,22 @@ function isScheduled(file) {
   else {
     if (!res.checked) fail('today', 'scripts/lib/today-check.mjs listed no busy modules: the check proves nothing.');
     for (const b of res.breaks) fail('today', `${b}. Insider → Today would contradict itself (functions/rollups.js TODAY).`);
+  }
+}
+
+// --- 17. Any range adds up (DR1, AA-124) -------------------------------------------
+// Insider shows This week, 7 / 30 / 90 days and Custom ranges by folding the rollup's per-day
+// document (insider_summary/days_*) with public/insider/range.js. For 7, 30 and 90 days the days
+// must give exactly the fixed-range figures the same run stores (Today, Growth, Learning).
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'days-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('days', `scripts/lib/days-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail('days', 'scripts/lib/days-check.mjs compared no figures: the check proves nothing.');
+    for (const b of res.breaks) fail('days', `${b}. A range picked in Insider would not match the stored figure (functions/rollups.js DAYS; public/insider/range.js).`);
   }
 }
 

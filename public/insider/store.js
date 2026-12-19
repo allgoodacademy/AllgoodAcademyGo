@@ -161,7 +161,7 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,
         // 'summary@test_overview' its with-test-data variant (AA-77). Read as a one-row source, or
         // no rows when the rollup has never written it.
-        const sm = /^summary@([a-z_]+)$/.exec(key);
+        const sm = /^summary@([a-z0-9_]+)$/.exec(key);
         if (sm) {
             return { map: (d) => d.data(), run: async () => { const snap = await getDoc(doc(db, 'artifacts', appId, 'insider_summary', sm[1])); return { docs: snap.exists() ? [snap] : [] }; } };
         }

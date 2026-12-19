@@ -251,7 +251,8 @@ test('TP1: the other entry points open #/teachers/<uid>, and the step filters st
     // #/teachers/stuck and #/teachers/class stay People's Teachers filter.
     for (const step of ['stuck', 'class']) {
         await page.evaluate((s) => { location.hash = `#/teachers/${s}`; }, step);
-        await page.waitForFunction(() => location.hash === '#/people' && document.querySelector('[data-pfilter="teachers"][aria-pressed="true"]'), null, { timeout: 20000 });
+        // DR1 (AA-124): People writes its range into the hash (#/people?range=7).
+        await page.waitForFunction(() => location.hash.replace(/\?range=[^&]*$/, '') === '#/people' && document.querySelector('[data-pfilter="teachers"][aria-pressed="true"]'), null, { timeout: 20000 });
         await settle(page);
     }
     // With "No class yet" chosen, the no-class teacher's name links to their profile.

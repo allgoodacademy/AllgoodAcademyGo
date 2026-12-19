@@ -6,6 +6,10 @@
 //      opens the side panel, Show names is remembered, the class grid, Questions, What needs
 //      attention, What the numbers mean and the guided tour;
 //   3. axe (WCAG 2.0/2.1/2.2 A and AA) on each new page at 390 px and 1366 px: no violation.
+//   4. DR1 (AA-124): the range control on Today, Learning, Growth and People: 30 days names
+//      "previous 30 days" on every Today figure; a custom Dec 1–14 shows the sum of those days
+//      (range.js over the canvas's own days documents) and compares with Nov 17–30; the choice
+//      is in the hash and remembered per page; keyboard; axe with the date picker open.
 // INSIDER_SHOTS=<dir> also saves a screenshot of each new page at both widths (the PR's).
 // Run: npm run build:insider-canvas && npm run test:insider-canvas. Skips without Playwright.
 import { test } from 'node:test';
@@ -64,6 +68,7 @@ const go = async (page, hash, sel) => {
     await page.waitForSelector(sel, { timeout: 8000 });
     await page.waitForTimeout(150);
 };
+const RG = await import('../public/insider/range.js');
 async function axe(page, label) {
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
     const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations
@@ -188,6 +193,74 @@ for (const w of [390, 1366]) {
             await page.waitForTimeout(300);
             await axe(page, `the tour at ${w}`);
             if (SHOTS) await page.screenshot({ path: `${SHOTS}/tour-${w}.png` });
+            assert.deepEqual(errors, []);
+        } finally { await browser.close(); }
+    });
+}
+
+test('the range control works in the canvas: comparisons, custom ranges, hash, memory, keyboard', { skip, timeout: 180000 }, async () => {
+    const browser = await chromium.launch();
+    try {
+        const { page, errors, off } = await open(browser, 1366);
+        const figs = () => page.$$eval('[data-figure]', (els) => Object.fromEntries(els.map((e) => [e.dataset.figure, { v: Number(e.querySelector('[data-value]').textContent.replace(/,/g, '')), cmp: (e.querySelector('[data-compare]') || {}).textContent || '' }])));
+        // The days the canvas holds, folded in Node with the page's own range.js.
+        const parts = await page.evaluate(() => [0, 1, 2, 3].map((i) => { const d = (window.__CANVAS.docs || []).find((x) => /insider_summary\/days_/.test(x.path) && x.path.endsWith(`/days_${i}`)); return d ? d.data : null; }));
+        const D = RG.mergeParts(parts);
+        assert.ok(Object.keys(D.days).length > 20, 'the canvas has its days');
+        await go(page, '#/today', '[data-rc="30"]');
+        assert.match(await page.evaluate(() => location.hash), /range=week/);
+        await page.click('[data-rc="30"]');
+        await page.waitForFunction(() => /range=30/.test(location.hash));
+        await page.waitForTimeout(150);
+        let f = await figs();
+        assert.equal(Object.keys(f).length, 5);
+        for (const [k, x] of Object.entries(f)) assert.match(x.cmp, /· previous 30 days: (nothing|[\d,]+)$/, k);
+        // Custom, by keyboard: Custom… opens the dates and moves focus to From; Enter applies.
+        await page.focus('[data-rc="custom"]');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'rc-from');
+        await page.fill('#rc-from', '2026-12-01'); await page.fill('#rc-to', '2026-12-14');
+        await page.press('#rc-to', 'Enter');
+        await page.waitForFunction(() => /range=custom:2026-12-01\.\.2026-12-14/.test(location.hash));
+        await page.waitForTimeout(150);
+        f = await figs();
+        const want = RG.todayFigures(D, '2026-12-01', '2026-12-14'), prev = RG.todayFigures(D, '2026-11-17', '2026-11-30');
+        for (const k of Object.keys(f)) {
+            assert.equal(f[k].v, want[k], `${k} is the sum of Dec 1–14`);
+            assert.equal(f[k].cmp.trim(), RG.compareLine(want[k], prev[k], 'previous 14 days').text, `${k} compares with Nov 17–30`);
+        }
+        assert.match(await page.textContent('#rc-span'), /Nov 17 – Nov 30, 2026/);
+        // Remembered per page, and a link opens the same view.
+        await go(page, '#/growth', '[data-rc-page="growth"]');
+        assert.match(await page.evaluate(() => location.hash), /range=30/);
+        await go(page, '#/today', '[data-figure]');
+        assert.match(await page.evaluate(() => location.hash), /range=custom:2026-12-01\.\.2026-12-14/);
+        await go(page, '#/today?range=90', '[data-figure]');
+        await page.waitForFunction(() => document.querySelector('[data-rc="90"]')?.getAttribute('aria-pressed') === 'true');
+        // Learning: This week folds the days; People: New compares with the previous range.
+        await go(page, '#/modules?range=week', '#learn-days-note');
+        await go(page, '#/people?range=30', '#p-new-cmp');
+        assert.match(await page.textContent('#p-new-cmp'), /previous 30 days/);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(off, []);
+    } finally { await browser.close(); }
+});
+
+for (const w of [390, 1366]) {
+    test(`axe finds nothing on the range control and its date picker at ${w} px`, { skip, timeout: 120000 }, async () => {
+        const browser = await chromium.launch();
+        try {
+            const { page, errors } = await open(browser, w);
+            for (const [name, hash] of [['today', '#/today?range=custom:2026-12-01..2026-12-14'], ['learning', '#/modules?range=week'], ['growth', '#/growth?range=30'], ['people', '#/people?range=7']]) {
+                await go(page, hash, '[data-rc-page]');
+                if (!(await page.isVisible('#rc-from'))) { await page.click('[data-rc="custom"]'); await page.waitForSelector('#rc-from', { state: 'visible' }); }
+                await page.waitForTimeout(150);
+                await axe(page, `the range control on ${name} at ${w}`);
+                // 16px text in the control and the date inputs.
+                const sizes = await page.$$eval('.rc .rc-b, .rc-date, .rc-apply', (els) => els.map((e) => getComputedStyle(e).fontSize));
+                assert.ok(sizes.every((x) => x === '16px'), `16px on ${name}: ${sizes.join(', ')}`);
+                if (SHOTS) await page.screenshot({ path: `${SHOTS}/range-${name}-${w}.png`, fullPage: name === 'today' });
+            }
             assert.deepEqual(errors, []);
         } finally { await browser.close(); }
     });
