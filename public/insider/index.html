@@ -62,6 +62,16 @@
         .pill-danger { background: var(--color-surface); }
         .fchip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 9999px; border: 1px solid var(--color-hairline); background: var(--color-surface); color: var(--color-ink); font-size: 14px; font-weight: 700; }
         .fchip[aria-pressed="true"] { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+        /* DR1 (AA-124): the range control. 16px text, 44px targets, native date inputs. */
+        .rc .rc-b { font-size: 16px; }
+        .rc-custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-top: .75rem; }
+        .rc-custom[hidden] { display: none; }
+        .rc-l { display: flex; flex-direction: column; gap: .25rem; font-size: 16px; font-weight: 700; color: var(--color-ink); }
+        .rc-date { font-size: 16px; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--color-ink-soft, #475569); border-radius: .5rem; background: var(--color-surface); color: var(--color-ink); }
+        .rc-date:focus-visible, .rc .rc-b:focus-visible, .rc-apply:focus-visible { outline: 3px solid var(--color-orange); outline-offset: 2px; }
+        .rc-apply { min-height: 44px; font-size: 16px; }
+        .rc-err { flex-basis: 100%; font-size: 16px; color: #b91c1c; }
+        .rc-err:empty { display: none; }
         .people-search { font-size: 16px; min-height: 44px; border: 1px solid var(--color-ink-soft); border-radius: 9999px; padding: 0 1rem; width: 100%; color: var(--color-ink); background: var(--color-surface); }
         .people-search::placeholder { color: var(--color-ink-soft); }
         .tick-cell label { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
@@ -321,6 +331,7 @@
         import { internalFlag, setInternalBrowser, markAdminBrowser } from '/js/internal-browser.js';
         // BI1 (AA-121): the drill-down lists, What needs attention, What the numbers mean, the tour.
         import * as DR from './drill.js';
+        import * as RG from './range.js';
         import * as INS from './insights.js';
         import { TERMS } from './terms.js';
         import { runTour } from './tour.js';
@@ -420,6 +431,20 @@
         const inFunnel = (d) => FUNNEL_STREAMS.includes(d.stream || 'core');
         let userIndex = {};         // uid -> computed user record
         let rangeDays = 30;
+        /* DR1 (AA-124, 2026-12-19): ONE RANGE CONTROL on Today, Learning, Growth and People:
+           This week · 7 days · 30 days · 90 days · All time · Custom… (public/insider/range.js).
+           Each page keeps its own choice (localStorage insider_range_<page>) and writes it into
+           the hash (#/today?range=30), so a link opens the same view. Any range but All time is
+           folded from the rollup's per-day document (insider_summary/days_0..3) and compared
+           with the previous range of the same length. The header's 7d / 30d / 90d / All picker
+           stays for the pages that only have fixed ranges (Games, Help, Sources, Blog…). */
+        const RANGE_PAGE = { today: 'today', modules: 'learning', module: 'learning', questions: 'learning', growth: 'growth', users: 'people' };
+        const RANGE_DEFAULT = { today: 'week', learning: '30', growth: '30', people: '7' };
+        const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+        const rangeChoice = {};
+        Object.keys(RANGE_DEFAULT).forEach(k => { rangeChoice[k] = RG.readChoice(LS, k) || RG.parseChoice(RANGE_DEFAULT[k]); });
+        const rcOpen = {};          // page -> the Custom… dates are showing
+        let learnKept = false;      // Learning's All time with the kept totals of deleted students (AA-86)
         // TEST DATA. Test accounts (users/{uid}.isTest, set in Users) and ?src=test visits are
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
@@ -543,6 +568,7 @@
         function rangeStart() { return rangeDays > 0 ? Date.now() - rangeDays * DAY : 0; }
         function inRange(ms) { return ms >= rangeStart(); }
         function rangeLabel() { return rangeDays > 0 ? `last ${rangeDays} days` : rangeDays < 0 ? 'all time (kept totals)' : 'all time'; }
+        const rangeLabelFixed = rangeLabel;
         // THE RATING RULE (AA-119): a whole number from 1 to 5 (AuthCore.isRating, rollups.js isRating).
         const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
         const isRating = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5;
@@ -688,6 +714,85 @@
         const rollupOn = () => !!sumDoc('meta');
         // The stored figures for the selected range, or null to use the live queries.
         const rollupFor = (name) => { if (!rollupOn()) return null; const d = sumDoc(name); return d && d.ranges ? d.ranges[String(rangeDays)] || null : null; };
+        // DR1: the per-day figures (insider_summary/days_0..3, newest days first), merged.
+        const DAYS_KEYS = () => [0, 1, 2, 3].map(i => S(`days_${i}`));
+        let daysMemo = { parts: null, D: null };
+        function daysDoc() {
+            if (!store) return null;
+            const parts = DAYS_KEYS().map(k => store.rows(k)[0] || null);
+            if (!parts[0] || !parts[0].days) return null;
+            if (daysMemo.parts && parts.every((x, i) => x === daysMemo.parts[i])) return daysMemo.D;
+            daysMemo = { parts, D: RG.mergeParts(parts) };
+            return daysMemo.D;
+        }
+        // The last day a range can end on: the rollup's own day (UTC).
+        function endDay() {
+            const D = daysDoc(); if (D && D.asOfDay) return D.asOfDay;
+            const m = sumDoc('meta'); return RG.dayKey((m && toMs(m.asOf)) || Date.now());
+        }
+        // The first day the rollup holds (for "the previous range starts before …").
+        const firstDay = (D) => Object.keys((D && D.days) || {}).sort()[0] || null;
+        // The hash says which range; else the page's remembered one, written into the hash.
+        function syncRange(page) {
+            const key = RANGE_PAGE[page]; if (!key) return;
+            const fromHash = RG.rangeFromHash(location.hash);
+            if (fromHash) { rangeChoice[key] = fromHash; RG.saveChoice(LS, key, fromHash); }
+            else history.replaceState(null, '', RG.hashWithRange(location.hash || '#/today', rangeChoice[key]));
+            if (key === 'learning') learningRange();
+        }
+        // Learning's fixed-range pages (a module's drill-down, Questions) read the rollup's fixed
+        // ranges: This week and Custom use the smallest one that holds them (rangeNote says so).
+        function learningRange() {
+            const c = rangeChoice.learning, f = RG.fixedKey(c);
+            if (f != null) rangeDays = f === '0' && learnKept ? -1 : Number(f);
+            else { const b = RG.bounds(c, endDay()); rangeDays = b ? Number(RG.coveringFixed(b.from, endDay())) : 30; }
+        }
+        function setRange(key, c) {
+            rangeChoice[key] = c; RG.saveChoice(LS, key, c);
+            history.replaceState(null, '', RG.hashWithRange(location.hash || '#/today', c));
+            if (key === 'learning') learningRange();
+            route();
+        }
+        /* The control: six choices as toggle buttons, and Custom… opens a from–to pair of native
+           date inputs (16px, labelled, Enter applies). Below it, the days the range covers and the
+           range it is compared with. */
+        function rangeControl(key, { compare = true } = {}) {
+            const c = rangeChoice[key], end = endDay(), b = RG.bounds(c, end), open = rcOpen[key] || c.kind === 'custom';
+            const btn = ([k, label]) => k === 'custom'
+                ? `<button type="button" class="fchip rc-b" data-rc="custom" aria-pressed="${c.kind === 'custom'}" aria-expanded="${open}" aria-controls="rc-custom">${label}</button>`
+                : `<button type="button" class="fchip rc-b" data-rc="${k}" aria-pressed="${c.kind === k}">${label}</button>`;
+            const from = c.kind === 'custom' ? c.from : (b ? b.from : RG.addDays(end, -29)), to = c.kind === 'custom' ? c.to : end;
+            const custom = `<form id="rc-custom" class="rc-custom"${open ? '' : ' hidden'} aria-label="Custom range">
+                <label class="rc-l" for="rc-from">From<input type="date" id="rc-from" class="rc-date" value="${from}" max="${end}" required></label>
+                <label class="rc-l" for="rc-to">To<input type="date" id="rc-to" class="rc-date" value="${to}" max="${end}" required></label>
+                <button type="submit" class="pill pill-primary rc-apply" id="rc-apply">Show this range</button>
+                <p id="rc-err" class="rc-err" role="alert"></p></form>`;
+            const span = b ? `<p class="text-base v2-ink" id="rc-span"><strong>${esc(RG.spanLabel(b.from, b.to))}</strong> (${plural(b.days, 'day', 'days')})${compare ? ` · compared with ${esc(b.prevLabel)}, ${esc(RG.spanLabel(b.prevFrom, b.prevTo))}` : ''}. Days are UTC; the latest is the rollup's, ${esc(RG.spanLabel(end, end))}.</p>`
+                : `<p class="text-base v2-ink" id="rc-span"><strong>All time</strong>: everything still stored${key === 'today' ? ', plus the kept totals of deleted students' : ''}.</p>`;
+            return `<section class="v2-card p-4 mb-4 rc" aria-labelledby="rc-h" data-rc-page="${key}"><h2 id="rc-h" class="text-base font-bold v2-ink mb-2">Range</h2>
+                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="rc-h">${RG.PRESETS.map(btn).join('')}</div>${custom}<div class="mt-2">${span}</div></section>`;
+        }
+        function bindRange() {
+            const box = $('page').querySelector('[data-rc-page]'); if (!box) return;
+            const key = box.dataset.rcPage;
+            const again = (sel) => setTimeout(() => { const el = $('page').querySelector(sel); if (el) el.focus(); }, 0);
+            box.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
+                const k = b.dataset.rc;
+                if (k === 'custom') {
+                    // Custom… shows or hides the dates; while a custom range is on they stay shown.
+                    rcOpen[key] = rangeChoice[key].kind === 'custom' || !rcOpen[key];
+                    paint(currentRoute().page, currentRoute().arg); again(rcOpen[key] ? '#rc-from' : '[data-rc="custom"]'); return;
+                }
+                rcOpen[key] = false; setRange(key, RG.parseChoice(k)); again(`[data-rc="${k}"]`);
+            });
+            const form = $('rc-custom');
+            if (form) form.onsubmit = (e) => {
+                e.preventDefault();
+                const f = $('rc-from').value, t = $('rc-to').value, c = RG.parseChoice(`custom:${f}..${t}`);
+                if (!c) { $('rc-err').textContent = 'Pick a From and a To date.'; $(f ? 'rc-to' : 'rc-from').focus(); return; }
+                rcOpen[key] = true; setRange(key, c); again('#rc-apply');
+            };
+        }
         // Which simulation / story the page details: the one in the URL, else the busiest.
         function pickedSim(arg) {
             const r = rollupFor('simulations');
@@ -700,15 +805,15 @@
         function pageNeeds(page, arg) {
             const M = S('meta');
             switch (page) {
-                case 'today': return [M, S('today'), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', ...(todayView === 'alltime' ? ALLTIME_KEYS : [])];
-                case 'modules': return [M, S('modules'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
+                case 'today': return [M, S('today'), ...DAYS_KEYS(), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', ...(rangeChoice.today.kind === 'all' ? ALLTIME_KEYS : [])];
+                case 'modules': return [M, S('modules'), ...(RG.fixedKey(rangeChoice.learning) ? [] : DAYS_KEYS()), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
                 // plus what the profile drawer shows.
                 case 'module': { const pa = parseModuleArg(arg); return pa.answer != null ? [M, S('modules'), ...CORE, 'scenario_attempts'] : pa.tile ? [M, S('modules'), S('learners'), 'users', 'classrooms'] : [M, S('modules'), S('learners'), 'users']; }
                 // BI1 (AA-121): Questions is the rollup's questions block; the numbers page is static.
                 case 'questions': return [M, S('modules')];
                 case 'numbers': return [];
-                case 'growth': return [M, S('growth'), 'stripe_events', 'stripe_unmatched'];
+                case 'growth': return [M, S('growth'), ...DAYS_KEYS(), 'stripe_events', 'stripe_unmatched'];
                 // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
                 case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
                 case 'audit': return ['users', 'admin_audit'];
@@ -1207,8 +1312,16 @@
         ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
+        // DR1: ?range=… is the range control's, not part of the route.
+        function stripRange(h) {
+            const [path, q] = h.split('?');
+            if (q == null) return h;
+            const sp = new URLSearchParams(q); sp.delete('range');
+            const rest = sp.toString();
+            return rest ? `${path}?${rest}` : path;
+        }
         function currentRoute() {
-            const hash = location.hash.replace(/^#\/?/, '');
+            const hash = stripRange(location.hash.replace(/^#\/?/, ''));
             const parts = hash.split('/');
             // #/old/<page>/<arg>: a page as it was before AA-73 (linked from the drill-down).
             const legacy = parts[0] === 'old';
@@ -1261,12 +1374,14 @@
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
             // The range picker does nothing on pages with fixed windows.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt', 'numbers'].includes(page));
+            // DR1: Today, Learning, Growth and People have the range control in the page instead.
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt', 'numbers', 'modules', 'module', 'questions', 'growth'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
             $('range-alltime').classList.toggle('hidden', !allTimeHere);
-            if (!allTimeHere && rangeDays < 0) { rangeDays = 0; document.querySelectorAll('#range-picker .chip').forEach(c => c.classList.toggle('active', c.dataset.range === '0')); }
+            if (!allTimeHere && rangeDays < 0 && !RANGE_PAGE[page]) rangeDays = 0;
+            document.querySelectorAll('#range-picker .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.range) === rangeDays));
         }
         // Draw the page from what the store holds right now.
         function paint(page, arg) {
@@ -1277,7 +1392,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, questions: renderQuestions, numbers: () => renderNumbers(arg) }[page];
+            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1312,6 +1427,7 @@
             // PP1: #/students is People with Students selected.
             if (first[0] === 'students' && !first[1]) { Object.assign(peopleView, { filter: 'students', next: null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
             const { page, arg } = currentRoute();
+            syncRange(page);
             const seq = ++routeSeq;
             if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
             markNav(page); drawSubnav(page);
@@ -1364,27 +1480,22 @@
            the same figure a week earlier; then what needs the owner, then the busiest modules.
            The definitions are docs/data-dictionary.md §"Metric definitions" and §"Today". */
         const TODAY_FIGURES = [
-            ['activeLearners', 'Active learners', 'Students with at least one learning action in the last 7 days. Opening a page or signing in does not count.'],
-            ['newLearners', 'New learners', 'Students whose first learning action ever was in the last 7 days.'],
-            ['finishes', 'Finishes', 'Plays of a lesson, Challenge, game, simulation or Español story that reached its last screen in the last 7 days.'],
-            ['classesActive', 'Classes with activity', 'Classes with at least one active student in the last 7 days.'],
-            ['teachersSignedUp', 'Teachers signed up', 'Teachers who accepted the teacher terms in the last 7 days.'],
+            ['activeLearners', 'Active learners', 'Students with at least one learning action in the range. Opening a page or signing in does not count.'],
+            ['newLearners', 'New learners', 'Students whose first learning action ever was in the range.'],
+            ['finishes', 'Finishes', 'Plays of a lesson, Challenge, game, simulation or Español story that reached its last screen in the range.'],
+            ['classesActive', 'Classes with activity', 'Classes with at least one active student in the range.'],
+            ['teachersSignedUp', 'Teachers signed up', 'Teachers who accepted the teacher terms in the range.'],
         ];
-        // "Up 18% from 120 last week": words and an arrow, never colour alone.
-        function changeWords(cur, prev) {
-            if (cur === prev) return { icon: 'minus', text: `Same as last week (${prev.toLocaleString()})` };
-            const up = cur > prev, dir = up ? 'Up' : 'Down';
-            const by = prev > 0 ? `${Math.round(Math.abs(cur - prev) / prev * 100)}%` : Math.abs(cur - prev).toLocaleString();
-            return { icon: up ? 'arrow-up-right' : 'arrow-down-right', text: `${dir} ${by} from ${prev.toLocaleString()} last week` };
-        }
-        function figureCard([key, label, definition], d) {
-            const f = d.figures[key] || { cur: 0, prev: 0 }, ch = changeWords(f.cur, f.prev);
+        // DR1: "Up 19% · last week: 26" (RG.compareLine): the earlier figure is always named, so
+        // it cannot be read as "26 weeks". Words and an arrow, never colour alone.
+        function figureCard([key, label, definition], cur, prev, b, asOf) {
+            const ch = RG.compareLine(cur, prev, b.prevLabel);
             return `<div class="v2-card p-4 flex flex-col gap-1" data-figure="${key}">
                 <h3 class="text-sm font-bold v2-ink">${label}</h3>
-                <p class="text-3xl font-bold v2-ink" data-value>${f.cur.toLocaleString()}</p>
-                <p class="text-sm font-bold v2-ink flex items-center gap-1"><i data-lucide="${ch.icon}" class="w-4 h-4 shrink-0" aria-hidden="true"></i><span>${ch.text}</span></p>
+                <p class="text-3xl font-bold v2-ink" data-value>${cur.toLocaleString()}</p>
+                ${ch.text ? `<p class="text-sm font-bold v2-ink flex items-center gap-1" data-compare="${ch.kind}"><i data-lucide="${ch.icon}" class="w-4 h-4 shrink-0" aria-hidden="true"></i><span>${ch.text}</span></p>` : ''}
                 <p class="text-xs v2-soft mt-1">${definition}</p>
-                <p class="text-xs v2-soft mt-auto pt-1">As of ${fmtDateTime(d.asOf)}</p>
+                <p class="text-xs v2-soft mt-auto pt-1">${esc(RG.spanLabel(b.from, b.to))} · as of ${fmtDateTime(asOf)}</p>
             </div>`;
         }
 
@@ -1440,15 +1551,12 @@
             const body = rows.length ? `<ul>${rows.join('')}</ul>` : `<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>All clear: nothing needs you right now.</p>`;
             return `<section class="v2-card p-4" aria-labelledby="needs-h"><h2 id="needs-h" class="text-base font-bold v2-ink mb-2">Needs you${rows.length ? ` <span class="v2-soft font-normal">(${rows.length})</span>` : ''}</h2>${body}</section>`;
         }
-        function busiestCard(d) {
-            const rows = (d && d.busiest) || [];
-            const body = rows.length ? `<table class="w-full text-sm"><caption class="sr-only">The three modules with the most learners in the last 7 days</caption><thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 font-bold">Module</th><th scope="col" class="py-1 font-bold text-right">Learners</th><th scope="col" class="py-1 font-bold text-right">Finished</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2"><a href="${esc(r.link)}" class="font-bold text-[#2D6473] underline">${esc(r.name)}</a></td><td class="py-2 text-right v2-ink">${r.learners.toLocaleString()}</td><td class="py-2 text-right v2-ink">${r.finishedPct}% <span class="v2-soft">(${r.finished.toLocaleString()})</span></td></tr>`).join('')}</tbody></table>`
-                : '<p class="text-sm v2-soft">Nobody opened a module in the last 7 days.</p>';
-            return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules this week</h2><a href="#/modules" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the last 7 days. Finished: those of them who reached its last screen this week.</p></section>`;
-        }
-        function todaySwitch() {
-            const b = (v, label) => `<button type="button" class="pill ${todayView === v ? 'pill-primary' : 'pill-quiet'}" data-today-view="${v}" aria-pressed="${todayView === v}">${label}</button>`;
-            return `<div class="flex flex-wrap items-center gap-2 mb-4" role="group" aria-label="Period">${b('week', 'This week')}${b('alltime', 'All time')}</div>`;
+        function busiestCard(rows, b) {
+            rows = rows || [];
+            const span = b ? RG.spanLabel(b.from, b.to) : 'the range';
+            const body = rows.length ? `<table class="w-full text-sm"><caption class="sr-only">The three modules with the most learners, ${esc(span)}</caption><thead><tr class="text-left v2-soft text-xs"><th scope="col" class="py-1 font-bold">Module</th><th scope="col" class="py-1 font-bold text-right">Learners</th><th scope="col" class="py-1 font-bold text-right">Finished</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-[var(--color-hairline)]"><td class="py-2"><a href="${esc(r.link)}" class="font-bold text-[#2D6473] underline">${esc(r.name)}</a></td><td class="py-2 text-right v2-ink">${r.learners.toLocaleString()}</td><td class="py-2 text-right v2-ink">${r.finishedPct}% <span class="v2-soft">(${r.finished.toLocaleString()})</span></td></tr>`).join('')}</tbody></table>`
+                : '<p class="text-sm v2-soft">Nobody opened a module in this range.</p>';
+            return `<section class="v2-card p-4" aria-labelledby="busy-h"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="busy-h" class="text-base font-bold v2-ink">Busiest modules · ${esc(span)}</h2><a href="#/modules" class="pill pill-quiet">Open Learning</a></div>${body}<p class="text-xs v2-soft mt-2">Learners: students with a session on the module in the range. Finished: those of them who reached its last screen in the range.</p></section>`;
         }
         /* NEW USERS (AA-112, RB1). First on Today, and live: the adminNewUsers callable
            (functions/new-users.js) lists the accounts made in the last 14 days from Firebase
@@ -1464,7 +1572,7 @@
             try { newUsers.data = await callFn('adminNewUsers', {}); newUsers.error = ''; }
             catch (e) { newUsers.error = fnError(e); }
             newUsers.loading = false; newUsers.at = Date.now();
-            if (currentRoute().page === 'today' && todayView === 'week') route();
+            if (currentRoute().page === 'today' && rangeChoice.today.kind !== 'all') route();
         }
         const ROLE_WORD = { teacher: 'Teacher', student: 'Student', guest: 'Guest' };
         const VIA_WORD = { google: 'Google', email: 'Email', code: 'Save code', guest: 'Not signed in (guest)' };
@@ -1495,14 +1603,28 @@
             return `<section class="v2-card p-4 mb-6" aria-labelledby="nu-h" aria-busy="${newUsers.loading && !d ? 'true' : 'false'}"><div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><h2 id="nu-h" class="text-base font-bold v2-ink">New users</h2>${guestToggle}</div>${body}${stamp}</section>`;
         }
         function renderToday() {
-            if (todayView === 'alltime') return `${errorStrip()}${todaySwitch()}${renderAllTime()}`;
+            const c = rangeChoice.today;
+            if (c.kind === 'all') return `${errorStrip()}${rangeControl('today')}${renderAllTime()}`;
             loadNewUsers();
-            const d = sumDoc('today');
-            const figures = d && d.figures
-                ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">This week's numbers</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">${TODAY_FIGURES.map(f => figureCard(f, d)).join('')}</div></section>`
+            const d = sumDoc('today'), D = daysDoc(), b = RG.bounds(c, endDay());
+            let cur = null, prev = null, busy = [], note = '';
+            if (D && b) {
+                cur = RG.todayFigures(D, b.from, b.to); busy = cur.busiest;
+                prev = RG.covers(D, b.prevFrom) ? RG.todayFigures(D, b.prevFrom, b.prevTo) : null;
+                const f0 = firstDay(D);
+                if (!prev) note = `The previous range starts before the oldest day the rollup keeps, so there is nothing to compare with.`;
+                else if (f0 && b.prevFrom < f0) note = `Nothing was recorded before ${esc(RG.spanLabel(f0, f0))}, so the previous range counts only from then.`;
+            } else if (d && d.figures && b) {
+                // A rollup from before DR1 has no per-day figures: its own 7 days and the 7 before.
+                cur = {}; prev = {}; TODAY_FIGURES.forEach(([k]) => { const f = d.figures[k] || { cur: 0, prev: 0 }; cur[k] = f.cur; prev[k] = f.prev; });
+                busy = d.busiest; b.prevLabel = 'previous 7 days'; b.from = RG.addDays(b.to, -6);
+                note = 'This rollup has no figures by day yet, so these are its last 7 days whatever the range. Other ranges arrive with the next rollup (Ops → Data health → Run it now).';
+            }
+            const figures = cur
+                ? `<section aria-labelledby="fig-h"><h2 id="fig-h" class="sr-only">Figures, ${esc(b.label)}</h2><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 ${note ? 'mb-2' : 'mb-6'}">${TODAY_FIGURES.map(f => figureCard(f, cur[f[0]] || 0, prev ? prev[f[0]] || 0 : null, b, d ? d.asOf : null)).join('')}</div>${note ? `<p class="text-xs v2-soft mb-6" id="fig-note">${note}</p>` : ''}</section>`
                 : `<div class="mb-6">${rollupStrip('today') || noRollup('Today')}</div>`;
-            return `${errorStrip()}${attentionRow()}${newUsersCard()}${todaySwitch()}${d ? rollupStrip('today') : ''}${figures}
-                <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(d)}</div>`;
+            return `${errorStrip()}${attentionRow()}${newUsersCard()}${rangeControl('today')}${d ? rollupStrip('today') : ''}${figures}
+                <div class="grid lg:grid-cols-2 gap-4">${needsCard()}${busiestCard(busy, b)}</div>`;
         }
 
         // ---- ALL TIME (AA-86): insider_alltime/folded + insider_alltime/live ----
@@ -1511,7 +1633,6 @@
            Together they never shrink when old records go. Counters only: no uid, no name, no
            typed text. Test accounts and teachers are never in them, whatever "Show test data" says. */
         const ALLTIME_KEYS = ['alltime_folded', 'alltime_live'];
-        let todayView = 'week';
         function addTotals(a, b) {
             for (const [k, v] of Object.entries(b || {})) {
                 if (['id', 'asOf', 'by', 'updatedAt'].includes(k)) continue;
@@ -3162,7 +3283,7 @@
         const PEOPLE_PAGE = 200, DELETE_AT_ONCE = 100;
         // keys 'u:<uid>' | 'c:<code>'. ON1: sort (Joined, Last active, Visits, Name), the New
         // filter (joined in the last 7 or 30 days) and, with Teachers, a "Where they are now" step.
-        let peopleView = { filter: 'all', search: '', selected: new Set(), sort: 'joined', dir: 'desc', newOn: false, newDays: 7, next: null, returnTo: null };
+        let peopleView = { filter: 'all', search: '', selected: new Set(), sort: 'joined', dir: 'desc', newOn: false, next: null, returnTo: null };
         const P_CHIP = {
             test: ['Test', 'bg-fuchsia-100 text-fuchsia-800', 'A test account: left out of every figure'],
             deletion: ['Deletion requested', 'bg-red-100 text-red-800', 'A deletion request is logged'],
@@ -3229,7 +3350,12 @@
             return email ? 'save code' : u.recruitCode ? 'code: ' + u.recruitCode : 'guest';
         }
         // Everyone who joined in the last `days` days.
-        const joinedWithin = (r, days, now = Date.now()) => r.kind === 'user' && r.joined > 0 && now - r.joined <= days * DAY;
+        // DR1: People's New is "joined in the range" of the range control (All time: everyone).
+        const joinedIn = (r, a, z) => r.kind === 'user' && r.joined > 0 && r.joined >= a && r.joined < z;
+        function peopleSpan() {
+            const b = RG.bounds(rangeChoice.people, endDay());
+            return b ? { b, a: RG.dayMs(b.from), z: RG.dayMs(b.to) + DAY, pa: RG.dayMs(b.prevFrom), pz: RG.dayMs(b.prevTo) + DAY } : { b: null, a: 1, z: Infinity };
+        }
         // New teachers (joined in 30 days) with a class and no student, OB_STUCK_DAYS+ days on (Today).
         function stuckNewTeachers(now = Date.now()) {
             return [...peopleIndex().values()].filter(p => {
@@ -3271,7 +3397,7 @@
             const f = peopleView.filter;
             let list = f === 'classes' ? classes : f === 'students' ? users.filter(r => r.role === 'Student') : f === 'teachers' ? users.filter(r => r.role === 'Teacher')
                 : f === 'test' ? [...users, ...classes].filter(r => r.test) : [...users, ...classes];
-            if (peopleView.newOn) list = list.filter(r => joinedWithin(r, peopleView.newDays, now));
+            if (peopleView.newOn) { const sp = peopleSpan(); list = list.filter(r => joinedIn(r, sp.a, sp.z)); }
             if (f === 'teachers' && peopleView.next) {
                 const stuck = peopleView.next === 'stuck' ? new Set(stuckNewTeachers(now).map(p => p.uid)) : null;
                 list = list.filter(r => stuck ? stuck.has(r.u.uid) : r.ob && r.ob.nextKey === peopleView.next);
@@ -3395,13 +3521,16 @@
             const shown = list.slice(0, PEOPLE_PAGE);
             const allShown = shown.length > 0 && shown.every(r => peopleView.selected.has(r.key));
             const now = Date.now();
-            const newCount = peopleRowsAll().filter(r => joinedWithin(r, peopleView.newDays, now)).length;
+            const sp = peopleSpan(), everyone = peopleRowsAll();
+            const newCount = everyone.filter(r => joinedIn(r, sp.a, sp.z)).length;
+            const newCmp = sp.b ? RG.compareLine(newCount, everyone.filter(r => joinedIn(r, sp.pa, sp.pz)).length, sp.b.prevLabel) : { text: '' };
+            const newWords = sp.b ? `joined ${rangeChoice.people.kind === 'week' ? 'this week' : RG.spanLabel(sp.b.from, sp.b.to)}` : 'everyone who joined';
             const meta = sumDoc('meta');
             const ppl = store.rows('insider_people');
             const asOf = ppl.length ? Math.max(...ppl.map(d => toMs(d.asOf) || 0)) : 0;
             const note = !ppl.length ? (store.fresh('insider_people') ? '<p class="text-xs v2-soft">Joined, Visits and Onboarding come from the rollup, which has not written them yet. They appear after its next run (Ops → Data health → Run it now).</p>' : '')
                 : `<p class="text-xs v2-soft">Joined, Visits and Onboarding as of ${fmtDateTime(asOf)} (the rollup)${meta && meta.accountDates === false ? '. <strong>Sign-in account dates are missing</strong> from this run, so a student\'s Joined is their first visit and a teacher\'s is unknown: see Ops → Data health' : ''}.</p>`;
-            return `${errorStrip()}
+            return `${errorStrip()}${rangeControl('people')}
                 <div class="v2-card p-4 mb-3 flex flex-col gap-3">
                     <div class="flex flex-col md:flex-row gap-2 md:items-center">
                         <label for="people-search" class="sr-only">Search people and classes</label>
@@ -3415,8 +3544,8 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex flex-wrap gap-2" role="group" aria-label="Show">${PEOPLE_FILTERS.map(([k, l]) => `<button type="button" class="fchip" data-pfilter="${k}" aria-pressed="${peopleView.filter === k}">${l}</button>`).join('')}</div>
                         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="New people">
-                            <button type="button" class="fchip fchip-new" id="p-new" aria-pressed="${peopleView.newOn}">New <span class="new-count">${newCount}</span><span class="sr-only"> joined in the last ${peopleView.newDays} days</span></button>
-                            <span class="seg" role="group" aria-label="Joined in the last"><button type="button" class="segb" data-newdays="7" aria-pressed="${peopleView.newDays === 7}">7 days</button><button type="button" class="segb" data-newdays="30" aria-pressed="${peopleView.newDays === 30}">30 days</button></span>
+                            <button type="button" class="fchip fchip-new" id="p-new" aria-pressed="${peopleView.newOn}">New <span class="new-count">${newCount}</span><span class="sr-only"> ${newWords}</span></button>
+                            ${newCmp.text ? `<span class="text-sm font-bold v2-ink flex items-center gap-1" id="p-new-cmp" data-compare="${newCmp.kind}"><i data-lucide="${newCmp.icon}" class="w-4 h-4 shrink-0" aria-hidden="true"></i>${newCmp.text}</span>` : ''}
                         </div>
                     </div>
                     ${note}
@@ -3440,7 +3569,7 @@
             const p = $('page');
             const refocus = (sel) => { const el = $('page').querySelector(sel); if (el) el.focus(); };
             p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; if (peopleView.filter !== 'teachers') peopleView.next = null; route(); setTimeout(() => refocus(`[data-pfilter="${b.dataset.pfilter}"]`), 0); });
-            // ON1: sort by a header; the New filter and its 7 / 30 days; "Where they are now".
+            // ON1: sort by a header; the New filter (DR1: joined in the range control's range); "Where they are now".
             p.querySelectorAll('[data-psort]').forEach(b => b.onclick = () => {
                 const k = b.dataset.psort;
                 peopleView.dir = peopleView.sort === k ? (peopleView.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' ? 'asc' : 'desc');
@@ -3449,7 +3578,6 @@
             $('p-new').onclick = () => { peopleView.newOn = !peopleView.newOn; paint('users'); refocus('#p-new'); };
             const tvw = $('btn-teacher-views');
             if (tvw) tvw.onclick = async () => { tvw.disabled = true; tvw.textContent = 'Counting…'; await store.load([TEACHER_VIEWS_KEY]); paint('users'); refocus('#tvw-h'); };
-            p.querySelectorAll('[data-newdays]').forEach(b => b.onclick = () => { peopleView.newDays = Number(b.dataset.newdays); paint('users'); refocus(`[data-newdays="${b.dataset.newdays}"]`); });
             p.querySelectorAll('[data-tnext]').forEach(b => b.onclick = () => { const k = b.dataset.tnext || null; peopleView.next = peopleView.next === k ? null : k; paint('users'); refocus(k ? `[data-tnext="${k}"]` : '#tn-h'); });
             // PP1: opening a profile remembers the row, so coming back to People returns focus to it.
             if (peopleView.returnTo) { const back = p.querySelector(`a[data-open="${CSS.escape(peopleView.returnTo)}"]`); peopleView.returnTo = null; if (back) setTimeout(() => back.focus(), 0); }
@@ -3992,12 +4120,27 @@
             if (typeof c.soloFinishers !== 'number' || typeof c.raters !== 'number') return plays == null ? '' : `<p class="text-sm v2-soft mt-3">${plural(plays, 'play', 'plays')} finished on their own.</p>`;
             return `<p class="text-sm v2-soft mt-3">${c.raters} rated of ${plural(c.soloFinishers, 'student', 'students')} who finished on their own${plays != null ? ` (${plural(plays, 'play', 'plays')})` : ''}. Rating rate: ${c.ratingRate == null ? `— (under ${MIN_RATE_FINISHES} students)` : `${Math.round(c.ratingRate * 100)}%`}.</p>`;
         }
+        // DR1: Learning's head: the range control, and on a page that only has the rollup's fixed
+        // ranges (a module's drill-down, Questions), which fixed range holds This week or Custom.
+        function learnHead({ table = false } = {}) {
+            const c = rangeChoice.learning, fk = RG.fixedKey(c);
+            const kept = fk === '0' && table ? `<p class="text-sm v2-ink mb-4"><button type="button" class="pill pill-quiet" id="learn-kept" aria-pressed="${learnKept}">${learnKept ? 'Show only what is still stored' : 'Include deleted students\' kept totals'}</button></p>` : '';
+            const note = fk == null && !table ? `<p class="text-sm v2-ink mb-4" id="rc-fixed">This page keeps fixed ranges only, so it shows ${rangeDays > 0 ? `the last ${rangeDays} days` : 'everything stored'}, which holds ${esc(c.kind === 'week' ? 'this week' : RG.spanLabel(c.from, c.to))}.</p>` : '';
+            return rangeControl('learning', { compare: false }) + kept + note;
+        }
+        const NO_DAY_ROW = { learners: 0, finished: 0, mastered: null, medianMs: null, drop: null, rating: null, ratingCount: 0, soloFinishers: 0, raters: 0, soloFinishPlays: 0, ratingRate: null };
         function renderModules() {
-            if (rangeDays < 0) return renderModulesAllTime();
+            if (rangeDays < 0) return learnHead({ table: true }) + renderModulesAllTime();
             const d = modDoc();
-            if (!d || !Array.isArray(d.rows)) return rollupStrip('modules') || noRollup('Learning');
+            if (!d || !Array.isArray(d.rows)) return learnHead({ table: true }) + (rollupStrip('modules') || noRollup('Learning'));
             const packs = [...new Set(d.rows.map(r => r.pack).filter(Boolean))];
-            let rows = d.rows.map(modRow).filter(r => (learnView.type === 'all' || r.type === learnView.type) && (learnView.pack === 'all' || r.pack === learnView.pack));
+            // DR1: This week and Custom fold the rollup's days (range.js moduleFigures): learners,
+            // finished, ratings and the rating rate exactly; time on screen as the median of the
+            // daily medians (≈); mastered and drop-off are not kept by day.
+            const c = rangeChoice.learning, b = RG.fixedKey(c) ? null : RG.bounds(c, endDay()), D = b ? daysDoc() : null;
+            const byDays = b && D ? RG.moduleFigures(D, b.from, b.to, { minRate: MIN_RATE_FINISHES }) : null;
+            const rangeLabel = () => (byDays ? RG.spanLabel(b.from, b.to) : rangeLabelFixed());
+            let rows = d.rows.map(r => (byDays ? { ...r, cur: byDays[r.id] || NO_DAY_ROW, byDays: true } : modRow(r))).filter(r => (learnView.type === 'all' || r.type === learnView.type) && (learnView.pack === 'all' || r.pack === learnView.pack));
             const val = {
                 name: r => r.name.toLowerCase(), type: r => TYPE_ORDER.indexOf(r.type), learners: r => r.cur.learners || 0,
                 finished: r => (r.cur.learners ? r.cur.finished / r.cur.learners : -1), mastered: r => (r.mastery && r.cur.learners ? r.cur.mastered / r.cur.learners : -1),
@@ -4019,8 +4162,8 @@
                     <td>${esc(TYPE_LABEL[r.type] || r.type)}</td>
                     <td class="num">${L}</td>
                     <td class="num">${share(c.finished || 0)}</td>
-                    <td class="num">${r.mastery ? share(c.mastered || 0) : '<span class="v2-soft italic">not measured yet</span>'}</td>
-                    <td class="num">${c.medianMs ? fmtDuration(c.medianMs) : dash}</td>
+                    <td class="num">${r.byDays && r.mastery ? '<span class="v2-soft">not kept by day</span>' : r.mastery ? share(c.mastered || 0) : '<span class="v2-soft italic">not measured yet</span>'}</td>
+                    <td class="num">${c.medianMs ? `${c.approx ? '<span aria-hidden="true">≈ </span><span class="sr-only">about </span>' : ''}${fmtDuration(c.medianMs)}` : dash}</td>
                     <td>${c.drop ? `${esc(stepName(r, c.drop.step))}<span class="block text-xs v2-soft">${c.drop.n} stopped here (${pct(c.drop.n, L)}% of learners)</span>` : dash}</td>
                     <td class="num">${c.rating != null ? `${c.rating.toFixed(1)} ★` : dash}<span class="block text-xs v2-soft">${c.ratingCount || 0} rating${c.ratingCount === 1 ? '' : 's'}</span></td>
                     <td class="num">${rateCell(c)}</td></tr>`;
@@ -4032,7 +4175,9 @@
                 <p class="text-sm v2-soft" role="status">${rows.length} module${rows.length === 1 ? '' : 's'} · ${rangeLabel()}</p></div>`;
             const table = `<div class="tscroll" tabindex="0" role="region" aria-label="Every module, ${rangeLabel()}"><table class="v2-table"><caption class="sr-only">Every module, ${rangeLabel()}. Column headers sort the table.</caption><thead><tr>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(cell).join('') || `<tr><td colspan="9" class="v2-soft">No module matches these filters.</td></tr>`}</tbody></table></div>`;
             const how = `<p class="text-xs v2-soft mt-3">Learners: students with any session, score or saved progress on the module in the range (teachers, test accounts and Present-mode answers left out). Finished and Mastered: of those learners, at any time (<span class="font-mono">metrics.js</span>); a module with no mastery rule says "not measured yet". Median time on screen: per learner, in the range. Biggest drop-off: the step most learners stopped at without finishing. Every figure here counts students, not plays. Rating rate: students who rated the module in the range ÷ solo finishers, the students who finished it on their own in the range (a finished play that was not class mode or Present mode); "—" under ${MIN_RATE_FINISHES} solo finishers. Only a whole 1 to 5 star rating counts; a comment with no star never does. Plays are on each module's own page. Definitions: <span class="font-mono">docs/data-dictionary.md</span> §10. Español Embarque → Aduana growth is on <a class="tlink" href="#/learning">its own page</a>.</p>`;
-            return `${errorStrip()}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}</section>`;
+            const dayNote = byDays ? `<p class="text-xs v2-soft mt-2" id="learn-days-note">${esc(RG.spanLabel(b.from, b.to))} is added up from the rollup's figures by day. Learners, Finished and the ratings are exact. Median time on screen is approximate (≈): the median of each day's median. Mastered and Biggest drop-off are not kept by day; pick 7, 30 or 90 days for them.</p>`
+                : b ? '<p class="text-xs v2-soft mt-2">This range needs figures by day, which arrive with the next rollup: showing the fixed range that holds it.</p>' : '';
+            return `${errorStrip()}${learnHead({ table: true })}${rollupStrip('modules')}<section class="v2-card p-4" aria-labelledby="mods-h"><h2 id="mods-h" class="text-base font-bold v2-ink mb-3">Every module</h2>${filters}${table}${how}${dayNote}</section>`;
         }
 
         // #/module/<id>[/<question>[/<answer>]]
@@ -4156,37 +4301,51 @@
         // Revenue is Channels' own data (Stripe payments less refunds in the range, the same
         // rows Channels' revenue card reads); TPT is monthly and stays on Channels.
         // ------------------------------------------------------------------
-        function stripeCentsSince(a) {
+        function stripeCentsSince(a, b = Infinity) {
             let cents = 0, any = false;
-            eachStripeAmount((ms, c) => { if (ms >= a) { cents += c; any = true; } });
+            eachStripeAmount((ms, c) => { if (ms >= a && ms < b) { cents += c; any = true; } });
             return any ? cents : null;
         }
         const GROUP_LINK = { blog: '#/blog', channels: '#/channels', tpt: '#/channels', facebook: '#/channels' };
         function renderGrowth() {
-            const d = sumDoc('growth'), r = rollupFor('growth');
-            if (!d || !r) return rollupStrip('growth') || noRollup('Growth');
-            const f = r.funnel || {};
-            const cents = stripeCentsSince(rangeStart());
+            // DR1: All time is the rollup's own; every other range is folded from its days and
+            // compared with the previous range of the same length.
+            const c = rangeChoice.growth, d = sumDoc('growth'), D = daysDoc(), b = RG.bounds(c, endDay());
+            const fixed = d && d.ranges ? d.ranges[RG.fixedKey(c) || ''] || null : null;
+            if (!d || (!fixed && !(D && b))) return rangeControl('growth') + (rollupStrip('growth') || (d ? '<p class="text-sm v2-ink">This range needs figures by day, which arrive with the next rollup (Ops → Data health → Run it now).</p>' : noRollup('Growth')));
+            const r = b && D ? RG.growthFigures(D, b.from, b.to, d.groups || {}) : fixed;
+            const pr = b && D && RG.covers(D, b.prevFrom) ? RG.growthFigures(D, b.prevFrom, b.prevTo, d.groups || {}) : null;
+            // The source tags come only with the fixed ranges.
+            if (fixed && r !== fixed) r.sources.forEach(x => { const y = (fixed.sources || []).find(z => z.group === x.group); x.keys = y ? y.keys : []; });
+            const f = r.funnel || {}, pf = pr ? pr.funnel : null;
+            const dayMs = (k) => RG.dayMs(k);
+            const cents = b ? stripeCentsSince(dayMs(b.from), dayMs(b.to) + RG.DAY) : stripeCentsSince(0);
+            const prevCents = b && pr ? stripeCentsSince(dayMs(b.prevFrom), dayMs(b.prevTo) + RG.DAY) : null;
+            const money = (x) => `$${(x / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            const cmp = (cur, prev, show = (x) => x.toLocaleString()) => { if (!b || prev == null || cur == null) return ''; const ch = RG.compareLine(cur, prev, b.prevLabel, show); return ch.text ? `<span class="block text-sm v2-ink" data-compare="${ch.kind}"><i data-lucide="${ch.icon}" class="w-4 h-4 inline-block align-[-3px]" aria-hidden="true"></i> ${ch.text}</span>` : ''; };
             const steps = [
-                ['Site visits', f.visits, 'page views of every hub and module page', '#/old/sources'],
-                ['Teacher sign-ups', f.teacherSignups, 'teachers who accepted the teacher terms', null],
-                ['Classes created', f.classesCreated, 'by any teacher', null],
-                ['Classes with activity', f.classesActive, 'of those, a student had a session or a score', null],
-                ['Pro schools', f.proTeachers, 'Pro teachers among those classes\' teachers (one teacher stands for one school)', null],
-                ...(cents != null ? [['Revenue', `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Stripe payments less refunds; TPT is on Channels', '#/channels']] : []),
+                ['Site visits', f.visits, 'page views of every hub and module page', '#/old/sources', cmp(f.visits, pf && pf.visits)],
+                ['Teacher sign-ups', f.teacherSignups, 'teachers who accepted the teacher terms', null, cmp(f.teacherSignups, pf && pf.teacherSignups)],
+                ['Classes created', f.classesCreated, 'by any teacher', null, cmp(f.classesCreated, pf && pf.classesCreated)],
+                ['Classes with activity', f.classesActive, 'of those, a student had a session or a score', null, cmp(f.classesActive, pf && pf.classesActive)],
+                ['Pro schools', f.proTeachers, 'Pro teachers among those classes\' teachers (one teacher stands for one school)', null, cmp(f.proTeachers, pf && pf.proTeachers)],
+                ...(cents != null ? [['Revenue', money(cents), 'Stripe payments less refunds; TPT is on Channels', '#/channels', cmp(cents, prevCents == null && pr ? 0 : prevCents, money)]] : []),
             ];
+            const rangeWords = b ? RG.spanLabel(b.from, b.to) : 'all time';
             const top = Math.max(1, f.visits || 0);
-            const funnel = `<ol class="space-y-2">${steps.map(([label, v, sub, href], k) => `<li class="frow frow-wide"><span class="flabel">${href ? `<a class="tlink" href="${href}">${label}</a>` : label}<span class="block text-xs v2-soft">${sub}</span></span><span class="fbar" aria-hidden="true"><span style="width:${typeof v === 'number' ? Math.max(v ? 1 : 0, pct(v, top)) : 0}%"></span></span><span class="fnum">${typeof v === 'number' ? v.toLocaleString() : v}${k > 0 && k < 5 && typeof v === 'number' && typeof steps[k - 1][1] === 'number' && steps[k - 1][1] ? ` <span class="v2-soft">(${pct(v, steps[k - 1][1])}% of the step before)</span>` : ''}</span></li>`).join('')}</ol>`;
+            const funnel = `<ol class="space-y-2">${steps.map(([label, v, sub, href, line], k) => `<li class="frow frow-wide" data-step="${k}"><span class="flabel">${href ? `<a class="tlink" href="${href}">${label}</a>` : label}<span class="block text-xs v2-soft">${sub}</span></span><span class="fbar" aria-hidden="true"><span style="width:${typeof v === 'number' ? Math.max(v ? 1 : 0, pct(v, top)) : 0}%"></span></span><span class="fnum">${typeof v === 'number' ? v.toLocaleString() : v}${k > 0 && k < 5 && typeof v === 'number' && typeof steps[k - 1][1] === 'number' && steps[k - 1][1] ? ` <span class="v2-soft">(${pct(v, steps[k - 1][1])}% of the step before)</span>` : ''}${line || ''}</span></li>`).join('')}</ol>`;
             const rows = (r.sources || []).filter(x => x.views || x.sessions || x.teacherSignups || x.classes);
             const keyLink = (x) => (GROUP_LINK[x.group] ? `<a class="tlink" href="${GROUP_LINK[x.group]}">${esc(x.label)}</a>` : esc(x.label));
-            const table = rows.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Where visits come from"><table class="v2-table"><caption class="sr-only">Sources, ${rangeLabel()}</caption><thead><tr><th scope="col" class="text-left">Source</th><th scope="col" class="text-right">Visits</th><th scope="col" class="text-right">Sessions</th><th scope="col" class="text-right">Teacher sign-ups</th><th scope="col" class="text-right">Classes</th><th scope="col" class="text-left">Tags</th></tr></thead><tbody>${rows.map(x => `<tr><th scope="row" class="text-left">${keyLink(x)}</th><td class="num">${x.views.toLocaleString()}</td><td class="num">${x.sessions.toLocaleString()}</td><td class="num">${x.teacherSignups}</td><td class="num">${x.classes}</td><td class="text-sm">${(x.keys || []).slice(0, 6).map(k => `<a class="tlink font-mono" href="#/old/sources/${encodeURIComponent(k)}">${esc(k)}</a>`).join(', ')}${(x.keys || []).length > 6 ? ', …' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm v2-soft">No visits in this range.</p>';
-            return `${errorStrip()}${rollupStrip('growth')}<div class="space-y-4">
-                <section class="v2-card p-4" aria-labelledby="gf-h"><h2 id="gf-h" class="text-base font-bold v2-ink mb-3">From visit to Pro · ${rangeLabel()}</h2>${funnel}<p class="text-xs v2-soft mt-3">Each step counts what happened in the range. Insider has no school record, so a Pro teacher stands for a Pro school.</p></section>
+            const table = rows.length ? `<div class="tscroll" tabindex="0" role="region" aria-label="Where visits come from"><table class="v2-table"><caption class="sr-only">Sources, ${esc(rangeWords)}</caption><thead><tr><th scope="col" class="text-left">Source</th><th scope="col" class="text-right">Visits</th><th scope="col" class="text-right">Sessions</th><th scope="col" class="text-right">Teacher sign-ups</th><th scope="col" class="text-right">Classes</th><th scope="col" class="text-left">Tags</th></tr></thead><tbody>${rows.map(x => `<tr><th scope="row" class="text-left">${keyLink(x)}</th><td class="num">${x.views.toLocaleString()}</td><td class="num">${x.sessions.toLocaleString()}</td><td class="num">${x.teacherSignups}</td><td class="num">${x.classes}</td><td class="text-sm">${(x.keys || []).slice(0, 6).map(k => `<a class="tlink font-mono" href="#/old/sources/${encodeURIComponent(k)}">${esc(k)}</a>`).join(', ')}${(x.keys || []).length > 6 ? ', …' : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="text-sm v2-soft">No visits in this range.</p>';
+            const note = b && !pr ? '<p class="text-xs v2-soft mt-2">The previous range starts before the oldest day the rollup keeps, so there is nothing to compare with.</p>' : '';
+            return `${errorStrip()}${rangeControl('growth', { compare: !!b })}${rollupStrip('growth')}<div class="space-y-4">
+                <section class="v2-card p-4" aria-labelledby="gf-h"><h2 id="gf-h" class="text-base font-bold v2-ink mb-3">From visit to Pro · ${esc(rangeWords)}</h2>${funnel}<p class="text-xs v2-soft mt-3">Each step counts what happened in the range. Insider has no school record, so a Pro teacher stands for a Pro school.</p>${note}</section>
                 <section class="v2-card p-4" aria-labelledby="gs-h"><h2 id="gs-h" class="text-base font-bold v2-ink mb-3">Where they come from</h2>${table}<p class="text-xs v2-soft mt-3">A teacher (and their classes) counts for the How I Build article they signed up from, else the source of their first tracked visit, else "Not recorded". Blog opens the articles; TPT, Facebook and the other channels open Channels; a tag opens its campaigns. <a class="tlink" href="#/teachers">Where each teacher stopped</a>.</p></section></div>`;
         }
         function bindLearning(page) {
             const p = $('page');
             p.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort; learnView.dir = learnView.sort === k ? (learnView.dir === 'asc' ? 'desc' : 'asc') : (k === 'name' || k === 'type' ? 'asc' : 'desc'); learnView.sort = k; paint(page); const nb = $('page').querySelector(`[data-sort="${k}"]`); if (nb) nb.focus(); });
+            const kp = p.querySelector('#learn-kept'); if (kp) kp.onclick = () => { learnKept = !learnKept; learningRange(); route(); setTimeout(() => { const n = $('learn-kept'); if (n) n.focus(); }, 0); };
             const t = p.querySelector('#learn-type'); if (t) t.onchange = () => { learnView.type = t.value; paint(page); $('learn-type').focus(); };
             const k = p.querySelector('#learn-pack'); if (k) k.onchange = () => { learnView.pack = k.value; paint(page); $('learn-pack').focus(); };
             p.querySelectorAll('[data-qmode]').forEach(b => b.onclick = () => { qMode = b.dataset.qmode; route(); setTimeout(() => { const nb = $('page').querySelector(`[data-qmode="${qMode}"]`); if (nb) nb.focus(); }, 0); });
@@ -5198,7 +5357,7 @@
             if (page === 'tpt') bindTpt();
             if (page === 'blog') bindBlog();
             if (page === 'tools') p.querySelectorAll('[data-upkeep]').forEach(b => b.onclick = () => runUpkeep(b.dataset.upkeep, !!b.dataset.live));
-            if (page === 'today') p.querySelectorAll('[data-today-view]').forEach(b => b.onclick = () => { todayView = b.dataset.todayView; route(); });
+            if (RANGE_PAGE[page]) bindRange();
             if (page === 'today') { const g = p.querySelector('#nu-guests'); if (g) g.onchange = () => { newUsers.guests = g.checked; route(); }; }
             if (page === 'health') {
                 p.querySelectorAll('[data-retention-mode]').forEach(b => b.onclick = () => setRetentionMode(b.dataset.retentionMode));
