@@ -1,0 +1,31 @@
+/* TS1 (AA-122): Mission Control's own screens (teacher sign in, the ?new=1 sign-up, the consent
+   and first-class screen, the loading and error cards) in the dashboard's look: a white card
+   over the dimmed orbit photo, like the dashboard's welcome card, under a small header that
+   goes back to the dashboard. Styling only: the forms, copy, consent text, validation, Google
+   sign-in and redirects are index.html's, unchanged. This page renders nothing else (a teacher
+   with a class is sent straight on to /#class), so the look covers the whole page.
+   Linked from /mission-control/index.html only, after its own <style>, which it overrides. */
+body{background:var(--color-dark) url(/assets/dashboard/orbit.jpg) center/cover fixed;color:#F4F1EA;min-height:100vh}
+/* #F4F1EA is the dashboard's own text colour (showcase.css --sc-text); it has no shared token. */
+body::before{content:"";position:fixed;inset:0;background:rgba(15,25,35,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:0;pointer-events:none}
+/* The site's pill nav (generated, still in the page for build-nav) gives way to the header. */
+.nav-shell{display:none !important}
+
+.mk-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px clamp(16px,4vw,40px)}
+.mk-top .logo{display:flex;align-items:center;gap:8px;color:#F4F1EA;text-decoration:none;font:400 22px/1.3 var(--font-display);min-height:44px}
+.mk-top .logo img{width:22px;height:32px}
+/* A dark pill, not a light tint: the photo behind it is at its lightest on phones and tablets,
+   and the words need 4.5:1 there too (measured at 390, 683, 1366 and 1920px wide). */
+.mk-top .back{color:#F4F1EA;text-decoration:none;font-weight:700;font-size:14px;background:rgba(15,25,35,.6);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:10px 16px;min-height:44px;display:inline-flex;align-items:center}
+.mk-top .back:hover{background:rgba(15,25,35,.8);border-color:rgba(255,255,255,.55)}
+.mk-top :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:999px}
+
+.screen{position:relative;z-index:1;background:var(--color-surface);color:var(--color-ink);border:0;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.45);max-width:560px;margin:28px auto 60px;padding:32px 30px}
+.screen .eyebrow{color:var(--color-teal-deep)}
+.screen-title{font-weight:400;font-size:30px}
+@media (max-width:600px){.screen{margin:12px 12px 40px;padding:26px 20px}}
+
+/* No see-through layers for anyone who asked for less: the photo is dimmed more instead of
+   blurred, so the header reads the same. */
+@media (prefers-reduced-transparency:reduce){body::before{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,25,35,.86)}.mk-top .back{background:var(--color-dark)}}
+@media (forced-colors:active){body::before{display:none}.screen{border:2px solid CanvasText}}
