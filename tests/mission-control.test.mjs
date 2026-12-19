@@ -22,6 +22,7 @@ import {
     choiceTag, choicesFor, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
     worthFiveMinutes, checkInReason, capRoster, activeMsThisWeek, choiceLevelRows,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, drillFor, weekForClass,
+    skillSplits, reteachFirst, gradedFirstPass, SKILL_MIN_STUDENTS, SKILL_RETEACH_BELOW,
 } from '../public/mission-control/derive.js';
 import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
@@ -1127,6 +1128,119 @@ test('drillLesson falls back to scenario_attempts when events could not be read'
         attempts: { 1: [{ scenarioIndex: 1, choiceIndex: 5, score: 3, labVersion: 2, timestamp: 1 }] } });
     const d = drillLesson(meta, [s]);
     assert.equal(d.checks.find((c) => c.index === 1).rate, 100);
+});
+
+/* SKILLS (AA-130, SK1). The registry's real `items` and the real skill catalog, so a change to
+   either that breaks these numbers fails here too. */
+const REG_ROWS = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules;
+const SKILL_CAT = JSON.parse(readFileSync(new URL('../public/data/skills.json', import.meta.url), 'utf8')).skills;
+const DD_ITEMS = Object.fromEntries(REG_ROWS.filter((m) => m.type === 'lab' && m.items).map((m) => [m.id, m.items]));
+const V2 = { labVersion: 2 };
+const skillOf = (res, id) => res.skills.find((k) => k.id === id);
+
+test('skillSplits: a single-item Case gives exactly the per-question Reports first-try share', () => {
+    const meta = MODULE_DATA['social-intelligence'];
+    const si = meta.slug;
+    // The group chat (Case 2 = step 1) and Same words, two rooms (Case 3 = step 2) feed
+    // "Raise it in the right room". Seven students; a replay never changes a first try.
+    const students = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((u, i) => drillStudent(u, u.toUpperCase(), { moduleId: meta.id, maxStep: 7, events: [
+        choiceEv(si, 1, 0, i < 4 ? 3 : 0, 1, V2),
+        ...(i < 6 ? [choiceEv(si, 2, 1, i % 2 ? 3 : 1, 2, V2)] : []),
+        choiceEv(si, 1, 0, 3, 3, { ...V2, replay: true }),
+    ] }));
+    const d = drillLesson(meta, students);
+    const res = skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, students);
+    const k = skillOf(res, 'sel.social.right-room');
+    for (const step of [1, 2]) {
+        const q = d.checks.find((c) => c.index === step);
+        const it = k.items.find((x) => x.module === meta.id && x.step === step);
+        assert.equal(it.checks, q.attempted, `step ${step}: same students counted`);
+        assert.equal(it.right, q.firstTry, `step ${step}: same first-try right`);
+        assert.equal(Math.round(it.share * 100), q.rate);
+    }
+    assert.equal(k.checks, 7 + 6);
+    assert.equal(k.right, 4 + 3);
+    assert.equal(k.students, 7);
+    assert.equal(k.enough, true);
+    // weakest Case first: Case 3 (3 of 6) before Case 2 (4 of 7)
+    assert.deepEqual(k.items.map((x) => x.step), [2, 1]);
+    // An older lab version's answers are left out, as the per-question list leaves them out.
+    const old = skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, [drillStudent('z', 'Z', { moduleId: meta.id, events: [choiceEv(si, 1, 0, 3, 1)] })]);
+    assert.equal(skillOf(old, 'sel.social.right-room').checks, 0);
+});
+
+test('skillSplits: a multi-item Case counts each graded item; the per-question list keeps its whole-Case rule', () => {
+    const meta = MODULE_DATA['privacy-security'];
+    const ps = meta.slug;
+    // A Case that grades five items one by one (each its own first-try choice, as the v1
+    // Scam Sort did): 4 of 5 right.
+    const items = [3, 3, 3, 3, 0].map((score, i) => choiceEv(ps, 1, i, score, i + 1, V2));
+    const s = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 7, events: items });
+    assert.equal(gradedFirstPass(s, meta, 1).length, 5);
+    const k = skillOf(skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, [s]), 'dc.safety.spot-scam');
+    assert.equal(k.checks, 5);
+    assert.equal(k.right, 4);
+    assert.equal(k.students, 1);
+    assert.deepEqual(k.byStudent.get('a'), { right: 4, checks: 5 });
+    // The per-question list: one student, not right (one item missed).
+    const q = drillLesson(meta, [s]).checks.find((c) => c.index === 1);
+    assert.equal(q.attempted, 1);
+    assert.equal(q.firstTry, 0);
+});
+
+test('skillSplits: under 5 students it is "not enough" and sorts last', () => {
+    assert.equal(SKILL_MIN_STUDENTS, 5);
+    const meta = MODULE_DATA['digital-citizenship'];
+    const dc = meta.slug;
+    const four = ['a', 'b', 'c', 'd'].map((u) => drillStudent(u, u, { moduleId: meta.id, events: [choiceEv(dc, 1, 0, 0, 1, V2)] }));
+    const five = ['a', 'b', 'c', 'd', 'e'].map((u) => drillStudent(u, u, { moduleId: meta.id, events: [choiceEv(dc, 1, 0, 0, 1, V2), choiceEv(dc, 2, 0, 3, 2, V2)] }));
+    const few = skillOf(skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, four), 'dc.info.check-source');
+    assert.equal(few.enough, false);
+    assert.equal(few.students, 4);
+    // With four on one skill and five on another, the five come first even though they're stronger.
+    const mixed = five.map((s, i) => (i === 4 ? drillStudent('e', 'e', { moduleId: meta.id, events: [choiceEv(dc, 2, 0, 3, 2, V2)] }) : s));
+    const res = skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, mixed);
+    assert.deepEqual(res.skills.filter((k) => k.checks).map((k) => [k.id, k.enough]), [['dc.info.verify-citations', true], ['dc.info.check-source', false]]);
+    // Skills with no answers yet are listed too (share null), after the rest.
+    assert.ok(res.skills.some((k) => k.id === 'dc.safety.report-block' && k.share === null && !k.enough));
+    assert.equal(reteachFirst(skillSplits(MODULE_DATA, { [meta.id]: DD_ITEMS[meta.id] }, four), SKILL_CAT), null, 'not enough students: nothing to reteach');
+});
+
+test('skillSplits: a skill fed by two labs combines both, and reteachFirst names the Case where most missed it', () => {
+    const si = MODULE_DATA['social-intelligence'], pb = MODULE_DATA['professional-brand'];
+    const items = { [si.id]: DD_ITEMS[si.id], [pb.id]: DD_ITEMS[pb.id] };
+    // right-room: SI Cases 2 and 3, PB Cases 3 and 5 (step 4 also feeds "Know who can see it").
+    const students = ['a', 'b', 'c', 'd', 'e', 'f'].map((u, i) => ({ uid: u, name: u, modules: {}, events: [
+        choiceEv(si.slug, 1, 0, 3, 1, V2),                       // SI Case 2: all right
+        choiceEv(pb.slug, 4, 0, i === 0 ? 3 : 0, 2, V2),        // PB Case 5: 1 of 6
+    ] }));
+    const res = skillSplits(MODULE_DATA, items, students);
+    const k = skillOf(res, 'sel.social.right-room');
+    assert.equal(k.checks, 12);
+    assert.equal(k.right, 7);
+    assert.equal(k.students, 6);
+    assert.deepEqual(k.items.filter((x) => x.checks).map((x) => `${x.module}:${x.step}`), ['professional-brand:4', 'social-intelligence:1']);
+    const aud = skillOf(res, 'dc.brand.audience');
+    assert.equal(aud.checks, 6);
+    assert.equal(aud.right, 1);
+    // Weakest first: "Know who can see it" (1/6) before "Raise it in the right room" (7/12).
+    assert.equal(res.skills[0].id, 'dc.brand.audience');
+    const r = reteachFirst(res, SKILL_CAT);
+    assert.equal(r.skill.id, 'dc.brand.audience');
+    assert.deepEqual([r.where.module, r.where.step], ['professional-brand', 4]);
+    assert.ok(r.skill.share < SKILL_RETEACH_BELOW);
+    // Everyone right everywhere: nothing urgent.
+    const good = students.map((s) => ({ ...s, events: s.events.map((e) => ({ ...e, meta: { ...e.meta, score: 3 } })) }));
+    assert.equal(reteachFirst(skillSplits(MODULE_DATA, items, good), SKILL_CAT), null);
+});
+
+test('skills catalog: every Digital Decisions Case 2-6 is tagged, Cases 1 and 7 are not, and every skill has a Can-Do line', () => {
+    for (const id of ['social-intelligence', 'privacy-security', 'digital-citizenship', 'professional-brand']) {
+        assert.deepEqual(Object.keys(DD_ITEMS[id]), ['1', '2', '3', '4', '5'], id);
+    }
+    const dd = Object.keys(SKILL_CAT).filter((k) => !k.startsWith('es.'));
+    assert.equal(dd.length, 16);
+    for (const k of Object.keys(SKILL_CAT)) assert.ok(SKILL_CAT[k].canDo && SKILL_CAT[k].name && SKILL_CAT[k].studentName, k);
 });
 
 // Every dd-v3 attempt carries labVersion: 3 (the page's MC_VERSION, AA-47).

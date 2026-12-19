@@ -39,6 +39,7 @@ import {
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
+    skillSplits, reteachFirst, SKILL_MIN_STUDENTS,
 } from './derive.js';
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
@@ -360,7 +361,18 @@ function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
 }
 const TAB_VIEW = { assign: 'mc:assign', students: 'mc:students', reports: 'mc:reports', guides: 'mc:guides' };
-function viewOfTab(tab) { return TAB_VIEW[tab] || (state.code ? `mc:class:${state.code}` : 'mc:class'); }
+function viewOfTab(tab) {
+    // The Reports list with the Skills card at its top is its own view (AA-130), so Insider can
+    // count Skills views; a drill-down keeps the view it was opened from.
+    if (tab === 'reports' && state.skillsShown) return 'mc:reports:skills';
+    return TAB_VIEW[tab] || (state.code ? `mc:class:${state.code}` : 'mc:class');
+}
+// The Reports list was redrawn: when the Skills card came or went, the view changed with it.
+function syncReportsView() {
+    if (state.tab !== 'reports' || state.drillId || !tabView || !tabView.startsWith('mc:reports')) return;
+    const v = viewOfTab('reports');
+    if (v !== tabView) { tabView = v; teacherView(v); }
+}
 const MODAL_VIEW = { 'pro-panel': 'mc:billing', 'name-dlg': 'mc:classes', 'del-dlg': 'mc:classes' };
 function overlayClosed() { if (tabView) teacherView(tabView); }
 // The dashboard's own views (showcase.js announces each one it shows, 'ag:view'). The Class
@@ -557,6 +569,14 @@ async function load() {
     });
     state.registryById = new Map(registry.map((m) => [m.id, m]));
     state.catalog = buildCatalog(registry);
+    // The skill catalog (AA-130, SK1): the Skills card's names and Can-Do lines. Best-effort:
+    // without it the card is not shown; every other report stands.
+    if (!state.skillCatalog) {
+        try {
+            const sk = await fetch('/data/skills.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));
+            state.skillCatalog = (sk && sk.skills) || null;
+        } catch (e) { state.skillCatalog = null; }
+    }
     // Each simulation's step names (simulations.json `steps`, AA-58), so a report says how far
     // a student got by name. Best-effort: without it a step reads "Step 3 of 6".
     if (!state.simSteps) {
@@ -1142,8 +1162,9 @@ function renderView(view) {
     state.tab = tab;
     tabView = viewOfTab(tab);
     if (!state.code) return;   // still loading: load() renders (and reports the view) when it is done
-    teacherView(tabView);
     renderTab(tab);
+    tabView = viewOfTab(tab);  // after drawing: the Reports list knows now whether it shows Skills
+    teacherView(tabView);
     scrollTop();
 }
 // Showcase (AA-58): the four Class panes sit side by side in the Class tab; show one and
@@ -1307,6 +1328,8 @@ function setReportTab(id, focus) {
 function renderReports() {
     const pane = $('pane-reports');
     if (state.drillId) { pane.innerHTML = renderDrill(state.drillId); return; }
+    const skills = skillsCardHtml();
+    state.skillsShown = !!skills;
     const items = classItems();
     const ids = reportIds();
     const cur = reportTab();
@@ -1323,8 +1346,80 @@ function renderReports() {
             ${mine.map((id) => workRow(id, assigned.includes(id) && !items.includes(id))).join('')}
             <p class="note">Counts include only students who joined this class.</p></div>`
         : `<div class="box"><p class="empty">${tab.none} <a class="link" href="${tab.href}">Assign one from ${tab.from}.</a></p></div>`;
-    pane.innerHTML = `<div class="rtabs" role="tablist" aria-label="Reports, by kind of work">${tabs}</div>
+    pane.innerHTML = `${skills}<div class="rtabs" role="tablist" aria-label="Reports, by kind of work">${tabs}</div>
         <div role="tabpanel" id="rpanel" aria-labelledby="rtab-${cur}" tabindex="0">${body}</div>`;
+    syncReportsView();
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   SKILLS (AA-130, SK1, 2026-12-19). The top of the Reports list, when the class has any
+   module whose registry row tags its items with skills (Digital Decisions today). The
+   teacher's Monday question: what do I reteach, and to whom? Nothing new is collected: the
+   choices Reports already reads, joined at read time to the registry's `items` and the skill
+   catalog (public/data/skills.json) by derive.js skillSplits(). The numbers are first tries,
+   never a grade, and the word "mastery" is never used.
+   ═════════════════════════════════════════════════════════════════════════════ */
+function skillItems() {
+    const assigned = new Set(unionAll());
+    const out = {};
+    for (const m of state.registryById.values()) {
+        if (m.items && !m.series && !m.retired && assigned.has(m.id) && MODULE_DATA[m.id]) out[m.id] = m.items;
+    }
+    return out;
+}
+const skillPct = (x) => `${Math.round(x * 100)}%`;
+const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');
+function skillsCardHtml() {
+    const cat = state.skillCatalog;
+    const items = skillItems();
+    const mods = Object.keys(items);
+    if (!cat || !mods.length) return '';
+    const res = skillSplits(MODULE_DATA, items, state.students);
+    const rows = res.skills.filter((k) => cat[k.id]);
+    const nameOf = (k) => cat[k.id].name;
+    const re = reteachFirst(res, cat);
+    const enoughAny = rows.some((k) => k.enough && k.share != null);
+    let first = '';
+    if (re) {
+        const k = re.skill;
+        const lab = re.where ? state.registryById.get(re.where.module) : null;
+        const title = re.where && MODULE_DATA[re.where.module] ? (MODULE_DATA[re.where.module].steps[re.where.step] || {}).title || '' : '';
+        first = `<div class="sk-re"><p class="sk-rek">Reteach first</p>
+            <p class="sk-ret">${esc(nameOf(k))} <span>${skillPct(k.share)} right on the first try</span></p>
+            <p>${esc(cat[k.id].canDo)}</p>
+            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, Case ${re.where.step + 1}: ${esc(title)}. That's where most of them missed it.</p>` : ''}
+            <div class="sk-b">${lab ? `<button class="btn sm" type="button" data-sk-open="${esc(lab.id)}">Open that report</button>` : ''}
+              <button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button></div></div>`;
+    } else if (enoughAny) {
+        first = '<div class="sk-re good"><p class="sk-rek">Nothing urgent</p><p class="sk-ret">Every skill is at 70% or better on the first try.</p></div>';
+    }
+    const list = rows.map((k) => {
+        const v = k.enough && k.share != null
+            ? `<span class="sk-bar" aria-hidden="true"><i class="${skillBand(k.share)}" style="width:${Math.round(k.share * 100)}%"></i></span><span class="sk-p">${skillPct(k.share)}<span class="sr"> right on the first try</span></span>`
+            : '<span class="sk-few">Not enough yet</span>';
+        return `<li class="sk-row${k.enough ? '' : ' few'}"><div class="sk-n"><b>${esc(nameOf(k))}</b><small>${esc(cat[k.id].canDo)}</small></div>
+            <div class="sk-v">${v}<small>${plural(k.students, 'student')} · ${plural(k.checks, 'check')}</small></div></li>`;
+    }).join('');
+    const cols = rows.filter((k) => k.checks);
+    const cell = (s, k) => {
+        const b = k.byStudent.get(s.uid);
+        const name = esc(cat[k.id].studentName || nameOf(k));
+        if (!b) return `<td class="na"><span aria-hidden="true">·</span><span class="sr">${name}: not reached yet</span></td>`;
+        const cls = b.right === b.checks ? 'y' : b.right === 0 ? 'n' : 'm';
+        const mark = { y: '✓', m: '~', n: '✗' }[cls];
+        return `<td class="${cls}" data-sk-col="${esc(k.id)}"><span aria-hidden="true">${mark}</span><span class="sr">${name}: ${b.right} of ${b.checks} right on the first try</span></td>`;
+    };
+    const grid = cols.length && state.students.length ? `<details class="sk-grid" id="sk-grid"><summary>By student</summary>
+        <div class="sk-gw" tabindex="0" role="region" aria-label="Skills by student"><table><caption class="sr">Each student's first tries, by skill</caption>
+          <thead><tr><th scope="col">Student</th>${cols.map((k) => `<th scope="col" data-sk-col="${esc(k.id)}" title="${esc(cat[k.id].canDo)}">${esc(cat[k.id].studentName || nameOf(k))}</th>`).join('')}</tr></thead>
+          <tbody>${state.students.map((s) => `<tr><th scope="row">${esc(s.name)}</th>${cols.map((k) => cell(s, k)).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="note">✓ all first tries right · ~ some · ✗ none yet · · hasn't reached it</p></details>` : '';
+    const labs = mods.map((id) => (state.registryById.get(id) || {}).name || id);
+    const labLine = labs.length > 1 ? `${labs.slice(0, -1).join(', ')} and ${labs[labs.length - 1]}` : labs[0];
+    return `<section class="box sk-card" aria-labelledby="sk-h"><h2 id="sk-h">Skills</h2>
+        <p class="sub">From ${esc(labLine)}. Each Case practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
+        ${first}<ul class="sk-list">${list}</ul>${grid}
+        <p class="note">It's a first try, not a grade. Some Cases have several items; skills count each one. A skill needs ${SKILL_MIN_STUDENTS} students before it shows a number.</p></section>`;
 }
 function setupSteps(hasWork) {
     return `<div class="box"><h2>Set up your class in three steps</h2><p class="sub">Most teachers are ready in about five minutes.</p>
@@ -2548,10 +2643,26 @@ function exportChoiceCsv() {
     toast(`Exported ${plural(rows.length, 'choice')}.`);
 }
 
+// "Who needs it": open the By student grid, mark the skill's column and bring it into view.
+function showSkillGrid(id) {
+    const g = $('sk-grid');
+    if (!g) return;
+    g.open = true;
+    g.querySelectorAll('[data-sk-col]').forEach((c) => c.classList.toggle('hl', c.dataset.skCol === id));
+    const col = g.querySelector(`th[data-sk-col="${CSS.escape(id)}"]`);
+    g.scrollIntoView({ block: 'start', behavior: window.AG_REDUCED_MOTION ? 'auto' : 'smooth' });
+    if (col) col.scrollIntoView({ block: 'nearest', inline: 'center' });
+    g.querySelector('summary').focus();
+}
+
 /* ── shared clicks (drill-down, open a student, go to a tab) ──────────────── */
 MAIN().addEventListener('click', (e) => {
     const drill = e.target.closest('[data-drill]');
     if (drill) { state.drillId = drill.dataset.drill; setTab('reports'); return; }
+    const skOpen = e.target.closest('[data-sk-open]');
+    if (skOpen) { track('skills_open_report', { itemId: skOpen.dataset.skOpen }); state.drillId = skOpen.dataset.skOpen; setTab('reports', { focus: true }); return; }
+    const skWho = e.target.closest('[data-sk-who]');
+    if (skWho) { track('skills_who_needs_it'); showSkillGrid(skWho.dataset.skWho); return; }
     if (e.target.closest('[data-back]')) { state.drillId = null; renderReports(); return; }
     const rt = e.target.closest('[data-rtab]');
     if (rt) { setReportTab(rt.dataset.rtab, true); return; }

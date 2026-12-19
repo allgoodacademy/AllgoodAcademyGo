@@ -1,28 +1,118 @@
 {
   "_comment": [
-    "SPANISH SKILLS (AA-115, ES1, 2026-12-18): the skill ids an Español item can name, each with its plain",
-    "name and the Can-Do line a teacher reads. Stories carry no internal skillTags (they do no routing),",
-    "so an Estampas registry row maps each of its items to skills here instead: modules-registry.json",
-    "`items` { itemId: { skills, answer, distractors, review } }. Events carry the item id, NEVER the skills:",
-    "a report joins an event's itemId to the registry, and the registry to this file.",
-    "scripts/check-modules.js fails an item that names a skill not listed here. Ids are",
-    "es.<area>.<topic>[.<detail>]; add a skill here before an item uses it, and never rename one that is",
-    "live (old events would stop joining). First used by Estampas · Heredia, Niveles 1–3.",
-    "AA-118 (ES1b, 2026-12-18): `studentName` is the short, student-facing name an Estampa's page lists under",
-    "\"You'll practice\" for each nivel (from the skills its items name). `name` and `canDo` stay the teacher's.",
-    "scripts/check-modules.js fails a skill with no studentName."
+    "GENERATED COPY (AA-130, SK1, 2026-12-19) of the es.* skills in public/data/skills.json, the one skill",
+    "catalog. Do not edit: change skills.json, then run `node scripts/sync-skills-es.js`. Kept for the pages",
+    "that read the Español skills by this name (the dashboard's Estampas pages). scripts/check-modules.js fails",
+    "when the two differ. The rules (ids, never renaming a live id, studentName, canDo) are in skills.json and",
+    "docs/skills.md."
   ],
   "skills": {
-    "es.vocab.animals.farm": { "name": "Farm animal words", "studentName": "Farm animals", "canDo": "I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes)." },
-    "es.verb.present.3s": { "name": "Present tense, he/she/it", "studentName": "canta · come · camina", "canDo": "I can understand what one animal or person does when I hear it (canta, come, camina)." },
-    "es.verb.present.3p": { "name": "Present tense, they", "studentName": "They-verbs: caminan", "canDo": "I can understand what several animals or people do when I hear it (comen, caminan)." },
-    "es.number.1-10": { "name": "Numbers 1–10", "studentName": "Counting 1–10", "canDo": "I can understand a number from one to ten when I hear it, and count what I see." },
-    "es.plural.article": { "name": "Plurals (el → los, -s)", "studentName": "One or more: el / los", "canDo": "I can tell one from more than one by the article and the ending (el buey, los bueyes)." },
-    "es.location.estar-en": { "name": "Where things are (está en)", "studentName": "Where things are: está en", "canDo": "I can understand where something is when I hear está en (la garza está en la vaca)." },
-    "es.adj.color": { "name": "Colors", "studentName": "Colors", "canDo": "I can recognize colors when I hear them (rojo, amarillo, azul, café)." },
-    "es.adj.size": { "name": "Size (grande, pequeño)", "studentName": "Big and small: grande · pequeño", "canDo": "I can understand big and small when I hear them (grande, pequeño)." },
-    "es.adj.agreement": { "name": "Adjective agreement", "studentName": "Matching words: rojo / roja", "canDo": "I can notice that a describing word changes with what it describes (blanco / blanca, grande / grandes)." },
-    "es.listen.question-words": { "name": "Question words (quién, dónde, qué)", "studentName": "¿Quién? ¿Dónde? ¿Qué?", "canDo": "I can understand a short question that starts with ¿quién?, ¿dónde? or ¿qué? and answer it with a picture." },
-    "es.culture.cr.regional-words": { "name": "Costa Rican words (chancho, chompipe, café)", "studentName": "Costa Rica words", "canDo": "I can recognize a few words Costa Ricans use for everyday things (chancho, chompipe, café for brown)." }
+    "es.vocab.animals.farm": {
+      "name": "Farm animal words",
+      "studentName": "Farm animals",
+      "canDo": "I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.verb.present.3s": {
+      "name": "Present tense, he/she/it",
+      "studentName": "canta · come · camina",
+      "canDo": "I can understand what one animal or person does when I hear it (canta, come, camina).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.verb.present.3p": {
+      "name": "Present tense, they",
+      "studentName": "They-verbs: caminan",
+      "canDo": "I can understand what several animals or people do when I hear it (comen, caminan).",
+      "standards": [],
+      "reteach": null
+    },
+    "es.number.1-10": {
+      "name": "Numbers 1–10",
+      "studentName": "Counting 1–10",
+      "canDo": "I can understand a number from one to ten when I hear it, and count what I see.",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q4"
+      }
+    },
+    "es.plural.article": {
+      "name": "Plurals (el → los, -s)",
+      "studentName": "One or more: el / los",
+      "canDo": "I can tell one from more than one by the article and the ending (el buey, los bueyes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q4"
+      }
+    },
+    "es.location.estar-en": {
+      "name": "Where things are (está en)",
+      "studentName": "Where things are: está en",
+      "canDo": "I can understand where something is when I hear está en (la garza está en la vaca).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n2",
+        "step": "heredia-n2-q1"
+      }
+    },
+    "es.adj.color": {
+      "name": "Colors",
+      "studentName": "Colors",
+      "canDo": "I can recognize colors when I hear them (rojo, amarillo, azul, café).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q1"
+      }
+    },
+    "es.adj.size": {
+      "name": "Size (grande, pequeño)",
+      "studentName": "Big and small: grande · pequeño",
+      "canDo": "I can understand big and small when I hear them (grande, pequeño).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q2"
+      }
+    },
+    "es.adj.agreement": {
+      "name": "Adjective agreement",
+      "studentName": "Matching words: rojo / roja",
+      "canDo": "I can notice that a describing word changes with what it describes (blanco / blanca, grande / grandes).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n3",
+        "step": "heredia-n3-q1"
+      }
+    },
+    "es.listen.question-words": {
+      "name": "Question words (quién, dónde, qué)",
+      "studentName": "¿Quién? ¿Dónde? ¿Qué?",
+      "canDo": "I can understand a short question that starts with ¿quién?, ¿dónde? or ¿qué? and answer it with a picture.",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n1",
+        "step": "heredia-n1-q1"
+      }
+    },
+    "es.culture.cr.regional-words": {
+      "name": "Costa Rican words (chancho, chompipe, café)",
+      "studentName": "Costa Rica words",
+      "canDo": "I can recognize a few words Costa Ricans use for everyday things (chancho, chompipe, café for brown).",
+      "standards": [],
+      "reteach": {
+        "module": "estampas-heredia-n2",
+        "step": "heredia-n2-q5"
+      }
+    }
   }
 }
