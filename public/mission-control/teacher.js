@@ -2735,6 +2735,15 @@ function publishApi() {
         // Quiet / Struggling counts for the class (the roster's and the Friday email's).
         flagCounts() { return flagCounts(state.students); },
         activeThisWeek() { return activeThisWeekOf(state.students); },
+        // When this class's first result came in (the earliest session of anyone on the roster),
+        // 0 if none yet. The Next step card (AA-132) leaves teachers from before it alone.
+        firstResultAt() {
+            let first = 0;
+            for (const s of state.students) {
+                for (const x of ((s.raw && s.raw.sessions) || [])) { const at = toMillis(x && x.startedAt); if (at && (!first || at < first)) first = at; }
+            }
+            return first;
+        },
         assignedIds,
         whoFor,
         progress(id) {
