@@ -5,8 +5,9 @@
 //
 // The walks (the work item's "Done means"):
 //   2. Sign up (emulator Google) -> class made -> card 2b "Get your students in" -> Show me ->
-//      class pill -> Show the code on screen -> card 3 -> Labs -> a lesson -> Assign… -> the words
-//      are INSIDE the Assign sheet -> its main button is enabled with 0 students -> save ->
+//      class pill -> Show the code on screen -> card 3 "What should they work on?" -> Pick skills ->
+//      the focus sheet (AA-134) -> Save -> card 3 reads "Give them one lesson" -> the suggested
+//      Lab's Assign -> the Assign sheet's main button is enabled with 0 students -> save ->
 //      card 4 "Waiting on your students".
 //   3. A student joins with the code and starts the lesson -> card 4 "See your first results" ->
 //      Class -> Reports -> ✓ -> Hide this -> no card after a reload. ns_step events were
@@ -235,42 +236,34 @@ test('NS1: the happy path, from sign-up to first results, and Hide this', { skip
     await page.waitForSelector('#wall:not([hidden])', { timeout: 8000 });
     await page.click('#btn-hide-wall');
 
-    // Card 3: Give them one lesson -> Labs -> a lesson -> Assign… -> the sheet (0 students).
-    await waitCard(page, /3 of 4 Give them one lesson Pick one\. It shows up first on their Home, under “From /);
+    // Card 3 (AA-134 FS1): What should they work on? -> Pick skills -> the focus sheet -> Save ->
+    // "Here's where to start" -> its Assign -> today's Assign sheet (0 students).
+    await waitCard(page, /3 of 4 What should they work on\? Pick 1–3 skills, like “Spot a scam” or “Pause before replying\.”/);
+    assert.equal(await page.textContent('#ns-card [data-ns="go"]'), 'Pick skills');
     await page.click('#ns-card [data-ns="go"]');
-    await waitPointer(page, /1 of 4\s*Open Labs\./);
-    placed(await pointer(page), 'assign 1');
-    await page.click('.sc-tabs [data-sc-view="labs"]');
-    await waitPointer(page, /2 of 4\s*Open any lesson\. Social Intelligence is a good first one: 15 minutes\./);
-    placed(await pointer(page), 'assign 2');
-    await shot(page, '5-pointer-labs-card');
-    await page.click('.sc-view[data-v="labs"] .sc-card');
-    await waitPointer(page, /3 of 4\s*Press Assign…/);
-    p = await pointer(page);
-    placed(p, 'assign 3');
-    assert.equal(p.inDialog, 'sc-detail', 'the words are in the lesson page');
-    await page.click('#sc-detail [data-t="assign"]');
+    await page.waitForSelector('#fx-sheet[open]', { timeout: 8000 });
+    await shot(page, '5-focus-sheet');
+    await page.click('#fx-sheet [data-fx-skill="sel.self.pause-reply"]');
+    await page.click('#fx-sheet [data-fx="save"]');
+    await page.waitForFunction(() => /Here’s where to start/.test((document.getElementById('fx-sheet') || {}).textContent || ''), null, { timeout: 10000 });
+    await waitCard(page, /3 of 4 Give them one lesson You picked what they’ll work on\. Social Intelligence teaches it best\. Assign it and it shows first on their Home, under “From /);
+    assert.equal(await page.textContent('#ns-card [data-ns="go"]'), 'See the lesson');
+    await page.click('#fx-sheet .fx-sug.top [data-t="assign"]');
     await page.waitForSelector('#sc-assign[open]', { timeout: 8000 });
-    await waitPointer(page, /4 of 4\s*Leave Whole class picked and press this\./);
-    p = await pointer(page);
-    placed(p, 'assign 4');
-    assert.equal(p.inDialog, 'sc-assign', 'the words are INSIDE the Assign sheet');
-    assert.ok(p.target && p.target.asdone, 'the ring is on the sheet\'s main button');
-    assert.equal(p.target.disabled, false, 'the main button is enabled with 0 students');
-    assert.match(p.target.text, /^Assign to the whole class/);
+    assert.equal(await page.isDisabled('#sc-assign [data-asdone]'), false, 'the main button is enabled with 0 students');
     assert.match(await page.textContent('#sc-assign [data-asmode="class"] small'), /^Everyone who joins Period 3$/);
-    await shot(page, '6-pointer-in-assign-sheet');
-    const assigned = await page.evaluate(() => document.querySelector('#sc-detail').dataset.id);
+    await shot(page, '6-assign-sheet');
+    const assigned = 'social-intelligence';
     await page.click('#sc-assign [data-asdone]');
     // AA-136: the sheet stays open on "Assigned" (with Also post it in Google Classroom); Done closes it.
     await page.waitForSelector('#sc-assign [data-assaved]', { timeout: 15000 });
     await page.click('#sc-assign [data-assaved]');
     await page.waitForFunction(() => !document.querySelector('#sc-assign[open]'), null, { timeout: 15000 });
-    await page.waitForFunction(() => !document.querySelector('.agp-pop'), null, { timeout: 5000 });
+    await page.waitForFunction(() => /✓ Assigned/.test((document.getElementById('fx-sheet') || {}).textContent || ''), null, { timeout: 10000 });
+    await page.click('#fx-sheet .sc-sheet-f [data-fx="close"]');
     const cls = (await db.doc(`artifacts/${APP}/classrooms/${code}`).get()).data();
     const field = ['assignedModules', 'assignedGames', 'assignedSims'].find((f) => (cls[f] || []).length);
     assert.ok(field && cls[field].length === 1, `the whole-class assignment saved with an empty roster (${JSON.stringify(cls)})`);
-    await page.click('#sc-detail [data-close]');
     await page.goto(`${base}/#home`);
     await signedIn(page);
     await waitCard(page, /4 of 4 Waiting on your students Nobody has joined yet\. Their results show up here as soon as one starts\./);
@@ -371,16 +364,21 @@ for (const vp of VIEWPORTS) {
         await waitCard(page, /3 of 4/);
         const btns = await page.evaluate(() => [...document.querySelectorAll('#ns-card [data-ns]')].map((b) => [b.getBoundingClientRect().width >= 44, b.getBoundingClientRect().height >= 44]));
         assert.deepEqual(btns, [[true, true], [true, true]], 'the card\'s buttons are at least 44 px');
+        // Step 3 is the focus sheet (AA-134): it fits the viewport, and so does today's Assign sheet.
         await page.click('#ns-card [data-ns="go"]');
-        for (const [re, sel] of [[/Open Labs/, '.sc-tabs [data-sc-view="labs"]'], [/Open any lesson/, '.sc-view[data-v="labs"] .sc-card'], [/Press Assign…/, '#sc-detail [data-t="assign"]'], [/Leave Whole class picked/, null]]) {
-            await waitPointer(page, re);
-            await page.waitForTimeout(300);
-            const p = await pointer(page);
-            placed(p, `${vp.width} ${re.source}`);
-            assert.deepEqual(p.x, [44, 44], `${vp.width} ${re.source}: × is 44 px`);
-            if (!sel) { assert.equal(p.inDialog, 'sc-assign'); await shot(page, `geo-${vp.width}-sheet`); break; }
-            await page.click(sel);
-        }
+        await page.waitForSelector('#fx-sheet[open]', { timeout: 8000 });
+        await page.waitForTimeout(300);
+        const inside = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; }, sel);
+        assert.ok(await inside('#fx-sheet'), `${vp.width}: the focus sheet fits`);
+        await shot(page, `geo-${vp.width}-focus`);
+        await page.click('#fx-sheet [data-fx-skill="dc.safety.spot-scam"]');
+        await page.click('#fx-sheet [data-fx="save"]');
+        await page.waitForSelector('#fx-sheet .fx-sug.top [data-t="assign"]', { timeout: 10000 });
+        await page.click('#fx-sheet .fx-sug.top [data-t="assign"]');
+        await page.waitForSelector('#sc-assign[open]', { timeout: 8000 });
+        await page.waitForTimeout(300);
+        assert.ok(await inside('#sc-assign'), `${vp.width}: the Assign sheet fits`);
+        await shot(page, `geo-${vp.width}-sheet`);
         assert.deepEqual(errors, [], 'no console errors');
         await ctx2.close();
     });
