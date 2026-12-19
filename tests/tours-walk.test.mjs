@@ -199,7 +199,10 @@ for (const vp of VIEWPORTS) {
         let s = await tourState(page);
         assert.match(s.text, /Tap “See it as a student” for their exact view\./, 'step 1 no longer says "(top right)"');
         assert.doesNotMatch(s.text, /top right/);
-        assert.ok((await pillState(page)).free, 'nothing (the card included) covers "See it as a student"');
+        // The tour is started by hand now (AA-132), so give its card a moment to land before checking.
+        let p1 = await pillState(page);
+        for (let i = 0; i < 30 && !p1.free; i++) { await page.waitForTimeout(100); p1 = await pillState(page); }
+        assert.ok(p1.free, 'nothing (the card included) covers "See it as a student"');
         await shot(page, `w-${vp.width}-1-step1`);
 
         // Do what step 1 says.
