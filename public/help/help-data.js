@@ -106,6 +106,20 @@ export const ARTICLES = [
         dynamic: ['Assign something to these'],
     },
     {
+        // AA-136 (GC1): Share to Google Classroom, Level 1 (Google's share button, no Google sign-in).
+        id: 'google-classroom', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Post a lesson in Google Classroom',
+        steps: [
+            'Assign it as usual. When the sheet says it\'s assigned, press **Also post it in Google Classroom**. Or, on any lesson\'s page, press **Share to Google Classroom**.',
+            'Google Classroom opens in a new window. Pick your class, then post it as an assignment or material.',
+            'Students open the post, type a nickname if it asks, and land straight in the lesson. The link carries your class code, so nobody types it.',
+            'If your school blocks Google Classroom\'s window, press **Copy link for Classroom** and paste the link into a Classroom assignment yourself.',
+        ],
+        tip: 'students don\'t need a Google account, and we never see their Google details. They join with a nickname, like always.',
+        success: 'assign',
+        words: 'google classroom share post stream assignment link gc google drive chromebook',
+    },
+    {
         id: 'watch-answer-videos', who: 'teacher', group: 'Your class', read: '45-second read',
         title: 'Watch + Answer videos',
         steps: [

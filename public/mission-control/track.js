@@ -20,8 +20,11 @@ export const T_ACTION_META = {
     // AA-130 (SK1): the Skills card's "Open that report" (which lab's report) and "Who needs it".
     skills_open_report: ['itemId'],
     skills_who_needs_it: [],
+    // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
+    // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
+    share_gc: ['itemId', 'outcome'],
 };
-export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items'];
+export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
 
 export function actionMeta(name, params) {
     const meta = {};

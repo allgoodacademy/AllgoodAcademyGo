@@ -143,6 +143,30 @@ for (const p of PERSONAS) {
     test(`persona ${p.id}: ${p.name}`, { skip: skip || !CHECKS[p.id] }, () => asPersona(p.id, CHECKS[p.id]));
 }
 
+// AA-136 (GC1): Mr. Bell's Assign sheet offers Also post it in Google Classroom. The demo blocks
+// Google's script (boot.js), so the press falls back to Copy link for Classroom, asking no host.
+test('t-free: Mr. Bell\'s Assign sheet shows Also post it in Google Classroom, then Copy link for Classroom', { skip }, async () => {
+    const { ctx, page, errors } = await open('/demo/?persona=t-free');
+    try {
+        await see(page, '17 of 20 finished');
+        await page.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: WAIT });
+        await page.click('.sc-tabs [data-sc-view="labs"]');
+        await page.click('.sc-view[data-v="labs"] .sc-card[data-id="social-intelligence"]');
+        await page.click('#sc-detail [data-t="assign"]');
+        await page.click('#sc-assign [data-asdone]');
+        const share = page.locator('#sc-assign [data-gc="share"]');
+        await share.waitFor({ state: 'visible', timeout: WAIT });
+        assert.match((await share.textContent()).replace(/\s+/g, ' '), /^Also post it in Google Classroom/);
+        await share.click();
+        const copy = page.locator('#sc-assign [data-gc="copy"]');
+        await copy.waitFor({ state: 'visible', timeout: 6000 });
+        assert.match((await copy.textContent()).replace(/\s+/g, ' '), /^Copy link for Classroom/);
+        assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="apis.google.com"]').length), 0, 'no Google script in the demo');
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, 't-free-gc.png') });
+        assert.deepEqual(errors, [], 'page errors');
+    } finally { await ctx.close(); }
+});
+
 test('Reset starts the person over', { skip }, async () => {
     const { ctx, page } = await open('/demo/?persona=s-code');
     try {

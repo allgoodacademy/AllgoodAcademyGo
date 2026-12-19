@@ -450,6 +450,14 @@ dialog.sc-sheet::backdrop{background:rgba(3,7,12,.74);backdrop-filter:blur(8px)}
 .sc-sheet-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px 18px;border-top:1px solid var(--sc-line)}
 .sc-sheet-f .sc-btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
 .sc-asitem{display:flex;align-items:center;gap:12px;padding:0 0 14px}
+/* Share to Google Classroom (AA-136, GC1): the Assign sheet's "Also post it in Google Classroom",
+   the product page's link, and the Copy link fallback. Every target is at least 44 px. */
+.sc-gc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 0}
+.sc-gcbtn{min-height:44px}
+.sc-linkbtn.sc-gcbtn{display:inline-flex;align-items:center;gap:8px;text-decoration:underline;text-underline-offset:3px}
+.sc-gcstat{flex-basis:100%;margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--sc-soft)}
+.sc-gcstat:empty{margin:0}
+.sc-gcline{margin-top:8px}
 .sc-asitem .sc-th{width:96px}
 .sc-asitem b{display:block;font-size:16px}
 .sc-asitem small{display:block;font-size:13px;color:var(--sc-soft)}

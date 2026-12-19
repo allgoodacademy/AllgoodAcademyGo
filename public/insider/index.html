@@ -4824,12 +4824,16 @@
             const back = breadcrumb(crumbs({ teacher: cl ? teacherCrumb(cl.teacherUid) : null, klass: cl ? classCrumb(cl) : { label: `Class ${code || ''}` } }));
             if (!cl) return errorStrip() + back + card('Class', emptyMsg(`No class with the code ${esc(code || '')}.`));
             const { students, sum } = summaryOf(cl);
+            // AA-136 (GC1): how many of this class joined from a Google Classroom post (the
+            // student profile's joinSource, written by /join/?…&src=gc). Live, like the roster.
+            const rosterSet = new Set(students.map(st => st.uid));
+            const fromGc = store.rows('users').filter(u => rosterSet.has(u.uid) && u.joinSource === 'gc').length;
             const tName = teacherNameOf(cl) || 'Unknown teacher';
             const teacherLink = cl.teacherUid && t && !t.orphan ? `<a class="tlink font-bold" href="${profileHref(cl.teacherUid, true)}">${esc(tName)}</a>` : esc(tName);
             const toggle = `<button type="button" class="pill pill-quiet" id="cl-all" aria-pressed="${classView.all}">${classView.all ? 'Show only what\'s assigned' : 'Show all modules'}</button>`;
             const head = `<section class="v2-card p-4 mb-4" aria-labelledby="cl-h">
                 <div class="flex flex-wrap items-start justify-between gap-2 mb-1"><h2 id="cl-h" class="text-xl font-bold v2-ink">${esc(classLabelOf(cl).name)}${classLabelOf(cl).code ? ` <span class="font-mono text-base v2-soft">· ${esc(cl.code)}</span>` : ''}</h2>${toggle}</div>
-                <p class="text-sm v2-ink mb-3">Teacher: ${teacherLink} · Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''}</p>
+                <p class="text-sm v2-ink mb-3">Teacher: ${teacherLink} · Created ${fmtDate(sum.createdMs)}${sum.firstAssignedMs ? ` · first assigned ${fmtDate(sum.firstAssignedMs)}` : ''} · <span id="cl-gc">${students.length ? `${fromGc} of ${nStudents(students.length)} came from Google Classroom` : 'none came from Google Classroom yet'}</span></p>
                 <div id="cl-summary">${classFacts(sum, 'cl')}</div>
             </section>`;
             if (classView.all) return errorStrip() + back + head + classroomCards(one);

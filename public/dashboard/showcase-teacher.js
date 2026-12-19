@@ -8,7 +8,9 @@
 //   - The teacher's product page buttons: Assign… / ✓ Assigned · Edit, Present, Try it, the
 //     class progress line and the guide line.
 //   - The Assign sheet (one item: whole class or chosen students, optional due date) and the
-//     yellow "Assigning to …" banner for starting from students.
+//     yellow "Assigning to …" banner for starting from students. After a successful assign the
+//     sheet stays open on "Assigned" with Also post it in Google Classroom (AA-136, GC1).
+//   - The product page's Share to Google Classroom link (AA-136), a signed-in teacher only.
 // Everything it shows comes from window.agTeacher, which /mission-control/teacher.js
 // publishes, and every write goes through it (teacher.js owns the class, the roster and
 // Firestore). The Class tab itself (Overview, Students, Reports, Teacher guides) is
@@ -20,6 +22,7 @@
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
+import { shareLink, openShare, copyLink, GC_BODY, GC_COPIED } from '/js/gc-share.js';
 
 let C = null;                  // showcase.js's toolkit, from init()
 const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
@@ -280,6 +283,8 @@ export function detailAfter(i) {
             <button class="sc-mini" type="button" data-t="report" data-tid="${esc(i.id)}">Open report<span class="sr">: ${esc(i.name)}</span></button></div>`;
     }
     if (t && t.readOnly) out += '<p class="sc-tnote">This class is read-only, so its assignments can\'t change until you renew Pro.</p>';
+    // Share to Google Classroom (AA-136): a signed-in teacher with a class, never a preview.
+    if (t && t.ready && t.code) out += `<div class="sc-tnote sc-gcline">${gcHTML(i, 'link')}</div>`;
     // The guide line only when this item has a guide (AA-58).
     const g = guideOf(i);
     if (g) {
@@ -330,7 +335,7 @@ function openSheet(id, opener) {
     // whole class has stays whole-class (it already reaches them).
     const some = w.assigned ? !w.whole : !!FOR;
     const had = w.assigned && !w.whole ? w.uids : [];
-    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', use: w.mode || 'answer', err: '', busy: false };
+    AS = { id, mode: some ? 'some' : 'class', picks: new Set([...had, ...(FOR || [])]), due: w.due || '', use: w.mode || 'answer', err: '', busy: false, saved: '' };
     sheetOpener = opener || document.activeElement;
     const dlg = $('sc-assign');
     drawSheet();
@@ -343,6 +348,7 @@ function drawSheet(focusSel) {
     const i = C.BY().get(AS.id);
     const w = who(i);
     const dlg = $('sc-assign');
+    if (AS.saved) { drawSaved(dlg, i, focusSel); return; }
     const students = t.students;
     // AA-132: whole class is always assignable, even before anyone joins (it reaches everyone who
     // joins later; nothing per-student is written).
@@ -389,6 +395,70 @@ function drawSheet(focusSel) {
       <button class="sc-btn go" type="button" data-asdone${n && !AS.busy ? '' : ' disabled'}>${w.assigned ? 'Save' : 'Assign'} to ${esc(target)}</button></div>`;
     if (focusSel) { const el = dlg.querySelector(focusSel); if (el) el.focus(); }
 }
+// AFTER A SUCCESSFUL ASSIGN (AA-136, GC1): the sheet says it's done and offers the one next
+// thing a Google Classroom teacher wants, Also post it in Google Classroom. Done (or ×, or Esc)
+// closes it, as the old auto-close did.
+function drawSaved(dlg, i, focusSel) {
+    const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
+    dlg.innerHTML = `<div class="sc-sheet-h"><h2 id="sc-as-t">Assigned</h2><button class="sc-round" type="button" data-asclose aria-label="Close">${C.UI.close}</button></div>
+    <div class="sc-sheet-b">
+      <div class="sc-asitem"><span class="sc-th" aria-hidden="true">${C.artHTML(i)}</span><span><b${es}>${esc(i.name)}</b><small>${esc(AS.saved)}</small></span></div>
+      <p class="sc-faint sc-asnote">Students see it on their Home. Use Google Classroom? Post it there too: the link carries your class code, so students land right in it.</p>
+      ${gcHTML(i, 'sheet')}
+    </div>
+    <div class="sc-sheet-f"><span></span><button class="sc-btn go" type="button" data-asclose data-assaved>Done</button></div>`;
+    const el = dlg.querySelector(focusSel || '[data-gc="share"]');
+    if (el) el.focus();
+}
+
+// ---------------------------------------------------------------- Share to Google Classroom -
+// The button (or the lesson page's link), its status line, and the Copy link fallback, which
+// shows only once Google's script or its share window didn't make it (school filters often
+// block apis.google.com). Google's script itself is /js/gc-share.js's business: it loads only
+// on this click, only for a signed-in teacher in their own view.
+// Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
+function gcHTML(i, where) {
+    const id = firstId(i);
+    const label = where === 'sheet' ? 'Also post it in Google Classroom' : 'Share to Google Classroom';
+    const cls = where === 'sheet' ? 'sc-btn ghost sc-gcbtn' : 'sc-linkbtn sc-gcbtn';
+    return `<div class="sc-gc" data-gc-box="${esc(id)}" data-gc-where="${where}">
+        <button class="${cls}" type="button" data-gc="share" data-gc-id="${esc(id)}" data-gc-name="${esc(i.name)}"><span>${label}</span><span class="sr">: ${esc(i.name)}</span></button>
+        <button class="sc-btn ghost sc-gcbtn" type="button" data-gc="copy" data-gc-id="${esc(id)}" hidden>Copy link for Classroom<span class="sr">: ${esc(i.name)}</span></button>
+        <p class="sc-gcstat" role="status" aria-live="polite"></p>
+    </div>`;
+}
+const gcBox = (btn) => btn.closest('[data-gc-box]');
+function gcStatus(box, text) { const p = box && box.querySelector('.sc-gcstat'); if (p) p.textContent = text; }
+function gcFallback(box, why) {
+    const copy = box.querySelector('[data-gc="copy"]');
+    copy.hidden = false;
+    gcStatus(box, why);
+    copy.focus();
+}
+async function gcClick(btn) {
+    const t = T();
+    if (!t || !t.code) return;
+    const box = gcBox(btn);
+    const id = btn.dataset.gcId;
+    const url = shareLink(t.code, id);
+    if (btn.dataset.gc === 'copy') {
+        const ok = await copyLink(url);
+        if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
+        else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
+        return;
+    }
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
+    gcStatus(box, 'Opening Google Classroom…');
+    const title = btn.dataset.gcName || '';
+    const r = await openShare({ url, title, body: GC_BODY, onComplete: () => { t.trackShare && t.trackShare(id, 'shared'); gcStatus(box, 'Posted to Google Classroom.'); } });
+    btn.removeAttribute('aria-busy');
+    if (r.ok) { gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.'); t.trackShare && t.trackShare(id, 'opened'); return; }
+    gcFallback(box, r.reason === 'popup'
+        ? 'Your browser blocked the Google Classroom window. Copy the link and paste it into a Classroom assignment instead.'
+        : 'Google Classroom didn\'t open here (school networks often block it). Copy the link and paste it into a Classroom assignment instead.');
+}
+
 // A video's "How should students use it?" (AA-129). Answer to finish is the default.
 const VIDEO_USE = [
     ['answer', 'Answer to finish', 'The video stops at each question. Students answer to keep going.'],
@@ -406,11 +476,19 @@ async function saveSheet(remove) {
     try {
         await assignItem(i, { whole, uids, due: remove ? '' : AS.due, ...(i.type === 'video' ? { mode: AS.use } : {}) });
         const due = !remove && isDueDay(AS.due) ? ` · ${dueLabel(AS.due).replace(/^Due/, 'due')}` : '';
-        const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'))}${due}.`;
+        const whom = whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'));
+        const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whom}${due}.`;
         FOR = null;
         $('sc-asbanner').hidden = true;
-        AS = null;
-        $('sc-assign').close();
+        if (remove) {
+            AS = null;
+            $('sc-assign').close();
+        } else {
+            // AA-136: the sheet stays open on "Assigned", with Also post it in Google Classroom.
+            AS.busy = false;
+            AS.saved = `Assigned to ${whom}${due}.`;
+            drawSheet();
+        }
         t.toast(msg);
         C.live(msg);
     } catch (e) {
@@ -424,13 +502,14 @@ async function saveSheet(remove) {
 // ---------------------------------------------------------------- events --------------------
 // Called first by showcase.js for every click inside the Showcase; true = handled.
 export function onClick(e) {
-    const t = e.target.closest('[data-t], [data-asmode], [data-asuse], [data-aspick], [data-asdue], [data-asdone], [data-asremove], [data-asclose], [data-ascancel], #sc-cls-btn');
+    const t = e.target.closest('[data-gc], [data-t], [data-asmode], [data-asuse], [data-aspick], [data-asdue], [data-asdone], [data-asremove], [data-asclose], [data-ascancel], #sc-cls-btn');
     if (!t) {
         if (!e.target.closest('#sc-clsmenu, #sc-cls-btn')) closeClsMenu(false);
         return false;
     }
     if (t.id === 'sc-cls-btn') { if ($('sc-clsmenu').hidden) openClsMenu(); else closeClsMenu(true); return true; }
     if (t.dataset.ascancel !== undefined) { cancelFor(); return true; }
+    if (t.dataset.gc) { gcClick(t); return true; }
     if (t.closest('#sc-assign')) return sheetClick(t);
     const a = t.dataset.t;
     if (!a) return false;

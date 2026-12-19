@@ -22,7 +22,14 @@
   /js/classroom-join.js.
 
   Learner-reachable surface: no GA4, no third-party script beyond the Firebase SDK that
-  every lesson already loads (see check-invariants.js LEARNER_SURFACES).
+  every lesson already loads (see check-invariants.js LEARNER_SURFACES). Never Google's
+  Classroom script: that loads only on a teacher's click (/js/gc-share.js).
+
+  FROM A GOOGLE CLASSROOM POST (AA-136, GC1): /join/?c=CODE&go=<moduleId>&src=gc.
+    go      after the join, the student goes straight into that module (a registry id, its
+            registry url; anything else falls back to the joined screen). A browser that is
+            already in that class skips the nickname and goes straight in.
+    src=gc  the join records joinSource: 'gc' on the student's profile. Nothing else is kept.
 -->
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
@@ -155,7 +162,8 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module">
-import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName } from '/js/classroom-join.js';
+import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, goTarget, joinSourceOf } from '/js/classroom-join.js';
+import { loadRegistry } from '/js/skill-routing.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const { auth, db, appId, waitForAuthReady } = window.AuthCore;
@@ -254,12 +262,34 @@ function showJoined({ code, name, alreadyMember }) {
     });
 }
 
+// AA-136: the link's own extras. `go` is resolved against the registry before it is followed;
+// `src` only counts for the class the link named (a student who types another code is not
+// "from Google Classroom").
+const params = new URLSearchParams(location.search);
+const goRaw = params.get('go');
+const linkSource = joinSourceOf(params.get('src'));
+let goPromise = null;
+const goFor = () => (goRaw ? (goPromise || (goPromise = loadRegistry().then((reg) => goTarget(goRaw, reg)).catch(() => null))) : Promise.resolve(null));
+function goInto(target) {
+    $('step-code').hidden = true;
+    $('step-joined').hidden = false;
+    $('joined-kicker').textContent = "You're in";
+    $('joined-name').textContent = `Opening ${target.name}…`;
+    $('joined-items').innerHTML = `<p class="loading"><a href="${esc(target.url)}">Open ${esc(target.name)}</a> if it doesn't open by itself.</p>`;
+    location.assign(target.url);
+}
+
 async function submit() {
     clearError();
     const code = normalizeClassCode(input.value);
     input.value = code;
     setBusy(true);
-    const result = await joinClassroom(code, { nickname: nick.value });
+    const fromLink = !!prefill && code === prefill;
+    const result = await joinClassroom(code, { nickname: nick.value, source: fromLink ? linkSource : null });
+    if (result.ok && fromLink) {
+        const target = await goFor();
+        if (target) { goInto(target); return; }
+    }
     setBusy(false);
     if (!result.ok) {
         const field = result.reason === 'nickname' ? nick : input;
@@ -288,6 +318,16 @@ const prefill = normalizeClassCode(new URLSearchParams(location.search).get('c')
 if (prefill) {
     input.value = prefill;
     nick.focus();
+    // AA-136: a link with go= opened in a browser that is ALREADY in this class goes straight
+    // into the lesson: no nickname step. Never creates a session.
+    if (goRaw) (async () => {
+        try {
+            const user = await waitForAuthReady();
+            if (!user) return;
+            const [mine, target] = await Promise.all([myMemberships(user.uid), goFor()]);
+            if (target && mine.includes(prefill) && !btn.disabled) goInto(target);
+        } catch (e) { /* the form still works */ }
+    })();
 } else {
     // No code in the link: if this browser is already in a class, offer a way straight
     // back to its list. Never creates a session — a visitor with none just sees the box.

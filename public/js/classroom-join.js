@@ -18,9 +18,12 @@
 //                                      the same document, never a second roster row
 //   users/{uid}.classroomCode          legacy single-class mirror, students only
 //   classroom_assignments/{code}_{uid} per-student extras on top of the class-wide set
+//   users/{uid}.joinSource             'gc' when the student joined their current class
+//                                      (classroomCode) from a Google Classroom post (AA-136);
+//                                      absent otherwise. Removed when they join another class.
 
 import {
-    doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp, onSnapshot,
+    doc, getDoc, getDocs, setDoc, collection, query, where, serverTimestamp, onSnapshot, deleteField,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { effectiveAssignment, extrasFromDoc, GAME_MINUTES, SIM_MINUTES } from '/mission-control/derive.js';
@@ -118,7 +121,23 @@ export async function myMemberships(uid) {
  * Returns { ok: true, code, classroom, name, alreadyMember, user }
  *      or { ok: false, reason: 'empty' | 'format' | 'nickname' | 'not_found' | 'error', message }.
  */
-export async function joinClassroom(rawCode, { nickname } = {}) {
+// Where a join came from (AA-136): the one value we keep. Anything but 'gc' is no source.
+export const JOIN_SOURCES = ['gc'];
+export function joinSourceOf(raw) { return JOIN_SOURCES.includes(raw) ? raw : null; }
+
+// GO STRAIGHT INTO THE LESSON (AA-136): /join/?…&go=<moduleId>. Only a module id from the
+// registry, with a same-site path, is ever followed; anything else (unknown, retired, an
+// outside address) is null and the student sees the usual joined screen.
+export function goTarget(raw, registry) {
+    const id = String(raw || '');
+    if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(id) || !Array.isArray(registry)) return null;
+    const m = registry.find((x) => x && x.id === id);
+    if (!m || m.retired || typeof m.url !== 'string') return null;
+    if (!/^\/(?![\/\\])/.test(m.url)) return null;   // a path on this site, never //host or a scheme
+    return { id: m.id, name: m.name, url: m.url };
+}
+
+export async function joinClassroom(rawCode, { nickname, source } = {}) {
     const code = normalizeClassCode(rawCode);
     if (!code) return { ok: false, reason: 'empty', message: 'Type the class code from the board first.' };
     if (!CODE_SHAPE.test(code)) {
@@ -155,7 +174,12 @@ export async function joinClassroom(rawCode, { nickname } = {}) {
         // means "the class I teach", so a teacher joining someone else's class keeps theirs.
         const meSnap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid));
         const isTeacher = meSnap.exists() && meSnap.data().role === 'teacher';
-        if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code });
+        // joinSource (AA-136): 'gc' for a join from a Google Classroom post. A join from anywhere
+        // else into a DIFFERENT class removes it, so it always describes the current class.
+        const src = joinSourceOf(source);
+        const prevCode = meSnap.exists() ? meSnap.data().classroomCode : null;
+        const sourceField = src ? { joinSource: src } : (prevCode && prevCode !== code ? { joinSource: deleteField() } : {});
+        if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code, ...sourceField });
 
         // A student in a class never needs the dashboard's welcome screen again (AA-45).
         try { if (!localStorage.getItem('ag_role')) localStorage.setItem('ag_role', 'student'); } catch (e) { /* storage blocked */ }

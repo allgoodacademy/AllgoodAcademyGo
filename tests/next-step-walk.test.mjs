@@ -262,6 +262,9 @@ test('NS1: the happy path, from sign-up to first results, and Hide this', { skip
     await shot(page, '6-pointer-in-assign-sheet');
     const assigned = await page.evaluate(() => document.querySelector('#sc-detail').dataset.id);
     await page.click('#sc-assign [data-asdone]');
+    // AA-136: the sheet stays open on "Assigned" (with Also post it in Google Classroom); Done closes it.
+    await page.waitForSelector('#sc-assign [data-assaved]', { timeout: 15000 });
+    await page.click('#sc-assign [data-assaved]');
     await page.waitForFunction(() => !document.querySelector('#sc-assign[open]'), null, { timeout: 15000 });
     await page.waitForFunction(() => !document.querySelector('.agp-pop'), null, { timeout: 5000 });
     const cls = (await db.doc(`artifacts/${APP}/classrooms/${code}`).get()).data();
