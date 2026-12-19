@@ -67,6 +67,23 @@
 .agh-tcard .agh-nq{font-size:13px;color:var(--color-orange-deep);font-weight:700}
 .agh-tcard .agh-mine{font-size:12.5px;font-weight:700;color:var(--color-teal-deep)}
 
+/* ---- the pointer (AA-132, /help/pointer.js): a ring on the real button, the words right beside it ---- */
+.agp-ring{position:fixed;z-index:2100;pointer-events:none;border:3px solid #F2A900;border-radius:14px;box-shadow:0 0 0 9999px rgba(23,39,44,.4),0 0 0 6px rgba(242,169,0,.35);transition:left .15s,top .15s,width .15s,height .15s}
+.agp-ring[hidden]{display:none}
+.agp-pop{position:fixed;z-index:2101;box-sizing:border-box;background:var(--color-surface);color:var(--color-ink);border:2px solid #F2A900;border-radius:14px;padding:12px 48px 12px 14px;box-shadow:0 14px 36px -12px rgba(23,39,44,.55);font-family:var(--font-ui);font-size:15px;line-height:1.45}
+/* Inside a dialog (the Assign sheet): placed in the dialog's own box; no dimming, the dialog has its backdrop. */
+.agp-ring.in-dlg,.agp-pop.in-dlg{position:absolute}
+.agp-ring.in-dlg{box-shadow:0 0 0 6px rgba(242,169,0,.3)}
+.agp-k{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--color-teal-deep);margin-bottom:2px}
+.agp-x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--color-ink-soft);font-size:22px;line-height:1;cursor:pointer}
+.agp-x:hover{background:var(--color-teal-wash)}
+.agp-x:focus-visible{outline:3px solid var(--color-teal-deep);outline-offset:-3px}
+.agp-arrow{position:absolute;width:14px;height:14px;background:var(--color-surface);border:2px solid #F2A900;transform:translateX(-50%) rotate(45deg)}
+.agp-pop.b .agp-arrow{top:-9px;border-right:0;border-bottom:0}
+.agp-pop.a .agp-arrow{bottom:-9px;border-left:0;border-top:0}
+.agp-pop:not(.a):not(.b) .agp-arrow{display:none}
+@media (prefers-reduced-motion:reduce){.agp-ring{transition:none}}
+
 /* ---- the /help/ page ---- */
 .agh-page{max-width:1000px;margin:0 auto;padding:26px 24px 70px;font-family:var(--font-ui);color:var(--color-ink)}
 .agh-page h1{font-family:var(--font-display);font-weight:400;font-size:clamp(32px,4vw,44px);line-height:1.1;margin:0 0 8px}

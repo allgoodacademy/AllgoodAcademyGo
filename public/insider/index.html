@@ -304,7 +304,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
-        import { tourFunnel, tourAlarms } from './help-funnel.js';
+        import { tourFunnel, tourAlarms, nsFunnel } from './help-funnel.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
         import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
@@ -2048,6 +2048,10 @@
                 return card(`Tour: ${esc(t.title)} · ${t.who === 'teacher' ? 'teachers' : t.who === 'owner' ? 'Insider (you)' : 'students'}`, started ? hbarRows(rows, r => `${r.pct}% <span class="text-slate-400 font-normal">(${r.n})</span>`) + `<p class="text-[10px] text-slate-400 mt-2">${quits.length ? `Most people who quit, quit at <b>step ${quits[0][0]}</b> (${quits[0][1]}).` : 'Nobody has quit this tour.'}${already ? ` ${already} were already saved.` : ''}${f.doneEarly ? ` ${f.doneEarly} finish${f.doneEarly === 1 ? '' : 'es'} had no step ${t.steps.length} event, so ${f.doneEarly === 1 ? 'it is' : 'they are'} counted as skips (see Data health).` : ''}</p>` : emptyMsg('Nobody has started this tour in this range.'));
             }).join('');
 
+            // AA-132: the teacher's Next step card, step by step (different people per column).
+            const ns = nsFunnel(ev('ns_step'));
+            const nsCard = card('Next step card · teachers', ns.some(r => r.show) ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Step</th><th class="${th}">Saw it</th><th class="${th}">Show me</th><th class="${th}">Done</th><th class="${th}">Not now</th></tr></thead><tbody>${ns.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(r.label)}</td><td class="text-right px-2">${r.show || dash}</td><td class="text-right px-2">${r.go ? `${r.go} <span class="text-slate-400 font-normal">(${pct(r.go, r.show)}%)</span>` : dash}</td><td class="text-right px-2 font-bold">${r.done ? `${r.done} <span class="text-slate-400 font-normal">(${pct(r.done, r.show)}%)</span>` : dash}</td><td class="text-right px-2">${r.later || dash}</td></tr>`).join('')}</tbody></table></div><p class="text-[10px] text-slate-400 mt-2">Different teachers per column. A step is Done when the card moves past it on that device. Step 2 is "Make your free class" in the preview, then "Get your students in" once signed in.</p>` : emptyMsg('No teacher has seen the Next step card in this range.'));
+
             const viewRows = count(opens.filter(e => e.meta.mode === 'panel'), e => e.meta.view).slice(0, 8);
             const maxV = viewRows.length ? viewRows[0][1] : 1;
             return `${errorStrip()}
@@ -2067,6 +2071,7 @@
                 </div>
                 <div class="mb-6">${card('Every article', artTable)}</div>
                 <div class="grid lg:grid-cols-3 gap-4 mb-6">${tourCards}</div>
+                <div class="mb-6">${nsCard}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Where help gets opened (dashboard view)', viewRows.length ? hbarRows(viewRows.map(([v, n]) => ({ label: v, pct: pct(n, maxV), n })), r => `${r.n}`) : emptyMsg('Nobody has opened the ? panel in this range.'))}
                     ${card('"Do it for me" shortcuts', (() => { const rows = count(cuts, e => e.meta.shortcut); return rows.length ? `<div class="space-y-1 text-xs">${rows.map(([k, n]) => `<div class="flex justify-between"><span class="text-slate-700">${esc((HELP_SHORTCUTS[k] || {}).label || k)}</span><span class="font-bold">${n}</span></div>`).join('')}</div>` : emptyMsg('No shortcuts used in this range.'); })())}

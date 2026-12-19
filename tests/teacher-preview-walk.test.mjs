@@ -4,9 +4,11 @@
 //   npm run test:teacher-preview   (starts the auth + firestore emulators, runs this file)
 //
 // The walk:
-//   1. A new visitor presses "I'm a teacher" (Show me around). The tour's step 1 says the
-//      students get the same Labs and games without the Assign buttons, not "exactly" this.
-//   2. Exit tour, then "See it as a student": no Assign button anywhere, the hero reads "Play
+//   1. A new visitor presses "I'm a teacher" (Show me around). Since AA-132 (NS1) no tour starts:
+//      the Next step card shows step 1, "See what your students get". Its Show me rings the
+//      hero's Try it with the words below it; once a lesson is tried, step 2 "Make your free
+//      class" rings Make my free class. The Welcome tour (still in Help) has the TS1 words.
+//   2. "See it as a student": no Assign button anywhere, the hero reads "Play
 //      Read the Signal", and the pill reads "Back to teacher view".
 //   3. A reload stays in the student view. "Back to teacher view" brings back the Assign buttons
 //      and "＋ Make my free class"; a reload stays in the teacher preview.
@@ -142,6 +144,13 @@ const dash = (page) => page.evaluate((sel) => {
         hash: location.hash,
     };
 }, PILL);
+// The pointer (AA-132): what its ring sits on, where its words are, and what they say.
+const pointerAt = (page) => page.evaluate(() => {
+    const ring = document.querySelector('.agp-ring'), pop = document.querySelector('.agp-pop');
+    const rr = ring && !ring.hidden ? ring.getBoundingClientRect() : null, pr = pop.getBoundingClientRect();
+    const el = rr && [...document.querySelectorAll('a, button')].find((e) => { const b = e.getBoundingClientRect(); return b.width && Math.abs(b.left - 6 - rr.left) < 2 && Math.abs(b.top - 6 - rr.top) < 2; });
+    return { target: el ? el.textContent.replace(/\s+/g, ' ').trim() : null, targetId: el ? el.id : '', side: rr ? (pr.top >= rr.bottom - 1 ? 'below' : pr.bottom <= rr.top + 1 ? 'above' : 'over') : 'none', text: pop.querySelector('.agp-words').textContent };
+});
 const settled = (page) => page.waitForFunction(() => window.agDash && window.agDash.settled && document.querySelector('#sc-hero-in .sc-slide'), null, { timeout: 20000 });
 
 test('TS1: the teacher preview, "See it as a student" and back, and the sign-up in the dashboard look', { skip, timeout: 240000 }, async () => {
@@ -151,8 +160,32 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     await page.goto(`${base}/`);
     await page.waitForSelector('#welcome [data-role="teacher"]', { state: 'visible', timeout: 15000 });
 
-    // 1. I'm a teacher (Show me around): the tour's first step has the new words.
+    // 1. I'm a teacher (Show me around): the Next step card, not the tour (AA-132).
     await page.click('#welcome [data-role="teacher"]');
+    await settled(page);
+    const ns = page.locator('#ns-card');
+    await ns.waitFor({ state: 'visible', timeout: 20000 });
+    assert.match(await ns.textContent(), /Next step · 1 of 4\s*See what your students get/);
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator('.agh-tcard').count(), 0, 'no Welcome tour card appears');
+    await ns.locator('[data-ns="go"]').click();
+    await page.waitForSelector('.agp-pop', { state: 'visible', timeout: 5000 });
+    let p = await pointerAt(page);
+    assert.ok(p.target && /Try it/.test(p.target), `Show me rings Try it (${p.target})`);
+    assert.equal(p.side, 'below', 'the words sit below Try it');
+    assert.match(p.text, /Press Try it\. You’ll play it as a student\./);
+    await page.click('.agp-x');
+    // Simulate "tried" (Try it leaves the page): the card moves on to step 2.
+    await page.evaluate(() => { localStorage.setItem('aa_ns_v1', JSON.stringify({ tried: Date.now() })); });
+    await page.waitForFunction(() => /2 of 4\s*Make your free class/.test(document.getElementById('ns-card').textContent), null, { timeout: 5000 });
+    await ns.locator('[data-ns="go"]').click();
+    await page.waitForSelector('.agp-pop', { state: 'visible', timeout: 5000 });
+    p = await pointerAt(page);
+    assert.equal(p.targetId, 'sc-mkclass', 'Show me rings Make my free class');
+    await page.click('.agp-x');
+
+    // The Welcome tour, from Help, still has the TS1 words.
+    await page.evaluate(() => window.AgHelp.tour('teacher-welcome', 'article'));
     const card = page.locator('.agh-tcard');
     await card.waitFor({ state: 'visible', timeout: 20000 });
     await assert.doesNotReject(card.locator('.agh-tt b', { hasText: 'The same Labs and games your students see' }).waitFor({ timeout: 5000 }));
@@ -166,7 +199,6 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
 
     // 2. Exit tour, then See it as a student.
     await card.locator('[data-agh-t="exit"]').click();
-    await settled(page);
     let s = await dash(page);
     assert.equal(s.pill, 'See it as a student', 'the teacher preview has the pill');
     assert.equal(s.pillTag, 'BUTTON');

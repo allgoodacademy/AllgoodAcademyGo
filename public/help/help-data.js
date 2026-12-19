@@ -202,7 +202,7 @@ export const ARTICLES = [
             '**Class** is Mission Control: your class code, what you\'ve assigned, and who\'s quiet or needs support.',
             'When you\'re ready, press **Make my free class** at the top. It takes about a minute: sign in with Google or email, name your class, get a code.',
         ],
-        tip: 'in the teacher preview, tap **See it as a student** to see exactly what students get.',
+        tip: 'New here? The Next step card at the top of Home walks you through it, one step at a time. In the teacher preview, tap **See it as a student** to see exactly what students get.',
         tour: 'teacher-welcome',
         words: 'tour welcome preview look around new teacher start show me first time student view as a student',
     },
@@ -328,7 +328,9 @@ const TAB = (v) => `.sc-tabs [data-sc-view="${v}"]`;
 const AS_STUDENT = { when: 'asStudent', text: 'You\'re seeing exactly what a student sees. Tap **Back to teacher view** to finish the tour (step {n} of {of}).' };
 export const TOURS = {
     first5: {
-        who: 'teacher', article: 'first-5-minutes', title: 'Your first 5 minutes', view: 'home',
+        // AA-132: it needs a class (step 1 is the class pill), so a teacher preview gets "Make your
+        // free class first" in its Show me's place.
+        who: 'teacher', needsClass: true, article: 'first-5-minutes', title: 'Your first 5 minutes', view: 'home',
         steps: [
             { target: ['#sc-clsmenu [data-t="copy"]', '#sc-cls-btn'], text: 'This is your class and its code. Open it, then press **Copy**, or **Show the code on screen** for the projector.', click: ['#sc-clsmenu [data-t="copy"]', '#sc-clsmenu [data-t="wall"]'], check: ['id="sc-cls-btn"', 'data-t="copy"', 'data-t="wall"'] },
             { target: TAB('labs'), text: 'Now pick something to assign. Open **Labs**.', click: [TAB('labs')], miss: 'Can\'t see it? Close the code screen (or anything that\'s open) first.', check: ["['labs', 'Labs', 'Labs']", 'data-v="labs"'] },

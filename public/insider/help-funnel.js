@@ -50,3 +50,21 @@ export function tourAlarms(tours, rows) {
         return { id, title: t.title, doneRaw: f.doneRaw, last: f.reached[t.steps.length - 1] || 0, steps: t.steps.length };
     }).filter((a) => a.doneRaw > a.last);
 }
+
+// AA-132: the Next step card's funnel, from its ns_step events (help.js records them, teachers
+// only). One row per step, in the card's order; each counts the different people (uid) who
+// saw it, pressed its button, got it done, or pressed "Not now".
+// rows: events with { uid, meta: { step, event } }. -> [{ step, label, show, go, done, later }]
+export const NS_STEPS = [
+    ['try', '1 · See what your students get'],
+    ['class', '2 · Make your free class'],
+    ['code', '2 · Get your students in'],
+    ['assign', '3 · Give them one lesson'],
+    ['results', '4 · See your first results'],
+];
+export function nsFunnel(rows) {
+    return NS_STEPS.map(([step, label]) => {
+        const who = (event) => new Set(rows.filter((e) => e.meta && e.meta.step === step && e.meta.event === event).map((e) => e.uid)).size;
+        return { step, label, show: who('show'), go: who('go'), done: who('done'), later: who('later') };
+    });
+}
