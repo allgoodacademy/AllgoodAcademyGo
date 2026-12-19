@@ -215,6 +215,9 @@ test('FS1: step 3 asks what they should work on, suggests the Lab, and assigns i
     await page.waitForSelector('#sc-assign[open]', { timeout: 8000 });
     assert.equal(await page.isDisabled('#sc-assign [data-asdone]'), false, 'assignable with 0 students');
     await page.click('#sc-assign [data-asdone]');
+    // AA-136: the sheet stays open on "Assigned" (with Also post it in Google Classroom); Done closes it.
+    await page.waitForSelector('#sc-assign [data-assaved]', { timeout: 15000 });
+    await page.click('#sc-assign [data-assaved]');
     await page.waitForFunction(() => !document.querySelector('#sc-assign[open]'), null, { timeout: 15000 });
     await waitSheet(page, /✓ Assigned/);
     const after = (await db.doc(`artifacts/${APP}/classrooms/${FOC.code}`).get()).data();
