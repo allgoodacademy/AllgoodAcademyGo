@@ -720,7 +720,7 @@
         function daysDoc() {
             if (!store) return null;
             const parts = DAYS_KEYS().map(k => store.rows(k)[0] || null);
-            if (!parts[0] || !parts[0].days) return null;
+            if (!parts[0] || !(parts[0].days || parts[0].json)) return null;
             if (daysMemo.parts && parts.every((x, i) => x === daysMemo.parts[i])) return daysMemo.D;
             daysMemo = { parts, D: RG.mergeParts(parts) };
             return daysMemo.D;
@@ -1809,6 +1809,10 @@
             // page counts those finishes as skips; this says the recording is wrong somewhere.
             tourAlarms(HELP_TOURS, D.help.filter(e => e.event === 'help_tour' && e.meta && e.ms >= Date.now() - 30 * 864e5)).forEach(a =>
                 warn.push({ text: `A tour's Finished is higher than its last step: "${a.title}" has ${a.doneRaw} finish${a.doneRaw === 1 ? '' : 'es'} but ${a.last} reached step ${a.steps} (last 30 days). The Help page counts the extra as skips; check what records help_tour in public/help/help.js.`, href: '#/help', act: 'Open Help' }));
+            // HF3 (AA-131): the per-day documents are written last and on their own; when they fail
+            // the rest of the run still lands, and this says the ranges are out of date.
+            if (meta && meta.daysError)
+                warn.push({ text: `The last rollup could not write its figures by day (${meta.daysError}), so ranges other than All time show the run before. Everything else is current.`, href: '#/health', act: 'Refresh' });
             if (meta && meta.accountDates === false)
                 warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">

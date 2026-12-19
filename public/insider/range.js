@@ -93,11 +93,16 @@ export function compareLine(cur, prev, label = 'last week', show = (x) => Number
 
 /* ---- folding the days ---- */
 // The rollup's parts (days_0..3) as one map, plus part 0's tables. Parts may be missing.
+// HF3 (AA-131): a part's figures are one JSON string, `json` (functions/rollups.js daysParts,
+// so Firestore indexes two entries, not one per number); a part written before HF3 has them
+// as fields, which still read.
+const partBody = (p) => { if (typeof p.json !== 'string') return p; try { return JSON.parse(p.json) || {}; } catch { return {}; } };
 export function mergeParts(parts) {
     const out = { days: {}, classTeacher: [], pro: [], modules: {}, asOfDay: null, trimmedBefore: null };
     (parts || []).filter(Boolean).forEach((p) => {
-        Object.assign(out.days, p.days || {});
-        if (p.part === 0) Object.assign(out, { classTeacher: p.classTeacher || [], pro: p.pro || [], modules: p.modules || {}, asOfDay: p.asOfDay || null, trimmedBefore: p.trimmedBefore || null });
+        const b = partBody(p);
+        Object.assign(out.days, b.days || {});
+        if (p.part === 0) Object.assign(out, { classTeacher: b.classTeacher || [], pro: b.pro || [], modules: b.modules || {}, asOfDay: p.asOfDay || null, trimmedBefore: p.trimmedBefore || null });
     });
     return out;
 }

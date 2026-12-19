@@ -25,17 +25,50 @@ function freeze(v) {
 }
 
 // Firestore's own write rules, so a write that production would refuse fails here too (BI1: a
-// [[uid, stars, ms]] list passed the in-memory run and failed on the emulator): no array directly
-// inside an array, and a document under 1 MiB.
-function firestoreCheck(path, data) {
-    const walk = (v, inArray) => {
-        if (Array.isArray(v)) { if (inArray) throw new Error(`memdb: ${path}: 3 INVALID_ARGUMENT: Cannot convert an array value in an array value.`); v.forEach((x) => walk(x, true)); }
-        else if (v && typeof v === 'object' && !v.__ts) Object.values(v).forEach((x) => walk(x, false));
+// [[uid, stars, ms]] list passed the in-memory run and failed on the emulator; HF3, AA-131: the
+// per-day documents passed here and on the emulator, and production refused them for their
+// index entries). Checked on what the rollup hands set(), before freeze():
+//   - no undefined value (the Admin SDK refuses it; ignoreUndefinedProperties is off)
+//   - no array directly inside an array
+//   - no empty field name, none of the reserved __name__ form, and maps at most 20 deep
+//   - under 1 MiB (1,048,487 bytes of JSON here, a little stricter than Firestore's own sum)
+//   - at most 40,000 index entries: with no exemptions, Firestore indexes every field
+//     ascending and descending (2 each, a map's own and each of its subfields'), and every
+//     DISTINCT value of an array once (array-contains); fields inside array values are not
+//     indexed apart. The emulator does not enforce this; production does.
+export const MAX_INDEX_ENTRIES = 40000;
+export const MAX_DOC_BYTES = 1048487;
+export function indexEntries(data) {
+    const field = (v) => {
+        if (Array.isArray(v)) return new Set(v.map((x) => JSON.stringify(x))).size;
+        if (v && typeof v === 'object' && !isTs(v) && typeof v.toMillis !== 'function' && !v.__serverTs) return 2 + Object.values(v).reduce((a, x) => a + field(x), 0);
+        return 2;
     };
-    walk(data, false);
-    if (Buffer.byteLength(JSON.stringify(data)) > 1048487) throw new Error(`memdb: ${path}: the document is over Firestore's 1 MiB limit`);
+    return Object.values(data || {}).reduce((a, x) => a + field(x), 0);
 }
-const store = (docs, path, data) => { const v = freeze(data); firestoreCheck(path, v); docs.set(path, v); };
+export function firestoreCheck(path, data) {
+    const bad = (why) => { throw new Error(`memdb: ${path}: 3 INVALID_ARGUMENT: ${why}`); };
+    const walk = (v, inArray, depth, at) => {
+        if (v === undefined) bad(`Cannot use "undefined" as a Firestore value (found in field "${at}").`);
+        if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') bad(`Cannot use a ${typeof v} as a Firestore value (field "${at}").`);
+        if (Array.isArray(v)) { if (inArray) bad('Cannot convert an array value in an array value.'); v.forEach((x, i) => walk(x, true, depth, `${at}.${i}`)); }
+        else if (v && typeof v === 'object' && !isTs(v) && typeof v.toMillis !== 'function' && !v.__serverTs) {
+            if (depth > 20) bad(`field "${at}" is nested deeper than 20 maps.`);
+            Object.entries(v).forEach(([k, x]) => {
+                if (k === '') bad(`a field name in "${at || '(root)'}" is empty.`);
+                if (/^__.*__$/.test(k)) bad(`the field name "${k}" is reserved.`);
+                walk(x, false, depth + 1, at ? `${at}.${k}` : k);
+            });
+        }
+    };
+    walk(data, false, 0, '');
+    const v = freeze(data);
+    if (Buffer.byteLength(JSON.stringify(v)) > MAX_DOC_BYTES) bad("the document is over Firestore's 1 MiB limit");
+    const n = indexEntries(v);
+    if (n > MAX_INDEX_ENTRIES) bad(`too many index entries for entity (${n}; Firestore's limit is ${MAX_INDEX_ENTRIES}).`);
+    return v;
+}
+const store = (docs, path, data) => { docs.set(path, firestoreCheck(path, data)); };
 
 export function createMemDb(initial = [], { now = () => Date.now() } = {}) {
     const docs = new Map(initial.map(({ path, data }) => [path, data]));
