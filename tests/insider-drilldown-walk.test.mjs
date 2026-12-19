@@ -68,7 +68,7 @@ const RILEIGH = { uid: 'pp1_riley', name: 'RILEIGH' };
 // BI1: a class that played The Dig (3 of 5 finished, 2 stopped at step 5) and La Habana (2 of 5).
 const BI = { code: 'BIWALK', teacher: 'bi_teacher', students: ['Ana Ruiz', 'Ben Cole', 'Cara Diaz', 'Dev Shah', 'Eli Moss'].map((name, i) => ({ uid: `bi_s${i}`, name })) };
 
-let srv, base, browser, fnShell = null, fnUp = false;
+let srv, base, browser, fnShell = null, fnUp = false, daysCheck = null;
 
 before(async () => {
     if (skip) return;
@@ -137,6 +137,16 @@ before(async () => {
 
     const { createRollups } = require('../functions/rollups.js');
     const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(require('../functions/shared/modules-registry.json'));
+    // DR1 (AA-124): the [days] invariant on the emulator's data. A run at the next UTC midnight
+    // (so 7 / 30 / 90 days are whole days), its per-day figures folded with range.js, must give
+    // its own fixed-range figures. The walk's own run below then overwrites it.
+    {
+        const MID = Math.ceil(Date.now() / DAY) * DAY;
+        await createRollups({ db, appId: APP, FieldValue, loadCatalog, auth, now: () => MID, log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'dr1-days' });
+        const got = async (n) => (await root.collection('insider_summary').doc(n).get()).data() || null;
+        const { checkDays } = await import('../scripts/lib/days-check.mjs');
+        daysCheck = checkDays({ today: await got('today'), growth: await got('growth'), modules: await got('modules'), days: await Promise.all([0, 1, 2, 3].map((i) => got(`days_${i}`))) }, MID);
+    }
     await createRollups({ db, appId: APP, FieldValue, loadCatalog, auth, log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'pp1-walk' });
 
     // The callables (New users) on 127.0.0.1:5001, the real handlers in a local shell.
@@ -192,8 +202,15 @@ async function axe(page, label) {
     const v = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`));
     assert.deepEqual(v, [], `axe on ${label}`);
 }
-const hashIs = (page, h, sel) => page.waitForFunction(([want, s]) => location.hash === want && (!s || document.querySelector(s)), [h, sel], { timeout: 20000 });
+// DR1 (AA-124): Today, Learning, Growth and People write their range into the hash (?range=…);
+// the route is what is compared.
+const hashIs = (page, h, sel) => page.waitForFunction(([want, s]) => location.hash.replace(/[?&]range=[^&]*$/, '') === want && (!s || document.querySelector(s)), [h, sel], { timeout: 20000 });
 const crumbsOf = (page) => page.$$eval('#crumbs li', (lis) => lis.map((li) => li.innerText.replace(/\s+/g, ' ').trim()));
+
+test('DR1: on the emulator data, every 7 / 30 / 90-day figure is the sum of its days', { skip }, () => {
+    assert.ok(daysCheck && daysCheck.checked > 0, 'the [days] check compared figures');
+    assert.deepEqual(daysCheck.breaks, []);
+});
 
 test('PP1: People → teacher → class → student → a module → back to People by the breadcrumb', { skip, timeout: 300000 }, async () => {
     const { ctx, page, errors } = await insider('#/people');

@@ -634,6 +634,16 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         },
         busiest,
     };
+    // DR1 (AA-124): the same five figures for the last 7, 30 and 90 days, with nothing to compare
+    // them to: insider_summary/days gives the page every range and its previous one, and
+    // scripts/check-invariants.js [days] holds the days to these.
+    today.ranges = Object.fromEntries([7, 30, 90].map((r) => [r, {
+        activeLearners: learners.filter((u) => M.isActive(u.rec, now, r)).length,
+        newLearners: learners.filter((u) => M.isNew(u.rec, now, r)).length,
+        finishes: finishPlaysIn(now - r * DAY),
+        classesActive: Object.values(classUids).filter((uids) => uids.some((uid) => U.get(uid) && M.isActive(U.get(uid).rec, now, r))).length,
+        teachersSignedUp: teachersIn(now - r * DAY, Infinity),
+    }]));
     today.integrity = { alarms: todayIntegrity(today, registryModuleIds(catalog)) };
 
     // ---- MODULES (AA-73): Insider's Learning table, one row per registry module ----
@@ -858,10 +868,99 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         };
     }
 
+    // ---- DAYS (DR1, AA-124, 2026-12-19): every figure Today, Growth and Learning show, per UTC day ----
+    // So Insider can show any range (This week, 7 / 30 / 90 days, Custom…) and the previous range
+    // of the same length without a live read. A count that adds up across days (new learners,
+    // teacher sign-ups, visits, a rating's sum) is a number per day. A count of DIFFERENT things
+    // (learners, classes, plays) does not add up across days (one student on three days is one
+    // learner), so each day lists the things themselves as small integers, and the page counts
+    // the UNION of the days in its range (public/insider/range.js). The integers are numbered
+    // afresh by each run and mean nothing outside it: no uid, class code or session id is
+    // written. For a range that ends on the rollup's own day, the union over its days is the
+    // fixed-range figure above (scripts/check-invariants.js [days] holds that for 7, 30 and 90
+    // days). Medians do not combine: each day keeps its own (md), and a custom range shows the
+    // median of the daily medians, labelled "≈". Definitions: docs/data-dictionary.md §10b.
+    const idx = () => { const m = new Map(); return (k) => (m.has(k) ? m.get(k) : (m.set(k, m.size), m.size - 1)); };
+    const uidN = idx(), classN = idx(), playN = idx(), teacherN = idx();
+    const DD = {};
+    const dd = (ms) => { const k = dayKey(ms); return DD[k] || (DD[k] = { al: new Set(), nl: 0, fp: new Set(), fl: 0, ca: new Set(), ts: 0, v: 0, cc: new Set(), gc: new Set(), src: {}, mod: {}, bz: {} }); };
+    const S2 = (o, k) => o[k] || (o[k] = new Set());
+    // Active learners and classes with activity: a learning action (metrics.js sessionActionMs,
+    // a score's lastUpdated) on the day. A learner is active in a range when any of their
+    // actions falls in it, which is metrics.js isActive for a range ending now.
+    const actionDays = (rec) => new Set([...rec.sessions.map((s) => M.sessionActionMs(s)), ...rec.scores.map((s) => toMs(s.lastUpdated))].filter((ms) => ms > 0).map(dayKey));
+    const actByUid = new Map();
+    U.forEach((u) => actByUid.set(u.uid, actionDays(u.rec)));
+    learners.forEach((u) => { actByUid.get(u.uid).forEach((k) => dd(Date.parse(k)).al.add(uidN(u.uid))); const first = M.firstActionMs(u.rec); if (first) dd(first).nl++; });
+    Object.entries(classUids).forEach(([code, uids]) => uids.forEach((uid) => (actByUid.get(uid) || []).forEach((k) => dd(Date.parse(k)).ca.add(classN(code)))));
+    users.forEach((u) => { const t = consentMs(u); if (t) dd(t).ts++; });
+    // Finishes: a play (uid | session id) with a finished session or score on the day.
+    const finRow = (ms, key, fin) => { if (!fin || !ms) return; if (key) dd(ms).fp.add(playN(key)); else dd(ms).fl++; };
+    sessionsAll.forEach((s) => { if (moduleOfSession(s)) finRow(s.startMs, s.sessionId && `${s.uid}|${s.sessionId}`, M.isFinished(s)); });
+    scoresAll.forEach((s) => { if (moduleByName[s.gameName]) finRow(s.ms, s.sessionId && `${s.uid}|${s.sessionId}`, M.isFinished(s)); });
+    // Busiest modules: learners with a session on the module that day (bz.l), and learners with a
+    // finished session or score on it that day (bz.f); finished in a range is f ∩ l.
+    const bzNames = {};
+    const bzSlot = (ms, m) => { const k = safeKey(m); bzNames[k] = [nameByModule[m] || m, linkByModule[m] || '#/courses']; const o = dd(ms).bz; return o[k] || (o[k] = { l: new Set(), f: new Set() }); };
+    sessionsAll.forEach((s) => { if (!s.uid || !s.startMs || s.stream === 'help' || !isModule(s.module)) return; const b = bzSlot(s.startMs, s.module); b.l.add(uidN(s.uid)); if (M.isFinished(s)) b.f.add(uidN(s.uid)); });
+    scoresAll.forEach((s) => { const m = moduleByName[s.gameName]; if (!m || !s.uid || !s.ms || !M.isFinished(s) || !isModule(m)) return; bzSlot(s.ms, m).f.add(uidN(s.uid)); });
+    // Growth: visits (page views, not the welcome picks), classes created, classes with a
+    // learner's session or score, and the sources table, all by the same rules as `growth`.
+    const srcSlot = (ms, g) => { const o = dd(ms).src; return o[g] || (o[g] = { v: 0, s: 0, t: 0, c: 0 }); };
+    pageviews.forEach((p) => { if (isPick(p) || !/^\d{4}-\d\d-\d\d$/.test(p.day)) return; const ms = Date.parse(`${p.day}T12:00:00Z`); dd(ms).v += p.count; srcSlot(ms, groupOf(pvKey(p))).v += p.count; });
+    sessionsAll.forEach((s) => { if (s.startMs) srcSlot(s.startMs, groupOf(sourceKey(s))).s++; });
+    users.forEach((u) => { const t = consentMs(u); if (t) srcSlot(t, teacherGroup(u)).t++; });
+    const classTeacher = [], proTeachers = new Set();
+    realClasses.forEach((cl) => {
+        const t = toMs(cl.createdAt); if (!t) return;
+        const n = classN(cl.code); dd(t).cc.add(n); srcSlot(t, teacherGroup(userBy.get(cl.teacherUid) || { uid: cl.teacherUid })).c++;
+        classTeacher[n] = cl.teacherUid ? teacherN(cl.teacherUid) : -1;
+        if (cl.teacherUid && isPro(cl.teacherUid)) proTeachers.add(teacherN(cl.teacherUid));
+    });
+    const growthActive = new Map();   // uid -> days with a session started or a score saved
+    const gA = (uid, ms) => { if (!uid || !ms) return; if (!growthActive.has(uid)) growthActive.set(uid, new Set()); growthActive.get(uid).add(dayKey(ms)); };
+    sessionsAll.forEach((s) => gA(s.uid, s.startMs)); scoresAll.forEach((s) => gA(s.uid, s.ms));
+    realClasses.forEach((cl) => { if (!toMs(cl.createdAt)) return; (classUids[cl.code] || []).forEach((uid) => (growthActive.get(uid) || []).forEach((k) => dd(Date.parse(k)).gc.add(classN(cl.code)))); });
+    // Learning: per module, the same learners / finished / solo finishers / raters as `modules`.
+    perByRow.forEach(({ d, per, fb }, id) => {
+        const prByUid = new Map();
+        d.pr.forEach((p) => { if (!p.uid) return; if (!prByUid.has(p.uid)) prByUid.set(p.uid, []); prByUid.get(p.uid).push(p.ms); });
+        const slot = (ms) => { const o = dd(ms).mod; return o[id] || (o[id] = { l: new Set(), f: new Set(), s: new Set(), r: new Set(), rs: 0, rc: 0, sp: 0, t: new Map() }); };
+        per.forEach((x, uid) => {
+            const moments = [...x.sessions.map((s) => Math.max(s.startMs, s.lastMs || 0)), ...x.scores.map((s) => s.ms), ...(prByUid.get(uid) || [])];
+            new Set(moments.filter((ms) => ms > 0).map(dayKey)).forEach((k) => { const o = slot(Date.parse(k)); o.l.add(uidN(uid)); if (x.done) o.f.add(uidN(uid)); });
+            const byDay = new Map();
+            x.sessions.forEach((s) => { if (!s.startMs) return; const k = dayKey(s.startMs); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(s); });
+            byDay.forEach((ss, k) => { const ms = M.timeOnScreen(ss); if (ms > 0) slot(Date.parse(k)).t.set(uid, ms); });
+        });
+        d.ss.forEach((s) => { if (s.startMs && s.uid && M.isFinished(s) && !isClassPlay(s)) { const o = slot(s.startMs); o.s.add(uidN(s.uid)); o.sp++; } });
+        d.ss.forEach((s) => { if (s.startMs && !s.uid && M.isFinished(s) && !isClassPlay(s)) slot(s.startMs).sp++; });
+        fb.forEach((f) => { if (!f.ms) return; const o = slot(f.ms); o.rs += f.rating; o.rc++; if (f.uid) o.r.add(uidN(f.uid)); });
+    });
+    const arr = (s) => [...s].sort((a, b) => a - b);
+    const days2 = {};
+    Object.keys(DD).sort().forEach((k) => {
+        const x = DD[k], o = {};
+        if (x.al.size) o.al = arr(x.al); if (x.nl) o.nl = x.nl; if (x.fp.size) o.fp = arr(x.fp); if (x.fl) o.fl = x.fl;
+        if (x.ca.size) o.ca = arr(x.ca); if (x.ts) o.ts = x.ts; if (x.v) o.v = x.v; if (x.cc.size) o.cc = arr(x.cc); if (x.gc.size) o.gc = arr(x.gc);
+        if (Object.keys(x.src).length) o.src = x.src;
+        const mod = {};
+        Object.entries(x.mod).forEach(([id, m]) => {
+            const t = [...m.t.values()];
+            mod[id] = { l: arr(m.l), ...(m.f.size ? { f: arr(m.f) } : {}), ...(m.s.size ? { s: arr(m.s) } : {}), ...(m.r.size ? { r: arr(m.r) } : {}), ...(m.rc ? { rs: m.rs, rc: m.rc } : {}), ...(m.sp ? { sp: m.sp } : {}), ...(t.length ? { md: median(t) } : {}) };
+        });
+        if (Object.keys(mod).length) o.mod = mod;
+        const bz = {};
+        Object.entries(x.bz).forEach(([m, b]) => { bz[m] = { l: arr(b.l), ...(b.f.size ? { f: arr(b.f) } : {}) }; });
+        if (Object.keys(bz).length) o.bz = bz;
+        if (Object.keys(o).length) days2[k] = o;
+    });
+    const daysOut = { asOfDay: dayKey(now), days: days2, classTeacher: classTeacher.map((t) => (t === undefined ? -1 : t)), pro: arr(proTeachers), modules: bzNames };
+
     // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
     const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName: moduleNamer(catalog) });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
+    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
 }
 
 /* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
@@ -1021,6 +1120,28 @@ const defaultArticles = async () => require('./shared/how-i-build-articles.json'
 const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth', 'learners'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
+// DR1 (AA-124): insider_summary/days_0 .. days_3 (and test_days_*), the per-day figures, newest
+// days first. Each part stays under DAYS_PART_BYTES of JSON (Firestore's limit is 1 MiB); days
+// that fit in none of the DAYS_PARTS parts are left out, oldest first, and part 0 says from
+// when (`trimmedBefore`). Part 0 also carries the run's small tables (classTeacher, pro,
+// modules). Every part is written on every run, so a part the days no longer fill is emptied.
+const DAYS_PARTS = 4;
+const DAYS_PART_BYTES = 700000;
+function daysParts(daysOut, partBytes = DAYS_PART_BYTES) {
+    const { days, ...head } = daysOut;
+    const keys = Object.keys(days).sort().reverse();
+    const parts = Array.from({ length: DAYS_PARTS }, (_, i) => ({ part: i, parts: DAYS_PARTS, days: {} }));
+    let i = 0, size = JSON.stringify(head).length, trimmedBefore = null;
+    for (const k of keys) {
+        const n = JSON.stringify(days[k]).length + k.length + 4;
+        if (size + n > partBytes) { i++; size = 0; }
+        if (i >= DAYS_PARTS) { trimmedBefore = k; break; }
+        parts[i].days[k] = days[k]; size += n;
+    }
+    // trimmedBefore: the newest day left out; every day up to and including it is missing.
+    Object.assign(parts[0], head, { trimmedBefore });
+    return parts;
+}
 function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defaultArticles, auth = null, now = Date.now, log = console }) {
     const root = db.collection('artifacts').doc(appId);
     async function all(query, map) {
@@ -1116,6 +1237,8 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         const S = root.collection('insider_summary');
         for (const k of SUMMARY_DOCS) put(S.doc(k), { ...out[k], ...meta });
         for (const k of SUMMARY_DOCS) put(S.doc(TEST_PREFIX + k), { ...outTest[k], ...metaTest });
+        daysParts(out.days).forEach((d) => put(S.doc(`days_${d.part}`), { ...d, ...meta }));
+        daysParts(outTest.days).forEach((d) => put(S.doc(`${TEST_PREFIX}days_${d.part}`), { ...d, ...metaTest }));
         // Every day on the first run (or when asked); afterwards the last 35, which are the only
         // days whose sessions can still change.
         const first = full || !(await S.doc('meta').get()).exists;
@@ -1149,4 +1272,4 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     return { run };
 }
 
-module.exports = { isRating, ratingIntegrity, todayIntegrity, registryModuleIds, MIN_RATE_FINISHES, isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
+module.exports = { daysParts, DAYS_PARTS, isRating, ratingIntegrity, todayIntegrity, registryModuleIds, MIN_RATE_FINISHES, isTeacherAccount, viaOf, SAVE_DOMAIN, createRollups, compute, termStart, RANGES, MIN_CLASS, SUMMARY_DOCS, TEST_PREFIX, PEOPLE_CHUNK, TEACHER_STEPS, STUDENT_STEPS };
