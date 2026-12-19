@@ -457,3 +457,18 @@ test("deleting a teacher's account deletes their notices from Allgood Academy (M
     assert.ok((await N.doc('n3').get()).exists, "another teacher's notice stays");
     assert.equal((await N.where('toUid', '==', t.uid).get()).size, 0, 'no notice names the deleted teacher');
 });
+
+test("deleting a teacher's account deletes their module check-ins (TF1, AA-123), and no one else's", async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CKD01' });
+    const other = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CKD02' });
+    const C = root.collection('teacher_checkins');
+    const row = (uid, code, moduleId) => ({ teacherUid: uid, classCode: code, moduleId, time: 'long', level: 'right', again: 'yes', comment: 'Two periods.', createdAt: FieldValue.serverTimestamp() });
+    await C.doc('CKD01_the-dig').set(row(t.uid, 'CKD01', 'the-dig'));
+    await C.doc('CKD01_ddc').set(row(t.uid, 'CKD01', 'ddc'));
+    await C.doc('CKD02_the-dig').set(row(other.uid, 'CKD02', 'the-dig'));
+    const preview = await call('deleteUsers', { uids: [t.uid], dryRun: true });
+    const done = await call('deleteUsers', { uids: [t.uid] });
+    assert.equal(done.documents, preview.documents);
+    assert.equal((await C.where('teacherUid', '==', t.uid).get()).size, 0, 'no check-in names the deleted teacher');
+    assert.ok((await C.doc('CKD02_the-dig').get()).exists, "another teacher's check-in stays");
+});

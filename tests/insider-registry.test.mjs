@@ -122,9 +122,10 @@ test('teacher activity: derive() runs the rule on every learner source, and the 
   const html = readFileSync(new URL('../public/insider/index.html', import.meta.url), 'utf8');
   const derive = html.slice(html.indexOf('function derive()'), html.indexOf('function buildStoryIndex()'));
   assert.ok(/teacherActivity\(store\.rows\('users'\)/.test(derive), 'derive() builds the rule from the profiles');
-  // Every learner source goes through L(); only Messages and Help may still use R().
+  // Every learner source goes through L(); only Messages, Help and teacher check-ins (TF1, AA-123:
+  // a teacher's own words about a module, never learner activity) may still use R().
   const rCalls = [...derive.matchAll(/\bR\(([^)]*\)?)\)/g)].map((m) => m[1]).filter((a) => a && a !== 'k');   // not R's own definition, L()'s body or prose
-  assert.deepEqual(rCalls.filter((a) => !/^'messages'$|evOf\('module', 'help'\)/.test(a)), [], `R() left on a learner source: ${rCalls.join(', ')}`);
+  assert.deepEqual(rCalls.filter((a) => !/^'messages'$|^'teacher_checkins'$|evOf\('module', 'help'\)/.test(a)), [], `R() left on a learner source: ${rCalls.join(', ')}`);
   for (const src of ["L('sessions')", "L('game_scores')", "L('launches')", "L('module_progress')", "L('course_feedback')", "L('events')", 'L(TTB_KEYS[0])', 'L(TTB_KEYS[1])']) assert.ok(derive.includes(src), `derive() reads ${src}`);
   const rollups = readFileSync(new URL('../functions/rollups.js', import.meta.url), 'utf8');
   assert.ok(rollups.includes('catalog.teacherActivity('), 'compute() runs the shared rule');

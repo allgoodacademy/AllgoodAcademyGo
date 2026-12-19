@@ -103,7 +103,7 @@ test('every written rule is in insights.js with the same id, seat and wording, a
     const md = read('docs/insider-insights.md');
     const rows = md.split('\n').filter((l) => /^\| \d+ \| `/.test(l)).map((l) => l.split('|').map((c) => c.trim()).filter(Boolean));
     const doc = rows.map(([, id, seat, rule]) => ({ id: id.replace(/`/g, ''), seat, test: rule }));
-    assert.equal(doc.length, 7, 'the Notion spec lists seven rules');
+    assert.equal(doc.length, 8, 'seven rules from BI1 (AA-121) and the teacher pulse from TF1 (AA-123)');
     assert.deepEqual(INS.RULES.map(({ id, seat, test: t }) => ({ id, seat, test: t })), doc);
     assert.match(md, new RegExp(`floor of ${INS.MIN_LEARNERS} learners`, 'i'));
 });
@@ -127,6 +127,21 @@ test('each rule fires at its threshold and not below it', () => {
     assert.equal(behind.href, '#/module/g/learners?class=K1');
     assert.equal(g.filter((c) => c.rule === 'class-behind').length, 1, 'K2 is ahead, not behind');
     for (const c of g) assert.ok(c.seat && c.doThis && c.href.startsWith('#/module/'));
+});
+
+test('rule 8 (teacher-pulse) fires at two "Too long" or "Too hard" check-ins in 30 days, not at one or older ones', () => {
+    const DAY = 86400000;
+    const ck = (moduleId, time, level, daysAgo) => ({ moduleId, time, level, again: 'maybe', ms: NOW - daysAgo * DAY });
+    const pulse = (rows) => INS.attention({ rows: [{ id: 'the-dig', name: 'The Dig', ranges: {} }] }, null, { checkins: rows, nowMs: NOW }).filter((c) => c.rule === 'teacher-pulse');
+    assert.equal(pulse([ck('the-dig', 'long', 'right', 1)]).length, 0, 'one is not a pattern');
+    assert.equal(pulse([ck('the-dig', 'long', 'hard', 1)]).length, 0, 'one check-in saying both counts once');
+    const two = pulse([ck('the-dig', 'long', 'right', 1), ck('the-dig', 'right', 'hard', 10), ck('the-dig', 'right', 'right', 2)]);
+    assert.equal(two.length, 1);
+    assert.equal(two[0].name, 'The Dig');
+    assert.equal(two[0].href, '#/module/the-dig');
+    assert.match(two[0].text, /2 of 3 teacher check-ins: 1 said too long and 1 said too hard/);
+    assert.equal(pulse([ck('the-dig', 'long', 'right', 1), ck('the-dig', 'long', 'right', 31)]).length, 0, 'older than 30 days');
+    assert.equal(pulse([ck('the-dig', 'long', 'right', 1), ck('water-cycle', 'long', 'right', 1)]).length, 0, 'one per module');
 });
 
 // ---- What the numbers mean: generated from the dictionary ----

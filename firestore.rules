@@ -619,10 +619,56 @@ service cloud.firestore {
         && (!('teaches' in d) || (d.teaches is string && d.teaches.size() <= 200))
         && (!('pilot' in d) || d.pilot is bool);
     }
+    // A message with `kind` is a TEACHER CHECK-IN's Inbox copy (TF1, AA-123): it must name the
+    // check-in written in the same batch (#7c), and that check-in must be the sender's own. So no
+    // one can put a "check-in" in the Inbox without having sent the check-in itself. Every older
+    // writer sends no `kind` and is unaffected.
+    function messageKindOk(appId) {
+      let d = request.resource.data;
+      return !('kind' in d)
+        || (d.kind == 'checkin'
+            && d.get('checkinId', '') is string
+            && d.get('checkinId', '').matches('^[A-Za-z0-9_-]{1,64}_[a-z0-9-]{1,80}$')
+            && existsAfter(/databases/$(database)/documents/artifacts/$(appId)/teacher_checkins/$(d.checkinId))
+            && getAfter(/databases/$(database)/documents/artifacts/$(appId)/teacher_checkins/$(d.checkinId)).data.teacherUid == request.auth.uid);
+    }
     match /artifacts/{appId}/messages/{msgId} {
-      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid && messageExtrasOk();
+      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid && messageExtrasOk() && messageKindOk(appId);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
+    }
+
+    // 7c. TEACHER CHECK-INS (TF1, AA-123, 2026-12-19). Once a class has mostly finished a
+    //     module, Mission Control asks its teacher how it went: three one-tap answers and an
+    //     optional comment (500 characters). One document per class per module,
+    //     teacher_checkins/{code}_{moduleId}:
+    //       { teacherUid, classCode, moduleId, time, level, again, comment?, createdAt }.
+    //     A teacher's own opinion about a module: no student uid, name or answer.
+    //     - CREATE: a teacher sign-in (Google or email), naming themselves, for a class they own
+    //       (proved by the CLASSROOM document, as everywhere else), with the id the class and
+    //       module make, each answer one of the three stored values, and server time. Create
+    //       only: a second check-in for the same class and module is an update, refused.
+    //     - Nobody but the admin reads or deletes one, the teacher who wrote it included:
+    //       Insider's Inbox and the module's Teacher pulse. No update, ever.
+    match /artifacts/{appId}/teacher_checkins/{checkinId} {
+      function checkinOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['teacherUid', 'classCode', 'moduleId', 'time', 'level', 'again', 'comment', 'createdAt'])
+          && d.keys().hasAll(['teacherUid', 'classCode', 'moduleId', 'time', 'level', 'again', 'createdAt'])
+          && d.teacherUid == request.auth.uid
+          && d.classCode is string
+          && d.moduleId is string && d.moduleId.matches('^[a-z0-9-]{1,80}$')
+          && checkinId == d.classCode + '_' + d.moduleId
+          && d.time in ['long', 'right', 'short']
+          && d.level in ['hard', 'right', 'easy']
+          && d.again in ['yes', 'maybe', 'no']
+          && (!('comment' in d) || (d.comment is string && d.comment.size() >= 1 && d.comment.size() <= 500))
+          && d.createdAt == request.time;
+      }
+      allow create: if request.auth != null && hasTeacherSignIn() && checkinOk()
+        && classroomOwnedBy(appId, request.resource.data.classCode, request.auth.uid);
+      allow read, delete: if isAllowlistedAdmin();
+      allow update: if false;
     }
 
     // 7b. TEACHER NOTICES (AA-75, 2026-12-09) — Insider's "Message teachers": one document per

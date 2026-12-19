@@ -142,6 +142,21 @@ export function buildSeed(NOW = SEED_NOW) {
     // Messages (the Inbox) and a Help read, as in the walk.
     put('messages/pp1_msg', { senderUid: 'pp1_teacher', senderName: 'Brave Hawk 62', senderEmail: 'kbelcher@example.com', source: 'Teacher portal', message: 'Is The Dig ready for Friday?', timestamp: T(NOW - 2 * DAY) });
     put('messages/cv_msg2', { senderUid: 'cv_teacher4', senderName: 'Bright Elk 7', senderEmail: 'ms.boateng@example.com', source: 'Teacher portal', message: 'Could the water cycle sim have a shorter first step?', timestamp: T(NOW - 5 * DAY) });
+    // Teacher check-ins (TF1, AA-123): one per class per module, each with its Inbox copy, so the
+    // Inbox's Teacher check-ins filter, The Dig's Teacher pulse and What needs attention rule 8
+    // (two "Too long" or "Too hard" on The Dig) all have something to show.
+    const checkin = (uid, name, email, code, moduleId, moduleName, className, a, comment, daysAgo) => {
+        const id = `${code}_${moduleId}`, at = NOW - daysAgo * DAY;
+        put(`teacher_checkins/${id}`, { teacherUid: uid, classCode: code, moduleId, ...a, ...(comment ? { comment } : {}), createdAt: T(at) });
+        const L = { time: { long: 'Too long', right: 'About right', short: 'Too short' }, level: { hard: 'Too hard', right: 'About right', easy: 'Too easy' }, again: { yes: "I'd assign it again", maybe: 'Maybe', no: 'No' } };
+        put(`messages/ck_${id}`, { senderUid: uid, senderName: name, senderEmail: email, source: 'Teacher check-in', kind: 'checkin', checkinId: id, moduleId, classCode: code, isGuest: false, timestamp: T(at),
+            message: [`Check-in: ${moduleName} with ${className}`, `Time: ${L.time[a.time]}`, `Level: ${L.level[a.level]}`, `Again? ${L.again[a.again]}`, ...(comment ? ['', comment] : [])].join('\n') });
+    };
+    checkin('cv_teacher4', 'Bright Elk 7', 'ms.boateng@example.com', 'MAPLE7', 'the-dig', 'The Dig', 'Science 6B', { time: 'long', level: 'right', again: 'yes' }, 'Loved the layers. It took two periods, not one: the last site ran over.', 1);
+    checkin('pp1_teacher', 'Brave Hawk 62', 'kbelcher@example.com', 'L7TKWQ', 'the-dig', 'The Dig', 'Class L7TKWQ', { time: 'long', level: 'hard', again: 'maybe' }, 'My 6th graders got stuck reading the strata chart.', 3);
+    checkin('pp1_gteacher', 'Swift Owl 10', 'krivera@example.com', 'RIV3RA', 'the-dig', 'The Dig', 'Period 7', { time: 'right', level: 'right', again: 'yes' }, '', 6);
+    checkin('cv_teacher4', 'Bright Elk 7', 'ms.boateng@example.com', 'MAPLE7', 'water-cycle', 'Where rain comes from', 'Science 6B', { time: 'right', level: 'easy', again: 'yes' }, 'Quick and clear. A good warm-up.', 2);
+    checkin('pp1_gteacher', 'Swift Owl 10', 'krivera@example.com', 'RIV3RA', 'ddc', 'Digital Decisions', 'Period 7', { time: 'short', level: 'right', again: 'maybe' }, '', 4);
     put('events/pp1_help1', { uid: 'pp1_s0', module: 'help', stream: 'help', event: 'help_open', meta: { from: 'dashboard' }, ts: T(NOW - DAY + 3600e3) });
     // Page views for Growth (counts only).
     for (let k = 0; k < 28; k++) { const day = new Date(NOW - k * DAY).toISOString().slice(0, 10); put(`pageviews_daily/${day}_dashboard`, { day, path: '/', count: 30 + ((k * 13) % 25), src: k % 3 ? 'direct' : 'google' }); }

@@ -14,6 +14,10 @@ else may be. Change a rule here and in the code in the same PR.
 - **The rollup, not live data.** `insider_summary/modules` (each module's tiles and step funnel) and,
   for rule 7, `insider_summary/learners` (the students behind each tile). Both come from the same run
   of `functions/rollups.js`, so a card and the list it links to always agree.
+- **Rule 8 is the exception: teachers' own words.** It reads `teacher_checkins` live (TF1, AA-123,
+  2026-12-19): the one-tap check-in a teacher answers in Mission Control once half their class has
+  finished a module (`docs/data-dictionary.md` §7). It is admin-read only and small (one document per
+  class per module), so no rollup is needed. Test teachers are left out, as everywhere else.
 - **The last 30 days.** Learners are students whose last activity on the module is in the range
   (`docs/data-dictionary.md` §10, "Learners"). Test accounts and teachers are left out, as on every tile.
 - **A floor of 5 learners.** Rules 1, 2, 3, 4, 5 and 7 need at least 5 learners on the module (rule 7:
@@ -33,6 +37,7 @@ else may be. Change a rule here and in the code in the same PR.
 | 5 | `long` | Veteran Teacher | a median over 25 minutes | Say on the teacher card that it takes a full period, or split it into two sittings. |
 | 6 | `unrated` | Product Designer | 5+ solo finishers with 0 ratings | Finish it yourself and check that the rating card shows after the last screen. |
 | 7 | `class-behind` | Customer Success & Implementation | a class finish rate 20+ points below the module's | Ask the class's teacher how it was run: time given, device, whole class or alone. |
+| 8 | `teacher-pulse` | Veteran Teacher | two or more "Too long" or "Too hard" check-ins on one module in 30 days | Read the teachers' comments, then shorten, split or scaffold the step they name. |
 
 ### How each is counted
 
@@ -55,12 +60,16 @@ else may be. Change a rule here and in the code in the same PR.
 7. **A class far behind.** A class with at least 5 learners on the module whose finish rate is 20 or
    more percentage points below the module's overall rate. Students with no class are not a class.
    Proof: the **Learners** page filtered to that class.
+8. **Teachers say too long or too hard.** Two or more teacher check-ins on the module in the last 30
+   days answered **Too long** (Time) or **Too hard** (Level); one check-in that says both counts once.
+   No learner floor: each check-in is a whole class's teacher. Proof: the module page's **Teacher
+   pulse** (the counts per answer and the latest comments).
 
 ## What this is not
 
 - **Not shown to teachers.** Insider is owner-only (firestore.rules: `insider_summary/*` is admin
   read). No card, rule or list here reaches Mission Control or a teacher page.
-- **Not about one student.** Every rule is about a module or a class. A card never names a student;
+- **Not about one student.** Every rule is about a module or a class (rule 8: what teachers said about a module). A card never names a student;
   its proof page shows initials until **Show names** is pressed.
 - **Not tracking anything new.** The rules read figures the rollup already makes from data students
   already send (`docs/data-dictionary.md`).

@@ -382,3 +382,27 @@
 .mcx .tag.flag.struggling{background:#FBE9E2;color:#7A2A0C}
 .mcx .pflags{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
 .mcx .pflags .why{color:var(--soft)}
+
+/* ---------- teacher check-in (TF1, AA-123): a card at the top of Overview, never a pop-up ---------- */
+.mcx .ckin{margin-bottom:16px;border-color:var(--teal)}
+.mcx .ckin h2{font-size:20px}
+.mcx .ckin form{margin:0}
+.mcx .ckq{border:0;margin:0 0 12px;padding:0;min-width:0}
+.mcx .ckq legend{font-size:13px;font-weight:700;color:var(--ink);padding:0;margin-bottom:6px}
+.mcx .ckopts{display:flex;flex-wrap:wrap;gap:8px}
+.mcx .ckopt{position:relative;display:inline-flex}
+.mcx .ckopt input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.mcx .ckopt span{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-size:14px;cursor:pointer}
+.mcx .ckopt input:checked+span{background:var(--teal-deep);border-color:var(--teal-deep);color:var(--surface);font-weight:700}
+.mcx .ckopt input:checked+span::before{content:"✓";margin-right:6px}
+.mcx .ckopt input:focus-visible+span{outline:3px solid var(--teal-deep);outline-offset:2px}
+.mcx .ckopt span:hover{border-color:var(--teal)}
+.mcx .cklabel{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.mcx .cklabel .opt{font-weight:400;color:var(--soft)}
+.mcx .ckin textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.4;padding:10px 12px;border:1px solid var(--soft);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical}
+.mcx .ckin textarea:focus-visible{outline:3px solid var(--teal-deep);outline-offset:2px}
+.mcx .ckin #ckin-count{margin-top:4px}
+.mcx .ckin-send{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.mcx .ckin-send [role="status"]{font-size:13px;color:var(--ink)}
+.mcx .ckin-thanks{margin:0;font-size:14px;color:var(--ink)}
+.mcx .ckin-thanks:focus{outline:none}

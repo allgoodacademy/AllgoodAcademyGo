@@ -7,6 +7,7 @@
 // the seat it matters to, saying what was seen, one "Do this" line and a link to the proof
 // (the drill-down page that lists the students behind it). Pure: no Firestore, no names.
 import { inRange } from './drill.js';
+import { pulseAlerts } from './pulse.js';
 
 export const MIN_LEARNERS = 5;   // rules 1, 2, 3, 5 and 7 wait for 5 learners (Learning's MIN_CLASS)
 const dot = (t) => (/[.?!]$/.test(String(t)) ? String(t) : `${t}.`);
@@ -18,12 +19,14 @@ export const RULES = [
     { id: 'long', seat: 'Veteran Teacher', test: 'a median over 25 minutes' },
     { id: 'unrated', seat: 'Product Designer', test: '5+ solo finishers with 0 ratings' },
     { id: 'class-behind', seat: 'Customer Success & Implementation', test: 'a class finish rate 20+ points below the module\'s' },
+    { id: 'teacher-pulse', seat: 'Veteran Teacher', test: 'two or more "Too long" or "Too hard" check-ins on one module in 30 days' },
 ];
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const mins = (ms) => Math.round(ms / 60000);
 
-/* stepName(row, k) and className(code) give the words; both optional. */
-export function attention(modulesDoc, learnersDoc, { range = '30', stepName = (row, k) => `Step ${k}`, className = (code) => `Class ${code}` } = {}) {
+/* stepName(row, k) and className(code) give the words; both optional. checkins (TF1, AA-123) are
+   teacher_checkins rows ({ moduleId, time, level, ms }) for rule 8, read live; nowMs its clock. */
+export function attention(modulesDoc, learnersDoc, { range = '30', stepName = (row, k) => `Step ${k}`, className = (code) => `Class ${code}`, checkins = [], nowMs = Date.now(), moduleName = (id) => id } = {}) {
     const out = [];
     const rows = (modulesDoc && modulesDoc.rows) || [];
     const href = (row, tile, q = '') => `#/module/${encodeURIComponent(row.id)}/${tile}${q}`;
@@ -61,6 +64,14 @@ export function attention(modulesDoc, learnersDoc, { range = '30', stepName = (r
                 if (gap >= 20) add('class-behind', 50 + gap / 2, `${className(code)} finished ${pct(g.d, g.n)}% (${g.d} of ${g.n}); the module overall finished ${all}%.`, `Ask ${className(code)}'s teacher how it was run: time given, device, whole class or alone.`, href(row, 'learners', `?class=${encodeURIComponent(code)}`));
             });
         }
+    });
+    // 8. Teachers say it is too long or too hard (TF1, AA-123): their check-ins, not the rollup.
+    pulseAlerts(checkins, nowMs, 30).forEach((g) => {
+        // A check-in names the registry id (the-dig); the rollup's row may use its catalog id (dig).
+        const row = rows.find((r) => r.registryId === g.moduleId) || rows.find((r) => r.id === g.moduleId);
+        const name = row ? row.name : moduleName(g.moduleId);
+        const said = [g.long ? `${g.long} said too long` : '', g.hard ? `${g.hard} said too hard` : ''].filter(Boolean).join(' and ');
+        out.push({ rule: 'teacher-pulse', seat: RULES.find((r) => r.id === 'teacher-pulse').seat, module: g.moduleId, name, sev: 60 + g.flagged * 5, text: `${g.flagged} of ${g.n} teacher check-in${g.n === 1 ? '' : 's'}: ${said}.`, doThis: "Read the teachers' comments, then shorten, split or scaffold the step they name.", href: `#/module/${encodeURIComponent(row ? row.id : g.moduleId)}`, linkText: "Read the teachers' check-ins" });
     });
     return out.sort((a, b) => b.sev - a.sev || a.name.localeCompare(b.name));
 }

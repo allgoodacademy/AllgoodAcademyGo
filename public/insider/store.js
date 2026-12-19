@@ -38,6 +38,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         deletion_requests: { limit: 500, run: (n) => getDocs(query(col('users'), orderBy('deletionRequestedAt', 'asc'), limit(n))), map: (d) => ({ uid: d.id, ...d.data() }) },
         classrooms: { run: () => getDocs(col('classrooms')), map: (d) => ({ code: d.id, ...d.data() }) },
         messages: { limit: 300, run: (n) => getDocs(query(col('messages'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
+        // Teacher check-ins (TF1, AA-123; firestore.rules #7c): one per class per module, admin-read only.
+        // uid is the teacher's, so Show test data leaves a test teacher's check-ins out like every row.
+        teacher_checkins: { limit: 1000, run: (n) => getDocs(query(col('teacher_checkins'), orderBy('createdAt', 'desc'), limit(n))), map: (d) => ({ id: d.id, uid: d.data().teacherUid, ...d.data() }) },
         course_feedback: { limit: 1000, run: (n) => getDocs(query(col('course_feedback'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
         launches: { run: () => getDocs(collectionGroup(db, 'launches')), map: (d) => ({ uid: d.ref.parent.parent.id, ...d.data() }) },
         game_scores: { run: () => getDocs(collectionGroup(db, 'game_scores')), map: (d) => ({ uid: d.ref.parent.parent.id, sessionId: d.id, ...d.data() }) },

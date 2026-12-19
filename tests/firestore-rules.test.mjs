@@ -2053,6 +2053,75 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
   });
 }
 
+// TEACHER CHECK-INS (TF1, AA-123, 2026-12-19, rule #7c). A teacher writes one check-in per class
+// per module, only for a class they own, and nobody but the admin reads one back. The Inbox copy
+// (a message with kind 'checkin') must name the sender's own check-in.
+{
+  const CK = (db, id) => doc(db, 'artifacts', APP, 'teacher_checkins', id);
+  const MSGS = (db) => collection(db, 'artifacts', APP, 'messages');
+  const tok = (uid) => ({ email: `${uid}@school.org`, firebase: { sign_in_provider: 'password', identities: { email: [`${uid}@school.org`] } } });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(CLASS(db, 'CKIN01'), { teacherUid: 'ck_teacher', teacherName: 'Ms Check', createdAt: 1 });
+    await setDoc(U(db, 'ck_teacher'), { role: 'teacher', classroomCode: 'CKIN01', displayName: 'Ms Check' });
+    await setDoc(CLASS(db, 'CKIN02'), { teacherUid: 'ck_other', teacherName: 'Mr Other', createdAt: 1 });
+    await setDoc(U(db, 'ck_other'), { role: 'teacher', classroomCode: 'CKIN02', displayName: 'Mr Other' });
+    await setDoc(CK(db, 'CKIN02_ai-companions'), { teacherUid: 'ck_other', classCode: 'CKIN02', moduleId: 'ai-companions', time: 'long', level: 'hard', again: 'no', createdAt: 1 });
+  });
+  const me = env.authenticatedContext('ck_teacher', tok('ck_teacher')).firestore();
+  const other = env.authenticatedContext('ck_other', tok('ck_other')).firestore();
+  const row = (code, moduleId, extra = {}) => ({ teacherUid: 'ck_teacher', classCode: code, moduleId, time: 'long', level: 'right', again: 'yes', comment: 'Two periods, not one.', createdAt: serverTimestamp(), ...extra });
+
+  await it('teacher_checkins: a teacher CAN write one check-in for their own class, with its Inbox message and the class state, in one batch', async () => {
+    const b = writeBatch(me);
+    b.set(CK(me, 'CKIN01_the-dig'), row('CKIN01', 'the-dig'));
+    b.set(doc(MSGS(me)), { senderUid: 'ck_teacher', senderName: 'Ms Check', source: 'Teacher check-in', kind: 'checkin', checkinId: 'CKIN01_the-dig', moduleId: 'the-dig', classCode: 'CKIN01', message: 'Check-in: The Dig', timestamp: serverTimestamp() });
+    b.set(CLASS(me, 'CKIN01'), { checkins: { 'the-dig': 'sent' } }, { merge: true });
+    await assertSucceeds(b.commit());
+  });
+  await it('...but CANNOT write a second one for the same class and module (create only)', async () => {
+    await assertFails(setDoc(CK(me, 'CKIN01_the-dig'), row('CKIN01', 'the-dig', { time: 'short' })));
+  });
+  await it("...and CANNOT write one for another teacher's class, or in another teacher's name", async () => {
+    await assertFails(setDoc(CK(me, 'CKIN02_the-dig'), row('CKIN02', 'the-dig')));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { teacherUid: 'ck_other' })));
+    await assertFails(setDoc(CK(other, 'CKIN01_water-cycle'), { ...row('CKIN01', 'water-cycle'), teacherUid: 'ck_other' }));
+  });
+  await it('...and CANNOT write a mismatched id, an answer outside the three, a long comment, an extra field or a client time', async () => {
+    await assertFails(setDoc(CK(me, 'CKIN01_other-id'), row('CKIN01', 'the-dig')));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { time: 'forever' })));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { comment: 'x'.repeat(501) })));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { studentUid: 'student_1' })));
+    await assertFails(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { createdAt: 5 })));
+    await assertSucceeds(setDoc(CK(me, 'CKIN01_water-cycle'), row('CKIN01', 'water-cycle', { comment: 'x'.repeat(500) })));
+  });
+  await it('...a student, a guest and an anonymous session with a teacher uid CANNOT write one', async () => {
+    const anonT = env.authenticatedContext('ck_teacher', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertFails(setDoc(CK(anonT, 'CKIN01_money-moves'), row('CKIN01', 'money-moves')));
+    await assertFails(setDoc(CK(student, 'CKIN01_money-moves'), row('CKIN01', 'money-moves', { teacherUid: 'student_1' })));
+    await assertFails(setDoc(CK(guest, 'CKIN01_money-moves'), row('CKIN01', 'money-moves', { teacherUid: 'guest_1' })));
+  });
+  await it("teacher_checkins: a teacher CANNOT read anyone's check-ins, their own included; nobody but the admin reads or deletes", async () => {
+    await assertFails(getDoc(CK(me, 'CKIN01_the-dig')));
+    await assertFails(getDoc(CK(me, 'CKIN02_ai-companions')));
+    await assertFails(getDocs(collection(me, 'artifacts', APP, 'teacher_checkins')));
+    await assertFails(getDocs(query(collection(me, 'artifacts', APP, 'teacher_checkins'), where('teacherUid', '==', 'ck_teacher'))));
+    await assertFails(getDoc(CK(student, 'CKIN01_the-dig')));
+    await assertFails(deleteDoc(CK(me, 'CKIN01_the-dig')));
+    await assertSucceeds(getDocs(collection(admin, 'artifacts', APP, 'teacher_checkins')));
+    await assertSucceeds(getDoc(CK(admin, 'CKIN02_ai-companions')));
+  });
+  await it("messages: a check-in message CANNOT name another teacher's check-in or one that does not exist", async () => {
+    const m = (checkinId) => ({ senderUid: 'ck_teacher', source: 'Teacher check-in', kind: 'checkin', checkinId, message: 'x', timestamp: 1 });
+    await assertFails(addDoc(MSGS(me), m('CKIN02_ai-companions')));
+    await assertFails(addDoc(MSGS(me), m('CKIN01_nope')));
+    await assertFails(addDoc(MSGS(me), { ...m('CKIN01_the-dig'), kind: 'other' }));
+    await assertFails(addDoc(MSGS(student), { ...m('CKIN01_the-dig'), senderUid: 'student_1' }));
+    // A plain note (no kind) is unchanged.
+    await assertSucceeds(addDoc(MSGS(student), { senderUid: 'student_1', message: 'hello', source: 'Comms', timestamp: 1 }));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
