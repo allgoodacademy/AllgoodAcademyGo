@@ -23,6 +23,11 @@ export const T_ACTION_META = {
     // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
     // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
     share_gc: ['itemId', 'outcome'],
+    // AA-134 (FS1): the class focus sheet. `source`: what opened it (nextstep | home | comms).
+    focus_open: ['source'],
+    focus_save: ['source', 'count'],
+    focus_later: ['source'],
+    focus_assign: ['source', 'itemId'],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
 

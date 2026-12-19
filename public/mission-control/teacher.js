@@ -362,7 +362,7 @@ function showGate(title, body, linkText, linkHref) {
 // they leave it). Names: dashboard, dashboard:<tab>, settings, mc:class:<code> (Class
 // overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
 // mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
-// screen).
+// screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js).
 let tabView = null;          // the Class tab's own view, to go back to when an overlay closes
 function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
@@ -942,7 +942,10 @@ $('del-actions').addEventListener('click', async (e) => {
         await deleteClassFn({ code, dryRun: false, confirm: typed.trim() });
         // The server already pointed this profile at another class this teacher owns; this
         // picks the one Mission Control would (the free class on the free plan).
-        await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), { classroomCode: next.code }, { merge: true });
+        // AA-134: the class type kept for this class on the teacher's own profile goes with it.
+        const mine = { classroomCode: next.code };
+        if (state.me && state.me.teaching && state.me.teaching[code]) mine.teaching = { [code]: deleteField() };
+        await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), mine, { merge: true });
         closeModal('del-dlg');
         track('class_deleted');
         showOnly('screen-loading');
@@ -1260,6 +1263,9 @@ function checkinHtml() {
     }
     const it = CK.pick(checkinItems(), checkinStates(), snoozedHere());
     if (!it) return '';
+    // One ask a week (AA-134): not in a week the Comms focus ask was shown first.
+    if (!CK.askAllowed('checkin', classAsks())) return '';
+    noteAsk('checkin');
     const d = state.checkinDraft.id === it.id ? state.checkinDraft : (state.checkinDraft = { id: it.id, picked: {}, comment: '' });
     const name = itemOf(it.id).name;
     const again = checkinStates()[it.id] === 'later';
@@ -1277,6 +1283,46 @@ function checkinHtml() {
           <div class="row ckin-send"><button class="btn sm" type="submit" id="ckin-send">Send</button><span id="ckin-status" role="status" aria-live="polite"></span></div>
         </form></section>`;
 }
+/* CLASS FOCUS SKILLS (AA-134, FS1). The Showcase draws the focus sheet (/dashboard/focus.js);
+   these are its writes, like every other one in here.
+     classrooms/{code}.focus          { skills (≤3), packs, notSure, setAt }: ids only, students read it
+     users/{uid}.teaching.{code}      { subject, grades, gap, at }: the teacher's own profile only
+     classrooms/{code}.asks           the weekly ask cap and the focus ask's Not nows (checkin.js) */
+const classAsks = () => ((state.classroom && state.classroom.asks) || {});
+const askNoted = new Set();   // `${code}:${kind}` written on this load
+function noteAsk(kind) {
+    const code = state.code;
+    if (!code || state.readOnly || askNoted.has(`${code}:${kind}`)) return;
+    const patch = CK.askShownPatch(kind, classAsks());
+    askNoted.add(`${code}:${kind}`);
+    if (!patch) return;
+    state.classroom = { ...state.classroom, asks: { ...classAsks(), ...patch } };
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', code), { asks: patch }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] could not note the ask', e && e.code));
+}
+async function saveFocus(focus, teaching) {
+    const code = state.code;
+    const user = state.user;
+    if (!code || !user || state.readOnly) throw new Error('read-only');
+    const f = { skills: focus.skills, packs: focus.packs, notSure: !!focus.notSure, setAt: serverTimestamp() };
+    const t = { subject: teaching.subject || '', grades: teaching.grades || [], gap: teaching.gap || '', at: serverTimestamp() };
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { focus: f }, { merge: true });
+    batch.set(doc(db, 'artifacts', appId, 'users', user.uid), { teaching: { [code]: t } }, { merge: true });
+    await batch.commit();
+    const now = Timestamp.now();
+    state.classroom = { ...state.classroom, focus: { ...f, setAt: now } };
+    const c = state.classes.find((x) => x.code === code);
+    if (c) c.focus = state.classroom.focus;
+    state.me = { ...state.me, teaching: { ...((state.me && state.me.teaching) || {}), [code]: { ...t, at: now } } };
+}
+async function focusLater(patch) {
+    const code = state.code;
+    if (!code || state.readOnly) return;
+    state.classroom = { ...state.classroom, asks: { ...classAsks(), ...patch } };
+    await setDoc(doc(db, 'artifacts', appId, 'classrooms', code), { asks: patch }, { merge: true });
+}
+
 async function checkinDismiss(id) {
     const next = CK.dismissState(checkinStates()[id]);
     snoozedHere().add(id);
@@ -2960,6 +3006,18 @@ function publishApi() {
         },
         assignedIds,
         whoFor,
+        // Class focus skills (AA-134): what the sheet reads, and its writes.
+        get focus() { return (state.classroom && state.classroom.focus) || null; },
+        get teaching() { return (state.code && state.me && state.me.teaching && state.me.teaching[state.code]) || null; },
+        get asks() { return classAsks(); },
+        askAllowed: (kind) => CK.askAllowed(kind, classAsks()),
+        noteAsk,
+        saveFocus,
+        focusLater,
+        // The focus sheet's telemetry, on Mission Control's own track() and view channel.
+        track: (name, params) => track(name, params),
+        view: (name) => teacherView(name),
+        overlayClosed,
         progress(id) {
             const who = state.students.filter((s) => hasItem(s, id));
             const it = itemOf(id);
