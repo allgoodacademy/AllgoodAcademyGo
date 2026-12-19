@@ -4,6 +4,9 @@
 //   People → student name → student profile.
 // Plus every other way in (Teachers, New users, Today, a class page, a module's learner list,
 // the Inbox, old #/people/<uid> and #/users/<uid> links). Against the LOCAL Firebase emulators.
+// BI1 (AA-121, 2026-12-19): a module tile → its list → a student's side panel → their profile →
+// Back, for The Dig and a historia (La Habana), on a second class (BIWALK) that played both; and
+// every Insider tab opens with no console error.
 //
 //   npm run test:drilldown   (starts the auth + firestore emulators, runs this file)
 //
@@ -62,6 +65,8 @@ const GTEACHER = { uid: 'pp1_gteacher', email: 'krivera@example.com', nick: 'Swi
 const GCODE = 'RIV3RA';
 const LONG = 'Period 7 AdvancedDigitalCitizenshipAndMediaLiteracySeminarSpringCohort'; // one unbreakable word, as on RILEIGH's class
 const RILEIGH = { uid: 'pp1_riley', name: 'RILEIGH' };
+// BI1: a class that played The Dig (3 of 5 finished, 2 stopped at step 5) and La Habana (2 of 5).
+const BI = { code: 'BIWALK', teacher: 'bi_teacher', students: ['Ana Ruiz', 'Ben Cole', 'Cara Diaz', 'Dev Shah', 'Eli Moss'].map((name, i) => ({ uid: `bi_s${i}`, name })) };
 
 let srv, base, browser, fnShell = null, fnUp = false;
 
@@ -115,6 +120,19 @@ before(async () => {
     sess('pp1_t_preview', TEACHER.uid, 'the-dig', 'dig', NOW - 4 * DAY, { classroomCode: null });
     // A message the teacher sent (the Inbox), under the nickname the portal stamped on it.
     w.set(root.collection('messages').doc('pp1_msg'), { senderUid: TEACHER.uid, senderName: TEACHER.nick, senderEmail: TEACHER.email, source: 'Teacher portal', message: 'Is The Dig ready for Friday?', timestamp: T(NOW - 2 * DAY) });
+    // BI1: a second class that played The Dig and La Habana (the drill-down walk's data).
+    w.set(root.collection('users').doc(BI.teacher), { role: 'teacher', displayName: 'Calm Fox 3', email: 'bi-teacher@example.com', classroomCode: BI.code });
+    w.set(root.collection('classrooms').doc(BI.code), { teacherUid: BI.teacher, teacherName: 'Calm Fox 3', createdAt: T(NOW - 20 * DAY), assignedModules: [], assignedGames: [], assignedSims: ['the-dig'], assignedStories: ['la-habana'] });
+    BI.students.forEach((st, i) => {
+        w.set(root.collection('users').doc(st.uid), { role: 'student', displayName: st.name, classroomCode: BI.code, isGuest: true, lastLogin: T(NOW - DAY) });
+        w.set(root.collection('classroom_members').doc(`${BI.code}_${st.uid}`), { classroomCode: BI.code, uid: st.uid, joinedAt: T(NOW - 15 * DAY) });
+        const digDone = i < 3, habDone = i < 2;
+        sess(`bi_${st.uid}_dig`, st.uid, 'the-dig', 'dig', NOW - (i + 2) * DAY, { classroomCode: BI.code, maxStep: digDone ? 7 : 5, stepsTotal: 7, activeMs: (12 + i) * 60e3, completed: digDone, gameName: 'The Dig' });
+        for (let k = 1; k <= (digDone ? 4 : 4); k++) w.set(root.collection('events').doc(`bi_${st.uid}_rev${k}`), { uid: st.uid, sessionId: `bi_${st.uid}_dig`, module: 'the-dig', stream: 'dig', event: 'dig_reveal', meta: { step: k, matched: (i + k) % 2 === 0 }, ts: T(NOW - (i + 2) * DAY + k * 60e3) });
+        if (i === 0) w.set(root.collection('course_feedback').doc(`bi_${st.uid}_fb`), { uid: st.uid, gameName: 'The Dig', rating: 5, timestamp: T(NOW - (i + 2) * DAY + 20 * 60e3) });
+        sess(`bi_${st.uid}_hab`, st.uid, 'la-habana', 'espanol', NOW - (i + 1) * DAY, { classroomCode: BI.code, maxStep: habDone ? 14 : 6 + i, stepsTotal: 14, activeMs: (20 + i) * 60e3, completed: habDone, gameName: 'La Habana' });
+        if (habDone) w.set(root.collection('users').doc(st.uid).collection('game_scores').doc(`bi_${st.uid}_hab`), { gameName: 'La Habana', completed: true, lastUpdated: T(NOW - (i + 1) * DAY + 21 * 60e3), firstTryPuertas: 3 });
+    });
     await w.close();
 
     const { createRollups } = require('../functions/rollups.js');
@@ -382,5 +400,70 @@ test('PP1: every other way in opens a profile; old links redirect by role', { sk
     // No person name anywhere opens the drawer.
     assert.equal(await page.locator('[data-open-user][aria-haspopup], [data-student][aria-haspopup]').count(), 0);
     assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+// ---- BI1 (AA-121): tile → list → side panel → profile → Back, for The Dig and a historia ----
+for (const [id, name, tile, finished] of [['dig', 'The Dig', 'learners', 3], ['la-habana', 'La Habana', 'finished', 2]]) {
+    test(`BI1: ${name} tile → ${tile} list → student panel → profile → Back`, { skip, timeout: 180000 }, async () => {
+        const { ctx, page, errors } = await insider(`#/module/${id}`);
+        await page.waitForSelector('#module-tiles', { timeout: 20000 });
+        const fin = await text(page, '#module-tiles .tile-card:has([data-tile="finished"])');
+        assert.match(fin, new RegExp(`${finished} of 5`), `the Finished tile: ${fin}`);
+        await page.click(`#module-tiles a[href="#/module/${id}/${tile}"]`);
+        await hashIs(page, `#/module/${id}/${tile}`, '#adds-up');
+        await settle(page);
+        assert.match(await text(page, '#adds-up'), tile === 'learners' ? /^5 here = 5 on the Learners tile/ : new RegExp(`^${finished} here = ${finished} on the Finished tile`));
+        assert.ok(await page.$(`#crumbs a[href="#/module/${id}"]`), 'a breadcrumb back to the module');
+        // Initials until Show names; no full name on the page.
+        const rows = page.locator(`[data-learner][data-mod="${id}"]`);
+        assert.ok((await rows.count()) >= finished);
+        assert.match(await rows.first().innerText(), /^([A-Z]\.)+$/);
+        for (const st of BI.students) assert.doesNotMatch(await text(page, '#page'), new RegExp(st.name), 'names stay behind Show names');
+        await axe(page, `${name} ${tile} list`);
+        await shot(page, `bi-${id}-${tile}`);
+        // → the side panel, by keyboard.
+        const uid = await rows.first().getAttribute('data-learner');
+        await rows.first().focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => /step by step/.test(document.querySelector('#drawer')?.innerText || ''), null, { timeout: 10000 });
+        assert.match(await text(page, '#drawer'), /This module, step by step[\s\S]*Their other modules/);
+        await axe(page, `${name} student panel`);
+        // → their profile, then Back to the list.
+        await page.click('#drawer #lp-profile');
+        await hashIs(page, `#/students/${uid}`, '#sp-name');
+        await settle(page);
+        assert.equal(await text(page, '#sp-name'), BI.students.find((st) => st.uid === uid).name);
+        await page.goBack();
+        await hashIs(page, `#/module/${id}/${tile}`, '#adds-up');
+        await settle(page);
+        // Back to the module page.
+        await page.click(`a[href="#/module/${id}"]:has-text("Back to")`);
+        await hashIs(page, `#/module/${id}`, '#module-tiles');
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+test('BI1: every Insider tab and the new pages open with no console error', { skip, timeout: 300000 }, async () => {
+    const html = readFileSync(fileURLToPath(new URL('../public/insider/index.html', import.meta.url)), 'utf8');
+    const cut = (a, b) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(b, i)); };
+    const { SECTIONS } = new Function(`${cut('const TITLES = {', '\n')}\n${cut('const SECTIONS = [', 'const tabHref')}\nreturn { SECTIONS };`)();
+    const hashes = [...new Set([...SECTIONS.flatMap((x) => x.tabs.map(([r]) => `#/${r}`)), '#/module/dig', '#/module/dig/time', '#/module/dig/rating', '#/module/la-habana/mastered', `#/classrooms/${BI.code}`, '#/numbers'])];
+    const { ctx, page, errors } = await insider('#/today');
+    const consoleErrors = [];
+    // The New users callable answers only when the local shell is up; without it that one read
+    // fails by design (functions/ has no node_modules), so it is not this check's business.
+    page.on('console', (m) => { if (m.type() === 'error' && !(!fnUp && /5001|adminNewUsers|functions/i.test(m.text()))) consoleErrors.push(m.text()); });
+    for (const h of hashes) {
+        const before = consoleErrors.length + errors.length;
+        await page.evaluate((x) => { location.hash = x; }, h);
+        await settle(page);
+        assert.equal(consoleErrors.length + errors.length, before, `${h}: ${[...consoleErrors, ...errors].slice(-3).join(' | ')}`);
+    }
+    await page.evaluate((x) => { location.hash = x; }, `#/classrooms/${BI.code}`);
+    await settle(page);
+    await page.waitForSelector('#class-grid');
+    assert.match(await text(page, '#class-grid'), /The Dig[\s\S]*La Habana/);
     await ctx.close();
 });

@@ -21,7 +21,8 @@ const RETIRED = [
     // Not **Overview**: Mission Control has an Overview tab (Class → Overview).
     { re: /\*\*(Users|Classrooms|Courses)\*\*/, why: 'an old Insider page name (AA-72): People, People → Classes or Learning' },
     { re: /\bInsider\W{1,4}(Overview|Users|Classrooms|Courses)\b/, why: 'an old Insider page name (AA-72)' },
-    { re: /\bneeds?[\s-]attention\b/i, why: 'a retired Mission Control status (AA-81): Quiet or Needs support' },
+    // "What needs attention" is Insider's Today card row (BI1, AA-121), not a student status.
+    { re: /(?<!\bwhat )\bneeds?[\s-]attention\b/i, why: 'a retired Mission Control status (AA-81): Quiet or Needs support' },
     { re: /\bat[\s-]risk\b/i, why: 'a retired Mission Control status (AA-81): Quiet or Needs support' },
     { re: /\bstruggling\b/i, why: 'the old label (AA-81): Needs support' },
     { re: /retention-cleanup\.yml|\byearly\b[^.\n]{0,30}\b(clean-?up|retention|purge|deletion|workflow)\b|\bonce a year\b/i, why: 'the yearly cleanup workflow, retired in AA-86 (the cleanup is monthly)' },

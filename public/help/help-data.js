@@ -356,4 +356,22 @@ export const TOURS = {
         ],
         doneText: 'The tour lives under the ? button any time.',
     },
+    // BI1 (AA-121): INSIDER's drill-downs, for the owner only (`who: 'owner'`). It runs in
+    // Insider (/insider/tour.js plays it; help.js never shows it: no article lists it), and each
+    // step's `go` opens a page first. scripts/check-help.js holds its `check` strings to
+    // Insider's source, not the dashboard's.
+    'insider-bi': {
+        who: 'owner', title: 'Insider\'s drill-downs', view: 'insider',
+        steps: [
+            { go: '#/today', target: '#attention', title: 'What needs attention', text: 'Cards made by written rules (docs/insider-insights.md). Each names the seat it matters to, says what to do, and links to the students behind it.', next: 'Next', check: ['id="attention"'] },
+            { go: '#/module/dig', target: '#module-tiles', title: 'Every tile opens its list', text: 'On a module page, each tile is a link: Learners, Finished, Mastered, Median time and Average rating each open the students behind the number. The **i** opens what the number means.', next: 'Next', check: ['id="module-tiles"', 'data-tile='] },
+            { go: '#/module/dig/learners', target: '#adds-up', title: 'Every list adds up', text: 'The list and the tile come from the same rollup run, and this line says so. If they ever disagree, a warning shows here.', next: 'Next', check: ['id="adds-up"'] },
+            { target: ['[data-learner]'], title: 'A student opens the side panel', text: 'Press a student to see this module step by step and their other modules, with links to their profile and class. Lists show initials until you press **Show names**.', next: 'Next', check: ['data-learner=', 'Show names'] },
+            { go: '#/module/dig', target: '#works-for', title: 'Who it works for', text: 'The finish rate by class, by device, and on their own or in class mode.', next: 'Next', check: ['id="works-for"'] },
+            { target: '#hardest-steps', title: 'Hardest steps', text: 'Right on the first try against right eventually, and the wrong answer picked most. A class page has the same students in a grid: modules across the top.', next: 'Next', check: ['id="hardest-steps"', 'id="class-grid"'] },
+            { go: '#/questions', target: '#q-hardest', title: 'Questions', text: 'The hardest questions across every module, and where students gained most from the first try to eventually.', next: 'Next', check: ['id="q-hardest"', 'id="q-gains"'] },
+            { go: '#/numbers', target: '#nm-h', title: 'What the numbers mean', text: 'Every figure, word for word from the data dictionary.', next: 'Done', check: ['id="nm-h"'] },
+        ],
+        doneText: 'Tour finished.',
+    },
 };

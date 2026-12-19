@@ -14,6 +14,8 @@
  */
 'use strict';
 const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
 
 // Everything a teacher or student can see on the dashboard (and the sign-in/setup page):
 // scripts/ui-source.js, shared with check-playbook.js.
@@ -51,7 +53,20 @@ for (const [who, views] of Object.entries(ON_VIEW)) {
         if (!inSource(`data-v="${view}"`) && !inSource(`data-pane="${view}"`)) fail(`help-data: ON_VIEW.${who} names view "${view}", which the dashboard doesn't have`);
     }
 }
+// An Insider tour (BI1, AA-121: who 'owner') has no article and runs only in Insider, so its
+// targets are checked against Insider's own source below, never the dashboard's.
+const insiderSrc = fs.readdirSync(path.join(__dirname, '..', 'public/insider')).filter((f) => /\.(js|html)$/.test(f)).map((f) => read('public/insider/' + f)).join('\n');
+const OWNER = (t) => t.who === 'owner';
 for (const [id, t] of Object.entries(TOURS)) {
+    if (OWNER(t)) {
+        if (t.article) fail(`help-data: Insider tour "${id}" must not have an article (help.js would show it to teachers)`);
+        t.steps.forEach((st, i) => {
+            if (!(st.check || []).length) fail(`help tour "${id}" step ${i + 1} has no \`check\``);
+            for (const c of st.check || []) if (!insiderSrc.includes(c)) fail(`help tour "${id}" step ${i + 1}: Insider no longer has ${c}`);
+            for (const label of (st.text.match(/\*\*(.+?)\*\*/g) || []).map((x) => x.slice(2, -2))) if (!insiderSrc.includes(label)) fail(`help tour "${id}" step ${i + 1}: **${label}** isn't in Insider any more`);
+        });
+        continue;
+    }
     if (!ARTICLES.some((a) => a.id === t.article)) fail(`help-data: tour "${id}" belongs to unknown article "${t.article}"`);
     if (!ARTICLES.some((a) => a.tour === id)) fail(`help-data: tour "${id}" has no article with a Show me button for it`);
 }
@@ -67,6 +82,7 @@ for (const a of ARTICLES) {
     }
 }
 for (const [id, t] of Object.entries(TOURS)) {
+    if (OWNER(t)) continue;
     t.steps.forEach((st, i) => {
         for (const c of st.check || []) if (!inSource(c)) fail(`help tour "${id}" step ${i + 1}: the dashboard no longer has ${c} (the ring would have nothing to point at)`);
         if (!(st.check || []).length) fail(`help tour "${id}" step ${i + 1} has no \`check\`: list what its target needs in the source`);

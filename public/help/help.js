@@ -322,7 +322,7 @@ window.addEventListener('keydown', (e) => {
 /* ================= tours: a ring on the real button, a card that says what to do ================= */
 const TOUR = { active: false, id: null, idx: 0, timer: null, ring: null, card: null, missT: 0, lastStepAt: 0, src: '' };
 function startTour(id, src) {
-    const t = TOURS[id]; if (!t) return;
+    const t = TOURS[id]; if (!t || t.who === 'owner') return;   // BI1: Insider's own tour runs only in Insider
     if (TOUR.active) endTour('replaced');
     Object.assign(TOUR, { active: true, id, idx: 0, src: src || 'article', missT: 0, lastStepAt: Date.now() });
     remember((BY_ID.get(t.article) || {}).success, t.article, 'tour');

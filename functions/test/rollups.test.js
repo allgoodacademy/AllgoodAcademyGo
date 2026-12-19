@@ -395,6 +395,34 @@ test('modules (RT1, AA-101; AA-119): Rating rate is raters ÷ solo-finishing stu
     assert.deepEqual([wc30.soloFinishPlays, wc30.soloFinishers, wc30.raters, wc30.ratingRate], [3, 3, 1, null], 'Present mode is out; under 5 solo finishes there is no rate');
 });
 
+test('learners (BI1, AA-121): the students behind each tile, uids only, no array inside an array, adding up to the tile', async () => {
+    const catalog = await loadCatalog();
+    const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
+    const d = (n) => ts(NOW - n * DAY);
+    const em = (uid, extra = {}) => ({ uid, module: 'el-mundial', stream: 'espanol', sessionId: `em_${uid}`, startedAt: d(2), lastSeenAt: d(2), activeMs: 600000, completed: true, classroomCode: 'K1', device: 'phone', ...extra });
+    const raw = {
+        ...blank,
+        users: ['a', 'b', 'c', 'd'].map((uid) => ({ uid, role: 'student', displayName: `Name ${uid}` })).concat([{ uid: 't', role: 'teacher' }]),
+        sessions: [em('a'), { ...em('a'), sessionId: 'em_a2' }, em('b', { summary: { mode: 'class' } }), em('c', { completed: false, maxStep: 4, stepsTotal: 10 }), em('d', { startedAt: d(40), lastSeenAt: d(40) }), em('t')],
+        feedback: [{ uid: 'a', gameName: 'El Mundial', rating: 5, timestamp: d(2) }],
+    };
+    const out = compute(raw, catalog, NOW);
+    assert.ok(out.learners && out.learners.modules, 'compute() returns the learners document');
+    const mod = out.learners.modules['el-mundial'];
+    const by = Object.fromEntries(mod.rows.map((x) => [x.u, x]));
+    assert.deepEqual(Object.keys(by).sort(), ['a', 'b', 'c', 'd'], 'every learner, never a teacher');
+    assert.equal(by.a.d, true); assert.equal(by.a.n, 2, 'finished twice');
+    assert.equal(by.b.cm, true, 'a class play'); assert.ok(!by.b.sf, 'a class finish is not a solo finish');
+    assert.equal(by.c.d, false); assert.equal(by.c.c, 'K1');
+    assert.deepEqual(mod.ratings, [{ u: 'a', r: 5, ms: NOW - 2 * DAY }]);
+    assert.doesNotMatch(JSON.stringify(out.learners), /Name [a-d]/, 'uids, never a name');
+    const nested = (v, inArr) => (Array.isArray(v) ? inArr || v.some((x) => nested(x, true)) : v && typeof v === 'object' ? Object.values(v).some((x) => nested(x, false)) : false);
+    assert.equal(nested(out.learners, false), false, 'Firestore refuses an array directly inside an array');
+    const tile = out.modules.rows.find((r) => r.id === 'el-mundial').ranges['30'];
+    assert.equal(mod.rows.filter((x) => x.l >= NOW - 30 * DAY).length, tile.learners);
+    assert.equal(mod.rows.filter((x) => x.l >= NOW - 30 * DAY && x.d).length, tile.finished);
+});
+
 test('ratings (RT3, AA-105): the latest row per student and module counts once, old random-id rows mixed in', async () => {
     const catalog = await loadCatalog();
     const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
