@@ -1423,6 +1423,7 @@ __export(metrics_exports, {
   firstTryFigures: () => firstTryFigures,
   isActive: () => isActive,
   isFinished: () => isFinished,
+  isHelpSession: () => isHelpSession,
   isLearner: () => isLearner,
   isMastered: () => isMastered,
   isNew: () => isNew,
@@ -1457,9 +1458,12 @@ var windowStart = (now, days) => days > 0 ? now - days * DAY : -Infinity;
 function isLearner(user) {
   return !!user && user.role !== "teacher" && user.isTest !== true;
 }
+function isHelpSession(s) {
+  return !!s && (s.stream === "help" || s.module === "help");
+}
 var contract = (s) => !!s && typeof s.schema === "number" && s.schema >= 1;
 function sessionActionMs(s) {
-  if (!s) return 0;
+  if (!s || isHelpSession(s)) return 0;
   if (contract(s)) return toMs(s.lastActionAt);
   return toMs(s.lastSeenAt) || toMs(s.startedAt);
 }
@@ -1472,7 +1476,7 @@ function lastActionMs(rec) {
 function firstActionMs(rec) {
   let first = Infinity;
   for (const s of list(rec && rec.sessions)) {
-    if (contract(s) && !toMs(s.lastActionAt)) continue;
+    if (!s || isHelpSession(s) || contract(s) && !toMs(s.lastActionAt)) continue;
     const t = toMs(s && s.startedAt) || toMs(s && s.lastSeenAt);
     if (t) first = Math.min(first, t);
   }
@@ -7805,7 +7809,7 @@ var TERMS = [
     "unit": "",
     "window": "",
     "sources": "",
-    "text": "did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something. Opening a page, signing in or leaving a tab open doesn't count. Teachers and test accounts never count. Source: a session's `lastActionAt` (since AA-80, 2026-12-09; older sessions fall back to `lastSeenAt`) and a saved score's `lastUpdated`.",
+    "text": "did at least one learning action in the window. That means reaching a step past the first, answering, predicting or finishing something in a module. Opening a page, signing in or leaving a tab open doesn't count, and nor does anything in the Help Center: a Help visit (a session with module or stream `help`) is never a learning action, whatever it carries (AA-128, 2026-12-19; until then a student who only opened Help counted as Active, and could count as New). Teachers and test accounts never count. Source: a session's `lastActionAt` (since AA-80, 2026-12-09; older sessions fall back to `lastSeenAt`) and a saved score's `lastUpdated`.",
     "from": "Metric definitions"
   },
   {
@@ -7815,7 +7819,7 @@ var TERMS = [
     "unit": "",
     "window": "",
     "sources": "",
-    "text": "their first learning action ever falls in the window. Signing in again is not new.",
+    "text": "their first learning action ever falls in the window. Signing in again is not new, and a Help visit is no learning action, so a student who has only opened Help is never New (AA-128).",
     "from": "Metric definitions"
   },
   {

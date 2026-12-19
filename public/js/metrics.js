@@ -24,6 +24,9 @@
 // finishing), and that is its last action. One with no `lastActionAt` was opened by a tap and
 // nothing more: no learning action at all. An older session (no `schema`) falls back to
 // `lastSeenAt`, as before.
+// A Help Center session (module or stream 'help') is never a learning action, whatever it
+// carries (AA-128, 2026-12-19): opening Help, reading an article or following a tour does not
+// make a student Active or New. Help's own events never reach the record.
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const ACTIVE_DAYS = 7;            // "active" with no window given
@@ -51,11 +54,17 @@ export function isLearner(user) {
     return !!user && user.role !== 'teacher' && user.isTest !== true;
 }
 
+/* HELP: a Help Center session (help.js writes module 'help', stream 'help'). Not a module
+   and never a learning action (AA-128). */
+export function isHelpSession(s) {
+    return !!s && (s.stream === 'help' || s.module === 'help');
+}
+
 /* A session's last learning action, or 0: `lastActionAt` under the contract (schema 1+),
-   else (an older session) `lastSeenAt`, else `startedAt`. */
+   else (an older session) `lastSeenAt`, else `startedAt`. A Help session has none. */
 const contract = (s) => !!s && typeof s.schema === 'number' && s.schema >= 1;
 export function sessionActionMs(s) {
-    if (!s) return 0;
+    if (!s || isHelpSession(s)) return 0;
     if (contract(s)) return toMs(s.lastActionAt);
     return toMs(s.lastSeenAt) || toMs(s.startedAt);
 }
@@ -72,8 +81,8 @@ export function lastActionMs(rec) {
 export function firstActionMs(rec) {
     let first = Infinity;
     for (const s of list(rec && rec.sessions)) {
-        // A contract session with no learning action is no first action either.
-        if (contract(s) && !toMs(s.lastActionAt)) continue;
+        // A Help session, or a contract session with no learning action, is no first action.
+        if (!s || isHelpSession(s) || (contract(s) && !toMs(s.lastActionAt))) continue;
         const t = toMs(s && s.startedAt) || toMs(s && s.lastSeenAt);
         if (t) first = Math.min(first, t);
     }
