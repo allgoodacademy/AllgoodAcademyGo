@@ -120,6 +120,14 @@ export function buildCatalog(registryJson) {
         // The story's mastery rule, or null: "not measured yet" (La Habana has one, AA-74).
         mastery: metrics.masteryRule(m),
     }));
+    // Watch + Answer videos (AA-129): stream 'video', matched by module id like the stories. The stops
+    // (ids, kinds, options, answers) come from each video's watch.json, which Insider fetches itself.
+    const VIDEOS = modules.filter((m) => m.type === 'video' && !m.retired).map((m) => ({
+        module: m.id, name: m.name, url: m.url, stepsTotal: num(m.stepsTotal) || 0,
+        gameNames: Array.isArray(m.gameNames) && m.gameNames.length ? m.gameNames : [m.name],
+        series: m.series ? { id: m.series.id, name: m.series.name, episode: m.series.episode } : null,
+        mastery: null,
+    }));
     // Every game (hidden ones too: Pattern Lab is reported, never linked) plus the live Challenges.
     const GAMES = [
         ...games.map((m) => ({ m, kind: 'Game' })),
@@ -132,12 +140,12 @@ export function buildCatalog(registryJson) {
             stepsTotal: num(m.stepsTotal), mastery: metrics.masteryRule(m), ...(GAME_DETAIL[module] ? { detail: GAME_DETAIL[module] } : {}),
         };
     });
-    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES, teacherActivity, metrics };
+    return { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, VIDEOS, GAMES, teacherActivity, metrics };
 }
 
 // The data-only view of the catalog (no functions), for scripts/check-modules.js.
 export function catalogData(registryJson) {
     const c = buildCatalog(registryJson);
     const plain = (list) => list.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v !== 'function')));
-    return { COURSES: plain(c.COURSES), OFF_FUNNEL_COURSES: plain(c.OFF_FUNNEL_COURSES), SIMS: c.SIMS, ESPANOL: c.ESPANOL, GAMES: c.GAMES };
+    return { COURSES: plain(c.COURSES), OFF_FUNNEL_COURSES: plain(c.OFF_FUNNEL_COURSES), SIMS: c.SIMS, ESPANOL: c.ESPANOL, VIDEOS: c.VIDEOS, GAMES: c.GAMES };
 }

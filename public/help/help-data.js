@@ -106,6 +106,19 @@ export const ARTICLES = [
         dynamic: ['Assign something to these'],
     },
     {
+        id: 'watch-answer-videos', who: 'teacher', group: 'Your class', read: '45-second read',
+        title: 'Watch + Answer videos',
+        steps: [
+            'Open **Videos** and pick an episode. Each video stops a few times for a question students answer by tapping. Nobody types anything.',
+            'Press **Assign…** and choose **How should students use it?** **Answer to finish** (the default): students can\'t skip ahead of a question, and it counts as finished once they\'ve watched it and answered every stop. **Just watch**: no stops; it\'s finished at 95% watched. **Students choose**: they pick **Just watch** or **Watch + think**, and can skip any stop.',
+            'To watch together, press **Present to class**. It opens full screen with big controls. On a check, press **Show the answer** when the room is ready, then **Continue the video**. Nothing is saved for students.',
+            'In **Class** → **Reports**, open the video to see who finished, how far the class watched, and each stop\'s answers. Each stop has a question to **Talk about it tomorrow**.',
+        ],
+        tip: 'the class\'s answer bars show on a student\'s screen only once 5 or more classmates have answered, and never with a name.',
+        words: 'video videos watch answer stops questions present projector full screen captions transcript brain episode series just watch',
+        dynamic: ['Talk about it tomorrow'],
+    },
+    {
         id: 'see-where-stuck', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'See where your class got stuck',
         steps: [
@@ -300,11 +313,12 @@ export const ON_VIEW = {
         games: ['assign-whole-class', 'assign-group'],
         sims: ['assign-whole-class', 'assign-group'],
         espanol: ['assign-whole-class', 'assign-group'],
+        videos: ['watch-answer-videos', 'assign-whole-class', 'assign-group'],
     },
     student: {
         home: ['find-assigned', 'save', 'join'],
         profile: ['save', 'badges', 'sign-out'],
-        labs: ['find-assigned'], games: ['find-assigned'], sims: ['find-assigned'], espanol: ['find-assigned'],
+        labs: ['find-assigned'], games: ['find-assigned'], sims: ['find-assigned'], espanol: ['find-assigned'], videos: ['find-assigned'],
     },
 };
 

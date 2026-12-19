@@ -47,7 +47,7 @@ function groupSeries(items, byId, series) {
     const groups = new Map();
     for (const it of items) {
         const m = byId.get(it.id);
-        const s = m && m.series && series.find((r) => r.series && r.series.id === m.series.id && r.series.place === m.series.place && r.url);
+        const s = m && m.type === 'story' && m.series && series.find((r) => r.series && r.series.id === m.series.id && r.series.place === m.series.place && r.url);
         if (!s) { out.push(it); continue; }
         let g = groups.get(s.id);
         if (!g) {
@@ -171,8 +171,21 @@ export async function joinClassroom(rawCode, { nickname } = {}) {
 // that tests the whole pack. The assignment arrays themselves carry no cross-type order.
 // A simulation (2026-11-25) comes last: it is its own activity, not part of a pack's sequence.
 // 'story' (2026-11-27): an Español story. Assigned in assignedSims, beside the simulations.
-const TYPE_ORDER = { game: 0, lab: 1, challenge: 2, sim: 3, story: 4 };
-const TYPE_LABEL = { game: 'Game', lab: 'Lesson', challenge: 'Challenge', sim: 'Simulation', story: 'Español story' };
+// 'video' (AA-129): a Watch + Answer video. Assigned in assignedSims too, with its mode.
+const TYPE_ORDER = { game: 0, lab: 1, challenge: 2, sim: 3, story: 4, video: 5 };
+const TYPE_LABEL = { game: 'Game', lab: 'Lesson', challenge: 'Challenge', sim: 'Simulation', story: 'Español story', video: 'Video' };
+const VIDEO_MINUTES = 4;
+
+/* How a teacher asked students to use a video (AA-129): the class doc's assignedMode or a
+   student's extras doc's `mode`, { itemId: 'answer' | 'watch' | 'choose' }. Anything else in it
+   is ignored; a video with no entry is 'answer' (the default, /js/watch-core.js resolveMode). */
+const MODES = new Set(['answer', 'watch', 'choose']);
+function modeMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw)) if (MODES.has(v)) out[k] = v;
+    return out;
+}
 
 /* A due-date map ({ itemId: 'YYYY-MM-DD' }) from the class doc's assignedDue or a student's
    extras doc's due (AA-58). Anything else in it is ignored. */
@@ -206,6 +219,8 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
     const merged = effectiveAssignment({ classModules, classGames, classSims, extras });
     const extraIds = new Set([...merged.extraModules, ...merged.extraGames, ...merged.extraSims]);
     const classDue = dueMap(classroom.assignedDue);
+    const classMode = modeMap(classroom.assignedMode);
+    const extraMode = extrasData ? modeMap(extrasData.mode) : {};
 
     const byId = new Map(registry.map((m) => [m.id, m]));
     const items = [...merged.games, ...merged.modules, ...merged.sims]
@@ -219,10 +234,12 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
             url: m.url,
             // A row's own durationMinutes wins (¿Ser o estar? is 5); else the type's default.
             minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes)
-                : (m.type === 'game' ? GAME_MINUTES : (m.type === 'sim' ? SIM_MINUTES : null)),
+                : (m.type === 'game' ? GAME_MINUTES : (m.type === 'sim' ? SIM_MINUTES : (m.type === 'video' ? VIDEO_MINUTES : null))),
             extra: extraIds.has(m.id),
             // Optional due date (AA-58), 'YYYY-MM-DD': the student's own one, else the class's.
             due: (extraIds.has(m.id) ? extraDue[m.id] : classDue[m.id]) || '',
+            // A video's mode (AA-129): the student's own, else the class's, else 'answer'.
+            ...(m.type === 'video' ? { mode: (extraIds.has(m.id) ? extraMode[m.id] : classMode[m.id]) || 'answer' } : {}),
         }))
         .sort((a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9));
 
@@ -236,7 +253,7 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
  * saveAssignments in Mission Control) — reading only assignedModules is what made the
  * dashboard drop every assigned game, and would drop every assigned simulation.
  *
- * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra }] }
+ * Returns { code, classroom, name, items: [{ id, name, type, typeLabel, url, minutes, extra, due, mode? }] }
  * or null when the class does not exist. An id the registry no longer lists, or one with
  * no live page, is left out rather than rendered as a link to nowhere.
  */

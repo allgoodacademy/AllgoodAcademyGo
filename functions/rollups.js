@@ -102,6 +102,7 @@ function registryModuleIds(catalog) {
     (catalog.GAMES || []).forEach((g) => add(g.module));
     (catalog.SIMS || []).forEach((x) => { add(x.id); add(x.stream); });
     (catalog.ESPANOL || []).forEach((x) => add(x.module));
+    (catalog.VIDEOS || []).forEach((x) => add(x.module));
     return ids;
 }
 function todayIntegrity(today, known) {
@@ -184,6 +185,7 @@ function termStart(ms) {
 // withTest: the "Show test data" variant. Test accounts and visits count like any other.
 function compute(raw, catalog, now, { withTest = false } = {}) {
     const { COURSES, OFF_FUNNEL_COURSES, SIMS, ESPANOL, GAMES } = catalog;
+    const VIDEOS = catalog.VIDEOS || [];
     const M = catalog.metrics;
     const since = (r) => (r ? now - r * DAY : 0);
 
@@ -596,6 +598,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     GAMES.forEach((g) => { if (!nameByModule[g.module]) nameByModule[g.module] = g.name; if (!linkByModule[g.module]) linkByModule[g.module] = `#/games/${g.module}`; });
     SIMS.forEach((x) => { nameByModule[x.stream] = nameByModule[x.id] = x.name; linkByModule[x.stream] = linkByModule[x.id] = `#/simulations/${x.stream}`; });
     ESPANOL.forEach((x) => { nameByModule[x.module] = x.name; linkByModule[x.module] = `#/espanol/${x.module}`; });
+    VIDEOS.forEach((x) => { nameByModule[x.module] = x.name; linkByModule[x.module] = `#/module/${x.module}`; });
     const moduleByName = {};
     [...COURSES.map((c) => [c.gameNames, c.id]), ...GAMES.map((g) => [g.gameNames, g.module]), ...ESPANOL.map((x) => [x.gameNames, x.module])].forEach(([names, id]) => names.forEach((n) => { if (!moduleByName[n]) moduleByName[n] = id; }));
     const busy = new Map();   // module -> { learners: Set, finished: Set }
@@ -666,6 +669,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             ss: sessionsAll.filter((s) => s.stream === x.stream), sc: [], pr: [] })),
         ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
+        // Watch + Answer videos (AA-129): stream 'video', one module id per episode. A step is a
+        // quarter watched (25/50/75/95%); finished is watch-answer.js's own rule.
+        ...VIDEOS.map((x) => ({ c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: null }, id: x.module, type: 'video', link: `#/module/${x.module}`,
+            ss: sessionsAll.filter((s) => s.stream === 'video' && s.module === x.module), sc: [], pr: [] })),
     ];
     // RATING RATE (RT1, AA-101; students on both sides since AA-119, 2026-12-18; definitions in
     // docs/data-dictionary.md §10): RATERS, the solo finishers below who rated the module in the
@@ -760,6 +767,45 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
             const a = since(r), by = new Map();
             first.forEach((v) => { if (v.ms < a) return; const q = by.get(v.step) || by.set(v.step, { key: `|${v.step}`, step: v.step, number: v.step, title: '', graded: true, options: [], firstStudents: 0, firstRight: 0 }).get(v.step); q.firstStudents++; if (v.matched) q.firstRight++; });
             return [r, [...by.values()].sort((x, y) => x.firstRight / x.firstStudents - y.firstRight / y.firstStudents || x.step - y.step)];
+        })) };
+    }
+    // Watch + Answer videos (AA-129): per video and range, from its own events (stream 'video'),
+    // learners only (teachers and test accounts are already out of `events`); Present mode
+    // sends nothing on the student stream, so it never counts here. Per learner: the highest
+    // quarter reached (video_progress pct), the mode they started in (video_start), and their
+    // LATEST answer at each stop (video_stop_answer: choices are option ids, correct on a
+    // check). quartiles[k] = learners reaching 25/50/75/95%; stops[id] = { answered, counts
+    // {option: n}, right (checks; null on a reflection), skipped }; modes = learners per mode.
+    for (const v of VIDEOS) {
+        const ev = events.filter((e) => e.stream === 'video' && e.module === v.module && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
+        if (!ev.length) continue;
+        questions[safeKey(v.module)] = { kind: 'video', ranges: Object.fromEntries(RANGES.map((r) => {
+            const a = since(r);
+            const per = new Map();   // uid -> { pct, mode, answers: { stop: { choices, correct } }, skipped: Set }
+            const P = (uid) => per.get(uid) || per.set(uid, { pct: 0, mode: null, answers: {}, skipped: new Set() }).get(uid);
+            ev.forEach((e) => {
+                if (e.ms < a) return;
+                const x = P(e.uid);
+                if (e.event === 'video_start') x.mode = String(e.meta.mode || x.mode || '');
+                else if (e.event === 'video_progress') x.pct = Math.max(x.pct, Number(e.meta.pct) || 0);
+                else if (e.event === 'video_complete') x.pct = Math.max(x.pct, 95);
+                else if (e.event === 'video_stop_answer' && e.meta.stop) { x.answers[e.meta.stop] = { choices: Array.isArray(e.meta.choices) ? e.meta.choices.map(String) : [], correct: typeof e.meta.correct === 'boolean' ? e.meta.correct : null }; x.skipped.delete(e.meta.stop); }
+                else if (e.event === 'video_stop_skip' && e.meta.stop && !x.answers[e.meta.stop]) x.skipped.add(String(e.meta.stop));
+            });
+            const learners = [...per.values()];
+            const stops = {};
+            learners.forEach((x) => {
+                Object.entries(x.answers).forEach(([id, ans]) => {
+                    const st = stops[safeKey(id)] || (stops[safeKey(id)] = { answered: 0, counts: {}, right: null, skipped: 0 });
+                    st.answered++;
+                    ans.choices.forEach((c) => { st.counts[safeKey(c)] = (st.counts[safeKey(c)] || 0) + 1; });
+                    if (ans.correct !== null) st.right = (st.right || 0) + (ans.correct ? 1 : 0);
+                });
+                x.skipped.forEach((id) => { const st = stops[safeKey(id)] || (stops[safeKey(id)] = { answered: 0, counts: {}, right: null, skipped: 0 }); st.skipped++; });
+            });
+            const modes = {};
+            learners.forEach((x) => { if (x.mode) modes[safeKey(x.mode)] = (modes[safeKey(x.mode)] || 0) + 1; });
+            return [r, { learners: learners.length, quartiles: [25, 50, 75, 95].map((q) => learners.filter((x) => x.pct >= q).length), stops, modes }];
         })) };
     }
     // ---- LEARNERS (BI1, AA-121): the students behind every module tile ----
@@ -896,7 +942,7 @@ const STUDENT_STEPS = ['join', 'start', 'finish', 'klass', 'save'];
 function moduleNamer(catalog) {
     const byKey = new Map(), byStream = new Map();
     const put = (k, name) => { if (k && name && !byKey.has(k)) byKey.set(k, name); };
-    [...(catalog.COURSES || []), ...(catalog.OFF_FUNNEL_COURSES || []), ...(catalog.GAMES || []), ...(catalog.ESPANOL || [])].forEach((c) => {
+    [...(catalog.COURSES || []), ...(catalog.OFF_FUNNEL_COURSES || []), ...(catalog.GAMES || []), ...(catalog.ESPANOL || []), ...(catalog.VIDEOS || [])].forEach((c) => {
         [c.id, c.module, c.registryId, ...(c.gameNames || [])].forEach((k) => put(k, c.name));
     });
     (catalog.SIMS || []).forEach((c) => { [c.id, ...(c.gameNames || [])].forEach((k) => put(k, c.name)); if (c.stream) byStream.set(c.stream, c.name); });
@@ -1085,7 +1131,9 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     }
     // The simulations' own events (Present mode, guess matched): one equality query per stream.
     async function readSimEvents(catalog) {
-        const lists = await Promise.all(catalog.SIMS.map((sim) => all(root.collection('events').where('stream', '==', sim.stream), (d) => d.data())));
+        // Plus the Watch + Answer videos' stream (AA-129), one more query for every episode.
+        const streams = [...catalog.SIMS.map((sim) => sim.stream), ...((catalog.VIDEOS || []).length ? ['video'] : [])];
+        const lists = await Promise.all(streams.map((st) => all(root.collection('events').where('stream', '==', st), (d) => d.data())));
         return lists.flat();
     }
 
