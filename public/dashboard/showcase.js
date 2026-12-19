@@ -475,11 +475,12 @@ function ctaFor(i) {
     if (p) return es ? 'Continuar' : 'Resume';
     return es ? 'Empezar' : 'Start';
 }
-function startLink(i, label, cls = 'sc-btn go') {
+// `attrs`: extra attributes (AA-132: data-ns-try marks a teacher preview's Try it for the Next step card).
+function startLink(i, label, cls = 'sc-btn go', attrs = '') {
     const es = (i.type === 'story' || i.type === 'estampa') && /^(Empezar|Continuar|Otra vez)( · Nivel \d+)?$/.test(label) ? ' lang="es"' : '';
     // An Estampa starts its current nivel: the launch log records that nivel's own name.
     const name = i.type === 'estampa' ? i.startName : i.name;
-    return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(name)}">${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
+    return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(name)}"${attrs ? ` ${attrs}` : ''}>${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
 }
 // A teacher preview (WL1) sees the students' own hero: what students see, with the main button
 // reading Assign to a class (the sign-up path) and Try it beside it.
@@ -505,7 +506,7 @@ function renderHero() {
                 <p class="sc-blurb">${esc(i.blurb)}</p>
                 ${p && p.state === 'go' ? `<div class="sc-hprog">${p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(line)}</span></div>` : (line ? `<p class="sc-hline">${esc(line)}</p>` : '')}
                 <div class="sc-btns">${previewing()
-                    ? `<a class="sc-btn go" href="${SIGN_UP}">Assign to a class<span class="sr">: ${esc(i.name)}. Make a free class first</span></a>${startLink(i, 'Try it', 'sc-btn ghost')}`
+                    ? `<a class="sc-btn go" href="${SIGN_UP}">Assign to a class<span class="sr">: ${esc(i.name)}. Make a free class first</span></a>${startLink(i, 'Try it', 'sc-btn ghost', 'data-ns-try')}`
                     : startLink(i, h.cta)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
             </div>
             <div class="sc-hero-art sc-art" aria-hidden="true">${artHTML(i)}</div>
@@ -1139,12 +1140,11 @@ function acctAction(a) {
     if (a === 'signout') d.openSignOut($('sc-av'));
 }
 // WL1: "I'm a teacher, switch" / "I'm a student, switch". Sets ag_role (the dashboard's own
-// 'ag:role' listener stores it and redraws); switching to teacher starts the teacher tour
-// (/dashboard/welcome.js). Counted as /welcome/switch/<role>/.
+// 'ag:role' listener stores it and redraws); switching to teacher shows the Next step card
+// (/dashboard/nextstep.js, AA-132). Counted as /welcome/switch/<role>/.
 function switchRole() {
     const role = isT() ? 'student' : 'teacher';
     wlCount('switch', role);
-    if (role === 'teacher') { try { sessionStorage.setItem('ag_wl_tour', '1'); } catch (e) { /* storage blocked */ } window.agWlTour = true; }
     window.dispatchEvent(new CustomEvent('ag:role', { detail: { role, via: 'switch' } }));
     $('sc-live').textContent = role === 'teacher' ? 'Switched to teacher preview.' : 'Switched to the student dashboard.';
     window.scrollTo({ top: 0 });

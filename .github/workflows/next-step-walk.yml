@@ -1,0 +1,43 @@
+# Next step walk (NS1, AA-132): the teacher happy path. Sign up (emulator Google) -> card 2b ->
+# Show me rings the class pill and Show the code on screen -> card 3 -> Labs -> a lesson ->
+# Assign… -> the words sit INSIDE the Assign sheet and its main button is enabled with 0 students
+# -> card 4 waiting -> a student starts -> See your first results -> Reports -> ✓ -> Hide this ->
+# no card after a reload; a teacher with results from 10 days ago gets no card; the pointer's
+# words stay inside the viewport (or dialog) and off their target at 1366, 1024 and 390 wide;
+# Help's "Your first 5 minutes" says "Make your free class first" in the preview. Headless
+# Chromium against the LOCAL auth + Firestore emulators.
+name: Next step walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/help/**'
+      - 'public/insider/help-funnel.js'
+      - 'public/mission-control/**'
+      - 'tests/next-step-walk.test.mjs'
+      - '.github/workflows/next-step-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:next-step

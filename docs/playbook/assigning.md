@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A teacher assigns from any item's page: **Assign…** opens a sheet with **Whole class** or **Choose students**, and an optional due date. Whole-class work goes to everyone in the class, including students who join later. Work for chosen students goes only to them, on top of the whole class's work: it never replaces it, and nobody else's list changes. Each student sees the two together in the first row of their Home, **From your teacher** (titled with the teacher's name when there is one), with the due date or "Just for you" on the card.
+A teacher assigns from any item's page: **Assign…** opens a sheet with **Whole class** or **Choose students**, and an optional due date. Whole-class work goes to everyone in the class, including students who join later. A brand-new class with nobody in it yet can still get whole-class work (the sheet says "Everyone who joins" the class). Work for chosen students goes only to them, on top of the whole class's work: it never replaces it, and nobody else's list changes. Each student sees the two together in the first row of their Home, **From your teacher** (titled with the teacher's name when there is one), with the due date or "Just for you" on the card.
 
 ## Steps
 
