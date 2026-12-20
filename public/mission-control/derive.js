@@ -1548,7 +1548,7 @@ export function drillSim(sim, students = []) {
             .sort((a, b) => evMs(a) - evMs(b));
         const seen = new Set();
         for (const e of mine) {
-            if (e.meta && e.meta.mode === 'class') presentSessions.add(`${s.uid}|${e.sessionId}`);
+            if (e.meta && (e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true))) presentSessions.add(`${s.uid}|${e.sessionId}`);
             if (e.event !== `${sim.eventPrefix}_reveal` || !e.meta || e.meta.step == null) continue;
             if (seen.has(e.meta.step)) continue;
             seen.add(e.meta.step);

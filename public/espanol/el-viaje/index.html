@@ -1493,7 +1493,7 @@ const CV=(()=>{
   }
   function toggle(n,link){
     const p=box(n).querySelector('.cv-panel'),show=p.hidden;p.hidden=!show;link.setAttribute('aria-expanded',String(show));
-    if(show&&!on){on=true;S.mode='class';T('class_mode',{gate:n})}
+    if(show&&!on){on=true;S.mode='class'}   // the mode itself is tracked once, as present_mode (story-presentar.js)
   }
   function reveal(n){
     const b=box(n);if(!b||!counts[n])return;

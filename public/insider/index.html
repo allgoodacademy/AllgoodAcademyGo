@@ -2366,7 +2366,9 @@
             const ev = n => events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
             const completed = sessions.filter(s => isFinished(s));
             const act = completed.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
-            const classSessions = new Set([...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class').map(e => e.sessionId));
+            // Present mode: the shared present_mode { on } event (AA-60 VS3), the per-sim <prefix>_mode
+            // it replaced (still in older data), or a guess or step made in class mode.
+            const classSessions = new Set([...events.filter(e => e.event === 'present_mode' && e.meta && e.meta.on === true), ...[...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class')].map(e => e.sessionId));
             const reveals = ev('reveal');
             const matched = reveals.filter(e => e.meta.matched).length;
             return { sim, sessions, events, ev, completed, learners: new Set(sessions.map(s => s.uid)).size,

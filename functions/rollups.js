@@ -391,7 +391,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const ev = events.filter((e) => e.stream === sim.stream && e.meta).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 }));
         return { key: sim.stream, sim, extra: (ss, a) => {
             const inR = ev.filter((e) => e.ms >= a);
-            const classSessions = new Set(inR.filter((e) => [`${sim.prefix}_mode`, `${sim.prefix}_prediction`, `${sim.prefix}_step_start`].includes(e.event) && e.meta.mode === 'class').map((e) => e.sessionId));
+            // Present mode: the shared present_mode { on } event (AA-60 VS3), the per-sim <prefix>_mode it
+            // replaced (still in older data), or a guess or step made in class mode. Same rule as Insider's simStats().
+            const classSessions = new Set(inR.filter((e) => (e.event === 'present_mode' && e.meta.on === true)
+                || ([`${sim.prefix}_mode`, `${sim.prefix}_prediction`, `${sim.prefix}_step_start`].includes(e.event) && e.meta.mode === 'class')).map((e) => e.sessionId));
             const reveals = inR.filter((e) => e.event === `${sim.prefix}_reveal`);
             return { classN: ss.filter((s) => classSessions.has(s.sessionId)).length, reveals: reveals.length, matched: reveals.filter((e) => e.meta.matched).length };
         } };
@@ -695,7 +698,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // rollups written before. Teachers and test accounts are already out of d.ss. null under
     // MIN_RATE_FINISHES students: Insider shows "—" rather than a rate off 1 or 2 students.
     // Take the Bait counts a Level 5 win (completed), the only finish that asks for a rating.
-    const classPlay = new Set(events.filter((e) => e.meta && e.meta.mode === 'class' && e.sessionId).map((e) => e.sessionId));
+    const classPlay = new Set(events.filter((e) => e.meta && (e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true)) && e.sessionId).map((e) => e.sessionId));
     const isClassPlay = (s) => (s.summary && s.summary.mode === 'class') || classPlay.has(s.sessionId);
     const perByRow = new Map();   // row id -> what LEARNERS below lists (BI1, AA-121)
     const moduleRows = defs.map((d) => {
@@ -769,7 +772,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // Simulations: the first reveal at each prediction step, per learner, outside Present mode.
     for (const sim of SIMS) {
         const ev = events.filter((e) => e.stream === sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
-        const classS = new Set(ev.filter((e) => e.meta.mode === 'class').map((e) => e.sessionId));
+        const classS = new Set(ev.filter((e) => e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true)).map((e) => e.sessionId));
         const first = new Map();   // uid|step -> { ms, matched }
         ev.forEach((e) => { if (e.event !== `${sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const k = `${e.uid}|${e.meta.step}`; if (!first.has(k)) first.set(k, { step: Number(e.meta.step), ms: e.ms, matched: !!e.meta.matched }); });
         if (!first.size) continue;
@@ -841,7 +844,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const simFirst = new Map();   // uid -> { number: right? }
         if (d.type === 'sim') {
             const ev = events.filter((e) => e.stream === d.sim.stream && e.meta && e.uid).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 })).sort((x, y) => x.ms - y.ms);
-            const classS = new Set(ev.filter((e) => e.meta.mode === 'class').map((e) => e.sessionId));
+            const classS = new Set(ev.filter((e) => e.meta.mode === 'class' || (e.event === 'present_mode' && e.meta.on === true)).map((e) => e.sessionId));
             ev.forEach((e) => { if (e.event !== `${d.sim.prefix}_reveal` || e.meta.step == null || classS.has(e.sessionId)) return; const m = simFirst.get(e.uid) || simFirst.set(e.uid, {}).get(e.uid); if (!(e.meta.step in m)) m[e.meta.step] = e.meta.matched ? 1 : 0; });
         }
         const rows = [];

@@ -448,9 +448,10 @@ test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches w
         assert.match(await page.$eval('.vote', (v) => v.textContent), /Manos arriba/);
         const start = await page.evaluate(() => window.__ev.find((e) => e[0] === 'soe_start')[1]);
         assert.equal(start.classMode, true);
-        // Only the existing events: nothing new is tracked for the switch itself.
+        // The switch itself is the one shared present_mode { on } event (AA-60 VS3), nothing else.
+        assert.deepEqual(await page.evaluate(() => window.__ev.filter((e) => e[0] === 'present_mode').map((e) => e[1].on)), [true]);
         const names = await page.evaluate(() => Array.from(new Set(window.__ev.map((e) => e[0]))));
-        assert.deepEqual(names.filter((n) => !['init', 'soe_start', 'step', 'plan'].includes(n)), []);
+        assert.deepEqual(names.filter((n) => !['init', 'soe_start', 'step', 'plan', 'present_mode'].includes(n)), []);
         // Remembered on a plain link; ?mode=solo still plays solo.
         const again = await who.open('/espanol/ser-o-estar/');
         await again.waitForSelector('#present');
@@ -463,7 +464,7 @@ test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches w
     });
 });
 
-test('Present mode: El Viaje and El Mundial show the class vote only in Present mode; switching it on tracks class_mode as before', SKIP, async () => {
+test('Present mode: El Viaje and El Mundial show the class vote only in Present mode; switching it on tracks present_mode', SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'teacher');
         for (const slug of ['el-viaje', 'el-mundial']) {
@@ -473,9 +474,80 @@ test('Present mode: El Viaje and El Mundial show the class vote only in Present 
             const on = await who.open(`/espanol/${slug}/?mode=presentar&class=TEST01`);
             await on.waitForSelector('.pm-bar');
             assert.equal((await look(on)).classVote, true, `${slug}: no class vote in Present mode`);
+            const ev = await on.evaluate(() => window.__ev.filter((e) => /_mode$/.test(e[0])).map((e) => [e[0], e[1].on]));
+            assert.deepEqual(ev, [['present_mode', true]], `${slug}: one present_mode event, no class_mode`);
+            assert.deepEqual(await solo.evaluate(() => window.__ev.filter((e) => /_mode$/.test(e[0]))), [], `${slug}: solo play tracks no mode event`);
         }
         await who.ctx.close();
     });
+});
+
+/* ── The five simulations match (AA-60 VS3) ──────────────────────────────────────────────── */
+const SIMS = { 'the-dig': '#present', watercycle: '#presentBtn', seasons: '#presentBtn', 'wolves-and-deer': '#presentBtn', snowball: '#presentBtn' };
+const simLook = (page, sel) => page.evaluate((sel) => {
+    const b = document.querySelector(sel);
+    return {
+        button: !!b && b.getClientRects().length > 0,
+        label: b ? b.textContent.trim() : '',
+        pressed: b ? b.getAttribute('aria-pressed') : null,
+        presenting: document.body.classList.contains('present') || document.documentElement.classList.contains('present') || !!document.querySelector('.present'),
+        offer: Array.from(document.querySelectorAll('button')).some((x) => x !== b && x.getClientRects().length > 0 && /present/i.test(x.textContent)),
+        // [name, on] for each mode event (a page may add its version, `v`, to the meta).
+        modes: (window.__ev || []).filter((e) => /_mode$/.test(e[0]) && e[0] !== 'audio_mode').map((e) => [e[0], e[1] && e[1].on]),
+    };
+}, sel);
+
+test('Present mode, simulations: students and signed-out visitors see no button and no offer, even with #present', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        for (const persona of ['student', 'saved', 'out']) {
+            const who = await as(browser, base, persona);
+            for (const [slug, sel] of Object.entries(SIMS)) for (const q of ['', '#present']) {
+                const page = await who.open(`/simulations/${slug}/${q}`);
+                const s = await simLook(page, sel);
+                assert.deepEqual([s.button, s.presenting, s.offer, s.modes], [false, false, false, []], `${persona} ${slug} ${q}`);
+                await page.close();
+            }
+            assert.deepEqual(who.errors, []);
+            await who.ctx.close();
+        }
+    });
+});
+
+test('Present mode, simulations: a teacher sees it off, #present opens it on, the choice is remembered, one present_mode event', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        for (const [slug, sel] of Object.entries(SIMS)) {
+            const who = await as(browser, base, 'teacher');
+            const page = await who.open(`/simulations/${slug}/`);
+            await page.waitForSelector(sel, { state: 'visible' });
+            let s = await simLook(page, sel);
+            assert.deepEqual([s.label, s.pressed, s.presenting, s.modes], ['Present mode', 'false', false, []], `${slug}: off by default`);
+            await page.click(sel);
+            s = await simLook(page, sel);
+            assert.deepEqual([s.label, s.pressed, s.presenting, s.modes], ['Present mode', 'true', true, [['present_mode', true]]], `${slug}: switched on`);
+            assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 1 });
+            const again = await who.open(`/simulations/${slug}/`);
+            await again.waitForSelector(sel, { state: 'visible' });
+            assert.equal((await simLook(again, sel)).pressed, 'true', `${slug}: remembered`);
+            await again.click(sel);
+            s = await simLook(again, sel);
+            assert.deepEqual([s.pressed, s.modes.at(-1)], ['false', ['present_mode', false]], `${slug}: switched off`);
+            const asked = await who.open(`/simulations/${slug}/#present`);
+            await asked.waitForSelector(sel, { state: 'visible' });
+            assert.equal((await simLook(asked, sel)).pressed, 'true', `${slug}: #present opens it on`);
+            assert.deepEqual(who.errors, []);
+            await who.ctx.close();
+        }
+    });
+});
+
+test('Present mode: one registered event, and the old per-activity names are gone from the pages', async () => {
+    const read = (p) => readFile(new URL(`../public/${p}`, import.meta.url), 'utf8');
+    const reg = JSON.parse(await read('data/modules-registry.json'));
+    const rows = (reg.modules || reg).filter((m) => (m.events || []).some((e) => /^(present|class|dig|wc|rs|wd|sb)_mode$/.test(e)));
+    assert.equal(rows.length, 10, 'four stories, ¿Ser o estar? and five simulations');
+    for (const m of rows) assert.deepEqual(m.events.filter((e) => /_mode$/.test(e) && e !== 'audio_mode'), ['present_mode'], m.id);
+    const pages = [...STORIES.map((s) => `espanol/${s}/index.html`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `simulations/${s}/index.html`), 'js/story-presentar.js'];
+    for (const p of pages) assert.doesNotMatch(await read(p), /['"](class|dig|wc|rs|wd|sb)_mode['"]|log\('mode'/, p);
 });
 
 test('Present mode: the dashboards ask for it the same way', () => {

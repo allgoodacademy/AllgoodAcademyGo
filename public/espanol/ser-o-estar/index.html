@@ -641,12 +641,14 @@ $('pistaBtn').onclick = () => {
    One button, shown only to a signed-in teacher account. Off unless the link asks (#present from
    "Show on screen"; ?clase=1 is the old link and still works) or this teacher left it on last
    time (/js/present-mode.js). A student who adds the parameter plays solo: no button, no mode.
-   What it does is unchanged: the 5-second hands-up count, and classMode on the same events. */
+   What it does is unchanged: the 5-second hands-up count, and classMode on the same events.
+   Turning it on or off sends present_mode { on }, the event every activity shares (VS3). */
 function setPresent(on) {
     PRESENT = !!on;
     $('present').setAttribute('aria-pressed', String(PRESENT));
     $('pnote').hidden = !PRESENT;
     document.body.classList.toggle('present', PRESENT);   // hides the site nav, as on the sims
+    track('present_mode', { on: PRESENT });   // the one shared event (AA-60 VS3); a setting, not a learning action
 }
 teacherReady.then((t) => {
     if (!t) return;
