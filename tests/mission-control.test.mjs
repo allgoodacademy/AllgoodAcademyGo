@@ -1239,7 +1239,7 @@ test('skills catalog: every Digital Decisions Case 2-6 is tagged, Cases 1 and 7 
         assert.deepEqual(Object.keys(DD_ITEMS[id]), ['1', '2', '3', '4', '5'], id);
     }
     const dd = Object.keys(SKILL_CAT).filter((k) => !k.startsWith('es.'));
-    assert.equal(dd.length, 16 + 13, 'the 16 Digital Decisions skills and the 13 AI Decisions skills (AA-142)');
+    assert.equal(dd.length, 16 + 13 + 23, 'the 16 Digital Decisions skills, the 13 AI Decisions skills (AA-142) and the 23 Real World Ready and Room to Think skills (AA-143)');
     for (const k of Object.keys(SKILL_CAT)) assert.ok(SKILL_CAT[k].canDo && SKILL_CAT[k].name && SKILL_CAT[k].studentName, k);
 });
 
@@ -1994,3 +1994,158 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
     assert.equal(notes.commonWrong.i, 1);
     assert.deepEqual(notes.dead.map((o) => o.i), [2]);
 });
+
+/* SKILL COVERAGE BATCH B (AA-143, SK3): the Real World Ready and Room to Think Challenges join
+   Mission Control's data and are tagged; their labs record no per-Case answer yet, so they are
+   Practices (registry skillRole), never evidence. The real registry, catalog and module data. */
+{
+    const B = Object.fromEntries(REG_ROWS.map((m) => [m.id, m]));
+    const RWR_LABS = ['money-as-a-skill', 'conflict-has-a-winner', 'reading-the-room'];
+    const RTT_LABS = ['ten-voices-one-source', 'the-question-decides-the-answer', 'where-you-say-it', 'the-cost-of-later'];
+    const five = (id, steps, right = 3) => ['a', 'b', 'c', 'd', 'e'].map((u, i) => ({ uid: u, name: u, modules: {},
+        events: steps.map((step, j) => answer(id, step, i < right ? 3 : 0, j + 1)) }));
+
+    test('AA-143: both Challenges are in MODULE_DATA, 1-based, with the page\'s own words and scores', () => {
+        for (const [id, slug, game] of [['rwr-challenge', 'rwr-challenge', 'Real World Ready Challenge'], ['rtt-challenge', 'rtt-challenge', 'Room to Think Challenge']]) {
+            const m = MODULE_DATA[id];
+            assert.ok(m, id);
+            assert.equal(m.kind, 'challenge'); assert.equal(m.indexBase, 1); assert.equal(m.stepsTotal, 24);
+            assert.equal(m.slug, slug); assert.deepEqual(m.gameNames, [game]);
+            assert.deepEqual(m.gameNames, B[id].gameNames, `${id}: the registry's gameNames`);
+            // Three options, exactly one best answer (Room to Think's Q4 has two that score 1).
+            for (const st of m.steps) { assert.equal(st.choices.length, 3); assert.equal(st.choices.filter((c) => c.score === 3).length, 1); }
+        }
+        // Spot checks against the pages: RWR scenario 1 is the $30 speaker (M1), RTT scenario 13 the school trip (A1).
+        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /\$30 speaker/);
+        // The page cuts " Question: What do you do?" off each title before showing it, so the report does too.
+        assert.equal(MODULE_DATA['rwr-challenge'].steps.filter((s) => /Question:/.test(s.title)).length, 0);
+        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /suggest \$15 each\.$/);
+        assert.equal(MODULE_DATA['rwr-challenge'].steps[0].choices[1].score, 3);
+        assert.match(MODULE_DATA['rtt-challenge'].steps[12].title, /school trip/);
+        assert.equal(MODULE_DATA['rtt-challenge'].steps[12].choices[2].text, 'Let it run and tell him in the car');
+        // The DDC and AIC entries are untouched by adding these two.
+        assert.equal(MODULE_DATA.ddc.stepsTotal, 28); assert.equal(MODULE_DATA.aic.stepsTotal, 24);
+    });
+
+    test('AA-143: every RWR and RTT scenario is tagged, each to one skill, matched by content (the C&LS calls hold)', () => {
+        for (const id of ['rwr-challenge', 'rtt-challenge']) {
+            assert.deepEqual(Object.keys(ITEMS_OF[id]).map(Number), [...Array(24).keys()], `${id}: all 24`);
+            for (const it of Object.values(ITEMS_OF[id])) { assert.equal(it.skills.length, 1); assert.ok(SKILL_CAT[it.skills[0]], it.skills[0]); }
+        }
+        const r = (step) => ITEMS_OF['rwr-challenge'][step].skills[0];
+        const t = (step) => ITEMS_OF['rtt-challenge'][step].skills[0];
+        // RWR: 0-7 money, 8-15 conflict, 16-23 reading the room, as the page orders them.
+        for (let s = 0; s < 8; s++) assert.match(r(s), /^fin\.money\./);
+        for (let s = 8; s < 16; s++) assert.match(r(s), /^sel\.conflict\./);
+        for (let s = 16; s < 24; s++) assert.match(r(s), /^sel\.social\./);
+        assert.equal(r(5), 'fin.money.terms-first', 'M6, the unpaid $20 with no terms');
+        assert.equal(r(12), 'sel.conflict.repair', 'C5, the weak apology: name what was missing');
+        assert.equal(r(21), 'sel.social.check-the-read', 'R6, the conversation stops: sit with not knowing (not adjust-live)');
+        assert.equal(r(20), 'sel.social.adjust-live', 'R5, the joke that touched something private');
+        assert.match(MODULE_DATA['rwr-challenge'].steps[21].title, /conversation stops/);
+        // RTT: S, Q, A, L in sixes.
+        assert.equal(t(15), 'sel.social.right-room', 'A4, the haircut: something true and small now, properly later');
+        assert.equal(t(17), 'sel.social.who-needs-to-know', 'A6, quiet is not secret');
+        assert.equal(t(23), 'sel.self.plan-for-others', 'L6, take the early draft to the Tuesday drop-in');
+        assert.equal(t(21), 'sel.self.first-ten-minutes', 'L4, the dairy-free menu');
+        assert.match(MODULE_DATA['rtt-challenge'].steps[15].title, /haircut/);
+        assert.match(MODULE_DATA['rtt-challenge'].steps[23].title, /drop-in/);
+    });
+
+    test('AA-143: a class with RWR Challenge answers shows the fin / conflict / social rows on the Skills card', () => {
+        const id = 'rwr-challenge';
+        const students = five(id, [...Array(24).keys()]);
+        const res = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, students);
+        const ids = res.skills.map((k) => k.id);
+        assert.equal(ids.filter((k) => k.startsWith('fin.money.')).length, 6);
+        assert.equal(ids.filter((k) => k.startsWith('sel.conflict.')).length, 5);
+        assert.equal(ids.filter((k) => k.startsWith('sel.social.')).length, 5);
+        assert.equal(ids.length, 16);
+        for (const k of res.skills) {
+            assert.ok(SKILL_CAT[k.id] && SKILL_CAT[k.id].name, `${k.id} has a row name`);
+            assert.equal(k.enough, true); assert.equal(k.students, 5);
+            assert.equal(k.right / k.checks, 3 / 5);
+        }
+        // Two scenarios feed Split costs by use (M1, M2): ten checks.
+        assert.equal(skillOf(res, 'fin.money.fair-split').checks, 10);
+        assert.equal(skillOf(res, 'sel.social.check-the-read').checks, 20, 'R1, R2, R6, R8');
+        // The answer joins at scenarioIndex - 1: one right answer at scenario 8 (the damaged case, M8) is "Ask about the price".
+        const one = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, [{ uid: 'z', name: 'z', modules: {}, events: [choiceEv('rwr-challenge', 8, 2, 3, 1)] }]);
+        assert.deepEqual(one.skills.filter((k) => k.checks).map((k) => k.id), ['fin.money.ask']);
+        // Under 70% on 5+ students: reteach names a Challenge scenario that feeds it.
+        const weak = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, five(id, [...Array(24).keys()], 1));
+        const re = reteachFirst(weak, SKILL_CAT);
+        assert.ok(re && re.where && re.where.module === id);
+    });
+
+    test('AA-143: the same for the RTT Challenge, and Raise it in the right room combines with the Digital Decisions labs', () => {
+        const id = 'rtt-challenge';
+        const res = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, five(id, [...Array(24).keys()]));
+        assert.deepEqual(res.skills.map((k) => k.id).sort(), ['dc.info.count-origins', 'dc.info.go-to-origin', 'dc.info.look-another-way', 'dc.info.neutral-question',
+            'sel.self.first-ten-minutes', 'sel.self.plan-for-others', 'sel.social.right-room', 'sel.social.who-needs-to-know']);
+        assert.equal(skillOf(res, 'sel.social.right-room').checks, 25, 'A1, A2, A3, A4, A5');
+        const both = skillSplits(MODULE_DATA, { 'social-intelligence': ITEMS_OF['social-intelligence'], [id]: ITEMS_OF[id] },
+            ['a', 'b', 'c', 'd', 'e'].map((u) => ({ uid: u, name: u, modules: {}, events: [choiceEv(MODULE_DATA['social-intelligence'].slug, 1, 0, 3, 1, V2), answer(id, 12, 0, 2)] })));
+        const k = skillOf(both, 'sel.social.right-room');
+        assert.deepEqual(k.items.filter((x) => x.checks).map((x) => `${x.module}:${x.step}`), ['rtt-challenge:12', 'social-intelligence:1'], 'weakest first');
+        assert.equal(k.right, 5); assert.equal(k.checks, 10);
+    });
+
+    test('AA-143: the 23 new skills carry the CASEL competency the live For Teachers table names for their GoodBlock, and reteach a Challenge item', () => {
+        const page = readFileSync(new URL('../public/for-teachers/index.html', import.meta.url), 'utf8');
+        const live = (lab) => (page.match(new RegExp(`<div class="nm">${lab.replace(/[,]/g, '\\$&')}</div><div class="tr">[^<]*</div><div class="cs">([^<]*)</div>`)) || [])[1].split(' · ').map((c) => `CASEL ${c}`).sort();
+        const want = { 'money-as-a-skill': 'Money as a Skill', 'conflict-has-a-winner': 'Conflict Has a Winner', 'reading-the-room': 'Reading the Room',
+            'ten-voices-one-source': 'Ten Voices, One Source', 'the-question-decides-the-answer': 'The Question Decides the Answer',
+            'where-you-say-it': 'Where You Say It', 'the-cost-of-later': 'The Cost of Later' };
+        let n = 0;
+        for (const [lab, title] of Object.entries(want)) {
+            for (const k of B[lab].practicesSkills) {
+                if (k === 'sel.social.right-room') continue;   // existing skill (AA-130), standards from Social Intelligence
+                n += 1;
+                assert.deepEqual([...SKILL_CAT[k].standards].sort(), live(title), `${k}: ${title}'s live CASEL row`);
+                assert.ok(!SKILL_CAT[k].standards.some((c) => /ISTE/.test(c)), `${k}: no ISTE (not claimed for this pack)`);
+                const r = SKILL_CAT[k].reteach;
+                assert.ok(['rwr-challenge', 'rtt-challenge'].includes(r.module), `${k}: reteach is a Challenge item`);
+                assert.equal(ITEMS_OF[r.module][r.step].skills[0], k);
+            }
+        }
+        assert.equal(n, 23);
+    });
+
+    test('AA-143: the seven RWR and RTT labs are Practices with no items, so they never count as evidence', () => {
+        for (const id of [...RWR_LABS, ...RTT_LABS]) {
+            const m = B[id];
+            assert.equal(m.skillRole, 'practices', id);
+            assert.equal(m.items, undefined, `${id}: no items (records no per-Case answer yet)`);
+            assert.ok(m.practicesSkills.length >= 2);
+            for (const k of m.practicesSkills) assert.ok(SKILL_CAT[k], k);
+        }
+        // Every skill a Challenge proves is practised by one of its pack's labs: the growth pair, once the labs record answers.
+        for (const [ch, labs] of [['rwr-challenge', RWR_LABS], ['rtt-challenge', RTT_LABS]]) {
+            const practised = new Set(labs.flatMap((l) => B[l].practicesSkills));
+            for (const it of Object.values(ITEMS_OF[ch])) assert.ok(practised.has(it.skills[0]), `${ch}: ${it.skills[0]}`);
+        }
+    });
+
+    test('AA-143: the Challenges\' Finished, Started and Mastered read the same with their step data as without it', () => {
+        const at = (ms) => ({ toMillis: () => ms });
+        const cases = [
+            ['finished, passed', [{ gameName: 'Real World Ready Challenge', completed: true, finalScore: 66, lastUpdated: at(daysAgo(1)) }], [{ module: 'rwr-challenge', maxStep: 24, completed: true, startedAt: daysAgo(1), lastSeenAt: daysAgo(1) }]],
+            ['finished, under the badge', [{ gameName: 'Real World Ready Challenge', completed: true, finalScore: 40, lastUpdated: at(daysAgo(1)) }], [{ module: 'rwr-challenge', maxStep: 24, completed: true, startedAt: daysAgo(1), lastSeenAt: daysAgo(1) }]],
+            ['part way', [{ gameName: 'Real World Ready Challenge', completed: false, finalScore: 12, lastUpdated: at(daysAgo(1)) }], [{ module: 'rwr-challenge', maxStep: 6, startedAt: daysAgo(1), lastSeenAt: daysAgo(1) }]],
+            ['not started', [], []],
+        ];
+        for (const id of ['rwr-challenge', 'rtt-challenge']) {
+            const game = B[id].gameNames[0];
+            for (const [what, scores, sessions] of cases) {
+                const r = { row: { uid: 'a', displayName: 'Ana' }, scores: scores.map((s) => ({ ...s, gameName: game })), attempts: [], progress: {}, sessions: sessions.map((s) => ({ ...s, module: id })), gameSessions: [] };
+                const status = (md) => {
+                    const s = studentFromRaw(r, assignmentForStudent({ assignedModules: [id] }, null, md), md, NOW); s.events = [];
+                    const st = itemStatus(s, itemFromRegistry(B[id], id, md));
+                    return { done: st.done, started: st.started, mastered: st.mastered };
+                };
+                assert.deepEqual(status(MODULE_DATA), status({}), `${id}, ${what}`);
+            }
+        }
+    });
+}

@@ -19,6 +19,11 @@
 // students; Case 5 (the hard-feelings question, class totals only) 1 of 6 right, so "Bring it to a
 // person" is Reteach first. The card shows its class number but never a student: no "Who needs
 // it", no column in By student, and its row says "class totals only".
+// AA-143 (SK3): a third teacher whose class has the Real World Ready and Room to Think Challenges
+// assigned (no labs: theirs record no per-Case answer yet). Six students answered all 48 scenarios,
+// 1-based, as the pages write them. Scenario 8 (the damaged phone case, "Ask about the price") 1 of 6
+// right; everything else 5 of 6. So all 24 skills show, "Ask about the price" is Reteach first at
+// 17%, and the reteach line names the Challenge scenario by the words the student saw.
 // SKILLS_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,6 +32,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { MODULE_DATA } from '../public/mission-control/module-data.js';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -55,6 +61,12 @@ const AIC_LAB = 'ai-companions';
 const AIC_NAMES = ['Hana', 'Ivo', 'Jo', 'Kai', 'Lia', 'Max'];
 // step -> how many of the six got it right on the first try (step 4 = Case 5, class only).
 const AIC_RIGHT = { 1: 6, 2: 5, 3: 6, 4: 1 };
+
+// AA-143: the Real World Ready + Room to Think Challenges class.
+const TEACHER3 = { uid: 'sk3_teacher', email: 'sk3-teacher@example.com', password: 'sk3-password-1', name: 'Ms. Okoro' };
+const CODE3 = 'SKWAL3';
+const CH3 = [['rwr-challenge', 'Real World Ready Challenge'], ['rtt-challenge', 'Room to Think Challenge']];
+const CH3_NAMES = ['Nia', 'Omar', 'Pia', 'Quin', 'Rae', 'Sol'];
 
 let srv, base, browser, db, adminAuth, authCore, axeSource;
 
@@ -146,6 +158,35 @@ before(async () => {
         }
         await db.doc(`artifacts/${APP}/sessions/s2_${uid}`).set({ uid, role: 'student', isGuest: true, module: AIC_LAB, gameName: 'AI Companions & Real Friends', stream: 'core', maxStep: 5, stepsTotal: 6, completed: false, activeMs: 6 * 60000, startedAt: Timestamp.fromMillis(now - 86400000), lastSeenAt: Timestamp.fromMillis(t), lastActionAt: Timestamp.fromMillis(t) });
         await db.doc(`artifacts/${APP}/users/${uid}/module_progress/${AIC_LAB}`).set({ highestUnlocked: 4, lastUpdated: Timestamp.fromMillis(t) });
+    }
+
+    // AA-143: Ms. Okoro's class, both Challenges, every scenario answered (scenarioIndex 1-based).
+    await adminAuth.createUser({ uid: TEACHER3.uid, email: TEACHER3.email, password: TEACHER3.password, displayName: TEACHER3.name, emailVerified: true })
+        .catch((e) => { if (!String(e.code).includes('already-exists')) throw e; });
+    await db.doc(`artifacts/${APP}/users/${TEACHER3.uid}`).set({ role: 'teacher', displayName: TEACHER3.name, email: TEACHER3.email, classroomCode: CODE3, teacherConsent: { acceptedAt: Date.now() } });
+    await db.doc(`artifacts/${APP}/classrooms/${CODE3}`).set({ teacherUid: TEACHER3.uid, teacherName: TEACHER3.name, name: 'Advisory', createdAt: new Date(), assignedModules: CH3.map(([id]) => id) });
+    for (const [i, name] of CH3_NAMES.entries()) {
+        const uid = `sk3_s${i}`;
+        await db.doc(`artifacts/${APP}/users/${uid}`).set({ role: 'student', isGuest: true, displayName: name, classroomCode: CODE3 });
+        await db.doc(`artifacts/${APP}/classroom_members/${CODE3}_${uid}`).set({ classroomCode: CODE3, uid, joinedAt: Timestamp.fromMillis(now - 5 * 86400000) });
+        for (const [id, game] of CH3) {
+            let t = now - 86400000 + i * 60000;
+            const gs = db.doc(`artifacts/${APP}/users/${uid}/game_scores/sk3_${id}_${uid}`);
+            let total = 0;
+            for (let sc = 1; sc <= 24; sc++) {
+                const right = id === 'rwr-challenge' && sc === 8 ? i < 1 : i < 5;
+                // The best answer's position in the authored choices (as module-data has them).
+                const best = MODULE_DATA[id].steps[sc - 1].choices.findIndex((c) => c.score === 3);
+                const worst = MODULE_DATA[id].steps[sc - 1].choices.findIndex((c) => c.score !== 3);
+                const meta = { scenarioIndex: sc, choiceIndex: right ? best : worst, score: right ? 3 : MODULE_DATA[id].steps[sc - 1].choices[worst].score };
+                total += meta.score;
+                t += 20000; n += 1;
+                await db.doc(`artifacts/${APP}/events/sk3_e${n}`).set({ uid, role: 'student', isGuest: true, module: id, gameName: game, stream: 'core', sessionId: `s3_${id}_${uid}`, event: 'choice', step: null, meta, ts: Timestamp.fromMillis(t), clientTs: t });
+                await gs.collection('scenario_attempts').doc(`scenario_${sc}`).set({ ...meta, timestamp: Timestamp.fromMillis(t) });
+            }
+            await gs.set({ gameName: game, finalScore: total, completed: true, lastUpdated: Timestamp.fromMillis(t) });
+            await db.doc(`artifacts/${APP}/sessions/s3_${id}_${uid}`).set({ uid, role: 'student', isGuest: true, module: id, gameName: game, stream: 'core', maxStep: 24, stepsTotal: 24, completed: true, activeMs: 15 * 60000, startedAt: Timestamp.fromMillis(now - 86400000), lastSeenAt: Timestamp.fromMillis(t), lastActionAt: Timestamp.fromMillis(t) });
+        }
     }
 });
 after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
@@ -286,6 +327,43 @@ for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['ph
             return r.violations.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0].html.slice(0, 120)})`);
         });
         assert.deepEqual(axe, []);
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
+    test(`SK3 (${label}): the Real World Ready and Room to Think Challenges fill the Skills card`, { skip, timeout: 180000 }, async () => {
+        const { ctx, page, errors } = await teacherPage(viewport, TEACHER3);
+        const s = await cardState(page);
+        assert.equal(s.rows.length, 24, '16 Real World Ready skills and 8 Room to Think skills (Raise it in the right room is one of them)');
+        assert.deepEqual(s.rows[0], { name: 'Ask about the price', pct: '17%', few: false, meta: '6 students · 6 checks' });
+        for (const name of ['Split costs by use', 'Find the option for both', 'Check the read first', 'Count the sources, not the repeats', 'Raise it in the right room', 'Leave room for other people']) {
+            const r = s.rows.find((x) => x.name === name);
+            assert.ok(r, `${name} has a row`);
+            assert.equal(r.pct, '83%', name);
+        }
+        assert.deepEqual(s.rows.find((x) => x.name === 'Check the read first').meta, '6 students · 24 checks', 'R1, R2, R6 and R8');
+        assert.match(s.reteach, /Ask about the price\s+17% right on the first try/);
+        // The scenario's words as the student saw them, ending in one period.
+        assert.match(s.reteach, /Use Real World Ready Challenge, Scenario 8: You find a \$20 phone case[^]*still marked full price\. That's where most of them missed it\./);
+        assert.doesNotMatch(s.reteach, /Question:|\.\./);
+        assert.match(await page.locator('.sk-card .sub').innerText(), /^From Real World Ready Challenge and Room to Think Challenge\. Each Case or scenario practices a skill\./);
+        await shot(page, `skills-rwr-rtt-${label}`, '.sk-card');
+        await page.addScriptTag({ content: axeSource });
+        const axe = await page.evaluate(async () => {
+            const r = await window.axe.run('.sk-card', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+            return r.violations.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0].html.slice(0, 120)})`);
+        });
+        assert.deepEqual(axe, []);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'the page does not scroll sideways');
+        // Open that report: the Challenge's own report, now with its scenarios (it had none before AA-143).
+        await page.click('[data-sk-open]');
+        await page.waitForSelector('[data-back]', { timeout: 10000 });
+        const report = await page.locator('main, body').first().innerText();
+        assert.match(report, /Real World Ready Challenge/);
+        assert.doesNotMatch(report, /Step-by-step detail for this one isn't available yet/);
+        await shot(page, `skills-rwr-report-${label}`);
         assert.deepEqual(errors, []);
         await ctx.close();
     });

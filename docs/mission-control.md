@@ -285,9 +285,10 @@ A game's pack is the pack of the lab in its `defaultDestination`, and the "route
 under it is every lab claiming one of its `skillTags` codes, resolved through the same shared
 module the games themselves use (`public/js/skill-routing.js`).
 
-One current limitation, pre-dating this: `module-data.js` covers the Digital Decisions lab
-only (see its generator's `LAB_IDS`), so the other seven labs are assignable but have no
-step-by-step data for the roster to render. Extending the generator needs its
+One current limitation, pre-dating this: `module-data.js` covers the Digital Decisions and
+AI Decisions labs and all four Challenges (the Real World Ready and Room to Think Challenges
+since AA-143), but not the seven Real World Ready and Room to Think labs, which are assignable
+but have no step-by-step data for the roster to render. Extending the generator needs its
 `CASE_CHOICES.length === stepsTotal` invariant loosened — those labs have `CASE_TITLES` and
 `stepsTotal` but no `CASE_CHOICES` — so it is its own change, not a side effect of this one.
 
@@ -355,7 +356,8 @@ student.
 
 `public/mission-control/module-data.js` is produced by
 `node scripts/build-mission-control-data.js` from the modules themselves — `SCENARIO_DATA` in
-the Digital Decisions Challenge, and `CASE_TITLES` / `CASE_CHOICES` in each lab.
+each of the four Challenges (Digital Decisions, AI Decisions, Real World Ready, Room to Think),
+and `CASE_TITLES` / `CASE_CHOICES` in each lab it covers.
 
 Re-run it after touching any of those arrays. `node scripts/check-modules.js` fails if the
 generated file has drifted, because the failure mode is silent: a reworded option leaves the

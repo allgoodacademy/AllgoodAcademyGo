@@ -7,6 +7,8 @@
 //
 //   SCENARIO_DATA  in public/educational-games/digital-decisions/index.html  (the Challenge)
 //   SCENARIO_DATA  in public/educational-games/ai-decisions/index.html       (AI Decisions Challenge)
+//   SCENARIO_DATA  in public/educational-games/real-world-ready/index.html   (Real World Ready Challenge)
+//   SCENARIO_DATA  in public/educational-games/room-to-think/index.html      (Room to Think Challenge)
 //   CASE_TITLES    in each lab's index.html                                  (step names)
 //   CASE_CHOICES   in each lab's index.html                                  (choice text)
 //   Telemetry.init({ stepsTotal })                                           (how many steps)
@@ -42,6 +44,11 @@ function extractArrayLiteral(src, name, where) {
       else if (c === inStr) inStr = null;
       continue;
     }
+    // Comments are skipped whole (AA-143): the Real World Ready and Room to Think Challenges
+    // label each scenario with a `// M1 — …` line, and an apostrophe in one ("You're") would
+    // otherwise open a string that never closes.
+    if (c === '/' && src[i + 1] === '/') { const nl = src.indexOf('\n', i); i = nl === -1 ? src.length : nl; continue; }
+    if (c === '/' && src[i + 1] === '*') { const end = src.indexOf('*/', i + 2); i = end === -1 ? src.length : end + 1; continue; }
     if (c === '"' || c === "'" || c === '`') { inStr = c; continue; }
     if (c === op) depth++;
     else if (c === cl) { depth--; if (depth === 0) return src.slice(open, i + 1); }
@@ -241,18 +248,50 @@ if (aicSrc.includes('const SCENARIO_CHANGED_V1 = {')) {
   }) } };
 }
 
+// --- Real World Ready and Room to Think Challenges (AA-143, SK3) ---------------------------
+// The DDC's own shape: SCENARIO_DATA { title, cat, choices: [{ text, score, effectiveness }] },
+// one step per scenario, scenarioIndex 1-BASED (selectScenarioChoice(sIdx) is the position in
+// SCENARIO_DATA plus one) and choiceIndex into the authored choices. Room to Think deals the
+// scenarios and rotates the options for display only; both stay keyed on the authored order.
+// Their id is the registry row id, which is also their Telemetry.init({ module }).
+function challengeFrom(file, id, name) {
+  const src = read(file);
+  const list = evalArray(extractArrayLiteral(src, 'SCENARIO_DATA', file), file);
+  const m = {
+    id,
+    name,
+    slug: moduleSlugOf(src, file),
+    gameNames: [gameNameOf(src, file)],
+    kind: 'challenge',
+    indexBase: 1,
+    stepsTotal: stepsTotalOf(src, file),
+    steps: list.map((s) => ({
+      // The words the student saw: Real World Ready's titles end " Question: What do you do?",
+      // which its page cuts off before showing the scene (getScenarioTemplate), so this does too.
+      title: src.includes('title.split(" Question:")[0]') ? s.title.split(' Question:')[0] : s.title,
+      category: s.cat,
+      choices: s.choices.map((c) => ({ text: c.text, score: c.score, effectiveness: c.effectiveness })),
+    })),
+  };
+  if (m.slug !== id) throw new Error(`${file}: Telemetry.init module '${m.slug}' is not the registry id '${id}'`);
+  if (m.steps.length !== m.stepsTotal) throw new Error(`${file}: SCENARIO_DATA has ${m.steps.length} scenarios but Telemetry.init says stepsTotal ${m.stepsTotal}`);
+  return m;
+}
+const rwr = challengeFrom('public/educational-games/real-world-ready/index.html', 'rwr-challenge', 'Real World Ready');
+const rtt = challengeFrom('public/educational-games/room-to-think/index.html', 'rtt-challenge', 'Room to Think');
+
 // --- emit --------------------------------------------------------------------------------
 const modules = {};
-for (const m of [ddc, ...labs, aic]) modules[m.id] = m;
+for (const m of [ddc, ...labs, aic, rwr, rtt]) modules[m.id] = m;
 
 const out = `// GENERATED FILE — DO NOT EDIT BY HAND.
 // Produced by scripts/build-mission-control-data.js from the modules themselves:
-// SCENARIO_DATA in the two Challenges, and CASE_TITLES / CASE_CHOICES in each
+// SCENARIO_DATA in the four Challenges, and CASE_TITLES / CASE_CHOICES in each
 // lab. Edit those arrays and re-run the script; \`node scripts/check-modules.js\` fails if
 // this file has drifted from them.
 //
 // indexBase records how each module numbers the scenarioIndex it writes to
-// scenario_attempts: the Challenge is 1-based, every lab is 0-based.
+// scenario_attempts: every Challenge is 1-based, every lab is 0-based.
 export const MODULE_DATA = ${JSON.stringify(modules, null, 2)};
 
 export default MODULE_DATA;

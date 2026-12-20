@@ -1121,6 +1121,19 @@ let SKILL_CATALOG = {};
       for (const k of it.skills) if (!SK[k]) fail(`${where}: step ${key} names skill "${k}", which is not in ${FILE}`);
     }
   }
+  // AA-143 (SK3): a lab that records no graded answer per Case yet (the Real World Ready and Room
+  // to Think labs) is marked skillRole "practices" with the catalog skills it practises, so a later
+  // growth view knows it is not evidence. Such a row has no `items`: it cannot prove anything.
+  const ROLES = ['practices', 'introduces'];
+  for (const m of REGISTRY.filter((x) => (x.skillRole !== undefined || x.practicesSkills !== undefined) && !x.retired)) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    if (!ROLES.includes(m.skillRole)) fail(`${where}: \`skillRole\` must be one of ${ROLES.join(', ')} (got ${JSON.stringify(m.skillRole)})`);
+    if (m.items) fail(`${where}: has \`skillRole\` "${m.skillRole}" and \`items\`. A row with items proves skills; drop skillRole once its Cases are tagged`);
+    if (m.type !== 'lab') fail(`${where}: only a lab carries \`skillRole\` today (got type "${m.type}")`);
+    const ps = m.practicesSkills;
+    if (!Array.isArray(ps) || !ps.length) fail(`${where}: \`skillRole\` needs \`practicesSkills\`, the catalog skills it practises`);
+    else for (const k of ps) if (!SK[k]) fail(`${where}: \`practicesSkills\` names "${k}", which is not in ${FILE}`);
+  }
 }
 
 // --- VIDEOS (type 'video', Watch + Answer, AA-129, WA1, 2026-12-19) --------------------------

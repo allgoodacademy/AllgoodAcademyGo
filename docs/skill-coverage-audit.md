@@ -10,7 +10,7 @@ Committed from the Notion page of the same name by AA-142 (SK2, batch A), unchan
 
 ## The short version
 
-- **The catalog has 27 skills** (12 digital citizenship, 11 Spanish, 4 social-emotional). **7 of 42 modules are tagged.** *(Before batch A. After it: 40 skills, 13 of 42 modules.)*
+- **The catalog has 27 skills** (12 digital citizenship, 11 Spanish, 4 social-emotional). **7 of 42 modules are tagged.** *(Before batch A. After it: 40 skills, 13 of 42 modules. After batch B: 63 skills, 15 of 42.)*
 - **What already records graded answers:** 29 of 42 modules. They can prove skills once they're tagged (7 already are).
 - **What can't prove a skill yet:** 13 modules: the 7 Real World Ready and Room to Think labs, the 5 simulations and Jolene's Lemonade. They don't record a right-or-wrong answer per step, so they are mapped as *Practices* or *Introduces* until they do.
 - **Growth comes from pairs.** Each Lab Pack's Challenge re-tests the labs' ideas with new scenarios. Tagging a Challenge to the **same skills** as its labs gives us "first try in the lab → first try in the Challenge" per student, per skill. That's growth, without collecting anything new.
@@ -42,15 +42,15 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 8 | AI Companions | lab · AI | ✅ | Proves | ✅ `dc.ai.agreeable-vs-helpful`, ✅ `dc.ai.built-to-keep-you`, ✅ `dc.privacy.chatbot-details`, ✅ `sel.self.trusted-adult` (class totals only) | A ✅ AA-142 |
 | 9 | Creating with AI | lab · AI | ✅ (one values Case ungraded) | Proves | ✅ `dc.ai.likeness-consent`, ✅ `dc.ai.say-how-ai-helped`, ✅ `dc.ai.include-with-check` | A ✅ AA-142 |
 | 10 | AI Decisions Challenge | challenge · AI | ✅ 24 scenarios | Proves (growth for 6–9) | the AI skills above, each scenario by its teaching Case (one, C3, by Digital Citizenship's) | A ✅ AA-142 |
-| 11 | Money as a Skill | lab · Real World Ready | ❌ no per-Case answers | Practices | ➕ `fin.*` (6 skills) | B (proved by #14) |
-| 12 | Conflict Has a Winner | lab · RWR | ❌ | Practices | ➕ `sel.conflict.*` (5) | B |
-| 13 | Reading the Room | lab · RWR | ❌ | Practices | ➕ `sel.social.*` (5) | B |
-| 14 | Real World Ready Challenge | challenge · RWR | ✅ 24 scenarios | Proves | the 16 RWR skills | B |
-| 15 | Ten Voices, One Source | lab · Room to Think | ❌ | Practices | ➕ `dc.info.count-origins`, ➕ `dc.info.go-to-origin` | B |
-| 16 | The Question Decides the Answer | lab · RTT | ❌ | Practices | ➕ `dc.info.neutral-question`, ➕ `dc.info.look-another-way` | B |
-| 17 | Where You Say It | lab · RTT | ❌ | Practices | ✅ `sel.social.right-room`, ➕ `sel.social.who-needs-to-know` | B |
-| 18 | The Cost of Later | lab · RTT | ❌ | Practices | ➕ `sel.self.plan-for-others`, ✅ `sel.self.quiz-yourself` (shared with #6), ➕ `sel.self.first-ten-minutes` | B |
-| 19 | Room to Think Challenge | challenge · RTT | ✅ 24 scenarios | Proves | the 9 RTT skills | B |
+| 11 | Money as a Skill | lab · Real World Ready | ❌ no per-Case answers | Practices (`skillRole`) | ✅ `fin.money.*` (6 skills) | B ✅ AA-143 (proved by #14) |
+| 12 | Conflict Has a Winner | lab · RWR | ❌ | Practices (`skillRole`) | ✅ `sel.conflict.*` (5) | B ✅ AA-143 |
+| 13 | Reading the Room | lab · RWR | ❌ | Practices (`skillRole`) | ✅ `sel.social.*` (5) | B ✅ AA-143 |
+| 14 | Real World Ready Challenge | challenge · RWR | ✅ 24 scenarios | Proves | the 16 RWR skills, all 24 scenarios: see [RWR and RTT matches](#rwr-and-rtt-matches-cls-seat-aa-143) | B ✅ AA-143 |
+| 15 | Ten Voices, One Source | lab · Room to Think | ❌ | Practices (`skillRole`) | ✅ `dc.info.count-origins`, ✅ `dc.info.go-to-origin` | B ✅ AA-143 |
+| 16 | The Question Decides the Answer | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `dc.info.neutral-question`, ✅ `dc.info.look-another-way` | B ✅ AA-143 |
+| 17 | Where You Say It | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `sel.social.right-room`, ✅ `sel.social.who-needs-to-know` | B ✅ AA-143 |
+| 18 | The Cost of Later | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `sel.self.plan-for-others`, ✅ `sel.self.first-ten-minutes` *(`sel.self.quiz-yourself` dropped, see changelog)* | B ✅ AA-143 |
+| 19 | Room to Think Challenge | challenge · RTT | ✅ 24 scenarios | Proves | the 8 RTT skills, all 24 scenarios | B ✅ AA-143 |
 | 20 | Read the Signal | game | ✅ per round, with category | Proves | ✅ `dc.safety.spot-scam` (phishing, safe), ✅ `dc.privacy.app-permissions`, ✅ `dc.safety.data-grab` (privacy); `social` unmapped | C |
 | 21 | Before You Send | game | ✅ | Proves | ✅ `sel.social.right-room` (audience-choice), ✅ `sel.social.clear-ask` (self-advocacy, escalation-language), ✅ `sel.self.pause-reply` (tone); `vulnerability` stays unmapped (open C&LS decision since 2026-09-14) | C |
 | 22 | The Rumor Mill | game | ✅ | Proves | ✅ `dc.info.verify-before-acting` (misinformation), ➕ `dc.info.check-accuracy` (accuracy), ✅ `dc.brand.audience` (reputation) | C |
@@ -140,42 +140,96 @@ No scenario-to-Case map existed, so each Digital Decisions Challenge scenario wa
 
 ### Real World Ready (batch B) — new domain `fin`, new area `sel.conflict`, more `sel.social`
 
-Standards: the RWR coverage map claims CASEL competencies at the GoodBlock level only, so every skill ships `standards: []` and is listed for C&LS (CASEL: Money → Responsible Decision-Making · Self-Management; Conflict → Relationship Skills · Self-Management; Reading the Room → Social Awareness).
+Live since AA-143. Standards are the CASEL competencies the live For Teachers table claims for each GoodBlock (C&LS seat, 2026-12-19); no ISTE, which isn't claimed for this pack. The audit's `fin.<skill>` ids had two parts and the id rule needs three, so they ship as `fin.money.<skill>`. Challenge items are the coverage map's ids; the code's scenario order is the same (M1–M8, C1–C8, R1–R8 are steps 0–23).
 
-| id | Can-Do | Challenge items |
-| --- | --- | --- |
-| `fin.fair-split` | I can split a shared cost by how much each person uses it, not just down the middle. | M1, M2 |
-| `fin.real-price` | I can count waiting longer for my goal as part of what something really costs. | M3 |
-| `fin.pressure-sale` | I can spot a "sale ends tonight" push and stick to my own plan. | M4 |
-| `fin.terms-first` | I can agree on clear terms before I hold or lend money. | M5, M6 |
-| `fin.enough` | I can tell when paying more stops getting me anything more. | M7 |
-| `fin.ask` | I can ask about a price or a flaw, because asking is just getting information. | M8 |
-| `sel.conflict.third-option` | I can look for an answer that gives both sides what they really need. | C1, C3 |
-| `sel.conflict.name-pattern` | I can name a pattern calmly instead of trying to win the argument. | C2 |
-| `sel.conflict.stay-out` | I can decline to take a side when two friends both want me to. | C4 |
-| `sel.conflict.effective-over-right` | I can choose what will work over proving I'm right, even with people watching. | C6, C7 |
-| `sel.conflict.repair` | I can accept an imperfect apology, and admit it when I'm the one who's wrong. | C5, C8 |
-| `sel.social.check-the-read` | I can check what's really going on before I react to a signal. | R1, R2, R8 |
-| `sel.social.more-than-first-impression` | I can wait for more than a first impression before deciding what someone is like. | R3 |
-| `sel.social.not-about-me` | I can notice when someone's mood probably isn't about me. | R4 |
-| `sel.social.adjust-live` | I can notice when something I said lands badly and adjust right away. | R5, R6 |
-| `sel.social.check-in-gently` | I can notice when "I'm fine" doesn't sound fine, and check in without pushing. | R7 |
+| id | Teacher name | Can-Do | CASEL (live For Teachers table) | Challenge items |
+| --- | --- | --- | --- | --- |
+| `fin.money.fair-split` | Split costs by use | I can split a shared cost by how much each person uses it, not just down the middle. | Responsible Decision-Making · Self-Management | M1, M2 |
+| `fin.money.real-price` | Count the wait in the price | I can count waiting longer for my goal as part of what something really costs. | Responsible Decision-Making · Self-Management | M3 |
+| `fin.money.pressure-sale` | Stick to the plan in a sale | I can spot a "sale ends tonight" push and stick to my own plan. | Responsible Decision-Making · Self-Management | M4 |
+| `fin.money.terms-first` | Agree terms on money | I can agree on clear terms before I hold or lend money, and raise it plainly when nobody did. | Responsible Decision-Making · Self-Management | M5, M6 |
+| `fin.money.enough` | Know when more isn't better | I can tell when paying more stops getting me anything more. | Responsible Decision-Making · Self-Management | M7 |
+| `fin.money.ask` | Ask about the price | I can ask about a price or a flaw, because asking is just getting information. | Responsible Decision-Making · Self-Management | M8 |
+| `sel.conflict.third-option` | Find the option for both | I can look for an answer that gives both sides what they really need. | Relationship Skills · Self-Management | C1, C3 |
+| `sel.conflict.name-pattern` | Name the pattern calmly | I can name a pattern calmly instead of trying to win the argument. | Relationship Skills · Self-Management | C2 |
+| `sel.conflict.stay-out` | Don't be the judge | I can decline to take a side when two friends both want me to. | Relationship Skills · Self-Management | C4 |
+| `sel.conflict.effective-over-right` | Choose what works over being right | I can choose what will work over proving I'm right, even with people watching. | Relationship Skills · Self-Management | C6, C7 |
+| `sel.conflict.repair` | Repair after a fight | I can say what a weak apology left out without holding a grudge, and admit it when I'm the one who's wrong. | Relationship Skills · Self-Management | C5, C8 |
+| `sel.social.check-the-read` | Check the read first | I can check what's really going on before I react to a signal. | Social Awareness | R1, R2, R6, R8 |
+| `sel.social.more-than-first-impression` | Look past a first impression | I can wait for more than a first impression before deciding what someone is like. | Social Awareness | R3 |
+| `sel.social.not-about-me` | Not everything is about me | I can notice when someone's mood probably isn't about me. | Social Awareness | R4 |
+| `sel.social.adjust-live` | Adjust when it lands badly | I can notice when something I said lands badly and adjust right away. | Social Awareness | R5 |
+| `sel.social.check-in-gently` | Check in without pushing | I can notice when "I'm fine" doesn't sound fine, and check in without pushing. | Social Awareness | R7 |
 
 ### Room to Think (batch B)
 
-Standards: `[]`, listed for C&LS (the live For Teachers table names a CASEL competency per GoodBlock; ISTE is not claimed).
+Live since AA-143. Standards as for Real World Ready (the live table names a CASEL competency per GoodBlock; ISTE is not claimed). S1–S6, Q1–Q6, A1–A6 and L1–L6 are steps 0–23.
 
-| id | Can-Do | Challenge items |
-| --- | --- | --- |
-| `dc.info.count-origins` | I can count how many real sources are behind a claim, not how many times it's repeated. | S1, S2, S3, S6 |
-| `dc.info.go-to-origin` | I can go to the original source a post names before I believe it. | S4, S5 |
-| `dc.info.neutral-question` | I can search with a question that doesn't already contain the answer. | Q1, Q3, Q5, Q6 |
-| `dc.info.look-another-way` | I can check whether my sources all came from looking one way, and look another way too. | Q2, Q4 |
-| ✅ `sel.social.right-room` | (existing, now also fed by Room to Think) | A1, A2, A3, A5 |
-| `sel.social.who-needs-to-know` | I can decide who actually needs to know something, without making it a secret. | A4, A6 |
-| `sel.self.plan-for-others` | I can start early enough to leave room for other people's schedules and a second try. | L1, L2, L3, L5 |
-| ✅ `sel.self.quiz-yourself` | (shared with AI Decisions) | L6 |
-| `sel.self.first-ten-minutes` | I can do the first ten minutes of a job now, so I find problems while there's still time to fix them. | L4 |
+| id | Teacher name | Can-Do | CASEL (live For Teachers table) | Challenge items |
+| --- | --- | --- | --- | --- |
+| `dc.info.count-origins` | Count the sources, not the repeats | I can count how many real sources are behind a claim, not how many times it's repeated. | Responsible Decision-Making · Social Awareness | S1, S2, S3, S6 |
+| `dc.info.go-to-origin` | Go to the original source | I can go to the original source a post names, or someone who'd really know, before I believe it. | Responsible Decision-Making · Social Awareness | S4, S5 |
+| `dc.info.neutral-question` | Ask a question that doesn't answer itself | I can search, or ask, with a question that doesn't already contain the answer. | Responsible Decision-Making | Q1, Q3, Q5, Q6 |
+| `dc.info.look-another-way` | Look another way too | I can check whether my sources all came from looking one way, and look another way too. | Responsible Decision-Making | Q2, Q4 |
+| ✅ `sel.social.right-room` | (existing, now also fed by Room to Think; standards from Social Intelligence) |  |  | A1, A2, A3, A4, A5 |
+| `sel.social.who-needs-to-know` | Tell who needs to know | I can decide who actually needs to know something, without making it a secret. | Relationship Skills · Social Awareness | A6 |
+| `sel.self.plan-for-others` | Leave room for other people | I can start early enough to leave room for other people's schedules and a second try. | Self-Management · Responsible Decision-Making | L1, L2, L3, L5, L6 |
+| `sel.self.first-ten-minutes` | Do the first ten minutes now | I can do the first ten minutes of a job now, so I find problems while there's still time to fix them. | Self-Management · Responsible Decision-Making | L4 |
+
+### RWR and RTT matches (C&LS seat, AA-143)
+
+The maps' ids are not in the code, so each `SCENARIO_DATA` scenario was matched to its map row by content, reading the premise and the best answer (score 3) in `public/educational-games/real-world-ready/index.html` and `public/educational-games/room-to-think/index.html`. Every scenario matched its row in order (the pages also label them in comments). Code index is the 1-based `scenarioIndex` students' answers carry; the registry key is index − 1. **48 of 48 tagged.**
+
+| Code index | Map id | Best answer (as built) | Skill | Reason |
+| --- | --- | --- | --- | --- |
+| RWR 1 | M1 | Say you'd rather put in less | `fin.money.fair-split` | Split a one-off cost by use. |
+| RWR 2 | M2 | Pass, chip in if you use it more | `fin.money.fair-split` | The same split, recurring. |
+| RWR 3 | M3 | Leave it, come back in a couple of days | `fin.money.real-price` | The wait is part of the price. |
+| RWR 4 | M4 | Skip it, you didn't want it an hour ago | `fin.money.pressure-sale` | A deadline push on an unplanned buy. |
+| RWR 5 | M5 | Say yes, with the conditions | `fin.money.terms-first` | Terms before holding the money. |
+| RWR 6 | M6 | Mention it lightly and directly | `fin.money.terms-first` | No terms were set; raising it plainly is the repair. Can-Do widened to cover it. |
+| RWR 7 | M7 | Read what the extra $27 buys | `fin.money.enough` | Where more money stops buying more. |
+| RWR 8 | M8 | Point out the damage and ask | `fin.money.ask` | Asking is information. |
+| RWR 9 | C1 | Ask what they're worried about, say yours | `sel.conflict.third-option` | Needs under positions, to find an option for both. |
+| RWR 10 | C2 | Name the pattern plainly, once | `sel.conflict.name-pattern` | Naming the pattern, not winning. |
+| RWR 11 | C3 | Ask what would have to be true for a yes | `sel.conflict.third-option` | Interests under the standoff. |
+| RWR 12 | C4 | Don't be the judge, stay there for both | `sel.conflict.stay-out` | Decline the frame. |
+| RWR 13 | C5 | Name one thing missing from the apology | `sel.conflict.repair` | Repair without holding out. Can-Do reworded: the best answer isn't plain acceptance. |
+| RWR 14 | C6 | State it once, then leave the thread | `sel.conflict.effective-over-right` | Effective over right. |
+| RWR 15 | C7 | Ask what specifically wouldn't work | `sel.conflict.effective-over-right` | The idea, not the person, with an audience. |
+| RWR 16 | C8 | Say you're wrong straight away | `sel.conflict.repair` | Admitting it is the repair. |
+| RWR 17 | R1 | Wait for more before deciding | `sel.social.check-the-read` | A thin signal isn't a conclusion. |
+| RWR 18 | R2 | Ask one person lightly | `sel.social.check-the-read` | Check the read before acting. |
+| RWR 19 | R3 | Update the first read | `sel.social.more-than-first-impression` | Newer evidence over day one. |
+| RWR 20 | R4 | It's aimed at the whole room | `sel.social.not-about-me` | Not about me. |
+| RWR 21 | R5 | Check in with them privately afterwards | `sel.social.adjust-live` | Noticed it landed badly; adjust. |
+| RWR 22 | R6 | Note it, stay normal, see what fits later | `sel.social.check-the-read` | Sitting with an ambiguous signal is checking the read, not adjusting live (audit corrected). |
+| RWR 23 | R7 | Accept what they said, leave a door open | `sel.social.check-in-gently` | Check in without pushing. |
+| RWR 24 | R8 | Notice 'cool' doesn't tell you much | `sel.social.check-the-read` | Don't act on an uncorrected first read. |
+| RTT 1 | S1 | Open the study the three link to | `dc.info.count-origins` | Four articles, one origin. |
+| RTT 2 | S2 | Message the coach | `dc.info.count-origins` | Six repeats, no source: one rumour. |
+| RTT 3 | S3 | Look for a review that describes a problem | `dc.info.count-origins` | Forty reviews, one actor. |
+| RTT 4 | S4 | Find the paper's article and read it | `dc.info.go-to-origin` | Go to the named origin. |
+| RTT 5 | S5 | Ask someone who has had her | `dc.info.go-to-origin` | Go to someone with access. |
+| RTT 6 | S6 | Keep both accounts as two | `dc.info.count-origins` | The honest count can be higher. |
+| RTT 7 | Q1 | Search "Nexa 7 review", read best and worst | `dc.info.neutral-question` | Drop the answer from the question. |
+| RTT 8 | Q2 | Search "does homework help" too | `dc.info.look-another-way` | The list records how you looked; look another way. |
+| RTT 9 | Q3 | Search the name alone, read the leaflet | `dc.info.neutral-question` | Searching a category returns it. |
+| RTT 10 | Q4 | Ask someone who dropped it | `dc.info.look-another-way` | Sampling the people another way. |
+| RTT 11 | Q5 | Search the company name alone | `dc.info.neutral-question` | An empty "scam" search isn't a result. |
+| RTT 12 | Q6 | Reword to "How is it working for you?" | `dc.info.neutral-question` | The same move in a question you write. Can-Do widened to "search, or ask". |
+| RTT 13 | A1 | Tell him in the car | `sel.social.right-room` | Private, with the person who can fix it. |
+| RTT 14 | A2 | One sentence to him only | `sel.social.right-room` | Private, not soft. |
+| RTT 15 | A3 | Catch her in the stockroom | `sel.social.right-room` | Not in front of the queue. |
+| RTT 16 | A4 | Something true and small now, properly later | `sel.social.right-room` | Honest, and the real talk in private: right room (audit had who-needs-to-know). |
+| RTT 17 | A5 | Tell your partner quietly first | `sel.social.right-room` | Escalation in order: the person first. |
+| RTT 18 | A6 | Tell the group the date moved, not why | `sel.social.who-needs-to-know` | Quiet is not secret. |
+| RTT 19 | L1 | Play it to her badly this Thursday | `sel.self.plan-for-others` | Her Thursdays are the constraint. |
+| RTT 20 | L2 | Fill it in now | `sel.self.plan-for-others` | A stated duration is no guarantee. |
+| RTT 21 | L3 | Ask her today, with a note | `sel.self.plan-for-others` | Late requests get thin answers. |
+| RTT 22 | L4 | Pick the menu now, read the labels | `sel.self.first-ten-minutes` | The last useful moment to check. |
+| RTT 23 | L5 | Take it in this week | `sel.self.plan-for-others` | Buffer for a second finding. |
+| RTT 24 | L6 | Take it to a Tuesday drop-in | `sel.self.plan-for-others` | Someone else's slot and a second try (Case 3), not self-quizzing (audit had quiz-yourself). |
 
 ### Games and videos (batch C)
 
@@ -195,7 +249,7 @@ The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause
 | Batch | Work item | What | Why this order |
 | --- | --- | --- | --- |
 | A | AA-142 · SK2 | Tag the 4 AI labs and the AIC; tag the DDC to the existing DD skills | Everything is already recorded and in Mission Control's data. Gives the first two growth pairs. |
-| B | AA-143 · SK3 | Add the RWR and RTT Challenges to Mission Control's data; add their skills; tag them | The Challenges record answers; the labs don't yet, so they're mapped as Practices. |
+| B ✅ | AA-143 · SK3 | Add the RWR and RTT Challenges to Mission Control's data; add their skills; tag them | The Challenges record answers; the labs don't yet, so they're mapped as Practices. |
 | C | AA-144 · SK4 | Tag games (by round category) and video check stops; extend the skills join to those event shapes | Needs a small change to how reports read evidence. |
 | D | AA-145 · SK5 | Draft and tag `es.*` skills for the five historias | Needs the Spanish Teacher's skill writing. |
 
@@ -238,3 +292,9 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
 - 2026-12-20 · AA-142 · correction: `dc.ai.say-how-ai-helped` Can-Do reworded from "I can say honestly when and how AI helped make my work." to "I can follow the rules for AI in my work and say honestly when something was made with AI." AIC I2 (poetry night says "a poem you wrote") scores reading the AI poem with a disclosure as only 1, so the item tests following the rule, not only disclosing. Creating Case 3 ("Check the rules and say AI made it") teaches both halves, and I3 is labeling something AI-made.
 - 2026-12-20 · AA-142 · note, not a change: the coverage map's C4 (a sports-injury health answer) is AIC C4 as built, and Fact-Checking AI Case 4 as built is Marcus checking the Great Wall claim. Both are checking a confident AI answer elsewhere, so both are `dc.ai.check-claims`, as the audit said.
 - 2026-12-20 · AA-142 · `sel.self.trusted-adult` carries `classTotalsOnly: true` in the catalog. The AIC's E5 isn't a class-only step in the page, but its skill's results show as class totals only wherever the skill appears.
+- 2026-12-20 · AA-143 · batch B live: the Real World Ready and Room to Think Challenges are in Mission Control's data (`module-data.js`) and all 48 scenarios are tagged; 23 skills added with their GoodBlock's CASEL competencies from the live For Teachers table; the seven RWR and RTT labs carry `skillRole: "practices"` and `practicesSkills` until they record per-Case answers.
+- 2026-12-20 · AA-143 · ids: the audit's `fin.fair-split`, `fin.real-price`, `fin.pressure-sale`, `fin.terms-first`, `fin.enough` and `fin.ask` ship as `fin.money.*`. A two-part id fails the `<domain>.<area>.<skill>` rule `check-modules` enforces; none was live, so nothing was renamed.
+- 2026-12-20 · AA-143 · correction: RWR **R6** (the conversation stops when you walk over; best: "Note it, stay normal, and see whether anything else fits") moves from `sel.social.adjust-live` to `sel.social.check-the-read`. It is sitting with an ambiguous signal, not adjusting something you said; `adjust-live` is fed by R5 alone.
+- 2026-12-20 · AA-143 · correction: RTT **A4** (the haircut; best: "Say something true and small now, and talk properly later") moves from `sel.social.who-needs-to-know` to `sel.social.right-room`. The move is keeping the real conversation for a private moment; `who-needs-to-know` is fed by A6 alone.
+- 2026-12-20 · AA-143 · correction: RTT **L6** (the draft finished early; best: "Take it to a Tuesday drop-in") moves from `sel.self.quiz-yourself` to `sel.self.plan-for-others`. It is using someone else's time slot for a second try, which The Cost of Later teaches in Case 3 (the map's "Taught by"); it is not retrieval practice. The Cost of Later's Case 4 is a process journal ("Ask your own notebook"), not quizzing, so `sel.self.quiz-yourself` is no longer listed for that lab; it stays the AI Decisions skill (and AA-144's Ep. 2 videos).
+- 2026-12-20 · AA-143 · Can-Do reworded before going live: `fin.money.terms-first` adds "and raise it plainly when nobody did" (M6's best answer is raising an unpaid loan that had no terms); `sel.conflict.repair` is "I can say what a weak apology left out without holding a grudge, and admit it when I'm the one who's wrong." (C5's best answer is naming what was missing; accepting it as-is scores 1); `dc.info.neutral-question` is "I can search, or ask, with a question…" (Q6 is a survey question you write); `dc.info.go-to-origin` adds "or someone who'd really know" (S5's best answer is asking someone who has had the teacher).
