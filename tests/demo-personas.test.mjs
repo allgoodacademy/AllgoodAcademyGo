@@ -86,6 +86,8 @@ const CHECKS = {
     't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); await see(page, '4th period is working on'); },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
+        // AA-140: a new device asks first; she's new.
+        await page.click('#pu-ask [data-ask="new"]');
         await page.fill('#pu-code', 'BELL3P');
         await page.press('#pu-code', 'Enter');
         await page.waitForSelector('#join-name', { timeout: WAIT });
@@ -102,12 +104,26 @@ const CHECKS = {
     },
     's-saved': (page) => see(page, 'Welcome back, Jada B.'),
     's-device': async (page) => {
-        await page.click('#pu-have');
+        // AA-140: a new device asks "Have you used Allgood Academy before?" first. Yes opens her
+        // save; once it's back, the class code joins HER (same uid): one roster row, history intact.
+        await see(page, 'Have you used Allgood Academy before?');
+        await page.click('#pu-ask [data-ask="saved"]');
         await page.waitForSelector('#have-code', { timeout: WAIT });
         await page.fill('#have-code', 'acorn badger beacon 4821');
         await page.click('[data-a="open"]');
-        await see(page, 'From Ms. Rivera');
+        await page.waitForSelector('#cc-code', { timeout: WAIT });
+        await see(page, 'Your progress is back, Jada B.');
+        await page.fill('#cc-code', 'BELL3P');
+        await page.click('[data-a="ccjoin"]');
+        await see(page, 'From Mr. Bell');
         await see(page, 'Jada B.');
+        const rows = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs
+            .filter(([path]) => /\/classroom_members\/BELL3P_/.test(path)).map(([path, d]) => d.uid));
+        assert.equal(rows.filter((uid) => uid === 'mk_s09').length, 1, 'Jada joined BELL3P once, as herself');
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_user_v1')).uid), 'mk_s09', 'signed in as Jada, not a new student');
+        const done = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs
+            .filter(([path]) => /\/users\/mk_s09\/(module_progress|game_scores)\//.test(path)).length);
+        assert.ok(done > 0, 'her history is still there');
     },
 };
 
@@ -186,6 +202,7 @@ test('Reset starts the person over', { skip }, async () => {
     const { ctx, page } = await open('/demo/?persona=s-code');
     try {
         await see(page, 'Welcome to Allgood Academy.');
+        await page.click('#pu-ask [data-ask="new"]');
         await page.fill('#pu-code', 'BELL3P'); await page.press('#pu-code', 'Enter');
         await page.waitForSelector('#join-name', { timeout: WAIT });
         await page.fill('#join-name', 'Demo Kid'); await page.click('[data-a="joinname"]');
@@ -195,6 +212,26 @@ test('Reset starts the person over', { skip }, async () => {
         await page.waitForFunction(() => !!localStorage.getItem('aa_mockup_db_v1'), null, { timeout: WAIT });
         const joined = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path, d]) => /classroom_members\/BELL3P_/.test(path) && d.displayName === 'Demo Kid').length);
         assert.equal(joined, 0, 'Reset puts the sample data back');
+    } finally { await ctx.close(); }
+});
+
+// AA-140: a save code typed into the class code row is caught and offered as a save code.
+test('s-device: a save code typed into the class code row is caught, then opens her save', { skip }, async () => {
+    const { ctx, page, errors } = await open('/demo/?persona=s-device');
+    try {
+        await page.click('#pu-ask [data-ask="new"]');
+        await page.fill('#pu-code', 'ACORN-BADGER-BEACON-4821');
+        await page.press('#pu-code', 'Enter');
+        await see(page, 'That looks like a save code, not a class code.');
+        await page.click('#pu-msg .lk');
+        await page.waitForSelector('#have-code', { timeout: WAIT });
+        assert.equal(await page.inputValue('#have-code'), 'ACORN-BADGER-BEACON-4821', 'the entry is filled in');
+        await page.click('[data-a="open"]');
+        await page.waitForSelector('#cc-code', { timeout: WAIT });
+        await see(page, 'Your progress is back, Jada B.');
+        const joined = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path]) => /\/classroom_members\/ACORN/.test(path)).length);
+        assert.equal(joined, 0, 'nothing was joined with it');
+        assert.deepEqual(errors, [], 'page errors');
     } finally { await ctx.close(); }
 });
 
