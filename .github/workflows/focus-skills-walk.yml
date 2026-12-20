@@ -1,0 +1,43 @@
+# Class focus skills walk (FS1, AA-134): Next step card 3 -> the focus sheet -> class type and
+# skills (a 4th pick refused) -> Save writes the teacher's class type and the class's focus ids ->
+# the suggested Labs with the real Assign sheet -> card 4 -> the Home strip; the Comms fallback ask
+# (shown, opens the sheet, gone once saved; held by a check-in this week; stopped by two Not nows);
+# a student in the class sees "<Teacher> wants you to work on" first, a student never gets the ask;
+# the sheet at 1366, 1024 and 390 wide (footer in view, 44 px targets, keyboard, axe). Headless
+# Chromium against the LOCAL auth + Firestore emulators.
+name: Focus skills walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/message-hq.js'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/skills.json'
+      - 'public/data/modules-registry.json'
+      - 'tests/focus-skills-walk.test.mjs'
+      - '.github/workflows/focus-skills-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:focus-skills

@@ -216,6 +216,8 @@ export function homeRows() {
         const opts = {};
         const assigned = C.dedupe(t.assignedIds());
         assigned.forEach((i) => { const w = who(i); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
+        // AA-134: "<class> is working on" (the class's focus skills), drawn by /dashboard/focus.js.
+        if (window.AAFocus) out += window.AAFocus.stripHtml();
         out += C.row(`Assigned to ${t.className}`, assigned, { note: 'Tap one for class progress', opts });
         const ck = t.checkIns();
         if (ck.length) {

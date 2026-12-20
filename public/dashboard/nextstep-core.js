@@ -5,7 +5,8 @@
 //   1 try      See what your students get        (teacher preview, hasn't tried a lesson)
 //   2 class    Make your free class               (teacher preview, tried)
 //   2 code     Get your students in               (signed in, no students and the code not shown)
-//   3 assign   Give them one lesson               (signed in, nothing assigned)
+//   3 assign   What should they work on? / Give them one lesson   (signed in, nothing assigned;
+//              AA-134: picks the class's focus skills first, then the Lab that teaches them)
 //   4 results  Waiting on your students / See your first results
 //   ✓          You're all set.
 //
@@ -46,10 +47,10 @@ export const PTR = {
 //   mode: 'preview' | 'signed-in' | '' ,  asStudent (a teacher's student view),
 //   s: aa_ns_v1,  later (Not now pressed on this visit),  justDone (Reports opened on this visit),
 //   t: null | { code, teacherName, students (count), assigned (count), started (count),
-//               firstResultAt (ms, 0 if none) },  now
+//               firstResultAt (ms, 0 if none), focus?: { picked, lab (name) } (AA-134) },  now
 // }
 // out: null (no card) or { steps: [{ id, n, done }], cur: step | null (✓ all set) }
-// where step = { id, n, title, why (HTML), go, ptr, waiting? }
+// where step = { id, n, title, why (HTML), go, ptr | act (AA-134: the focus sheet's screen), waiting? }
 export function nextStep({ mode, asStudent, s = {}, later, justDone, t, now = Date.now() }) {
     if (asStudent || s.hidden || later) return null;
     if (mode === 'preview') {
@@ -72,8 +73,7 @@ export function nextStep({ mode, asStudent, s = {}, later, justDone, t, now = Da
         { id: 'try', n: 1, done: true },
         { id: 'code', n: 2, done: students > 0 || !!s.codeShown, title: 'Get your students in',
             why: `Put your class code <b>${esc(t.code)}</b> on the projector. Students type it at allgoodacademy.com/join. No accounts, no emails.`, go: 'Show me', ptr: 'code' },
-        { id: 'assign', n: 3, done: assigned > 0, title: 'Give them one lesson',
-            why: `Pick one. It shows up first on their Home, under \u201cFrom ${esc(t.teacherName || 'you')},\u201d the moment they join.`, go: 'Show me', ptr: 'assign' },
+        assignStep(t, assigned),
         started > 0
             ? { id: 'results', n: 4, done: resultsDone, title: 'See your first results',
                 why: `${many(started, 'student has', 'students have')} started. See who finished, and the question most of them missed.`, go: 'Show me', ptr: 'results' }
@@ -81,6 +81,27 @@ export function nextStep({ mode, asStudent, s = {}, later, justDone, t, now = Da
                 why: `${students ? `${many(students, 'student has', 'students have')} joined; nobody has started yet.` : 'Nobody has joined yet.'} Their results show up here as soon as one starts.`, go: 'Put the code up again', ptr: 'wall' },
     ];
     return { steps, cur: steps.find((x) => !x.done) || null };
+}
+
+// Step 3. With the focus sheet (AA-134, FS1; t.focus from /dashboard/focus.js) it asks what the
+// class should work on, then hands her the Lab that teaches it; `act` opens the sheet's screen
+// ('pick' | 'done') in place of a pointer. Without it (the sheet didn't load), the AA-132 step.
+function assignStep(t, assigned) {
+    const base = { id: 'assign', n: 3, done: assigned > 0 };
+    const f = t.focus;
+    if (f && !f.picked) {
+        return { ...base, title: 'What should they work on?',
+            why: 'Pick 1\u20133 skills, like \u201cSpot a scam\u201d or \u201cPause before replying.\u201d We\u2019ll suggest the lesson that teaches them, and it shows first on their Home.',
+            go: 'Pick skills', act: 'pick' };
+    }
+    if (f && f.picked) {
+        return { ...base, title: 'Give them one lesson',
+            why: f.lab ? `You picked what they\u2019ll work on. <b>${esc(f.lab)}</b> teaches it best. Assign it and it shows first on their Home, under \u201cFrom ${esc(t.teacherName || 'you')}.\u201d`
+                : 'Pick one. It shows up first on their Home.',
+            go: 'See the lesson', act: 'done' };
+    }
+    return { ...base, title: 'Give them one lesson',
+        why: `Pick one. It shows up first on their Home, under \u201cFrom ${esc(t.teacherName || 'you')},\u201d the moment they join.`, go: 'Show me', ptr: 'assign' };
 }
 
 // Is this teacher one who was here before the card (start them at ✓, hidden)? Asked once, the
