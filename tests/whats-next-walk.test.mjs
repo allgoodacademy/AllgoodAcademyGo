@@ -157,6 +157,8 @@ async function bellPage(viewport, ns = NS()) {
 }
 const nxEvents = async () => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', BELL.uid).get()).docs.map((d) => d.data())
     .filter((e) => e.event === 't_action' && e.meta && e.meta.action === 'nx_card');
+// The event is written in the background: wait until it is stored before leaving the page.
+const nxStored = async (k) => { for (let i = 0; i < 40; i++) { if ((await nxEvents()).some((e) => e.meta.event === k)) return; await new Promise((r) => setTimeout(r, 250)); } assert.fail(`nx_card ${k} was recorded`); };
 const box = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, right: r.right }; }, sel);
 
 test('NX1: Mr. Bell sees What\'s next (rule 1), Not now, See other options, Assign, and the card hides', { skip, timeout: 300000 }, async () => {
@@ -177,6 +179,7 @@ test('NX1: Mr. Bell sees What\'s next (rule 1), Not now, See other options, Assi
     await page.focus('#ns-card [data-ns="later"]');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => { const c = document.getElementById('ns-card'); return !c || c.hidden; }, null, { timeout: 5000 });
+    await nxStored('later');
     // The next visit brings it back.
     await page.goto(`${base}/?visit=${Date.now()}#home`);
     await signedIn(page);
@@ -185,6 +188,7 @@ test('NX1: Mr. Bell sees What\'s next (rule 1), Not now, See other options, Assi
     // See other options opens Labs.
     await page.click('#ns-card [data-ns="nx-other"]');
     await page.waitForSelector('.sc-view[data-v="labs"]:not([hidden])', { timeout: 5000 });
+    await nxStored('other');
     await page.goto(`${base}/?visit=${Date.now()}#home`);
     await signedIn(page);
     await waitCard(page, /What.s next Privacy & Security/, 20000);
