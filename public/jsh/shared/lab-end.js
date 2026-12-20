@@ -52,6 +52,8 @@
             + '<span class="le-medal" aria-hidden="true"><svg class="lu" viewBox="0 0 24 24" data-icon="' + esc(cfg.icon) + '"></svg></span>'
             + '<h3>' + esc(cfg.title) + '</h3>'
             + '</div>'
+            // SKILL BADGES (AA-141): /js/skill-finish.js fills this when the lab earns a skill.
+            + '<div data-skill-finish hidden></div>'
             // RATING: optional. Insider → Feedback reads the comment (course_feedback.feedback).
             + '<div id="case7-rating" data-ag-rating>'
             + '<p class="rate-q" id="rate-q">How was this one? <span>(optional)</span></p>'

@@ -60,6 +60,16 @@ async function seed() {
     w.set(root.collection('users').doc('v2').collection('game_scores').doc('qa3'), { gameName: 'El Viaje', completed: true, lastUpdated: ts(NOW - DAY) });
     w.set(root.collection('classrooms').doc('CLASS1').collection('presented_sessions').doc('p1'), { story: 'el-viaje', classroomCode: 'CLASS1', teacherUid: 't1' });
     w.set(root.collection('classrooms').doc('CLASS1').collection('rubric_scores').doc('s0_el-viaje'), { uid: 's0', story: 'el-viaje', levels: { 0: 2, 1: 1, 2: 2, 3: 0 } });
+    // SB1 (AA-141): skill badge events. s0 earned two and opened My skills; s1 earned one and pressed
+    // a next link; the test account's and a 40-day-old one never count.
+    const bev = (id, uid, event, ms, meta = {}) => w.set(root.collection('events').doc(id), { uid, role: 'student', isGuest: true, module: 'privacy-security', stream: event === 'badge_earned' ? 'core' : 'skills', event, meta, ts: ts(ms) });
+    bev('b1', 's0', 'badge_earned', NOW - DAY, { skill: 'dc.security.passwords' });
+    bev('b2', 's0', 'badge_earned', NOW - DAY, { skill: 'dc.safety.spot-scam' });
+    bev('b3', 's0', 'myskills_open', NOW - DAY);
+    bev('b4', 's1', 'badge_earned', NOW - 2 * DAY, { skill: 'dc.security.passwords' });
+    bev('b5', 's1', 'badge_next_click', NOW - 2 * DAY, { skill: 'dc.safety.data-grab', moduleId: 'ddc' });
+    bev('b6', 'tester', 'badge_earned', NOW - DAY, { skill: 'dc.security.passwords' });
+    bev('b7', 's2', 'badge_earned', NOW - 40 * DAY, { skill: 'dc.security.passwords' });
     // Page views: cookie-free counters. 40 from the email link, 7 from a ?src=test link (never counted).
     w.set(root.collection('pageviews_daily').doc('pv1'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'email', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 40 });
     w.set(root.collection('pageviews_daily').doc('pv2'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'test', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 7 });
@@ -131,6 +141,11 @@ test('the with-test-data variant (AA-77): insider_summary/test_*, test data in, 
     assert.ok(!(await root.collection('insider_daily').where('withTest', '==', true).get()).size);
 });
 
+test('skill badges (SB1, AA-141): the path doc counts the last 30 days, never a test account, never which skill', async () => {
+    const p = (await root.collection('insider_summary').doc('path').get()).data();
+    assert.deepEqual(p.badges, { days: 30, earned: 3, students: 2, nextClicks: 1, opens: 1 });
+    assert.doesNotMatch(JSON.stringify(p.badges), /dc\.|s0|s1/);
+});
 test('class_summary holds counts only, for Mission Control', async () => {
     const c = (await root.collection('class_summary').doc('CLASS1').get()).data();
     assert.equal(c.students, 6);

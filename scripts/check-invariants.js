@@ -65,6 +65,9 @@
 //      data. The run is scripts/lib/path-check.mjs.
 //  20. the user paths are real     — docs/user-paths.md (UP1, AA-152, 2026-12-20): every tests/ file
 //      the index names exists, and every path ID (T-, S-, P-) is unique.
+//  21. a badge is earned twice     — skill badges (SB1, AA-141, 2026-12-20): every Earned skill has
+//      first-try right answers in two different modules, each a counted item tagged with it, and
+//      no badge exists for a skill that has none. The run is scripts/lib/badge-check.mjs.
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -917,6 +920,21 @@ function isScheduled(file) {
       seen.add(m[1]);
     }
     if (!seen.size) fail('user-paths', `${f} has no path rows.`);
+  }
+}
+
+// 21. [badges] (SB1, AA-141): a skill badge is Earned only by first-try right answers in two
+//     different modules, each a counted item tagged with that skill, and never for a skill with no
+//     badge; on the demo's sample students and 400 made-up ones (scripts/lib/badge-check.mjs).
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, ['--no-warnings', path.join(root, 'scripts', 'lib', 'badge-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('badges', `scripts/lib/badge-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail('badges', 'scripts/lib/badge-check.mjs checked no badge: the check proves nothing.');
+    for (const b of res.breaks) fail('badges', `${b}. An Earned skill needs a first-try right answer in two different modules (public/js/skill-badges-core.js badgeStates).`);
   }
 }
 

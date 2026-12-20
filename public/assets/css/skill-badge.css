@@ -1,0 +1,62 @@
+/* SKILL BADGES (AA-141, SB1): the badge (/js/skill-badge.js), the My skills page
+   (/dashboard/myskills.js, night theme) and the finish card (/js/skill-finish.js, cream).
+   Area colors are set inline from /js/skill-badges-core.js AREAS; only the neutral parts live here.
+   Text in an area color always uses the area's shade (4.5:1 on white and on cream). */
+
+/* ---- the badge ---- */
+.sb-badge { position: relative; display: inline-block; width: var(--sb-w, 96px); flex: none; line-height: 0; }
+.sb-badge svg { display: block; width: 100%; height: auto; overflow: visible; }
+.sb-badge .sb-icon { position: absolute; left: 50%; top: 40%; width: 40%; height: auto; transform: translate(-50%, -50%); }
+.sb-in { fill: #FBF6EE; }
+.sb-track { stroke: #E3EDEF; }
+.sb-dash { stroke: #8A9AA0; }
+.sb-in-off { fill: #F4F6F7; }
+.sb-not-yet .sb-icon { opacity: .38; filter: grayscale(1); width: 36%; }
+.sb-night .sb-track { stroke: #425562; }
+.sb-night .sb-dash { stroke: #7A909F; }
+.sb-night .sb-in-off { fill: #425562; }
+
+/* ---- My skills (the dashboard's night theme) ---- */
+.ms-wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
+.ms-head { margin: 8px 0 18px; }
+.ms-head p { font-size: 1.05rem; line-height: 1.5; margin: 6px 0 0; }
+.ms-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.ms-chip { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.ms-chip[aria-pressed="true"] { background: #FBF6EE; color: #1C2B33; border-color: #FBF6EE; }
+.ms-chip:focus-visible, .ms-go:focus-visible, .sf-btn:focus-visible { outline: 3px solid #F2B84B; outline-offset: 3px; }
+.ms-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.ms-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: #2C3B45; border: 1px solid #425562; }
+.ms-card .ms-top { display: flex; gap: 14px; align-items: center; }
+.ms-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
+.ms-status { margin: 0 0 2px; font-size: .9rem; font-weight: 700; color: #DDE6EA; }
+.ms-cando { margin: 0; font-size: .95rem; line-height: 1.45; color: #DDE6EA; }
+.ms-where { margin: 0; font-size: .9rem; line-height: 1.4; color: #C9D5DA; }
+.ms-go { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px;
+    background: #CF4616; color: #fff; font-weight: 700; text-decoration: none; text-align: center; }
+.ms-go:hover { background: #B23A0F; }
+/* The dashboard's night links are cream (#F4F1EA: 4.09:1 on the orange); the pill's words stay white (4.62:1). */
+.ms-grid a.ms-go, .ms-grid a.ms-go:visited, .ms-grid a.ms-go:hover { color: #fff; }
+.ms-empty { padding: 28px; border-radius: 16px; background: #2C3B45; font-size: 1.05rem; }
+.ms-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: inherit; }
+
+/* ---- the finish card (cream) ---- */
+.sf-card { margin: 18px auto; max-width: 560px; padding: 20px; border-radius: 16px; background: #FBF6EE; border: 1px solid #E8DFCE; color: #1C2B33; text-align: left; }
+.sf-card .sf-badges { display: flex; gap: 12px; justify-content: center; margin-bottom: 10px; }
+.sf-kicker { margin: 0; font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sf-name { margin: 4px 0 6px; font-family: var(--font-display, 'Gelasio', Georgia, serif); font-size: 1.45rem; line-height: 1.25; color: #1C2B33; }
+.sf-cando, .sf-jodi, .sf-where { margin: 6px 0; line-height: 1.5; color: #2F3E46; }
+.sf-jodi { font-style: italic; }
+.sf-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.sf-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 20px; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.sf-btn.go { background: #CF4616; color: #fff; border: 2px solid #CF4616; }
+.sf-btn.go:hover { background: #B23A0F; border-color: #B23A0F; }
+.sf-btn.ghost { background: transparent; color: #1C2B33; border: 2px solid #1C2B33; }
+.sf-list { margin: 6px 0; padding-left: 1.2em; line-height: 1.5; color: #2F3E46; }
+.sf-card .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.sf-line { margin: 14px auto 0; max-width: 560px; font-size: .95rem; line-height: 1.5; }
+/* The line sits on each finish screen's own background (cream on the Estampas night end screen, ink on
+   a lab's), so its link takes that screen's text color, which already passes there, and keeps its underline. */
+.sf-line a, .sf-line a:visited, .sf-line a:hover { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.sf-rise .sb-badge { animation: sf-rise .7s ease-out both; }
+@keyframes sf-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sf-rise .sb-badge { animation: none; } }

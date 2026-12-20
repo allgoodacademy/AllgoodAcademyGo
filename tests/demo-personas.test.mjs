@@ -147,6 +147,29 @@ const CHECKS = {
         assert.ok(cards.some((t) => /Math 7/.test(t) && /Mr\. Chen sees .* under the name Mia T\. Leave/.test(t)), `Math 7 card: ${cards.join(' | ')}`);
         assert.ok(cards.some((t) => /Advisory/.test(t) && /Ms\. Adeyemi sees .* under the name Mia\./.test(t)), 'Advisory card');
     },
+    // AA-141 (SB1): skill badges. Rae's My skills: 4 Earned (a Lab and its Challenge), 3 On its
+    // way, then Not yet; every badge has its name beside it; an On its way button names a lesson.
+    's-badges': async (page) => {
+        // Rae has finished lessons and never saved, so the dashboard's one-time "You finished …"
+        // save nudge (welcome.js, once the dashboard settles) opens over Home. Wait for it and
+        // close it, as she would, before going to My skills: clicking first races it.
+        await page.waitForFunction(() => localStorage.getItem('ag_wl_nudged') === '1', null, { timeout: WAIT });
+        await page.waitForSelector('#save-modal', { state: 'visible', timeout: WAIT });
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
+        await page.click('.sc-mslink a');
+        await page.waitForSelector('#sc-skills .ms-card', { timeout: WAIT });
+        await see(page, "You've shown 4 skills. 3 more are on their way.");
+        const cards = await page.evaluate(() => [...document.querySelectorAll('#sc-skills .ms-card')].map((c) => ({ id: c.dataset.skill, state: c.dataset.state, name: (c.querySelector('h3') || {}).textContent || '', go: (c.querySelector('.ms-go') || {}).textContent || '' })));
+        const n = (st) => cards.filter((c) => c.state === st).length;
+        assert.deepEqual([n('earned'), n('on-its-way')], [4, 3], JSON.stringify(cards));
+        assert.ok(n('not-yet') >= 1, 'at least one Not yet');
+        assert.deepEqual(cards.slice(0, 4).map((c) => c.state), ['earned', 'earned', 'earned', 'earned'], 'earned first');
+        assert.ok(cards.every((c) => c.name.trim()), 'a text name beside every badge');
+        assert.ok(!cards.some((c) => /trusted-adult|reach-out/.test(c.id)), 'no badge for the two hard-feelings skills');
+        const way = cards.find((c) => c.id === 'dc.security.sign-out');
+        assert.match(way.go, /^Play Digital Decisions Challenge/, 'signing out: one more in the Challenge');
+    },
 };
 
 test('every persona has a walk', { skip }, () => {

@@ -35,6 +35,11 @@ export function checkPath(docs, now) {
         // The response rate's three counts (Data health). Not held to answered <= shown: a card shown
         // 31 days ago and answered today is in the window once.
         if (!c || !['shown', 'answered', 'dismissed'].every((k) => Number.isInteger(c[k]) && c[k] >= 0)) breaks.push(`${name}.checkins is missing its shown / answered / dismissed counts`);
+        // SB1 (AA-141): the skill badges' counts; a student who earned one earned at least one.
+        const bd = doc.badges;
+        checked++;
+        if (!bd || !['earned', 'students', 'nextClicks', 'opens'].every((k) => Number.isInteger(bd[k]) && bd[k] >= 0)) breaks.push(`${name}.badges is missing its earned / students / nextClicks / opens counts`);
+        else if (bd.students > bd.earned) breaks.push(`${name}.badges: ${bd.students} students earned a badge but only ${bd.earned} badges were earned`);
     }
     return { breaks, checked };
 }

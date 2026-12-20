@@ -818,6 +818,15 @@ function complete(meta) {
         // only telemetry, which a student can't read back). See game-finish.js.
         import('/js/game-finish.js').then((g) => g.recordGameFinish({ module: state.module, gameName: state.gameName })).catch(() => {});
         import('/js/save-offer.js').then((o) => o.maybeOffer({ module: state.module, gameName: state.gameName })).catch(() => {});
+        // SKILL BADGES (AA-141): the finish card, only on a page with a [data-skill-finish] slot
+        // (the labs' end screen, the Challenges' results, an Estampa's end). It reads the
+        // student's own answers and writes nothing but its own events. See skill-finish.js.
+        // Looked for on the next task, not now: a page may draw its end screen (and the slot)
+        // just after calling complete() (the Estampas player does).
+        if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+            const mod = state.module;
+            setTimeout(() => { if (document.querySelector('[data-skill-finish]')) import('/js/skill-finish.js').then((f) => f.onFinish({ module: mod })).catch(() => {}); }, 0);
+        }
         // A stars-only rating for a module with no rating screen of its own (games, simulations,
         // stories). Lessons and Challenges ask on their own last screen. See rating-prompt.js.
         // Until it has decided (it clears this), the save card waits for it (RT2): at most 8 s.
@@ -828,8 +837,46 @@ function complete(meta) {
     }
 }
 
+/* ONE EVENT WITH NO VISIT (AA-141, SB1, 2026-12-20). For a page that is not a module and must not
+ * open a session: My skills on the dashboard (myskills_open, badge_next_click). Writes exactly one
+ * event in the 'skills' stream (module 'my-skills', no sessionId), so no session-based figure
+ * (a visit, a learning action, a module's learners) can ever count it; Insider reads these events
+ * by name for the Happy path (functions/rollups.js happyPath). Only for a signed-in account (every
+ * student has one, auth-core.js); with none, nothing is written. On a module page, use track(). */
+const NOTE_STREAM = 'skills';
+async function note(event, meta) {
+    try {
+        const c = core();
+        const user = c && c.auth && c.auth.currentUser;
+        if (!user) return false;
+        let acct = null;
+        try { acct = c.getAccount ? await c.getAccount(user.uid) : null; } catch (e) { acct = null; }
+        if (acct && acct.role === 'teacher') return false;   // a teacher's own clicks are not a student's
+        const clean = cleanMeta(meta || {}, (key, why) => console.warn(`[Telemetry] ${event}: meta.${key} left out: ${why}`));
+        await addDoc(eventsCol(), {
+            schema: SCHEMA,
+            uid: user.uid,
+            role: 'student',
+            isGuest: !!user.isAnonymous || !!(acct && acct.isGuest),
+            ...(acct && acct.isTest === true ? { isTest: true } : {}),
+            module: 'my-skills',
+            gameName: 'My skills',
+            stream: NOTE_STREAM,
+            event: String(event).slice(0, 60),
+            meta: clean,
+            device: detectDevice(),
+            ts: serverTimestamp(),
+            clientTs: Date.now(),
+        });
+        return true;
+    } catch (e) {
+        console.warn('[Telemetry] note failed', event, e && e.code);
+        return false;
+    }
+}
+
 window.Telemetry = {
-    init, plan, restart, track, step, choice, complete, summary, error,
+    init, plan, restart, track, step, choice, complete, summary, error, note,
     // The teacher channel (AA-117): see THE TEACHER CHANNEL above. Teachers only.
     teacher: { view: teacherView, action: teacherAction, track: teacherTrack, end: () => endTeacherView(), settle: teacherSettle },
     get stream() { return state.stream; },

@@ -230,7 +230,7 @@ function end() {
   TM.complete({ finalScore: ft, maxScore: n, percentage: n ? Math.round(ft / n * 100) : 0, summary: { firstTryCorrect: ft, itemsTotal: n, ...mode() } });
   if (STK) STK.logCompletion(LV.gameName, { score: ft, finalScore: ft, maxScore: n }); else dlog('game_scores', { gameName: LV.gameName, completed: true, score: ft });
   saveProgress(true);
-  stage.innerHTML = `<div class="es-start es-end"><div><h2>¡Pura vida!</h2><p class="es-sub">${esc(LV.label)} · ${esc(LV.name)} ✓</p><div class="es-endb">${NEXT ? `<a class="es-go" href="${esc(NEXT.url)}">${esc(NEXT.label)} →</a>` : ''}<a class="es-ghost es-onink" href="${esc(MAP)}">Mapa</a></div></div><div class="es-start-art" aria-hidden="true">${A.card(LV.map)}</div></div>`;
+  stage.innerHTML = `<div class="es-start es-end"><div><h2>¡Pura vida!</h2><p class="es-sub">${esc(LV.label)} · ${esc(LV.name)} ✓</p><div class="es-endb">${NEXT ? `<a class="es-go" href="${esc(NEXT.url)}">${esc(NEXT.label)} →</a>` : ''}<a class="es-ghost es-onink" href="${esc(MAP)}">Mapa</a></div><div data-skill-finish hidden></div></div><div class="es-start-art" aria-hidden="true">${A.card(LV.map)}</div></div>`;
   cap.innerHTML = esc(LV.end.line); play(LV.end.line);
   const rate = root.querySelector('[data-story-rating]'); if (rate) rate.hidden = false;
   const go = stage.querySelector('.es-go, .es-ghost'); if (KB && go) try { go.focus({ preventScroll: true }); } catch (e) { /* ignore */ }

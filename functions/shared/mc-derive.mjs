@@ -1413,6 +1413,49 @@ export function reteachFirst(splits, catalog = {}) {
     return { skill: top, where };
 }
 
+/* WHERE TO GO NEXT FOR A SKILL (AA-141, SB1, 2026-12-20): ONE definition, used by a student's
+   skill badge ("[Start/Play] [module] →" on My skills, /js/skill-badges.js) and by the teacher's
+   What's next card, rule 2 (whatsNext below), so the two can never disagree about which lesson
+   builds a skill.
+
+   skillProveItems(registry, id): every counted ("Proves") item that names the skill, registry
+   order: [{ module, key, row }]. A Practices-only lab has no `items`, so it never appears.
+
+   nextForSkill(id, opts): the next item that would count, or null.
+     registry       registry rows (live ones: hidden or retired rows are skipped)
+     skills         the catalog (skills.json `skills`), for the skill's `reteach`
+     assigned       module ids the student's teacher assigned (preferred first)
+     startedPacks   Lab Pack slugs the student has started (their Challenge comes third)
+     answered       Set of `${module}|${key}` the student already answered (skipped)
+     skipModules    Set of module ids that cannot count again (the module it was already shown in)
+     allow(row)     an extra filter (whatsNext passes its own: unassigned lessons only)
+   Preference: (a) something the teacher assigned, (b) the skill's reteach, (c) the Challenge of a
+   pack the student started, (d) any other: a Lab before a Challenge, then registry order.
+   Returns { module, key, row }. */
+export function skillProveItems(registry = [], skillId) {
+    const out = [];
+    for (const row of registry) {
+        if (!row || !row.id || row.hidden || row.retired || !row.items || row.skillRole) continue;
+        for (const [key, it] of Object.entries(row.items)) if (((it && it.skills) || []).includes(skillId)) out.push({ module: row.id, key: String(key), row });
+    }
+    return out;
+}
+export function nextForSkill(skillId, { registry = [], skills = {}, assigned = [], startedPacks = [], answered = new Set(), skipModules = new Set(), allow = () => true } = {}) {
+    const cands = skillProveItems(registry, skillId)
+        .filter((c) => allow(c.row) && !skipModules.has(c.module) && !answered.has(`${c.module}|${c.key}`));
+    if (!cands.length) return null;
+    const have = new Set(assigned);
+    const re = skills[skillId] && skills[skillId].reteach;
+    const rank = (c) => (have.has(c.module) ? 0
+        : re && re.module === c.module && String(re.step) === c.key ? 1
+        : re && re.module === c.module ? 2
+        : c.row.type === 'challenge' && c.row.pack && startedPacks.includes(c.row.pack) ? 3
+        : c.row.type === 'challenge' ? 5 : 4);
+    const at = (c) => registry.indexOf(c.row);
+    const best = [...cands].sort((a, b) => rank(a) - rank(b) || at(a) - at(b) || (Number(a.key) || 0) - (Number(b.key) || 0))[0];
+    return { module: best.module, key: best.key, row: best.row };
+}
+
 /* WHAT'S NEXT (AA-139, NX1, 2026-12-19). The one lesson the teacher's "What's next" card on
    Home suggests once her first results are in (happy path stage 4: the second assignment is
    the habit). Simple and explainable, four rules in order, and the card's why line says which
@@ -1465,12 +1508,13 @@ export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills
         const next = p && p.items.map((it) => byId.get(it.id)).find(ok);
         if (next) return out(next, 1, `Next in ${p.name}`);
     }
-    // 2. Builds the skill her class did worst on: a Lab before a Challenge, in the catalog's order.
+    // 2. Builds the skill her class did worst on: nextForSkill(), the same definition a student's
+    //    skill badge uses for "where to go next" (AA-141): the skill's reteach lesson, then a Lab
+    //    before a Challenge, in the registry's order.
     const weakest = weakSkills.find((k) => k && skills[k.id]);
     if (weakest) {
-        const builds = live.filter((m) => ok(m) && skillIds(m).includes(weakest.id))
-            .sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
-        if (builds.length) return out(builds[0], 2, `Builds ${skills[weakest.id].name}, where your class scored lowest`);
+        const n = nextForSkill(weakest.id, { registry: live, skills, allow: ok });
+        if (n) return out(n.row, 2, `Builds ${skills[weakest.id].name}, where your class scored lowest`);
     }
     // 3. Most teachers assign it.
     for (const id of ranking) {

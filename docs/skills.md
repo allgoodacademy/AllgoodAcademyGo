@@ -51,3 +51,30 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 - **A row per skill**, weakest first: name, Can-Do line, a bar (70% or better teal, 50–69% gold, under 50% orange), the percentage, and "N students · M checks". Under 5 students: "Not enough yet", last.
 - **By student** (collapsed): students × skills, ✓ every first try right · ~ some · ✗ none · · not reached, each cell with a text label for screen readers.
 - Words: "right on the first try", "It's a first try, not a grade." Never "mastery", never a grade.
+
+## Skill badges, for the student (AA-141, SB1)
+
+A student sees their own skills as badges: on **My skills** (the dashboard, `#skills`; a "My skills →" link on Home, the avatar menu and Profile) and on a module's finish card. Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored.
+
+- **Earned** ("Shown", "You showed it"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
+- **On its way** ("1 of 2"): one moment. **Not yet**: none. My skills shows at most 4 Not yet, from modules the student's class has or they opened.
+- **Never lost, never ranked.** A later wrong answer takes nothing away (only the first try counts); no leaderboard, streak or count to beat.
+- **No badge** for `sel.self.trusted-adult`, `sel.self.reach-out` or any `classTotalsOnly` skill (`NO_BADGE` in the core).
+- **Where to go next** (`derive.js` `nextForSkill`, the same function the teacher's What's next card uses for its rule 2): the first counted item for that skill the student has not answered, preferring a module their teacher assigned, then the skill's `reteach`, then the Challenge of a pack they started, then any other module. Never a `practices` lab; never the module where they already showed it.
+- **Words:** "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
+- `npm run check:invariants` (`[badges]`) holds every Earned badge to two first-try-right items from two different modules, on the demo's students and 400 made-up ones.
+
+### The 8 areas (badge colour and icon, by id prefix)
+
+| Area | Ids | Colour / shade | Icon (`/assets/icons/`) |
+| --- | --- | --- | --- |
+| People | `sel.social.*`, `sel.conflict.*` | `#357889` / `#2D6473` | messages |
+| Self | `sel.self.*` | `#9B3B5A` / `#7A2B45` | think |
+| Safe | `dc.safety.*`, `dc.privacy.*`, `dc.security.*` | `#6D5EC4` / `#5B4B8A` | privacy |
+| Info | `dc.info.*` | `#2B5FA8` / `#1E4680` | perspective |
+| AI | `dc.ai.*` | `#CF4616` / `#B23A0F` | hint (a placeholder until an AI icon is drawn) |
+| Name online | `dc.brand.*`, `dc.ethics.*` | `#7C3D8E` / `#5E2C6E` | professional-brand |
+| Money | `fin.*` | `#C97D1A` / `#A15E0D` | money |
+| Español | `es.*` | `#B0773A` / `#8B5A2B` | travel |
+
+A new prefix needs a row here and in `AREAS` (`skill-badges-core.js`); `tests/skill-badges.test.mjs` fails while any catalog skill has no area.

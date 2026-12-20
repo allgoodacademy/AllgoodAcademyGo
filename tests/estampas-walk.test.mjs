@@ -298,6 +298,12 @@ async function playNivel(page, m, uid) {
     await page.waitForSelector('#es-stage .es-end', { timeout: 15000 });
     assert.match(await page.locator('#es-stage h2').textContent(), /¡Pura vida!/);
     await until(() => page.evaluate((n) => window.__clips.length > n && window.__clips.every((c) => c.ended) && window.__clips[window.__clips.length - 1].cap === document.getElementById('es-cap').textContent, before), Boolean, 'the closing line plays to its end', 15000);
+    // AA-141 (SB1): skill badges. The end screen's badge lines arrive after a short wait, BELOW the
+    // end buttons (nothing moves under a tap), from the student's own first tries (rule #11c).
+    if (m.series.level === 1) {
+        await page.waitForSelector('#es-stage [data-skill-finish] .sf-line', { timeout: 20000 });
+        assert.ok(await page.evaluate(() => { const b = document.querySelector('#es-stage .es-endb'), f = document.querySelector('#es-stage [data-skill-finish]'); return !!(b && f && (b.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)); }), 'the badge lines sit after the end buttons');
+    }
     await shot(page, `${m.id}-end-1366`);
     return { L, pick };
 }
