@@ -252,6 +252,124 @@ test('a full refund of a monthly first payment takes back one month, and keeps r
     assert.equal(p.interval, 'month');
 });
 
+// AA-36 (RF1): a refund takes back the REFUNDED PAYMENT's own interval, not the plan's.
+const YEARLY_PRICE = 'price_1UfYA4R6nKocGJkCEgrFeCuH';
+const SEC = (t) => Math.floor(t / 1000);
+const refund = (id, o) => ({ id, object: 'charge', currency: 'usd', refunded: true, amount_refunded: o.amount, ...o });
+// A teacher who pays monthly (a subscription), then switches to yearly in the portal.
+async function monthlyThenYearly(uid, cus, { firstInvoice = null } = {}) {
+    await auth.createUser({ uid, email: `${uid}@school.org` });
+    await send(evt('checkout.session.completed', checkout({ mode: 'subscription', client_reference_id: uid, customer: cus, payment_intent: null, invoice: firstInvoice, amount_subtotal: 717, amount_total: 717 })));
+    assert.equal(ms((await plan(uid)).proUntil), addMonth(NOW));
+    const end = SEC(NOW + YEAR_MS);
+    const res = await send(evt('invoice.paid', { id: `in_${uid}_switch`, object: 'invoice', billing_reason: 'subscription_update', customer: cus, amount_paid: 4183, currency: 'usd', payment_intent: `pi_${uid}_switch`,
+        lines: { data: [{ price: { id: MONTHLY_PRICE }, period: { start: SEC(NOW), end: SEC(addMonth(NOW)) } }, { price: { id: YEARLY_PRICE, recurring: { interval: 'year' } }, period: { start: SEC(NOW), end } }] } }));
+    assert.equal(res.body, 'plan_changed');
+    const p = await plan(uid);
+    assert.equal(p.interval, 'year');
+    assert.equal(ms(p.proUntil), end * 1000);
+    return end * 1000;
+}
+
+test('RF1: switched monthly -> yearly, then the old monthly charge is refunded: the year stays', async () => {
+    const yearEnd = await monthlyThenYearly('teacher_sw', 'cus_sw', { firstInvoice: 'in_sw_first' });
+    // The charge names its invoice (API versions before 2025-03).
+    const res = await send(evt('charge.refunded', refund('ch_sw_month', { amount: 717, customer: 'cus_sw', payment_intent: 'pi_sw_first', invoice: 'in_sw_first' }), 'evt_sw_refund'));
+    assert.equal(res.body, 'refund_kept_paid_period');
+    const p = await plan('teacher_sw');
+    assert.equal(p.plan, 'pro');
+    assert.equal(ms(p.proUntil), yearEnd);          // before AA-36 this fell to NOW: a whole year lost
+    assert.equal(p.interval, 'year');
+    assert.match(p.note, /Refunded ch_sw_month/);
+    const rec = (await col('stripe_events').doc('evt_sw_refund').get()).data();
+    assert.equal(rec.interval, 'month');
+    assert.equal(rec.intervalFrom, 'payment');
+    assert.equal(rec.charge, 'ch_sw_month');
+    assert.ok(rec.refunds);
+});
+
+test('RF1: the same, on an API version whose charge names no invoice (matched by amount and time)', async () => {
+    const yearEnd = await monthlyThenYearly('teacher_sw2', 'cus_sw2');
+    const res = await send(evt('charge.refunded', refund('ch_sw2_month', { amount: 717, customer: 'cus_sw2', payment_intent: 'pi_sw2_first', created: SEC(NOW) - 5 })));
+    assert.equal(res.body, 'refund_kept_paid_period');
+    assert.equal(ms((await plan('teacher_sw2')).proUntil), yearEnd);
+});
+
+test('RF1: payments recorded before AA-36 (no interval, no period): an old monthly refund takes a month, not the year', async () => {
+    await auth.createUser({ uid: 'teacher_old', email: 'old@school.org' });
+    const yearEnd = NOW + 300 * DAY;
+    await col('stripe_customers').doc('cus_old').set({ uid: 'teacher_old' });
+    await col('teacher_plans').doc('teacher_old').set({ plan: 'pro', proUntil: Timestamp.fromMillis(yearEnd), grantedBy: 'stripe', note: 'Stripe plan change in_old', interval: 'year', updatedAt: Timestamp.now() });
+    await col('stripe_events').doc('evt_old_renewal').set({ type: 'invoice.paid', uid: 'teacher_old', customer: 'cus_old', kind: 'renewal', amount: 717, currency: 'usd', result: 'pro_extended', receivedAt: Timestamp.fromMillis(NOW - 90 * DAY) });
+    await col('stripe_events').doc('evt_old_switch').set({ type: 'invoice.paid', uid: 'teacher_old', customer: 'cus_old', kind: 'plan_change', amount: 4183, currency: 'usd', result: 'plan_changed', receivedAt: Timestamp.fromMillis(NOW - 65 * DAY) });
+    const res = await send(evt('charge.refunded', refund('ch_old_month', { amount: 717, customer: 'cus_old', created: SEC(NOW - 90 * DAY) }), 'evt_old_refund'));
+    assert.equal(res.body, 'paid_year_refunded');
+    const back = new Date(yearEnd); back.setUTCMonth(back.getUTCMonth() - 1);
+    assert.equal(ms((await plan('teacher_old')).proUntil), back.getTime());
+    const rec = (await col('stripe_events').doc('evt_old_refund').get()).data();
+    assert.equal(rec.refunds, 'evt_old_renewal');
+    assert.equal(rec.intervalFrom, 'amount');
+});
+
+test('RF1: refunding the yearly switch itself takes the year back, to the end of the month still paid for', async () => {
+    await monthlyThenYearly('teacher_sw3', 'cus_sw3');
+    const res = await send(evt('charge.refunded', refund('ch_sw3_year', { amount: 4183, customer: 'cus_sw3', payment_intent: 'pi_teacher_sw3_switch' })));
+    assert.equal(res.body, 'refund_kept_paid_period');
+    assert.equal(ms((await plan('teacher_sw3')).proUntil), addMonth(NOW));
+});
+
+test('RF1: monthly only: refunding an earlier month leaves the month in progress; refunding that one too ends Pro', async () => {
+    await auth.createUser({ uid: 'teacher_m2', email: 'm2@school.org' });
+    await col('stripe_customers').doc('cus_m2').set({ uid: 'teacher_m2' });
+    // Paid a month ago; that month has just run out and the renewal is paid today.
+    await col('teacher_plans').doc('teacher_m2').set({ plan: 'pro', proUntil: Timestamp.fromMillis(NOW - 1000), grantedBy: 'stripe', note: 'Stripe cs_m2', interval: 'month', updatedAt: Timestamp.now() });
+    await col('stripe_events').doc('evt_m2_first').set({ type: 'checkout.session.completed', uid: 'teacher_m2', customer: 'cus_m2', invoice: 'in_m2_1', kind: 'payment', interval: 'month', amount: 717, currency: 'usd', result: 'pro_extended', periodEnd: Timestamp.fromMillis(NOW - 1000), receivedAt: Timestamp.fromMillis(NOW - 30 * DAY) });
+    const renewal = await send(evt('invoice.paid', { id: 'in_m2_2', object: 'invoice', billing_reason: 'subscription_cycle', customer: 'cus_m2', amount_paid: 717, currency: 'usd', payment_intent: 'pi_m2_2',
+        lines: { data: [{ price: { id: MONTHLY_PRICE, recurring: { interval: 'month' } }, period: { start: SEC(NOW), end: SEC(addMonth(NOW)) } }] } }));
+    assert.equal(renewal.body, 'pro_extended');
+    assert.equal(ms((await plan('teacher_m2')).proUntil), addMonth(NOW));
+
+    const first = await send(evt('charge.refunded', refund('ch_m2_1', { amount: 717, customer: 'cus_m2', invoice: 'in_m2_1' })));
+    assert.equal(first.body, 'refund_kept_paid_period');
+    assert.equal(ms((await plan('teacher_m2')).proUntil), addMonth(NOW));
+
+    const second = await send(evt('charge.refunded', refund('ch_m2_2', { amount: 717, customer: 'cus_m2', payment_intent: 'pi_m2_2' })));
+    assert.equal(second.body, 'pro_ended_refund');
+    assert.equal(ms((await plan('teacher_m2')).proUntil), NOW);
+});
+
+test('RF1: yearly only, paid twice by mistake: refunding either payment leaves exactly one year', async () => {
+    for (const [uid, which] of [['teacher_twice_a', 'pi_twice_a_1'], ['teacher_twice_b', 'pi_twice_b_2']]) {
+        await auth.createUser({ uid, email: `${uid}@school.org` });
+        const tag = uid.slice(-1);
+        await send(evt('checkout.session.completed', checkout({ client_reference_id: uid, payment_intent: `pi_twice_${tag}_1` })));
+        await send(evt('checkout.session.completed', checkout({ client_reference_id: uid, payment_intent: `pi_twice_${tag}_2` })));
+        assert.equal(ms((await plan(uid)).proUntil), NOW + 2 * YEAR_MS);
+        const res = await send(evt('charge.refunded', refund(`ch_${uid}`, { amount: 4900, payment_intent: which })));
+        assert.equal(res.body, 'paid_year_refunded');
+        assert.equal(ms((await plan(uid)).proUntil), NOW + YEAR_MS);
+    }
+});
+
+test('RF1: a replayed refund takes time back once: same event id, and the same charge under a new event id', async () => {
+    await auth.createUser({ uid: 'teacher_replay', email: 'replay@school.org' });
+    const june2027 = Date.parse('2027-06-30T23:59:59Z');
+    await col('teacher_plans').doc('teacher_replay').set({ plan: 'pro', proUntil: Timestamp.fromMillis(june2027), grantedBy: 'admin', note: 'Founding Teacher', updatedAt: Timestamp.now() });
+    await send(evt('checkout.session.completed', checkout({ client_reference_id: 'teacher_replay', payment_intent: 'pi_replay_1', amount_subtotal: 717, amount_total: 717 })));
+    await send(evt('checkout.session.completed', checkout({ client_reference_id: 'teacher_replay', payment_intent: 'pi_replay_2', amount_subtotal: 717, amount_total: 717 })));
+    const two = addMonth(addMonth(june2027));
+    assert.equal(ms((await plan('teacher_replay')).proUntil), two);
+    const charge = refund('ch_replay', { amount: 717, payment_intent: 'pi_replay_1' });
+    const e = evt('charge.refunded', charge, 'evt_replay');
+    assert.equal((await send(e)).body, 'paid_year_refunded');
+    const after = ms((await plan('teacher_replay')).proUntil);
+    assert.ok(after < two && after > june2027);     // one month back, the free months and the other month kept
+    assert.equal((await send(e)).body, 'duplicate');
+    assert.equal((await send(evt('charge.refunded', charge, 'evt_replay_again'))).body, 'refund_already_applied');
+    assert.equal(ms((await plan('teacher_replay')).proUntil), after);
+    assert.equal((await col('stripe_events').doc('evt_replay_again').get()).data().amount, 0);
+});
+
 test('other event types get 200 and are ignored; GET is refused', async () => {
     const res = await send(evt('payment_intent.created', { id: 'pi_x' }, 'evt_other'));
     assert.equal(res.statusCode, 200);
