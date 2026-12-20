@@ -265,6 +265,7 @@ test('NX1 rule 0: with a focus skill set, the card suggests the Lab that teaches
         const { ctx, page, errors } = await bellPage({ width: 1366, height: 768 });
         await waitCard(page, /What.s next Professional Brand Teaches Who can see it, one of your focus skills\./, 20000);
         await page.waitForFunction(() => /Teaches Who can see it, one of your focus skills\./.test((document.getElementById('ns-live') || {}).textContent || ''), null, { timeout: 5000 });
+        await shot(page, '5-rule-0');
         await page.click('#ns-card [data-ns="nx-assign"]');
         await page.waitForSelector('#sc-assign[open]', { timeout: 5000 });
         assert.equal(await page.evaluate(() => document.querySelector('#sc-assign .sc-asitem b').textContent), 'Professional Brand');
@@ -272,7 +273,6 @@ test('NX1 rule 0: with a focus skill set, the card suggests the Lab that teaches
         for (let i = 0; i < 20 && !e; i++) { e = (await nxEvents()).find((x) => x.meta.event === 'assign' && x.meta.itemId === 'professional-brand'); if (!e) await page.waitForTimeout(500); }
         assert.ok(e, 'nx_card assign was recorded');
         assert.equal(e.meta.rule, 0);
-        await shot(page, '5-rule-0');
         assert.deepEqual(errors, []);
         await ctx.close();
     } finally {
