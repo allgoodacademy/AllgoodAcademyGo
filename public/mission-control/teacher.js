@@ -1607,6 +1607,10 @@ function skillWhere(row, step) {
             return { where: n ? `Stop ${n}` : 'a check stop', title: '' };
         }
         if (kind === 'cat') return { where: `its ${id.replace(/-/g, ' ')} rounds`, title: '' };
+        // AA-145, the historias: "Puerta 2", "the stop in chapter 4", "its Aduana, item 3".
+        if (kind === 'puerta') return { where: `Puerta ${id}`, title: '' };
+        if (kind === 'part') return { where: `the stop in chapter ${String(id).replace(/^c(\d+).*$/, '$1')}`, title: '' };
+        if (kind === 'emb' || kind === 'adu') return { where: `its ${kind === 'emb' ? 'Embarque' : 'Aduana'}, item ${String(id).replace(/\D+/g, '')}`, title: '' };
         return { where: 'one of its rounds', title: '' };
     }
     const title = MODULE_DATA[row.id] ? (MODULE_DATA[row.id].steps[step] || {}).title || '' : '';
@@ -1614,14 +1618,15 @@ function skillWhere(row, step) {
 }
 const skillPct = (x) => `${Math.round(x * 100)}%`;
 const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');
-/* "Case", "Case or scenario", "Case, game round or video check": what the card's items are. */
+/* "Case", "Case or scenario", "Case, game round or video check", "story question": what the card's items are. */
 function itemWords(mods) {
     const types = new Set(mods.map((id) => (state.registryById.get(id) || {}).type));
     const words = [];
-    if (types.has('lab') || (!types.has('challenge') && !types.has('game') && !types.has('video'))) words.push('Case');
+    if (types.has('lab') || (!types.has('challenge') && !types.has('game') && !types.has('video') && !types.has('story'))) words.push('Case');
     if (types.has('challenge')) words.push('scenario');
     if (types.has('game')) words.push('game round');
     if (types.has('video')) words.push('video check');
+    if (types.has('story')) words.push('story question');   // a historia's Puerta, stop or check (AA-145)
     return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0];
 }
 function skillsCardHtml() {

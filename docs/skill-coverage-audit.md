@@ -60,11 +60,11 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 26 | Ser o Estar | game · Español | ✅ per round | Proves | ✅ `es.grammar.ser-estar` (all 24 items) | C ✅ AA-144 |
 | 27 | Why Your Brain Does That, ep. 1 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.first-ten-minutes` (stops s2, s3) | C ✅ AA-144 |
 | 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.quiz-yourself` (stops s2, s3) | C ✅ AA-144 |
-| 29 | El Viaje | story · Español | ✅ Puertas | Proves | ➕ `es.*` from the story's Puertas (Spanish Teacher) | D |
-| 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ➕ `es.*` (Spanish Teacher) | D |
-| 31 | La Selva | story · Español | ✅ | Proves | ➕ `es.*` | D |
-| 32 | La Habana | story · Español | ✅ | Proves | ➕ `es.*` | D |
-| 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ➕ `es.*` | D |
+| 29 | El Viaje | story · Español | ✅ Puertas | Proves | ✅ `es.grammar.past.background-event`, ✅ `es.register.tu-usted`, ✅ `es.verb.conditional`, ✅ `es.verb.subjunctive.unknown` (all 5 Puertas) | D ✅ AA-145 |
+| 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ✅ `es.culture.ar.vos`, ✅ `es.verb.past.meaning-change`, ✅ `es.grammar.past.background-event` (5 Puertas; Embarque and Aduana slot by slot, same skills) | D ✅ AA-145 |
+| 31 | La Selva | story · Español | ✅ | Proves | reused: `es.plural.article`, `es.adj.color`, `es.number.1-10` (all 4 Puertas) | D ✅ AA-145 |
+| 32 | La Habana | story · Español | ✅ | Proves | reused: `es.grammar.ser-estar` (all 4 Puertas) | D ✅ AA-145 |
+| 33 | El Amanecer | story · Español | ✅ pause answers | Proves | ✅ `es.grammar.tener-que`, ✅ `es.grammar.hay`, ✅ `es.time.day-parts`; reused `es.listen.question-words`, `es.adj.size`, `es.adj.color` (all 9 graded stops) | D ✅ AA-145 |
 | 34–36 | Estampas · Heredia N1–N3 | story · Español | ✅ | Proves | ✅ tagged (AA-115/118); `es.verb.present.3p` has no item yet | done |
 | 37 | Water Cycle | sim | ❌ steps only | Practices | science skills to write (NGSS) | parked |
 | 38 | Reasons for the Seasons | sim | ❌ | Practices | science | parked |
@@ -271,6 +271,59 @@ A game round counts once per scenario, its first answer; a video counts its `che
 
 The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause questions (same style as the 11 Estampas skills: one comprehension ability per line, "I can understand… when I hear it"). Claude Code drafts them from the story files; each ships `standards: []` until a signed-off map names ACTFL / Georgia codes.
 
+### Historias matches (Spanish Teacher + C&LS seats, AA-145)
+
+Keys: `docs/skills.md`, "Historias". 9 new skills, 6 reused. Few, clear skills: one comprehension ability per line, reused wherever the ability is the Estampas' own (plurals, colors, size, numbers, question words) or ¿Ser o estar?'s.
+
+| Story | Item | Question (short) | Skill | New or reused |
+| --- | --- | --- | --- | --- |
+| El Viaje | `puerta:1` | facturé vs. facturaba | `es.grammar.past.background-event` | new |
+| El Viaje | `puerta:2` | usted with someone you just met | `es.register.tu-usted` | new |
+| El Viaje | `puerta:3` | escucharía (would) vs. escuché and escucho | `es.verb.conditional` | new |
+| El Viaje | `puerta:4` | usted, then tú after “háblame de tú” | `es.register.tu-usted` | new |
+| El Viaje | `puerta:5` | esté (still looking) vs. está | `es.verb.subjunctive.unknown` | new |
+| El Mundial | `puerta:1` | vos (Argentina) means tú | `es.culture.ar.vos` | new |
+| El Mundial | `puerta:2` | tenía vs. tuvo | `es.verb.past.meaning-change` | new |
+| El Mundial | `puerta:3` | background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
+| El Mundial | `puerta:4` | conocía vs. conocí | `es.verb.past.meaning-change` | new |
+| El Mundial | `puerta:5` | telling a past story with both tenses | `es.grammar.past.background-event`, `es.verb.past.meaning-change` | new, new |
+| El Mundial | `emb:s1` | Embarque S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | new |
+| El Mundial | `emb:s2` | Embarque S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | new |
+| El Mundial | `emb:s3` | Embarque S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
+| El Mundial | `emb:s4` | Embarque S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | new |
+| El Mundial | `emb:s5` | Embarque S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | new |
+| El Mundial | `adu:s1` | Aduana S1: sabía (knew) vs. supe (found out) | `es.verb.past.meaning-change` | new |
+| El Mundial | `adu:s2` | Aduana S2: tenía (had, a state) vs. tuvo (got, an event) | `es.verb.past.meaning-change` | new |
+| El Mundial | `adu:s3` | Aduana S3: Background (imperfect) vs. event (preterite) | `es.grammar.past.background-event` | new |
+| El Mundial | `adu:s4` | Aduana S4: conocía (knew) vs. conocí (met) | `es.verb.past.meaning-change` | new |
+| El Mundial | `adu:s5` | Aduana S5: Tell a short past story with both tenses | `es.grammar.past.background-event` | new |
+| La selva | `puerta:1` | las ranas means more than one | `es.plural.article` | reused |
+| La selva | `puerta:2` | la mariposa azul: one, and the color agrees | `es.plural.article`, `es.adj.color` | reused, reused |
+| La selva | `puerta:3` | tres (3) vs. trece (13) | `es.number.1-10` | reused |
+| La selva | `puerta:4` | dos ranas y un tucán: every word agrees on how many | `es.plural.article`, `es.number.1-10` | reused, reused |
+| La Habana | `puerta:1` | ser for where you are from | `es.grammar.ser-estar` | reused |
+| La Habana | `puerta:2` | está rica (tasty) vs. es rica (rich) | `es.grammar.ser-estar` | reused |
+| La Habana | `puerta:3` | estar for where something is | `es.grammar.ser-estar` | reused |
+| La Habana | `puerta:4` | está aburrido (bored) vs. es aburrido (boring) | `es.grammar.ser-estar` | reused |
+| El amanecer | `part:c2.que-animal-es` | c2: ¿Qué animal es? | `es.listen.question-words` | reused |
+| El amanecer | `part:c3.que-tenemos-que-hacer-con-la-basura` | c3: ¿Qué tenemos que hacer con la basura? | `es.grammar.tener-que` | new |
+| El amanecer | `part:c4.toca-la-roca-grande` | c4: Toca la roca grande. | `es.adj.size` | reused |
+| El amanecer | `part:c4.toca-la-roca-gris` | c4: Toca la roca gris. | `es.adj.color` | reused |
+| El amanecer | `part:c6.que-tenemos-que-hacer` | c6: ¿Qué tenemos que hacer? | `es.grammar.tener-que` | new |
+| El amanecer | `part:c7.hace-mucho-frio-que-tenemos-que-llevar` | c7: Hace mucho frío. ¿Qué tenemos que llevar? | `es.grammar.tener-que` | new |
+| El amanecer | `part:c7.no-hay-luz-que-tenemos-que-usar` | c7: No hay luz. ¿Qué tenemos que usar? | `es.grammar.hay`, `es.grammar.tener-que` | new, new |
+| El amanecer | `part:c7.en-el-parque-no-hay-basureros-donde-ponemos-la-basura` | c7: En el parque no hay basureros. ¿Dónde ponemos la basura? | `es.grammar.hay` | new |
+| El amanecer | `part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer` | c7: Vamos a ver el amanecer. ¿Cuándo es el amanecer? | `es.time.day-parts` | new |
+
+The seats' calls, one line each:
+- **La Habana → `es.grammar.ser-estar` only.** All four Puertas are the same ability ¿Ser o estar? proves (it plays La Habana's own clips); a second ser/estar skill would split one history in two.
+- **La selva reuses the Estampas skills.** "las ranas" is the article-and-ending plural; "tres vs. trece" is hearing the right number from one to ten (the answer is tres), so `es.number.1-10`, not a teens skill.
+- **El Mundial's Puerta 5** (the postcard: conocí, tenía, fui, llegamos, llovía) mixes both past-tense abilities, so it feeds both. Its Embarque/Aduana slot S5 (scene vs. event in one sentence) is `background-event` only.
+- **El Viaje Puerta 1** (facturaba: what was going on when the gate changed) is the same ability as El Mundial's Puerta 3, so one skill, two stories.
+- **Vos** is its own skill, like `es.culture.cr.regional-words`: understanding a regional form, not register. Tú vs. usted (El Viaje 2 and 4) is register.
+- **El amanecer c2** ("¿Qué animal es?") is `es.listen.question-words`: a qué-question answered from what's on screen. **c7's "¿Cuándo es el amanecer?"** gets `es.time.day-parts` rather than stretching `question-words` (its Can-Do names quién, dónde, qué and is shown on the Estampas pages).
+- **Standards:** ACTFL mode per skill in [`goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md).
+
 ---
 
 ## Batches (prompts queued in Notion)
@@ -280,7 +333,7 @@ The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause
 | A | AA-142 · SK2 | Tag the 4 AI labs and the AIC; tag the DDC to the existing DD skills | Everything is already recorded and in Mission Control's data. Gives the first two growth pairs. |
 | B ✅ | AA-143 · SK3 | Add the RWR and RTT Challenges to Mission Control's data; add their skills; tag them | The Challenges record answers; the labs don't yet, so they're mapped as Practices. |
 | C ✅ | AA-144 · SK4 | Tag games (by round category) and video check stops; extend the skills join to those event shapes | Needs a small change to how reports read evidence. |
-| D | AA-145 · SK5 | Draft and tag `es.*` skills for the five historias | Needs the Spanish Teacher's skill writing. |
+| D ✅ | AA-145 · SK5 | Draft and tag `es.*` skills for the five historias | Needs the Spanish Teacher's skill writing. |
 
 ## Parked (not prompted yet)
 
@@ -292,7 +345,7 @@ The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause
 
 ## Open for C&LS
 
-- Standards for every `standards: []` skill above (`dc.info.check-accuracy` and `es.grammar.ser-estar` ship with none, AA-144).
+- Standards for every `standards: []` skill above (`dc.info.check-accuracy` and `es.grammar.ser-estar` ship with none, AA-144; the `es.*` skills' ACTFL modes: `goodblocks/espanol-coverage-map.md`, AA-145).
 - *(Closed by AA-144: Read the Signal's `social`, Pattern Lab, `vulnerability`.)*
 
 ## Decided by the C&LS seat (2026-12-19)
@@ -329,3 +382,4 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
 - 2026-12-20 · AA-144 · batch C live: the six games and the two videos are tagged (keys `cat:` / `scn:` / `stop:`, first answer per scenario only); `sel.self.reach-out`, `dc.info.check-accuracy` and `es.grammar.ser-estar` added; Pattern Lab stays untagged.
 - 2026-12-20 · AA-144 · correction: The Rumor Mill's `reputation` moves from `dc.brand.audience` to `dc.info.verify-before-acting` (see [Games and videos matches](#games-and-videos-matches-cls-seat-aa-144)).
 - 2026-12-20 · AA-144 · correction: Read the Signal's `privacy` is tagged by scenario, not as a category: the audit's `dc.safety.data-grab` fits one of its four rounds (Priya's tagged room); the TikTok contacts round is `dc.privacy.app-permissions`, Tyler's Venmo ask `dc.safety.spot-scam`, Maya's login untagged.
+- 2026-12-20 · AA-145 · batch D live: the five historias are tagged (keys `puerta:` / `part:` / `emb:` / `adu:`): every Puerta and every graded El amanecer stop, and El Mundial's Embarque and Aduana slot by slot to the same skills; 9 `es.*` skills added, 6 reused. El Viaje's, La selva's and La Habana's own Embarque → Aduana are not tagged yet (follow-up).
