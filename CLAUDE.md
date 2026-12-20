@@ -35,6 +35,12 @@ If a PR changes how the pieces fit together (a new data file, a new shared scrip
 ### 6. After you merge
 Confirm the deploys succeed, walk the live site for what changed (and `/demo/` for the personas it touches), fix forward or revert if anything broke, then report in one line.
 
+## Definition of done
+
+The full list is in `CONTRIBUTING.md` (Help and Playbook, thumbnails, and the rest). One line is easy to miss:
+
+- A PR that changes a teacher-, student- or parent-facing flow names the path IDs it touched (docs/user-paths.md), walks each, and updates the index.
+
 ---
 
 ## Español audio (every story with a lines.json)
