@@ -81,7 +81,7 @@ function decideNx(t) {
     if (!t || t.readOnly || !whatsNext || ranking === null || !api) return null;
     let pick = null;
     try {
-        pick = whatsNext({ registry: d.registry, assigned: t.ids, weakSkills: api.weakSkills ? api.weakSkills() : [], ranking, skills: api.skillCatalog || {} });
+        pick = whatsNext({ registry: d.registry, assigned: t.ids, focus: (api.focus && api.focus.skills) || [], weakSkills: api.weakSkills ? api.weakSkills() : [], ranking, skills: api.skillCatalog || {} });
     } catch (e) { return null; }
     return nxCard({ mode: d.teacherMode, asStudent: asStudent(), s: read(), later, t, pick, lastSeen: LAST_SEEN });
 }

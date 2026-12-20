@@ -1,5 +1,5 @@
 // THE WHAT'S NEXT CARD (AA-139, NX1): which lesson it picks (derive.js whatsNext, the three
-// rules), when it shows (nextstep-core.js nxCard), the deploy-time ranking
+// rules, 0–3), when it shows (nextstep-core.js nxCard), the deploy-time ranking
 // (scripts/ci/build-assign-ranking.mjs) and Insider's funnel (help-funnel.js nxFunnel).
 // No browser: the walk is tests/whats-next-walk.test.mjs.
 import { test } from 'node:test';
@@ -15,6 +15,32 @@ const registry = JSON.parse(readFileSync(new URL('../public/data/modules-registr
 const skills = JSON.parse(readFileSync(new URL('../public/data/skills.json', import.meta.url))).skills;
 const pick = (o) => whatsNext({ registry, skills, ...o });
 const NOW = Date.UTC(2026, 11, 19, 15);
+
+test('rule 0: a Lab teaching one of the class\'s focus skills comes before the pack, by its teacher name', () => {
+    const p = pick({ assigned: ['social-intelligence'], focus: ['dc.brand.audience'] });
+    assert.deepEqual([p.rule, p.id, p.why], [0, 'professional-brand', 'Teaches Know who can see it, one of your focus skills'], 'ahead of rule 1 (privacy-security)');
+    // A Lab before a Challenge (which carries its whole pack's skills), then the most focus skills; the why names the first, in her order, that it teaches.
+    const q = pick({ assigned: ['the-dig'], focus: ['dc.safety.spot-scam', 'sel.social.right-room', 'dc.ethics.credit-creators'] });
+    assert.equal(q.id, 'professional-brand');
+    assert.equal(q.why, `Teaches ${skills['sel.social.right-room'].name}, one of your focus skills`);
+    // Already assigned: the next Lab that teaches one; none left: rule 1 as before.
+    assert.equal(pick({ assigned: ['professional-brand'], focus: ['sel.social.right-room'] }).id, 'social-intelligence');
+    const c = pick({ assigned: ['social-intelligence', 'privacy-security'], focus: ['dc.safety.spot-scam'] });
+    assert.deepEqual([c.rule, c.id], [0, 'ddc'], 'no Lab left that teaches it: the Challenge');
+    const r = pick({ assigned: ['social-intelligence', 'privacy-security', 'ddc'], focus: ['dc.safety.spot-scam'] });
+    assert.deepEqual([r.rule, r.id], [1, 'digital-citizenship'], 'nothing unassigned teaches it: rule 1');
+    assert.equal(pick({ assigned: ['social-intelligence'], focus: [] }).rule, 1, 'no focus skills: rule 1');
+    assert.equal(pick({ assigned: ['social-intelligence'], focus: ['not.a.skill'] }).rule, 1, 'an unknown skill is skipped');
+    // A Lab before a Challenge; never a game, sim or video, even if tagged.
+    const reg = [
+        { id: 'c1', name: 'C', type: 'challenge', url: '/c/', items: { 1: { skills: ['x.y'] } } },
+        { id: 'g1', name: 'G', type: 'game', url: '/g/', items: { 1: { skills: ['x.y'] } } },
+        { id: 'l1', name: 'L', type: 'lab', url: '/l/', items: { 1: { skills: ['x.y'] } } },
+    ];
+    const sk = { 'x.y': { name: 'Teacher name', studentName: 'Student name' } };
+    assert.deepEqual(['id', 'why'].map((k) => whatsNext({ registry: reg, skills: sk, focus: ['x.y'] })[k]), ['l1', 'Teaches Teacher name, one of your focus skills'], 'the teacher\'s name, not the student\'s');
+    assert.equal(whatsNext({ registry: reg, skills: sk, focus: ['x.y'], assigned: ['l1'] }).id, 'c1');
+});
 
 test('rule 1: the next lesson in the same Lab Pack, in its order, the Challenge last', () => {
     const p = pick({ assigned: ['social-intelligence'] });
@@ -108,8 +134,10 @@ test('Insider\'s funnel and the teacher-stream contract', () => {
         ev('c', { event: 'show', rule: 3, itemId: 'the-dig' }), ev('c', { event: 'assign', rule: 3, itemId: 'the-dig' }),
     ];
     const f = nxFunnel(rows);
-    assert.deepEqual(f[0], { rule: 1, label: '1 · Next in the same Lab Pack', show: 2, assign: 1, assigned: 1, other: 0, later: 1 });
-    assert.deepEqual([f[2].show, f[2].assign, f[2].assigned], [1, 1, 0], 'pressed Assign but never assigned it');
+    assert.deepEqual(f.find((x) => x.rule === 1), { rule: 1, label: '1 · Next in the same Lab Pack', show: 2, assign: 1, assigned: 1, other: 0, later: 1 });
+    const f3 = f.find((x) => x.rule === 3);
+    assert.deepEqual([f3.show, f3.assign, f3.assigned], [1, 1, 0], 'pressed Assign but never assigned it');
+    assert.deepEqual(f.map((x) => x.rule), [0, 1, 2, 3], 'rule 0 has its own row');
     assert.deepEqual(T_ACTION_META.nx_card, ['event', 'rule', 'itemId']);
     ['event', 'rule', 'itemId'].forEach((k) => assert.ok(FIRST_PARTY_ONLY.includes(k), `${k} stays out of GA`));
 });
