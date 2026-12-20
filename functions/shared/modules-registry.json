@@ -1501,6 +1501,7 @@
       "pack": null,
       "url": "/educational-games/jolenes-lemonade-challenge/",
       "simulationId": "jolenes-lemonade",
+      "present": true,
       "stream": "lemon",
       "eventPrefix": "sim",
       "stepsTotal": 9,
