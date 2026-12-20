@@ -3021,8 +3021,8 @@ function presentUrl(id) {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};
         return sim.present || it.present ? `${it.url}#present` : '';
     }
-    // A practice game with `present: true` (AA-66): Modo clase on.
-    if (it.type === 'game') { const m = state.registryById.get(id); return m && m.present ? `${it.url}?clase=1` : ''; }
+    // A practice game with `present: true` (AA-66): Present mode on (#present, AA-60 VS2).
+    if (it.type === 'game') { const m = state.registryById.get(id); return m && m.present ? `${it.url}#present` : ''; }
     return '';
 }
 function guideFor(id) {

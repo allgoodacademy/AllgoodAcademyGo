@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/site-config.js"></script>
+<script src="/js/present-mode.js"></script>
 <script src="/js/story-tracking.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
@@ -355,7 +356,9 @@ body.showtext .ptxt.blur{filter:none}
 @media (max-width:760px){.postcard{background-image:none}.postcard .pc-l{max-width:100%}.stampbox{display:none}}
 /* Class vote: "¿Juegan en clase? Cuenten las manos" */
 [hidden]{display:none!important}
-.cv{margin:2px 0 12px}
+/* Present mode only (AA-60 VS2): a student playing solo never sees the class vote. */
+.cv{display:none;margin:2px 0 12px}
+body.presentar .cv{display:block}
 .cv-link{background:none;border:0;padding:4px 0;font:13px var(--font-ui);color:var(--color-teal-deep);text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px;cursor:pointer;min-height:32px}
 .cv-link:focus-visible,.cv-b:focus-visible{outline:3px solid var(--bronze);outline-offset:2px}
 .cv[data-g="5"] .cv-link{color:#9fd6e3} /* Puerta 5 sits on a dark background */
@@ -1235,7 +1238,7 @@ const CV=(()=>{
 })();
 }
 </script>
-<!-- Presentar en clase (2026-11-27): does nothing unless the page is opened with ?mode=presentar. It drives this page's own buttons; the story above is unchanged. -->
+<!-- Present mode (Presentar en clase, 2026-11-27; AA-60 VS2): a signed-in teacher gets the Present mode button; it runs only when their link asks (?mode=presentar or #present) or they left it on last time. It drives this page's own buttons; the story above is unchanged. -->
 <script src="/js/story-presentar.js"></script>
 <!-- Embarque → Aduana (2026-11-27): does nothing unless ESPANOL_CHECKS_ON is true in /js/site-config.js (staging only for now). -->
 <script src="/js/espanol-checks.js"></script>
