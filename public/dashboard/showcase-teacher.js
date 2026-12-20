@@ -22,7 +22,7 @@
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
-import { shareLink, openShare, copyLink, GC_BODY, GC_COPIED } from '/js/gc-share.js';
+import { shareLink, openShare, stillOpen, copyLink, GC_BODY, GC_COPIED, CLOSE_CHECK_MS } from '/js/gc-share.js';
 
 let C = null;                  // showcase.js's toolkit, from init()
 const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
@@ -415,9 +415,8 @@ function drawSaved(dlg, i, focusSel) {
 
 // ---------------------------------------------------------------- Share to Google Classroom -
 // The button (or the lesson page's link), its status line, and the Copy link fallback, which
-// shows only once Google's script or its share window didn't make it (school filters often
-// block apis.google.com). Google's script itself is /js/gc-share.js's business: it loads only
-// on this click, only for a signed-in teacher in their own view.
+// shows only when Google's window didn't open (the browser blocked it) or didn't stay open.
+// /js/gc-share.js opens Google's share page directly: no Google script (AA-148).
 // Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
 function gcHTML(i, where) {
     const id = firstId(i);
@@ -437,28 +436,36 @@ function gcFallback(box, why) {
     gcStatus(box, why);
     copy.focus();
 }
-async function gcClick(btn) {
+const GC_BLOCKED = 'Your browser blocked the Google window. Copy the link and paste it in Classroom.';
+// AA-148: the share half is NOT async. openShare() must run in the same task as the click (the
+// browser blocks a window opened any later), and we say "opened" only for a window that is
+// really there, and still there a moment later.
+function gcClick(btn) {
     const t = T();
     if (!t || !t.code) return;
     const box = gcBox(btn);
     const id = btn.dataset.gcId;
     const url = shareLink(t.code, id);
-    if (btn.dataset.gc === 'copy') {
-        const ok = await copyLink(url);
-        if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
-        else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
-        return;
-    }
+    if (btn.dataset.gc === 'copy') { gcCopy(t, box, id, url); return; }
     if (btn.getAttribute('aria-busy') === 'true') return;
+    const r = openShare({ url, title: btn.dataset.gcName || '', body: GC_BODY });
+    // 'popup': the browser blocked it. Anything else (the demo, which opens nothing outside itself): no window was asked for.
+    if (!r.ok) { gcFallback(box, r.reason === 'popup' ? GC_BLOCKED : 'Google Classroom can\'t open from here. Copy the link and paste it in Classroom.'); return; }
     btn.setAttribute('aria-busy', 'true');
     gcStatus(box, 'Opening Google Classroom…');
-    const title = btn.dataset.gcName || '';
-    const r = await openShare({ url, title, body: GC_BODY, onComplete: () => { t.trackShare && t.trackShare(id, 'shared'); gcStatus(box, 'Posted to Google Classroom.'); } });
-    btn.removeAttribute('aria-busy');
-    if (r.ok) { gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.'); t.trackShare && t.trackShare(id, 'opened'); return; }
-    gcFallback(box, r.reason === 'popup'
-        ? 'Your browser blocked the Google Classroom window. Copy the link and paste it into a Classroom assignment instead.'
-        : 'Google Classroom didn\'t open here (school networks often block it). Copy the link and paste it into a Classroom assignment instead.');
+    setTimeout(() => {
+        btn.removeAttribute('aria-busy');
+        if (!box.isConnected) return;
+        if (!stillOpen(r.win)) { gcFallback(box, 'The Google window closed before it could load. Copy the link and paste it in Classroom.'); return; }
+        box.querySelector('[data-gc="copy"]').hidden = true;
+        gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
+        t.trackShare && t.trackShare(id, 'opened');
+    }, CLOSE_CHECK_MS);
+}
+async function gcCopy(t, box, id, url) {
+    const ok = await copyLink(url);
+    if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
+    else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
 }
 
 // A video's "How should students use it?" (AA-129). Answer to finish is the default.

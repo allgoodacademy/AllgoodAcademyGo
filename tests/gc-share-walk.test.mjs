@@ -1,20 +1,21 @@
-// SHARE TO GOOGLE CLASSROOM WALK (AA-136, GC1, 2026-12-19): the teacher's button and the
+// SHARE TO GOOGLE CLASSROOM WALK (AA-136, GC1; AA-148, GC1b): the teacher's button and the
 // student's link, end to end, on the real dashboard and /join/, against the LOCAL Firebase
-// emulators, with Google's script stubbed (the walk never reaches apis.google.com).
+// emulators, with window.open stubbed (the walk never reaches Google).
 //
 //   npm run test:gc-share   (starts the auth + firestore emulators, runs this file)
 //
-// The walks (the work item's "Done means"):
+// The walks (the work items' "Done means"):
 //   1. A teacher assigns Social Intelligence -> the sheet shows "Also post it in Google
-//      Classroom" -> pressing it (twice) loads Google's script ONCE and shares the right url,
-//      title and body. t_action share_gc (opened) is written.
-//   2. With Google's script blocked -> the lesson page's "Share to Google Classroom" falls back
-//      to "Copy link for Classroom", which copies …/join/?c=CODE&go=social-intelligence&src=gc.
+//      Classroom" -> pressing it opens Google's share URL (right url, title, body) IN THE SAME
+//      TASK AS THE CLICK, and only then says it opened. t_action share_gc (opened) is written.
+//   2. window.open returns null (a blocked window) -> never "opened": the honest line and
+//      "Copy link for Classroom", which copies …/join/?c=CODE&go=social-intelligence&src=gc.
+//      A window that closes straight away -> the fallback too. A window that opens -> success.
 //   3. A fresh student opens that link -> the code is pre-filled -> types a nickname -> lands in
 //      Social Intelligence -> the teacher's roster shows them, and joinSource is 'gc'.
 //   4. The same student opens a second link, for Privacy & Security -> straight in, no nickname.
 //   5. A bad go -> the joined screen. An outside address in go -> ignored (the joined screen).
-//   6. No request to apis.google.com from any student page.
+//   6. No request to apis.google.com or classroom.google.com from any page: no Google script.
 // (7, the demo's Mr. Bell, is in tests/demo-personas.test.mjs.)
 //
 // Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST. GC1_SHOTS=<dir>
@@ -42,14 +43,31 @@ const APP = 'allgood-academy';
 const T = { uid: 'gc1_teacher', email: 'gc1-teacher@example.com', password: 'gc1-password-1', name: 'Ms. Gc', code: 'GCWALK' };
 const LINK = `https://allgoodacademy.com/join/?c=${T.code}&go=social-intelligence&src=gc`;
 const BODY = "Open this and type a nickname if it asks. It's free, with no account needed.";
-// Google's share API, as the walk sees it: records every call; go() opens a window, as Google's does.
-const STUB = `window.__gcCalls = [];
-window.gapi = { load: function (n, cb) { if (cb) cb(); }, sharetoclassroom: {
-  render: function (c, p) { window.__gcCalls.push({ fn: 'render', id: c && c.id, params: { url: p.url, title: p.title, body: p.body } }); },
-  go: function (id) { window.__gcCalls.push({ fn: 'go', id: id }); window.open('about:blank', '_blank'); } } };`;
+const SHARE = 'https://classroom.google.com/share?' + new URLSearchParams({ url: LINK, title: 'Social Intelligence', body: BODY, itemtype: 'assignment' });
+// window.open, as the walk sees it. window.__gcMode: 'window' (a window opens), 'null' (the
+// browser blocked it), 'closes' (an extension shut it at once). Every call is recorded with
+// inClick: was it made synchronously inside the click? Two tests, both must hold: the click is
+// still being dispatched (a window-level capture listener sets a flag, the window-level bubble
+// listener, the last to run, clears it: catches a timer or a fetch), AND the page's own click
+// listener (/dashboard/showcase.js) is still on the call stack (catches even `await` on a
+// settled promise, after which the listener has returned).
+const OPEN_STUB = () => {
+    window.__gcOpens = [];
+    window.__gcMode = 'window';
+    let inClick = false;
+    window.addEventListener('click', () => { inClick = true; }, true);
+    window.addEventListener('click', () => { inClick = false; });
+    window.open = function (url, target, features) {
+        const mode = window.__gcMode;
+        const sync = /\/dashboard\/showcase\.js/.test(String(new Error().stack));
+        window.__gcOpens.push({ url: String(url), target, features, inClick: inClick && sync, mode, active: !!(navigator.userActivation && navigator.userActivation.isActive) });
+        if (mode === 'null') return null;
+        return { closed: mode === 'closes', opener: window, close() { this.closed = true; } };
+    };
+};
 
 let srv, base, browser, db, adminAuth, authCore;
-const googleAsks = [];      // every request to apis.google.com: { ctx, url }
+const googleAsks = [];      // every request to a Google Classroom host: { ctx, url }
 
 before(async () => {
     if (skip) return;
@@ -90,16 +108,17 @@ before(async () => {
 });
 after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
-// google: 'stub' (Google's API stubbed), 'block' (the request fails, as on a filtered network).
-async function context(name, { google = 'block', viewport = { width: 1366, height: 768 } } = {}) {
+// Every request to Google's script host or to Classroom is recorded and refused.
+async function context(name, { viewport = { width: 1366, height: 768 }, stubOpen = false } = {}) {
     const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 });
+    if (stubOpen) await ctx.addInitScript(OPEN_STUB);
     const emuHosts = new Set([EMU, AUTH_EMU]);
     await ctx.route('**/*', (r) => {
         const url = r.request().url();
         const u = new URL(url);
-        if (u.host === 'apis.google.com') {
+        if (u.host === 'apis.google.com' || u.host === 'classroom.google.com') {
             googleAsks.push({ ctx: name, url });
-            return google === 'stub' ? r.fulfill({ status: 200, contentType: 'text/javascript', body: STUB }) : r.abort();
+            return r.abort();
         }
         if (url.startsWith(base) || u.host === 'www.gstatic.com' || emuHosts.has(u.host) || u.protocol === 'about:') return r.continue();
         return r.abort();
@@ -129,13 +148,12 @@ async function openLesson(page, id) {
 const box = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }, sel);
 
 /* ================= 1: assign -> Also post it in Google Classroom ================= */
-test('GC1: the Assign sheet offers Also post it in Google Classroom; one script load; the right share', { skip, timeout: 180000 }, async () => {
-    const ctx = await context('teacher', { google: 'stub' });
+test('GC1b: Also post it in Google Classroom opens Google\'s share URL inside the click, then says it opened', { skip, timeout: 180000 }, async () => {
+    const ctx = await context('teacher', { stubOpen: true });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await signInAs(page, T);
-    assert.equal(googleAsks.filter((g) => g.ctx === 'teacher').length, 0, 'no Google script on page load, even for a teacher');
     await openLesson(page, 'social-intelligence');
     await page.click('#sc-detail [data-t="assign"]');
     await page.waitForSelector('#sc-assign[open]');
@@ -147,23 +165,31 @@ test('GC1: the Assign sheet offers Also post it in Google Classroom; one script 
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.gc), 'share', 'focus moves to the new button');
     const [w, h] = await box(page, share);
     assert.ok(h >= 44 && w >= 44, `the button is at least 44 px (${w}×${h})`);
-    assert.equal(googleAsks.filter((g) => g.ctx === 'teacher').length, 0, 'still no Google script before the click');
+    assert.equal(await page.evaluate(() => window.__gcOpens.length), 0, 'nothing opens before the press');
+    assert.equal(await page.textContent('#sc-assign .sc-gcstat'), '', 'and nothing is claimed');
     await shot(page, '1-sheet-assigned');
     const cls = (await db.doc(`artifacts/${APP}/classrooms/${T.code}`).get()).data();
     assert.ok((cls.assignedModules || []).includes('social-intelligence'), 'Social Intelligence assigned to the whole class');
 
     // Keyboard: Enter on the focused button.
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => (window.__gcCalls || []).some((c) => c.fn === 'go'), null, { timeout: 8000 });
-    await page.waitForFunction(() => /Google Classroom opened/.test(document.querySelector('#sc-assign .sc-gcstat').textContent), null, { timeout: 5000 });
+    let opens = await page.evaluate(() => window.__gcOpens);
+    assert.equal(opens.length, 1, 'one window, opened by the press');
+    assert.equal(opens[0].url, SHARE, 'Google\'s share page, with our link, title and body');
+    assert.equal(opens[0].target, '_blank');
+    assert.match(opens[0].features, /width=\d+,height=\d+/);
+    assert.doesNotMatch(opens[0].features, /noopener/);
+    assert.equal(opens[0].inClick, true, 'window.open ran in the same task as the click (nothing awaited before it)');
+    assert.equal(opens[0].active, true, 'while the browser still counts the tap');
+    await page.waitForFunction(() => /Google Classroom opened in a new window/.test(document.querySelector('#sc-assign .sc-gcstat').textContent), null, { timeout: 5000 });
+    assert.equal(await page.isHidden('#sc-assign [data-gc="copy"]'), true, 'no fallback when the window opened');
     await page.click(share);
-    await page.waitForFunction(() => window.__gcCalls.filter((c) => c.fn === 'go').length === 2, null, { timeout: 8000 });
-    const calls = await page.evaluate(() => window.__gcCalls);
-    const render = calls.find((c) => c.fn === 'render');
-    assert.deepEqual(render.params, { url: LINK, title: 'Social Intelligence', body: BODY });
-    assert.equal(calls.find((c) => c.fn === 'go').id, render.id, 'go() opens the container render() drew');
-    assert.equal(googleAsks.filter((g) => g.ctx === 'teacher').length, 1, 'Google\'s script loaded once for two presses');
-    assert.ok(googleAsks.every((g) => g.url === 'https://apis.google.com/js/platform.js'), 'only platform.js');
+    opens = await page.evaluate(() => window.__gcOpens);
+    assert.equal(opens.length, 2);
+    assert.equal(opens[1].inClick, true, 'a mouse click too');
+    await page.waitForFunction(() => !document.querySelector('#sc-assign [data-gc="share"]').hasAttribute('aria-busy'), null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="google.com"]').length), 0, 'no Google script on the page');
+    assert.deepEqual(googleAsks.filter((g) => g.ctx === 'teacher'), [], 'the page itself asked Google for nothing');
     await shot(page, '2-sheet-opened');
 
     // Done closes the sheet; the class keeps the assignment.
@@ -182,27 +208,56 @@ test('GC1: the Assign sheet offers Also post it in Google Classroom; one script 
     await ctx.close();
 });
 
-/* ================= 2: Google blocked -> Copy link for Classroom ================= */
-test('GC1: with Google\'s script blocked, the lesson page falls back to Copy link for Classroom', { skip, timeout: 120000 }, async () => {
-    const ctx = await context('teacher-blocked', { google: 'block' });
+/* ================= 2: the window is blocked -> the honest line and Copy link ================= */
+test('GC1b: a blocked window never says "opened": the lesson page shows the honest line and Copy link for Classroom', { skip, timeout: 120000 }, async () => {
+    const ctx = await context('teacher-blocked', { stubOpen: true });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
     const page = await ctx.newPage();
     await signInAs(page, T);
     await openLesson(page, 'social-intelligence');
     const link = '#sc-detail [data-gc="share"]';
+    const copy = '#sc-detail [data-gc="copy"]';
+    const stat = () => page.textContent('#sc-detail .sc-gcstat');
     await page.waitForSelector(link, { state: 'visible' });
     assert.match((await page.textContent(link)).replace(/\s+/g, ' '), /^Share to Google Classroom/);
     const [, h] = await box(page, link);
     assert.ok(h >= 44, `the link is at least 44 px tall (${h})`);
+    // Every status the line ever shows, so "opened" can't flash past unseen.
+    await page.evaluate(() => {
+        window.__gcSaid = [];
+        const p = document.querySelector('#sc-detail .sc-gcstat');
+        new MutationObserver(() => window.__gcSaid.push(p.textContent)).observe(p, { childList: true, characterData: true, subtree: true });
+    });
+
+    // window.open returns null: the browser blocked it.
+    await page.evaluate(() => { window.__gcMode = 'null'; });
     await page.click(link);
-    const copy = '#sc-detail [data-gc="copy"]';
-    await page.waitForSelector(copy, { state: 'visible', timeout: 6000 });
-    assert.match((await page.textContent(copy)).replace(/\s+/g, ' '), /^Copy link for Classroom/);
+    assert.equal(await page.isVisible(copy), true, 'Copy link shows at once');
+    assert.equal(await stat(), 'Your browser blocked the Google window. Copy the link and paste it in Classroom.');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.gc), 'copy', 'focus moves to Copy link');
+    assert.equal((await page.evaluate(() => window.__gcOpens)).at(-1).inClick, true, 'the lesson page opens in the click too');
+    await page.waitForTimeout(1800);
+    assert.ok(!(await page.evaluate(() => window.__gcSaid)).some((t) => /opened/i.test(t)), 'never claimed it opened');
+    await shot(page, '3-detail-fallback');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /Copied\. Paste it into a Classroom assignment\./.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), LINK);
-    await shot(page, '3-detail-fallback');
+
+    // A window that closes straight away is not "opened" either.
+    await page.evaluate(() => { window.__gcMode = 'closes'; window.__gcSaid.length = 0; });
+    await page.click(link);
+    await page.waitForFunction(() => /The Google window closed before it could load/.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
+    assert.equal(await page.isVisible(copy), true);
+    assert.ok(!(await page.evaluate(() => window.__gcSaid)).some((t) => /opened/i.test(t)), 'never claimed it opened');
+
+    // And when it does open: success, and the fallback goes away.
+    await page.evaluate(() => { window.__gcMode = 'window'; });
+    await page.click(link);
+    await page.waitForFunction(() => /Google Classroom opened in a new window/.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
+    assert.equal(await page.isHidden(copy), true);
+    const opens = await page.evaluate(() => window.__gcOpens);
+    assert.ok(opens.length === 3 && opens.every((o) => o.url === SHARE && o.inClick), 'three presses, three opens, each in its click');
+    assert.deepEqual(googleAsks.filter((g) => g.ctx === 'teacher-blocked'), []);
     await ctx.close();
 });
 
@@ -244,7 +299,7 @@ test('GC1: a fresh student opens the link, types a nickname and lands in the les
     await ctx.close();
 
     // The teacher's roster shows them.
-    const tctx = await context('teacher-roster', { google: 'block' });
+    const tctx = await context('teacher-roster');
     const tpage = await tctx.newPage();
     await signInAs(tpage, T);
     await tpage.waitForFunction((uid) => window.agTeacher.students.some((s) => s.uid === uid && s.name === 'Gc Kid'), studentUid, { timeout: 15000 });
@@ -267,6 +322,6 @@ for (const [label, go] of [['an unknown module', 'not-a-module'], ['an outside a
     });
 }
 
-test('GC1: no student page asked apis.google.com for anything', { skip }, () => {
-    assert.deepEqual(googleAsks.filter((g) => g.ctx.startsWith('student')), []);
+test('GC1: no page asked apis.google.com or classroom.google.com for anything', { skip }, () => {
+    assert.deepEqual(googleAsks, []);
 });
