@@ -150,7 +150,7 @@ which is what every figure on Insider is computed from. A module that passes `st
 | `seasons` | Reasons for the Seasons (`/simulations/seasons/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
 | `wolves-and-deer` | Wolves & Deer (`/simulations/wolves-and-deer/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
 | `snowball` | The Snowball (`/simulations/snowball/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
-| `dig` | The Dig (`/simulations/the-dig/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text. Events (prefix `dig_`, `meta.v: "1.0"`): `dig_start` (level, intro watched, mode), `dig_intro_end` (shot reached), `dig_prediction` (the shared `step`, `choiceId`, `mode`, plus The Dig's case, pick, match, letter position `pos`, and in Present mode the optional A–D vote `votes` counts), `dig_reveal` (the shared `step`, `prediction`, `matched`, plus case; sent as the reveal appears, right after the guess), `dig_time_step` (layer), `dig_deep_open` (case), `dig_skip_challenge`, `dig_check_done` (order, places, reason, pass, and `case1_first` / `case1_match`, the visit's first answer to Case 1, for the before-vs-after card), `dig_mode` (the shared `mode` class/solo and `step`), `dig_finish` (level). Steps: Case n is step n (Grades 3 to 5 skips step 6), Red Mesa is step 7; the dig report completes the session. `dig_prediction` / `dig_reveal` / `dig_mode` are the names and meta shapes every sim uses, so Insider and the nightly rollup read The Dig with no special case; only the "The Dig · before vs. after" card reads `dig_check_done` |
+| `dig` | The Dig (`/simulations/the-dig/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text. Events (prefix `dig_`, `meta.v: "1.0"`): `dig_start` (level, intro watched, mode), `dig_intro_end` (shot reached), `dig_prediction` (the shared `step`, `choiceId`, `mode`, plus The Dig's case, pick, match, letter position `pos`, and in Present mode the optional A–D vote `votes` counts), `dig_reveal` (the shared `step`, `prediction`, `matched`, plus case; sent as the reveal appears, right after the guess), `dig_time_step` (layer), `dig_deep_open` (case), `dig_skip_challenge`, `dig_check_done` (order, places, reason, pass, and `case1_first` / `case1_match`, the visit's first answer to Case 1, for the before-vs-after card), `dig_finish` (level), and the shared, unprefixed `present_mode` (`on`: a signed-in teacher switched Present mode on or off; it replaced `dig_mode` in AA-60 VS3). Steps: Case n is step n (Grades 3 to 5 skips step 6), Red Mesa is step 7; the dig report completes the session. `dig_prediction` / `dig_reveal` are the names and meta shapes every sim uses, so Insider and the nightly rollup read The Dig with no special case; only the "The Dig · before vs. after" card reads `dig_check_done` |
 | `espanol` | El Viaje (`/espanol/el-viaje/`), El Mundial (`/espanol/el-mundial/`), La selva (`/espanol/la-selva/`) and La Habana (`/espanol/la-habana/`), all on one stream | **no** — its own **Español** page (`#/espanol`), from its own stream-filtered queries; their `game_scores` rows are split out by gameName. The student's existing session (a class member keeps their uid, so the class's teacher can read it under rules 6, 10b and 11b). Never the start-screen name, anything typed or the class-vote hand counts. Sessions tagged `?src=test` are left out of the Español page |
 
 **Español stories** (`/espanol/*`, 2026-11-27) report on one stream, `espanol`, loaded by
@@ -177,8 +177,8 @@ they are ready). What each records:
   the Puertas and paths so far, for resume (La selva has no resume yet; it also writes its
   Embarque → Aduana `checks` there itself, three picture taps each, instead of /js/espanol-checks.js;
   La Habana does the same with four picture taps each, plus `tr` / `trDone` for its two transfer sentences).
-- custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `class_mode` / `class_vote` (`{gate}`
-  only), `resume`, `ev_audio_play` and a few more. None carries a name or typed text.
+- custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `present_mode` (`{on}`, a teacher switched Present mode on; it replaced `class_mode`
+  in AA-60 VS3), `class_vote` (`{gate}` only), `resume`, `ev_audio_play` and a few more. None carries a name or typed text.
 
 **Simulations** (`/simulations/*`) each report on their own stream and are in none of the core
 figures. Insider's Simulations page (`#/simulations`) loads every simulation's sessions and events
@@ -188,8 +188,8 @@ sessions, learners, completions, median active time, Present-mode use, how far l
 each prediction's answer split and how often the guess matched the model, the try-it step
 (first-try and eventual success, attempts, failure reasons, hints), and the explain-it /
 new-situation questions answered best on the first try. All four simulations share one event
-vocabulary (`<prefix>_prediction`, `_reveal`, `_attempt`, `_hint`, `_mode`, `_explanation`,
-`_transfer`), so a new simulation that keeps it needs its registry entry and nothing else.
+vocabulary (`<prefix>_prediction`, `_reveal`, `_attempt`, `_hint`, `_explanation`,
+`_transfer`, plus the shared `present_mode` `{on}` that every activity with a Present mode sends), so a new simulation that keeps it needs its registry entry and nothing else.
 
 **Take the Bait** is a Mob Control-style battle (fire your crew through multiplier gates, smash Scam HQ) followed by three Real or Bait? messages and Jodi's recap after every level. It is visible on the games hub and assignable
 in Mission Control, but on its own stream so holiday-scale play cannot skew the core funnel.

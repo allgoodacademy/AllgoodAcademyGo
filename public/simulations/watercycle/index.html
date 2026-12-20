@@ -8,6 +8,7 @@
 <meta name="standards" content="NGSS MS-ESS2-4">
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
+<script src="/js/present-mode.js"></script>
 <script src="/js/canvas-fonts.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
@@ -402,9 +403,9 @@ body.present .nav-shell.activity{display:none}
       <span class="pill">Where rain comes from</span>
     </div>
     <div class="top-right">
-      <button class="navbtn" type="button" id="presentBtn" aria-pressed="false" title="Present to your class">
+      <button class="navbtn" type="button" id="presentBtn" aria-pressed="false" title="Present to your class" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
-        <span id="presentLabel">Present</span>
+        <span id="presentLabel">Present mode</span>
       </button>
       <button class="iconbtn" type="button" id="commsBtn" title="Comms" aria-label="Comms">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -1218,8 +1219,8 @@ function render(){
     if(PRESENT){
       h += '<div class="row introbtns"><button class="btn cta" data-act="start">Let\'s go</button><button class="btn" data-act="present-off">Exit Present mode</button></div>';
     } else {
-      h += '<div class="row introbtns"><button class="btn cta" data-act="start">Let\'s go</button><button class="btn" data-act="present-on">Teaching this? Present to your class</button></div>';
-      h += '<p class="teachnote">Present mode is built for a projector or smartboard: full screen, bigger text, and A–D choices for class votes.</p>';
+      h += '<div class="row introbtns"><button class="btn cta" data-act="start">Let\'s go</button>'+(TEACHER?'<button class="btn" data-act="present-on">Teaching this? Present to your class</button>':'')+'</div>';
+      if(TEACHER) h += '<p class="teachnote">Present mode is built for a projector or smartboard: full screen, bigger text, and A–D choices for class votes.</p>';
     }
   }
   else if(n===1 || n===2){ h += renderPredictStep(n); }
@@ -1494,8 +1495,8 @@ guide.addEventListener("click", function(e){
   var b=e.target.closest("[data-act]"); if(!b || b.disabled) return;
   var act=b.getAttribute("data-act"), n=S.step, st=STEPS[n];
   if(act==="start"){ enterStep(1); }
-  else if(act==="present-on"){ setPresent(true); }
-  else if(act==="present-off"){ setPresent(false); }
+  else if(act==="present-on"){ togglePresent(true); }
+  else if(act==="present-off"){ togglePresent(false); }
   else if(act==="pick"){
     var id=b.getAttribute("data-id");
     if(n===1||n===2){ if(S.locked) return; S.pred=id; render(); var nb=$('[data-id="'+id+'"]',guide); if(nb) nb.focus(); }
@@ -1560,12 +1561,19 @@ function renderPreviewLog(){}
 guide.addEventListener("input", function(e){ var l=e.target.getAttribute&&e.target.getAttribute("data-vote"); if(l){ S.votes=S.votes||{}; S.votes[l]=e.target.value; } });
 
 /* ---------- Present mode (projector / smartboard) ---------- */
+/* Present mode is for teacher accounts only (AA-60 VS3): the button and the intro's offer show
+   only once /js/present-mode.js confirms a signed-in teacher. The link can ask (#present), then
+   the teacher's last choice on this device, else off. One event for every activity:
+   present_mode { on }. */
+var TEACHER=null;
+function togglePresent(on){ setPresent(on); if(TEACHER&&window.AgPresent) window.AgPresent.remember(TEACHER.uid, PRESENT); }
 function setPresent(on){
+  if(on && !TEACHER) return;
   if(PRESENT===on) return; PRESENT=on;
   document.body.classList.toggle("present", on);
-  var b=$("#presentBtn"); b.setAttribute("aria-pressed", String(on)); $("#presentLabel").textContent = on ? "Exit present" : "Present";
+  var b=$("#presentBtn"); b.setAttribute("aria-pressed", String(on));
   view.k = on ? 1.45 : 1;
-  track("wc_mode",{mode:on?"class":"solo", step:S.step});
+  track("present_mode",{on:on});
   try{
     if(on && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function(){});
     if(!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function(){});
@@ -1574,7 +1582,7 @@ function setPresent(on){
   setTimeout(function(){ view.resize(); view.draw(); drawIsland(); }, 120);
   announce(on ? "Present mode on." : "Present mode off.");
 }
-$("#presentBtn").addEventListener("click", function(){ setPresent(!PRESENT); });
+$("#presentBtn").addEventListener("click", function(){ togglePresent(!PRESENT); });
 
 /* ---------- Comms: the shared student inbox on the live site (js/message-hq.js) ---------- */
 var toastT=null;
@@ -1597,7 +1605,7 @@ document.addEventListener("keydown", function(e){
 setControls({T:50, wind:0, mt:8000});
 model.fastForward(3);
 enterStep(0);
-if(location.hash==="#present") setPresent(true);
+if(window.AgPresent) window.AgPresent.whenTeacher(function(t){ TEACHER=t; $("#presentBtn").hidden=false; if(window.AgPresent.decide(t.uid)) setPresent(true); else if(S.step===0) render(); });
 renderGauges(); renderDesc();
 schedule();
 })();

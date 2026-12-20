@@ -133,6 +133,9 @@
 
     document.documentElement.classList.add('presentar');
     document.body.classList.add('presentar');
+    // One event for every activity with a Present mode (AA-60 VS3): present_mode { on }. It
+    // replaced the stories' class_mode. A setting, not a learning action.
+    try { ST0.TM.track('present_mode', { on: true }); } catch (e) { /* never block the story */ }
     var css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = '/assets/css/story-presentar.css';
     document.head.appendChild(css);

@@ -391,7 +391,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const ev = events.filter((e) => e.stream === sim.stream && e.meta).map((e) => ({ ...e, ms: toMs(e.ts) || e.clientTs || 0 }));
         return { key: sim.stream, sim, extra: (ss, a) => {
             const inR = ev.filter((e) => e.ms >= a);
-            const classSessions = new Set(inR.filter((e) => [`${sim.prefix}_mode`, `${sim.prefix}_prediction`, `${sim.prefix}_step_start`].includes(e.event) && e.meta.mode === 'class').map((e) => e.sessionId));
+            // Present mode: the shared present_mode { on } event (AA-60 VS3), the per-sim <prefix>_mode it
+            // replaced (still in older data), or a guess or step made in class mode. Same rule as Insider's simStats().
+            const classSessions = new Set(inR.filter((e) => (e.event === 'present_mode' && e.meta.on === true)
+                || ([`${sim.prefix}_mode`, `${sim.prefix}_prediction`, `${sim.prefix}_step_start`].includes(e.event) && e.meta.mode === 'class')).map((e) => e.sessionId));
             const reveals = inR.filter((e) => e.event === `${sim.prefix}_reveal`);
             return { classN: ss.filter((s) => classSessions.has(s.sessionId)).length, reveals: reveals.length, matched: reveals.filter((e) => e.meta.matched).length };
         } };

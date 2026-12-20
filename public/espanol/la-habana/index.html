@@ -697,7 +697,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 /* Presentar's class-vote box for a Puerta (hidden unless presenting): one row, the sentences in
    the order the page shows them. */
 const cvBox=(n,opts)=>`<div class="cv" data-g="${n}"><button class="cv-link" type="button" aria-expanded="false">¿Juegan en clase?</button><div class="cv-panel" hidden><div class="cv-row" data-r="0">${opts.map((x,i)=>`<span class="cv-o" data-o="${x.v}"><span class="cv-w">${'AB'[i]} · ${x.es}</span></span>`).join('')}</div></div></div>`;
-document.addEventListener('click',e=>{const l=e.target.closest('.cv-link');if(!l||l.getAttribute('aria-expanded')==='true')return;l.setAttribute('aria-expanded','true');if(S.mode!=='class'){S.mode='class';T('class_mode',{gate:+l.parentNode.dataset.g})}});
+document.addEventListener('click',e=>{const l=e.target.closest('.cv-link');if(!l||l.getAttribute('aria-expanded')==='true')return;l.setAttribute('aria-expanded','true');if(S.mode!=='class')S.mode='class'});   // the mode itself is tracked once, as present_mode (story-presentar.js)
 function puerta(o){let pick=null,done=false;const box=$('#'+o.id+'-opts'),btn=$('#'+o.id+'go'),out=$('#'+o.id+'-out');
   const opts=shuffle(o.opts);
   opts.forEach((op,i)=>{const b=document.createElement('button');b.className='say-opt opt';b.dataset.k=op.v;b.setAttribute('aria-pressed','false');

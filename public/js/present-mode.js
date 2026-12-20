@@ -3,8 +3,8 @@
 // Load as a CLASSIC script, before the page's own script:
 //   <script src="/js/present-mode.js"></script>
 //
-// One rule for every activity that has a "Present mode" button (the four Español stories and
-// ¿Ser o estar?; the model is The Dig):
+// One rule for every activity that has a "Present mode" button (the four Español stories,
+// ¿Ser o estar? and the five simulations; the model is The Dig):
 //   - The button renders only for a signed-in TEACHER account. Students and signed-out
 //     visitors never see it, and no link turns the mode on for them.
 //   - Nothing turns it on by itself. It is on when the link asks (?mode=presentar or #present),
@@ -57,7 +57,10 @@
     function teacher(core) {
         try {
             if (!core || !core.getAccount) return Promise.resolve(null);
-            return Promise.resolve(core.startSession ? core.startSession() : null).then(function () {
+            // anonymousSessionOnly() returns the visitor's existing sign-in, or an anonymous one,
+            // and writes no profile (the sims never write one); startSession() is the fallback.
+            var open = core.anonymousSessionOnly || core.startSession;
+            return Promise.resolve(open ? open.call(core) : null).then(function () {
                 var user = core.auth && core.auth.currentUser;
                 if (!user || user.isAnonymous) return null;
                 return core.getAccount(user.uid).then(function (acct) {
@@ -68,5 +71,15 @@
         } catch (e) { return Promise.resolve(null); }
     }
 
-    window.AgPresent = { KEY: KEY, remembered: remembered, remember: remember, urlAsk: urlAsk, decide: decide, teacher: teacher };
+    // whenTeacher(cb): calls cb({ uid, classCode }) once, only if a signed-in teacher account
+    // opened the page. Waits for /js/auth-core.js (about 15 seconds), then says nothing.
+    function whenTeacher(cb) {
+        (function wait(n) {
+            if (window.AuthCore) { teacher(window.AuthCore).then(function (t) { if (t) cb(t); }); return; }
+            if (n > 300) return;
+            setTimeout(function () { wait(n + 1); }, 50);
+        })(0);
+    }
+
+    window.AgPresent = { KEY: KEY, remembered: remembered, remember: remember, urlAsk: urlAsk, decide: decide, teacher: teacher, whenTeacher: whenTeacher };
 })();

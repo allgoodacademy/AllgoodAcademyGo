@@ -8,6 +8,7 @@
 <meta name="standards" content="NGSS MS-LS4-1; MS-ESS1-4; 4-ESS1-1; 3-LS4-1">
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
+<script src="/js/present-mode.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
 /* VOICE: a dig site at golden hour. Dry air, quiet, a wall of stripes waiting to be read.
@@ -45,6 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ghost{background:var(--surface);border:1.5px solid var(--cream-border);border-radius:999px;padding:.38rem .9rem;font-size:.82rem;font-weight:600;color:var(--ink);white-space:nowrap}
 .ghost:hover{border-color:var(--teal);color:var(--teal-deep)}
 .ghost[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+#present[hidden]{display:none}
 html[data-mode="start"] .prog .txt,html[data-mode="start"] .dots,html[data-mode="film"] .prog .txt,html[data-mode="film"] .dots{visibility:hidden}
 
 /* stage */
@@ -380,7 +382,7 @@ body.present .nav-shell.activity{display:none}
   <div class="prog"><span class="txt" id="progtxt"></span><span class="dots" id="dots" aria-hidden="true"></span>
     <button class="ghost" id="replay" type="button">Replay intro</button>
     <button class="ghost" id="voice" type="button" aria-pressed="false" hidden><svg class="vicon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><g class="on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g><g class="off"><path d="m22 9-6 6M16 9l6 6"/></g></svg><span class="vl">Jodi's voice</span></button>
-    <button class="ghost" id="present" type="button" aria-pressed="false">Present mode</button>
+    <button class="ghost" id="present" type="button" aria-pressed="false" hidden>Present mode</button>
   </div>
 </header>
 
@@ -433,9 +435,10 @@ var PRESENT=false;
    visit plus events, on an anonymous session. No sign-in, no name, and no typed text: this
    sim has none and must never gain any. The events are the storyboard's section 7
    (docs/plans/the-dig-storyboard-v1.0.md): dig_start, dig_intro_end, dig_prediction,
-   dig_reveal, dig_time_step, dig_deep_open, dig_skip_challenge, dig_check_done, dig_mode,
-   dig_finish. dig_prediction, dig_reveal and dig_mode use the names and meta shapes every sim
-   shares (step, choiceId, prediction, matched, mode), which Insider and the nightly rollup
+   dig_reveal, dig_time_step, dig_deep_open, dig_skip_challenge, dig_check_done,
+   dig_finish, plus present_mode { on } (AA-60 VS3: the one event every activity sends when Present
+   mode turns on or off; it replaced dig_mode). dig_prediction and dig_reveal use the names and meta
+   shapes every sim shares (step, choiceId, prediction, matched, mode), which Insider and the nightly rollup
    (functions/rollups.js) read; The Dig's own fields ride along beside them.
    Steps: Case n is step n by its place in CASES (so Grades 3 to 5 jumps from 5 to 7), Red Mesa
    is step 7. tests/the-dig.test.mjs checks the event list. */
@@ -586,11 +589,15 @@ function progress(){var L=list(),d='';if(root.dataset.mode==='case'){$('#progtxt
 function mode(m){vStop();S.vline=null;root.dataset.mode=m;progress();fit();requestAnimationFrame(fit)}
 /* Present mode: hides the site nav (body.present, the generated nav's own rule), scales the type
    and adds the class vote tally to every guess. A teacher's Present button opens #present. */
-function setPresent(on,quiet){if(PRESENT===on)return;PRESENT=on;root.classList.toggle('present',on);document.body.classList.toggle('present',on);
-  $('#present').setAttribute('aria-pressed',String(on));if(!quiet)log('mode',{mode:on?'class':'solo',step:curStep()});
+/* Teacher accounts only (AA-60 VS3): the button shows once /js/present-mode.js confirms a signed-in
+   teacher. The link can ask (#present), then the teacher's last choice on this device, else off.
+   One event for every activity: present_mode { on } (it replaced dig_mode). */
+var TEACHER=null;
+function setPresent(on,quiet){if(on&&!TEACHER)return;if(PRESENT===on)return;PRESENT=on;root.classList.toggle('present',on);document.body.classList.toggle('present',on);
+  $('#present').setAttribute('aria-pressed',String(on));if(!quiet){S.events.push({ev:'present_mode',meta:{on:on}});send('track','present_mode',{on:on})}
   if(root.dataset.mode==='case'&&!S.picks[(list()[S.i]||{}).id])show(S.i);else if(root.dataset.mode==='check'&&S.check.step===2)cstep();
   fit();requestAnimationFrame(fit);$('#live').textContent=on?'Present mode on.':'Present mode off.'}
-$('#present').onclick=function(){setPresent(!PRESENT)};
+$('#present').onclick=function(){setPresent(!PRESENT);if(TEACHER&&window.AgPresent)window.AgPresent.remember(TEACHER.uid,PRESENT)};
 $('#replay').onclick=function(){film()};
 
 /* ---------- Jodi's voice (AA-83): Listen / Read, the Labs' pattern ----------
@@ -774,7 +781,7 @@ function wrap(){mode('wrap');log('finish',{level:S.level});
   $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');S.picks={};S.i=0;deal();root.classList.remove('numbered');start()};pbody.scrollTop=0;vScreen('wrap.send')}
 
 start();vLoad();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
-if(location.hash==='#present')setPresent(true);
+if(window.AgPresent)window.AgPresent.whenTeacher(function(t){TEACHER=t;$('#present').hidden=false;if(window.AgPresent.decide(t.uid))setPresent(true)});
 window.__dig=S;
 })();
 </script>

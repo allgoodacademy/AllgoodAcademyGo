@@ -164,7 +164,7 @@ Every story event carries `v` (the story's version). No story event carries type
 | `resume` | A student resumed mid-story (`at`). | Whether resume is used. | Admin · Teacher | 2 years |
 | `guide_open` | The teacher/student guide was opened (`gate`). | Whether the guide is used. | Admin · Teacher | 2 years |
 | `save_open` | The story's save panel was opened. | Whether save is found. | Admin · Teacher | 2 years |
-| `class_mode` | Presentar (class) mode used at a gate (`gate`). | How often stories are projected. | Admin · Teacher | 2 years |
+| `present_mode` | Present mode switched on or off by a signed-in teacher (`on`), in an Español story, ¿Ser o estar? or a simulation. One event for all of them (AA-60 VS3); it replaced `class_mode` and the per-sim `dig_mode`, `wc_mode`, `rs_mode`, `wd_mode`, `sb_mode`, which stay in older data. Not a learning action. | How often activities are projected. | Admin · Teacher | 2 years |
 | `class_vote` | A class vote was tallied at a gate (`gate`; counts only). | Same. | Admin · Teacher | 2 years |
 | `historia_stop_open` | El amanecer (EA-B): story time stopped for a stop (`part`: chapter id `c1`…`c7`, `itemType`: `lamp` / `explore` / `pick` / `choose`). | Which stops students reach. | Admin · Teacher | 2 years |
 | `historia_pause_answer` | El amanecer: a stop was answered (`part`, `itemType` `choose` or `pick`, `question`: the story's own fixed Spanish question, `pick`: the option or picture id, `correct`). Every try is sent; the first per stop is the first try. | Which questions are hard. | Admin · Teacher | 2 years |
@@ -222,16 +222,16 @@ Five `meta` keys are new on the allowlist: `pct`, `stop`, `choices` (a list of o
 
 ### Simulations
 
-Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_mode` (Present mode), `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
+Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `rs_` Reasons for the Seasons, `wd_` Wolves and Deer, `sb_` Snowball): `_step_start` / `_step_end` (a step's time), `_prediction` (the student's guess), `_reveal` (the model's answer, and whether the guess matched), `_attempt` (a try-it attempt and why it failed), `_hint`, `_class_vote` (a class tally, counts only), `_explanation` and `_transfer` (the explain-it and new-situation questions). Decision: Insider's simulation page and Mission Control's sim report (`{prefix}_reveal`). Every sim event carries `v`. Admin · Teacher. 2 years.
 
 | Sim | Events |
 |---|---|
-| Water Cycle | `wc_step_start`, `wc_step_end`, `wc_prediction`, `wc_reveal`, `wc_attempt`, `wc_hint`, `wc_mode`, `wc_class_vote`, `wc_explanation`, `wc_transfer` |
-| Seasons | `rs_step_start`, `rs_step_end`, `rs_prediction`, `rs_reveal`, `rs_attempt`, `rs_hint`, `rs_mode`, `rs_class_vote`, `rs_explanation`, `rs_transfer`, `rs_free_city` (a city picked in the free-play step, `city`) |
-| Wolves and Deer | `wd_step_start`, `wd_step_end`, `wd_prediction`, `wd_reveal`, `wd_attempt`, `wd_hint`, `wd_mode`, `wd_class_vote`, `wd_explanation`, `wd_transfer`, `wd_play` (the model played or paused), `wd_control` (food or a harsh winter changed, `control`, `value`) |
-| Snowball | `sb_step_start`, `sb_step_end`, `sb_prediction`, `sb_reveal`, `sb_attempt`, `sb_hint`, `sb_mode`, `sb_class_vote`, `sb_explanation`, `sb_transfer`, `sb_play` (the roll played), `sb_bumpy` (the bumpy-lane toggle, `on`), `sb_flag_drag` (the flag dragged, `startAge`) |
+| Water Cycle | `wc_step_start`, `wc_step_end`, `wc_prediction`, `wc_reveal`, `wc_attempt`, `wc_hint`, `wc_class_vote`, `wc_explanation`, `wc_transfer` |
+| Seasons | `rs_step_start`, `rs_step_end`, `rs_prediction`, `rs_reveal`, `rs_attempt`, `rs_hint`, `rs_class_vote`, `rs_explanation`, `rs_transfer`, `rs_free_city` (a city picked in the free-play step, `city`) |
+| Wolves and Deer | `wd_step_start`, `wd_step_end`, `wd_prediction`, `wd_reveal`, `wd_attempt`, `wd_hint`, `wd_class_vote`, `wd_explanation`, `wd_transfer`, `wd_play` (the model played or paused), `wd_control` (food or a harsh winter changed, `control`, `value`) |
+| Snowball | `sb_step_start`, `sb_step_end`, `sb_prediction`, `sb_reveal`, `sb_attempt`, `sb_hint`, `sb_class_vote`, `sb_explanation`, `sb_transfer`, `sb_play` (the roll played), `sb_bumpy` (the bumpy-lane toggle, `on`), `sb_flag_drag` (the flag dragged, `startAge`) |
 
-**The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_mode`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years. Jodi's voice (AA-83) sends the shared `audio_mode` unprefixed, as the Labs do.
+**The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years. Jodi's voice (AA-83) sends the shared `audio_mode` unprefixed, as the Labs do.
 
 ### Help Center (`help_*`, stream `help`)
 
