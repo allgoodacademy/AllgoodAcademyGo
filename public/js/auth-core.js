@@ -155,10 +155,20 @@ function waitForAuthReady(timeoutMs = 8000) {
 // --- A SESSION WITH NO PROFILE: a Firebase uid and nothing else. Pattern Lab uses this
 // directly (it must never create a users/{uid} document — see its own page). Reuses an
 // existing session on this browser rather than ever creating a second one.
+// One sign-in at a time (AA-140 follow-up): two callers on a browser with no session yet
+// (/join/'s "No, I'm new" count and the Join button a moment later) used to sign in twice,
+// making two anonymous students; the second replaced the first mid-write, so Firestore's open
+// channel failed with a 400 and the first write landed under a uid nobody uses. Now every
+// caller shares the one sign-in in flight.
+let anonSignIn = null;
 async function anonymousSessionOnly() {
     const existing = await waitForAuthReady();
     if (existing) return existing;
-    return (await signInAnonymously(auth)).user;
+    if (auth.currentUser) return auth.currentUser;
+    if (!anonSignIn) {
+        anonSignIn = signInAnonymously(auth).then((cred) => cred.user).finally(() => { anonSignIn = null; });
+    }
+    return anonSignIn;
 }
 
 // The student's users/{uid} profile: a nickname and nothing identifying. Never renames a
