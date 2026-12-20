@@ -1,0 +1,122 @@
+# Deletes finished remote branches (AA-107 / HK1).
+#
+# "Automatically delete head branches" is on, so new merges clean themselves up.
+# This workflow clears the backlog and catches anything that slips through.
+#
+# A branch is deleted ONLY if ALL of these hold:
+#   - it is not the default branch (main) and not protected
+#   - it has at least one PR (any state), and its MOST RECENT PR is merged or closed
+#   - it has NO open PR at all
+#   - its tip commit is the same commit its most recent PR ended on (nothing was
+#     pushed after the PR finished)
+#   - its tip commit is 7+ days old
+# Every branch is logged with the decision and the reason. Deleted branches stay
+# restorable from their PR pages ("Restore branch").
+#
+# dry_run defaults to true: a manual run only lists what it WOULD delete.
+# The weekly schedule has no inputs, so it runs for real (dry_run=false).
+name: Clean up finished branches
+
+'on':
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'List what would be deleted without deleting anything'
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 6 * * 1' # Mondays 06:17 UTC
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: cleanup-branches
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      MIN_AGE_DAYS: 7
+      # Scheduled runs have no inputs: treat them as a real run.
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+    steps:
+      - name: Delete finished branches
+        run: |
+          set -euo pipefail
+
+          echo "Repo: $REPO | default: $DEFAULT_BRANCH | dry_run: $DRY_RUN | min age: ${MIN_AGE_DAYS}d"
+          cutoff=$(date -u -d "-${MIN_AGE_DAYS} days" +%s)
+
+          # name, sha and protected flag for every branch.
+          gh api --paginate "repos/$REPO/branches?per_page=100" \
+            --jq '.[] | [.name, .commit.sha, .protected] | @tsv' > branches.tsv
+          total=$(wc -l < branches.tsv)
+          echo "Branches found: $total"
+
+          deleted=0; would=0; kept=0; failed=0
+
+          while IFS=$'\t' read -r name sha protected; do
+            skip() { echo "KEEP    $name: $1"; kept=$((kept+1)); }
+
+            [ "$name" = "$DEFAULT_BRANCH" ] && { skip "default branch"; continue; }
+            [ "$protected" = "true" ] && { skip "protected"; continue; }
+
+            # Every PR whose head is this branch (any state), newest first.
+            owner="${REPO%%/*}"
+            prs=$(gh api --paginate \
+              "repos/$REPO/pulls?state=all&head=$owner:$name&sort=created&direction=desc&per_page=100" \
+              --jq '.[] | [.number, .state, (.merged_at // ""), .head.sha] | @tsv')
+
+            [ -z "$prs" ] && { skip "no PR"; continue; }
+
+            if echo "$prs" | awk -F'\t' '$2 == "open" { found=1 } END { exit !found }'; then
+              skip "has an open PR"; continue
+            fi
+
+            # Most recent PR (list is newest first).
+            IFS=$'\t' read -r pr_num pr_state pr_merged pr_sha <<< "$(echo "$prs" | head -n 1)"
+            if [ "$pr_state" != "closed" ]; then
+              skip "most recent PR #$pr_num is $pr_state"; continue
+            fi
+            outcome="closed"; [ -n "$pr_merged" ] && outcome="merged"
+
+            if [ "$pr_sha" != "$sha" ]; then
+              skip "commits after PR #$pr_num ($outcome): branch tip ${sha:0:7} != PR head ${pr_sha:0:7}"; continue
+            fi
+
+            tip_date=$(gh api "repos/$REPO/commits/$sha" --jq '.commit.committer.date')
+            tip_epoch=$(date -u -d "$tip_date" +%s)
+            if [ "$tip_epoch" -gt "$cutoff" ]; then
+              skip "last commit $tip_date is under ${MIN_AGE_DAYS} days old (PR #$pr_num $outcome)"; continue
+            fi
+
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "WOULD DELETE $name (PR #$pr_num $outcome, last commit $tip_date, tip ${sha:0:7})"
+              would=$((would+1))
+              continue
+            fi
+
+            if gh api -X DELETE "repos/$REPO/git/refs/heads/$name" >/dev/null; then
+              echo "DELETED $name (PR #$pr_num $outcome, last commit $tip_date, tip ${sha:0:7})"
+              deleted=$((deleted+1))
+            else
+              echo "::warning::FAILED to delete $name"
+              failed=$((failed+1))
+            fi
+          done < branches.tsv
+
+          remaining=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name' | wc -l)
+          summary="Branches before: $total | deleted: $deleted | would delete (dry run): $would | kept: $kept | failed: $failed | remaining now: $remaining"
+          echo "$summary"
+          {
+            echo "### Clean up finished branches (dry_run=$DRY_RUN)"
+            echo "$summary"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          [ "$failed" -eq 0 ]
