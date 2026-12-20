@@ -117,6 +117,7 @@ async function context() {
 }
 // Every console error and uncaught exception on a page, minus requests this test blocks on
 // purpose (any host but this server, gstatic and the emulators).
+const FIRESTORE_CHANNEL = /\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel\?/;
 function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
@@ -124,7 +125,16 @@ function watchErrors(page) {
         if (m.type() !== 'error') return;
         const t = m.text();
         if (/Failed to load resource: net::ERR_FAILED/.test(t)) return;
-        errors.push(`console.error: ${t}`);
+        const at = (m.location() || {}).url || '';
+        // Firestore's own WebChannel (the case PR #261 pinned down for the Estampas walk): when the
+        // SDK drops a connection it opened a moment earlier (it restarts its listen or write stream
+        // right after a page loads), that connection's first long-poll comes back 400 "unknown
+        // session" and Chrome logs it. The SDK is already on its new connection and nothing on the
+        // page fails. Seen here on /join/ (PR #267's run, 2026-12-20). The two-sign-ins bug that once
+        // caused a real channel 400 here stays covered by "one anonymous sign-in" below, which checks
+        // the uids themselves. Every other failed request still counts, and names its URL.
+        if (/status of 400\b/.test(t) && FIRESTORE_CHANNEL.test(at)) return;
+        errors.push(`console.error: ${t}${at ? ` [${at}]` : ''}`);
     });
     return errors;
 }
