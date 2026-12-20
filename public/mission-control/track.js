@@ -28,6 +28,11 @@ export const T_ACTION_META = {
     focus_save: ['source', 'count'],
     focus_later: ['source'],
     focus_assign: ['source', 'itemId'],
+    // AA-138 (MH1): the teacher check-in (checkin.js): which row it asked, about which module.
+    // Data health's response rate counts them; never sent from a student's page.
+    checkin_shown: ['row', 'moduleId'],
+    checkin_answered: ['row', 'moduleId'],
+    checkin_dismissed: ['row', 'moduleId'],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
 

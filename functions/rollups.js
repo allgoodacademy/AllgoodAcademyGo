@@ -1011,7 +1011,16 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // ---- PEOPLE (ON1, AA-100): each person's onboarding journey, for Insider → People ----
     const people2 = withTest ? [] : peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish, moduleName: moduleNamer(catalog) });
 
-    return { overview, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, daysError, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
+    // ---- THE HAPPY PATH (MH1, AA-138): stage funnels, check-in response rate, Again? counts ----
+    const pathPeople = withTest ? peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, extrasByClass, isTeacherish }) : people2;
+    const path = happyPath({ raw, real, testUids, U, T, M, now, people: pathPeople, classesByTeacher, classUids, bySlug, byGameName });
+    // Each class's teacher sees how many teachers answered Again? per module (counts only), so her
+    // check-in knows when Time may be asked (mission-control/checkin.js). Without test data, like
+    // every class_summary.
+    Object.values(classSummaries).forEach((c) => { c.checkinAgain = path.againByModule; });
+    delete path.againByModule;
+
+    return { overview, path, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, daysError, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
 }
 
 /* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
@@ -1159,6 +1168,109 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
     }
     return rows.sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0) || (a.uid < b.uid ? -1 : 1));
 }
+/* THE HAPPY PATH (MH1, AA-138, 2026-12-19). insider_summary/path (and test_path): the Happy Path
+   Map's five teacher stages and five student stages, per UTC day of each person's first stage,
+   for Insider → Growth → Happy path, plus the teacher check-in response rate for Data health.
+   The stage definitions are metrics.js's (teacherPath, studentPath, pathDays); this finds each
+   person's moments. COUNTS ONLY: per day, how many reached each stage and the gaps between
+   stages, never who (no uid, class code or session id). Like days_* (HF3, AA-131), each funnel's
+   days are ONE JSON string, so the document is a few index entries whatever its size; a day's
+   gap list over PATH_GAPS_MAX is thinned evenly (its median barely moves).
+
+     teachers, students   JSON strings of metrics.pathDays()
+     checkins             { days: 30, shown, answered, dismissed }: Mission Control's check-in
+                          actions on the teacher stream (t_action checkin_*) in the last 30 days
+   againByModule (on class_summary, not here): module id -> teacher check-ins that answered Again?. */
+const PATH_GAPS_MAX = 200;
+const CHECKIN_ACTIONS = { checkin_shown: 'shown', checkin_answered: 'answered', checkin_dismissed: 'dismissed' };
+function thinGaps(days) {
+    Object.values(days).forEach((d) => Object.keys(d.g || {}).forEach((id) => {
+        const l = d.g[id];
+        if (l.length <= PATH_GAPS_MAX) return;
+        const s = [...l].sort((a, b) => a - b), step = s.length / PATH_GAPS_MAX;
+        d.g[id] = Array.from({ length: PATH_GAPS_MAX }, (_, i) => s[Math.floor(i * step)]);
+    }));
+    return days;
+}
+function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher, classUids, bySlug, byGameName }) {
+    const isHelp = (s) => M.isHelpSession(s);
+    // ---- teachers ----
+    const tActions = (raw.tActions || []).filter((e) => e && e.uid && real(e) && e.meta && e.meta.action).map((e) => ({ ...e, ms: toMs(e.ts) || Number(e.clientTs) || 0 }));
+    const assignedBy = new Map();
+    tActions.filter((e) => e.meta.action === 'content_assigned').forEach((e) => { if (!assignedBy.has(e.uid)) assignedBy.set(e.uid, []); assignedBy.get(e.uid).push(e.ms); });
+    // A teacher's own lesson visits (a preview, Presentar): any non-test session that is a
+    // teacher row (a teacher profile's, or one marked role 'teacher', so a teacher visitor with no
+    // account counts too).
+    const previewBy = new Map();
+    (raw.sessions || []).forEach((s) => {
+        if (!s.uid || !real(s) || !T.isTeacherRow(s) || isHelp(s) || !(s.module || s.stream)) return;
+        const ms = toMs(s.startedAt); if (!ms) return;
+        previewBy.set(s.uid, Math.min(previewBy.get(s.uid) || Infinity, ms));
+    });
+    // Each learner's finishes, as { ms, visit }.
+    const finishesOf = (rec) => [
+        ...rec.sessions.filter((s) => !isHelp(s) && M.isFinished(s)).map((s) => ({ ms: M.sessionActionMs(s) || toMs(s.startedAt), visit: s.sessionId || s.id })),
+        ...rec.scores.filter((s) => M.isFinished(s)).map((s) => ({ ms: toMs(s.lastUpdated), visit: s.sessionId || s.id })),
+    ].filter((x) => x.ms > 0);
+    const joinedAt = new Map();   // `${code}|${uid}` -> ms
+    (raw.members || []).forEach((m) => { if (m.classroomCode && m.uid) joinedAt.set(`${m.classroomCode}|${m.uid}`, toMs(m.joinedAt)); });
+    const teacherRows = people.filter((r) => r.role === 'teacher');
+    const seen = new Set(teacherRows.map((r) => r.uid));
+    const teachers = teacherRows.map((r) => {
+        let results = null;
+        for (const cl of classesByTeacher.get(r.uid) || []) {
+            for (const uid of classUids[cl.code] || []) {
+                const x = U.get(uid); if (!x) continue;
+                const from = joinedAt.get(`${cl.code}|${uid}`) || 0;
+                finishesOf(x.rec).forEach((f) => { if (f.ms >= from && (results === null || f.ms < results)) results = f.ms; });
+            }
+        }
+        return M.teacherPath({ signUpMs: r.createdMs, previewMs: previewBy.get(r.uid) || null, studentMs: (r.steps && r.steps.student) || null, resultsMs: results, assignedMs: assignedBy.get(r.uid) || [], lastActiveMs: r.lastActiveMs }, now);
+    });
+    // Teacher visitors with no teacher profile row: Try it at most.
+    previewBy.forEach((ms, uid) => { if (!seen.has(uid) && !testUids.has(uid)) teachers.push(M.teacherPath({ previewMs: ms }, now)); });
+
+    // ---- students ----
+    const regOf = (s) => (s.module && bySlug[s.module] && bySlug[s.module].registryId) || s.module || null;
+    const assignedTo = new Map();   // uid -> Set(registry id)
+    const add = (uid, ids) => { if (!assignedTo.has(uid)) assignedTo.set(uid, new Set()); ids.forEach((id) => assignedTo.get(uid).add(id)); };
+    (raw.classrooms || []).forEach((cl) => {
+        const ids = [...(cl.assignedModules || []), ...(cl.assignedGames || []), ...(cl.assignedSims || [])];
+        (classUids[cl.code] || []).forEach((uid) => add(uid, ids));
+    });
+    (raw.assignments || []).forEach((x) => { if (x.uid) add(x.uid, [...(x.modules || []), ...(x.games || []), ...(x.sims || [])]); });
+    const viaBy = new Map(people.filter((r) => r.role === 'student').map((r) => [r.uid, r.via]));
+    const students = [];
+    U.forEach((x, uid) => {
+        if (T.uids.has(uid) || testUids.has(uid) || x.role === 'teacher') return;
+        const mine = assignedTo.get(uid) || new Set();
+        let unassigned = null;
+        x.rec.sessions.forEach((s) => {
+            if (isHelp(s)) return;
+            const id = regOf(s), ms = M.firstActionMs({ sessions: [s], scores: [] });
+            if (!id || !ms || mine.has(id)) return;
+            if (unassigned === null || ms < unassigned) unassigned = ms;
+        });
+        const via = viaBy.get(uid);
+        students.push(M.studentPath({ startMs: M.firstActionMs(x.rec), finishes: finishesOf(x.rec), saved: via === 'code' || via === 'google', unassignedMs: unassigned }));
+    });
+
+    // ---- check-ins ----
+    const since = now - 30 * DAY;
+    const checkins = { days: 30, shown: 0, answered: 0, dismissed: 0 };
+    tActions.forEach((e) => { const k = CHECKIN_ACTIONS[e.meta.action]; if (k && e.ms >= since && e.ms <= now) checkins[k]++; });
+    const againByModule = {};
+    (raw.checkins || []).forEach((c) => {
+        if (!c || !c.moduleId || testUids.has(c.teacherUid) || c.again === undefined) return;
+        const k = safeKey(c.moduleId); againByModule[k] = (againByModule[k] || 0) + 1;
+    });
+    return {
+        teachers: JSON.stringify(thinGaps(M.pathDays(M.TEACHER_PATH, teachers))),
+        students: JSON.stringify(thinGaps(M.pathDays(M.STUDENT_PATH, students))),
+        checkins, againByModule,
+    };
+}
+
 const PEOPLE_CHUNK = 400;
 function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 
@@ -1168,7 +1280,7 @@ function bump2(map, k) { map.set(k, (map.get(k) || 0) + 1); }
 // loadArticles: the How I build articles in hub order (generated by scripts/build-how-i-build.js,
 // copied into functions/shared/ by scripts/sync-functions-shared.js).
 const defaultArticles = async () => require('./shared/how-i-build-articles.json').articles;
-const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth', 'learners'];
+const SUMMARY_DOCS = ['overview', 'games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog', 'today', 'modules', 'growth', 'learners', 'path'];
 // The with-test-data variant's documents: insider_summary/test_overview, ..., test_meta.
 const TEST_PREFIX = 'test_';
 // DR1 (AA-124): insider_summary/days_0 .. days_3 (and test_days_*), the per-day figures, newest
@@ -1212,7 +1324,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     const group = async (name, map) => (await all(db.collectionGroup(name), (d) => (d.ref.path.startsWith(prefix) ? map(d) : null))).filter(Boolean);
     async function read() {
         const col = (n) => root.collection(n);
-        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily, attempts] = await Promise.all([
+        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily, attempts, checkins, tActions] = await Promise.all([
             all(col('users'), (d) => ({ uid: d.id, ...d.data() })),
             all(col('sessions'), (d) => ({ id: d.id, ...d.data() })),
             group('game_scores', (d) => ({ ...sub(d), sessionId: d.id })),
@@ -1232,8 +1344,12 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
             // Every graded answer in a lab or Challenge (AA-73: Learning's answer splits). Its
             // path is users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}.
             group('scenario_attempts', (d) => ({ uid: d.ref.parent.parent.parent.parent.id, sessionId: d.ref.parent.parent.id, ...d.data() })),
+            // MH1 (AA-138): the teacher check-ins (one per class per module, a small collection) and
+            // the teacher stream's actions (t_action: assignments and check-ins), for the happy path.
+            all(col('teacher_checkins'), (d) => d.data()),
+            all(col('events').where('event', '==', 't_action'), (d) => d.data()),
         ]);
-        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts };
+        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts, checkins, tActions };
     }
     // Firebase Auth's account dates (ON1): created, last sign-in, and how the account signs in.
     // 1,000 per page, every page. Without Auth (tests, or a permission error) People falls

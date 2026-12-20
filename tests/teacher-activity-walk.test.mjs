@@ -273,7 +273,11 @@ test('TA1: no learner figure changes: the rollup is the same with and without th
     const { createRollups } = require('../functions/rollups.js');
     const loadCatalog = async () => (await import('../functions/shared/insider-registry.mjs')).buildCatalog(require('../functions/shared/modules-registry.json'));
     const run = () => createRollups({ db, appId: APP, FieldValue, loadCatalog, auth: getAuth(getApp('teacher-activity-walk')), log: { log() {}, info() {}, warn() {}, error: console.error } }).run({ by: 'ta1-walk' });
-    const BOOKKEEPING = /^(asOf|at|ranAt|runAt|startedAt|finishedAt|updatedAt|generatedAt|by|ms|durationMs|tookMs|elapsedMs|reads|readCount|writes|run|runs|lastRun|version)$/;
+    const BOOKKEEPING = /^(asOf|at|ranAt|runAt|startedAt|finishedAt|updatedAt|generatedAt|by|ms|durationMs|tookMs|elapsedMs|reads|readCount|writes|run|runs|lastRun|version|docsRead)$/;
+    // MH1 (AA-138): the Happy path is the one summary that reads the teacher stream on purpose
+    // (Second assignment is a content_assigned t_action; the check-in counts are checkin_*), so
+    // it is left out here. docsRead (run bookkeeping) counts those reads.
+    const TEACHER_FIGURES = new Set(['insider_summary/path', 'insider_summary/test_path']);
     const strip = (v) => {
         if (Array.isArray(v)) return v.map(strip);
         if (v && typeof v === 'object') {
@@ -284,7 +288,7 @@ test('TA1: no learner figure changes: the rollup is the same with and without th
     };
     const figures = async () => {
         const out = {};
-        for (const c of ['insider_summary', 'insider_people']) (await db.collection(`artifacts/${APP}/${c}`).get()).docs.forEach((d) => { out[`${c}/${d.id}`] = strip(d.data()); });
+        for (const c of ['insider_summary', 'insider_people']) (await db.collection(`artifacts/${APP}/${c}`).get()).docs.forEach((d) => { if (!TEACHER_FIGURES.has(`${c}/${d.id}`)) out[`${c}/${d.id}`] = strip(d.data()); });
         return out;
     };
     // A learner in the teacher's class, with a played and finished session of The Dig, so the

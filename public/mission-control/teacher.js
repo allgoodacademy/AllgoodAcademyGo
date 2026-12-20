@@ -330,6 +330,7 @@ const state = {
     checkinSnoozed: {},        // class code → Set of module ids
     checkinDraft: { id: null, picked: {}, comment: '' },
     checkinSent: null,
+    checkinAgain: {},          // MH1: module id → teachers' Again? answers (class_summary, counts only)
 };
 
 /* ── screens ──────────────────────────────────────────────────────────────────
@@ -658,6 +659,7 @@ async function load() {
     // function) is read FIRST and shown while each student's detail loads, so a teacher sees
     // where the class stands straight away. Missing or unreadable: the plain note is shown.
     const summary = await readClassSummary(state.code);
+    state.checkinAgain = (summary && summary.checkinAgain) || {};   // MH1: each module's Again? answers
     $('loading-note').textContent = summary ? summaryLine(summary, rows.length) : `Reading progress for ${plural(rows.length, 'student')}…`;
     state.sessionsReadable = true;
     state.eventsReadable = true;
@@ -1256,30 +1258,45 @@ function checkinItems() {
 const checkinStates = () => ((state.classroom && state.classroom.checkins) || {});
 const snoozedHere = () => (state.checkinSnoozed[state.code] || (state.checkinSnoozed[state.code] = new Set()));
 const ckClassName = () => { const n = className(state.classroom); return n === 'Your class' ? 'your class' : n; };
+/* MH1 (AA-138): her record across every class, with this class as it stands now. */
+function checkinPace() {
+    const here = { ...(state.classroom || {}), code: state.code };
+    const others = (state.classes || []).filter((c) => c.code !== state.code);
+    return CK.pace([...others, here]);
+}
+// Keep the class list in step with this class, so pace() sees what was just written.
+function patchClass(patch) {
+    state.classroom = { ...state.classroom, ...patch };
+    const c = (state.classes || []).find((x) => x.code === state.code);
+    if (c) Object.assign(c, patch);
+}
+const logOf = () => ((state.classroom && state.classroom.checkinLog) || {});
 function checkinHtml() {
     if (state.readOnly || !state.code || !state.students.length) return '';
     if (state.checkinSent && state.checkinSent.code === state.code) {
         return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h"><h2 id="ckin-h" class="sr">Check-in sent</h2>
-            <p class="ckin-thanks" role="status"><b>${esc(state.checkinSent.name)}:</b> ${esc(CK.THANKS)}</p></section>`;
+            <p class="ckin-thanks" role="status" aria-live="polite"><b>${esc(state.checkinSent.name)}:</b> ${esc(CK.THANKS)}</p></section>`;
     }
-    const it = CK.pick(checkinItems(), checkinStates(), snoozedHere());
+    const it = CK.cardFor(checkinItems(), checkinStates(), snoozedHere(), state.code, checkinPace(), (id) => Number(state.checkinAgain[id]) || 0);
     if (!it) return '';
     // One ask a week (AA-134): not in a week the Comms focus ask was shown first.
     if (!CK.askAllowed('checkin', classAsks())) return '';
     noteAsk('checkin');
+    if (it.fresh) checkinShown(it.id, it.row);
     const d = state.checkinDraft.id === it.id ? state.checkinDraft : (state.checkinDraft = { id: it.id, picked: {}, comment: '' });
     const name = itemOf(it.id).name;
     const again = checkinStates()[it.id] === 'later';
-    const rows = CK.QUESTIONS.map((q) => `<fieldset class="ckq"><legend>${esc(q.label)}</legend><div class="ckopts">${q.options.map((o) => `<label class="ckopt"><input type="radio" name="ck-${q.key}" id="ck-${q.key}-${o.v}" value="${o.v}"${d.picked[q.key] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div></fieldset>`).join('');
+    const q = CK.QUESTIONS.find((x) => x.key === it.row);
+    const row = `<fieldset class="ckq" role="radiogroup" aria-labelledby="ckq-label"><legend id="ckq-label">${esc(q.ask)}</legend><div class="ckopts">${q.options.map((o) => `<label class="ckopt"><input type="radio" name="ck-${q.key}" id="ck-${q.key}-${o.v}" value="${o.v}"${d.picked[q.key] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div></fieldset>`;
     const n = d.comment.length;
-    return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h" data-ckin="${esc(it.id)}">
+    return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h" data-ckin="${esc(it.id)}" data-ckin-row="${esc(it.row)}">
         <div class="boxhead"><div><h2 id="ckin-h">${esc(CK.header(name, ckClassName()))}</h2>
-          <p class="sub">${it.why === 'due' ? 'Its due date has passed.' : `${it.done} of ${it.assigned} students finished it.`} Three taps, read by the person who builds these. Your students never see it.</p></div>
+          <p class="sub">${it.why === 'due' ? 'Its due date has passed.' : `${it.done} of ${it.assigned} students finished it.`} One tap, read by the person who builds these. Your students never see it.</p></div>
           <button class="btn ghost sm" type="button" data-ckin-act="later">${again ? "Don't ask about this one again" : 'Not now'}</button></div>
         <form id="ckin-form" novalidate>
-          ${rows}
+          ${row}
           <label class="cklabel" for="ckin-comment">Anything else? <span class="opt">(optional)</span></label>
-          <textarea id="ckin-comment" rows="3" maxlength="${CK.COMMENT_MAX}" aria-describedby="ckin-count">${esc(d.comment)}</textarea>
+          <textarea id="ckin-comment" rows="3" maxlength="${CK.COMMENT_MAX}" placeholder="${esc(CK.PLACEHOLDER)}" aria-describedby="ckin-count">${esc(d.comment)}</textarea>
           <p class="note" id="ckin-count">${n} of ${CK.COMMENT_MAX} characters</p>
           <div class="row ckin-send"><button class="btn sm" type="submit" id="ckin-send">Send</button><span id="ckin-status" role="status" aria-live="polite"></span></div>
         </form></section>`;
@@ -1324,23 +1341,48 @@ async function focusLater(patch) {
     await setDoc(doc(db, 'artifacts', appId, 'classrooms', code), { asks: patch }, { merge: true });
 }
 
+/* The first time a card shows: stamp it on the class (her weekly cap and which row it asks) and
+   record checkin_shown on the teacher stream. Once per showing: the stamp makes it not fresh. */
+function checkinShown(id, row) {
+    const cur = logOf()[id] || {};
+    // A card shown again after a "Not now" a week ago: a new showing, so its old ending goes,
+    // but when it was dismissed stays (laterAt), so two dismissals in a row still pause her.
+    const laterAt = cur.out === 'later' ? Number(cur.at) || null : null;
+    const entry = { row, shownAt: Date.now(), ...(laterAt ? { laterAt } : {}) };
+    patchClass({ checkinLog: { ...logOf(), [id]: entry } });
+    track('checkin_shown', { row, moduleId: id });
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkinLog: { [id]: { ...entry, out: deleteField(), at: deleteField(), ...(laterAt ? {} : { laterAt: deleteField() }) } } }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] stamping the check-in failed', e && e.code));
+}
+// How the card ended, on its checkinLog entry: 'sent', 'later' or 'never', and when.
+function checkinEnded(id, out) {
+    const cur = logOf()[id] || {};
+    const entry = { ...cur, out, at: Date.now() };
+    patchClass({ checkinLog: { ...logOf(), [id]: entry } });
+    return { checkinLog: { [id]: { out, at: entry.at } } };
+}
 async function checkinDismiss(id) {
     const next = CK.dismissState(checkinStates()[id]);
+    const row = (logOf()[id] || {}).row || null;
     snoozedHere().add(id);
-    state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: next } };
+    const ended = checkinEnded(id, next);
+    patchClass({ checkins: { ...checkinStates(), [id]: next } });
     renderOverview();
-    toast(next === 'never' ? "Got it. We won't ask about this one again." : "Not now. We'll ask next time.");
+    toast(next === 'never' ? "Got it. We won't ask about this one again." : "Not now. We'll ask another time.");
+    track('checkin_dismissed', { row, moduleId: id });
     try {
-        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkins: { [id]: next } }, { merge: true });
+        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkins: { [id]: next }, ...ended }, { merge: true });
     } catch (e) { console.warn('[Mission Control] saving the check-in dismissal failed', e && e.code); }
 }
 async function checkinSend(id) {
     const d = state.checkinDraft;
     const st = $('ckin-status');
-    const a = CK.answers(d.picked, d.comment);
+    const box = $('ckin');
+    const row = (box && box.dataset.ckinRow) || (logOf()[id] || {}).row;
+    const a = CK.answers(row, d.picked, d.comment);
     if (!a.ok) {
-        if (st) st.textContent = `Pick one answer for ${a.missing.join(', ')}.`;
-        const q = CK.QUESTIONS.find((x) => x.label === a.missing[0]);
+        if (st) st.textContent = 'Pick one answer first.';
+        const q = CK.QUESTIONS.find((x) => x.key === row);
         const first = q && $(`ck-${q.key}-${q.options[0].v}`);
         if (first) first.focus();
         return;
@@ -1359,9 +1401,11 @@ async function checkinSend(id) {
             source: 'Teacher check-in', kind: 'checkin', checkinId: ref.id, moduleId: id, classCode: code,
             message: CK.messageText(name, cname, a.data), timestamp: serverTimestamp(), isGuest: false,
         });
-        batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { checkins: { [id]: 'sent' } }, { merge: true });
+        const ended = checkinEnded(id, 'sent');
+        batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { checkins: { [id]: 'sent' }, ...ended }, { merge: true });
         await batch.commit();
-        state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: 'sent' } };
+        patchClass({ checkins: { ...checkinStates(), [id]: 'sent' } });
+        track('checkin_answered', { row, moduleId: id });
         state.checkinDraft = { id: null, picked: {}, comment: '' };
         state.checkinSent = { code, name };
         renderOverview();
@@ -2523,6 +2567,15 @@ function firstAssignedPatch() {
     const hadExtras = Object.values(state.extrasByUid || {}).some((x) => ((x && x.modules) || []).length + ((x && x.games) || []).length + ((x && x.sims) || []).length > 0);
     return hadClass || hadExtras ? null : { firstAssignedAt: serverTimestamp() };
 }
+/* MH1 (AA-138): a new item was assigned here. After two "Not now" in a row the check-in waits
+   for this (checkin.js pace()). Best-effort: a failed stamp only keeps the card away longer. */
+function noteAssignedNew() {
+    if (!state.code) return;
+    const at = Date.now();
+    if (state.classroom) patchClass({ assignedNewAt: at });
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { assignedNewAt: at }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] stamping the new assignment failed', e && e.code));
+}
 function noteFirstAssigned(patch) {
     if (patch && state.classroom) state.classroom = { ...state.classroom, firstAssignedAt: Timestamp.now() };
 }
@@ -2563,6 +2616,7 @@ async function saveAssignments() {
             const nAdded = KINDS.reduce((n, k) => n + added[k].length, 0);
             const nRemoved = KINDS.reduce((n, k) => n + removed[k].length, 0);
             track('content_assigned', { scope: 'students', count: nAdded, items: KINDS.flatMap((k) => added[k]) });
+            if (nAdded) noteAssignedNew();
             if (nRemoved) track('assignment_removed', { scope: 'students', count: nRemoved, items: KINDS.flatMap((k) => removed[k]) });
             toast(`Saved — extra work for ${count === 1 ? who : `${count} students`}. Everyone else's list is unchanged.`);
         } else {
@@ -2576,6 +2630,7 @@ async function saveAssignments() {
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
             // Saved: recorded now, while the teacher is still on Assign (setTab below leaves it).
             track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
+            if (nAdded) noteAssignedNew();
             if (dropped.length) track('assignment_removed', { scope: 'class', count: dropped.length, items: dropped });
             if (firstPatch && any) noteFirstAssigned(firstPatch);
             const assignedDue = dueMapOf(state.classroom.assignedDue);
@@ -2689,6 +2744,7 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
     resetDraft();
     renderAll();
     if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id, ...(isVideo ? { mode: modeVal } : {}) });
+    if (!remove && !wasAssigned) noteAssignedNew();
     else if (wasAssigned) track('assignment_removed', { scope: 'item', count: 1, itemId: id });
     if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });
 }

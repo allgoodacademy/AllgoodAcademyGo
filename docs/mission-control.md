@@ -189,7 +189,8 @@ to sign in.
 | `users/{uid}.classroomCode` (the teacher's own) | the class switcher (rule `teacherCodeOk`) |
 | `teacher_free_class/{uid}` | once, with the first class (or backfilled on first load for a class that predates the plan) |
 | `classroom_assignments/{code}_{uid}` | the Assign tab, per-student scope (rule #6c) |
-| `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` |
+| `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` / `checkinLog` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` and `checkinLog` |
+| `classrooms/{code}.checkinLog`, `.assignedNewAt` | the check-in's first showing; assigning something new (MH1, AA-138) |
 
 Nothing else. It never writes to a student's records.
 
@@ -200,12 +201,21 @@ A small card at the top of the Class tab's **Overview** (never a pop-up; it bloc
 students the module was assigned to have finished it, **or** its due date has passed, whichever comes
 first. Never at the moment of assigning. One card at a time, in the order Assigned work lists them.
 
-- Three one-tap rows (radio buttons drawn as chips, each with its row as the `<legend>`): **Time**
-  Too long · About right · Too short; **Level** Too hard · About right · Too easy; **Again?** I'd assign
-  it again · Maybe · No. Then **Anything else?** (optional, 500 characters, counted under the box).
-- **Send** needs all three rows; it shows "Thanks, this goes straight to the person who builds these."
-- **Not now** hides it for this visit and stores `later`; the next visit asks again, and the button
+- **One row per check-in (MH1, AA-138, the survey standard)**, a radio group drawn as chips with the
+  question as its `<legend>`: **Level** "How was the level for your class?" Too hard · About right ·
+  Too easy on her first check-in ever; **Again?** "Would you assign another one?" I'd assign it again ·
+  Maybe · No on every one after; **Time** "How was the length?" Too long · About right · Too short only
+  once the module has 5+ Again? answers from teachers (`class_summary/{code}.checkinAgain`), and then on
+  every 3rd check-in. Then **Anything else?** (optional, 500 characters, placeholder "Anything else?
+  Please don't include student names.").
+- **At most one a week per teacher, across all her classes**: each showing is logged on the class doc
+  (`checkinLog[moduleId] = {row, shownAt, out?, at?}`); a card she hasn't answered stays (same row) for
+  that week; after two "Not now" in a row none shows until she assigns something new (`assignedNewAt`).
+- **Send** needs the one answer; it shows "Thanks, this goes straight to the person who builds these."
+- **Not now** hides it and stores `later`; the next time it is shown the button
   then reads **Don't ask about this one again** (`never`). A read-only class (Pro lapsed) never asks.
+- Mission Control records `checkin_shown` (first showing), `checkin_answered` and `checkin_dismissed`
+  (`t_action`, `{row, moduleId}`), which Insider → Ops → Data health turns into a response rate.
 - When to ask and what is stored: `public/mission-control/checkin.js` (pure, `tests/teacher-checkin.test.mjs`).
   Where it goes: Insider → Inbox (kind **Teacher check-ins**) and the module's **Teacher pulse**, and
   What needs attention rule 8 (`docs/insider-insights.md`). Only the admin reads a check-in; the teacher

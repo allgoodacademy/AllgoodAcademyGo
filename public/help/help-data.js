@@ -157,6 +157,18 @@ export const ARTICLES = [
         shortcuts: ['open-reports'],
         words: 'reports data results scores progress drill down analytics stuck struggling check in reteach gradebook csv export',
     },
+    // MH1 (AA-138): the teacher check-in card (public/mission-control/checkin.js).
+    {
+        id: 'teacher-checkin', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'The "How did it go?" card',
+        steps: [
+            'Once half your class finishes a module, or its due date passes, a small card at the top of **Class** asks how it went.',
+            'We ask one quick question at a time, never more than once a week.',
+            'Tap an answer and press **Send**, or press **Not now**. Nothing is blocked while you decide.',
+        ],
+        tip: 'it goes straight to the person who builds the modules. Please don\'t include student names in the note.',
+        words: 'check in check-in survey feedback question how did it go level too hard easy assign again length too long opinion',
+    },
     {
         id: 'more-classes', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Run more than one class (switch, rename or delete)',

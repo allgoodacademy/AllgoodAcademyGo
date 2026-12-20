@@ -113,6 +113,116 @@ export const TERMS = [
   "from": "§10"
  },
  {
+  "id": "happy-path",
+  "term": "Happy path",
+  "field": "MH1, AA-138, `insider_summary/path`",
+  "unit": "People, as a funnel: each stage counts those who reached it **and every stage before it**, so no stage counts more than the one before (`check-invariants` [path]); \"reached it at all\" counts the stage on its own terms. Teachers and test accounts are kept apart as everywhere. Under 10 at a stage, Insider says not to decide on it",
+  "window": "A person counts in the range their **first stage** falls in (a cohort); stages after it can be later",
+  "sources": "`metrics.js` `TEACHER_PATH`, `STUDENT_PATH`, `teacherPath`, `studentPath`, `pathDays`, `pathFold`; `functions/rollups.js` `happyPath`",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "teachers-try-it",
+  "term": "Teachers · Try it",
+  "field": "stage 1",
+  "unit": "Teacher visitors (a teacher profile, or a session marked as a teacher's) who played a lesson; a teacher who went straight to a class with a student counts too",
+  "window": "The first lesson they opened as a teacher",
+  "sources": "`sessions` (teacher rows)",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "teachers-get-them-in",
+  "term": "Teachers · Get them in",
+  "field": "stage 2",
+  "unit": "Teachers with a class that has at least one student",
+  "window": "The first student joined",
+  "sources": "`classroom_members.joinedAt`, People's `steps.student`",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "teachers-first-results",
+  "term": "Teachers · First results",
+  "field": "stage 3",
+  "unit": "Teachers with at least one student result: the first finish by a student in their class (after the student joined it). Median days **from sign-up**",
+  "window": "That first finish",
+  "sources": "`sessions`, `game_scores` (`metrics.js` `isFinished`)",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "teachers-second-assignment",
+  "term": "Teachers · Second assignment",
+  "field": "stage 4",
+  "unit": "Teachers who assigned another module within 14 days of their first results",
+  "window": "The assignment's time",
+  "sources": "`events` `t_action` `content_assigned` (recorded since 2026-12-18, AA-117: earlier teachers cannot reach this stage)",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "teachers-part-of-how-i-teach",
+  "term": "Teachers · Part of how I teach",
+  "field": "stage 5",
+  "unit": "Teachers past stage 4 who were active (signed in or visited) in the last 30 days",
+  "window": "Their last activity",
+  "sources": "People's `lastActiveMs`",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "students-get-in",
+  "term": "Students · Get in",
+  "field": "stage 1",
+  "unit": "Student visitors who started a lesson: a learning action, not a tap",
+  "window": "The first learning action (`metrics.js` `firstActionMs`)",
+  "sources": "`sessions`, `game_scores`",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "students-first-finish",
+  "term": "Students · First finish",
+  "field": "stage 2",
+  "unit": "Starters who finished one. Median **minutes** from their first start",
+  "window": "The first finish",
+  "sources": "`metrics.js` `isFinished`",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "students-keep-my-progress",
+  "term": "Students · Keep my progress",
+  "field": "stage 3",
+  "unit": "Finishers who saved: a save code or Google on their account",
+  "window": "No date is kept",
+  "sources": "Firebase Auth (People's `via`)",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "students-come-back",
+  "term": "Students · Come back",
+  "field": "stage 4",
+  "unit": "Students with a second finish in **another visit** within 14 days of their first",
+  "window": "That second finish",
+  "sources": "`sessions`, `game_scores` (the visit is the session id)",
+  "text": "",
+  "from": "§10"
+ },
+ {
+  "id": "students-own-my-growth",
+  "term": "Students · Own my growth",
+  "field": "stage 5",
+  "unit": "Students who started a lesson nobody assigned them (not in any of their classes' assignments or their own extras); a student in no class counts",
+  "window": "The first such start",
+  "sources": "`sessions`, `classrooms.assigned*`, `classroom_assignments`",
+  "text": "",
+  "from": "§10"
+ },
+ {
   "id": "who-it-works-for",
   "term": "Who it works for",
   "field": "BI1",

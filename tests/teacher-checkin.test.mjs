@@ -31,20 +31,92 @@ test('one card at a time, in Overview order; sent and never are final, Not now w
     assert.equal(CK.dismissState('later'), 'never', 'a second dismissal is for good');
 });
 
-test('the answers: all three rows, one stored value each; the comment trimmed to 500', () => {
-    assert.deepEqual(CK.answers({ time: 'long' }).missing, ['Level', 'Again?']);
-    const a = CK.answers({ time: 'long', level: 'right', again: 'yes' }, `  ${'x'.repeat(600)}  `);
+test('the answers: exactly the row shown, one stored value; the comment trimmed to 500', () => {
+    assert.deepEqual(CK.answers('level', {}).missing, ['Level']);
+    assert.equal(CK.answers('level', { time: 'long' }).ok, false, 'an answer to another row does not count');
+    const a = CK.answers('again', { again: 'yes' }, `  ${'x'.repeat(600)}  `);
     assert.ok(a.ok);
     assert.equal(a.data.comment.length, 500);
-    assert.deepEqual(Object.keys(CK.answers({ time: 'short', level: 'easy', again: 'no' }, '   ').data), ['time', 'level', 'again'], 'no empty comment');
+    assert.deepEqual(Object.keys(CK.answers('time', { time: 'short', level: 'easy' }, '   ').data), ['time'], 'only the row shown; no empty comment');
+    assert.equal(CK.answers('nope', { time: 'short' }).ok, false);
     assert.equal(CK.header('The Dig', 'Ms. Lee\'s class'), "How did The Dig go with Ms. Lee's class?");
     assert.equal(CK.THANKS, 'Thanks, this goes straight to the person who builds these.');
-    assert.equal(CK.messageText('The Dig', 'Room 4', { time: 'long', level: 'right', again: 'yes', comment: 'Two periods.' }),
-        'Check-in: The Dig with Room 4\nTime: Too long\nLevel: About right\nAgain? I\'d assign it again\n\nTwo periods.');
+    assert.equal(CK.PLACEHOLDER, "Anything else? Please don't include student names.");
+    assert.equal(CK.messageText('The Dig', 'Room 4', { again: 'yes', comment: 'Two periods.' }),
+        'Check-in: The Dig with Room 4\nAgain? I\'d assign it again\n\nTwo periods.');
+    assert.equal(CK.messageText('The Dig', 'Room 4', { time: 'long', level: 'right', again: 'yes' }),
+        'Check-in: The Dig with Room 4\nTime: Too long\nLevel: About right\nAgain? I\'d assign it again', 'an AA-123 check-in still reads');
+    assert.equal(CK.QUESTIONS.find((q) => q.key === 'again').ask, 'Would you assign another one?');
 });
 
-test('firestore.rules #7c accepts exactly the stored values checkin.js offers', () => {
+// MH1 (AA-138): the survey standard. One row by rule; once a week; two "Not now" pause it.
+test('MH1: Level on her first check-in, Again? after, Time on every 3rd once the module has 5 Again? answers', () => {
+    assert.equal(CK.rowFor(1, 99), 'level', 'first ever: Level, whatever the module');
+    assert.equal(CK.rowFor(2, 0), 'again');
+    assert.equal(CK.rowFor(3, 4), 'again', '4 Again? answers is not enough');
+    assert.equal(CK.rowFor(3, 5), 'time');
+    assert.equal(CK.rowFor(4, 5), 'again');
+    assert.equal(CK.rowFor(6, 12), 'time');
+    assert.equal(CK.rowFor(7, 12), 'again');
+});
+
+test('MH1: pace() reads her record across every class: answered, last shown, the open card, the pause', () => {
+    const D = CK.DAY;
+    const p = CK.pace([
+        { code: 'A', checkins: { dig: 'sent', wc: 'later' }, checkinLog: { dig: { row: 'level', shownAt: NOW - 20 * D, out: 'sent', at: NOW - 20 * D }, wc: { row: 'again', shownAt: NOW - 10 * D, out: 'later', at: NOW - 10 * D } } },
+        { code: 'B', checkins: { ddc: 'sent' }, checkinLog: { ddc: { row: 'again', shownAt: NOW - 2 * D } } },
+    ], NOW);
+    assert.equal(p.answered, 2, "'sent' states, every class (AA-123 ones included)");
+    assert.equal(p.lastShownAt, NOW - 2 * D);
+    assert.deepEqual([p.open.code, p.open.moduleId, p.open.row], ['B', 'ddc', 'again']);
+    assert.equal(p.paused, false);
+    const two = [{ code: 'A', checkins: {}, checkinLog: { a: { row: 'level', shownAt: NOW - 20 * D, out: 'later', at: NOW - 20 * D }, b: { row: 'level', shownAt: NOW - 9 * D, out: 'never', at: NOW - 9 * D } } }];
+    assert.equal(CK.pace(two, NOW).paused, true, 'the last two were dismissed');
+    assert.equal(CK.pace([{ ...two[0], assignedNewAt: NOW - 30 * D }], NOW).paused, true, 'an assignment from before does not lift it');
+    assert.equal(CK.pace([{ ...two[0], assignedNewAt: NOW - D }], NOW).paused, false, 'a new module assigned since lifts it');
+    const same = [{ code: 'A', checkins: { a: 'never' }, checkinLog: { z: { row: 'level', shownAt: NOW - 30 * D, out: 'sent', at: NOW - 30 * D }, a: { row: 'again', shownAt: NOW - 9 * D, laterAt: NOW - 16 * D, out: 'never', at: NOW - 9 * D } } }];
+    assert.equal(CK.pace(same, NOW).paused, true, '"Not now" then "Don\'t ask again" on one module is two dismissals (laterAt)');
+    assert.equal(CK.pace([{ code: 'A', checkinLog: { a: { shownAt: NOW - 8 * D } } }], NOW).open, null, 'an unanswered card older than a week is no longer the open one');
+});
+
+test('MH1: cardFor() shows at most one check-in a week, keeps the open one, and stops after two "Not now"', () => {
+    const D = CK.DAY;
+    const items = [{ id: 'the-dig', assigned: 4, done: 2 }, { id: 'water-cycle', assigned: 4, done: 3 }];
+    const none = CK.pace([], NOW);
+    const first = CK.cardFor(items, {}, new Set(), 'A', none, () => 0, NOW);
+    assert.deepEqual([first.id, first.row, first.fresh], ['the-dig', 'level', true], 'first ever: Level');
+    // Shown and answered today: nothing else this week, in any class.
+    const sent = CK.pace([{ code: 'A', checkins: { 'the-dig': 'sent' }, checkinLog: { 'the-dig': { row: 'level', shownAt: NOW, out: 'sent', at: NOW } } }], NOW + D);
+    assert.equal(CK.cardFor(items, { 'the-dig': 'sent' }, new Set(), 'A', sent, () => 0, NOW + D), null, 'a second check-in within 7 days does not appear');
+    assert.equal(CK.cardFor(items, {}, new Set(), 'B', sent, () => 0, NOW + D), null, '...in another class either');
+    const week = CK.cardFor(items, { 'the-dig': 'sent' }, new Set(), 'A', CK.pace([{ code: 'A', checkins: { 'the-dig': 'sent' }, checkinLog: { 'the-dig': { row: 'level', shownAt: NOW, out: 'sent', at: NOW } } }], NOW + 8 * D), () => 0, NOW + 8 * D);
+    assert.deepEqual([week.id, week.row], ['water-cycle', 'again'], 'a week later: her second check-in asks Again?');
+    // Shown, not answered: it keeps showing in its own class with the same row, and nowhere else.
+    const open = CK.pace([{ code: 'A', checkinLog: { 'water-cycle': { row: 'again', shownAt: NOW } } }], NOW + D);
+    const again = CK.cardFor(items, {}, new Set(), 'A', open, () => 0, NOW + D);
+    assert.deepEqual([again.id, again.row, again.fresh], ['water-cycle', 'again', false]);
+    assert.equal(CK.cardFor(items, {}, new Set(), 'B', open, () => 0, NOW + D), null);
+    // Third check-in on a module with 5 Again? answers: Time.
+    const twoSent = CK.pace([{ code: 'A', checkins: { x: 'sent', y: 'sent' }, checkinLog: { y: { row: 'again', shownAt: NOW - 9 * D, out: 'sent', at: NOW - 9 * D } } }], NOW);
+    assert.equal(CK.cardFor(items, {}, new Set(), 'A', twoSent, (id) => (id === 'the-dig' ? 5 : 0), NOW).row, 'time');
+    assert.equal(CK.cardFor(items, {}, new Set(), 'A', twoSent, () => 4, NOW).row, 'again');
+    // Two dismissals: none until a new module is assigned.
+    const log = { a: { row: 'level', shownAt: NOW - 20 * D, out: 'later', at: NOW - 20 * D }, b: { row: 'level', shownAt: NOW - 10 * D, out: 'later', at: NOW - 10 * D } };
+    assert.equal(CK.cardFor(items, {}, new Set(), 'A', CK.pace([{ code: 'A', checkinLog: log }], NOW), () => 0, NOW), null, 'two dismissals stop it');
+    assert.ok(CK.cardFor(items, {}, new Set(), 'A', CK.pace([{ code: 'A', checkinLog: log, assignedNewAt: NOW - D }], NOW), () => 0, NOW), 'until she assigns a new module');
+});
+
+test('MH1: Mission Control records checkin_shown / answered / dismissed with { row, moduleId } on the teacher stream only', async () => {
+    const { T_ACTION_META } = await import('../public/mission-control/track.js');
+    for (const n of ['checkin_shown', 'checkin_answered', 'checkin_dismissed']) assert.deepEqual(T_ACTION_META[n], ['row', 'moduleId'], n);
+    const src = read('public/mission-control/teacher.js');
+    for (const n of ['checkin_shown', 'checkin_answered', 'checkin_dismissed']) assert.match(src, new RegExp(`track\\('${n}', \\{ row, moduleId: id \\}\\)`), n);
+    assert.match(src, /placeholder="\$\{esc\(CK\.PLACEHOLDER\)\}"/, 'the note box placeholder');
+});
+
+test('firestore.rules #7c accepts exactly the stored values checkin.js offers, one row per check-in', () => {
     const rules = read('firestore.rules');
+    assert.match(rules, /intersection\(\['time', 'level', 'again'\]\.toSet\(\)\)\.size\(\) == 1/, 'exactly one row');
     for (const q of CK.QUESTIONS) {
         const m = new RegExp(`d\\.${q.key} in \\[([^\\]]+)\\]`).exec(rules);
         assert.ok(m, `rules check d.${q.key}`);

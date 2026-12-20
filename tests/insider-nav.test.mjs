@@ -39,10 +39,11 @@ test('every Insider page has a way in', () => {
     }
 });
 
-test('Growth has Growth, Channels, TPT and Blog tabs; Blog highlights Growth', () => {
+test('Growth has Growth, Happy path, Channels, TPT and Blog tabs; Blog and Happy path highlight Growth', () => {
     const growth = nav.SECTIONS.find((s) => s.key === 'growth');
-    assert.deepEqual(growth.tabs.map(([r]) => r), ['growth', 'channels', 'tpt', 'blog']);
+    assert.deepEqual(growth.tabs.map(([r]) => r), ['growth', 'path', 'channels', 'tpt', 'blog']);
     assert.equal(nav.SECTION_OF.blog, 'growth');
+    assert.equal(nav.SECTION_OF.path, 'growth', 'MH1 (AA-138): #/path is under Growth');
     assert.ok(!('blog' in nav.TAB_OF), '#/blog is its own tab, not a drill-down under Growth');
     assert.ok(!('blog' in DRILL_DOWNS));
 });
