@@ -159,6 +159,7 @@ async function context(width = 1366, height = 768) {
     await ctx.addInitScript(SPY);
     return ctx;
 }
+const FIRESTORE_CHANNEL = /\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel\?/;
 function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
@@ -166,7 +167,14 @@ function watchErrors(page) {
         if (m.type() !== 'error') return;
         const t = m.text();
         if (/Failed to load resource: net::ERR_FAILED/.test(t)) return;
-        errors.push(`console.error: ${t}`);
+        const at = (m.location() || {}).url || '';
+        // Firestore's own WebChannel. When the SDK drops a connection it opened a moment earlier
+        // (it restarts its listen or write stream right after a page loads), that connection's
+        // first long-poll comes back 400 "unknown session" and Chrome logs it. The SDK has already
+        // moved to its new connection and nothing on the page fails; a slow CI runner widens the
+        // window (seen 2026-12-20, PR #261's diagnostics). Every other failed request still counts.
+        if (/status of 400\b/.test(t) && FIRESTORE_CHANNEL.test(at)) return;
+        errors.push(`console.error: ${t}${at ? ` [${at}]` : ''}`);
     });
     return errors;
 }
