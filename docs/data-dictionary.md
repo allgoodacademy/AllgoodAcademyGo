@@ -233,6 +233,24 @@ Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `r
 
 **The Dig** (`dig_*`): its `log()` prefixes every event with `dig_`. Today: `dig_start`, `dig_intro_end` (`shot`), `dig_time_step` (a rock layer, `layer`), `dig_prediction`, `dig_reveal`, `dig_deep_open` (a case's deep dive, `case`), `dig_check_done`, `dig_skip_challenge`, `dig_finish`. Same decisions as the other sims. Admin · Teacher. 2 years. Jodi's voice (AA-83) sends the shared `audio_mode` unprefixed, as the Labs do.
 
+**Jolene's Lemonade** (`sim_*`, stream `lemon`, AA-155, JL2, 2026-12-20): the shared sim kit. Every event carries `sim: "lemon"` and `v: "2.7"`; items are `day-1`…`day-6`, `check-1`…`check-3` and `stand-cold` / `stand-beat` (the registry maps them to `{ skill, level }`). No typed text is ever sent: every answer is a tap, a slider or a dial. Admin · Teacher. 2 years.
+
+| Event | When, and its meta | Decision it serves |
+|---|---|---|
+| `sim_start` | The level was picked and the intro watched or skipped (`level` 35 / 68 / mix, `skill_level` 1 or 2, `intro` watched / skipped, `mode` solo / present). | Which level classes play, and whether the intro earns its time. |
+| `sim_intro_end` | The intro film ended or was skipped (`shot` reached, `how`). | Where students leave the intro. |
+| `sim_predict` | A day's guess was locked in (`item`, `prediction`, `match`, `try`). | Which ideas students guess right before they see the ledger. |
+| `sim_run` | A day's what-if was run again (`item`, `try`, `setting`). | Whether students test their own ideas. |
+| `sim_retry_result` | A retry's result opened (`item`, `try`, `toward_goal`, and Saturday's juicer choice as `choice`). | Whether a second try moves toward the goal. |
+| `sim_score` | A stand week closed (`item` stand-cold / stand-beat, `run`, `try`, `total` kept, `pct` of the best, `dials`: a map of each dial to right or not, `hint`). | Which stand dial students still miss after the week. |
+| `sim_check` | A check at Tamika's stand was answered (`item`, `match`, `paired_item`: the day it transfers from, `first_try_match`: that day's first guess). | Before-and-after transfer per skill. |
+| `sim_skip` | Level 1 skipped Saturday (`item` day-6). | Level reach. |
+| `sim_finish` | The wrap opened (`rounds`, `minutes`). | Finish rate and time on task. |
+| `sim_present` | A teacher switched Present mode (`on`); sent beside the shared `present_mode`. | How often the sim is taught to a whole class. |
+| `sim_teacher_drawer` | The For teachers drawer opened. | Whether teachers use the in-sim notes. |
+
+Jodi's voice sends the shared `audio_mode` unprefixed, as The Dig does. New meta keys on the allowlist: `skill_level`, `try`, `setting`, `toward_goal`, `run`, `total`, `dials` (map), `paired_item`, `first_try_match`, `minutes`, `sim`, `how`.
+
 ### Help Center (`help_*`, stream `help`)
 
 Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher` / `student` / `unknown`).

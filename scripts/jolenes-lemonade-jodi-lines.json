@@ -1,0 +1,161 @@
+{
+ "voice_id": "aB4U67FJfwoHDsRCcI1A",
+ "model": "eleven_v4",
+ "lines": [
+  {
+   "id": "intro.1",
+   "text": "Well hey there. Could a kid earn two hundred dollars in one week with a lemonade stand?",
+   "groups": "all"
+  },
+  {
+   "id": "intro.2",
+   "text": "That’s Jolene. And that bike on Mr. Earl’s lawn? Two hundred dollars. He’ll hold it till Saturday.",
+   "groups": "all"
+  },
+  {
+   "id": "intro.3",
+   "text": "So she opened a stand, with a jar for the bike money.",
+   "groups": "all"
+  },
+  {
+   "id": "intro.4",
+   "text": "Every day something goes right, or wrong. You guess what happens, then watch.",
+   "groups": "all"
+  },
+  {
+   "id": "setup.profit",
+   "text": "Jolene says she made $60. But before opening, she paid for these supplies. How much did she really make?",
+   "groups": "Level 1 + Mixed (auto); Hear button for all"
+  },
+  {
+   "id": "setup.taste",
+   "text": "Sales dropped from 60 cups to 40. People gave her different advice. Whose advice should she test tomorrow?",
+   "groups": "Level 1 + Mixed (auto); Hear button for all"
+  },
+  {
+   "id": "setup.sugar",
+   "text": "She needs sugar. The big bag costs more, but it makes many more cups. Which bag costs less for each cup?",
+   "groups": "Level 1 + Mixed (auto); Hear button for all"
+  },
+  {
+   "id": "setup.price",
+   "text": "It’s hot. 120 people walk by. At her usual $1, 66 of them buy. If she charges $2, how many will buy?",
+   "groups": "Level 1 + Mixed (auto); Hear button for all"
+  },
+  {
+   "id": "setup.rival",
+   "text": "Dev opened a stand down the street and charges 75¢. Jolene charges $1.50. Without Dev, about 48 people buy from her. With Dev open, how many will buy from Jolene?",
+   "groups": "Level 1 + Mixed (auto); Hear button for all"
+  },
+  {
+   "id": "take.profit.hit",
+   "text": "Right. Money in isn’t all hers. What’s left is profit.",
+   "groups": "all"
+  },
+  {
+   "id": "take.profit.miss",
+   "text": "Sixty came in, thirty went to supplies. She made thirty.",
+   "groups": "all"
+  },
+  {
+   "id": "take.taste.hit",
+   "text": "Yes. Several buyers said the same thing. That’s a pattern worth testing.",
+   "groups": "all"
+  },
+  {
+   "id": "take.taste.miss",
+   "text": "One fan or family can’t outweigh a pattern from buyers. Test it and count.",
+   "groups": "all"
+  },
+  {
+   "id": "take.sugar.hit",
+   "text": "Yes. Check the cost per cup, not the price on the bag.",
+   "groups": "all"
+  },
+  {
+   "id": "take.sugar.miss",
+   "text": "Split each bag into cups: 10 cents versus 6.",
+   "groups": "all"
+  },
+  {
+   "id": "take.price.hit",
+   "text": "Yes. Fewer buyers, but she kept more than at $1.",
+   "groups": "all"
+  },
+  {
+   "id": "take.price.miss",
+   "text": "Fewer bought (30, not 66), but she kept more than at $1.",
+   "groups": "all"
+  },
+  {
+   "id": "take.rival.hit",
+   "text": "Yes. Lots of buyers chose the cheaper stand.",
+   "groups": "all"
+  },
+  {
+   "id": "take.rival.miss",
+   "text": "Almost half her buyers went to Dev’s.",
+   "groups": "all"
+  },
+  {
+   "id": "take.juicer.hit",
+   "text": "Yes. Eighteen a day: 18, 36, 54, 72.",
+   "groups": "all"
+  },
+  {
+   "id": "take.juicer.miss",
+   "text": "Eighteen a day: 54 by day 3, so day 4.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.cold",
+   "text": "Remember that number. You’ll try to beat it after Jolene’s week.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.tip.price",
+   "text": "Remember Thursday: too high and people walk on. Try the middle.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.tip.taste",
+   "text": "Remember Tuesday: several buyers said the same thing. Test it.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.tip.sugar",
+   "text": "Remember Wednesday: check the cost per cup, not the price on the bag.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.tip.sugarSmall",
+   "text": "Remember Wednesday: only buy big if you’ll use it all.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.tip.juicer",
+   "text": "Remember Saturday: count the days until it pays for itself.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.final.close",
+   "text": "Close. Each call is on the week’s list.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.final.hint",
+   "text": "Fixed with a hint. Now help a new stand: Tamika’s.",
+   "groups": "all"
+  },
+  {
+   "id": "stand.final.own",
+   "text": "Every call right on your own. Now help a new stand: Tamika’s.",
+   "groups": "all"
+  },
+  {
+   "id": "wrap.send",
+   "text": "Go on now: go sell somebody a good day.",
+   "groups": "all"
+  }
+ ]
+}

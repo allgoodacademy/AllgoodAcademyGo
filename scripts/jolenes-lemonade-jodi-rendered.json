@@ -1,0 +1,157 @@
+{
+ "intro.1": {
+  "key": "90dc8ad5e422",
+  "model": "eleven_v4",
+  "file": "intro-1-1c20af10.mp3"
+ },
+ "intro.2": {
+  "key": "c7f916a5e45e",
+  "model": "eleven_v4",
+  "file": "intro-2-3f6d2c18.mp3"
+ },
+ "intro.3": {
+  "key": "9fd86f1851d7",
+  "model": "eleven_v4",
+  "file": "intro-3-7c369d0e.mp3"
+ },
+ "intro.4": {
+  "key": "53ecfa7c0607",
+  "model": "eleven_v4",
+  "file": "intro-4-2a86dca1.mp3"
+ },
+ "setup.profit": {
+  "key": "696df6576328",
+  "model": "eleven_v4",
+  "file": "setup-profit-a48ae127.mp3"
+ },
+ "setup.taste": {
+  "key": "80088b6cd6f4",
+  "model": "eleven_v4",
+  "file": "setup-taste-893bb296.mp3"
+ },
+ "setup.sugar": {
+  "key": "e0f0ecb1f5c7",
+  "model": "eleven_v4",
+  "file": "setup-sugar-d7e03065.mp3"
+ },
+ "setup.price": {
+  "key": "354fd3cd2729",
+  "model": "eleven_v4",
+  "file": "setup-price-0faf43d2.mp3"
+ },
+ "setup.rival": {
+  "key": "0fc1e564af92",
+  "model": "eleven_v4",
+  "file": "setup-rival-c8d6ba9d.mp3"
+ },
+ "take.profit.hit": {
+  "key": "042cc72477f9",
+  "model": "eleven_v4",
+  "file": "take-profit-hit-86c3ce76.mp3"
+ },
+ "take.profit.miss": {
+  "key": "0902fffd6ea2",
+  "model": "eleven_v4",
+  "file": "take-profit-miss-6460f340.mp3"
+ },
+ "take.taste.hit": {
+  "key": "ef74368b5669",
+  "model": "eleven_v4",
+  "file": "take-taste-hit-c1eccada.mp3"
+ },
+ "take.taste.miss": {
+  "key": "ae0533cb456a",
+  "model": "eleven_v4",
+  "file": "take-taste-miss-b38e5f73.mp3"
+ },
+ "take.sugar.hit": {
+  "key": "675f872e6f2a",
+  "model": "eleven_v4",
+  "file": "take-sugar-hit-ea10fb42.mp3"
+ },
+ "take.sugar.miss": {
+  "key": "9d1625401bbf",
+  "model": "eleven_v4",
+  "file": "take-sugar-miss-d10b7348.mp3"
+ },
+ "take.price.hit": {
+  "key": "2b1c1e31c25f",
+  "model": "eleven_v4",
+  "file": "take-price-hit-27342c63.mp3"
+ },
+ "take.price.miss": {
+  "key": "b94a82d3e698",
+  "model": "eleven_v4",
+  "file": "take-price-miss-0e86724d.mp3"
+ },
+ "take.rival.hit": {
+  "key": "fc5d86eb244c",
+  "model": "eleven_v4",
+  "file": "take-rival-hit-0254581a.mp3"
+ },
+ "take.rival.miss": {
+  "key": "da5187bdb175",
+  "model": "eleven_v4",
+  "file": "take-rival-miss-59cf4d70.mp3"
+ },
+ "take.juicer.hit": {
+  "key": "1d3b49277856",
+  "model": "eleven_v4",
+  "file": "take-juicer-hit-09363f6e.mp3"
+ },
+ "take.juicer.miss": {
+  "key": "6a9516a0a7ec",
+  "model": "eleven_v4",
+  "file": "take-juicer-miss-b0cee985.mp3"
+ },
+ "stand.cold": {
+  "key": "644e70b21fd0",
+  "model": "eleven_v4",
+  "file": "stand-cold-073a66e2.mp3"
+ },
+ "stand.tip.price": {
+  "key": "fa85b78d5e11",
+  "model": "eleven_v4",
+  "file": "stand-tip-price-b8ae30e9.mp3"
+ },
+ "stand.tip.taste": {
+  "key": "c66bff8aca8a",
+  "model": "eleven_v4",
+  "file": "stand-tip-taste-6f8f1471.mp3"
+ },
+ "stand.tip.sugar": {
+  "key": "ba92c9a41dde",
+  "model": "eleven_v4",
+  "file": "stand-tip-sugar-88f7ff6b.mp3"
+ },
+ "stand.tip.sugarSmall": {
+  "key": "00aca86a0705",
+  "model": "eleven_v4",
+  "file": "stand-tip-sugar-small-6b8d11bb.mp3"
+ },
+ "stand.tip.juicer": {
+  "key": "b6d6b1132bd0",
+  "model": "eleven_v4",
+  "file": "stand-tip-juicer-c877e2e3.mp3"
+ },
+ "stand.final.close": {
+  "key": "fec22e0b4835",
+  "model": "eleven_v4",
+  "file": "stand-final-close-d1e4af39.mp3"
+ },
+ "stand.final.hint": {
+  "key": "34a10ebbc89b",
+  "model": "eleven_v4",
+  "file": "stand-final-hint-d93a0a0a.mp3"
+ },
+ "stand.final.own": {
+  "key": "bd16e0c227b9",
+  "model": "eleven_v4",
+  "file": "stand-final-own-9be2bc52.mp3"
+ },
+ "wrap.send": {
+  "key": "dfd27c0f8c63",
+  "model": "eleven_v4",
+  "file": "wrap-send-faa8ae20.mp3"
+ }
+}

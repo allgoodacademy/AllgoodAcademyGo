@@ -536,7 +536,8 @@ for (const ch of registry.filter(r => r.category === 'challenge')) {
 // Retired courses stay in Insider's COURSES (historical analytics on real past data), but
 // have no live page left to check Telemetry.init against — skip them here instead of
 // failing on a page that was deliberately deleted.
-const RETIRED_NO_LIVE_PAGE = ['jolenes-lemonade'];
+// Jolene's Lemonade came back as a sim at its old URL in AA-155, so the list is empty today.
+const RETIRED_NO_LIVE_PAGE = [];
 const modulePages = { ...Object.fromEntries(dashLabs.map(l => [l.id, path.join('public', l.url, 'index.html')])) };
 for (const cfg of Object.values(PACKS)) {
   // The Insider id for a Challenge is what its page's Telemetry.init({ module }) says.
@@ -1198,7 +1199,7 @@ let SKILL_CATALOG = {};
     // pause question"), so a new Puerta or stop can't ship untagged.
     for (const k of [...puertas, ...parts]) if (!m.items[k]) fail(`${where}: graded item "${k}" has no skills in \`items\` (tag it, docs/skills.md "Historias")`);
   }
-  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired && x.type !== 'game' && x.type !== 'video' && x.type !== 'story')) {
+  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired && x.type !== 'game' && x.type !== 'video' && x.type !== 'story' && x.type !== 'sim')) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: \`items\` must map a step index to { skills }`); continue; }
     if (m.type !== 'lab' && m.type !== 'challenge') fail(`${where}: only a lab, a Challenge, a game, a video or a series nivel may have \`items\` (got type "${m.type}")`);
@@ -1207,6 +1208,30 @@ let SKILL_CATALOG = {};
       if (!/^\d+$/.test(key) || step > Number(m.stepsTotal) - 1) fail(`${where}: \`items\` names step "${key}", outside 0…${Number(m.stepsTotal) - 1} (0-based, as in MODULE_DATA)`);
       if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: counted step ${key} names no skills`); continue; }
       for (const k of it.skills) if (!SK[k]) fail(`${where}: step ${key} names skill "${k}", which is not in ${FILE}`);
+    }
+  }
+  // AA-155 (JL2): a sim's `items` map its graded moments to { skill, level } (level 1-3, the
+  // approved skill levels; check-3 may add level1Skill, what Level 1 players are asked instead).
+  // Jolene's Lemonade: day-1…day-6 (sim_predict item), check-1…check-3 (sim_check item) and
+  // stand-<dial> (sim_score's dials map: stand-taste is the lemons dial). The rwr.* skills are not
+  // in the catalog yet (sims are parked in the skills join, docs/skills.md), so the id is checked
+  // for shape only, and every key must be an item the page can send.
+  for (const m of REGISTRY.filter((x) => x.items && x.type === 'sim' && !x.retired)) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    const SIM_ITEM = /^(day-[1-9]|check-[1-9]|stand-(price|taste|sugar|juicer))$/;
+    const SKILL_ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
+    let page = '';
+    try { page = read(path.join('public', m.url || '', 'index.html')); } catch (e) { fail(`${where}: no page at ${m.url}`); }
+    if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: a sim's \`items\` must map an item id to { skill, level }`); continue; }
+    for (const [key, it] of Object.entries(m.items)) {
+      if (!SIM_ITEM.test(key)) fail(`${where}: sim item "${key}" must be day-<n>, check-<n> or stand-<dial>`);
+      if (!it || !SKILL_ID.test(String(it.skill))) fail(`${where}: sim item "${key}" needs a skill id (got ${JSON.stringify(it && it.skill)})`);
+      if (!it || !Number.isInteger(it.level) || it.level < 1 || it.level > 3) fail(`${where}: sim item "${key}" needs level 1, 2 or 3 (got ${JSON.stringify(it && it.level)})`);
+      if (it && it.level1Skill !== undefined && !SKILL_ID.test(String(it.level1Skill))) fail(`${where}: sim item "${key}" level1Skill is not a skill id`);
+      for (const k of [it && it.skill, it && it.level1Skill].filter(Boolean)) if (page && !page.includes(`'${k}'`) && !page.includes(`"${k}"`)) fail(`${where}: sim item "${key}" names skill "${k}", which the page never mentions`);
+      const n = key.split('-')[1];
+      if (page && key.startsWith('check-') && !page.includes(`item:'${key}'`)) fail(`${where}: sim item "${key}" is not a check the page sends`);
+      if (page && key.startsWith('day-') && !(Number(n) <= (page.match(/\{key:'[a-z]+',/g) || []).length)) fail(`${where}: sim item "${key}" is past the page's last day`);
     }
   }
   // AA-143 (SK3): a lab that records no graded answer per Case yet (the Real World Ready and Room

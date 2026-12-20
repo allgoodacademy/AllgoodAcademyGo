@@ -49,6 +49,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | S-10 | Spanish story with audio on iPhone/Safari (no robot voice) | S2 | 🟡 | `tests/espanol-audio.test.mjs` | `docs/espanol-audio.md` | — | Real-iPhone check owed; no browser walk on Safari |
 | S-11 | Student on a shared device after another student | S1 | 🟡 | — | `help:sign-out` | — | Check sign-out / session reuse. No walk test |
 | S-12 | Earns a skill badge (a lab, then its Challenge) and follows On its way to the next lesson | S5 | ✅ | `tests/skill-badges-walk.test.mjs` | `help:skills-and-badges`; `docs/playbook/skill-badges.md` | s-badges | AA-141 (SB1): the finish card, My skills on the dashboard, the On its way button. Also `tests/skill-badges.test.mjs` (the rules) and check-invariants `[badges]` |
+| S-13 | Plays Jolene's Lemonade: level + Listen/Read, practice week, Monday to Saturday (Level 1 stops after Friday), fair week, Tamika's stand, wrap, rating card | S2 | 🟡 | — (headless walk of all levels in Listen and Read in the AA-155 PR; `tests/jolenes-lemonade-model.test.mjs` and `-audio.test.mjs` check its numbers and voice) | `docs/jolenes-lemonade-audio.md` (no Help article) | — | AA-155 (JL2). Present mode is T-09; the rating card is S-05. No committed browser walk yet |
 
 ## Parent / visitor paths
 
@@ -62,7 +63,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 
 For Customer Success & Implementation unless a row names someone else.
 
-1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
+1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, S-13 (Jolene's Lemonade, AA-155: walked headless in its PR, no committed walk), P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
 2. **Walks that exist but are shared or partial:** S-01 (no walk of /join/ on its own), T-03 (printed poster), S-10 (real iPhone / Safari).
 3. **Help or Playbook gaps:** T-09 (Present mode outside videos), S-02/S-03/S-09 (no Help text of their own), S-05 (ratings are in `docs/ratings.md` only).
 4. Add any path a real teacher or student takes that isn't here.
