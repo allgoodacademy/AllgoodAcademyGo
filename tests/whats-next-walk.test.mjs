@@ -224,6 +224,22 @@ test('NX1: Mr. Bell sees What\'s next (rule 1), Not now, See other options, Assi
     await ctx.close();
 });
 
+test('NX1: worked out on Reports first, the card is still announced when Home shows it', { skip, timeout: 300000 }, async () => {
+    // Undo the first walk's assignment: nothing underway again.
+    await db.doc(`artifacts/${APP}/classrooms/${BELL.code}`).set({ assignedModules: ['social-intelligence'] }, { merge: true });
+    const { ctx, page, errors } = await bellPage({ width: 1366, height: 768 });
+    await waitCard(page, /What.s next Privacy & Security/, 20000);
+    await page.goto(`${base}/?visit=${Date.now()}#reports`);   // a new visit that starts on Reports
+    await signedIn(page);
+    await page.waitForFunction(() => window.agTeacher && window.agTeacher.ready && document.querySelector('.sc-view[data-v="home"]').hidden, null, { timeout: 10000 });
+    await page.waitForTimeout(2000);
+    assert.equal(await page.evaluate(() => ((document.getElementById('ns-live') || {}).textContent || '')), '', 'nothing said off Home');
+    await page.click('.sc-tabs [data-sc-view="home"]');
+    await page.waitForFunction(() => /What.s next: Privacy & Security\. Next in Digital Decisions\./.test((document.getElementById('ns-live') || {}).textContent || ''), null, { timeout: 5000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
 test('NX1: back after 14+ days, "Pick up where you left off"; it fits at 1366, 1024 and 390 wide', { skip, timeout: 300000 }, async () => {
     // Undo the walk above's assignment: nothing underway again.
     await db.doc(`artifacts/${APP}/classrooms/${BELL.code}`).set({ assignedModules: ['social-intelligence'] }, { merge: true });

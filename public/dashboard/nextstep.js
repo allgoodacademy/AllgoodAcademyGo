@@ -167,7 +167,8 @@ function drawNx(c, n) {
     const fresh = !nxSeen.has(p.id);
     if (onHome && fresh) { nxSeen.add(p.id); nx('show', n); }
     const key = JSON.stringify(['nx', p.id, p.why, n.kicker, n.go]);
-    if (key === lastKey) return;
+    // Drawn already (say, while she was on Reports): still say it the first time Home shows it.
+    if (key === lastKey) { if (onHome && fresh) sayNx(c, n); return; }
     lastKey = key;
     const hadFocus = c.contains(document.activeElement);
     const builds = p.builds.length ? `<p class="ns-sk">Builds: ${p.builds.slice(0, 3).map(esc).join(' \u00b7 ')}${p.builds.length > 3 ? ` and ${p.builds.length - 3} more` : ''}</p>` : '';
@@ -175,14 +176,15 @@ function drawNx(c, n) {
         <h2 class="ns-t" id="ns-t">${esc(p.name)}</h2>
         <p class="ns-w">${esc(p.why)}.</p>${builds}
         <div class="ns-b"><button type="button" class="ns-go" data-ns="nx-assign" data-t="assign" data-tid="${esc(p.id)}">${esc(n.go)}</button><button type="button" class="ns-ghost" data-ns="nx-other" data-sc-view="labs">See other options</button><button type="button" class="ns-ghost" data-ns="later">Not now</button></div>`;
-    // Said once when it appears (a polite live region that already exists, so it is heard).
-    if (fresh && onHome) {
-        if (!nxLive) { nxLive = document.createElement('p'); nxLive.className = 'sr'; nxLive.id = 'ns-live'; nxLive.setAttribute('aria-live', 'polite'); }
-        if (nxLive.parentNode !== c.parentNode) c.parentNode.append(nxLive);   // inside the Showcase, where .sr applies
-        nxLive.textContent = '';
-        setTimeout(() => { nxLive.textContent = `${n.kicker}: ${p.name}. ${p.why}.`; }, 50);
-    }
+    if (fresh && onHome) sayNx(c, n);
     if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
+}
+// Said once when it first shows on Home (a polite live region that already exists, so it is heard).
+function sayNx(c, n) {
+    if (!nxLive) { nxLive = document.createElement('p'); nxLive.className = 'sr'; nxLive.id = 'ns-live'; nxLive.setAttribute('aria-live', 'polite'); }
+    if (nxLive.parentNode !== c.parentNode) c.parentNode.append(nxLive);   // inside the Showcase, where .sr applies
+    nxLive.textContent = '';
+    setTimeout(() => { nxLive.textContent = `${n.kicker}: ${n.pick.name}. ${n.pick.why}.`; }, 50);
 }
 function onClick(e) {
     const b = e.target.closest('[data-ns]');
