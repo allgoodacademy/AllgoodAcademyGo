@@ -209,6 +209,32 @@ export function renderHero() {
     <div class="sc-hero-stat"><h2>Assigned this week</h2>${rows || '<p class="sc-faint">Nothing yet. Open anything below and press Assign.</p>'}</div></div>`;
 }
 
+// ---------------------------------------------------------------- skill tiles (AA-159) ------
+// The class's focus skills (AA-134): a teacher tile's lead medal, and its "Your focus" flag.
+export const focusIds = () => { const t = window.agTeacher; return (t && t.focus && t.focus.skills) || []; };
+// An assigned tile's meta line: "x of y finished" ("played" for a game).
+export function tileMeta(i) {
+    const t = T();
+    const w = who(i);
+    if (!t || !w || !w.assigned || i.type === 'estampa') return '';
+    const p = t.progress(i.id);
+    return `${p.done} of ${p.n} ${p.verb}`;
+}
+// The pop-up's skills section: "Skills it teaches", or "How <class> is doing" when it is assigned.
+export function skillSection(i) {
+    const t = T();
+    if (!t || !C.ST.ready() || !C.ST.hasMedal(i)) return '';
+    const w = who(i);
+    const assigned = !!(w && w.assigned);
+    let cls = null;
+    if (assigned) {
+        const p = t.progress(i.id);
+        const s = t.classSkills ? t.classSkills(i.id) : null;
+        cls = { n: p.n, finished: p.done, skills: s ? s.skills : [], reteach: s ? s.reteach : null };
+    }
+    return C.ST.teacherSection(i, { focus: focusIds(), assigned, cls, className: t.className });
+}
+
 export function homeRows() {
     const t = T();
     const d = C.D();

@@ -31,7 +31,7 @@
       "id": "t-just",
       "name": "Ms. Okafor · just made her class",
       "who": "Signed up a minute ago. 2nd period, code OKF2ND. No students yet, nothing assigned.",
-      "tip": "The Next step card says 2 of 4: get your students in. Press Show me: it points at your class, then at Show the code on screen. Then card 3 asks what they should work on: pick a skill or two and it suggests the Lab that teaches them.",
+      "tip": "The Next step card says 2 of 4: get your students in. Press Show me: it points at your class, then at Show the code on screen. Then card 3 asks what they should work on: pick a skill or two and it suggests the Lab that teaches them. AA-159: nothing is assigned, so every tile is un-assigned. The ones that teach her focus skills (spot a scam, raise it in the right room) carry “Your focus”; open one for “Skills it teaches”.",
       "user": {
         "uid": "mk_okafor",
         "email": "ms.okafor@example.com",
@@ -51,7 +51,7 @@
       "id": "t-wait",
       "name": "Mr. Diaz · assigned, waiting on students",
       "who": "5th period. Assigned Social Intelligence yesterday. 4 students joined, nobody has started.",
-      "tip": "The card says Waiting on your students (4 of 4), with a quick way to put the code back up. The Comms dot asks what his class is working on. Switch to Mr. Bell to see the same step once results are in.",
+      "tip": "The card says Waiting on your students (4 of 4), with a quick way to put the code back up. The Comms dot asks what his class is working on. Switch to Mr. Bell to see the same step once results are in. AA-159: open Social Intelligence: 0 of 4 finished, so it says “Not enough yet” until 5 students finish.",
       "user": {
         "uid": "mk_diaz",
         "email": "mr.diaz@example.com",
@@ -91,7 +91,7 @@
       "id": "t-pro",
       "name": "Ms. Rivera · Pro, two classes",
       "who": "4th period (24 students: four Labs, a game and a simulation assigned) and Spanish 2 (8 students).",
-      "tip": "The “4th period is working on” strip sits on Home. Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial.",
+      "tip": "The “4th period is working on” strip sits on Home. Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial. AA-159: open the assigned Labs (Social Intelligence, Privacy & Security): “How 4th period is doing” with real numbers and “Reteach first”. Switch to Spanish 2: the historias keep their art.",
       "user": {
         "uid": "mk_teacher",
         "email": "ms.rivera@example.com",
@@ -112,7 +112,7 @@
       "id": "s-new",
       "name": "New student, no class code",
       "who": "First time on any device. Nobody told them where to start.",
-      "tip": "Pick “I’m a student” and look around. The Comms bubble’s “1” is the “What do you want to get better at?” message.",
+      "tip": "Pick “I’m a student” and look around. The Comms bubble’s “1” is the “What do you want to get better at?” message. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
       "user": null,
       "flags": {}
     },
@@ -130,7 +130,7 @@
       "id": "s-return",
       "name": "Student back on the same Chromebook",
       "who": "Faith O., Ms. Rivera’s 4th period. Never saved: her progress lives on this device.",
-      "tip": "Home leads with “Ms. Rivera wants you to work on”, then “From Ms. Rivera” and what’s done. The avatar menu shows “This device only” until she saves.",
+      "tip": "Home leads with “Ms. Rivera wants you to work on”, then “From Ms. Rivera” and what’s done. The avatar menu shows “This device only” until she saves. AA-159: most Digital Decisions skills are Badge earned: open any Lab tile and look at “Badges earned”.",
       "user": {
         "uid": "mk_s05",
         "isAnonymous": true,
@@ -173,7 +173,7 @@
       "id": "s-two-classes",
       "name": "Student in two classes (math + advisory)",
       "who": "Mia is in Mr. Chen's Math 7 and Ms. Adeyemi's Advisory.",
-      "tip": "Home shows “From Mr. Chen · Math 7” and “From Ms. Adeyemi · Advisory”, each with its own lesson, and Ms. Adeyemi's focus skills under her name only. Profile shows a card per class with the name each teacher sees (Mia T. in math, Mia in advisory).",
+      "tip": "Home shows “From Mr. Chen · Math 7” and “From Ms. Adeyemi · Advisory”, each with its own lesson, and Ms. Adeyemi's focus skills under her name only. Profile shows a card per class with the name each teacher sees (Mia T. in math, Mia in advisory). AA-159: one Badge earned (spotting a scam, her Advisory's focus skill), two On its way · 1 of 2 lessons, the rest Not yet: open Privacy & Security and compare its tile and “You'll practice” with My badges.",
       "user": {
         "uid": "mk_m00",
         "isAnonymous": true,
@@ -187,9 +187,9 @@
     {
       "g": "Students",
       "id": "s-badges",
-      "name": "Student with skills shown",
+      "name": "Student with skill badges",
       "who": "Rae K., Ms. Adeyemi's Advisory. Finished Privacy & Security, then played part of the Digital Decisions Challenge.",
-      "tip": "Open “My badges →” on Home: one page, two sections. Skill badges: four shown (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
+      "tip": "Open “My badges →” on Home: one page, two sections. Skill badges: four Badge earned (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
       "user": {
         "uid": "mk_sb00",
         "isAnonymous": true,

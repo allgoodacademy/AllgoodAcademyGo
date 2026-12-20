@@ -19,7 +19,7 @@
 //      (only first tries count, and a first try never changes).
 //   4. No badge for the hard-feelings skills (NO_BADGE, and anything the catalog marks
 //      classTotalsOnly): they never appear on My badges.
-//   5. Words: "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
+//   5. Words: "Badge earned", "On its way · n of 2 lessons", "Not yet". Never "mastered", a grade or a score.
 //
 // A FIRST TRY, per item (a module and one of its counted steps or item ids):
 //   lab / Challenge   the earliest graded pass at that step: the attempts of the earliest play

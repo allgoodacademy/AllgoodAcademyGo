@@ -9,7 +9,7 @@
 // GUARDRAIL (Curriculum & Learning Science): a skill badge is earned only by proof, first-try right
 // answers (/js/skill-badges-core.js). Nothing here reads a finish, a score or a milestone.
 //
-//   lede     "You've shown N skills. M more are on their way."
+//   lede     "x of y earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good."
 //   chips    All, then only the areas this student has a badge in (pills, 44 px, aria-pressed)
 //   grid     earned (newest first), on its way (newest first), then at most 4 Not yet from modules
 //            their class has or they opened. Each card: the badge, the status line, the skill's
@@ -54,10 +54,10 @@ function card(b, all, f) {
     let tail = '';
     if (b.state === 'earned') {
         const names = b.shownIn.map((s) => { const r = all.registry.find((m) => m.id === s.module); return r ? moduleName(r) : s.module; });
-        tail = `<p class="ms-where">You showed it in ${esc(names.join(' + '))}</p>`;
+        tail = `<p class="ms-where">Earned in ${esc(names.join(' + '))}</p>`;
     } else {
         const n = nextFor(b, all, f);
-        tail = `<p class="ms-how">${b.state === 'on-its-way' ? 'Right the first time in 1 of 2 lessons. One more shows it.' : 'Get it right the first time in 2 different lessons.'}</p>`;
+        tail = `<p class="ms-how">${b.state === 'on-its-way' ? 'Right on the first try in 1 of 2 lessons. One more earns the badge.' : 'Get it right on the first try in 2 different lessons.'}</p>`;
         if (n) tail += `<a class="ms-go" href="${esc(n.row.url)}" data-ms-go="${esc(b.id)}" data-ms-mod="${esc(n.module)}">${esc(goLabel(n.row))} <span aria-hidden="true">→</span></a>`;
     }
     return `<li class="ms-card" data-skill="${esc(b.id)}" data-state="${b.state}" data-area="${area.id}">
@@ -77,7 +77,7 @@ function draw(host, d) {
         <button type="button" class="ms-chip" data-ms-area="all" aria-pressed="${filter === 'all'}">All</button>
         ${areas.map((a) => `<button type="button" class="ms-chip" data-ms-area="${a.id}" aria-pressed="${filter === a.id}">${esc(a.name)}</button>`).join('')}</div>` : '';
     const lede = earned || onWay
-        ? `You've shown <b>${plural(earned, 'skill', 'skills')}</b>. <b>${onWay} more</b> ${onWay === 1 ? 'is' : 'are'} on ${onWay === 1 ? 'its' : 'their'} way.`
+        ? `<b>${earned} of ${all.states.length}</b> earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good.`
         : '';
     const body = earned || onWay || list.length
         ? `<ul class="ms-grid" role="list" aria-label="Skill badges">${shown.map((b) => card(b, all, f)).join('')}</ul>`

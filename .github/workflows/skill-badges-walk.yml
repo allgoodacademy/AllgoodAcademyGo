@@ -1,6 +1,6 @@
 # Skill badges walk (SB1, AA-141): a new student plays Privacy & Security (right the first time on
 # every Case: five On its way lines naming the Challenge, no earned card), then the Digital
-# Decisions Challenge (one card: "You showed 5 new skills", badge_earned once per skill), opens
+# Decisions Challenge (one card: "5 badges earned!", badge_earned once per skill), opens
 # My badges (AA-154: one page, Skill badges then Milestone badges; Earned first, a name and a
 # "how it's earned" line on every badge, 44 px targets, keyboard, axe at 1366 and 320, #skills
 # lands there) and follows an On its way button to the module it names. Headless Chromium against the

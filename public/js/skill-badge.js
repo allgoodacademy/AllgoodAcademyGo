@@ -4,7 +4,7 @@
 //
 // An inline SVG (viewBox 0 0 120 140) with the area's icon as an <img alt=""> over its inner
 // circle. The badge is decorative: the skill's name is always written next to it, and the state
-// is always in words ("Shown", "On its way · 1 of 2", "Not yet"), so nothing depends on color.
+// is always in words ("Badge earned", "On its way · 1 of 2 lessons", "Not yet"), so nothing depends on color.
 // Ribbons only ever on Earned, so the three states also differ in shape.
 //
 //   Earned      ribbons (area color + shade), ring r50 (area color), one-shade half (shade, .45),
@@ -43,7 +43,7 @@ export function badgeHTML(skillId, state, { size = 96, extraClass = '' } = {}) {
 
 /* The status line, in the words the rules allow (never "mastered", never a score). */
 export function statusLine(b, dateText = '') {
-    if (b.state === 'earned') return `Shown${dateText ? ` · ${dateText}` : ''}`;
-    if (b.state === 'on-its-way') return `On its way · ${b.have} of 2`;
+    if (b.state === 'earned') return `Badge earned${dateText ? ` · ${dateText}` : ''}`;
+    if (b.state === 'on-its-way') return `On its way · ${b.have} of 2 lessons`;
     return 'Not yet';
 }
