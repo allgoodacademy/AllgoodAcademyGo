@@ -651,6 +651,16 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:230px}
   .sc-page-h,.sc-prof-h{padding-top:150px}
 }
+/* AA-140 follow-up: on a narrow phone the bar has no room for the wordmark beside Help, Comms
+   and the avatar, whichever buttons show. The :has() rules above hide it only once Chromium
+   re-checks them after a button's hidden attribute changes, which TR1 caught at 320px a few
+   times. Under 420px the word is always clipped (it stays the link's name), and the brand
+   column can shrink, so the buttons on the right never leave the screen. */
+@media (max-width:420px){
+  .sc-top{grid-template-columns:minmax(0,1fr) auto}
+  .sc-brand{min-width:0}
+  .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
 @media (max-width:640px){
   .sc-top:has(#sc-asstu:not([hidden])) .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   html:has(#sc-asstu:not([hidden])):not(.wl-strip-on) .sc-hero-in{padding-top:150px}
