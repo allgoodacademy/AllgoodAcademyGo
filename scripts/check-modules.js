@@ -1097,6 +1097,10 @@ let SKILL_CATALOG = {};
     // AA-118 (ES1b): the student-facing name (an Estampa's "You'll practice" list).
     if (!sk || !String(sk.studentName || '').trim()) fail(`${FILE}: "${id}" needs a short, student-facing \`studentName\``);
     if (!sk || !Array.isArray(sk.standards) || sk.standards.some((c) => typeof c !== 'string' || !c.trim())) fail(`${FILE}: "${id}" needs \`standards\`, a list of codes ([] until Curriculum & Learning Science fills it)`);
+    // AA-142: a skill shown to teachers as class totals only (sel.self.trusted-adult). Which
+    // skills must carry it (every skill a module-data classOnly step feeds) is held by
+    // tests/mission-control.test.mjs, which can read module-data.js.
+    if (sk && sk.classTotalsOnly !== undefined && sk.classTotalsOnly !== true) fail(`${FILE}: "${id}" \`classTotalsOnly\` is true or left out, got ${JSON.stringify(sk.classTotalsOnly)}`);
     const at = usedAt[id] || [];
     const r = sk && sk.reteach;
     if (r === null || r === undefined) { if (at.length) fail(`${FILE}: "${id}" needs \`reteach\` { module, step }, the item that teaches it best (default: its first item, ${JSON.stringify(at[0])})`); }

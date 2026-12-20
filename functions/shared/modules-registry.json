@@ -492,6 +492,33 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 68 },
       "evidence": [],
+      "items": {
+        "0": {"skills": ["sel.social.right-room"]},
+        "1": {"skills": ["sel.self.pause-reply"]},
+        "2": {"skills": ["sel.social.upstander"]},
+        "5": {"skills": ["sel.social.upstander"]},
+        "6": {"skills": ["sel.social.clear-ask"]},
+        "7": {"skills": ["dc.privacy.app-permissions"]},
+        "8": {"skills": ["dc.safety.spot-scam"]},
+        "9": {"skills": ["dc.safety.data-grab"]},
+        "10": {"skills": ["dc.security.passwords"]},
+        "11": {"skills": ["dc.safety.data-grab"]},
+        "12": {"skills": ["dc.safety.data-grab", "dc.safety.spot-scam"]},
+        "13": {"skills": ["dc.security.sign-out"]},
+        "14": {"skills": ["dc.info.check-source"]},
+        "15": {"skills": ["dc.ethics.credit-creators"]},
+        "16": {"skills": ["dc.ethics.credit-creators"]},
+        "17": {"skills": ["dc.info.verify-citations"]},
+        "18": {"skills": ["dc.info.verify-before-acting"]},
+        "19": {"skills": ["dc.safety.report-block"]},
+        "20": {"skills": ["dc.info.verify-before-acting"]},
+        "21": {"skills": ["dc.brand.audience"]},
+        "22": {"skills": ["sel.social.right-room"]},
+        "23": {"skills": ["dc.ethics.credit-creators"]},
+        "24": {"skills": ["dc.brand.audience", "sel.social.right-room"]},
+        "25": {"skills": ["dc.brand.fix-at-source"]},
+        "27": {"skills": ["dc.brand.audience"]}
+      },
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1156,6 +1183,12 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.ai.hints-not-answers"]},
+        "2": {"skills": ["dc.ai.task-purpose"]},
+        "3": {"skills": ["sel.self.quiz-yourself"]},
+        "4": {"skills": ["dc.ai.follow-class-rule"]}
+      },
       "skillTags": [
         {"framework": "internal", "code": "ai-ownership", "evidence": "docs/goodblocks/ai-decisions-coverage-map.md, Category 1 `thinking` (Ownership): Thinking with AI Cases 2-5 (Marcus's practice set: hints over answers; Sarah's essay: ask what the task is for; Jordan's test: quizzing over rereading; your call at 10:40 p.m.: the class AI rule). The Challenge's `thinking` moments T1-T6 test it. New with AID1; no game routes by it yet."},
         {"framework": "iste", "code": "1.1.a", "evidence": "ISTE 1.1.a Learning Goals. Thinking with AI Cases 2-5: deciding when AI supports the learning goal and when it replaces it, and reflecting on it (Case 4 predicts, then checks, a self-quiz score). Text in docs/goodblocks/ai-decisions-coverage-map.md, opened live 2026-12-11."}
@@ -1181,6 +1214,12 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.ai.check-claims"]},
+        "2": {"skills": ["dc.info.verify-citations"]},
+        "3": {"skills": ["dc.ai.check-claims"]},
+        "4": {"skills": ["dc.ai.keep-fix-drop"]}
+      },
       "skillTags": [
         {"framework": "internal", "code": "ai-verification", "evidence": "docs/goodblocks/ai-decisions-coverage-map.md, Category 2 `checking` (Verification): Fact-Checking AI Cases 1-5 (a wrong number in a history answer, opening every cited source, reading laterally, keep/fix/drop calls on an AI answer). The Challenge's `checking` moments test it. New with AID1; no game routes by it yet."},
         {"framework": "iste", "code": "1.3.b", "evidence": "ISTE 1.3.b Evaluate Information. Fact-Checking AI Cases 1-5: checking the accuracy and origin of an AI answer and its sources. Text in docs/goodblocks/ai-decisions-coverage-map.md, opened live 2026-12-11."},
@@ -1209,6 +1248,12 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.ai.agreeable-vs-helpful"]},
+        "2": {"skills": ["dc.ai.built-to-keep-you"]},
+        "3": {"skills": ["dc.privacy.chatbot-details"]},
+        "4": {"skills": ["sel.self.trusted-adult"]}
+      },
       "skillTags": [
         {"framework": "internal", "code": "ai-connection", "evidence": "docs/goodblocks/ai-decisions-coverage-map.md, Category 3 `connection` (Connection): AI Companions & Real Friends Cases 2-5 (agreeable vs. helpful, spotting design built to keep you chatting, keeping personal details private, bringing hard feelings to a trusted adult). The Challenge's `connection` moments test it. New with AID1; no game routes by it yet."},
         {"framework": "iste", "code": "1.2.c", "evidence": "ISTE 1.2.c Safeguard Well-being. AI Companions & Real Friends Cases 2-3 and 5: being intentional about time with a chatbot and bringing hard feelings to people. Text in docs/goodblocks/ai-decisions-coverage-map.md, opened live 2026-12-11."},
@@ -1235,6 +1280,11 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["dc.ai.likeness-consent"]},
+        "2": {"skills": ["dc.ai.say-how-ai-helped"]},
+        "4": {"skills": ["dc.ai.include-with-check"]}
+      },
       "skillTags": [
         {"framework": "internal", "code": "ai-consideration", "evidence": "docs/goodblocks/ai-decisions-coverage-map.md, Category 4 `impact` (Consideration): Creating with AI Cases 2-5 (consent before using someone's face, honesty about AI-made work in a contest, an apology, alt text with a human check). The Challenge's `impact` moments test it. New with AID1; no game routes by it yet."},
         {"framework": "iste", "code": "1.6.b", "evidence": "ISTE 1.6.b Original and Remixed Works. Creating with AI Cases 2-3: making with AI responsibly (consent for a likeness, saying when AI made it). Text in docs/goodblocks/ai-decisions-coverage-map.md, opened live 2026-12-11."},
@@ -1265,6 +1315,32 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],
+      "items": {
+        "0": {"skills": ["dc.ai.hints-not-answers"]},
+        "1": {"skills": ["dc.ai.check-claims"]},
+        "2": {"skills": ["dc.ai.likeness-consent"]},
+        "3": {"skills": ["sel.self.quiz-yourself"]},
+        "4": {"skills": ["dc.ai.built-to-keep-you"]},
+        "5": {"skills": ["dc.info.check-source"]},
+        "6": {"skills": ["dc.ai.agreeable-vs-helpful"]},
+        "7": {"skills": ["dc.ai.say-how-ai-helped"]},
+        "8": {"skills": ["dc.ai.follow-class-rule"]},
+        "9": {"skills": ["dc.info.verify-citations"]},
+        "10": {"skills": ["dc.privacy.chatbot-details"]},
+        "11": {"skills": ["dc.ai.task-purpose"]},
+        "12": {"skills": ["dc.ai.likeness-consent"]},
+        "13": {"skills": ["dc.ai.check-claims"]},
+        "14": {"skills": ["dc.ai.built-to-keep-you"]},
+        "15": {"skills": ["dc.ai.hints-not-answers"]},
+        "16": {"skills": ["dc.ai.built-to-keep-you"]},
+        "17": {"skills": ["dc.ai.keep-fix-drop"]},
+        "18": {"skills": ["dc.ai.include-with-check"]},
+        "19": {"skills": ["dc.ai.include-with-check"]},
+        "20": {"skills": ["dc.ai.say-how-ai-helped"]},
+        "21": {"skills": ["dc.ai.keep-fix-drop"]},
+        "22": {"skills": ["sel.self.trusted-adult"]},
+        "23": {"skills": ["dc.ai.say-how-ai-helped"]}
+      },
       "skillTags": [
         {"framework": "iste", "code": "1.1.a", "evidence": "ISTE 1.1.a Learning Goals, as in Thinking with AI: the Challenge's 24 moments transfer each lab's Cases to new settings (docs/goodblocks/ai-decisions-coverage-map.md section 3). opened live 2026-12-11."},
         {"framework": "iste", "code": "1.2.b", "evidence": "ISTE 1.2.b Online Interactions, as in Creating with AI: the Challenge's 24 moments transfer each lab's Cases to new settings (docs/goodblocks/ai-decisions-coverage-map.md section 3). opened live 2026-12-11."},

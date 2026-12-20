@@ -27,6 +27,9 @@ export const GROUPS = [
     { name: 'Staying safe online', ids: ['dc.safety.spot-scam', 'dc.safety.data-grab', 'dc.privacy.app-permissions', 'dc.security.passwords', 'dc.security.sign-out', 'dc.safety.report-block'] },
     { name: 'Checking what\u2019s true', ids: ['dc.info.check-source', 'dc.info.verify-citations', 'dc.info.verify-before-acting', 'dc.ethics.credit-creators'] },
     { name: 'What you post', ids: ['dc.brand.audience', 'dc.brand.fix-at-source'] },
+    // AA-142: the AI Decisions labs' skills (Check AI sources stays under Checking what's true).
+    { name: 'Using AI well', ids: ['dc.ai.hints-not-answers', 'dc.ai.task-purpose', 'sel.self.quiz-yourself', 'dc.ai.follow-class-rule', 'dc.ai.check-claims', 'dc.ai.keep-fix-drop',
+        'dc.ai.agreeable-vs-helpful', 'dc.ai.built-to-keep-you', 'dc.privacy.chatbot-details', 'sel.self.trusted-adult', 'dc.ai.likeness-consent', 'dc.ai.say-how-ai-helped', 'dc.ai.include-with-check'] },
 ];
 // A topic's name in the sheet and on students' Home (else the pack's own name).
 export const TOPIC_NAMES = { 'ai-decisions': 'Using AI well', 'real-world-ready': 'Money, conflict, reading the room', 'room-to-think': 'Thinking it through' };
@@ -107,7 +110,14 @@ export function suggest(f, { catalog, registry, packs } = {}) {
         out.forEach((x) => delete x.order);
     }
     const tps = topics(reg, packs);
-    ((f && f.packs) || []).forEach((pid) => { const t = tps.find((x) => x.id === pid); if (t && !out.some((x) => x.id === t.lab)) out.push({ id: t.lab, topic: t }); });
+    // A pack picked as a topic before its labs were tagged (AI Decisions, until AA-142) still
+    // suggests its first live Lab.
+    const topicOf = (pid) => tps.find((x) => x.id === pid) || (() => {
+        const first = liveLabs(reg).find((m) => m.pack === pid);
+        const p = (packs || []).find((x) => x.id === pid);
+        return first ? { id: pid, name: TOPIC_NAMES[pid] || (p && p.name) || pid, pack: p ? p.name : pid, lab: first.id } : null;
+    })();
+    ((f && f.packs) || []).forEach((pid) => { const t = topicOf(pid); if (t && !out.some((x) => x.id === t.lab)) out.push({ id: t.lab, topic: t }); });
     if (!out.length && f && (f.notSure || skills.length)) out.push({ id: POPULAR, popular: true });
     return out;
 }
