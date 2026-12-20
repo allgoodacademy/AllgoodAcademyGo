@@ -64,7 +64,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 
 For Customer Success & Implementation unless a row names someone else.
 
-1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, S-13 (Jolene's Lemonade, AA-155: walked headless in its PR, no committed walk), P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
+1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, S-14 (Jolene's Lemonade, AA-155: walked headless in its PR, no committed walk), P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
 2. **Walks that exist but are shared or partial:** S-01 (no walk of /join/ on its own), T-03 (printed poster), S-10 (real iPhone / Safari).
 3. **Help or Playbook gaps:** T-09 (Present mode outside videos), S-02/S-03/S-09 (no Help text of their own), S-05 (ratings are in `docs/ratings.md` only).
 4. Add any path a real teacher or student takes that isn't here.
