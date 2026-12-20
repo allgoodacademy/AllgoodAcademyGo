@@ -167,6 +167,22 @@
       "tip": "Answer “Yes, I have a save code” and type ACORN-BADGER-BEACON-4821: her progress comes back, then type BELL3P to join a class as herself. (Answering “No, I'm new” and typing class code RVR4TH instead joins her as a new student, starting from zero.)",
       "user": null,
       "flags": {}
+    },
+    {
+      "g": "Students",
+      "id": "s-two-classes",
+      "name": "Student in two classes (math + advisory)",
+      "who": "Mia is in Mr. Chen's Math 7 and Ms. Adeyemi's Advisory.",
+      "tip": "Home shows “From Mr. Chen · Math 7” and “From Ms. Adeyemi · Advisory”, each with its own lesson, and Ms. Adeyemi's focus skills under her name only. Profile shows a card per class with the name each teacher sees (Mia T. in math, Mia in advisory).",
+      "user": {
+        "uid": "mk_m00",
+        "isAnonymous": true,
+        "displayName": "Mia"
+      },
+      "flags": {
+        "ag_role": "student",
+        "ag_signed_in": "1"
+      }
     }
   ]
 }

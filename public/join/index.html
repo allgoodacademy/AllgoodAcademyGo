@@ -180,19 +180,20 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
     <p class="kicker" id="joined-kicker">You're in</p>
     <h2 id="joined-name"></h2>
     <p class="you" id="joined-you" hidden></p>
+    <p class="you" id="joined-count" hidden></p>
     <p class="todo">What to do</p>
     <p id="joined-new" class="new-line" aria-live="polite"></p>
     <div id="joined-items"><p class="loading">Loading what your teacher assigned…</p></div>
     <div class="after">
       <a href="/">My dashboard</a>
-      <button id="other-code" class="link" type="button">Join a different class</button>
+      <button id="other-code" class="link" type="button">Join another class</button>
     </div>
   </section>
 </main>
 
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module">
-import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, goTarget, joinSourceOf } from '/js/classroom-join.js';
+import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, myMembershipRows, goTarget, joinSourceOf, classCountLine } from '/js/classroom-join.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { looksLikeSaveCode, deviceIsFresh, neverHadSession, trackJoinQ, writeHandoff, DIDNT_SAVE_NOTE } from '/js/join-question.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
@@ -253,17 +254,22 @@ function classGone() {
     if (hadFocus) input.focus();
 }
 
-function showJoined({ code, name, alreadyMember }) {
+// AA-151 (MC1): joining a second class says so in one plain line, nothing more.
+function showCount(line) {
+    $('joined-count').textContent = line || '';
+    $('joined-count').hidden = !line;
+}
+function showJoined({ code, name, alreadyMember, nickname, classCount }) {
     $('step-code').hidden = true;
     $('step-joined').hidden = false;
     $('joined-kicker').textContent = alreadyMember ? "You're already in" : "You're in";
     $('joined-name').textContent = name;
     const user = auth.currentUser;
-    const who = user && user.displayName;
-    if (who) {
-        $('joined-you').innerHTML = `Your teacher sees you as <strong>${esc(who)}</strong>.`;
-        $('joined-you').hidden = false;
-    }
+    // The name THIS class's teacher sees (AA-151): the class's own nickname.
+    const who = nickname || (user && user.displayName);
+    $('joined-you').hidden = !who;
+    if (who) $('joined-you').innerHTML = `Your teacher sees you as <strong>${esc(who)}</strong>${/[.!?]$/.test(who) ? '' : '.'}`;
+    showCount(alreadyMember ? '' : classCountLine(classCount));
     const host = $('joined-items');
     host.innerHTML = '<p class="loading">Loading what your teacher assigned…</p>';
     host.removeAttribute('aria-live');
@@ -302,11 +308,12 @@ const goRaw = params.get('go');
 const linkSource = joinSourceOf(params.get('src'));
 let goPromise = null;
 const goFor = () => (goRaw ? (goPromise || (goPromise = loadRegistry().then((reg) => goTarget(goRaw, reg)).catch(() => null))) : Promise.resolve(null));
-function goInto(target) {
+function goInto(target, countLine = '') {
     $('step-code').hidden = true;
     $('step-joined').hidden = false;
     $('joined-kicker').textContent = "You're in";
     $('joined-name').textContent = `Opening ${target.name}…`;
+    showCount(countLine);
     $('joined-items').innerHTML = `<p class="loading"><a href="${esc(target.url)}">Open ${esc(target.name)}</a> if it doesn't open by itself.</p>`;
     location.assign(target.url);
 }
@@ -333,7 +340,7 @@ async function submit() {
     const result = await joinClassroom(code, { nickname: nick.value, source: fromLink ? linkSource : null });
     if (result.ok && fromLink) {
         const target = await goFor();
-        if (target) { goInto(target); return; }
+        if (target) { goInto(target, result.alreadyMember ? '' : classCountLine(result.classCount)); return; }
     }
     setBusy(false);
     if (!result.ok) {
@@ -353,6 +360,7 @@ $('other-code').addEventListener('click', () => {
     unwatch();
     $('step-joined').hidden = true;
     $('step-code').hidden = false;
+    showCount('');
     input.value = '';
     clearError();
     input.focus();
@@ -432,7 +440,9 @@ if (prefill) {
             const name = classroomDisplayName(cls.data());
             $('already-name').textContent = name;
             $('already').hidden = false;
-            $('already-btn').onclick = () => showJoined({ code: current, name, alreadyMember: true });
+            let nickname = '';
+            try { nickname = ((await myMembershipRows(user.uid)).find((r) => r.code === current) || {}).nickname || ''; } catch (e) { /* the profile's name stands in */ }
+            $('already-btn').onclick = () => showJoined({ code: current, name, alreadyMember: true, nickname });
         } catch (e) { /* the box still works; this is only a shortcut */ }
     })();
 }

@@ -673,7 +673,8 @@ let STATUS_READY = false;
 // True once everything about this visitor is known (profile, progress, class, save state), so
 // the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
 let SETTLED = false;
-let CLASS_INFO = null;   // { code, name, teacher, items, focus } once renderClass has read the class
+let CLASS_INFO = null;   // { code, name, teacher, items, focus, nickname } once renderClass has read the class
+let CLASSES = [];        // AA-151: every class the student is in, the same shape, oldest join first
 let CLASS_NEW = '';      // LA1: "New from your teacher: …" while those items are still assigned
 let CLASS_GONE = false;  // the class this profile names was deleted by its teacher
 let CLASS_STOP = null;   // stops the live class listeners (watchAssignedItems)
@@ -805,6 +806,13 @@ async function saveName(name) {
     try {
         await updateProfile(user, { displayName: name });
         await setDoc(doc(db, 'artifacts', appId, 'users', user.uid), { displayName: name }, { merge: true });
+        // AA-151: a class that knows the student by the old name (or by the profile's, a row
+        // from before MC1) follows the rename, as it always did. A class given a different
+        // nickname keeps it: that's the name that teacher knows.
+        const old = currentName;
+        await Promise.all(CLASSES.filter((c) => !c.nickname || c.nickname === old).map((c) =>
+            setDoc(doc(db, 'artifacts', appId, 'classroom_members', `${c.code}_${user.uid}`), { classroomCode: c.code, uid: user.uid, nickname: name }, { merge: true })
+                .catch((e) => console.warn('[Dashboard] rename in class', c.code, e && e.code))));
         currentName = name;
         return true;
     } catch (err) {
@@ -826,47 +834,56 @@ function stopClass() {
     if (CLASS_STOP) { const stop = CLASS_STOP; CLASS_STOP = null; stop(); }
 }
 async function renderClass(uid, profile) {
-    const code = profile.role !== 'teacher' ? profile.classroomCode : null;
     const gen = ++CLASS_GEN;
     stopClass();
     CLASS_INFO = null;
+    CLASSES = [];
     CLASS_NEW = '';
     CLASS_GONE = false;
-    if (!code || isPreview()) return;
+    // SEVERAL CLASSES (AA-151, MC1): every membership, not just the profile's classroomCode (the
+    // class joined most recently), so a student in a math class and an advisory class sees what
+    // both teachers assigned, each under its teacher. watchMyClasses adds that classroomCode
+    // itself when no membership names it (students from before the join table). Every join
+    // sets classroomCode and leaving moves it to a class still joined, so a student with none
+    // is in no class: nothing is read for them, as before.
+    const legacyCode = profile.role !== 'teacher' ? (profile.classroomCode || null) : null;
+    if (!legacyCode || isPreview()) return;
     try {
-        const { watchAssignedItems, newAssignedItems, newFromTeacherLine } = await classroomJoin();
+        const { watchMyClasses, newAssignedItems, newFromTeacherLine } = await classroomJoin();
         if (gen !== CLASS_GEN) return;
         await new Promise((settle) => {
-            let prev = null;      // the items last published; null until the first answer
-            let shownNew = [];    // the items the "New from your teacher" line names
+            const prev = new Map();     // code -> the items last published
+            const shown = new Map();    // code -> the items its "New from …" line names
             let first = true;
             const done = () => { if (first) { first = false; settle(); } else publish(); };
-            const stop = watchAssignedItems(code, uid, (assigned) => {
-                if (!assigned) {
-                    // The class is gone (its teacher deleted it): the Profile card offers the
-                    // join form again, and Home drops the class row.
-                    CLASS_INFO = null;
-                    CLASS_NEW = '';
-                    CLASS_GONE = true;
-                    prev = null;
-                    done();
-                    return;
+            const stop = watchMyClasses(uid, (classes) => {
+                const live = [];
+                const lines = [];
+                for (const c of classes) {
+                    if (!c.assigned) { prev.delete(c.code); shown.delete(c.code); continue; }   // its teacher deleted it
+                    const a = c.assigned;
+                    const was = prev.has(c.code) ? prev.get(c.code) : null;
+                    const fresh = newAssignedItems(was, a.items);
+                    const ids = new Set(a.items.map((it) => it.id));
+                    shown.set(c.code, fresh.length ? fresh : (shown.get(c.code) || []).filter((it) => ids.has(it.id)));
+                    prev.set(c.code, a.items);
+                    const teacher = (a.classroom && a.classroom.teacherName) || '';
+                    // AA-134: each class's focus skills (ids only), from the same listener.
+                    const focus = (a.classroom && a.classroom.focus) || null;
+                    live.push({ code: c.code, name: a.name, teacher, items: a.items, focus, nickname: c.nickname || '', label: (a.classroom && a.classroom.name) || '' });
+                    lines.push([shown.get(c.code), teacher]);
                 }
-                const fresh = newAssignedItems(prev, assigned.items);
-                const ids = new Set(assigned.items.map((it) => it.id));
-                shownNew = fresh.length ? fresh : shownNew.filter((it) => ids.has(it.id));
-                CLASS_NEW = newFromTeacherLine(shownNew);
-                CLASS_GONE = false;
-                const teacher = (assigned.classroom && assigned.classroom.teacherName) || '';
-                // AA-134: the class's focus skills (ids only), read from the same listener.
-                const focus = (assigned.classroom && assigned.classroom.focus) || null;
-                CLASS_INFO = { code, name: assigned.name, teacher, items: assigned.items, focus };
-                prev = assigned.items;
+                CLASSES = live;
+                // The Profile card and the account menu still talk about "your class": the one
+                // the profile names (most recent join) if it's live, else the newest one.
+                CLASS_INFO = live.find((c) => c.code === legacyCode) || live[live.length - 1] || null;
+                // A class in the profile that's gone, and nothing else: the join form again.
+                CLASS_GONE = !live.length && !!legacyCode && classes.some((c) => c.code === legacyCode && !c.assigned);
+                // LA1: "New from your teacher: …"; with several classes, each teacher by name.
+                const many = live.length > 1;
+                CLASS_NEW = lines.map(([items, teacher]) => newFromTeacherLine(items, many ? teacher : '')).filter(Boolean).join(' ');
                 done();
-            }, (e) => {
-                console.warn('[Dashboard] live class list stopped', e);
-                if (first) { first = false; settle(); }
-            });
+            }, { legacyCode });
             // Stopping before the first answer (a second renderClass) must not leave this waiting.
             CLASS_STOP = () => { stop(); if (first) { first = false; settle(); } };
         });
@@ -874,12 +891,18 @@ async function renderClass(uid, profile) {
         console.error('[Dashboard] class', e);
     }
 }
+// Leave ONE class (AA-151: a student may be in several). The profile's classroomCode moves to
+// another class they're still in, or goes when this was the last.
 async function leaveClass(uid, code) {
     if (!confirm('Leave this class? Your teacher will stop seeing your progress. You can join again any time with the code.')) return;
     stopClass();
     try {
         await deleteDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${uid}`));
-        await setDoc(doc(db, 'artifacts', appId, 'users', uid), { classroomCode: deleteField() }, { merge: true });
+        if (!PROFILE.classroomCode || PROFILE.classroomCode === code) {
+            const rest = CLASSES.filter((c) => c.code !== code);
+            const next = rest.length ? rest[rest.length - 1].code : null;
+            await setDoc(doc(db, 'artifacts', appId, 'users', uid), { classroomCode: next || deleteField() }, { merge: true });
+        }
         location.reload();
     } catch (e) {
         console.error('[Dashboard] leave class', e);
@@ -911,7 +934,9 @@ async function joinWith(code, nickname, msgEl, btn) {
         agTrack('class_joined');
         await refresh();
         const live = document.getElementById('sc-join-msg');
-        if (live) { live.className = 'msg ok'; live.textContent = `You're in ${result.name}.`; }
+        // AA-151: a second class gets the one plain line, nothing else.
+        const more = result.alreadyMember ? '' : (await classroomJoin()).classCountLine(result.classCount);
+        if (live) { live.className = 'msg ok'; live.textContent = `You're in ${result.name}.${more ? ` ${more}` : ''}`; }
         return true;
     } finally {
         if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = label; }
@@ -1282,6 +1307,7 @@ function publish() {
             get saveState() { return SAVE_STATE; },
             get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
             get classInfo() { return CLASS_INFO; },
+            get classes() { return CLASSES; },
             get classNew() { return CLASS_NEW; },
             get classGone() { return CLASS_GONE; },
             get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
@@ -1304,7 +1330,7 @@ function publish() {
             joinFromWelcome: (code) => openSave('joinname', { code }),
             // WL1: the one-time "You finished …" save nudge (welcome.js decides when).
             nudge: (name, lang) => openNudge(name, lang),
-            leaveClass: () => { const u = auth.currentUser; if (u && PROFILE.classroomCode) leaveClass(u.uid, PROFILE.classroomCode); },
+            leaveClass: (code) => { const u = auth.currentUser; const c = code || PROFILE.classroomCode; if (u && c) leaveClass(u.uid, c); },
             rename: async (raw) => { const name = cleanName(raw); if (!name) return false; const ok = await saveName(name); if (ok) await refresh(); return ok; },
         };
     }

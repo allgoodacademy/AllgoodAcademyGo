@@ -15,7 +15,8 @@ export function baseSeed() {
     const teacher = (uid, d) => add(`users/${uid}`, { role: 'teacher', teacherConsent: { acceptedAt: rel(d.consentDays), version: '2026-11' }, lastLogin: rel(0), ...d.doc });
     const member = (code, uid, name, { joinedDays, lastLoginDays }) => {
         add(`users/${uid}`, { role: 'student', classroomCode: code, displayName: name, isGuest: true, ...(lastLoginDays == null ? {} : { lastLogin: rel(lastLoginDays) }) });
-        add(`classroom_members/${code}_${uid}`, { uid, classroomCode: code, displayName: name, joinedAt: rel(joinedDays) });
+        // AA-151: the class's nickname lives on the membership (`nickname`), as /join/ writes it.
+        add(`classroom_members/${code}_${uid}`, { uid, classroomCode: code, nickname: name, joinedAt: rel(joinedDays) });
         students.push([uid, name, code]);
     };
 
@@ -57,6 +58,24 @@ export function baseSeed() {
     add(`teacher_free_class/${Z}`, { firstClassCode: 'DZ5TH', createdAt: rel(2) });
     add('classrooms/DZ5TH', { teacherUid: Z, teacherName: 'Mr. Diaz', name: '5th period', createdAt: rel(2), assignedModules: ['social-intelligence'], assignedGames: [], assignedSims: [], firstAssignedAt: rel(1) });
     ['Ana R.', 'Ben T.', 'Cami L.', 'Dev P.'].forEach((n, i) => member('DZ5TH', `mk_d${String(i).padStart(2, '0')}`, n, { joinedDays: 0.6, lastLoginDays: 0.5 }));
+
+    // AA-151 (MC1): one student, two classes. Mr. Chen's Math 7 shared The Snowball through
+    // Google Classroom; later Ms. Adeyemi's Advisory shared Privacy & Security with its own code.
+    // Mia typed "Mia T." for math and "Mia" for advisory: each roster shows its own name, and her
+    // Home shows both teachers' rows, each under its teacher.
+    const CH = 'mk_chen', CM = 'CHN7MA', AD = 'mk_adeyemi', CA = 'ADV6B';
+    teacher(CH, { consentDays: 30, doc: { classroomCode: CM, displayName: 'Mr. Chen', email: 'mr.chen@example.com' } });
+    add(`teacher_free_class/${CH}`, { firstClassCode: CM, createdAt: rel(30) });
+    add(`classrooms/${CM}`, { teacherUid: CH, teacherName: 'Mr. Chen', name: 'Math 7', createdAt: rel(30), assignedModules: [], assignedGames: [], assignedSims: ['snowball'], firstAssignedAt: rel(6) });
+    teacher(AD, { consentDays: 14, doc: { classroomCode: CA, displayName: 'Ms. Adeyemi', email: 'ms.adeyemi@example.com' } });
+    add(`teacher_free_class/${AD}`, { firstClassCode: CA, createdAt: rel(14) });
+    add(`classrooms/${CA}`, { teacherUid: AD, teacherName: 'Ms. Adeyemi', name: 'Advisory', createdAt: rel(14), assignedModules: ['privacy-security'], assignedGames: [], assignedSims: [], firstAssignedAt: rel(2),
+        focus: { skills: ['dc.safety.spot-scam'], packs: [], notSure: false, setAt: rel(10) } });
+    const M = 'mk_m00';
+    add(`users/${M}`, { role: 'student', classroomCode: CA, displayName: 'Mia', isGuest: true, joinSource: 'gc', lastLogin: rel(0.1) });
+    add(`classroom_members/${CM}_${M}`, { uid: M, classroomCode: CM, nickname: 'Mia T.', joinedAt: rel(6) });
+    add(`classroom_members/${CA}_${M}`, { uid: M, classroomCode: CA, nickname: 'Mia', joinedAt: rel(2) });
+    ['Ari K.', 'Ben O.'].forEach((n, i) => member(CM, `mk_m0${i + 1}`, n, { joinedDays: 6, lastLoginDays: 1 }));
 
     return { docs, students };
 }

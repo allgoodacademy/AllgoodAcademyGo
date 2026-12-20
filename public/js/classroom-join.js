@@ -15,8 +15,16 @@
 // Data model (firestore.rules #5, #6b, #6c):
 //   classrooms/{code}                  get: any signed-in user (so a code can be checked)
 //   classroom_members/{code}_{uid}     the membership; deterministic id, so joining twice is
-//                                      the same document, never a second roster row
-//   users/{uid}.classroomCode          legacy single-class mirror, students only
+//                                      the same document, never a second roster row.
+//                                      `nickname` (AA-151, MC1): the name this class's teacher
+//                                      sees. One per class, so joining class B never renames
+//                                      the student in class A. Rows from before MC1 have none:
+//                                      readers fall back to users/{uid}.displayName.
+//   users/{uid}.classroomCode          legacy single-class mirror, students only: since MC1 it
+//                                      means "the class joined most recently". The student's
+//                                      Home reads every membership (watchMyClasses), not this.
+//   users/{uid}.displayName            the student's own name on their Home; the most recent
+//                                      nickname typed. Teachers read the membership's nickname.
 //   classroom_assignments/{code}_{uid} per-student extras on top of the class-wide set
 //   classroom_members/{code}_{uid}     .joinSource: 'gc' when THIS membership was made from a
 //                                      Google Classroom post (AA-150); absent otherwise.
@@ -108,12 +116,36 @@ export function normalizeNickname(raw) {
 
 // Every Task Force code this uid belongs to. A list query on uid == me is what rule #6b
 // grants; a direct get of a membership that does not exist would be denied instead.
+function membershipsQuery(uid) {
+    return query(collection(db, 'artifacts', appId, 'classroom_members'), where('uid', '==', uid));
+}
 export async function myMemberships(uid) {
-    const snap = await getDocs(query(
-        collection(db, 'artifacts', appId, 'classroom_members'),
-        where('uid', '==', uid),
-    ));
-    return snap.docs.map((d) => d.data().classroomCode).filter(Boolean);
+    return (await myMembershipRows(uid)).map((r) => r.code);
+}
+// The same list with each class's nickname (AA-151): [{ code, nickname, joinedAt }], where
+// nickname is '' on a row from before MC1 and joinedAt is ms (0 while the server stamps it).
+export async function myMembershipRows(uid) {
+    const snap = await getDocs(membershipsQuery(uid));
+    return membershipRowsOf(snap.docs.map((d) => d.data()));
+}
+export function membershipRowsOf(list) {
+    const out = [];
+    for (const m of list || []) {
+        if (!m || !m.classroomCode || out.some((r) => r.code === m.classroomCode)) continue;
+        const t = m.joinedAt;
+        const joinedAt = !t ? 0 : (typeof t.toMillis === 'function' ? t.toMillis() : (typeof t === 'number' ? t : (t.seconds ? t.seconds * 1000 : 0)));
+        out.push({ code: m.classroomCode, nickname: typeof m.nickname === 'string' ? m.nickname : '', joinedAt });
+    }
+    return out;
+}
+
+// SEVERAL CLASSES (AA-151, MC1): the one line a student sees when a join puts them in a
+// second (or third…) class. Nothing for a first class or a re-join.
+export function classCountLine(n) {
+    if (!(n >= 2)) return '';
+    return n === 2
+        ? "You're now in 2 classes. Your work shows up for both teachers."
+        : `You're now in ${n} classes. Your work shows up for all your teachers.`;
 }
 
 /**
@@ -121,7 +153,8 @@ export async function myMemberships(uid) {
  * session (and everything they have already done in it) is what joins — nothing else is
  * asked and no account is made.
  *
- * Returns { ok: true, code, classroom, name, alreadyMember, user }
+ * Returns { ok: true, code, classroom, name, nickname, alreadyMember, classCount, user }
+ * (classCount: how many classes this student is in now, this one included; AA-151)
  *      or { ok: false, reason: 'empty' | 'format' | 'save_code' | 'nickname' | 'not_found' | 'error', message }.
  */
 // Where a join came from (AA-136): the one value we keep. Anything but 'gc' is no source.
@@ -165,38 +198,67 @@ export async function joinClassroom(rawCode, { nickname, source } = {}) {
         if (!classroomSnap.exists()) return { ok: false, reason: 'not_found', message: notFoundMessage(code) };
         const classroom = classroomSnap.data();
 
-        let alreadyMember = false;
-        try { alreadyMember = (await myMemberships(user.uid)).includes(code); } catch (e) { /* treat as new */ }
+        let rows = [];
+        try { rows = await myMembershipRows(user.uid); } catch (e) { /* treat as new */ }
+        const mine = rows.find((r) => r.code === code);
+        const alreadyMember = !!mine;
+
+        const meSnap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid));
+        const me = meSnap.exists() ? meSnap.data() : {};
+        const isTeacher = me.role === 'teacher';
+        const prevCode = !isTeacher && typeof me.classroomCode === 'string' ? me.classroomCode : null;
+        const prevName = normalizeNickname(me.displayName);
+        const member = (c) => doc(db, 'artifacts', appId, 'classroom_members', `${c}_${user.uid}`);
+
+        // BEFORE the profile's name changes (AA-151): a class this student is already in keeps
+        // the name its teacher has been seeing. A membership from before MC1 has no nickname
+        // (its teacher read the profile's), and a student from before the join table has only
+        // the profile's classroomCode: both get a row of their own carrying the old name, so
+        // joining this class renames nobody and drops nobody off the other teacher's roster.
+        // Best-effort: a failure here never stops the join.
+        if (!isTeacher) {
+            const oldName = prevName && prevName.length <= 60 ? prevName : '';
+            const keep = oldName && oldName !== name ? rows.filter((r) => r.code !== code && !r.nickname).map((r) => r.code) : [];
+            const legacy = prevCode && prevCode !== code && CODE_SHAPE.test(prevCode) && !rows.some((r) => r.code === prevCode) ? prevCode : null;
+            const legacyRow = { classroomCode: legacy, uid: user.uid, joinedAt: serverTimestamp(), ...(oldName ? { nickname: oldName } : {}) };
+            const done = await Promise.all([
+                ...keep.map((c) => setDoc(member(c), { classroomCode: c, uid: user.uid, nickname: oldName }, { merge: true })),
+                ...(legacy ? [setDoc(member(legacy), legacyRow, { merge: true }).then(() => 'legacy')] : []),
+            ].map((p) => p.catch((e) => { console.warn('[ClassroomJoin] could not keep the other class', e && e.code); return null; })));
+            if (done.includes('legacy')) rows.push({ code: legacy, nickname: oldName, joinedAt: 0 });
+        }
 
         // Deterministic id: re-joining is the same document, so it can never add a second
-        // roster row. Skipped when it already exists only to keep the original joinedAt.
+        // roster row. A re-join keeps the original joinedAt and only updates the nickname.
         // joinSource (AA-150, MH2): 'gc' on the membership too, so a Classroom join is tied to the
         // class it was for (with classroomCode and joinedAt: { source, classCode, at }). Written
         // only with a new membership: a student already in the class did not join from the post.
         const src = joinSourceOf(source);
         if (!alreadyMember) {
-            await setDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${user.uid}`), {
+            await setDoc(member(code), {
                 classroomCode: code,
                 uid: user.uid,
                 joinedAt: serverTimestamp(),
+                nickname: name,
                 ...(src ? { joinSource: src } : {}),
             }, { merge: true });
+        } else if (mine.nickname !== name) {
+            await setDoc(member(code), { classroomCode: code, uid: user.uid, nickname: name }, { merge: true });
         }
 
-        // The profile carries the nickname the teacher sees, and the legacy single-class
-        // classroomCode mirror that drives "Assigned to me". A teacher's own classroomCode
-        // means "the class I teach", so a teacher joining someone else's class keeps theirs.
-        const meSnap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid));
-        const isTeacher = meSnap.exists() && meSnap.data().role === 'teacher';
+        // The profile carries the student's own name (shown on their Home) and the legacy
+        // classroomCode mirror, which now means "the class joined most recently". A teacher's
+        // own classroomCode means "the class I teach", so a teacher joining someone else's
+        // class keeps theirs.
         // joinSource (AA-136): 'gc' for a join from a Google Classroom post. A join from anywhere
         // else into a DIFFERENT class removes it, so it always describes the current class.
-        const prevCode = meSnap.exists() ? meSnap.data().classroomCode : null;
         const sourceField = src ? { joinSource: src } : (prevCode && prevCode !== code ? { joinSource: deleteField() } : {});
         if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code, ...sourceField });
 
         // A student in a class never needs the dashboard's welcome screen again (AA-45).
         try { if (!localStorage.getItem('ag_role')) localStorage.setItem('ag_role', 'student'); } catch (e) { /* storage blocked */ }
-        return { ok: true, code, classroom, name: classroomDisplayName(classroom), alreadyMember, user };
+        const classCount = new Set([...rows.map((r) => r.code), code]).size;
+        return { ok: true, code, classroom, name: classroomDisplayName(classroom), nickname: name, alreadyMember, classCount, user };
     } catch (e) {
         console.error('[ClassroomJoin] join failed', e);
         return { ok: false, reason: 'error', message: "Something went wrong joining the class. Check your internet connection and try again." };
@@ -374,6 +436,68 @@ export function watchAssignedItems(rawCode, uid, onChange, onError) {
     return stop;
 }
 
+/**
+ * EVERY CLASS (AA-151, MC1). The student's Home lists what each of their teachers assigned, not
+ * only the class in the profile's single classroomCode: a student whose math teacher and
+ * advisory teacher both share lessons sees both, under each teacher.
+ *
+ * Listens to the student's memberships (classroom_members where uid == me, rule #6b) and runs
+ * one watchAssignedItems per class. `legacyCode` (the profile's classroomCode) is added when no
+ * membership names it, for students from before the join table. onChange(classes) is called
+ * once every class has answered, then on every change, with
+ *   [{ code, nickname, joinedAt, assigned }]   assigned: what watchAssignedItems gives, or null
+ *                                                once that class no longer exists
+ * in the order the student joined them (oldest first). If the membership listener is denied or
+ * fails, it carries on with legacyCode alone, the way the Home worked before MC1.
+ * Returns an unsubscribe function that stops every listener.
+ * Cost: one listener on the memberships (1 read per membership, then 1 per change) plus the
+ * two per class that watchAssignedItems already costs.
+ */
+export function watchMyClasses(uid, onChange, { legacyCode = null, onError } = {}) {
+    let stopped = false;
+    const legacy = normalizeClassCode(legacyCode);
+    const per = new Map();          // code -> { stop, assigned (undefined until heard) }
+    let rows = null;                // membership rows; null until the listener answers
+    const stopAll = () => { per.forEach((p) => { try { p.stop(); } catch (e) { /* gone */ } }); per.clear(); };
+    const emit = () => {
+        if (stopped || rows === null) return;
+        const list = rows.slice();
+        if (legacy && !list.some((r) => r.code === legacy)) list.push({ code: legacy, nickname: '', joinedAt: 1 });   // from before the join table: the oldest
+        if ([...per.values()].some((p) => p.assigned === undefined)) return;
+        onChange(list
+            .filter((r) => per.has(r.code))
+            .sort((a, b) => (a.joinedAt || Number.MAX_SAFE_INTEGER) - (b.joinedAt || Number.MAX_SAFE_INTEGER))   // 0: just joined, stamp pending
+            .map((r) => ({ code: r.code, nickname: r.nickname, joinedAt: r.joinedAt, assigned: per.get(r.code).assigned })));
+    };
+    const sync = () => {
+        const want = new Set(rows.map((r) => r.code));
+        if (legacy) want.add(legacy);
+        for (const [c, p] of per) if (!want.has(c)) { p.stop(); per.delete(c); }
+        for (const c of want) {
+            if (per.has(c)) continue;
+            const p = { assigned: undefined, stop: () => {} };
+            per.set(c, p);
+            p.stop = watchAssignedItems(c, uid, (assigned) => { p.assigned = assigned; emit(); }, (e) => {
+                console.warn('[ClassroomJoin] a class listener stopped', c, e && e.code);
+                if (p.assigned === undefined) p.assigned = null;
+                emit();
+                if (onError) onError(e, c);
+            });
+        }
+        emit();
+    };
+    const stopMembers = onSnapshot(membershipsQuery(uid), (snap) => {
+        rows = membershipRowsOf(snap.docs.map((d) => d.data()));
+        sync();
+    }, (e) => {
+        if (stopped) return;
+        console.warn('[ClassroomJoin] memberships unavailable — showing the profile\'s class only', e && e.code);
+        rows = [];
+        sync();
+    });
+    return () => { stopped = true; try { stopMembers(); } catch (e) { /* gone */ } stopAll(); };
+}
+
 /* The items in `next` that were not in `prev` (both lists of items as above): what "New from
    your teacher" names. Nothing is new on the first answer (prev null): that is the list. */
 export function newAssignedItems(prev, next) {
@@ -382,14 +506,15 @@ export function newAssignedItems(prev, next) {
     return next.filter((it) => !had.has(it.id));
 }
 
-/* "New from your teacher: The Dig." / "… The Dig and Read the Signal." / "… A, B and C." */
-export function newFromTeacherLine(items) {
+/* "New from your teacher: The Dig." / "… The Dig and Read the Signal." / "… A, B and C."
+   With a teacher's name (a student in several classes, AA-151): "New from Ms. Rivera: The Dig." */
+export function newFromTeacherLine(items, teacher) {
     const names = (items || []).map((it) => it.name);
     if (!names.length) return '';
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    return `New from your teacher: ${list}.`;
+    return `New from ${teacher ? String(teacher) : 'your teacher'}: ${list}.`;
 }
 
 window.ClassroomJoin = {
-    normalizeClassCode, normalizeNickname, NICKNAME_MAX, classroomDisplayName, joinClassroom, loadAssignedItems, watchAssignedItems, newAssignedItems, newFromTeacherLine, myMemberships,
+    normalizeClassCode, normalizeNickname, NICKNAME_MAX, classroomDisplayName, joinClassroom, loadAssignedItems, watchAssignedItems, watchMyClasses, newAssignedItems, newFromTeacherLine, myMemberships, myMembershipRows, classCountLine,
 };
