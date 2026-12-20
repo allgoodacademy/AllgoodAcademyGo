@@ -46,6 +46,11 @@ const DIRS = [DIR, path.join(DIR, 'policies')];
 
 const TYPES = ['how', 'insider', 'policy'];
 const FIELDS = ['id', 'title', 'type', 'summary', 'verified', 'help', 'draft', 'public'];
+// Optional. `anchor` (AA-35): the section of the public /policies/ page that is this entry's
+// public version, e.g. `anchor: student-data` for /policies/#student-data. Required when
+// public is true, and it has to be an id that page really has.
+const OPTIONAL_FIELDS = ['anchor'];
+const POLICIES_PAGE = 'public/policies/index.html';
 const SECTIONS = [
     { key: 'plain', heading: 'In plain English', required: true },
     { key: 'steps', heading: 'Steps', required: false },
@@ -90,7 +95,7 @@ function parse(file) {
         fm[kv[1]] = kv[2].trim().replace(/^"(.*)"$/, '$1');
     }
     for (const k of FIELDS) if (!(k in fm)) problems.push(`${rel}: front matter is missing "${k}"`);
-    for (const k of Object.keys(fm)) if (!FIELDS.includes(k)) problems.push(`${rel}: unknown front matter "${k}"`);
+    for (const k of Object.keys(fm)) if (!FIELDS.includes(k) && !OPTIONAL_FIELDS.includes(k)) problems.push(`${rel}: unknown front matter "${k}"`);
 
     const bool = (k) => {
         if (fm[k] === 'true') return true;
@@ -143,9 +148,20 @@ function parse(file) {
     const draft = bool('draft');
     if (draft && got.reply !== undefined) problems.push(`${rel}: a draft can't have a "## Reply to a customer" (nobody should send it yet)`);
 
+    // The public version, if there is one: /policies/#<anchor>.
+    const isPublic = bool('public');
+    let publicUrl = null;
+    if (isPublic && !fm.anchor) problems.push(`${rel}: public is true, so it needs "anchor: <a section id on /policies/>"`);
+    if (!isPublic && fm.anchor) problems.push(`${rel}: "anchor" only goes with public: true`);
+    if (isPublic && fm.anchor) {
+        const page = fs.existsSync(path.join(root, POLICIES_PAGE)) ? fs.readFileSync(path.join(root, POLICIES_PAGE), 'utf8') : '';
+        if (!/^[a-z0-9-]+$/.test(fm.anchor) || !page.includes(`<section id="${fm.anchor}">`)) problems.push(`${rel}: anchor "${fm.anchor}" isn't a section on /policies/ (${POLICIES_PAGE})`);
+        else publicUrl = `/policies/#${fm.anchor}`;
+    }
+
     const entry = {
         id: fm.id, title: fm.title, type: fm.type, summary: fm.summary, verified: fm.verified,
-        help: fm.help || null, draft, public: bool('public'),
+        help: fm.help || null, draft, public: isPublic, publicUrl,
         // Paragraphs keep their blank-line breaks; single newlines inside a paragraph are joined.
         plain: (got.plain || '').split(/\n{2,}/).map((p) => p.replace(/\n/g, ' ')).join('\n\n'),
         steps,

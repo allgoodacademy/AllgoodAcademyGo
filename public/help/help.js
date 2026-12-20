@@ -178,7 +178,9 @@ function homeHTML(who, q) {
         const list = ARTICLES.filter((a) => a.who === who && a.group === g);
         return list.length ? `<div class="agh-grp">${MODE === 'page' ? `<h2>${esc(g)}</h2>` : `<p class="agh-k">${esc(g)}</p>`}<ul class="agh-list">${list.map((a) => item(a)).join('')}</ul></div>` : '';
     }).join('');
-    return searchBox + tabs + onPage + (MODE === 'page' ? `<div class="agh-cols">${groups}</div>` : groups);
+    // The Help Center page also points at the public policies page (AA-35); the panel stays short.
+    const policies = '<p class="agh-policies">Our rules on student data, deleting data, accessibility and Pro refunds are on one page: <a href="/policies/">Our policies</a>.</p>';
+    return searchBox + tabs + onPage + (MODE === 'page' ? `<div class="agh-cols">${groups}</div>${policies}` : groups);
 }
 
 /* ================= state shared by both modes ================= */

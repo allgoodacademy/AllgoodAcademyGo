@@ -32,6 +32,7 @@ verified: 2026-11-29          (the day someone last checked it against the code)
 help: lost-progress           (a Help Center article id from public/help/help-data.js, or empty)
 draft: false                  (a draft shows "Draft, not approved" and can't have a reply)
 public: false                 (true when /policies/ has a public version)
+anchor: student-data          (only with public: true: the section id on /policies/ that is the public version)
 ---
 
 ## In plain English          required. 2 to 4 sentences you could say out loud.

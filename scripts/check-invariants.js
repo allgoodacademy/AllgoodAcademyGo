@@ -449,7 +449,7 @@ if (claimingPages.length) {
 //
 // Policy is NOT "remove the promise". A promise to delete children's data is a
 // compliance floor, not a marketing line. The fix is always to run the job.
-const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html'];
+const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html', 'public/policies/index.html'];
 // A deletion verb within ~120 characters of a duration. Deliberately narrow: prose about
 // "deleting your account" with no timeframe is not a retention promise, and a duration with
 // no deletion verb ("90 days of access") is not one either. Both halves, close together.
@@ -858,25 +858,30 @@ function isScheduled(file) {
   }
 }
 
-// --- 18. Google's Classroom script stays on a teacher's click (GC1, AA-136) -------------
-// Share to Google Classroom loads https://apis.google.com/js/platform.js lazily, only for a
-// signed-in teacher (public/js/gc-share.js). No other public file may name it, and no learner
-// surface may name apis.google.com at all: students never get a Google script.
+// --- 18. Share to Google Classroom: no Google script, a teacher only, opened in the tap (GC1, AA-136; GC1b, AA-148) ---
+// public/js/gc-share.js opens Google's share page (classroom.google.com/share) in a window. It
+// loads NO Google script: nothing in public/ may name platform.js, and no learner surface may
+// name apis.google.com or classroom.google.com. openShare() must stay synchronous: a window
+// opened after an await is blocked by the browser (the AA-148 bug).
 {
   const GC_FILE = 'public/js/gc-share.js';
   if (!exists(GC_FILE)) fail('gc-share', `${GC_FILE} is missing (Share to Google Classroom).`);
   else {
     const gc = read(GC_FILE);
     if (!/canUseGoogle\(\)\) return \{ ok: false, reason: 'not-teacher' \}/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() no longer refuses before canUseGoogle() says this is a teacher.`);
+    if (!/export function openShare\(/.test(gc) || /async function openShare/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() must be a plain (not async) function, so the window opens in the same task as the click.`);
+    const body = (gc.match(/export function openShare\([\s\S]*?\n\}/) || [''])[0];
+    if (/\bawait\b|setTimeout|\.then\(/.test(body)) fail('gc-share', `${GC_FILE}: openShare() waits for something before window.open. The browser will block the window.`);
+    if (!/if \(!win\) return \{ ok: false, reason: 'popup' \}/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() no longer reports a blocked window (window.open returned null).`);
   }
   const files = walk('public').filter((f) => /\.(html|m?js)$/.test(f) && !f.startsWith('public/demo/'));
   for (const f of files) {
-    if (f === GC_FILE) continue;
-    const src = read(f);
-    if (src.includes('apis.google.com/js/platform.js')) fail('gc-share', `${f}: names Google's platform.js. Only ${GC_FILE} may, and only on a teacher's click.`);
+    if (read(f).includes('apis.google.com/js/platform.js')) fail('gc-share', `${f}: names Google's platform.js. Share to Google Classroom loads no Google script.`);
   }
   for (const f of LEARNER_SURFACES) {
-    if (exists(f) && read(f).includes('apis.google.com')) fail('gc-share', `${f}: a learner surface names apis.google.com.`);
+    if (!exists(f)) continue;
+    const src = read(f);
+    if (src.includes('apis.google.com') || src.includes('classroom.google.com')) fail('gc-share', `${f}: a learner surface names apis.google.com or classroom.google.com.`);
   }
 }
 

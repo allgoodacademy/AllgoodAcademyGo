@@ -3,10 +3,11 @@ id: pol-retention
 title: "Policy: how long we keep student data"
 type: policy
 summary: Records unused for 2 years are deleted automatically each month; anonymous totals are kept.
-verified: 2026-12-09
+verified: 2026-12-19
 help:
 draft: false
 public: true
+anchor: student-data
 ---
 
 ## In plain English
@@ -19,4 +20,4 @@ Each month, we automatically delete student records that haven't been used in th
 
 ## What's actually happening
 
-Owner: William. The monthly run is the `retentionMonthly` Cloud Function (`functions/retention.js`, the 1st of each month, 730 days with no learning action). It starts in Preview (deletes nothing, emails the count); William switches it to Delete in Insider → Ops → Data health. Each run is in the audit log. Source of truth: `public/privacy.html`. Note: Mission Control's consent text says data is kept "while the account is active", which doesn't match yet.
+Owner: William. The monthly run is the `retentionMonthly` Cloud Function (`functions/retention.js`, the 1st of each month, 730 days with no learning action). It starts in Preview (deletes nothing, emails the count); William switches it to Delete in Insider → Ops → Data health. Each run is in the audit log. Source of truth: `public/privacy.html`. The same sentence is on /policies/ and in Mission Control's consent text (`public/mission-control/index.html`); `tests/policies.test.mjs` fails if the three stop agreeing.

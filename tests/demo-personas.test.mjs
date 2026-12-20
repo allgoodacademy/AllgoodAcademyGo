@@ -155,8 +155,9 @@ for (const p of PERSONAS) {
     test(`persona ${p.id}: ${p.name}`, { skip: skip || !CHECKS[p.id] }, () => asPersona(p.id, CHECKS[p.id]));
 }
 
-// AA-136 (GC1): Mr. Bell's Assign sheet offers Also post it in Google Classroom. The demo blocks
-// Google's script (boot.js), so the press falls back to Copy link for Classroom, asking no host.
+// AA-136 (GC1): Mr. Bell's Assign sheet offers Also post it in Google Classroom. The demo opens
+// nothing outside itself (boot.js blocks classroom.google.com; AA-148), so the press opens no window and
+// falls back to Copy link for Classroom, asking no host.
 test('t-free: Mr. Bell\'s Assign sheet shows Also post it in Google Classroom, then Copy link for Classroom', { skip }, async () => {
     const { ctx, page, errors } = await open('/demo/?persona=t-free');
     try {
@@ -174,6 +175,8 @@ test('t-free: Mr. Bell\'s Assign sheet shows Also post it in Google Classroom, t
         await copy.waitFor({ state: 'visible', timeout: 6000 });
         assert.match((await copy.textContent()).replace(/\s+/g, ' '), /^Copy link for Classroom/);
         assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="apis.google.com"]').length), 0, 'no Google script in the demo');
+        assert.match(await page.textContent('#sc-assign .sc-gcstat'), /^Google Classroom can't open from here\./, 'it does not say a window opened, or that the browser blocked one');
+        assert.equal(ctx.pages().length, 1, 'no window opened');
         if (SHOTS) await page.screenshot({ path: join(SHOTS, 't-free-gc.png') });
         assert.deepEqual(errors, [], 'page errors');
     } finally { await ctx.close(); }
