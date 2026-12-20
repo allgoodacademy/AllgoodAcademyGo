@@ -117,6 +117,7 @@ form{display:grid;gap:10px}
 form input,form select{font:16px var(--font-ui);padding:12px 14px;border-radius:10px;border:1px solid #6b5236;background:#fffaf2;color:#2b2b2b;width:100%}
 form button{background:var(--orange);color:#fff;border:0;border-radius:999px;padding:12px;font:15px var(--font-ui);min-height:46px;cursor:pointer}
 .thanks{color:#ffe7c4;font:18px var(--font-display)}
+form .hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
 footer{text-align:center;color:var(--color-ink-soft);font-size:12px;padding:30px 16px 50px}
 @media (max-width:860px){.hero,.next{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.map figcaption,.maptip{padding-left:14px;padding-right:14px}.teach{grid-template-columns:1fr 1fr}.note{grid-template-columns:1fr}.photo{width:140px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
@@ -458,6 +459,9 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
 </style>
 <!-- END GENERATED FOOTER -->
 
+<!-- Spam guards (AA-126): honeypot, minimum fill time, throttle. Loaded before the inline
+     script below, which uses it, and shared with /js/contact-form.js. -->
+<script src="/js/form-guard.js"></script>
 <script>
 {
 const tip=document.getElementById('tip');
@@ -471,16 +475,24 @@ document.querySelectorAll('.pin').forEach(p=>{const show=()=>tip.innerHTML=p.dat
 // The answer goes to Insider's Inbox (messages, source "Español hub") and the
 // espanolIdeaEmail Cloud Function emails it to learning@. Firebase loads only on submit, so
 // a visit that never sends anything makes no request beyond this site.
-const ask=document.getElementById('ask'),err=document.getElementById('askErr');
+// Spam (AA-126): the same honeypot, minimum fill time and throttle as the other site forms,
+// from /js/form-guard.js. A bot gets the thank-you and nothing is written.
+const ask=document.getElementById('ask'),err=document.getElementById('askErr'),guard=FormGuard.create();
+const THANKS='<p class="thanks" role="status">¡Gracias! It\'s on its way to William. He reads every one of these.</p>';
+ask.insertAdjacentHTML('beforeend',FormGuard.honeypotHtml('ask-hp','hp'));
 ask.addEventListener('submit',async e=>{e.preventDefault();
   const f=new FormData(ask),v=k=>String(f.get(k)||'').trim(),btn=ask.querySelector('button');
+  const verdict=guard.check(v(FormGuard.HONEYPOT_NAME));
+  if(verdict==='bot'){ask.outerHTML=THANKS;return}
+  if(verdict==='throttled'){err.hidden=false;err.innerHTML='You\'ve sent a few messages in the last few minutes. Please wait a little, or write to <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.';return}
   const text=`What's hard to teach: ${v('topic')}\nLevel I teach: ${v('level')||'(not given)'}\nA place I'd love a story set in: ${v('place')||'(not given)'}`;
   btn.disabled=true;btn.textContent='Enviando…';err.hidden=true;
   try{
     if(!window.AuthCore)await import('/js/auth-core.js');
     const A=window.AuthCore;await A.anonymousSessionOnly();
     await A.sendMessage({text,source:'Español hub',replyTo:v('email')});
-    ask.outerHTML='<p class="thanks">¡Gracias! It\'s on its way to William. He reads every one of these.</p>';
+    guard.noteSend();
+    ask.outerHTML=THANKS;
   }catch(_){
     btn.disabled=false;btn.textContent='Enviar';err.hidden=false;
     err.innerHTML='That didn\'t send. Check your connection and try again, or write to <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.';

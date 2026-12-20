@@ -130,3 +130,67 @@ test('an SMTP failure releases the claim so a retry can send', async () => {
     assert.equal(await ok.run(ref), 'sent');
     assert.equal(ok.sent.length, 1);
 });
+
+// ---- AA-126 SG1: spam is flagged, kept, and never emailed ----------------------------------
+// The Dec 19 message's exact text isn't in the repo; this has its shape: random strings in the
+// Español hub fields and a Gmail address with its local part dotted apart.
+const DEC19 = {
+    source: 'Español hub', senderUid: 'anonBot',
+    message: "What's hard to teach: hWbqPZkLrTxvMnDsYf\nLevel I teach: (not given)\nA place I'd love a story set in: QzKmVtRpLwXnBgHs",
+    replyTo: 'j.o.h.n.s.m.i.t.h7@gmail.com',
+};
+const TEACHER = "Hi, I teach Spanish 2 in Atlanta, can I use El Mundial with my class?";
+
+test('the Dec 19 bot message is flagged spam + test, kept, and not emailed', async () => {
+    await db.collection('artifacts').doc(APP).collection('email_counters').doc('site_2026-12-02').delete();
+    const { sent, run } = setup();
+    const ref = await post(DEC19);
+    assert.equal(await run(ref), 'spam');
+    assert.equal(sent.length, 0);
+    const after = (await ref.get()).data();
+    assert.equal(after.spam, true);
+    assert.equal(after.isTest, true);
+    assert.equal(after.emailSkipped, 'spam');
+    assert.deepEqual(after.spamSignals, ['random-letters', 'dotted-gmail']);
+    assert.equal(after.message, DEC19.message, 'kept as written, not deleted');
+    // A redelivered event does nothing more.
+    assert.equal(await run(ref), 'done-already');
+    assert.equal(sent.length, 0);
+});
+
+test('a normal teacher message is not flagged and is emailed, from either form', async () => {
+    const { sent, run } = setup();
+    const hub = await post(idea({ message: `What's hard to teach: ${TEACHER}\nLevel I teach: Spanish 2\nA place I'd love a story set in: (not given)`, replyTo: 'maria.lopez@gmail.com' }));
+    assert.equal(await run(hub), 'sent');
+    const cf = await post({ source: 'For teachers', senderUid: 'anon2', message: `${TEACHER}\n\nWhat I teach: Spanish 2`, replyTo: 'teacher@school.org' });
+    assert.equal(await run(cf), 'sent');
+    assert.equal(sent.length, 2);
+    for (const ref of [hub, cf]) { const d = (await ref.get()).data(); assert.equal(d.spam, undefined); assert.equal(d.isTest, undefined); }
+});
+
+test('the same link-only text sent more than 3 times in a day is spam; the first sends are not', async () => {
+    const { sent, run } = setup();
+    const spamText = 'https://cheap-pills.example.com/buy-now';
+    const results = [];
+    for (let i = 0; i < 4; i++) results.push(await run(await post({ source: 'Home', senderUid: `anonL${i}`, message: spamText, timestamp: new Date(NOW - i * 60000) })));
+    assert.deepEqual(results, ['sent', 'sent', 'sent', 'spam'], 'one signal (link-only) is not enough; repeated + link-only is');
+    assert.equal(sent.length, 3);
+});
+
+test('a real teacher who repeats a question is not flagged on that alone', async () => {
+    const { run } = setup();
+    const results = [];
+    for (let i = 0; i < 5; i++) results.push(await run(await post({ source: 'About', senderUid: 'anonR', message: 'Is El Viaje free for my Spanish 1 class?', replyTo: 'repeat@school.org', timestamp: new Date(NOW) })));
+    assert.ok(results.every((r) => r === 'sent'));
+});
+
+test('a message written with spam: true is not emailed; a scoring error still emails', async () => {
+    const { sent, run } = setup();
+    const pre = await post(idea({ spam: true }));
+    assert.equal(await run(pre), 'spam');
+    assert.equal(sent.length, 0);
+    const broken = createEspanolIdeaHandler({ db, appId: APP, to: TO, from: FROM, now: () => NOW, log: quiet, sendMail: async (o) => sent.push(o), score: async () => { throw new Error('index missing'); } });
+    const ref = await post(idea({ message: "What's hard to teach: el subjuntivo" }));
+    assert.equal(await broken(ref.id, (await ref.get()).data()), 'sent');
+    assert.equal(sent.length, 1);
+});

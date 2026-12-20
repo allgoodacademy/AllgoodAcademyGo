@@ -2,6 +2,7 @@
 // (AA-32, 2026-11-29). One script tag and one empty element to fill:
 //
 //   <div data-contact-form></div>
+//   <script src="/js/form-guard.js" defer></script>
 //   <script src="/js/contact-form.js" data-message-source="About" defer></script>
 //
 // data-message-source is the Insider Inbox filter value: "Home", "About", "Contact" or
@@ -21,19 +22,14 @@
 //     to learning@ (functions/espanol-idea-email.js lists which sources are emailed).
 //   - If the write fails (offline, blocked, rules), the form stays filled in and offers a
 //     mailto: link that carries the same text, so nothing typed is lost.
-//   - Spam: a hidden honeypot field (a bot that fills it gets the thank-you and nothing is
-//     written), a minimum time on the page before a send counts, and a per-browser throttle
-//     (THROTTLE_MAX sends per THROTTLE_WINDOW_MS, kept in localStorage). This only slows a
-//     casual script; the real limit is server-side (the function's daily email cap).
+//   - Spam: the honeypot, minimum fill time and per-browser throttle live in /js/form-guard.js
+//     (AA-126), shared with the Español hub's form, so there is one copy of them. The server
+//     then scores each message (functions/spam-score.js) and flags likely spam as test.
 //   - No analytics: nothing typed is sent anywhere but the message itself. No gtag events.
 (function () {
     'use strict';
 
     var MAILBOX = 'learning@allgoodacademy.com';
-    var THROTTLE_MAX = 3;
-    var THROTTLE_WINDOW_MS = 10 * 60 * 1000;
-    var MIN_FILL_MS = 2500;
-    var THROTTLE_KEY = 'allgood-contact-sends';
     var MAX_MESSAGE = 4000;
     // Firestore queues a write while offline instead of failing it, so a blocked network
     // would leave "Sending…" up forever. Past this, show the email fallback.
@@ -41,7 +37,7 @@
 
     var script = document.currentScript;
     var SOURCE = (script && script.getAttribute('data-message-source')) || 'Unknown portal';
-    var loadedAt = Date.now();
+    var guard = window.FormGuard.create();
     var uid = 0;
 
     var CSS = [
@@ -99,17 +95,6 @@
         return 'mailto:' + MAILBOX + '?subject=' + encodeURIComponent(subject) + (body ? '&body=' + encodeURIComponent(body) : '');
     }
 
-    function readSends() {
-        try {
-            var raw = JSON.parse(localStorage.getItem(THROTTLE_KEY) || '[]');
-            var now = Date.now();
-            return Array.isArray(raw) ? raw.filter(function (t) { return typeof t === 'number' && now - t < THROTTLE_WINDOW_MS; }) : [];
-        } catch (e) { return []; }
-    }
-    function noteSend() {
-        try { var s = readSends(); s.push(Date.now()); localStorage.setItem(THROTTLE_KEY, JSON.stringify(s)); } catch (e) { /* private mode: no throttle memory */ }
-    }
-
     function render(box) {
         var n = ++uid;
         var id = function (k) { return 'cf' + n + '-' + k; };
@@ -131,7 +116,7 @@
             '<input type="email" id="' + id('email') + '" name="email" maxlength="120" autocomplete="email" inputmode="email" aria-describedby="' + id('emailhelp') + '">' +
             '<span class="cf-help" id="' + id('emailhelp') + '">So William can reply. Leave it blank to stay anonymous.</span></div>' +
             '<label class="cf-check" for="' + id('pilot') + '"><input type="checkbox" id="' + id('pilot') + '" name="pilot" value="yes"><span>I\'d pilot this with my class</span></label>' +
-            '<div class="cf-hp" aria-hidden="true"><label for="' + id('hp') + '">Leave this empty</label><input type="text" id="' + id('hp') + '" name="website" tabindex="-1" autocomplete="off"></div>' +
+            window.FormGuard.honeypotHtml(id('hp'), 'cf-hp') +
             '<p class="cf-err" id="' + id('err') + '" role="alert" hidden></p>' +
             '<div class="cf-row"><button type="submit">Send message</button>' +
             '<span class="cf-or">or <a class="cf-mailto" href="' + mailtoHref({}) + '">email us at ' + MAILBOX + '</a></span></div>';
@@ -146,7 +131,7 @@
         function values() {
             var f = new FormData(form);
             var v = function (k) { return String(f.get(k) || '').trim(); };
-            return { message: v('message').slice(0, MAX_MESSAGE), teaches: v('teaches').slice(0, 200), email: v('email'), pilot: !!f.get('pilot'), hp: v('website') };
+            return { message: v('message').slice(0, MAX_MESSAGE), teaches: v('teaches').slice(0, 200), email: v('email'), pilot: !!f.get('pilot'), hp: v(window.FormGuard.HONEYPOT_NAME) };
         }
         // Keep the "or email us" link carrying whatever is typed, so it is a real fallback.
         form.addEventListener('input', function () { mailLink.href = mailtoHref(values()); });
@@ -180,8 +165,9 @@
             var emailEl = form.querySelector('input[type=email]');
             if (v.email && !emailEl.checkValidity()) { showError('That email address doesn\'t look right. Fix it, or leave it blank.', emailEl); return; }
             // Honeypot or an instant submit: looks like a bot. Show the thank-you, write nothing.
-            if (v.hp || Date.now() - loadedAt < MIN_FILL_MS) { thanks(v); return; }
-            if (readSends().length >= THROTTLE_MAX) {
+            var verdict = guard.check(v.hp);
+            if (verdict === 'bot') { thanks(v); return; }
+            if (verdict === 'throttled') {
                 showError('You\'ve sent a few messages in the last few minutes. Please wait a little, or <a href="' + esc(mailtoHref(v)) + '">email ' + MAILBOX + '</a> instead.');
                 return;
             }
@@ -197,7 +183,7 @@
                     await A.sendMessage({ text: composeText(v), source: SOURCE, replyTo: v.email, teaches: v.teaches, pilot: v.pilot });
                 }())]);
                 clearTimeout(timer);
-                noteSend();
+                guard.noteSend();
                 thanks(v);
             } catch (ex) {
                 clearTimeout(timer);
