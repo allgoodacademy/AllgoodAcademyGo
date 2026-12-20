@@ -60,11 +60,14 @@ export function badgeable(id, catalog = {}) {
 }
 
 /* The registry's counted items: `${module}|${key}` -> [skill ids]. Only live rows with `items`
-   (a Practices-only lab has none). */
+   (a Practices-only lab has none). Game rounds and video stops (AA-144) count on the teacher's
+   Skills card but not yet for badges: this page reads no game or video answers, so a badge they
+   fed could only ever say Not yet. Labs, Challenges and Estampas only, until it does. */
+export const BADGE_TYPES_SKIPPED = new Set(['game', 'video']);
 export function itemSkills(registry = []) {
     const out = new Map();
     for (const m of registry) {
-        if (!m || !m.id || m.retired || !m.items) continue;
+        if (!m || !m.id || m.retired || !m.items || BADGE_TYPES_SKIPPED.has(m.type)) continue;
         for (const [key, it] of Object.entries(m.items)) {
             const ids = ((it && it.skills) || []).filter(Boolean);
             if (ids.length) out.set(`${m.id}|${key}`, ids);

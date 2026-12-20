@@ -5,13 +5,31 @@ Written 2026-12-19 (AA-130, SK1). The fields and the counting rules are in [`doc
 **The pattern** (from Estampas, AA-115/118, generalized):
 
 1. **One skill catalog**, `public/data/skills.json`. Every skill any item can measure, with a teacher `name`, a short `studentName`, a `canDo` line ("I can…"), `standards` and `reteach`.
-2. **Items in the registry.** A registry row's `items` map each counted item to the skills it proves. A lab keys them by its 0-based step index (as in `MODULE_DATA`; Case N is step N-1); an Estampas nivel by item id.
+2. **Items in the registry.** A registry row's `items` map each counted item to the skills it proves. A lab keys them by its 0-based step index (as in `MODULE_DATA`; Case N is step N-1); an Estampas nivel by item id; a game by round (`cat:` / `scn:`) and a video by check stop (`stop:`), AA-144.
 3. **Events carry only the item** (a step's `scenarioIndex`, an Estampas `itemId`), **never a skill.**
 4. **Reports join at read time.** Mission Control's Skills card: `derive.js` `skillSplits()` + the catalog. Nothing new is collected, so tagging or re-tagging never touches a student's device or `firestore.rules`.
 
-Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142); Real World Ready and Room to Think (the two Challenges, all 48 scenarios, 23 skills: `fin.money.*`, `sel.conflict.*`, more `sel.social.*` and `dc.info.*`, `sel.self.plan-for-others` and `sel.self.first-ten-minutes`, AA-143). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Next to tag, in order (`docs/skill-coverage-audit.md`): C, games and videos (AA-144); D, the historias (AA-145). Sims are parked.
+Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142); Real World Ready and Room to Think (the two Challenges, all 48 scenarios, 23 skills: `fin.money.*`, `sel.conflict.*`, more `sel.social.*` and `dc.info.*`, `sel.self.plan-for-others` and `sel.self.first-ten-minutes`, AA-143). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Games and videos (AA-144): Read the Signal, Before You Send, The Rumor Mill, Money Moves, Take the Bait and ¿Ser o estar? by round, the two Why Your Brain Does That episodes by check stop (below). Next to tag (`docs/skill-coverage-audit.md`): D, the historias (AA-145). Sims are parked; Pattern Lab is never tagged.
 
 **RWR and RTT labs don't record per-Case answers yet; they're Practices until rebuilt.** Their registry rows carry `skillRole: "practices"` and `practicesSkills` (the skills each one practises), never `items`, so nothing they do counts as evidence. Until then their skills' `reteach` is the Challenge scenario that feeds them, and Mission Control only shows those skills once a class has the Challenge assigned.
+
+## Games and videos (AA-144)
+
+A game deals its rounds from a shuffled bank, so its step index names a different scenario every play, and a video's evidence is a stop, not a step. So their `items` use three key forms:
+
+| Key | Means | Example |
+| --- | --- | --- |
+| `cat:<category>` | every round of that category in the game's bank, the bank's `category` lowercased with dashes | `"cat:phishing"`, Money Moves' "Income vs. Expenses" is `"cat:income-vs-expenses"` |
+| `scn:<scenario id>` | one scenario. **Wins over its category**, so one round can be tagged apart from the rest (Read the Signal's `social` is tagged this way, scenario by scenario) | `"scn:aiden-ai-essay-tool"`, a ¿Ser o estar? item `"scn:p1a"` |
+| `stop:<id>` | one `kind: "check"` stop of a video's `watch.json`. An opinion stop sends no `correct`, so it never counts | `"stop:s3"` |
+
+A round in no key (its scenario untagged and its category untagged) counts nowhere: that is how a round with no clear fit is left out.
+
+- **The answers** are the events the pages already send (`derive.js` `firstRounds()`): `choice` with `scenarioId`, `category`, `correct` (the four core games); Take the Bait's `real_or_bait` (`itemId` is the level and the place in its quiz, `L2-q1`, since the message itself is not sent; category `real-or-bait`); ¿Ser o estar?'s `soe_round` (`item`, `match`; Present mode never counts); a video's `video_stop_answer` (`stop`, `correct`). All are read through the teacher's existing per-student events read (firestore.rules 11b): nothing new is collected or granted.
+- **First try:** a student's **first answer to each scenario or stop** counts, once. Replaying a game that deals the same scenario again, or answering a stop again on a rewatch, adds nothing. Each first-try round is one check.
+- **On the card:** a skill row that a game's rounds fed says "Includes game rounds." Reteach first names the place in words: "Use The Rumor Mill, its accuracy rounds."; "Use Why You Forget What You Studied, Stop 3."
+- **Not yet:** badges (a student's My skills) count no game or video yet (`BADGE_TYPES_SKIPPED` in `skill-badges-core.js`); Insider's teacher demand reads `scenario_attempts` only, so it shows labs and Challenges.
+- **check-modules** holds every key to something real: a `cat:` to a category in the game's own bank (`const scenarios = [` in its page), a `scn:` to a scenario id there (¿Ser o estar?: an id in `items.json`; Take the Bait: `cat:real-or-bait` only), a `stop:` to a `check` stop in the video's `watch.json`. And it fails Pattern Lab with any `items` (an aptitude-style skill score would read as a test-prep claim).
 
 ## The id rule, and never renaming
 
@@ -42,6 +60,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 - Every skill: a good id, a `name`, a `studentName`, a `canDo`, a `standards` list, and a `reteach` that is one of its own items (or `null` while no item names it).
 - `skills-es.json` equals the `es.*` skills in `skills.json`.
 - A lab's `items`: every key is a step inside `0…stepsTotal-1`, every listed step names at least one skill, and every skill is in the catalog.
+- A game's or a video's `items` (AA-144): every key is `cat:` / `scn:` (a game) or `stop:` (a video) and names a real category, scenario or check stop; Pattern Lab has none.
 - An Estampas nivel's `items`: as before (AA-115), against the same catalog.
 - A lab's `skillRole` (AA-143): `practices` or `introduces`, only on a lab with no `items`, with `practicesSkills` from the catalog.
 

@@ -113,6 +113,16 @@
         "module": "estampas-heredia-n2",
         "step": "heredia-n2-q5"
       }
+    },
+    "es.grammar.ser-estar": {
+      "name": "Choose ser or estar",
+      "studentName": "Ser or estar",
+      "canDo": "I can choose ser or estar to match what a sentence means.",
+      "standards": [],
+      "reteach": {
+        "module": "ser-o-estar",
+        "step": "scn:p1a"
+      }
     }
   }
 }

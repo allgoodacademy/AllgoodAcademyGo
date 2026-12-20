@@ -51,15 +51,15 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 17 | Where You Say It | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `sel.social.right-room`, ✅ `sel.social.who-needs-to-know` | B ✅ AA-143 |
 | 18 | The Cost of Later | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `sel.self.plan-for-others`, ✅ `sel.self.first-ten-minutes` *(`sel.self.quiz-yourself` dropped, see changelog)* | B ✅ AA-143 |
 | 19 | Room to Think Challenge | challenge · RTT | ✅ 24 scenarios | Proves | the 8 RTT skills, all 24 scenarios | B ✅ AA-143 |
-| 20 | Read the Signal | game | ✅ per round, with category | Proves | ✅ `dc.safety.spot-scam` (phishing, safe), ✅ `dc.privacy.app-permissions`, ✅ `dc.safety.data-grab` (privacy); `social` unmapped | C |
-| 21 | Before You Send | game | ✅ | Proves | ✅ `sel.social.right-room` (audience-choice), ✅ `sel.social.clear-ask` (self-advocacy, escalation-language), ✅ `sel.self.pause-reply` (tone); `vulnerability` stays unmapped (open C&LS decision since 2026-09-14) | C |
-| 22 | The Rumor Mill | game | ✅ | Proves | ✅ `dc.info.verify-before-acting` (misinformation), ➕ `dc.info.check-accuracy` (accuracy), ✅ `dc.brand.audience` (reputation) | C |
-| 23 | Money Moves | game | ✅ | Proves | the `fin.*` skills, by its categories | C |
-| 24 | Take the Bait | game | ✅ Real or Bait | Proves | ✅ `dc.safety.spot-scam` | C |
-| 25 | Pattern Lab | game | ✅ choice events | to check | C&LS to name its skill from the game | C |
-| 26 | Ser o Estar | game · Español | ✅ per round | Proves | ➕ `es.grammar.ser-estar` | C |
-| 27 | Why Your Brain Does That, ep. 1 | video | ✅ check stops | Proves (checks) | ➕ `sel.self.first-ten-minutes` (shared with #18), C&LS to confirm per stop | C |
-| 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | C&LS to name from the episode's checks | C |
+| 20 | Read the Signal | game | ✅ per round, with category | Proves | ✅ `dc.safety.spot-scam` (phishing, safe, safe-recognition), ✅ `dc.privacy.app-permissions` (permissions); `privacy` and `social` by scenario: see [Games and videos matches](#games-and-videos-matches-cls-seat-aa-144) | C ✅ AA-144 |
+| 21 | Before You Send | game | ✅ | Proves | ✅ `sel.social.right-room` (audience-choice), ✅ `sel.social.clear-ask` (self-advocacy, escalation-language), ✅ `sel.self.pause-reply` (tone-under-emotion, and the public-insult round), ✅ `sel.self.reach-out` (vulnerability, class totals only) | C ✅ AA-144 |
+| 22 | The Rumor Mill | game | ✅ | Proves | ✅ `dc.info.verify-before-acting` (misinformation, reputation), ✅ `dc.info.check-accuracy` (accuracy) | C ✅ AA-144 |
+| 23 | Money Moves | game | ✅ | Proves | ✅ `fin.money.ask` (financial-conversations, one store-credit round), ✅ `fin.money.pressure-sale` (predatory-offer), ✅ `dc.safety.spot-scam` (the gift-card text); 7 categories untagged | C ✅ AA-144 |
+| 24 | Take the Bait | game | ✅ Real or Bait | Proves | ✅ `dc.safety.spot-scam` | C ✅ AA-144 |
+| 25 | Pattern Lab | game | ✅ choice events | Practices (never tagged) | none: an aptitude-style score would read as a test-prep claim (board ethics rule) | C ✅ AA-144 |
+| 26 | Ser o Estar | game · Español | ✅ per round | Proves | ✅ `es.grammar.ser-estar` (all 24 items) | C ✅ AA-144 |
+| 27 | Why Your Brain Does That, ep. 1 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.first-ten-minutes` (stops s2, s3) | C ✅ AA-144 |
+| 28 | Why Your Brain Does That, ep. 2 | video | ✅ check stops | Proves (checks) | ✅ `sel.self.quiz-yourself` (stops s2, s3) | C ✅ AA-144 |
 | 29 | El Viaje | story · Español | ✅ Puertas | Proves | ➕ `es.*` from the story's Puertas (Spanish Teacher) | D |
 | 30 | El Mundial | story · Español | ✅ Puertas + Embarque → Aduana | Proves (growth built in) | ➕ `es.*` (Spanish Teacher) | D |
 | 31 | La Selva | story · Español | ✅ | Proves | ➕ `es.*` | D |
@@ -237,6 +237,35 @@ The maps' ids are not in the code, so each `SCENARIO_DATA` scenario was matched 
 | --- | --- | --- |
 | `dc.info.check-accuracy` | I can check whether a claim is accurate before I repeat it. | The Rumor Mill, `accuracy` rounds |
 | `es.grammar.ser-estar` | I can choose ser or estar to match what a sentence means. | Ser o Estar rounds |
+| `sel.self.reach-out` | I can send the honest message that matters, like asking a friend for support, instead of deleting it out of fear. | Before You Send, `vulnerability` rounds (class totals only) |
+
+### Games and videos matches (C&LS seat, AA-144)
+
+A game round counts once per scenario, its first answer; a video counts its `check` stops only. Keys: `cat:<category>`, `scn:<scenario id>` (wins over its category), `stop:<id>` ([docs/skills.md](skills.md#games-and-videos-aa-144)). Each mapping was checked against the bank's real rounds; where a round didn't fit its category's skill, it is tagged on its own or left out, below.
+
+| Game | Rounds | Skill | Why |
+| --- | --- | --- | --- |
+| Read the Signal | `social`: jordan-group-chat-screenshot, dominic-old-screenshots, jasmine-rumor-forward | `sel.social.upstander` | Screenshots and a rumor aimed at a person (the C&LS rule). |
+| Read the Signal | `social`: anonymous-ngl-bullying | `dc.safety.report-block` | Anonymous harassment. |
+| Read the Signal | `social`: sofia-license-home-address | `dc.safety.data-grab` | A post showing a home address. |
+| Read the Signal | `social`: aiden-ai-essay-tool | `dc.ai.follow-class-rule` | "Use this AI to write your essay." |
+| Read the Signal | `social`: kalani-coach-cuts-rumor | `dc.info.verify-before-acting` | A rumor about a decision, not someone picked on: its feedback is "don't forward unverified information". |
+| Read the Signal | `social`: class-groupchat-lab-answers | untagged | Asking for lab answers fits no skill. |
+| Read the Signal | `privacy`: priya-bereal-location | `dc.safety.data-grab` | A post tagging her room: the same rule as Sofia's address. |
+| Read the Signal | `privacy`: tiktok-contacts-permission | `dc.privacy.app-permissions` | An app asking for contacts is a permission request. |
+| Read the Signal | `privacy`: tyler-venmo-request | `dc.safety.spot-scam` | "Could be someone who got into Tyler's account": a money ask under pressure. |
+| Read the Signal | `privacy`: maya-netflix-login | untagged | Sharing a login with a friend fits no skill (`dc.security.passwords` is passphrases). |
+| Before You Send | twitter-public-insult (`escalation-language`) | `sel.self.pause-reply` | The best move is to delete an angry public reply, not a clearer ask. |
+| Before You Send | `vulnerability`, all 8 | `sel.self.reach-out` | The C&LS decision. One round (instagram-vulnerable-post) is best deleted: choosing not to post a public vent is the same judgment about which honest message to send, so it stays in. |
+| The Rumor Mill | `reputation`, all 10 | `dc.info.verify-before-acting` | Correction: the audit had `dc.brand.audience`. Every reputation round is an unverified accusation about a real person, scored on forward-if-true / stop-if-false: checking before sharing, not predicting who sees your own post. |
+| Money Moves | `financial-conversations` (4); you-you-re-offered-a-store-credit (`taking-ownership`) | `fin.money.ask` | Each best answer asks (the W-4, a pay offer, FAFSA, a fee; the card's interest rate). |
+| Money Moves | `predatory-offer` (4 of its 5) | `fin.money.pressure-sale` | A "now" offer (0% for 12 months, instant cash, same as cash) against your own plan. |
+| Money Moves | you-a-text-says-you-ve-won (`predatory-offer`) | `dc.safety.spot-scam` | A gift-card text asking for bank details is a scam. |
+| Money Moves | first-paycheck, investment-curiosity, peer-pressure, long-term-thinking, credit-basics, income-vs-expenses, taking-ownership | untagged | No `fin.money.*` skill names saving first, investing or credit; new skills for them are a later batch. |
+| Take the Bait | every Real or Bait? answer (`cat:real-or-bait`) | `dc.safety.spot-scam` | Its events carry the level and place (`L2-q1`), not the message, so a first try is a student's first answer at that place. |
+| ¿Ser o estar? | all 24 items | `es.grammar.ser-estar` | Every round is choosing ser or estar. Present mode never counts. |
+| Ep. 1 | stops s2 (future you is a stranger), s3 (an if-then plan) | `sel.self.first-ten-minutes` | The episode's two checks are why you put off starting and how to start. |
+| Ep. 2 | stops s2 (the memory is stored, the path faded), s3 (practice testing and spacing) | `sel.self.quiz-yourself` | The episode's two checks are why quizzing yourself works and that it does. |
 
 ### Español historias (batch D)
 
@@ -250,7 +279,7 @@ The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause
 | --- | --- | --- | --- |
 | A | AA-142 · SK2 | Tag the 4 AI labs and the AIC; tag the DDC to the existing DD skills | Everything is already recorded and in Mission Control's data. Gives the first two growth pairs. |
 | B ✅ | AA-143 · SK3 | Add the RWR and RTT Challenges to Mission Control's data; add their skills; tag them | The Challenges record answers; the labs don't yet, so they're mapped as Practices. |
-| C | AA-144 · SK4 | Tag games (by round category) and video check stops; extend the skills join to those event shapes | Needs a small change to how reports read evidence. |
+| C ✅ | AA-144 · SK4 | Tag games (by round category) and video check stops; extend the skills join to those event shapes | Needs a small change to how reports read evidence. |
 | D | AA-145 · SK5 | Draft and tag `es.*` skills for the five historias | Needs the Spanish Teacher's skill writing. |
 
 ## Parked (not prompted yet)
@@ -263,9 +292,8 @@ The Spanish Teacher writes the `es.*` skills from each story's Puertas and pause
 
 ## Open for C&LS
 
-- Read the Signal's `social` category, and Pattern Lab's skill.
-- `vulnerability` (open since 2026-09-14): build content for it or fold it into an existing skill.
-- Standards for every `standards: []` skill above.
+- Standards for every `standards: []` skill above (`dc.info.check-accuracy` and `es.grammar.ser-estar` ship with none, AA-144).
+- *(Closed by AA-144: Read the Signal's `social`, Pattern Lab, `vulnerability`.)*
 
 ## Decided by the C&LS seat (2026-12-19)
 
@@ -298,3 +326,6 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
 - 2026-12-20 · AA-143 · correction: RTT **A4** (the haircut; best: "Say something true and small now, and talk properly later") moves from `sel.social.who-needs-to-know` to `sel.social.right-room`. The move is keeping the real conversation for a private moment; `who-needs-to-know` is fed by A6 alone.
 - 2026-12-20 · AA-143 · correction: RTT **L6** (the draft finished early; best: "Take it to a Tuesday drop-in") moves from `sel.self.quiz-yourself` to `sel.self.plan-for-others`. It is using someone else's time slot for a second try, which The Cost of Later teaches in Case 3 (the map's "Taught by"); it is not retrieval practice. The Cost of Later's Case 4 is a process journal ("Ask your own notebook"), not quizzing, so `sel.self.quiz-yourself` is no longer listed for that lab; it stays the AI Decisions skill (and AA-144's Ep. 2 videos).
 - 2026-12-20 · AA-143 · Can-Do reworded before going live: `fin.money.terms-first` adds "and raise it plainly when nobody did" (M6's best answer is raising an unpaid loan that had no terms); `sel.conflict.repair` is "I can say what a weak apology left out without holding a grudge, and admit it when I'm the one who's wrong." (C5's best answer is naming what was missing; accepting it as-is scores 1); `dc.info.neutral-question` is "I can search, or ask, with a question…" (Q6 is a survey question you write); `dc.info.go-to-origin` adds "or someone who'd really know" (S5's best answer is asking someone who has had the teacher).
+- 2026-12-20 · AA-144 · batch C live: the six games and the two videos are tagged (keys `cat:` / `scn:` / `stop:`, first answer per scenario only); `sel.self.reach-out`, `dc.info.check-accuracy` and `es.grammar.ser-estar` added; Pattern Lab stays untagged.
+- 2026-12-20 · AA-144 · correction: The Rumor Mill's `reputation` moves from `dc.brand.audience` to `dc.info.verify-before-acting` (see [Games and videos matches](#games-and-videos-matches-cls-seat-aa-144)).
+- 2026-12-20 · AA-144 · correction: Read the Signal's `privacy` is tagged by scenario, not as a category: the audit's `dc.safety.data-grab` fits one of its four rounds (Priya's tagged room); the TikTok contacts round is `dc.privacy.app-permissions`, Tyler's Venmo ask `dc.safety.spot-scam`, Maya's login untagged.

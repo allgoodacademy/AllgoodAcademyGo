@@ -13,7 +13,7 @@
 // An unsaved student is an anonymous account like every other (auth-core.js), so their badges
 // come from the same documents and live on that account, as their progress does. With no account
 // at all (sign-in blocked), every badge is Not yet.
-import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, answeredSet, modulesBySkill } from '/js/skill-badges-core.js';
+import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, answeredSet, modulesBySkill, BADGE_TYPES_SKIPPED } from '/js/skill-badges-core.js';
 
 const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 let staticP = null;
@@ -46,7 +46,7 @@ export async function loadFirstTries(st) {
     const c = window.AuthCore;
     if (!user || !c || !c.db) return { signedIn: false, firstTries: [] };
     const fs = await import(FS);
-    const tagged = st.registry.filter((m) => m && m.items && !m.retired);
+    const tagged = st.registry.filter((m) => m && m.items && !m.retired && !BADGE_TYPES_SKIPPED.has(m.type));
     const metas = tagged.map((m) => st.moduleData[m.id]).filter(Boolean);
     const byName = new Map();
     metas.forEach((m) => (m.gameNames || []).forEach((n) => byName.set(n, m)));
@@ -91,6 +91,7 @@ export function nextFor(b, all, { assigned = [], startedPacks = [] } = {}) {
     return all.derive.nextForSkill(b.id, {
         registry: all.registry, skills: all.catalog, assigned, startedPacks,
         answered: all.answered, skipModules: new Set(b.shownIn.map((s) => s.module)),
+        allow: (row) => !BADGE_TYPES_SKIPPED.has(row.type),   // AA-144: badges count no game or video yet
     });
 }
 

@@ -121,6 +121,16 @@
         "step": "heredia-n2-q5"
       }
     },
+    "es.grammar.ser-estar": {
+      "name": "Choose ser or estar",
+      "studentName": "Ser or estar",
+      "canDo": "I can choose ser or estar to match what a sentence means.",
+      "standards": [],
+      "reteach": {
+        "module": "ser-o-estar",
+        "step": "scn:p1a"
+      }
+    },
     "sel.social.right-room": {
       "name": "Raise it in the right room",
       "studentName": "Pick the right room",
@@ -306,6 +316,16 @@
         "step": 4
       }
     },
+    "dc.info.check-accuracy": {
+      "name": "Check a claim is accurate",
+      "studentName": "Get it right",
+      "canDo": "I can check whether a claim is accurate before I repeat it.",
+      "standards": [],
+      "reteach": {
+        "module": "the-rumor-mill",
+        "step": "cat:accuracy"
+      }
+    },
     "dc.safety.report-block": {
       "name": "Report and block",
       "studentName": "Report and block",
@@ -471,6 +491,20 @@
       "reteach": {
         "module": "ai-companions",
         "step": 4
+      },
+      "classTotalsOnly": true
+    },
+    "sel.self.reach-out": {
+      "name": "Send the message that matters",
+      "studentName": "Reach out",
+      "canDo": "I can send the honest message that matters, like asking a friend for support, instead of deleting it out of fear.",
+      "standards": [
+        "CASEL Self-Awareness",
+        "CASEL Relationship Skills"
+      ],
+      "reteach": {
+        "module": "before-you-send",
+        "step": "cat:vulnerability"
       },
       "classTotalsOnly": true
     },
