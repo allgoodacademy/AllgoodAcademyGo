@@ -199,6 +199,24 @@ async function toggleAndSave(page, id) {
 }
 const classDoc = async () => (await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data() || {};
 
+// AA-140 follow-up: on a fresh device /join/'s "No, I'm new" count and the Join button both ask
+// for a session. They must share one sign-in: two made two anonymous students, and the second
+// one's token change broke Firestore's open channel (a 400 on /join/ that failed LA1 in CI).
+test('one anonymous sign-in, however many callers ask at once', { skip, timeout: 60000 }, async () => {
+    const ctx = await context();
+    const page = await ctx.newPage();
+    const errors = watchErrors(page);
+    await page.goto(`${base}/join/?c=${CODE}`);
+    await page.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
+    const uids = await page.evaluate(async () => {
+        const users = await Promise.all([1, 2, 3].map(() => window.AuthCore.anonymousSessionOnly()));
+        return [...users.map((u) => u.uid), window.AuthCore.auth.currentUser.uid];
+    });
+    assert.equal(new Set(uids).size, 1, `one uid for every caller and the current user (${uids.join(', ')})`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
 test('LA1: a student who joined first sees The Dig arrive live on /join/ and the dashboard', { skip, timeout: 180000 }, async () => {
     // 1. The student joins with nothing assigned.
     const sctx = await context();
