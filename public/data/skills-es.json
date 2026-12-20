@@ -123,6 +123,114 @@
         "module": "ser-o-estar",
         "step": "scn:p1a"
       }
+    },
+    "es.grammar.past.background-event": {
+      "name": "Scene or event (imperfect or preterite)",
+      "studentName": "Scene or event: cantaban · falló",
+      "canDo": "I can tell what was going on from what happened once when I read a past story (cantaban, falló).",
+      "standards": [
+        "ACTFL Interpretive Reading"
+      ],
+      "reteach": {
+        "module": "el-mundial",
+        "step": "puerta:3"
+      }
+    },
+    "es.verb.past.meaning-change": {
+      "name": "Verbs that change meaning in the past (conocía, conocí)",
+      "studentName": "Knew or met: conocía · conocí",
+      "canDo": "I can understand what tener, conocer or saber means in each past tense when I read it (conocía: knew; conocí: met).",
+      "standards": [
+        "ACTFL Interpretive Reading"
+      ],
+      "reteach": {
+        "module": "el-mundial",
+        "step": "puerta:4"
+      }
+    },
+    "es.culture.ar.vos": {
+      "name": "Vos (Argentina)",
+      "studentName": "Vos means tú",
+      "canDo": "I can understand vos when I hear it, the tú of Argentina (¿Y vos de dónde sos?).",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-mundial",
+        "step": "puerta:1"
+      }
+    },
+    "es.register.tu-usted": {
+      "name": "Tú or usted",
+      "studentName": "Tú or usted",
+      "canDo": "I can understand whether someone is speaking to me as usted or as tú when I hear it, and answer the same way (¿Y usted?, háblame de tú).",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-viaje",
+        "step": "puerta:2"
+      }
+    },
+    "es.verb.conditional": {
+      "name": "Would (the conditional)",
+      "studentName": "Would: escucharía",
+      "canDo": "I can understand a “what would you do” question when I hear it, and answer with would (¿Qué haría usted? Escucharía.).",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-viaje",
+        "step": "puerta:3"
+      }
+    },
+    "es.verb.subjunctive.unknown": {
+      "name": "Something not found yet (que esté)",
+      "studentName": "One that might be: esté",
+      "canDo": "I can understand the difference between something that exists and something someone is still looking for when I read it (que está, que esté).",
+      "standards": [
+        "ACTFL Interpretive Reading"
+      ],
+      "reteach": {
+        "module": "el-viaje",
+        "step": "puerta:5"
+      }
+    },
+    "es.grammar.tener-que": {
+      "name": "Have to (tenemos que + verb)",
+      "studentName": "Have to: tenemos que",
+      "canDo": "I can understand what we have to do when I hear tenemos que and a verb (tenemos que llevar la basura).",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-amanecer",
+        "step": "part:c3.que-tenemos-que-hacer-con-la-basura"
+      }
+    },
+    "es.grammar.hay": {
+      "name": "There is, there isn't (hay, no hay)",
+      "studentName": "hay · no hay",
+      "canDo": "I can understand hay and no hay when I hear them (no hay luz, no hay basureros).",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-amanecer",
+        "step": "part:c7.en-el-parque-no-hay-basureros-donde-ponemos-la-basura"
+      }
+    },
+    "es.time.day-parts": {
+      "name": "Parts of the day",
+      "studentName": "mañana · tarde · noche",
+      "canDo": "I can understand when something happens when I hear por la mañana, por la tarde or por la noche.",
+      "standards": [
+        "ACTFL Interpretive Listening"
+      ],
+      "reteach": {
+        "module": "el-amanecer",
+        "step": "part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer"
+      }
     }
   }
 }

@@ -1373,7 +1373,27 @@ export const SKILL_RETEACH_BELOW = 0.7;
      video_stop_answer  meta.stop, meta.correct (check stops only)
    FIRST TRY: a student's first answer to each scenario or stop counts, once. Replaying a game
    that deals the same scenario again, or answering a stop again on a rewatch, adds nothing. */
-export const ROUND_KEY = /^(cat|scn|stop):[a-z0-9][a-z0-9_.-]*$/i;
+/* HISTORIAS (AA-145, SK5, 2026-12-20): the five Español stories use four more key forms, the ones
+   their answers already carry (docs/skills.md, "Historias"):
+     puerta:<n>       a Puerta (El Viaje, El Mundial, La selva, La Habana): the `choice` event with
+                      category 'gate' and scenarioIndex n. Right when its score is above 0, the
+                      Español report's own rule. Every Puerta locks after one answer, and a replay's
+                      answer is later, so the first is the first try.
+     part:<chapter>.<question>  an El amanecer pause question: historia_pause_answer's `part` (the
+                      chapter, c1…c7) and its fixed Spanish `question`, slugged (questionSlug)
+                      because one chapter can hold several stops. Every try is sent; the first counts.
+     emb:<slot> / adu:<slot>  a slot of the story's Embarque or Aduana (checks.json slots[].k,
+                      lowercased: emb:s2). Not events: the student's own saved
+                      module_progress/{story}.checks, read as the Español report's growthReport reads
+                      them. The two phases are two items of the same skill, so El Mundial's
+                      Embarque → Aduana reads as growth per skill.
+   Estampas niveles are keyed by item id and keep their own report (skillItemsFor). */
+export const ROUND_KEY = /^(cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*$/i;
+export const STORY_KEY = /^(puerta|part|emb|adu):/i;
+/* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
+   scripts/check-modules.js, which holds every part: key to a real stop. */
+export const questionSlug = (q) => String(q == null ? '' : q).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const roundCategory = (c) => String(c == null ? '' : c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const isRoundItems = (map) => !!map && Object.keys(map).some((k) => ROUND_KEY.test(k));
 function roundOf(e) {
@@ -1391,7 +1411,30 @@ function roundOf(e) {
     if (e.event === 'video_stop_answer' && m.stop != null && typeof m.correct === 'boolean') {
         return { id: `stop:${m.stop}`, stop: String(m.stop), cat: '', correct: m.correct };
     }
+    // AA-145: a historia's Puerta and an El amanecer pause question. Forks are never scored.
+    if (e.event === 'choice' && m.category === 'gate' && m.scenarioId == null && Number.isInteger(Number(m.scenarioIndex)) && m.score != null) {
+        const key = `puerta:${Number(m.scenarioIndex)}`;
+        return { id: key, key, cat: '', correct: Number(m.score) > 0 };
+    }
+    if (e.event === 'historia_pause_answer' && m.part != null && m.question != null && typeof m.correct === 'boolean') {
+        const key = `part:${String(m.part).toLowerCase()}.${questionSlug(m.question)}`;
+        return { id: key, key, cat: '', correct: m.correct };
+    }
     return null;
+}
+/* A historia's Embarque and Aduana (AA-145): [{ id: 'emb:s1' | 'adu:s1', key, correct }] from the
+   student's own module_progress/{story}.checks ({ emb: [0|1], adu: [0|1], aduDone }), slot i being
+   s<i+1>. The Aduana counts once it is finished (aduDone not false), as in growthReport. */
+export function storyCheckRounds(student, mod) {
+    const c = student && student.raw && student.raw.progress && student.raw.progress[mod] && student.raw.progress[mod].checks;
+    if (!c) return [];
+    const out = [];
+    const phase = (arr, pre) => (Array.isArray(arr) ? arr : []).forEach((v, i) => {
+        if (v === 0 || v === 1 || typeof v === 'boolean') out.push({ id: `${pre}:s${i + 1}`, key: `${pre}:s${i + 1}`, cat: '', correct: v === 1 || v === true });
+    });
+    phase(c.emb, 'emb');
+    if (c.aduDone !== false) phase(c.adu, 'adu');
+    return out;
 }
 /* One student's first answer to each scenario or stop in one game or video, oldest first:
    [{ id, cat, stop?, correct, ms }]. From their events (rounds are never in scenario_attempts). */
@@ -1409,6 +1452,7 @@ export function roundKeyFor(map, r) {
     if (!map || !r) return null;
     const has = (k) => map[k] && Array.isArray(map[k].skills) && map[k].skills.length;
     if (r.stop != null) return has(`stop:${r.stop}`) ? `stop:${r.stop}` : null;
+    if (r.key != null) return has(r.key) ? r.key : null;
     if (has(`scn:${r.id}`)) return `scn:${r.id}`;
     if (r.cat && has(`cat:${r.cat}`)) return `cat:${r.cat}`;
     return null;
@@ -1417,7 +1461,8 @@ export function roundKeyFor(map, r) {
 /* Which assigned modules feed the Skills card (AA-130; games and videos AA-144): every live
    registry row with `items` that is assigned, and is either in module-data.js (a lab or a
    Challenge, keyed by step) or keyed by rounds or stops (a game or a video). Estampas niveles
-   (series rows keyed by item id) have their own Español report. ONE rule, used by the Skills card
+   (series rows keyed by item id) have their own Español report; a historia (a story with no series,
+   keyed by puerta: / part: / emb: / adu:, AA-145) is on the card. ONE rule, used by the Skills card
    (teacher.js) and Insider's teacher demand (teacher-demand.js classSplit), so their numbers agree. */
 export function skillItemsFor(registry = [], assigned = [], metaById = {}) {
     const have = assigned instanceof Set ? assigned : new Set(assigned);
@@ -1425,7 +1470,7 @@ export function skillItemsFor(registry = [], assigned = [], metaById = {}) {
     for (const m of registry || []) {
         if (!m || !m.items || m.retired || !have.has(m.id)) continue;
         if (metaById[m.id] && !m.series) out[m.id] = m.items;
-        else if ((m.type === 'game' || m.type === 'video') && isRoundItems(m.items)) out[m.id] = m.items;
+        else if ((m.type === 'game' || m.type === 'video' || (m.type === 'story' && !m.series)) && isRoundItems(m.items)) out[m.id] = m.items;
     }
     return out;
 }
@@ -1453,7 +1498,7 @@ export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
                 for (const id of (item && item.skills) || []) { const k = skill(id); if (!k.items.has(`${mod}|${key}`)) k.items.set(`${mod}|${key}`, { module: mod, step: key, right: 0, checks: 0 }); }
             }
             for (const s of students) {
-                for (const r of firstRounds(s, mod)) {
+                for (const r of [...firstRounds(s, mod), ...storyCheckRounds(s, mod)]) {
                     const key = roundKeyFor(map, r);
                     if (key) count(mod, key, map[key].skills, s.uid, r.correct ? 1 : 0, 1);
                 }

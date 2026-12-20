@@ -9,7 +9,7 @@ Written 2026-12-19 (AA-130, SK1). The fields and the counting rules are in [`doc
 3. **Events carry only the item** (a step's `scenarioIndex`, an Estampas `itemId`), **never a skill.**
 4. **Reports join at read time.** Mission Control's Skills card: `derive.js` `skillSplits()` + the catalog. Nothing new is collected, so tagging or re-tagging never touches a student's device or `firestore.rules`.
 
-Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142); Real World Ready and Room to Think (the two Challenges, all 48 scenarios, 23 skills: `fin.money.*`, `sel.conflict.*`, more `sel.social.*` and `dc.info.*`, `sel.self.plan-for-others` and `sel.self.first-ten-minutes`, AA-143). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Games and videos (AA-144): Read the Signal, Before You Send, The Rumor Mill, Money Moves, Take the Bait and ¿Ser o estar? by round, the two Why Your Brain Does That episodes by check stop (below). Next to tag (`docs/skill-coverage-audit.md`): D, the historias (AA-145). Sims are parked; Pattern Lab is never tagged.
+Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142); Real World Ready and Room to Think (the two Challenges, all 48 scenarios, 23 skills: `fin.money.*`, `sel.conflict.*`, more `sel.social.*` and `dc.info.*`, `sel.self.plan-for-others` and `sel.self.first-ten-minutes`, AA-143). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Games and videos (AA-144): Read the Signal, Before You Send, The Rumor Mill, Money Moves, Take the Bait and ¿Ser o estar? by round, the two Why Your Brain Does That episodes by check stop (below). The five historias (AA-145): El Viaje, El Mundial, La selva and La Habana by Puerta, El amanecer by pause question, and El Mundial's Embarque → Aduana as a growth pair per skill (below); 9 new `es.*` skills, 6 reused. Sims are parked; Pattern Lab is never tagged.
 
 **RWR and RTT labs don't record per-Case answers yet; they're Practices until rebuilt.** Their registry rows carry `skillRole: "practices"` and `practicesSkills` (the skills each one practises), never `items`, so nothing they do counts as evidence. Until then their skills' `reteach` is the Challenge scenario that feeds them, and Mission Control only shows those skills once a class has the Challenge assigned.
 
@@ -31,9 +31,25 @@ A round in no key (its scenario untagged and its category untagged) counts nowhe
 - **Not yet:** badges (a student's My skills) count no game or video yet (`BADGE_TYPES_SKIPPED` in `skill-badges-core.js`); Insider's teacher demand reads `scenario_attempts` only, so it shows labs and Challenges.
 - **check-modules** holds every key to something real: a `cat:` to a category in the game's own bank (`const scenarios = [` in its page), a `scn:` to a scenario id there (¿Ser o estar?: an id in `items.json`; Take the Bait: `cat:real-or-bait` only), a `stop:` to a `check` stop in the video's `watch.json`. And it fails Pattern Lab with any `items` (an aptitude-style skill score would read as a test-prep claim).
 
+## Historias (AA-145)
+
+The five Español stories answer in shapes no lab or game uses, so their `items` use four more key forms, the ones their answers already carry:
+
+| Key | Means | Read from |
+| --- | --- | --- |
+| `puerta:<n>` | a Puerta (El Viaje, El Mundial, La selva, La Habana), its `n` in the story's `report.json` | the `choice` event with `category: 'gate'` and `scenarioIndex` n; right when `score` > 0 (the Español report's rule). A Puerta with several blanks is one check |
+| `part:<chapter>.<question>` | an El amanecer pause question (choose or pick): its chapter (`c1`…`c7`) and its fixed Spanish question, slugged (`derive.js` `questionSlug`: no accents, lowercase, dashes), since a chapter can hold several stops | `historia_pause_answer` (`part`, `question`, `correct`); every try is sent, the first counts |
+| `emb:<slot>` / `adu:<slot>` | a slot of the story's Embarque or Aduana (`checks.json` `slots[].k`, lowercased: `emb:s2`) | the student's own `module_progress/{story}.checks` (`emb`, `adu`: 0 or 1 per slot), as the Español report's growth table reads it; the Aduana counts once finished (`aduDone` not false). Tag a slot's `emb:` and `adu:` to the **same** skills: the card then shows the before and the after as two items of one skill |
+
+- **First try:** a Puerta locks after one answer, so its first `choice` is the first try; a replay adds nothing. Forks are never scored. Embarque is never repeated on resume.
+- **On the card:** the card's items say "story question"; reteach names the place: "Use El Mundial, Puerta 2.", "Use El amanecer, the stop in chapter 4.", "Use El Mundial, its Embarque, item 3."
+- **Not yet:** badges count no historia (`skipsBadges` in `skill-badges-core.js`: a story with no series), as with games and videos. Embarque → Aduana is tagged on El Mundial only; El Viaje, La selva and La Habana's checks are not tagged yet.
+- **check-modules** holds each key to something real (a scored Puerta in `report.json`, a graded stop in `script.js`, a slot of `checks.json`, whose slot i must be `S<i+1>`) and fails a Puerta or a graded stop with no skills.
+- **Standards:** each new `es.*` skill carries its ACTFL mode (`ACTFL Interpretive Listening` or `ACTFL Interpretive Reading`) from [`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md), its source opened live 2026-12-20. The Estampas skills and `es.grammar.ser-estar` keep `[]` until a map names theirs.
+
 ## The id rule, and never renaming
 
-- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`). Reuse a domain before adding one.
+- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español; AA-145 adds `es.grammar.*`, `es.verb.*`, `es.register.*`, `es.culture.ar.*` and `es.time.*` areas), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`). Reuse a domain before adding one.
 - **A live id is never renamed.** Reports join old answers to skills through the registry, so a renamed id splits one skill's history in two. Change the `name`, `studentName` or `canDo` freely (they are only words); to retire a skill, take it off every item and leave it in the catalog.
 - Reuse a skill across labs when the Can-Do line is the same ability: "Raise it in the right room" is fed by Social Intelligence Cases 2 and 3 and Professional Brand Cases 3 and 5, and the card combines them.
 
@@ -61,6 +77,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 - `skills-es.json` equals the `es.*` skills in `skills.json`.
 - A lab's `items`: every key is a step inside `0…stepsTotal-1`, every listed step names at least one skill, and every skill is in the catalog.
 - A game's or a video's `items` (AA-144): every key is `cat:` / `scn:` (a game) or `stop:` (a video) and names a real category, scenario or check stop; Pattern Lab has none.
+- A historia's `items` (AA-145): `puerta:` / `part:` / `emb:` / `adu:`, each naming something real, and every Puerta and graded stop tagged.
 - An Estampas nivel's `items`: as before (AA-115), against the same catalog.
 - A lab's `skillRole` (AA-143): `practices` or `introduces`, only on a lab with no `items`, with `practicesSkills` from the catalog.
 

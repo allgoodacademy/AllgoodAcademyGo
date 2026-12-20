@@ -1626,6 +1626,13 @@
       "mastery": null,
       "evidence": [],
       "skillTags": [],
+      "items": {
+        "puerta:1": {"skills": ["es.grammar.past.background-event"]},
+        "puerta:2": {"skills": ["es.register.tu-usted"]},
+        "puerta:3": {"skills": ["es.verb.conditional"]},
+        "puerta:4": {"skills": ["es.register.tu-usted"]},
+        "puerta:5": {"skills": ["es.verb.subjunctive.unknown"]}
+      },
       "status": "reviewed"
     },
     {
@@ -1646,6 +1653,23 @@
       "mastery": null,
       "evidence": [],
       "skillTags": [],
+      "items": {
+        "puerta:1": {"skills": ["es.culture.ar.vos"]},
+        "puerta:2": {"skills": ["es.verb.past.meaning-change"]},
+        "puerta:3": {"skills": ["es.grammar.past.background-event"]},
+        "puerta:4": {"skills": ["es.verb.past.meaning-change"]},
+        "puerta:5": {"skills": ["es.grammar.past.background-event", "es.verb.past.meaning-change"]},
+        "emb:s1": {"skills": ["es.verb.past.meaning-change"]},
+        "emb:s2": {"skills": ["es.verb.past.meaning-change"]},
+        "emb:s3": {"skills": ["es.grammar.past.background-event"]},
+        "emb:s4": {"skills": ["es.verb.past.meaning-change"]},
+        "emb:s5": {"skills": ["es.grammar.past.background-event"]},
+        "adu:s1": {"skills": ["es.verb.past.meaning-change"]},
+        "adu:s2": {"skills": ["es.verb.past.meaning-change"]},
+        "adu:s3": {"skills": ["es.grammar.past.background-event"]},
+        "adu:s4": {"skills": ["es.verb.past.meaning-change"]},
+        "adu:s5": {"skills": ["es.grammar.past.background-event"]}
+      },
       "status": "reviewed"
     },
     {
@@ -1666,6 +1690,12 @@
       "mastery": null,
       "evidence": [],
       "skillTags": [],
+      "items": {
+        "puerta:1": {"skills": ["es.plural.article"]},
+        "puerta:2": {"skills": ["es.plural.article", "es.adj.color"]},
+        "puerta:3": {"skills": ["es.number.1-10"]},
+        "puerta:4": {"skills": ["es.plural.article", "es.number.1-10"]}
+      },
       "status": "reviewed"
     },
     {
@@ -1693,6 +1723,12 @@
         { "claim": "Embarque before and Aduana after show growth on the same four ideas (supporting, not in the rule)", "event": "ev_aduana" }
       ],
       "skillTags": [],
+      "items": {
+        "puerta:1": {"skills": ["es.grammar.ser-estar"]},
+        "puerta:2": {"skills": ["es.grammar.ser-estar"]},
+        "puerta:3": {"skills": ["es.grammar.ser-estar"]},
+        "puerta:4": {"skills": ["es.grammar.ser-estar"]}
+      },
       "status": "reviewed"
     },
     {
@@ -1713,6 +1749,17 @@
       "mastery": null,
       "evidence": [],
       "skillTags": [],
+      "items": {
+        "part:c2.que-animal-es": {"skills": ["es.listen.question-words"]},
+        "part:c3.que-tenemos-que-hacer-con-la-basura": {"skills": ["es.grammar.tener-que"]},
+        "part:c4.toca-la-roca-grande": {"skills": ["es.adj.size"]},
+        "part:c4.toca-la-roca-gris": {"skills": ["es.adj.color"]},
+        "part:c6.que-tenemos-que-hacer": {"skills": ["es.grammar.tener-que"]},
+        "part:c7.hace-mucho-frio-que-tenemos-que-llevar": {"skills": ["es.grammar.tener-que"]},
+        "part:c7.no-hay-luz-que-tenemos-que-usar": {"skills": ["es.grammar.hay", "es.grammar.tener-que"]},
+        "part:c7.en-el-parque-no-hay-basureros-donde-ponemos-la-basura": {"skills": ["es.grammar.hay"]},
+        "part:c7.vamos-a-ver-el-amanecer-cuando-es-el-amanecer": {"skills": ["es.time.day-parts"]}
+      },
       "status": "reviewed"
     },
     {

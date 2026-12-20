@@ -1159,7 +1159,46 @@ let SKILL_CATALOG = {};
       for (const k of it.skills) if (!SK[k]) fail(`${where}: "${key}" names skill "${k}", which is not in ${FILE}`);
     }
   }
-  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired && x.type !== 'game' && x.type !== 'video')) {
+  // AA-145 (SK5): a HISTORIA's `items` (a story row with no series) are keyed by what its answers
+  // already carry (docs/skills.md, "Historias"): puerta:<n>, a scored Puerta in its report.json;
+  // part:<chapter>.<question slug>, a graded stop (choose or pick) of El amanecer's script.js;
+  // emb:<slot> / adu:<slot>, a slot of its checks.json (slot i is s<i+1>). Each must exist.
+  const qSlug = (q) => String(q).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');   // derive.js questionSlug
+  const STORY = /^(puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*$/;
+  for (const m of REGISTRY.filter((x) => x.items && x.type === 'story' && !x.series && !x.retired)) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    const dir = path.join('public', m.url || '');
+    const rep = fs.existsSync(path.join(root, dir, 'report.json')) ? JSON.parse(read(path.join(dir, 'report.json'))) : { puertas: [] };
+    const puertas = new Set((rep.puertas || []).map((p) => `puerta:${p.n}`));
+    const chk = fs.existsSync(path.join(root, dir, 'checks.json')) ? JSON.parse(read(path.join(dir, 'checks.json'))) : null;
+    const slots = new Set();
+    if (chk) (chk.slots || []).forEach((sl, i) => {
+      if (String(sl.k).toLowerCase() !== `s${i + 1}`) fail(`${dir}checks.json: slot ${i + 1} is "${sl.k}"; the skills join reads slot i as s<i+1>`);
+      slots.add(`emb:s${i + 1}`); slots.add(`adu:s${i + 1}`);
+    });
+    const parts = new Set();
+    const scriptFile = path.join(dir, 'script.js');
+    if (fs.existsSync(path.join(root, scriptFile))) {
+      const src = read(scriptFile);
+      const chapters = [...src.matchAll(/\bid:'(c\d+)'/g)].map((x) => ({ id: x[1], at: x.index }));
+      for (const x of src.matchAll(/type:'(choose|pick)',q:'([^']+)'/g)) {
+        const ch = chapters.filter((c) => c.at < x.index).pop();
+        if (ch) parts.add(`part:${ch.id}.${qSlug(x[2])}`);
+      }
+    }
+    for (const [key, it] of Object.entries(m.items)) {
+      if (!STORY.test(key)) fail(`${where}: \`items\` key "${key}" must be puerta:<n>, part:<chapter>.<question>, emb:<slot> or adu:<slot> (a historia, AA-145)`);
+      else if (key.startsWith('puerta:') && !puertas.has(key)) fail(`${where}: \`items\` names "${key}", which is not a scored Puerta in ${dir}report.json`);
+      else if (key.startsWith('part:') && !parts.has(key)) fail(`${where}: \`items\` names "${key}", which is not a graded (choose or pick) stop in ${scriptFile} (chapter id, then the question slugged)`);
+      else if (/^(emb|adu):/.test(key) && !slots.has(key)) fail(`${where}: \`items\` names "${key}", which is not a slot of ${dir}checks.json`);
+      if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: \`items\` "${key}" names no skills`); continue; }
+      for (const k of it.skills) if (!SK[k]) fail(`${where}: "${key}" names skill "${k}", which is not in ${FILE}`);
+    }
+    // Every graded item is tagged: each Puerta and each graded stop (AA-145 "every graded Puerta and
+    // pause question"), so a new Puerta or stop can't ship untagged.
+    for (const k of [...puertas, ...parts]) if (!m.items[k]) fail(`${where}: graded item "${k}" has no skills in \`items\` (tag it, docs/skills.md "Historias")`);
+  }
+  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired && x.type !== 'game' && x.type !== 'video' && x.type !== 'story')) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: \`items\` must map a step index to { skills }`); continue; }
     if (m.type !== 'lab' && m.type !== 'challenge') fail(`${where}: only a lab, a Challenge, a game, a video or a series nivel may have \`items\` (got type "${m.type}")`);
