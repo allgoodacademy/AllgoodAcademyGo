@@ -8,11 +8,16 @@
 //   3 assign   Give them one lesson               (signed in, nothing assigned)
 //   4 results  Waiting on your students / See your first results
 //   ✓          You're all set.
+// Then, in the same place (AA-139, NX1): the What's next card, nxCard() below.
 //
 // The card's memory is one localStorage key, aa_ns_v1 (device-only, never sent):
-//   { tried, codeShown, reportsSeen, hidden }: each a time (ms) when it happened.
+//   { tried, codeShown, reportsSeen, hidden }: each a time (ms) when it happened, and
+//   seenAt (AA-139): when this device last opened a teacher's Home (for "Pick up where you left off").
 export const KEY = 'aa_ns_v1';
 export const OLD_MS = 7 * 864e5;
+export const BACK_MS = 14 * 864e5;
+// An assigned item is still underway until this share of the students it reaches finished it.
+export const NX_FINISHED = 0.75;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -89,4 +94,26 @@ export function startHidden({ s = {}, t, now = Date.now() }) {
     if (!t || s.tried || s.codeShown) return false;
     if (t.started > 0 && s.reportsSeen) return true;
     return !!(t.firstResultAt && now - t.firstResultAt >= OLD_MS);
+}
+
+// THE WHAT'S NEXT CARD (AA-139, NX1, happy path stage 4). It takes the "You're all set" place
+// once getting started is behind her: something assigned, a student started, and Reports seen
+// (or the Next step card hidden, or her first results a week or more old), and nothing she has
+// assigned is still underway (under NX_FINISHED of its students finished, or nobody on it yet).
+// It shows ONE lesson, picked by derive.js whatsNext() (the three rules and the why line).
+// A teacher back after BACK_MS (14 days) since this device last saw her Home gets the same
+// card as "Pick up where you left off".
+// in: { mode, asStudent, s: aa_ns_v1, later, t: { assigned, started, firstResultAt, className,
+//       items: [{ n, done }] per assigned item }, pick: whatsNext() or null, lastSeen, now }
+// out: null or { kicker, back, pick, go: 'Assign to <class>' }
+export function underway(items = []) {
+    return items.filter((x) => !x.n || x.done < NX_FINISHED * x.n).length;
+}
+export function nxCard({ mode, asStudent, s = {}, later, t, pick, lastSeen = 0, now = Date.now() }) {
+    if (asStudent || later || mode !== 'signed-in' || !t || !pick) return null;
+    const results = t.assigned > 0 && t.started > 0;
+    const pastStart = !!s.reportsSeen || !!s.hidden || !!(t.firstResultAt && now - t.firstResultAt >= OLD_MS);
+    if (!results || !pastStart || underway(t.items)) return null;
+    const back = !!(lastSeen && now - lastSeen >= BACK_MS);
+    return { kicker: back ? 'Pick up where you left off' : 'What\u2019s next', back, pick, go: `Assign to ${t.className || 'your class'}` };
 }

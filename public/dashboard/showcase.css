@@ -744,6 +744,7 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 .ns-w{margin:0 0 12px;font-size:16px;line-height:1.5;color:var(--color-ink-soft);max-width:62ch}
 .ns-w b{color:var(--color-ink)}
 .ns-b{display:flex;gap:10px;flex-wrap:wrap}
+.ns-sk{margin:-6px 0 12px;font-size:14px;line-height:1.45;color:var(--color-ink-soft);max-width:62ch}
 .ns-go,.ns-ghost{min-height:44px;min-width:44px;border-radius:999px;padding:0 20px;font:700 15px/1 var(--font-ui);cursor:pointer}
 .ns-go{background:var(--color-orange);color:#fff;border:0}
 .ns-go:hover{background:var(--color-orange-deep)}

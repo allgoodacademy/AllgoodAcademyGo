@@ -304,7 +304,7 @@
     <script type="module">
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
-        import { tourFunnel, tourAlarms, nsFunnel } from './help-funnel.js';
+        import { tourFunnel, tourAlarms, nsFunnel, nxFunnel } from './help-funnel.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
         import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
@@ -2058,6 +2058,14 @@
             const ns = nsFunnel(ev('ns_step'));
             const nsCard = card('Next step card · teachers', ns.some(r => r.show) ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Step</th><th class="${th}">Saw it</th><th class="${th}">Show me</th><th class="${th}">Done</th><th class="${th}">Not now</th></tr></thead><tbody>${ns.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(r.label)}</td><td class="text-right px-2">${r.show || dash}</td><td class="text-right px-2">${r.go ? `${r.go} <span class="text-slate-400 font-normal">(${pct(r.go, r.show)}%)</span>` : dash}</td><td class="text-right px-2 font-bold">${r.done ? `${r.done} <span class="text-slate-400 font-normal">(${pct(r.done, r.show)}%)</span>` : dash}</td><td class="text-right px-2">${r.later || dash}</td></tr>`).join('')}</tbody></table></div><p class="text-[10px] text-slate-400 mt-2">Different teachers per column. A step is Done when the card moves past it on that device. Step 2 is "Make your free class" in the preview, then "Get your students in" once signed in.</p>` : emptyMsg('No teacher has seen the Next step card in this range.'));
 
+            // AA-139: the What's next card, beside it. Its events are on the teacher stream (t_action
+            // nx_card), read only when asked for: the same 30-day read as People's views table.
+            const nxCard = (() => {
+                const head = '<h2 id="nx-h" tabindex="-1" class="text-sm font-bold text-slate-700 mb-2">What\u2019s next card \u00b7 teachers \u00b7 last 30 days</h2>';
+                if (!store.has(TEACHER_VIEWS_KEY)) return `<div class="v2-card p-4">${head}<p class="text-xs text-slate-500 mb-2">After their first results, one suggested lesson with Assign, See other options and Not now. Reads every teacher's activity of the last 30 days (at most 5,000 events), so it waits for you to ask.</p><button type="button" class="pill pill-quiet" id="btn-nx-count">Count What\u2019s next</button></div>`;
+                const nx = nxFunnel(store.rows(TEACHER_VIEWS_KEY).filter(e => showTest || !(userIndex[e.uid] && userIndex[e.uid].isTest)));
+                return `<div class="v2-card p-4">${head}${nx.some(r => r.show) ? `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Picked by rule</th><th class="${th}">Saw it</th><th class="${th}">Assign</th><th class="${th}">Assigned it</th><th class="${th}">Other options</th><th class="${th}">Not now</th></tr></thead><tbody>${nx.map(r => `<tr class="border-t border-slate-50"><td class="py-1.5 pr-2 font-bold text-slate-700">${esc(r.label)}</td><td class="text-right px-2">${r.show || dash}</td><td class="text-right px-2">${r.assign ? `${r.assign} <span class="text-slate-400 font-normal">(${pct(r.assign, r.show)}%)</span>` : dash}</td><td class="text-right px-2 font-bold">${r.assigned || dash}</td><td class="text-right px-2">${r.other || dash}</td><td class="text-right px-2">${r.later || dash}</td></tr>`).join('')}</tbody></table></div><p class="text-[10px] text-slate-400 mt-2">Different teachers per column. Assigned it: pressed Assign and assigned that same lesson. The number it should move: teachers who assign a second lesson within 14 days of their first results.</p>` : emptyMsg('No teacher has seen the What\u2019s next card in the last 30 days.')}</div>`;
+            })();
             const viewRows = count(opens.filter(e => e.meta.mode === 'panel'), e => e.meta.view).slice(0, 8);
             const maxV = viewRows.length ? viewRows[0][1] : 1;
             return `${errorStrip()}
@@ -2077,7 +2085,7 @@
                 </div>
                 <div class="mb-6">${card('Every article', artTable)}</div>
                 <div class="grid lg:grid-cols-3 gap-4 mb-6">${tourCards}</div>
-                <div class="mb-6">${nsCard}</div>
+                <div class="grid lg:grid-cols-2 gap-4 mb-6">${nsCard}${nxCard}</div>
                 <div class="grid lg:grid-cols-2 gap-4">
                     ${card('Where help gets opened (dashboard view)', viewRows.length ? hbarRows(viewRows.map(([v, n]) => ({ label: v, pct: pct(n, maxV), n })), r => `${r.n}`) : emptyMsg('Nobody has opened the ? panel in this range.'))}
                     ${card('"Do it for me" shortcuts', (() => { const rows = count(cuts, e => e.meta.shortcut); return rows.length ? `<div class="space-y-1 text-xs">${rows.map(([k, n]) => `<div class="flex justify-between"><span class="text-slate-700">${esc((HELP_SHORTCUTS[k] || {}).label || k)}</span><span class="font-bold">${n}</span></div>`).join('')}</div>` : emptyMsg('No shortcuts used in this range.'); })())}
@@ -4663,6 +4671,8 @@
             const tc = p.querySelector('#tile-class'); if (tc) tc.onchange = () => { tileView.klass = tc.value; paint(currentRoute().page, currentRoute().arg); $('tile-class').focus(); };
             const aa = p.querySelector('#btn-att-all'); if (aa) aa.onclick = () => { attentionAll = !attentionAll; paint(page); $('btn-att-all').focus(); };
             const bt = p.querySelector('#btn-bi-tour'); if (bt) bt.onclick = () => startBiTour();
+            // AA-139: Help's What's next card reads the teacher stream only when asked.
+            const nxb = p.querySelector('#btn-nx-count'); if (nxb) nxb.onclick = async () => { nxb.disabled = true; nxb.textContent = 'Counting\u2026'; await store.load([TEACHER_VIEWS_KEY]); paint('help'); const h = $('nx-h'); if (h) h.focus(); };
             if (page === 'numbers') { const a = currentRoute().arg; const el = a && $(`term-${a}`); if (el) { el.scrollIntoView({ block: 'start' }); el.querySelector('dt').focus(); } }
         }
         function startBiTour() { runTour(HELP_TOURS['insider-bi'], { document, onStep: () => {} }); }

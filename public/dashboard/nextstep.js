@@ -12,7 +12,16 @@
 // never sent). "Not now" hides it until the next visit (a page load), in memory.
 // Telemetry: ns_step { step, event: show | go | done | later } through Help's stream
 // (window.AgHelp.nsStep), which records it only from a teacher's face.
-import { KEY, PTR, nextStep, startHidden } from '/dashboard/nextstep-core.js';
+//
+// WHAT'S NEXT (AA-139, NX1): once getting started is done, the same place shows ONE suggested
+// lesson ("What's next", or "Pick up where you left off" after 14+ days away), with a why line,
+// Assign to <class> (the Showcase's own Assign sheet, Whole class picked), See other options
+// (Labs) and Not now. When it shows is nxCard() in nextstep-core.js; which lesson is
+// whatsNext() in /mission-control/derive.js. Rule 3 reads /data/assign-ranking.json, written at
+// deploy time (scripts/ci/build-assign-ranking.mjs); the repo's copy is empty, so elsewhere rule 3 never picks.
+// Telemetry: nx_card { event: show | assign | other | later, rule, itemId } as a t_action on
+// the teacher stream (window.agTeacher.trackNx), a signed-in teacher's only.
+import { KEY, PTR, nextStep, startHidden, nxCard } from '/dashboard/nextstep-core.js';
 
 const html = document.documentElement;
 const $ = (id) => document.getElementById(id);
@@ -34,6 +43,11 @@ let justDone = false;    // Reports opened on this visit: the ✓ shows once, th
 let checkedOld = false;  // asked once per load: a teacher from before the card starts hidden
 const seen = new Set();  // steps whose 'show' was recorded on this visit
 let lastCur = null;      // the step on screen, to record its 'done' when it moves on
+const LAST_SEEN = read().seenAt || 0;   // when this device last opened a teacher's Home
+let seenStamped = false;
+let whatsNext = null;    // derive.js whatsNext(), loaded once a signed-in teacher is here
+let ranking = null;      // /data/assign-ranking.json ids, most teachers first ([] without it)
+const nxSeen = new Set(); // suggestions whose 'show' was recorded on this visit
 
 function teacherFacts() {
     const t = window.agTeacher;
@@ -42,22 +56,53 @@ function teacherFacts() {
     let started = 0;
     ids.forEach((id) => { started = Math.max(started, t.progress(id).started); });
     return {
-        code: t.code, teacherName: t.teacherName, readOnly: t.readOnly,
-        students: t.students.length, assigned: ids.length, started,
+        code: t.code, teacherName: t.teacherName, readOnly: t.readOnly, className: t.className,
+        students: t.students.length, assigned: ids.length, started, ids,
+        items: ids.map((id) => t.progress(id)),
         firstResultAt: typeof t.firstResultAt === 'function' ? t.firstResultAt() : 0,
     };
 }
+// The What's next card's inputs, loaded once: the picker and the other teachers' ranking.
+function loadNx() {
+    if (whatsNext !== null) return;
+    whatsNext = false;
+    import('/mission-control/derive.js').then((m) => { whatsNext = m.whatsNext; draw(); }).catch(() => { /* no card */ });
+    fetch('/data/assign-ranking.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null))
+        .then((j) => { ranking = (j && Array.isArray(j.items) ? j.items : []).filter((x) => typeof x === 'string'); draw(); })
+        .catch(() => { ranking = []; draw(); });
+}
+function decideNx(t) {
+    const d = window.agDash, api = window.agTeacher;
+    if (!t || t.readOnly || !whatsNext || ranking === null || !api) return null;
+    let pick = null;
+    try {
+        pick = whatsNext({ registry: d.registry, assigned: t.ids, weakSkills: api.weakSkills ? api.weakSkills() : [], ranking, skills: api.skillCatalog || {} });
+    } catch (e) { return null; }
+    return nxCard({ mode: d.teacherMode, asStudent: asStudent(), s: read(), later, t, pick, lastSeen: LAST_SEEN });
+}
+const nx = (event, card) => { const api = window.agTeacher; if (api && api.trackNx && card) api.trackNx(event, card.pick.rule, card.pick.id); };
 function decide() {
     const d = window.agDash;
     if (!d || !d.ready || !html.classList.contains('ag-sc-teacher') || html.classList.contains('ag-welcome')) return null;
     const t = d.teacherMode === 'signed-in' ? teacherFacts() : null;
     if (t && t.readOnly) return null;
+    if (t) {
+        loadNx();
+        // This visit's Home, for the next visit's "Pick up where you left off".
+        if (!seenStamped) { seenStamped = true; const s0 = read(); s0.seenAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s0)); } catch (e) { /* */ } }
+    }
     let s = read();
     if (t && !checkedOld) {
         checkedOld = true;
         if (!s.hidden && startHidden({ s, t })) { s.hidden = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* */ } }
     }
-    return nextStep({ mode: d.teacherMode, asStudent: asStudent(), s, later, justDone, t });
+    const r = nextStep({ mode: d.teacherMode, asStudent: asStudent(), s, later, justDone, t });
+    // Getting started is behind her (no card, or the ✓): the What's next card takes the place.
+    if (t && (!r || !r.cur)) {
+        const n = decideNx(t);
+        if (n) return { nx: n, steps: [], cur: null };
+    }
+    return r;
 }
 
 let card = null, lastKey = '';
@@ -82,10 +127,11 @@ function draw() {
     if (!c) return;
     c.hidden = !r;
     // The step that was on screen is done when the card moves past it.
-    const curId = r ? (r.cur ? r.cur.id : 'all') : null;
+    const curId = r ? (r.nx ? 'nx' : r.cur ? r.cur.id : 'all') : null;
     if (lastCur && curId && lastCur !== curId && r.steps.some((x) => x.id === lastCur && x.done)) ns(lastCur, 'done');
     if (curId) lastCur = curId;
     if (!r) { lastKey = ''; return; }
+    if (r.nx) { drawNx(c, r.nx); return; }
     const cur = r.cur;
     const onHome = !!document.querySelector('.sc-view[data-v="home"]:not([hidden])');
     if (cur && onHome && !seen.has(cur.id + (cur.waiting ? '-w' : ''))) { seen.add(cur.id + (cur.waiting ? '-w' : '')); ns(cur.id, 'show'); }
@@ -107,9 +153,40 @@ function draw() {
     }
     if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
 }
+// The What's next card. Assign carries the Showcase's own data-t="assign" (its Assign sheet,
+// Whole class picked) and See other options its data-sc-view="labs": this card only records.
+let nxLive = null;
+function drawNx(c, n) {
+    const p = n.pick;
+    const onHome = !!document.querySelector('.sc-view[data-v="home"]:not([hidden])');
+    const fresh = !nxSeen.has(p.id);
+    if (onHome && fresh) { nxSeen.add(p.id); nx('show', n); }
+    const key = JSON.stringify(['nx', p.id, p.why, n.kicker, n.go]);
+    if (key === lastKey) return;
+    lastKey = key;
+    const hadFocus = c.contains(document.activeElement);
+    const builds = p.builds.length ? `<p class="ns-sk">Builds: ${p.builds.slice(0, 3).map(esc).join(' \u00b7 ')}${p.builds.length > 3 ? ` and ${p.builds.length - 3} more` : ''}</p>` : '';
+    c.innerHTML = `<div class="ns-k"><span>${esc(n.kicker)}</span></div>
+        <h2 class="ns-t" id="ns-t">${esc(p.name)}</h2>
+        <p class="ns-w">${esc(p.why)}.</p>${builds}
+        <div class="ns-b"><button type="button" class="ns-go" data-ns="nx-assign" data-t="assign" data-tid="${esc(p.id)}">${esc(n.go)}</button><button type="button" class="ns-ghost" data-ns="nx-other" data-sc-view="labs">See other options</button><button type="button" class="ns-ghost" data-ns="later">Not now</button></div>`;
+    // Said once when it appears (a polite live region that already exists, so it is heard).
+    if (fresh && onHome) {
+        if (!nxLive) { nxLive = document.createElement('p'); nxLive.className = 'sr'; nxLive.id = 'ns-live'; nxLive.setAttribute('aria-live', 'polite'); }
+        if (nxLive.parentNode !== c.parentNode) c.parentNode.append(nxLive);   // inside the Showcase, where .sr applies
+        nxLive.textContent = '';
+        setTimeout(() => { nxLive.textContent = `${n.kicker}: ${p.name}. ${p.why}.`; }, 50);
+    }
+    if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
+}
 function onClick(e) {
     const b = e.target.closest('[data-ns]');
     if (!b) return;
+    if (b.dataset.ns === 'nx-assign' || b.dataset.ns === 'nx-other') {
+        // Recorded here; the Showcase's own click handler (on document) then does the rest.
+        nx(b.dataset.ns === 'nx-assign' ? 'assign' : 'other', decideNxNow());
+        return;
+    }
     const r = decide();
     const cur = r && r.cur;
     if (b.dataset.ns === 'go' && cur && PTR[cur.ptr] && window.AgHelp && window.AgHelp.point) {
@@ -118,6 +195,7 @@ function onClick(e) {
         return;
     }
     if (b.dataset.ns === 'later') {
+        if (r && r.nx) nx('later', r.nx);
         if (cur) ns(cur.id, 'later');
         later = true;
         draw();
@@ -152,4 +230,5 @@ function watch() {
 ['ag:dash', 'ag:teacher', 'ag:role', 'hashchange'].forEach((ev) => window.addEventListener(ev, () => setTimeout(watch, 0)));
 setInterval(watch, 500);
 watch();
+function decideNxNow() { const r = decide(); return r && r.nx; }
 window.agNextStep = { redraw: draw };

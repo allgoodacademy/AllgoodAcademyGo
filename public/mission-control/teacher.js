@@ -2996,6 +2996,19 @@ function publishApi() {
         // AA-136 (GC1): the Showcase's Share to Google Classroom reports its one action here
         // (track.js T_ACTION_META: share_gc { itemId, outcome }).
         trackShare: (itemId, outcome) => track('share_gc', { itemId, outcome }),
+        // AA-139 (NX1): the What's next card on Home. Its rule 2 reads the class's skills, weakest
+        // first, only those with enough students (the Skills card's numbers, skillSplits), and
+        // the skill catalog's names; it reports each show / assign / other / later here
+        // (track.js T_ACTION_META: nx_card { event, rule, itemId }).
+        get skillCatalog() { return state.skillCatalog || null; },
+        weakSkills() {
+            const items = skillItems();
+            if (!state.skillCatalog || !Object.keys(items).length) return [];
+            return skillSplits(MODULE_DATA, items, state.students).skills
+                .filter((k) => k.enough && k.share != null && state.skillCatalog[k.id])
+                .map((k) => ({ id: k.id, share: k.share }));
+        },
+        trackNx: (event, rule, itemId) => track('nx_card', { event, rule, itemId }),
     };
     window.agTeacher = T;
     try { window.dispatchEvent(new CustomEvent('ag:teacher')); } catch (e) { /* old browser */ }

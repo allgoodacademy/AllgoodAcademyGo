@@ -23,8 +23,12 @@ export const T_ACTION_META = {
     // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
     // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
     share_gc: ['itemId', 'outcome'],
+    // AA-139 (NX1): the What's next card on Home. event: 'show' | 'assign' | 'other' (See other
+    // options) | 'later' (Not now); rule: 1 (next in the pack), 2 (weakest skill), 3 (most
+    // assigned); itemId: the lesson it suggested.
+    nx_card: ['event', 'rule', 'itemId'],
 };
-export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
+export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule'];
 
 export function actionMeta(name, params) {
     const meta = {};

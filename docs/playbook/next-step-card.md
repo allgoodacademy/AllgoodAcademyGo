@@ -18,7 +18,7 @@ A new teacher sees one card at the top of Home, one step at a time ("Next step Â
 3. **Give them one lesson**: done once anything is assigned. Whole class works even before anyone has joined.
 4. **Waiting on your students** until a student starts something assigned, then **See your first results**: done when they open **Reports**.
 
-Then the card says "You're all set." with **Hide this**.
+Then the card says "You're all set." with **Hide this**, unless it has a lesson to suggest: then the What's next card takes its place (see "The What's next card").
 
 ## Steps
 

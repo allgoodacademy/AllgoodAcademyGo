@@ -68,3 +68,25 @@ export function nsFunnel(rows) {
         return { step, label, show: who('show'), go: who('go'), done: who('done'), later: who('later') };
     });
 }
+
+// AA-139 (NX1): the What's next card's funnel, from its nx_card actions (t_action on the teacher
+// stream, Mission Control's track.js). One row per rule; each counts the different people (uid)
+// who saw a suggestion from it, pressed Assign, See other options, or Not now, and how many of
+// those who pressed Assign then assigned that same lesson (content_assigned for its itemId) in
+// the rows given. rows: teacher-stream events { uid, event, meta: { action, event, rule, itemId, items } }.
+export const NX_RULES = [
+    [1, '1 · Next in the same Lab Pack'],
+    [2, '2 · Builds their weakest skill'],
+    [3, '3 · Most teachers assign it'],
+];
+export function nxFunnel(rows) {
+    const nx = rows.filter((e) => e.event === 't_action' && e.meta && e.meta.action === 'nx_card');
+    const assigned = rows.filter((e) => e.event === 't_action' && e.meta && e.meta.action === 'content_assigned');
+    return NX_RULES.map(([rule, label]) => {
+        const mine = nx.filter((e) => Number(e.meta.rule) === rule);
+        const who = (event) => new Set(mine.filter((e) => e.meta.event === event).map((e) => e.uid)).size;
+        const did = new Set(mine.filter((e) => e.meta.event === 'assign').filter((e) => assigned.some((a) => a.uid === e.uid
+            && (a.meta.itemId === e.meta.itemId || (Array.isArray(a.meta.items) && a.meta.items.includes(e.meta.itemId))))).map((e) => e.uid)).size;
+        return { rule, label, show: who('show'), assign: who('assign'), assigned: did, other: who('other'), later: who('later') };
+    });
+}
