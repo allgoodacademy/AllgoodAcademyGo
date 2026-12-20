@@ -125,6 +125,7 @@ function watchErrors(page) {
 const shot = async (page, name, el) => { if (!SHOTS) return; if (el) await page.locator(el).screenshot({ path: join(SHOTS, `${name}.png`) }); else await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
 
 // Students in a class, `done` of them finished each module (a finished session, as telemetry writes).
+const FOCUS = { skills: ['dc.safety.spot-scam'], packs: [], notSure: false };
 async function seedStudents(klass, prefix, finished) {
     const now = Date.now();
     const w = db.bulkWriter();
@@ -198,6 +199,11 @@ test('TF1: the check-in asks once half the class finished, lands in Insider, and
     await assignSeveral(page, ['the-dig', 'water-cycle']);
     assert.deepEqual((await classDoc()).assignedSims.sort(), ['the-dig', 'water-cycle']);
     assert.equal(await page.locator('#ckin').count(), 0, 'never at the moment of assigning');
+    // This teacher picked a focus (AA-134), so the walk below sees only the check-in. Without one,
+    // the Comms focus ask (shown once something is assigned) shares the one-ask-a-week cap and
+    // holds this week; tests/focus-skills-walk.test.mjs covers that.
+    for (let i = 0; i < 25 && !((await classDoc()).asks || {}).focusAt; i++) await sleep(200);   // this page's own note of the ask lands first
+    await root.collection('classrooms').doc(code).set({ focus: FOCUS, asks: FieldValue.delete() }, { merge: true });
 
     // 2. Four students join; two finish The Dig, two finish Where rain comes from.
     await seedStudents(code, 'tf1a', [['the-dig', 'dig', 7, 2], ['water-cycle', 'water-cycle', 5, 2]]);
@@ -273,7 +279,7 @@ test('TF1: the check-in asks once half the class finished, lands in Insider, and
     //    dismissals stop it, in every class.
     await root.collection('teacher_plans').doc(TEACHER.uid).set({ plan: 'pro', proUntil: Timestamp.fromMillis(Date.now() + 30 * 864e5), updatedAt: Date.now() });
     const B = 'TF1BBB';
-    await root.collection('classrooms').doc(B).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 5', createdAt: Timestamp.now(), assignedSims: ['the-dig'] });
+    await root.collection('classrooms').doc(B).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 5', createdAt: Timestamp.now(), assignedSims: ['the-dig'], focus: FOCUS });
     await seedStudents(B, 'tf1b', [['the-dig', 'dig', 7, 3]]);
     await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).set({ classroomCode: B }, { merge: true });
     await weekPasses([code, B]);
@@ -299,7 +305,7 @@ test('MH1: a module with 5 Again? answers asks Time on her 3rd check-in, and the
     // A third class, a week later, whose The Dig has 5 Again? answers from teachers.
     const C = 'TF1CCC';
     await weekPasses([code, 'TF1BBB']);
-    await root.collection('classrooms').doc(C).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 6', createdAt: Timestamp.now(), assignedSims: ['the-dig'] });
+    await root.collection('classrooms').doc(C).set({ teacherUid: TEACHER.uid, teacherName: TEACHER.name, name: 'Period 6', createdAt: Timestamp.now(), assignedSims: ['the-dig'], focus: FOCUS });
     await root.collection('class_summary').doc(C).set({ students: 4, checkinAgain: { 'the-dig': 5 }, asOf: Timestamp.now() });
     await seedStudents(C, 'tf1c', [['the-dig', 'dig', 7, 3]]);
     await db.doc(`artifacts/${APP}/users/${TEACHER.uid}`).set({ classroomCode: C }, { merge: true });

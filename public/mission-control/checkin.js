@@ -80,6 +80,28 @@ export function pick(items, states = {}, snoozed = new Set(), now = Date.now()) 
     return null;
 }
 
+/* ONE ASK A WEEK (AA-134, FS1; the Happy Path Map's survey standard). A teacher is asked at most
+   one thing a week: this check-in card OR the Comms "What is <class> working on?" ask
+   (/dashboard/focus-core.js commsAsk), never both. When each was last shown lives beside this
+   file's other state, on the class document: classrooms/{code}.asks = { checkinAt, focusAt }
+   (ms), plus the focus ask's "Not now" count (focusLater, focusStopIds).
+   Whichever was shown first in the last 7 days holds the week; the same one may show again.
+   This is a small stand-in for AA-138's (MH1) shared weekly cap, which should fold it in. */
+export const WEEK_MS = 7 * 864e5;
+export const ASK_KINDS = ['checkin', 'focus'];
+export function askAllowed(kind, asks = {}, now = Date.now()) {
+    const own = Number((asks || {})[`${kind}At`]) || 0;
+    return ASK_KINDS.filter((k) => k !== kind).every((k) => {
+        const at = Number((asks || {})[`${k}At`]) || 0;
+        return !at || now - at >= WEEK_MS || (own > 0 && now - own < WEEK_MS && own <= at);
+    });
+}
+// The write that records "shown now", or null when this week is already recorded.
+export function askShownPatch(kind, asks = {}, now = Date.now()) {
+    const own = Number((asks || {})[`${kind}At`]) || 0;
+    return own && now - own < WEEK_MS ? null : { [`${kind}At`]: now };
+}
+
 // "Not now": the first time 'later' (back next visit), the second 'never'.
 export const dismissState = (current) => (current === 'later' ? 'never' : 'later');
 
@@ -103,8 +125,7 @@ export function messageText(moduleName, className, data) {
 }
 
 /* ── THE SURVEY STANDARD (MH1) ───────────────────────────────────────────────────────── */
-export const DAY = 86400000;
-export const WEEK_MS = 7 * DAY;
+export const DAY = 86400000;   // WEEK_MS is defined above (AA-134), the same seven days
 export const TIME_MIN_AGAIN = 5;   // the module's Again? answers before Time is ever asked
 export const TIME_EVERY = 3;       // then on her 3rd, 6th, 9th… check-in
 export const ROWS = ['level', 'again', 'time'];

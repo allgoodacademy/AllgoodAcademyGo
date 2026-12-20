@@ -21,11 +21,14 @@ export function baseSeed() {
 
     // Ms. Rivera: Pro, two classes, already set up.
     const T = 'mk_teacher', C1 = 'RVR4TH', C2 = 'RVSP2B';
-    teacher(T, { consentDays: 60, doc: { classroomCode: C1, displayName: 'Ms. Rivera', email: 'ms.rivera@example.com', weeklyReport: true, productUpdates: { optedIn: true } } });
+    teacher(T, { consentDays: 60, doc: { classroomCode: C1, displayName: 'Ms. Rivera', email: 'ms.rivera@example.com', weeklyReport: true, productUpdates: { optedIn: true },
+        teaching: { [C1]: { subject: 'Advisory / SEL', grades: ['6–8'], gap: '', at: rel(20) } } } });
     add(`teacher_plans/${T}`, { plan: 'pro', proUntil: { __rel: 200 * D } });
     add(`teacher_free_class/${T}`, { firstClassCode: C1, createdAt: rel(60) });
     add(`classrooms/${C1}`, { teacherUid: T, teacherName: 'Ms. Rivera', name: '4th period', createdAt: rel(60),
-        assignedModules: ['social-intelligence', 'privacy-security', 'digital-citizenship', 'professional-brand'], assignedGames: ['read-the-signal'], assignedSims: ['water-cycle'], assignedDue: {} });
+        assignedModules: ['social-intelligence', 'privacy-security', 'digital-citizenship', 'professional-brand'], assignedGames: ['read-the-signal'], assignedSims: ['water-cycle'], assignedDue: {},
+        // AA-134: what 4th period is working on (her strip; "Ms. Rivera wants you to work on").
+        focus: { skills: ['dc.safety.spot-scam', 'sel.self.pause-reply', 'dc.info.check-source'], packs: [], notSure: false, setAt: rel(20) } });
     add(`classrooms/${C2}`, { teacherUid: T, teacherName: 'Ms. Rivera', name: 'Spanish 2', createdAt: rel(40),
         assignedModules: ['estampas-heredia-n1', 'el-mundial'], assignedGames: ['ser-o-estar'], assignedSims: [] });
     ['Ana R.', 'Ben T.', 'Carlos M.', 'Dee T.', 'Eli W.', 'Faith O.', 'Gabe L.', 'Hana K.', 'Isaiah P.', 'Jada B.', 'Kai N.', 'Lena S.', 'Mateo G.', 'Nia F.', 'Owen D.', 'Priya V.', 'Quinn A.', 'Rosa E.', 'Sam H.', 'Tyler J.', 'Uma C.', 'Vic Z.', 'Will Y.', 'Zoe X.']
