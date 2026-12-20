@@ -1443,14 +1443,14 @@ export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills
     });
 
     // 0. Teaches one of the class's focus skills (AA-134, classrooms/{code}.focus.skills): a Lab
-    //    or Challenge not yet assigned to this class whose steps are tagged with it. The one
-    //    teaching the most of them wins, then a Lab before a Challenge, then the registry's
-    //    order; the why line names the first focus skill (in the teacher's order) it teaches.
+    //    or Challenge not yet assigned to this class whose steps are tagged with it. A Lab before
+    //    a Challenge (a Challenge is tagged with its whole pack's skills, AA-142), then the one
+    //    teaching the most of them, then the registry's order; the why line names the first focus skill (in the teacher's order) it teaches.
     const fx = [...new Set(focus)].filter((k) => k && skills[k]);
     if (fx.length) {
         const hits = (m) => { const t = new Set(skillIds(m)); return fx.filter((k) => t.has(k)); };
         const teach = live.filter((m) => ok(m) && (m.type === 'lab' || m.type === 'challenge') && hits(m).length)
-            .sort((a, b) => hits(b).length - hits(a).length || (a.type === 'challenge') - (b.type === 'challenge') || live.indexOf(a) - live.indexOf(b));
+            .sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge') || hits(b).length - hits(a).length || live.indexOf(a) - live.indexOf(b));
         if (teach.length) {
             const k = hits(teach[0])[0];
             return out(teach[0], 0, `Teaches ${skills[k].name}, one of your focus skills`);   // the teacher's name for it, as on the focus strip

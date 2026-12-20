@@ -19,13 +19,15 @@ const NOW = Date.UTC(2026, 11, 19, 15);
 test('rule 0: a Lab teaching one of the class\'s focus skills comes before the pack, by its teacher name', () => {
     const p = pick({ assigned: ['social-intelligence'], focus: ['dc.brand.audience'] });
     assert.deepEqual([p.rule, p.id, p.why], [0, 'professional-brand', 'Teaches Know who can see it, one of your focus skills'], 'ahead of rule 1 (privacy-security)');
-    // The one teaching the most focus skills wins; the why names the first, in her order, that it teaches.
+    // A Lab before a Challenge (which carries its whole pack's skills), then the most focus skills; the why names the first, in her order, that it teaches.
     const q = pick({ assigned: ['the-dig'], focus: ['dc.safety.spot-scam', 'sel.social.right-room', 'dc.ethics.credit-creators'] });
     assert.equal(q.id, 'professional-brand');
     assert.equal(q.why, `Teaches ${skills['sel.social.right-room'].name}, one of your focus skills`);
     // Already assigned: the next Lab that teaches one; none left: rule 1 as before.
     assert.equal(pick({ assigned: ['professional-brand'], focus: ['sel.social.right-room'] }).id, 'social-intelligence');
-    const r = pick({ assigned: ['social-intelligence', 'privacy-security'], focus: ['dc.safety.spot-scam'] });
+    const c = pick({ assigned: ['social-intelligence', 'privacy-security'], focus: ['dc.safety.spot-scam'] });
+    assert.deepEqual([c.rule, c.id], [0, 'ddc'], 'no Lab left that teaches it: the Challenge');
+    const r = pick({ assigned: ['social-intelligence', 'privacy-security', 'ddc'], focus: ['dc.safety.spot-scam'] });
     assert.deepEqual([r.rule, r.id], [1, 'digital-citizenship'], 'nothing unassigned teaches it: rule 1');
     assert.equal(pick({ assigned: ['social-intelligence'], focus: [] }).rule, 1, 'no focus skills: rule 1');
     assert.equal(pick({ assigned: ['social-intelligence'], focus: ['not.a.skill'] }).rule, 1, 'an unknown skill is skipped');
