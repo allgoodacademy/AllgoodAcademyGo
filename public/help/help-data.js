@@ -323,9 +323,9 @@ export const ARTICLES = [
         id: 'badges', who: 'student', group: 'More', read: '15-second read',
         title: 'Earn badges',
         steps: [
-            'Press your initial at the top right, then **My profile & badges**.',
-            'You earn them by finishing lessons, games, whole Lab Packs and Challenges.',
-            'Badges you haven\'t earned yet show what to do to earn them.',
+            'Press your initial at the top right, then **My badges**. Or press **My badges** on Home.',
+            'Milestone badges are for finishing things: lessons, games, whole Lab Packs, Challenges, historias and videos.',
+            'Every badge says how to earn it, right on the badge.',
         ],
         words: 'badges awards earn unlock see all profile',
     },
@@ -333,12 +333,12 @@ export const ARTICLES = [
         id: 'skills-and-badges', who: 'student', group: 'More', read: '20-second read',
         title: 'Skills and badges',
         steps: [
-            'On **Home**, press **My skills**. Each skill has a badge with its name beside it.',
+            'On **Home**, press **My badges**. Skill badges come first, each with its name beside it. Milestone badges are below them.',
             'You show a skill when you get it right the first time in two different lessons, like a Lab and its Challenge. After one, it says **On its way**.',
             'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
-            'Shown skills stay shown. Nobody else sees your list, and it isn\'t a grade.',
+            'Shown skills stay shown. Finishing things earns milestone badges, never a skill badge. Nobody else sees your badges, and they aren\'t a grade.',
         ],
-        words: 'skills my skills badge shown on its way not yet next lesson first try',
+        words: 'skills my skills my badges badge milestone shown on its way not yet next lesson first try',
     },
     {
         id: 'message-us', who: 'student', group: 'More', read: '15-second read',

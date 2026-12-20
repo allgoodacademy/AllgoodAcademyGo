@@ -134,7 +134,7 @@ const UI = {
     comms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
     user: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
-    // AA-141: My skills (a medal).
+    // AA-141, AA-154: My badges (a medal).
     badge: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-2.5 5 2.5-1.5-7"/></svg>',
     join: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
@@ -348,9 +348,11 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
 const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${items.map((x) => card(x)).join('')}</div>`;
 
 // ---------------------------------------------------------------- the frame ----------------
-// 'skills' (AA-141): My skills, a student's page with no tab of its own (Home, the account menu
-// and Profile link to it). /dashboard/myskills.js draws it.
-const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'skills'];
+// 'badges' (AA-154, BD1): My badges, a student's page with no tab of its own (Home, the account
+// menu, Profile and Comms link to it). ONE page, two sections: Skill badges (drawn by
+// /dashboard/mybadges.js, from first-try answers) and Milestone badges (drawn here, from finishing:
+// agDash.badges()). #skills, AA-141's separate My skills page, now lands here.
+const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'badges'];
 const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
 let VIEW = 'home';
 let root = null;
@@ -420,8 +422,19 @@ function frame() {
         <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
             <div id="sc-profile"></div>
         </section>
-        <section class="sc-view" data-v="skills" aria-labelledby="sc-skills-t" hidden>
-            <div id="sc-skills"></div>
+        <section class="sc-view" data-v="badges" aria-labelledby="sc-badges-t" hidden>
+            <div class="ms-wrap">
+                <div class="sc-page-h ms-head"><h1 id="sc-badges-t" tabindex="-1">My badges</h1>
+                    <p>Two kinds. <b>Skill badges</b> show what you can do. <b>Milestone badges</b> count what you've finished.</p></div>
+                <div class="bd-jump" role="group" aria-label="Go to"><button type="button" class="ms-chip" data-bd-jump="sc-skb-h">Skill badges</button><button type="button" class="ms-chip" data-bd-jump="sc-mil-h">Milestone badges</button></div>
+                <section class="bd-sec" aria-labelledby="sc-skb-h"><h2 id="sc-skb-h" class="bd-h" tabindex="-1">Skill badges</h2>
+                    <p class="bd-rule">You earn one by getting a skill right the first time in two different lessons. Finishing alone never earns one.</p>
+                    <div id="sc-skills"></div></section>
+                <section class="bd-sec" aria-labelledby="sc-mil-h"><h2 id="sc-mil-h" class="bd-h" tabindex="-1">Milestone badges</h2>
+                    <p class="bd-rule">You earn these by finishing things. They never change a skill badge.</p>
+                    <div id="sc-milestones"></div></section>
+                <p><a class="ms-link" href="/help/#a/skills-and-badges">How badges work</a></p>
+            </div>
         </section>
         <footer class="sc-foot"><a href="/home/">About Allgood Academy</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
     </main>
@@ -436,14 +449,14 @@ function show(v, { focus = false, scroll = true } = {}) {
     // #guides), as they were in Mission Control; for a student they are just Home.
     let sub = null;
     if (CLASS_VIEWS.includes(v)) { if (isT()) { sub = v; v = 'class'; } else v = 'home'; }
-    VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) && (v !== 'skills' || !isT()) ? v : 'home';
+    VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) && (v !== 'badges' || !isT()) ? v : 'home';
     root.querySelectorAll('.sc-view').forEach((s) => { s.hidden = s.dataset.v !== VIEW; });
     root.querySelectorAll('.sc-tab').forEach((t) => {
         if (t.dataset.scView === VIEW) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     if (scroll) window.scrollTo({ top: 0 });
     if (sub && classOnShow) classOnShow(sub);
-    if (VIEW === 'skills') renderSkills({ focus });
+    if (VIEW === 'badges') { renderMilestones(); renderSkills(); }
     // Says which view is showing. Only Mission Control (loaded for a signed-in teacher
     // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
     // listener, so this records nothing for them.
@@ -456,7 +469,9 @@ function show(v, { focus = false, scroll = true } = {}) {
 }
 function viewFromHash() {
     const h = location.hash.replace(/^#/, '');
-    return { save: 'profile', packs: 'labs', badges: 'profile' }[h] || h;
+    // AA-154: My skills folded into My badges; an old #skills link lands there.
+    if (h === 'skills') { history.replaceState(null, '', '#badges'); return 'badges'; }
+    return { save: 'profile', packs: 'labs' }[h] || h;
 }
 
 // ---------------------------------------------------------------- home ---------------------
@@ -560,9 +575,9 @@ function renderHome() {
     const line = (classes.length && d.classNew) || '';
     if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
     const many = classes.length > 1;
-    // AA-141: a small way to My skills, under the hero and above everything else on Home (the
-    // teacher's rows still come first below it: skill suggestions never reorder them).
-    let out = '<p class="sc-mslink"><a href="#skills" data-sc-view="skills">My skills <span aria-hidden="true">→</span></a></p>';
+    // AA-141, AA-154: a small way to My badges, under the hero and above everything else on Home
+    // (the teacher's rows still come first below it: skill suggestions never reorder them).
+    let out = '<p class="sc-mslink"><a href="#badges" data-sc-view="badges">My badges <span aria-hidden="true">→</span></a></p>';
     classes.forEach((ci, k) => {
         out += focusShelf(ci, k);
         if (!ci.items || !ci.items.length) return;
@@ -884,8 +899,8 @@ function acctHTML() {
     const motion = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
     const seg = (key, label, vals, cur, lang) => `<div class="sc-aset"><span id="sc-l-${key}">${label}</span><div class="sc-seg" role="group" aria-labelledby="sc-l-${key}">${vals.map(([v, t]) => `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
-        <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
-        <button class="sc-ai" type="button" data-acct="skills">${UI.badge}My skills</button>
+        <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile</button>
+        <button class="sc-ai" type="button" data-acct="badges">${UI.badge}My badges</button>
         <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
         <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode && !d.classGone ? 'Join another class' : 'Join a class'}</button>
         ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
@@ -926,7 +941,7 @@ const initial = () => { if (TCH && isT()) return TCH.avatarLetter(); const n = D
 
 // ---------------------------------------------------------------- profile ------------------
 // Badge medals use the same 24 icons as the thumbnails.
-const BADGE_ICON = { footprints: 'lesson', flame: 'plan', award: 'badge', 'gamepad-2': 'vote', joystick: 'goal', trophy: 'challenge' };
+const BADGE_ICON = { footprints: 'lesson', flame: 'plan', award: 'badge', 'gamepad-2': 'vote', joystick: 'goal', trophy: 'challenge', 'book-open': 'travel', leaf: 'wildlife', clapperboard: 'think' };
 const badgeId = (b) => b.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function badgeIcon(b) {
     if (b.icon === 'book-open-check') { const p = D().packs.find((x) => b.name.startsWith(x.name)); return (PACK_ART[p && p.id] || PACK_FALLBACK).icon; }
@@ -992,21 +1007,32 @@ function renderProfile() {
         <h2 class="sc-sub-h">Your progress</h2>
         <div class="sc-stats">${tile(done(labs), labs.length, 'Labs done')}${tile(done(chs), chs.length, 'Challenges passed')}${tile(done(games), games.length, 'Games finished')}
             ${tile(tried, sims.length, 'Simulations tried')}${tile(done(stories), stories.length, 'Historias', 'es')}</div>
-        <section class="sc-shelf" aria-labelledby="sc-badges-t"><div class="sc-shelf-h"><h2 id="sc-badges-t" tabindex="-1">Badges</h2><span class="note">${earned} of ${badges.length} earned</span><a class="all" href="#skills" data-sc-view="skills">My skills<span class="sr">: the skills you've shown</span></a></div>
-            <ul class="sc-row sc-medals" role="list" tabindex="0" aria-label="Badges">${badges.map((b) => `<li class="sc-medal${b.earned ? '' : ' off'}"><span class="m" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[badgeIcon(b)]}</svg></span>
-                <b>${esc(b.name)}</b><small>${b.earned ? 'Earned' : esc(b.hint)}</small><span class="sr">${b.earned ? ', earned' : ', not earned yet'}</span></li>`).join('')}</ul></section>`;
+        <h2 class="sc-sub-h">Badges</h2>
+        <p class="sc-mslink sc-prof-badges"><a href="#badges" data-sc-view="badges">My badges: ${earned} of ${badges.length} milestones, and the skills you've shown <span aria-hidden="true">→</span></a></p>`;
 }
 
-// ---------------------------------------------------------------- my skills ----------------
-// AA-141 (SB1): /dashboard/myskills.js, loaded the first time the page opens. Students only.
+// ---------------------------------------------------------------- my badges ----------------
+// AA-154 (BD1): ONE page, two sections. Skill badges: /dashboard/mybadges.js (AA-141's My skills),
+// loaded the first time the page opens. Milestone badges: agDash.badges(), drawn here, redrawn with
+// everything else. Students only. Every badge says how it's earned, on the badge.
 let MS = null;
-function renderSkills({ focus = false } = {}) {
+function renderSkills() {
     const host = $('sc-skills');
-    if (!host || isT()) return;
-    if (!document.querySelector('link[href^="/assets/css/skill-badge.css"]')) {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/css/skill-badge.css'; document.head.appendChild(l);
-    }
-    (MS || (MS = import('/dashboard/myskills.js'))).then((m) => m.render(host, D(), { focus })).catch((e) => { MS = null; console.warn('[Showcase] My skills', e); });
+    // Opened before the dashboard published its data (a #badges link on load): render() draws it
+    // once agDash is there.
+    if (!host || isT() || !D()) return;
+    (MS || (MS = import('/dashboard/mybadges.js'))).then((m) => m.render(host, D())).catch((e) => { MS = null; console.warn('[Showcase] skill badges', e); });
+}
+function renderMilestones() {
+    const host = $('sc-milestones');
+    const d = D();
+    if (!host || isT() || !d) return;
+    const badges = d.badges();
+    const earned = badges.filter((b) => b.earned).length;
+    host.innerHTML = `<p class="bd-count">${earned} of ${badges.length} earned</p>
+        <ul class="bd-grid" role="list" aria-label="Milestone badges">${badges.map((b) => `<li class="sc-medal bd-medal${b.earned ? '' : ' off'}" data-badge="${esc(badgeId(b))}" data-earned="${b.earned}">
+            <span class="m" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[badgeIcon(b)]}</svg></span>
+            <b>${esc(b.name)}</b><span class="bd-status">${esc(b.status)}</span><small class="bd-how">${esc(b.how)}</small></li>`).join('')}</ul>`;
 }
 
 // ---------------------------------------------------------------- the top bar --------------
@@ -1073,6 +1099,7 @@ function render() {
         renderEs();
         renderVideos();
         if (!isT() && !profileBusy()) renderProfile();
+        if (!isT() && VIEW === 'badges') { renderMilestones(); if (!$('sc-skills').dataset.wired) renderSkills(); }
         if (isT()) renderClassHead();
         // An open product page keeps up with the class (Assigned ✓, progress).
         const det = $('sc-detail');
@@ -1183,10 +1210,18 @@ function wire() {
     document.addEventListener('comms:unread', (e) => setUnread((e.detail || {}).count || 0));
     document.addEventListener('comms:badges', () => {
         toBadges = true;
-        history.replaceState(null, '', '#profile');
-        show('profile');
-        const h = $('sc-badges-t');
+        history.replaceState(null, '', '#badges');
+        show('badges');
+        const h = $('sc-mil-h');
         if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    });
+    // My badges' "Go to" buttons: scroll to a section and put focus on its heading (no hash: the
+    // hash is the view).
+    root.addEventListener('click', (e) => {
+        const j = e.target.closest && e.target.closest('[data-bd-jump]');
+        if (!j) return;
+        const h = $(j.dataset.bdJump);
+        if (h) { h.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }
     });
     window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v) || CLASS_VIEWS.includes(v)) show(v, { focus: true }); });
     window.addEventListener('resize', () => wireRows());
@@ -1227,7 +1262,7 @@ function acctAction(a) {
     const d = D();
     closeAcct(true);
     if (a === 'profile') { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
-    if (a === 'skills') { history.replaceState(null, '', '#skills'); show('skills', { focus: true }); return; }
+    if (a === 'badges') { history.replaceState(null, '', '#badges'); show('badges', { focus: true }); return; }
     if (a === 'save') {
         if (d.saveState) { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
         d.openSave('save');

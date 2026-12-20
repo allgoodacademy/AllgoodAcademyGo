@@ -508,7 +508,7 @@ function finishTour(how, msg) {
     track('help_tour', { tour: TOUR.id, event: how, step: Math.min(TOUR.idx + 1, t.steps.length) });
     clearInterval(TOUR.timer); TOUR.ring.hidden = true; TOUR.card.hidden = false; TOUR.card.classList.remove('agh-docked');
     if (TOUR.card.parentNode !== (topModal() || document.body)) (topModal() || document.body).append(TOUR.card);
-    const text = how === 'done' ? t.doneText : how === 'already' ? 'You\'re already saved ✓. Your save code is in **My profile & badges** (press your initial at the top right).' : msg;
+    const text = how === 'done' ? t.doneText : how === 'already' ? 'You\'re already saved ✓. Your save code is in **My profile** (press your initial at the top right).' : msg;
     TOUR.card.innerHTML = `<div class="agh-tk">${esc(t.title)}${how === 'done' ? ' · Done ✓' : ''}</div><div>${md(text || '')}</div><div class="agh-tr"><span class="sp"></span><button class="agh-btn" type="button" data-agh-t="close" style="min-height:38px">Close</button></div>`;
     TOUR.active = false;
     const c = TOUR.card.querySelector('[data-agh-t="close"]'); if (c) c.focus();

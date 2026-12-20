@@ -178,6 +178,28 @@ test('wiring: the finish slots, the meta key, the rule, and the events in the di
     const dict = read('docs/data-dictionary.md');
     for (const e of ['badge_earned', 'badge_next_click', 'myskills_open']) assert.match(dict, new RegExp(e));
     // The words: never "mastered", never a score.
-    for (const f of ['public/js/skill-finish.js', 'public/dashboard/myskills.js', 'public/js/skill-badge.js']) assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), /\bmaster(ed|y)\b/i, f);
+    for (const f of ['public/js/skill-finish.js', 'public/dashboard/mybadges.js', 'public/js/skill-badge.js']) assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), /\bmaster(ed|y)\b/i, f);
     assert.equal(NEED, 2);
 });
+
+// AA-154 (BD1): My badges is one page, two sections, and the guardrail holds in the code: skill
+// badges are worked out from first tries only, never from a finish, a score or a milestone.
+test('My badges: skill badges never read finishing; milestones never feed a skill level', () => {
+    const strip = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    for (const f of ['public/js/skill-badges-core.js', 'public/dashboard/mybadges.js']) {
+        assert.doesNotMatch(strip(f), /\bcompleted\b|finalScore|badgeThreshold|\.badges\(\)|badgeList|milestone/i, `${f} reads only first tries`);
+    }
+    const sc = read('public/dashboard/showcase.js');
+    assert.match(sc, /const VIEWS = \[[^\]]*'badges'/, 'the dashboard has a badges view');
+    assert.doesNotMatch(sc, /const VIEWS = \[[^\]]*'skills'/, 'no separate My skills view');
+    assert.match(sc, /if \(h === 'skills'\) \{ history\.replaceState\(null, '', '#badges'\); return 'badges'; \}/, '#skills lands on My badges');
+    assert.match(sc, /<h2 id="sc-skb-h" class="bd-h" tabindex="-1">Skill badges<\/h2>[\s\S]*<h2 id="sc-mil-h" class="bd-h" tabindex="-1">Milestone badges<\/h2>/, 'two sections, skill badges first');
+    assert.match(read('public/js/skill-finish.js'), /href="\/dashboard\/#badges" data-sf-see>See my badges</);
+    // Each milestone says how it is earned.
+    const dash = read('public/dashboard/index.html');
+    const body = dash.slice(dash.indexOf('function badgeList()'), dash.indexOf("// This device's progress"));
+    assert.ok(body.length > 200, 'badgeList found');
+    assert.doesNotMatch(body, /scenario_attempts|firstTr|skill/i, 'milestones read no answers and touch no skill');
+    for (const n of ['Five Historias', 'Every Nivel', 'A Video to the End']) assert.match(body, new RegExp(n), `BD1 milestone ${n}`);
+});
+

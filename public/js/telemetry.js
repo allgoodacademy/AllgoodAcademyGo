@@ -838,7 +838,7 @@ function complete(meta) {
 }
 
 /* ONE EVENT WITH NO VISIT (AA-141, SB1, 2026-12-20). For a page that is not a module and must not
- * open a session: My skills on the dashboard (myskills_open, badge_next_click). Writes exactly one
+ * open a session: My badges on the dashboard (myskills_open, badge_next_click; AA-154 kept the AA-141 names). Writes exactly one
  * event in the 'skills' stream (module 'my-skills', no sessionId), so no session-based figure
  * (a visit, a learning action, a module's learners) can ever count it; Insider reads these events
  * by name for the Happy path (functions/rollups.js happyPath). Only for a signed-in account (every

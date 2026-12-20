@@ -1,5 +1,6 @@
-/* SKILL BADGES (AA-141, SB1): the badge (/js/skill-badge.js), the My skills page
-   (/dashboard/myskills.js, night theme) and the finish card (/js/skill-finish.js, cream).
+/* SKILL BADGES (AA-141, SB1): the badge (/js/skill-badge.js), My badges (AA-154, BD1: the
+   dashboard's #badges, night theme: /dashboard/mybadges.js draws its skill badges, showcase.js its
+   milestones) and the finish card (/js/skill-finish.js, cream).
    Area colors are set inline from /js/skill-badges-core.js AREAS; only the neutral parts live here.
    Text in an area color always uses the area's shade (4.5:1 on white and on cream). */
 
@@ -16,7 +17,7 @@
 .sb-night .sb-dash { stroke: #7A909F; }
 .sb-night .sb-in-off { fill: #425562; }
 
-/* ---- My skills (the dashboard's night theme) ---- */
+/* ---- My badges (the dashboard's night theme) ---- */
 .ms-wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; }
 .ms-head { margin: 8px 0 18px; }
 .ms-head p { font-size: 1.05rem; line-height: 1.5; margin: 6px 0 0; }
@@ -30,6 +31,7 @@
 .ms-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
 .ms-status { margin: 0 0 2px; font-size: .9rem; font-weight: 700; color: #DDE6EA; }
 .ms-cando { margin: 0; font-size: .95rem; line-height: 1.45; color: #DDE6EA; }
+.ms-how { margin: 0; font-size: .9rem; line-height: 1.4; color: #C9D5DA; }
 .ms-where { margin: 0; font-size: .9rem; line-height: 1.4; color: #C9D5DA; }
 .ms-go { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: auto; padding: 8px 16px; border-radius: 999px;
     background: #CF4616; color: #fff; font-weight: 700; text-decoration: none; text-align: center; }
@@ -38,6 +40,22 @@
 .ms-grid a.ms-go, .ms-grid a.ms-go:visited, .ms-grid a.ms-go:hover { color: #fff; }
 .ms-empty { padding: 28px; border-radius: 16px; background: #2C3B45; font-size: 1.05rem; }
 .ms-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: inherit; }
+
+/* My badges' two sections (AA-154). Milestones reuse the Showcase's .sc-medal, in a wrapping grid. */
+.ms-wrap > .sc-page-h { padding-left: 0; padding-right: 0; }
+.bd-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
+.bd-sec { margin: 0 0 34px; scroll-margin-top: 96px; }
+.bd-h { scroll-margin-top: 96px; }
+.bd-h { font-family: var(--font-display, 'Gelasio', Georgia, serif); font-weight: 400; font-size: 1.6rem; line-height: 1.2; margin: 18px 0 4px; }
+.bd-h:focus { outline: none; }
+.bd-h:focus-visible { outline: 3px solid #F2B84B; outline-offset: 3px; border-radius: 6px; }
+.bd-rule { margin: 0 0 14px; font-size: .95rem; line-height: 1.5; color: #C9D5DA; max-width: 66ch; }
+.bd-lede, .bd-count { margin: 0 0 14px; font-size: 1.05rem; line-height: 1.5; }
+.bd-count { font-size: .95rem; color: #DDE6EA; }
+.bd-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.bd-medal .bd-status { display: block; font-size: .85rem; font-weight: 700; color: #DDE6EA; margin-top: 4px; }
+.bd-medal .bd-how { display: block; font-size: .85rem; line-height: 1.35; color: #C9D5DA; margin-top: 4px; }
+@media (max-width: 400px) { .bd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .ms-grid { grid-template-columns: 1fr; } .ms-wrap { padding: 0 12px 32px; } }
 
 /* ---- the finish card (cream) ---- */
 .sf-card { margin: 18px auto; max-width: 560px; padding: 20px; border-radius: 16px; background: #FBF6EE; border: 1px solid #E8DFCE; color: #1C2B33; text-align: left; }

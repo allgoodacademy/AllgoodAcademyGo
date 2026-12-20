@@ -9,12 +9,16 @@
 //    Challenge as the one more place to show it.
 // 2. The same student plays the Digital Decisions Challenge, the best move every time. Its
 //    results show ONE card: "You showed 5 new skills" (the five Privacy & Security skills, now
-//    shown in a lab and its Challenge), with See my skills and Keep going, 44 px each, axe-clean.
+//    shown in a lab and its Challenge), with See my badges and Keep going, 44 px each, axe-clean.
 //    badge_earned is recorded once per skill, carrying only the skill id.
-// 3. See my skills opens the dashboard's My skills: the five badges Earned, first, each with its
-//    name in text beside it and "You showed it in Privacy & Security + Digital Decisions
-//    challenge"; then On its way (shown once, in the Challenge alone). Keyboard reaches the area
-//    chips and the cards' buttons; axe (WCAG 2.1/2.2 AA) finds nothing at 1366 and 390 px.
+// 3. See my badges opens the dashboard's My badges (AA-154, BD1: one page, two sections). Skill
+//    badges: the five Earned, first, each with its name in text beside it and "You showed it in
+//    Privacy & Security + Digital Decisions challenge"; then On its way (shown once, in the
+//    Challenge alone), each saying how it's earned. Milestone badges: First Steps and the
+//    Challenge's badge Earned, every milestone with its "how" line, and finishing changed no skill
+//    badge. Keyboard reaches the area chips and the cards' buttons; axe (WCAG 2.1/2.2 AA) finds
+//    nothing on the whole page at 1366 and 320 px, with no sideways scroll at 320. The old
+//    #skills link lands on My badges.
 // 4. An On its way button opens the module it names: the registry's url for that module, whose
 //    counted items are tagged with that skill.
 // The walk's second module is the Digital Decisions Challenge, not Read the Signal: Read the
@@ -120,7 +124,7 @@ async function axe(page, label, include) {
     assert.deepEqual(v, [], `axe on ${label}`);
 }
 // The dashboard's one-time "save your progress" nudge (an unsaved student who just finished
-// something) may come up over My skills: close it, as a student would.
+// something) may come up over My badges: close it, as a student would.
 async function closeSave(page) {
     await page.waitForTimeout(1200);
     if (await page.isVisible('#save-modal')) {
@@ -186,7 +190,7 @@ async function playDigitalDecisions(page) {
     throw new Error('the Challenge never reached its results');
 }
 
-test('a student earns skill badges: Privacy & Security, then its Challenge, then My skills', { skip, timeout: 300000 }, async () => {
+test('a student earns skill badges: Privacy & Security, then its Challenge, then My badges', { skip, timeout: 300000 }, async () => {
     const ctx = await context();
     const page = await ctx.newPage();
     const errors = watchErrors(page);
@@ -211,9 +215,9 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
     assert.equal(await slot2.locator('[data-sf-card]').count(), 1, 'one card, however many skills');
     assert.equal((await slot2.locator('#sf-title').textContent()).trim(), `You showed ${PS_SKILLS.length} new skills`);
     assert.equal(await slot2.locator('.sf-list li').count(), PS_SKILLS.length);
-    assert.equal((await slot2.locator('[data-sf-see]').textContent()).trim(), 'See my skills');
+    assert.equal((await slot2.locator('[data-sf-see]').textContent()).trim(), 'See my badges');
     assert.equal((await slot2.locator('[data-sf-keep]').textContent()).trim(), 'Keep going');
-    assert.deepEqual(await minTarget(page, '#s-res [data-skill-finish] .sf-btn'), [], 'See my skills and Keep going are 44 px');
+    assert.deepEqual(await minTarget(page, '#s-res [data-skill-finish] .sf-btn'), [], 'See my badges and Keep going are 44 px');
     assert.doesNotMatch(await slot2.textContent(), /master|score|points|rank/i, 'never a grade or a score in the card');
     await page.waitForTimeout(1000);   // the badges' rise (none under reduced motion) has ended
     await shot(page, 'finish-earned-1366');
@@ -224,10 +228,13 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
     assert.deepEqual(ev.docs.map((d) => d.data().meta.skill).sort(), PS_SKILLS, 'one badge_earned per skill');
     ev.docs.forEach((d) => assert.deepEqual(Object.keys(d.data().meta), ['skill']));
 
-    // 3. My skills.
+    // 3. My badges: skill badges, then milestones.
     await slot2.locator('[data-sf-see]').click();
     await page.waitForSelector('#sc-skills .ms-card', { timeout: 25000 });
     await closeSave(page);
+    assert.equal(new URL(page.url()).hash, '#badges');
+    assert.equal((await page.textContent('#sc-badges-t')).trim(), 'My badges');
+    assert.deepEqual(await page.$$eval('.sc-view[data-v="badges"] h2.bd-h', (els) => els.map((e) => e.textContent.trim())), ['Skill badges', 'Milestone badges'], 'one page, two sections, skill badges first');
     const cards = await page.$$eval('#sc-skills .ms-card', (els) => els.map((c) => ({ id: c.dataset.skill, state: c.dataset.state, name: (c.querySelector('h3') || {}).textContent || '', where: (c.querySelector('.ms-where') || {}).textContent || '', go: c.querySelector('.ms-go') ? { href: c.querySelector('.ms-go').getAttribute('href'), mod: c.querySelector('.ms-go').dataset.msMod, text: c.querySelector('.ms-go').textContent.trim() } : null })));
     const earned = cards.filter((c) => c.state === 'earned');
     assert.deepEqual(earned.map((c) => c.id).sort(), PS_SKILLS, 'the five skills are Earned');
@@ -241,9 +248,20 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
     assert.ok(way.length >= 1, 'the Challenge alone leaves some skills On its way');
     assert.ok(!cards.some((c) => /trusted-adult|reach-out/.test(c.id)), 'no badge for the two hard-feelings skills');
     assert.match(await page.textContent('#sc-skills'), new RegExp(`You've shown ${PS_SKILLS.length} skills\\.`));
+    // Every badge says how it's earned, on the badge.
+    assert.deepEqual(await page.$$eval('#sc-skills .ms-card', (els) => els.filter((c) => !c.querySelector('.ms-where, .ms-how')).map((c) => c.dataset.skill)), [], 'every skill badge says how it is earned');
+    const mil = await page.$$eval('#sc-milestones .bd-medal', (els) => els.map((m) => ({ id: m.dataset.badge, earned: m.dataset.earned === 'true', status: m.querySelector('.bd-status').textContent.trim(), how: m.querySelector('.bd-how').textContent.trim() })));
+    assert.ok(mil.length >= 8, `milestones listed: ${mil.length}`);
+    assert.deepEqual(mil.filter((m) => !m.how).map((m) => m.id), [], 'every milestone says how it is earned');
+    assert.ok(mil.find((m) => m.id === 'first-steps' && m.earned), 'First Steps is earned (Privacy & Security finished)');
+    assert.ok(mil.find((m) => m.id === 'digital-decisions-challenge' && m.earned), 'the Challenge milestone is earned');
+    for (const id of ['five-historias', 'heredia-every-nivel', 'a-video-to-the-end']) assert.ok(mil.find((m) => m.id === id && !m.earned && m.status === 'Not yet'), `${id} is listed, Not yet`);
+    // Guardrail: finishing two modules earned milestones and no extra skill badge.
+    assert.equal(cards.filter((c) => c.state === 'earned').length, PS_SKILLS.length, 'milestones never change a skill level');
     assert.deepEqual(await minTarget(page, '#sc-skills .ms-chip, #sc-skills .ms-go'), [], 'chips and buttons are 44 px');
-    await shot(page, 'myskills-1366');
-    await axe(page, 'My skills at 1366', '#sc-skills');
+    await shot(page, 'mybadges-1366');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, 'mybadges-1366-full.png'), fullPage: true });
+    await axe(page, 'My badges at 1366', '.sc-view[data-v="badges"]');
     // Keyboard: Tab reaches an area chip and the first On its way button.
     const reach = new Set();
     await page.focus('#sc-skills');
@@ -253,12 +271,18 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
         if (k) reach.add(k);
     }
     assert.ok(reach.has('go'), 'Tab reaches an On its way button');
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 320, height: 720 });
     await page.waitForTimeout(300);
-    await shot(page, 'myskills-390');
-    await axe(page, 'My skills at 390', '#sc-skills');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'no sideways scroll at 390');
+    await shot(page, 'mybadges-320');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, 'mybadges-320-full.png'), fullPage: true });
+    await axe(page, 'My badges at 320', '.sc-view[data-v="badges"]');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'no sideways scroll at 320');
     await page.setViewportSize({ width: 1366, height: 768 });
+    // The old My skills link lands on My badges.
+    await page.goto(base + '/dashboard/#skills');
+    await page.waitForSelector('#sc-skills .ms-card', { timeout: 25000 });
+    assert.equal(new URL(page.url()).hash, '#badges', '#skills is replaced by #badges');
+    assert.equal(await page.isVisible('#sc-badges-t'), true, 'My badges is showing');
 
     // 4. An On its way button opens the module it names, and that module teaches the skill.
     const go = way.find((c) => c.go);

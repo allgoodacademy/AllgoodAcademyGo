@@ -1,5 +1,5 @@
-// A STUDENT'S SKILL BADGES, READ FROM THEIR OWN ANSWERS (AA-141, SB1). Used by My skills
-// (/dashboard/myskills.js) and the finish card (/js/skill-finish.js). The rules are
+// A STUDENT'S SKILL BADGES, READ FROM THEIR OWN ANSWERS (AA-141, SB1). Used by My badges
+// (/dashboard/mybadges.js) and the finish card (/js/skill-finish.js). The rules are
 // /js/skill-badges-core.js; "where to go next" is derive.js nextForSkill(), the definition the
 // teacher's What's next card uses too.
 //
