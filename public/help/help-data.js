@@ -88,8 +88,9 @@ export const ARTICLES = [
             'To change it or take it off, open it again and press **Edit** (then **Remove assignment** to take it off).',
             'Planning a whole unit? In **Class**, press **Assign several**.',
         ],
+        tip: 'After your first results, the What\'s next card suggests a lesson. It says why it picked it.',
         shortcuts: ['open-assign-several'], success: 'assign',
-        words: 'assign homework give lesson unit several many bulk unassign remove due date deadline',
+        words: 'assign homework give lesson unit several many bulk unassign remove due date deadline next what next suggestion',
         dynamic: ['Assign to the whole class'],
     },
     {

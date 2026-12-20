@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "builtAt": null,
+  "minTeachers": 3,
+  "items": [],
+  "_note": "Empty in the repo on purpose (AA-139). The production deploy overwrites it with scripts/ci/build-assign-ranking.mjs; until then, rule 3 of the What's next card never picks."
+}

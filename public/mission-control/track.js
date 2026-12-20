@@ -33,8 +33,12 @@ export const T_ACTION_META = {
     checkin_shown: ['row', 'moduleId'],
     checkin_answered: ['row', 'moduleId'],
     checkin_dismissed: ['row', 'moduleId'],
+    // AA-139 (NX1): the What's next card on Home. event: 'show' | 'assign' | 'other' (See other
+    // options) | 'later' (Not now); rule: 1 (next in the pack), 2 (weakest skill), 3 (most
+    // assigned); itemId: the lesson it suggested.
+    nx_card: ['event', 'rule', 'itemId'],
 };
-export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome'];
+export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule'];
 
 export function actionMeta(name, params) {
     const meta = {};
