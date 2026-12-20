@@ -301,7 +301,8 @@ export const ARTICLES = [
         title: 'Open your progress on another computer or device',
         steps: [
             'On the new device, go to allgoodacademy.com.',
-            'Choose **I have a save code** and type your code. It looks like WORD-WORD-WORD-1234.',
+            'When it asks **Have you used Allgood Academy before?**, choose **Yes, I have a save code** and type your code. It looks like WORD-WORD-WORD-1234.',
+            'Got a class code? Type it next. You join as the same student, so your teacher sees one of you.',
             'Saved with Google instead? Press **Continue with Google**.',
         ],
         success: 'device',
