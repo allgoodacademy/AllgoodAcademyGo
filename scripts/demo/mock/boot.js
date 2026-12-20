@@ -23,7 +23,7 @@
     var rootAbs = function (v) { return typeof v === 'string' && v.charAt(0) === '/' && v.charAt(1) !== '/'; };
 
     // ---- 2. nothing leaves the browser ----
-    var BLOCK = /googleapis\.com|apis\.google\.com|googletagmanager\.com|google-analytics\.com|identitytoolkit|securetoken|firebaseio\.com|firebaseapp\.com|gstatic\.com\/(?!firebasejs)/;
+    var BLOCK = /googleapis\.com|apis\.google\.com|classroom\.google\.com|googletagmanager\.com|google-analytics\.com|identitytoolkit|securetoken|firebaseio\.com|firebaseapp\.com|gstatic\.com\/(?!firebasejs)/;
     window.__aaBlocked = function (u) { return BLOCK.test(String(u)); };
     var f0 = window.fetch;
     window.fetch = function (u, o) {
