@@ -1,0 +1,42 @@
+# What's next walk (NX1, AA-139): Mr. Bell's persona (Social Intelligence 3 of 4 finished, Reports
+# seen, nothing else underway) sees What's next with rule 1 (Privacy & Security, "Next in Digital
+# Decisions"); Not now hides it until the next visit; See other options opens Labs; Assign opens
+# the Assign sheet pre-filled with Whole class and the card hides once it is assigned; nx_card
+# events reach the teacher stream; after 14+ days away it says "Pick up where you left off" and
+# fits at 1366, 1024 and 390 wide. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: What's next walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/help/**'
+      - 'public/insider/help-funnel.js'
+      - 'public/mission-control/**'
+      - 'public/data/**'
+      - 'tests/whats-next-walk.test.mjs'
+      - '.github/workflows/whats-next-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:whats-next

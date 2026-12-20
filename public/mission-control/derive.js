@@ -1412,6 +1412,56 @@ export function reteachFirst(splits, catalog = {}) {
     return { skill: top, where };
 }
 
+/* WHAT'S NEXT (AA-139, NX1, 2026-12-19). The one lesson the teacher's "What's next" card on
+   Home suggests once her first results are in (happy path stage 4: the second assignment is
+   the habit). Simple and explainable, three rules in order, and the card's why line says which
+   one picked it:
+     1  the next lesson in the same Lab Pack, in the pack's order (the Challenge last), from the
+        pack of the most recently listed assigned item that still has one left
+     2  otherwise, a lesson that builds the skill her class did worst on (the skill catalog,
+        AA-130: only a skill with enough students, SKILL_MIN_STUDENTS)
+     3  otherwise, the lesson most other teachers assign that she hasn't (public/data/
+        assign-ranking.json, built at deploy time from class assignments, counts only)
+   Never something already assigned to her class, hidden, retired, or one nivel of a series.
+   in:  { registry: modules-registry rows, assigned: ids (class-wide and per-student),
+          weakSkills: [{ id }] weakest first (enough students only), ranking: ids, most
+          teachers first, skills: the catalog (skills.json `skills`) }
+   out: null or { id, name, rule: 1|2|3, why, builds: [skill names the lesson practises] } */
+export const NX_TYPES = ['lab', 'challenge', 'game', 'sim', 'story', 'video'];
+export function whatsNext({ registry = [], assigned = [], weakSkills = [], ranking = [], skills = {} } = {}) {
+    const live = registry.filter((m) => m && m.id && !m.retired && !m.hidden);
+    const byId = new Map(live.map((m) => [m.id, m]));
+    const have = new Set(assigned);
+    const ok = (m) => !!m && NX_TYPES.includes(m.type) && !m.series && !have.has(m.id);
+    const skillIds = (m) => [...new Set(Object.values((m && !m.series && m.items) || {}).flatMap((x) => (x && x.skills) || []))];
+    const out = (m, rule, why) => ({
+        id: m.id, name: m.name, rule, why,
+        builds: skillIds(m).map((k) => skills[k] && skills[k].name).filter(Boolean),
+    });
+
+    // 1. Next in the same Lab Pack. buildCatalog orders each pack's lessons and puts the
+    //    Challenge last.
+    const packs = buildCatalog(live).packs.filter((p) => p.slug);
+    for (const id of [...assigned].reverse()) {
+        const p = packs.find((x) => x.items.some((it) => it.id === id));
+        const next = p && p.items.map((it) => byId.get(it.id)).find(ok);
+        if (next) return out(next, 1, `Next in ${p.name}`);
+    }
+    // 2. Builds the skill her class did worst on: a Lab before a Challenge, in the catalog's order.
+    const weakest = weakSkills.find((k) => k && skills[k.id]);
+    if (weakest) {
+        const builds = live.filter((m) => ok(m) && skillIds(m).includes(weakest.id))
+            .sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
+        if (builds.length) return out(builds[0], 2, `Builds ${skills[weakest.id].name}, where your class scored lowest`);
+    }
+    // 3. Most teachers assign it.
+    for (const id of ranking) {
+        const m = byId.get(id);
+        if (ok(m)) return out(m, 3, 'Most teachers assign this next');
+    }
+    return null;
+}
+
 /* THE CHALLENGE: progress in groups of seven scenarios, and where the class split — the
    scenarios with the highest share of risky picks, hardest first. */
 export const SCENARIO_GROUP = 7;

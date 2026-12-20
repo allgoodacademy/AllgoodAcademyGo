@@ -19,6 +19,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # What's next rule 3 (AA-139): which lessons most teachers assign, as lesson ids only
+      # (scripts/ci/build-assign-ranking.mjs). Before the demo so /demo/ gets it too. Never blocks
+      # the deploy: if it fails, the repo's empty copy ships and rule 3 just never picks.
+      - name: Rank the most-assigned lessons (What's next)
+        id: ranking
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+        run: |
+          npm install firebase-admin@14 --no-save --no-package-lock
+          printf '%s' "$SA" > "${RUNNER_TEMP}/rank-sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="${RUNNER_TEMP}/rank-sa.json" node scripts/ci/build-assign-ranking.mjs
+          rm -f "${RUNNER_TEMP}/rank-sa.json"
       # The persona demo (AA-133, docs/demo.md). Never blocks the deploy: if it fails, the
       # site deploys (without /demo/ if the build itself failed) and the last step says so.
       - name: Build the persona demo (/demo/)

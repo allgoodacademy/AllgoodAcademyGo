@@ -18,7 +18,7 @@ A new teacher sees one card at the top of Home, one step at a time ("Next step Â
 3. **What should they work on?** with **Pick skills** (AA-134): it opens a sheet where they pick up to 3 skills (or a topic, or "Not sure yet"), and it suggests the Lab that teaches them. Once saved, the step reads **Give them one lesson** ("You picked what they'll work on. <Lab> teaches it best.") with **See the lesson**, which opens those suggestions with the real **Assign** button. Done once anything is assigned. Whole class works even before anyone has joined.
 4. **Waiting on your students** until a student starts something assigned, then **See your first results**: done when they open **Reports**.
 
-Then the card says "You're all set." with **Hide this**.
+Then the card says "You're all set." with **Hide this**, unless it has a lesson to suggest: then the What's next card takes its place (see "The What's next card").
 
 ## Steps
 
