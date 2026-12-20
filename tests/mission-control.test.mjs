@@ -22,7 +22,7 @@ import {
     choiceTag, choicesFor, drillLesson, drillChallenge, drillGame, drillSim, simProgress,
     worthFiveMinutes, checkInReason, capRoster, activeMsThisWeek, choiceLevelRows,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, drillFor, weekForClass,
-    skillSplits, reteachFirst, gradedFirstPass, SKILL_MIN_STUDENTS, SKILL_RETEACH_BELOW,
+    skillSplits, reteachFirst, gradedFirstPass, skillTotalsOnly, SKILL_MIN_STUDENTS, SKILL_RETEACH_BELOW,
 } from '../public/mission-control/derive.js';
 import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
@@ -1239,8 +1239,120 @@ test('skills catalog: every Digital Decisions Case 2-6 is tagged, Cases 1 and 7 
         assert.deepEqual(Object.keys(DD_ITEMS[id]), ['1', '2', '3', '4', '5'], id);
     }
     const dd = Object.keys(SKILL_CAT).filter((k) => !k.startsWith('es.'));
-    assert.equal(dd.length, 16);
+    assert.equal(dd.length, 16 + 13, 'the 16 Digital Decisions skills and the 13 AI Decisions skills (AA-142)');
     for (const k of Object.keys(SKILL_CAT)) assert.ok(SKILL_CAT[k].canDo && SKILL_CAT[k].name && SKILL_CAT[k].studentName, k);
+});
+
+/* SKILL COVERAGE BATCH A (AA-142, SK2): the AI Decisions labs, the AI Decisions Challenge and the
+   Digital Decisions Challenge, on the real registry `items` and the real catalog. */
+const ITEMS_OF = Object.fromEntries(REG_ROWS.filter((m) => m.items && !m.series).map((m) => [m.id, m.items]));
+const verOf = (id) => (MODULE_DATA[id].labVersion != null ? { labVersion: MODULE_DATA[id].labVersion } : {});
+// A Challenge writes scenarioIndex 1-based, a lab 0-based (module-data indexBase).
+const answer = (id, step, score, t) => choiceEv(MODULE_DATA[id].slug, step + MODULE_DATA[id].indexBase, score === 3 ? 0 : 2, score, t, verOf(id));
+const AI_LABS = ['thinking-with-ai', 'fact-checking-ai', 'ai-companions', 'creating-with-ai'];
+
+test('AA-142: the AI labs are tagged on Cases 2-5 (Creating with AI Case 4 is ungraded), every AIC and most DDC scenarios too', () => {
+    assert.deepEqual(Object.keys(ITEMS_OF['thinking-with-ai']), ['1', '2', '3', '4']);
+    assert.deepEqual(Object.keys(ITEMS_OF['fact-checking-ai']), ['1', '2', '3', '4']);
+    assert.deepEqual(Object.keys(ITEMS_OF['ai-companions']), ['1', '2', '3', '4']);
+    assert.deepEqual(Object.keys(ITEMS_OF['creating-with-ai']), ['1', '2', '4'], 'Case 4 (Jordan\'s apology) is a values question: not tagged');
+    assert.equal(Object.keys(ITEMS_OF.aic).length, 24, 'all 24 AI Decisions Challenge scenarios');
+    // DDC: 25 of 28. Scenarios 4, 5 and 27 (steps 3, 4, 26) fit no Digital Decisions skill.
+    assert.equal(Object.keys(ITEMS_OF.ddc).length, 25);
+    for (const step of ['3', '4', '26']) assert.ok(!ITEMS_OF.ddc[step], `DDC step ${step} is left untagged`);
+    // A Challenge is tagged only to skills its pack's labs teach: that is what makes a growth pair.
+    const taught = (ids) => new Set(ids.flatMap((id) => Object.values(ITEMS_OF[id]).flatMap((x) => x.skills)));
+    const ddSkills = taught(['social-intelligence', 'privacy-security', 'digital-citizenship', 'professional-brand']);
+    for (const it of Object.values(ITEMS_OF.ddc)) for (const k of it.skills) assert.ok(ddSkills.has(k), `DDC names ${k}, which no Digital Decisions lab teaches`);
+    const aiSkills = taught(AI_LABS);
+    // C3 (an energy-drink group's .org site) is Digital Citizenship's "Check who's behind a source".
+    const aicOff = Object.values(ITEMS_OF.aic).flatMap((x) => x.skills).filter((k) => !aiSkills.has(k));
+    assert.deepEqual(aicOff, ['dc.info.check-source']);
+});
+
+test('AA-142: a class with Thinking with AI assigned shows its skills on the Skills card', () => {
+    const id = 'thinking-with-ai';
+    const students = ['a', 'b', 'c', 'd', 'e'].map((u, i) => ({ uid: u, name: u, modules: {}, events: [1, 2, 3, 4].map((step) => answer(id, step, i < 3 ? 3 : 0, step)) }));
+    const res = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, students);
+    const ids = ['dc.ai.hints-not-answers', 'dc.ai.task-purpose', 'sel.self.quiz-yourself', 'dc.ai.follow-class-rule'];
+    assert.deepEqual(res.skills.map((k) => k.id).sort(), [...ids].sort());
+    for (const k of res.skills) {
+        assert.ok(SKILL_CAT[k.id], `${k.id} is in the catalog`);
+        assert.equal(k.checks, 5); assert.equal(k.right, 3); assert.equal(k.enough, true);
+    }
+});
+
+test('AA-142: the AI Decisions Challenge feeds the same skills as its labs (a growth pair)', () => {
+    const aic = MODULE_DATA.aic;
+    const items = { 'thinking-with-ai': ITEMS_OF['thinking-with-ai'], aic: ITEMS_OF.aic };
+    // T1 is the first scenario (step 0) and T6 the sixteenth (step 15): both "Ask AI for hints, not answers".
+    assert.deepEqual(ITEMS_OF.aic['0'].skills, ['dc.ai.hints-not-answers']);
+    assert.deepEqual(ITEMS_OF.aic['15'].skills, ['dc.ai.hints-not-answers']);
+    assert.match(aic.steps[0].choices.map((c) => c.text).join(' '), /Paste all 10 into AI/);
+    const students = ['a', 'b', 'c', 'd', 'e'].map((u, i) => ({ uid: u, name: u, modules: {}, events: [
+        answer('thinking-with-ai', 1, i === 0 ? 3 : 0, 1),           // the lab: 1 of 5 right
+        answer('aic', 0, 3, 2),                                       // the Challenge, T1: 5 of 5
+    ] }));
+    const k = skillOf(skillSplits(MODULE_DATA, items, students), 'dc.ai.hints-not-answers');
+    assert.equal(k.checks, 10);
+    assert.equal(k.right, 6);
+    const it = (mod, step) => k.items.find((x) => x.module === mod && x.step === step);
+    assert.equal(it('thinking-with-ai', 1).right, 1);
+    assert.equal(it('aic', 0).right, 5, 'the Challenge answer joins at step scenarioIndex - 1');
+    // An AIC answer set alone shows the AI skills too.
+    const only = skillSplits(MODULE_DATA, { aic: ITEMS_OF.aic }, students);
+    assert.equal(skillOf(only, 'dc.ai.hints-not-answers').checks, 5);
+});
+
+test('AA-142: Digital Decisions Challenge answers feed the existing Digital Decisions skill rows', () => {
+    const items = { 'privacy-security': ITEMS_OF['privacy-security'], ddc: ITEMS_OF.ddc };
+    // Scenario 9 (step 8): the "your phone's infected" pop-up with a countdown: Spot a scam.
+    assert.match(MODULE_DATA.ddc.steps[8].title, /pop-up/);
+    const students = ['a', 'b', 'c', 'd', 'e', 'f'].map((u, i) => ({ uid: u, name: u, modules: {}, events: [
+        choiceEv(MODULE_DATA['privacy-security'].slug, 1, 5, 3, 1, V2),   // Jordan's phone, right
+        answer('ddc', 8, i < 2 ? 3 : 0, 2),                              // the pop-up: 2 of 6
+    ] }));
+    const res = skillSplits(MODULE_DATA, items, students);
+    const k = skillOf(res, 'dc.safety.spot-scam');
+    assert.equal(k.checks, 12);
+    assert.equal(k.right, 8);
+    assert.deepEqual(k.items.filter((x) => x.checks).map((x) => `${x.module}:${x.step}`), ['ddc:8', 'privacy-security:1'], 'weakest first');
+    const r = reteachFirst(res, SKILL_CAT);
+    assert.equal(r.skill.id, 'dc.safety.spot-scam');
+    assert.deepEqual([r.where.module, r.where.step], ['ddc', 8]);
+});
+
+test('AA-142: "Bring it to a person" (sel.self.trusted-adult) is class totals only, never by student', () => {
+    const TA = 'sel.self.trusted-adult';
+    assert.equal(SKILL_CAT[TA].classTotalsOnly, true);
+    // Every skill a class-only step feeds carries classTotalsOnly in the catalog.
+    for (const [mod, items] of Object.entries(ITEMS_OF)) {
+        const meta = MODULE_DATA[mod];
+        if (!meta) continue;
+        for (const [step, it] of Object.entries(items)) {
+            if (!(meta.steps[Number(step)] || {}).classOnly) continue;
+            for (const k of it.skills) assert.equal(SKILL_CAT[k].classTotalsOnly, true, `${k} is fed by ${mod} step ${step}, a class-only step`);
+        }
+    }
+    assert.equal(MODULE_DATA['ai-companions'].steps[4].classOnly, true, 'AI Companions Case 5');
+    // Six students, from the lab (Case 5) and from the Challenge (E5, step 22).
+    const items = { 'ai-companions': ITEMS_OF['ai-companions'], aic: ITEMS_OF.aic };
+    assert.deepEqual(ITEMS_OF.aic['22'].skills, [TA]);
+    const students = ['a', 'b', 'c', 'd', 'e', 'f'].map((u, i) => ({ uid: u, name: u, modules: {}, events: [
+        answer('ai-companions', 4, i === 0 ? 3 : 0, 1), answer('aic', 22, 0, 2), answer('ai-companions', 1, 3, 3)] }));
+    const res = skillSplits(MODULE_DATA, items, students);
+    const k = skillOf(res, TA);
+    assert.equal(k.classOnly, true, 'the join marks it');
+    assert.equal(skillTotalsOnly(k, SKILL_CAT), true);
+    assert.equal(k.enough, true, 'still counted, so the class number shows');
+    // The catalog alone is enough: a class with only the Challenge assigned.
+    const aicOnly = skillOf(skillSplits(MODULE_DATA, { aic: ITEMS_OF.aic }, students), TA);
+    assert.equal(aicOnly.classOnly, false);
+    assert.equal(skillTotalsOnly(aicOnly, SKILL_CAT), true);
+    // Every other skill is shown by student as before.
+    assert.equal(skillTotalsOnly(skillOf(res, 'dc.ai.agreeable-vs-helpful'), SKILL_CAT), false);
+    // It is the weakest skill, so it is Reteach first; the card then offers no "Who needs it".
+    assert.equal(reteachFirst(res, SKILL_CAT).skill.id, TA);
 });
 
 // Every dd-v3 attempt carries labVersion: 3 (the page's MC_VERSION, AA-47).
