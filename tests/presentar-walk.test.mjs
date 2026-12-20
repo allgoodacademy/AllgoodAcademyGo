@@ -413,6 +413,25 @@ test('Present mode: the button switches, reloads in the new mode, keeps the clas
     });
 });
 
+// The flake behind test 12 on busy runners: sign-in finished before the page reached
+// /js/story-presentar.js (the last script), so the remembered choice was read before the page
+// said it has the button. Hold that script back until sign-in is long done: the choice must hold.
+test('Present mode: a remembered choice holds even when sign-in finishes before the page has loaded', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'teacher');
+        await who.ctx.route('**/js/story-presentar.js', async (route) => { await sleep(1500); await route.continue(); });
+        const first = await who.open('/espanol/la-selva/');
+        await first.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
+        for (const slug of STORIES) {
+            const page = await who.open(`/espanol/${slug}/`);
+            await page.waitForSelector('.pm-bar', { timeout: 10000 });
+            assert.equal((await look(page)).pressed, 'true', `${slug}: remembered on`);
+        }
+        assert.deepEqual(who.errors, []);
+        await who.ctx.close();
+    });
+});
+
 test('Present mode: leaving asks first only when class votes have not been saved', SKIP, async () => {
     await withBrowser(async (browser, base) => {
         const who = await as(browser, base, 'teacher');
