@@ -12,12 +12,14 @@
 // Requires /js/auth-core.js to have loaded first (window.AuthCore), same as every page.
 // Joining is a class code plus a nickname — the only thing a student is ever asked.
 //
-// Data model — unchanged by this file, see firestore.rules #5, #6b, #6c:
+// Data model (firestore.rules #5, #6b, #6c):
 //   classrooms/{code}                  get: any signed-in user (so a code can be checked)
 //   classroom_members/{code}_{uid}     the membership; deterministic id, so joining twice is
 //                                      the same document, never a second roster row
 //   users/{uid}.classroomCode          legacy single-class mirror, students only
 //   classroom_assignments/{code}_{uid} per-student extras on top of the class-wide set
+//   classroom_members/{code}_{uid}     .joinSource: 'gc' when THIS membership was made from a
+//                                      Google Classroom post (AA-150); absent otherwise.
 //   users/{uid}.joinSource             'gc' when the student joined their current class
 //                                      (classroomCode) from a Google Classroom post (AA-136);
 //                                      absent otherwise. Removed when they join another class.
@@ -161,11 +163,16 @@ export async function joinClassroom(rawCode, { nickname, source } = {}) {
 
         // Deterministic id: re-joining is the same document, so it can never add a second
         // roster row. Skipped when it already exists only to keep the original joinedAt.
+        // joinSource (AA-150, MH2): 'gc' on the membership too, so a Classroom join is tied to the
+        // class it was for (with classroomCode and joinedAt: { source, classCode, at }). Written
+        // only with a new membership: a student already in the class did not join from the post.
+        const src = joinSourceOf(source);
         if (!alreadyMember) {
             await setDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${user.uid}`), {
                 classroomCode: code,
                 uid: user.uid,
                 joinedAt: serverTimestamp(),
+                ...(src ? { joinSource: src } : {}),
             }, { merge: true });
         }
 
@@ -176,7 +183,6 @@ export async function joinClassroom(rawCode, { nickname, source } = {}) {
         const isTeacher = meSnap.exists() && meSnap.data().role === 'teacher';
         // joinSource (AA-136): 'gc' for a join from a Google Classroom post. A join from anywhere
         // else into a DIFFERENT class removes it, so it always describes the current class.
-        const src = joinSourceOf(source);
         const prevCode = meSnap.exists() ? meSnap.data().classroomCode : null;
         const sourceField = src ? { joinSource: src } : (prevCode && prevCode !== code ? { joinSource: deleteField() } : {});
         if (!isTeacher) await window.AuthCore.writeStudentProfile(user, { displayName: name, classroomCode: code, ...sourceField });

@@ -11,7 +11,9 @@
 // /js/event-meta.js allowlist). The keys only the first-party copy needs are kept out of GA
 // (gaParams), so GA receives exactly what it did before AA-117.
 export const T_ACTION_META = {
-    content_assigned: ['scope', 'count', 'itemId', 'items'],
+    // classCode (AA-150, MH2): the class it was assigned in, so "a second assignment within 14
+    // days" can be counted per class for a teacher with several. Added by teacher.js track().
+    content_assigned: ['scope', 'count', 'itemId', 'items', 'classCode'],
     assignment_removed: ['scope', 'count', 'itemId', 'items'],
     due_date_set: ['itemId'],
     guide_download: ['guide', 'via'],
@@ -22,7 +24,9 @@ export const T_ACTION_META = {
     skills_who_needs_it: [],
     // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
     // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
-    share_gc: ['itemId', 'outcome'],
+    // AA-150 (MH2): method 'window' | 'copy' (how the link left us) and classCode (the class in
+    // the shared link), so a future comparison can tie a share to that class's joins.
+    share_gc: ['itemId', 'outcome', 'method', 'classCode'],
     // AA-134 (FS1): the class focus sheet. `source`: what opened it (nextstep | home | comms).
     focus_open: ['source'],
     focus_save: ['source', 'count'],
@@ -38,7 +42,7 @@ export const T_ACTION_META = {
     // assigned); itemId: the lesson it suggested.
     nx_card: ['event', 'rule', 'itemId'],
 };
-export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule'];
+export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule', 'method', 'classCode'];
 
 export function actionMeta(name, params) {
     const meta = {};

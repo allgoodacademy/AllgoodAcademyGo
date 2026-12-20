@@ -23,8 +23,8 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | T-01 | New teacher signs up, sees honest first look | T1 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`, `help:teacher-tour`; `docs/playbook/next-step-card.md` | t-new | AA-132 |
 | T-02 | Previews a lesson as a student before assigning | T1 | ✅ | `tests/teacher-preview-walk.test.mjs` | `help:teacher-tour` (no article of its own) | t-preview | AA-122 |
 | T-03 | Creates first class, shows code on screen / prints poster | T2 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`; `docs/playbook/class-codes.md` | t-just | The walk covers making the class and Show the code on screen; the printed poster is not walked |
-| T-04 | Shares a lesson to Google Classroom (window) | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom`; `docs/playbook/assigning.md` | t-free | AA-136, AA-148 |
-| T-05 | Share to Classroom, browser blocks window → Copy link | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom` | t-free | AA-148 |
+| T-04 | Shares a lesson to Google Classroom (window) | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom`; `docs/playbook/assigning.md` | t-free | AA-136, AA-148; AA-150 (share_gc method + classCode) |
+| T-05 | Share to Classroom, browser blocks window → Copy link | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom` | t-free | AA-148; AA-150 (share_gc method copy) |
 | T-06 | Picks class focus skills (Next step 3) | T3 | ✅ | `tests/focus-skills-walk.test.mjs` | `help:class-focus` | t-just / t-pro | AA-134 |
 | T-07 | Sees first results after a class finishes; one-tap check-in | T3 | ✅ | `tests/teacher-checkin-walk.test.mjs` | `help:see-where-stuck`, `help:teacher-checkin`; `docs/playbook/happy-path.md` | t-wait | AA-123, AA-138 |
 | T-08 | Makes a second assignment within 14 days | T4 | ✅ | `tests/whats-next-walk.test.mjs` | `docs/playbook/whats-next-card.md` (no Help article) | t-pro | AA-139. The walk covers the What's next card and its Assign; the 14-day clock is the card's own rule |
@@ -38,7 +38,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | ID | Path | Stage | Status | Walk test | Help / support | Demo persona | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | S-01 | Types class code + nickname on /join/ | S1 | ✅ | `tests/live-assignments-walk.test.mjs` | `help:join`; `docs/playbook/class-codes.md` | s-code | Covered inside LA1 (a student joins on /join/); there is no walk of /join/ on its own |
-| S-02 | Opens a teacher's Google Classroom link (code prefilled) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
+| S-02 | Opens a teacher's Google Classroom link (code prefilled) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136; AA-150 (joinSource on the membership, a second student) |
 | S-03 | Opens a 2nd Classroom link from the same teacher (goes straight in) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
 | S-04 | Joins a 2nd teacher's class (math + advisory) | S1 | 🔴 | — | — | (MC1 adds s-two-classes) | MC1: profile keeps one class + one nickname |
 | S-05 | Finishes a module and rates it | S2 | ✅ | `tests/rating-walk.test.mjs` | `docs/ratings.md` (no Help article) | s-return | |
