@@ -163,9 +163,9 @@ export function teacherSection(item, { focus = [], assigned = false, cls = null,
         const share = have ? Math.round((s.right / s.checks) * 100) : 0;
         return `<li class="st-row-s st-has" data-skill="${esc(id)}">${badgeHTML(id, 'earned', { size: 44 })}
             <span class="st-txt"><b>${esc(k.name || id)}${chip(id)}</b><span>${esc(k.canDo || '')}</span>
-                <span class="st-meter"><span class="st-bar" aria-hidden="true"><i style="width:${share}%;background:${AREA_BAR(id)}"></i></span><em>${have ? `${s.right} of ${s.checks}` : 'No checks yet'}</em></span></span></li>`;
+                <span class="st-meter"><span class="st-bar" aria-hidden="true"><i style="width:${share}%;background:${AREA_BAR(id)}"></i></span><em>${have ? `${s.right} of ${s.checks} answers` : 'No checks yet'}</em></span></span></li>`;
     }).join('');
     return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">How ${esc(className)} is doing</h3>${head}${re}</section>
         <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3><ul class="st-list" role="list">${rows}</ul>
-        <p class="st-fine">Right on the first try, of students who finished.</p></section>`;
+        <p class="st-fine">Answers right on the first try.</p></section>`;
 }

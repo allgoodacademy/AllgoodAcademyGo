@@ -223,8 +223,8 @@ for (const [id, what] of TEACHERS) {
                     const dlg = await openLab(page, lab);
                     const t = await dlg.innerText();
                     assert.match(t, /How 4th period is doing/i);
-                    assert.match(t, /Right on the first try, of students who finished\./);
-                    assert.match(t, /\d+ of \d+/, 'real numbers');
+                    assert.match(t, /Answers right on the first try\./);
+                    assert.match(t, /\d+ of \d+ answers/, 'real numbers');
                     if (/Reteach first:/.test(t)) withReteach++;
                     if (lab === 'social-intelligence') await shot(page, `${id}-popup.png`);
                     await closePop(page);
