@@ -25,7 +25,7 @@ export const POPULAR = 'social-intelligence';
 export const GROUPS = [
     { name: 'Getting along', ids: ['sel.social.right-room', 'sel.social.clear-ask', 'sel.social.upstander', 'sel.self.pause-reply'] },
     { name: 'Staying safe online', ids: ['dc.safety.spot-scam', 'dc.safety.data-grab', 'dc.privacy.app-permissions', 'dc.security.passwords', 'dc.security.sign-out', 'dc.safety.report-block'] },
-    { name: 'Checking what\u2019s true', ids: ['dc.info.check-source', 'dc.info.verify-citations', 'dc.info.verify-before-acting', 'dc.ethics.credit-creators'] },
+    { name: 'Checking what\u2019s true', ids: ['dc.info.check-source', 'dc.info.check-accuracy', 'dc.info.verify-citations', 'dc.info.verify-before-acting', 'dc.ethics.credit-creators'] },
     { name: 'What you post', ids: ['dc.brand.audience', 'dc.brand.fix-at-source'] },
     // AA-142: the AI Decisions labs' skills (Check AI sources stays under Checking what's true).
     { name: 'Using AI well', ids: ['dc.ai.hints-not-answers', 'dc.ai.task-purpose', 'sel.self.quiz-yourself', 'dc.ai.follow-class-rule', 'dc.ai.check-claims', 'dc.ai.keep-fix-drop',
