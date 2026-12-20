@@ -48,7 +48,7 @@ test('recordCommsReceipt no longer writes readAt', () => {
 test('calling a retired writer, or writing readAt again, fails check:invariants', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'retired-'));
   try {
-    for (const d of ['scripts', 'public', 'docs', 'nav', 'functions', '.github']) {
+    for (const d of ['scripts', 'public', 'docs', 'nav', 'functions', '.github', 'tests']) {
       if (fs.existsSync(path.join(root, d))) fs.cpSync(path.join(root, d), path.join(tmp, d), { recursive: true, filter: (s) => !s.includes('node_modules') && !/\.(mp3|png|jpe?g|webp|woff2?)$/i.test(s) });
     }
     const run = () => spawnSync(process.execPath, [path.join(tmp, 'scripts', 'check-invariants.js')], { cwd: tmp, encoding: 'utf8' });
