@@ -184,6 +184,14 @@ html.ag-welcome body{overflow:hidden}
 .pu-join .inp.code::placeholder{text-transform:none;letter-spacing:.02em}
 .pu-join .btn{min-height:44px;padding:10px 22px;font-size:15px}
 .pu-join .msg:empty{display:none}
+/* AA-140: "Have you used Allgood Academy before?", over the class code row on a new device. */
+.pu-ask .q{font-weight:700;font-size:15px;margin:0 0 8px}
+.pu-ask .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pu-ask .two .btn{min-height:44px;font-size:15px;white-space:normal;border-width:2px;border-color:var(--teal-deep)}
+.pu-ask .more{margin:6px 0 0;text-align:center}
+.pu-note{font-size:14px;line-height:1.5;color:var(--ink);background:var(--teal-wash);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.pu-join .msg .lk{min-height:0;padding:0 2px;margin-left:4px}
+@media (max-width:420px){ .pu-ask .two{grid-template-columns:minmax(0,1fr)} }
 .pu .below{margin:12px 0 0;display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;font-size:14px}
 .pu .below a,.pu .lk{display:inline-flex;align-items:center;min-height:44px;color:var(--teal-deep);font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 4px;font:inherit;font-weight:700;cursor:pointer}
 html.ag-welcome .overlay{z-index:80}
@@ -362,9 +370,17 @@ body.present .nav-shell.activity{display:none}
         <span class="go">Show me around →</span>
       </button>
     </div>
+    <!-- AA-140 (DS1): on a device with nothing on it yet, asked before the class code row
+         (/js/join-question.js). The script below decides which of the two shows. -->
+    <div class="pu-join pu-ask" id="pu-ask" hidden>
+      <p class="q" id="pu-ask-q">Have you used Allgood Academy before?</p>
+      <div class="two" role="group" aria-labelledby="pu-ask-q"><button class="btn ghost" type="button" data-ask="saved">Yes, I have a save code</button><button class="btn ghost" type="button" data-ask="new">No, I'm new</button></div>
+      <p class="more"><button class="lk" type="button" data-ask="didnt_save">I used it before but didn't save</button></p>
+    </div>
     <form class="pu-join" id="pu-join" novalidate>
+      <p class="pu-note" id="pu-note" hidden></p>
       <label for="pu-code">Have a class code?</label>
-      <div class="row"><input class="inp code" id="pu-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MAPLE-42"><button class="btn" type="submit">Join</button></div>
+      <div class="row"><input class="inp code" id="pu-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MAPLE-42"><button class="btn" type="submit">Join</button></div>
       <p class="msg bad" id="pu-msg" role="status" aria-live="polite"></p>
     </form>
     <p class="below"><button class="lk" type="button" id="pu-have">I have a save code</button><a href="/mission-control/">Teacher sign in</a></p>
@@ -380,6 +396,12 @@ body.present .nav-shell.activity{display:none}
        - Join with a class code: ag_role = student, counted (/welcome/join/), the card goes, and
          the dashboard's own join flow runs with that code (the join-name sheet).
        - "I have a save code" opens the save sheet ON TOP of the card; closing it comes back here.
+       - AA-140 (DS1): on a device with nothing on it yet, "Have you used Allgood Academy before?"
+         stands where the class code row is. "Yes, I have a save code" opens the save sheet (and,
+         once her progress is back, the module asks for her class code); "No, I'm new" shows the
+         class code row; "I used it before but didn't save" shows it under a short note. Each
+         answer is one join_q count (/js/join-question.js). A save code typed into the class
+         code row is caught and offered as a save code.
      Also counted: each page load that shows the card, /welcome/. Counts are virtual paths through
      the cookie-free counter, built only by /dashboard/welcome-core.js track(). / is not counted.
      No GA. sessionStorage ag_wl_first marks this browser session as the first visit, so the
@@ -398,6 +420,26 @@ body.present .nav-shell.activity{display:none}
   }
 
   var open = html.classList.contains('ag-welcome');
+  var askBox = document.getElementById('pu-ask'), joinForm = document.getElementById('pu-join'), haveLink = document.getElementById('pu-have');
+  var asking = false, answered = false;
+  function jq() { return import('/js/join-question.js'); }
+  // AA-140: the question replaces the class code row (and the "I have a save code" link, which
+  // its Yes is) until it is answered.
+  function ask() {
+    if (!open || asking || answered) return false;
+    asking = true;
+    askBox.hidden = false; joinForm.hidden = true; haveLink.hidden = true;
+    return true;
+  }
+  function showRow(note) {
+    asking = false;
+    askBox.hidden = true; joinForm.hidden = false; haveLink.hidden = false;
+    var n = document.getElementById('pu-note');
+    if (note) { n.textContent = note; n.hidden = false; } else n.hidden = true;
+  }
+  // A browser that has never had a session on this site is new for certain: ask at once.
+  // Any other: the module asks (agWelcome.ask) once it knows there is no progress here.
+  try { if (open && !localStorage.getItem('ag_signed_in')) ask(); } catch (e) { /* storage blocked: no question */ }
   if (open) {
     count('shown');
     sput('ag_wl_first', '1');
@@ -450,18 +492,57 @@ body.present .nav-shell.activity{display:none}
       // The save sheet opens over the card; the card waits, inert, until it closes.
       pu.inert = true;
       whenDash(function (d) { d.openSave('have'); });
+      return;
+    }
+    var a = e.target.closest('[data-ask]');
+    if (a) {
+      var answer = a.dataset.ask;
+      answered = true;
+      jq().then(function (m) {
+        m.trackJoinQ(answer);
+        if (answer === 'saved') m.writeHandoff({ after: true });
+      }).catch(function () { /* a lost count is fine */ });
+      if (answer === 'saved') {
+        // The save sheet, as "I have a save code" opens it; once her progress is back the
+        // module asks for her class code (the hand-off written just above).
+        pu.inert = true;
+        whenDash(function (d) { d.openSave('have'); });
+        return;
+      }
+      // The note is DIDNT_SAVE_NOTE in /js/join-question.js, word for word (tests/join-question.test.mjs).
+      showRow(answer === 'didnt_save' ? "That's OK. Join with your class code. Ask your teacher if your old work needs to move over." : '');
+      document.getElementById('pu-code').focus();
     }
   });
   document.getElementById('pu-join').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!open) return;
-    var code = document.getElementById('pu-code').value.replace(/\s+/g, '').toUpperCase();
+    var raw = document.getElementById('pu-code').value;
+    var code = raw.replace(/\s+/g, '').toUpperCase();
     var msg = document.getElementById('pu-msg');
     if (!code) { msg.textContent = 'Type the class code from the board first.'; document.getElementById('pu-code').focus(); return; }
     msg.textContent = '';
-    count('join');
-    picked('student', 'join');
-    whenDash(function (d) { d.joinFromWelcome(code); });
+    jq().then(function (m) { return m.looksLikeSaveCode(raw); }, function () { return false; }).then(function (isSave) {
+      if (!open) return;
+      if (isSave) {
+        // AA-140: a save code in the class code row. Offer it as one; nothing is joined or sent.
+        msg.textContent = 'That looks like a save code, not a class code. ';
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lk'; b.textContent = 'Use it as my save code';
+        b.addEventListener('click', function () {
+          jq().then(function (m) { m.writeHandoff({ s: raw, after: true }); }).catch(function () {}).then(function () {
+            pu.inert = true;
+            whenDash(function (d) { d.openSave('have'); });
+          });
+        });
+        msg.appendChild(b);
+        b.focus();
+        return;
+      }
+      count('join');
+      picked('student', 'join');
+      whenDash(function (d) { d.joinFromWelcome(code); });
+    });
   });
   // Back from the save sheet ("I have a save code", then closed): the card is live again.
   var modal = document.getElementById('save-modal');
@@ -469,7 +550,14 @@ body.present .nav-shell.activity{display:none}
     if (!modal) modal = document.getElementById('save-modal');
     if (!modal) return;
     new MutationObserver(function () {
-      if (open && modal.hidden && pu.inert) { pu.inert = false; document.getElementById('pu-have').focus(); }
+      if (open && modal.hidden && pu.inert) {
+        pu.inert = false;
+        // Closed without opening a save: nothing to hand on (AA-140).
+        jq().then(function (m) { m.clearHandoff(); }).catch(function () {});
+        var back = asking ? askBox.querySelector('[data-ask="saved"]') : (haveLink.hidden ? null : haveLink);
+        if (!back && answered && askBox.hidden) back = document.getElementById('pu-code');
+        (back || title).focus();
+      }
     }).observe(modal, { attributes: true, attributeFilter: ['hidden'] });
   }
   if (modal) watchSave(); else document.addEventListener('DOMContentLoaded', watchSave);
@@ -495,7 +583,16 @@ body.present .nav-shell.activity{display:none}
   // skips the welcome card.
   window.agWelcome = {
     isOpen: function () { return open; },
-    dismiss: close
+    dismiss: close,
+    // AA-140: the module found no progress on this device. Ask, unless the student is already
+    // using the class code row.
+    ask: function () {
+      var c = document.getElementById('pu-code');
+      if (c.value || document.activeElement === c) return false;
+      return ask();
+    },
+    // The module opens the save sheet over the card (a hand-off from /join/).
+    hold: function () { if (open) pu.inert = true; }
   };
 })();
 </script>
@@ -523,6 +620,7 @@ const { auth, db, appId } = window.AuthCore;
 // Lazily imported: a failure in either must never stop the catalog rendering.
 const classroomJoin = () => import('/js/classroom-join.js');
 const studentSave = () => import('/js/student-save.js');
+const joinQuestion = () => import('/js/join-question.js');   // AA-140: the returning-student question
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -801,6 +899,12 @@ async function joinWith(code, nickname, msgEl, btn) {
         if (!result.ok) {
             msgEl.className = 'msg bad';
             msgEl.textContent = result.message;
+            // AA-140: a save code in a class code box. Offer to open it as one (not for a student
+            // whose save is already open on this device: there is nothing to open).
+            if (result.reason === 'save_code' && !SAVE_STATE) {
+                typedSave = code;
+                msgEl.insertAdjacentHTML('beforeend', ' <button class="link" type="button" data-a="usesave">Use it as my save code</button>');
+            }
             return false;
         }
         closeSave();
@@ -818,6 +922,7 @@ async function joinWith(code, nickname, msgEl, btn) {
 let SAVE = null;        // the loaded student-save module
 let SAVE_STATE = null;  // null (not saved) | 'code' | 'google' | 'account'
 let lastCode = '';        // the code just made, in case this browser blocks storage
+let typedSave = '';       // AA-140: a save code typed into a class code box, offered as one
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
 
 // The save sheet: one step at a time.
@@ -869,9 +974,9 @@ const STEPS = {
         <button class="btn goog" type="button" data-a="gsave">${GOOGLE_SVG}Continue with Google</button>
         <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
         <p class="small" style="text-align:center;margin-top:14px"><button class="link" type="button" data-a="usecode">Use a save code instead</button></p>`),
-    have: () => sheet(`<p class="step">Welcome back</p><h2 id="save-title">Enter your save code</h2>
+    have: (prefill) => sheet(`<p class="step">Welcome back</p><h2 id="save-title">Enter your save code</h2>
         <p>It looks like <b>WORD-WORD-WORD-1234</b>.</p>
-        <input class="inp code" id="have-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Save code" aria-label="Save code">
+        <input class="inp code" id="have-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Save code" aria-label="Save code" value="${esc(prefill || '')}">
         <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
         <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="open">Open my progress</button>
         ${SAVE && SAVE.googleAllowed() ? '<span class="small" style="margin:0">Saved with Google? <button class="link" type="button" data-a="gopen">Use Google</button></span>' : ''}</div>
@@ -881,11 +986,27 @@ const STEPS = {
         <input class="inp" id="join-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname" value="${esc(chosenName())}">
         <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
         <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="joinname">Join my class</button></div>`),
+    // AA-140: straight after a save is opened from the returning-student question (or a save
+    // code caught in a class code box). The class code now joins THIS student: same uid, so
+    // never a second roster row.
+    classcode: (code, name) => sheet(`<p class="step">Welcome back</p><h2 id="save-title">Your progress is back${name ? `, ${esc(name)}` : ''}${/\.$/.test(name || '') ? '' : '.'}</h2>
+        <p>Got a class code from your teacher? Type it to join your class as you.</p>
+        <input class="inp code" id="cc-code" maxlength="48" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code" value="${esc(code || '')}">
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="ccjoin">Join my class</button><button class="btn ghost" type="button" data-a="close">No class code</button></div>`),
 };
 async function openSave(step, extra) {
     lastOpener = document.activeElement;
     if (!SAVE) { try { SAVE = await studentSave(); } catch (e) { console.error('[Dashboard] save module', e); return; } }
     if (step === 'joinname') { pendingJoin = extra; STEPS.joinname(); return; }
+    if (step === 'have') {
+        // A save code typed into a class code box comes along to fill the box (AA-140): from
+        // `extra`, or once from the hand-off /join/ left in this tab.
+        let prefill = (extra && extra.code) || '';
+        if (!prefill) { try { prefill = (await joinQuestion()).takeSaveCode(); } catch (e) { /* an empty box */ } }
+        STEPS.have(prefill);
+        return;
+    }
     if (step === 'save') {
         // A student who already answered this session is not asked again, so "No" can't be
         // changed by asking again; "Yes" goes straight to Google.
@@ -1041,6 +1162,21 @@ document.addEventListener('click', async (e) => {
         return;
     }
     if (a === 'reload') { location.reload(); return; }
+    if (a === 'usesave') {
+        const code = typedSave;
+        typedSave = '';
+        try { (await joinQuestion()).writeHandoff({ after: true }); } catch (err) { /* no class code step after */ }
+        openSave('have', { code });
+        return;
+    }
+    if (a === 'ccjoin') {
+        const code = $('cc-code').value;
+        if (!String(code || '').trim()) { saveMsg('Type the class code from the board first.'); return; }
+        if (chosenName()) { await joinWith(code, chosenName(), $('save-msg'), b); return; }
+        pendingJoin = { code };
+        STEPS.joinname();
+        return;
+    }
     if (a === 'joinname') {
         const name = firstWord($('join-name').value);
         if (!name) { saveMsg('Type a first name or nickname.'); return; }
@@ -1056,7 +1192,7 @@ document.addEventListener('keydown', (e) => {
 $('save-modal').addEventListener('click', (e) => { if (e.target === $('save-modal')) closeSave(); });
 $('save-sheet').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
-    const go = { 'save-name': 'mkcode', 'have-code': 'open', 'join-name': 'joinname' }[e.target.id];
+    const go = { 'save-name': 'mkcode', 'have-code': 'open', 'join-name': 'joinname', 'cc-code': 'ccjoin' }[e.target.id];
     const btn = go && $('save-sheet').querySelector(`[data-a="${go}"]`);
     if (btn) { e.preventDefault(); btn.click(); }
 });
@@ -1153,7 +1289,7 @@ function publish() {
             get teacherMode() { return PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },
             get signedIn() { return !!auth.currentUser; },
             isDone, minutesOf, badges: () => badgeList(),
-            openSave: (step) => openSave(step),
+            openSave: (step, extra) => openSave(step, extra),
             openSignOut: (opener) => openSignOut(opener),
             // Profile's class card: ask for a name once, then join.
             join: async (code, msgEl, btn) => {
@@ -1217,6 +1353,33 @@ if (user) {
     await refresh();
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
     if (location.hash === '#save' && SAVE && !SAVE_STATE && PROFILE.role !== 'teacher') openSave('save');
+    else returningStudent();
+}
+
+// --- AA-140 (DS1): a returning student on a new device. -------------------------------------
+// 1. A hand-off in this tab (/js/join-question.js): from /join/'s "Yes, I have a save code" or a
+//    save code caught in a class code box, open the save code entry; once the save is open (the
+//    page reloads into it), ask for the class code, so it joins her, not a new student.
+// 2. Otherwise, on a device with nothing on it yet, the welcome card asks "Have you used Allgood
+//    Academy before?" (it already has, at paint, for a browser that never had a session).
+async function returningStudent() {
+    let jq;
+    try { jq = await joinQuestion(); } catch (e) { return; }
+    const h = jq.readHandoff();
+    if (h && PROFILE.role !== 'teacher') {
+        if (!SAVE_STATE) {
+            if (window.agWelcome) window.agWelcome.hold();
+            openSave('have');
+            return;
+        }
+        jq.clearHandoff();
+        if (h.after && SAVE_STATE !== 'account') { lastOpener = document.activeElement; STEPS.classcode(h.c, chosenName()); }
+        return;
+    }
+    if (h) jq.clearHandoff();
+    if (window.agWelcome && window.agWelcome.isOpen() && jq.isFreshDevice({
+        user: auth.currentUser, profile: PROFILE, hasProgress: STATUS.size > 0, isGenerated: window.AuthCore.isGeneratedNickname,
+    })) window.agWelcome.ask();
 }
 </script>
 <script type="module" src="/dashboard/showcase.js"></script>

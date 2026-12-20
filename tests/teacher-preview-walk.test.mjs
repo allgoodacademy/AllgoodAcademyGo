@@ -319,6 +319,8 @@ test('TS1: signed-in teachers (free and Pro) and students (with a class or not) 
         await page.goto(`${base}/`);
         await page.waitForSelector('#welcome [data-role="student"]', { state: 'visible', timeout: 15000 });
         if (withClass) {
+            // AA-140: a fresh device asks "Have you used Allgood Academy before?" first.
+            await page.click('#pu-ask [data-ask="new"]');
             await page.fill('#pu-code', FREE.code);
             await page.click('#pu-join button[type="submit"]');
             await page.fill('#join-name', 'Rosa');

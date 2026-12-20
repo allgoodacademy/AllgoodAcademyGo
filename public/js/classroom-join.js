@@ -29,6 +29,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { effectiveAssignment, extrasFromDoc, GAME_MINUTES, SIM_MINUTES } from '/mission-control/derive.js';
+import { looksLikeSaveCode } from '/js/join-question.js';
 
 const { db, appId, auth } = window.AuthCore;
 
@@ -121,7 +122,7 @@ export async function myMemberships(uid) {
  * asked and no account is made.
  *
  * Returns { ok: true, code, classroom, name, alreadyMember, user }
- *      or { ok: false, reason: 'empty' | 'format' | 'nickname' | 'not_found' | 'error', message }.
+ *      or { ok: false, reason: 'empty' | 'format' | 'save_code' | 'nickname' | 'not_found' | 'error', message }.
  */
 // Where a join came from (AA-136): the one value we keep. Anything but 'gc' is no source.
 export const JOIN_SOURCES = ['gc'];
@@ -140,6 +141,12 @@ export function goTarget(raw, registry) {
 }
 
 export async function joinClassroom(rawCode, { nickname, source } = {}) {
+    // A SAVE CODE IN THE CLASS BOX (AA-140): three words and four digits is a save code, not a
+    // class code. Said so before any network, and never joined or sent anywhere: the page
+    // offers to open it as a save code instead (reason 'save_code').
+    if (looksLikeSaveCode(rawCode)) {
+        return { ok: false, reason: 'save_code', message: "That looks like a save code, not a class code." };
+    }
     const code = normalizeClassCode(rawCode);
     if (!code) return { ok: false, reason: 'empty', message: 'Type the class code from the board first.' };
     if (!CODE_SHAPE.test(code)) {

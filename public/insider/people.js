@@ -186,3 +186,37 @@ export function crumbs({ teacher = null, klass = null, person = null }) {
     out[out.length - 1] = { ...out[out.length - 1], href: null };
     return out;
 }
+
+/* POSSIBLE DUPLICATES IN A CLASS (AA-140, DS1, 2026-12-20). The trap: a saved student on a new
+   device types the class code instead of her save code and joins as a second, empty student.
+   Two rows of one class are flagged together when:
+     - they have the same nickname (case and spacing ignored; a generated "Swift Falcon 42" or a
+       placeholder name is no one's, so it never matches),
+     - they joined on different days (UTC), and
+     - one of the two has had no learning action since the later of the two joined.
+   `students`: [{ uid, name, joinedMs, lastMs }] (joinedMs 0 = unknown: never flagged).
+   Returns Map uid -> [the uids it may duplicate]. It only flags: nothing is merged (no merge
+   tool in this build). */
+const DAY_MS = 864e5;
+export function possibleDuplicates(students = []) {
+    const key = (n) => { const s = String(n || '').replace(/\s+/g, ' ').trim(); return realName(s) ? s.toLowerCase() : ''; };
+    const groups = new Map();
+    for (const st of students) {
+        const k = key(st && st.name);
+        if (!k || !(st.joinedMs > 0)) continue;
+        (groups.get(k) || groups.set(k, []).get(k)).push(st);
+    }
+    const out = new Map();
+    const flag = (a, b) => { (out.get(a.uid) || out.set(a.uid, []).get(a.uid)).push(b.uid); };
+    for (const list of groups.values()) {
+        for (let i = 0; i < list.length; i++) {
+            for (let j = i + 1; j < list.length; j++) {
+                const [a, b] = list[i].joinedMs <= list[j].joinedMs ? [list[i], list[j]] : [list[j], list[i]];
+                if (Math.floor(a.joinedMs / DAY_MS) === Math.floor(b.joinedMs / DAY_MS)) continue;
+                if (Math.min(a.lastMs || 0, b.lastMs || 0) >= b.joinedMs) continue;
+                flag(a, b); flag(b, a);
+            }
+        }
+    }
+    return out;
+}
