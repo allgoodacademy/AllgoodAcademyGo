@@ -37,10 +37,6 @@ permissions:
 jobs:
   walk:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        copy: [1, 2, 3, 4, 5, 6]   # TEMPORARY: proving the fix, removed before review
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
