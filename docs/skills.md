@@ -9,7 +9,7 @@ Written 2026-12-19 (AA-130, SK1). The fields and the counting rules are in [`doc
 3. **Events carry only the item** (a step's `scenarioIndex`, an Estampas `itemId`), **never a skill.**
 4. **Reports join at read time.** Mission Control's Skills card: `derive.js` `skillSplits()` + the catalog. Nothing new is collected, so tagging or re-tagging never touches a student's device or `firestore.rules`.
 
-Live today: Español (Estampas · Heredia, 11 `es.*` skills) and Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills). Next to tag, in order: AI Decisions, Real World Ready, Room to Think, games, sims, historias.
+Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Next to tag, in order (`docs/skill-coverage-audit.md`): batch B, Real World Ready and Room to Think (AA-143); C, games and videos (AA-144); D, the historias (AA-145). Sims are parked.
 
 ## The id rule, and never renaming
 
@@ -30,7 +30,8 @@ Live today: Español (Estampas · Heredia, 11 `es.*` skills) and Digital Decisio
 
 A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evidence map: the event that proves each claim. Add one line to it: **the skills each counted Case proves**, as catalog ids (new ones added as above). Then:
 
-- In the registry row, add `items`: `{ "<step>": { "skills": ["…"] } }` for every counted Case (not the warm-up or the debrief).
+- In the registry row, add `items`: `{ "<step>": { "skills": ["…"] } }` for every counted Case (not the warm-up or the debrief, and not an ungraded values question). A Challenge is keyed the same way by scenario, 0-based (scenarioIndex − 1), and tagged only to skills its pack's labs teach, so it forms a growth pair.
+- A skill whose answers a teacher may see only as class totals (a hard-feelings question) gets `"classTotalsOnly": true` in the catalog. A step the page commits with `teacherView: "class-only"` makes this automatic, and `tests/mission-control.test.mjs` fails a skill fed by such a step without it.
 - The page needs nothing new. Its `choice` events already carry `scenarioIndex` (the step) and `score`; a Case that grades several items one by one sends one `choice` per item, and each counts.
 - Mission Control shows the lab on the Skills card as soon as a class has it assigned.
 

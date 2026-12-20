@@ -1338,8 +1338,15 @@ export function drillLesson(meta, students = []) {
    A skill fed by several labs combines them. Under SKILL_MIN_STUDENTS students it is "not
    enough" (enough: false) and sorts last; the rest sort weakest first.
 
+   CLASS TOTALS ONLY (AA-142). A skill fed by a step module-data marks classOnly (AI Companions
+   Case 5, a hard-feelings question) comes back with classOnly: true, and the Skills card shows it
+   as a class number only: never in the By student grid, never with "Who needs it". byStudent is
+   still counted, so the 5-student rule holds, but a caller must not show it for such a skill. The
+   catalog can say the same with classTotalsOnly: true (sel.self.trusted-adult, which the AI
+   Decisions Challenge also feeds); teacher.js honours either.
+
    Returns { skills: [...] }, one per skill any counted step names:
-     { id, right, checks, share (null without checks), students (how many), enough,
+     { id, right, checks, share (null without checks), students (how many), enough, classOnly,
        byStudent: Map(uid -> { right, checks }),
        items: [{ module, step, right, checks, share }] (each step that feeds it, weakest first) } */
 export const SKILL_MIN_STUDENTS = 5;
@@ -1347,7 +1354,7 @@ export const SKILL_RETEACH_BELOW = 0.7;
 export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
     const per = new Map();
     const skill = (id) => {
-        if (!per.has(id)) per.set(id, { id, right: 0, checks: 0, byStudent: new Map(), items: new Map() });
+        if (!per.has(id)) per.set(id, { id, right: 0, checks: 0, classOnly: false, byStudent: new Map(), items: new Map() });
         return per.get(id);
     };
     for (const [mod, map] of Object.entries(itemsByModule || {})) {
@@ -1357,7 +1364,8 @@ export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
             const step = Number(key);
             const ids = (item && item.skills) || [];
             if (!ids.length || !Number.isInteger(step)) continue;
-            ids.forEach((id) => { const k = skill(id); if (!k.items.has(`${mod}|${step}`)) k.items.set(`${mod}|${step}`, { module: mod, step, right: 0, checks: 0 }); });
+            const classOnly = !!(meta.steps && meta.steps[step] && meta.steps[step].classOnly);
+            ids.forEach((id) => { const k = skill(id); if (classOnly) k.classOnly = true; if (!k.items.has(`${mod}|${step}`)) k.items.set(`${mod}|${step}`, { module: mod, step, right: 0, checks: 0 }); });
             for (const s of students) {
                 const pass = gradedFirstPass(s, meta, step);
                 if (!pass.length) continue;
@@ -1377,11 +1385,18 @@ export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
     const out = [...per.values()].map((k) => {
         const items = [...k.items.values()].map((it) => ({ ...it, share: share(it) }))
             .sort((a, b) => (a.share ?? 2) - (b.share ?? 2));
-        return { id: k.id, right: k.right, checks: k.checks, share: share(k), students: k.byStudent.size,
+        return { id: k.id, right: k.right, checks: k.checks, share: share(k), students: k.byStudent.size, classOnly: k.classOnly,
             enough: k.byStudent.size >= SKILL_MIN_STUDENTS, byStudent: k.byStudent, items };
     });
     out.sort((a, b) => (a.enough === b.enough ? (a.share ?? 2) - (b.share ?? 2) || a.id.localeCompare(b.id) : (a.enough ? -1 : 1)));
     return { skills: out };
+}
+
+/* Class totals only (AA-142): true when a skill must never be shown student by student, on the
+   Skills card's By student grid or behind "Who needs it". From the join (a classOnly step feeds
+   it) or from the catalog (classTotalsOnly). */
+export function skillTotalsOnly(k, catalog = {}) {
+    return !!((k && k.classOnly) || (k && catalog[k.id] && catalog[k.id].classTotalsOnly));
 }
 
 /* What to reteach first: the weakest skill with enough students, when it is under

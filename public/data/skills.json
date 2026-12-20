@@ -349,6 +349,167 @@
         "module": "professional-brand",
         "step": 5
       }
+    },
+    "dc.ai.hints-not-answers": {
+      "name": "Ask AI for hints, not answers",
+      "studentName": "Hints, not answers",
+      "canDo": "I can ask AI for a hint instead of the answer when doing the work myself is the point.",
+      "standards": [
+        "ISTE 1.1.a"
+      ],
+      "reteach": {
+        "module": "thinking-with-ai",
+        "step": 1
+      }
+    },
+    "dc.ai.task-purpose": {
+      "name": "Know what the task is for",
+      "studentName": "Know what the task is for",
+      "canDo": "I can figure out what an assignment is testing before I decide whether to use AI on it.",
+      "standards": [
+        "ISTE 1.1.a"
+      ],
+      "reteach": {
+        "module": "thinking-with-ai",
+        "step": 2
+      }
+    },
+    "sel.self.quiz-yourself": {
+      "name": "Quiz yourself",
+      "studentName": "Quiz yourself",
+      "canDo": "I can study by quizzing myself instead of just rereading.",
+      "standards": [
+        "ISTE 1.1.a"
+      ],
+      "reteach": {
+        "module": "thinking-with-ai",
+        "step": 3
+      }
+    },
+    "dc.ai.follow-class-rule": {
+      "name": "Follow the class AI rule",
+      "studentName": "Follow the class AI rule",
+      "canDo": "I can read my teacher's AI rule and use AI only the way it allows.",
+      "standards": [
+        "ISTE 1.1.a"
+      ],
+      "reteach": {
+        "module": "thinking-with-ai",
+        "step": 4
+      }
+    },
+    "dc.ai.check-claims": {
+      "name": "Check what AI says",
+      "studentName": "Check what AI says",
+      "canDo": "I can check a confident AI answer somewhere else before I trust it.",
+      "standards": [
+        "ISTE 1.3.b",
+        "CCSS W.6.8",
+        "CCSS W.7.8",
+        "CCSS W.8.8"
+      ],
+      "reteach": {
+        "module": "fact-checking-ai",
+        "step": 1
+      }
+    },
+    "dc.ai.keep-fix-drop": {
+      "name": "Keep, fix or drop",
+      "studentName": "Keep, fix or drop",
+      "canDo": "I can decide which parts of an AI answer to keep, fix or drop.",
+      "standards": [
+        "ISTE 1.3.b"
+      ],
+      "reteach": {
+        "module": "fact-checking-ai",
+        "step": 4
+      }
+    },
+    "dc.ai.agreeable-vs-helpful": {
+      "name": "Agreeing isn't helping",
+      "studentName": "Agreeing isn't helping",
+      "canDo": "I can tell a chatbot that just agrees with me from advice that actually helps.",
+      "standards": [
+        "ISTE 1.2.c"
+      ],
+      "reteach": {
+        "module": "ai-companions",
+        "step": 1
+      }
+    },
+    "dc.ai.built-to-keep-you": {
+      "name": "Built to keep you chatting",
+      "studentName": "Built to keep you chatting",
+      "canDo": "I can spot when a chatbot is built to keep someone chatting, and choose time with real people instead.",
+      "standards": [
+        "ISTE 1.2.c"
+      ],
+      "reteach": {
+        "module": "ai-companions",
+        "step": 2
+      }
+    },
+    "dc.privacy.chatbot-details": {
+      "name": "Keep details out of chatbots",
+      "studentName": "Keep details out of bots",
+      "canDo": "I can keep my school, address and photos out of a chatbot.",
+      "standards": [
+        "ISTE 1.2.d"
+      ],
+      "reteach": {
+        "module": "ai-companions",
+        "step": 3
+      }
+    },
+    "sel.self.trusted-adult": {
+      "name": "Bring it to a person",
+      "studentName": "Bring it to a person",
+      "canDo": "I can take hard feelings to a trusted adult, not only to a bot.",
+      "standards": [
+        "ISTE 1.2.c"
+      ],
+      "reteach": {
+        "module": "ai-companions",
+        "step": 4
+      },
+      "classTotalsOnly": true
+    },
+    "dc.ai.likeness-consent": {
+      "name": "Ask before using someone's face",
+      "studentName": "Ask before using someone's face",
+      "canDo": "I can get a person's OK before I use their face or voice with AI.",
+      "standards": [
+        "ISTE 1.2.b"
+      ],
+      "reteach": {
+        "module": "creating-with-ai",
+        "step": 1
+      }
+    },
+    "dc.ai.say-how-ai-helped": {
+      "name": "Say how AI helped",
+      "studentName": "Say how AI helped",
+      "canDo": "I can follow the rules for AI in my work and say honestly when something was made with AI.",
+      "standards": [
+        "ISTE 1.6.b"
+      ],
+      "reteach": {
+        "module": "creating-with-ai",
+        "step": 2
+      }
+    },
+    "dc.ai.include-with-check": {
+      "name": "Use AI to include others",
+      "studentName": "Use AI to include others",
+      "canDo": "I can use AI to make something work for more people, and check it before I share it.",
+      "standards": [
+        "ISTE 1.2.b",
+        "ISTE 1.6.b"
+      ],
+      "reteach": {
+        "module": "creating-with-ai",
+        "step": 4
+      }
     }
   }
 }

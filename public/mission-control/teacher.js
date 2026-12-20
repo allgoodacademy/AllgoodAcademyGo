@@ -39,7 +39,7 @@ import {
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
-    skillSplits, reteachFirst, SKILL_MIN_STUDENTS,
+    skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS,
 } from './derive.js';
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
@@ -1593,6 +1593,8 @@ function skillsCardHtml() {
     const res = skillSplits(MODULE_DATA, items, state.students);
     const rows = res.skills.filter((k) => cat[k.id]);
     const nameOf = (k) => cat[k.id].name;
+    // Class totals only (AA-142): a hard-feelings skill is never shown student by student.
+    const totalsOnly = (k) => skillTotalsOnly(k, cat);
     const re = reteachFirst(res, cat);
     const enoughAny = rows.some((k) => k.enough && k.share != null);
     let first = '';
@@ -1600,12 +1602,15 @@ function skillsCardHtml() {
         const k = re.skill;
         const lab = re.where ? state.registryById.get(re.where.module) : null;
         const title = re.where && MODULE_DATA[re.where.module] ? (MODULE_DATA[re.where.module].steps[re.where.step] || {}).title || '' : '';
+        // A Challenge's items are scenarios; a lab's are Cases.
+        const where = lab && lab.type === 'challenge' ? `Scenario ${re.where.step + 1}` : lab ? `Case ${re.where.step + 1}` : '';
         first = `<div class="sk-re"><p class="sk-rek">Reteach first</p>
             <p class="sk-ret">${esc(nameOf(k))} <span>${skillPct(k.share)} right on the first try</span></p>
             <p>${esc(cat[k.id].canDo)}</p>
-            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, Case ${re.where.step + 1}: ${esc(title)}. That's where most of them missed it.</p>` : ''}
+            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}: ${esc(title)}. That's where most of them missed it.</p>` : ''}
             <div class="sk-b">${lab ? `<button class="btn sm" type="button" data-sk-open="${esc(lab.id)}">Open that report</button>` : ''}
-              <button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button></div></div>`;
+              ${totalsOnly(k) ? '' : `<button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button>`}</div>
+            ${totalsOnly(k) ? '<p class="note">Shown as class totals only.</p>' : ''}</div>`;
     } else if (enoughAny) {
         first = '<div class="sk-re good"><p class="sk-rek">Nothing urgent</p><p class="sk-ret">Every skill is at 70% or better on the first try.</p></div>';
     }
@@ -1614,9 +1619,9 @@ function skillsCardHtml() {
             ? `<span class="sk-bar" aria-hidden="true"><i class="${skillBand(k.share)}" style="width:${Math.round(k.share * 100)}%"></i></span><span class="sk-p">${skillPct(k.share)}<span class="sr"> right on the first try</span></span>`
             : '<span class="sk-few">Not enough yet</span>';
         return `<li class="sk-row${k.enough ? '' : ' few'}"><div class="sk-n"><b>${esc(nameOf(k))}</b><small>${esc(cat[k.id].canDo)}</small></div>
-            <div class="sk-v">${v}<small>${plural(k.students, 'student')} · ${plural(k.checks, 'check')}</small></div></li>`;
+            <div class="sk-v">${v}<small>${plural(k.students, 'student')} · ${plural(k.checks, 'check')}${totalsOnly(k) ? ' · class totals only' : ''}</small></div></li>`;
     }).join('');
-    const cols = rows.filter((k) => k.checks);
+    const cols = rows.filter((k) => k.checks && !totalsOnly(k));
     const cell = (s, k) => {
         const b = k.byStudent.get(s.uid);
         const name = esc(cat[k.id].studentName || nameOf(k));
@@ -1633,7 +1638,7 @@ function skillsCardHtml() {
     const labs = mods.map((id) => (state.registryById.get(id) || {}).name || id);
     const labLine = labs.length > 1 ? `${labs.slice(0, -1).join(', ')} and ${labs[labs.length - 1]}` : labs[0];
     return `<section class="box sk-card" aria-labelledby="sk-h"><h2 id="sk-h">Skills</h2>
-        <p class="sub">From ${esc(labLine)}. Each Case practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
+        <p class="sub">From ${esc(labLine)}. Each Case${mods.some((id) => (state.registryById.get(id) || {}).type === 'challenge') ? ' or scenario' : ''} practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
         ${first}<ul class="sk-list">${list}</ul>${grid}
         <p class="note">It's a first try, not a grade. Some Cases have several items; skills count each one. A skill needs ${SKILL_MIN_STUDENTS} students before it shows a number.</p></section>`;
 }

@@ -21,7 +21,7 @@ const NOW = Date.UTC(2026, 11, 19, 15);
 
 test('the picker: every tagged non-Spanish skill, in the four groups, none twice', () => {
     const g = F.groups(catalog, registry);
-    assert.deepEqual(g.map((x) => x.name), ['Getting along', 'Staying safe online', 'Checking what\u2019s true', 'What you post']);
+    assert.deepEqual(g.map((x) => x.name), ['Getting along', 'Staying safe online', 'Checking what\u2019s true', 'What you post', 'Using AI well']);
     const ids = g.flatMap((x) => x.ids);
     assert.equal(new Set(ids).size, ids.length, 'no skill twice');
     assert.deepEqual([...ids].sort(), F.pickable(catalog, registry).sort(), 'every pickable skill is in a group');
@@ -31,8 +31,8 @@ test('the picker: every tagged non-Spanish skill, in the four groups, none twice
 
 test('More topics come from the registry: packs whose labs have no items yet', () => {
     const t = F.topics(registry, packs);
-    assert.deepEqual(t.map((x) => x.id), ['real-world-ready', 'room-to-think', 'ai-decisions']);
-    assert.equal(t.find((x) => x.id === 'ai-decisions').lab, 'thinking-with-ai');
+    // AI Decisions' labs carry items since AA-142, so it is skills now, not a topic.
+    assert.deepEqual(t.map((x) => x.id), ['real-world-ready', 'room-to-think']);
     assert.equal(t.find((x) => x.id === 'real-world-ready').lab, 'money-as-a-skill');
     assert.equal(t.find((x) => x.id === 'room-to-think').lab, 'ten-voices-one-source');
     // Once a pack's labs carry items, it drops out.
@@ -50,8 +50,13 @@ test('suggest: ranked by skills taught, ties by pack and registry order', () => 
     assert.equal(F.lead(best), 'Best match');
     const rivera = F.suggest({ skills: ['dc.safety.spot-scam', 'sel.self.pause-reply', 'dc.info.check-source'] }, ctx);
     assert.deepEqual(rivera.map((x) => x.id), ['social-intelligence', 'privacy-security', 'digital-citizenship']);
+    // A focus saved with AI Decisions as a topic (before AA-142 tagged it) still gets its first Lab.
     const topic = F.suggest({ packs: ['ai-decisions'] }, ctx);
     assert.deepEqual(topic.map((x) => x.id), ['thinking-with-ai']);
+    const rwr = F.suggest({ packs: ['real-world-ready'] }, ctx);
+    assert.deepEqual(rwr.map((x) => x.id), ['money-as-a-skill']);
+    const ai = F.suggest({ skills: ['dc.ai.check-claims', 'dc.info.verify-citations'] }, ctx);
+    assert.equal(ai[0].id, 'fact-checking-ai', 'the AI skills point at the AI labs');
     const unsure = F.suggest({ notSure: true }, ctx);
     assert.deepEqual(unsure, [{ id: 'social-intelligence', popular: true }]);
     assert.equal(F.lead(unsure), 'Most teachers start here');

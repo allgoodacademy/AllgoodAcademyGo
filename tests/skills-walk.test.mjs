@@ -14,6 +14,11 @@
 // keyboard only, axe (WCAG 2.1/2.2 AA) on the card, both viewports (1366×768, 390×844); then
 // Open that report: the per-question list's Case 2 and Case 3 rates equal the card's per-Case
 // numbers. Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST.
+//
+// AA-142 (SK2): a second teacher whose class has AI Companions & Real Friends assigned. Six
+// students; Case 5 (the hard-feelings question, class totals only) 1 of 6 right, so "Bring it to a
+// person" is Reteach first. The card shows its class number but never a student: no "Who needs
+// it", no column in By student, and its row says "class totals only".
 // SKILLS_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,6 +47,14 @@ const SI = 'social-intelligence';
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus'];
 const RIGHT = { 1: 4, 2: 3, 3: 5, 4: 6, 5: 3 };      // how many of the students who answered got it right
 const ANSWERED = { 1: 7, 2: 6, 3: 6, 4: 6, 5: 3 };
+
+// AA-142: the AI Companions class.
+const TEACHER2 = { uid: 'sk2_teacher', email: 'sk2-teacher@example.com', password: 'sk2-password-1', name: 'Mr. Bell' };
+const CODE2 = 'SKWAL2';
+const AIC_LAB = 'ai-companions';
+const AIC_NAMES = ['Hana', 'Ivo', 'Jo', 'Kai', 'Lia', 'Max'];
+// step -> how many of the six got it right on the first try (step 4 = Case 5, class only).
+const AIC_RIGHT = { 1: 6, 2: 5, 3: 6, 4: 1 };
 
 let srv, base, browser, db, adminAuth, authCore, axeSource;
 
@@ -111,10 +124,33 @@ before(async () => {
         await db.doc(`artifacts/${APP}/sessions/s_${uid}`).set({ uid, role: 'student', isGuest: true, module: SI, gameName: 'Social Intelligence', stream: 'core', maxStep, stepsTotal: 7, completed: false, activeMs: 6 * 60000, startedAt: Timestamp.fromMillis(now - 2 * 86400000), lastSeenAt: Timestamp.fromMillis(t), lastActionAt: Timestamp.fromMillis(t) });
         await db.doc(`artifacts/${APP}/users/${uid}/module_progress/${SI}`).set({ highestUnlocked: maxStep - 1, lastUpdated: Timestamp.fromMillis(t) });
     }
+
+    // AA-142: Mr. Bell's class, AI Companions & Real Friends (no labVersion: v1).
+    await adminAuth.createUser({ uid: TEACHER2.uid, email: TEACHER2.email, password: TEACHER2.password, displayName: TEACHER2.name, emailVerified: true })
+        .catch((e) => { if (!String(e.code).includes('already-exists')) throw e; });
+    await db.doc(`artifacts/${APP}/users/${TEACHER2.uid}`).set({ role: 'teacher', displayName: TEACHER2.name, email: TEACHER2.email, classroomCode: CODE2, teacherConsent: { acceptedAt: Date.now() } });
+    await db.doc(`artifacts/${APP}/classrooms/${CODE2}`).set({ teacherUid: TEACHER2.uid, teacherName: TEACHER2.name, name: 'Period 4', createdAt: new Date(), assignedModules: [AIC_LAB] });
+    for (const [i, name] of AIC_NAMES.entries()) {
+        const uid = `sk2_s${i}`;
+        await db.doc(`artifacts/${APP}/users/${uid}`).set({ role: 'student', isGuest: true, displayName: name, classroomCode: CODE2 });
+        await db.doc(`artifacts/${APP}/classroom_members/${CODE2}_${uid}`).set({ classroomCode: CODE2, uid, joinedAt: Timestamp.fromMillis(now - 5 * 86400000) });
+        let t = now - 86400000 + i * 60000;
+        const gs = db.doc(`artifacts/${APP}/users/${uid}/game_scores/sk2_${uid}`);
+        await gs.set({ gameName: 'AI Companions & Real Friends', lastUpdated: Timestamp.fromMillis(t) });
+        for (const step of [1, 2, 3, 4]) {
+            const right = i < AIC_RIGHT[step];
+            const meta = { scenarioIndex: step, choiceIndex: right ? 0 : 1, score: right ? 3 : 0, ...(step === 4 ? { teacherView: 'class-only' } : {}) };
+            t += 30000; n += 1;
+            await db.doc(`artifacts/${APP}/events/sk2_e${n}`).set({ uid, role: 'student', isGuest: true, module: AIC_LAB, gameName: 'AI Companions & Real Friends', stream: 'core', sessionId: `s2_${uid}`, event: 'choice', step: null, meta, ts: Timestamp.fromMillis(t), clientTs: t });
+            await gs.collection('scenario_attempts').doc(`scenario_${step}`).set({ ...meta, timestamp: Timestamp.fromMillis(t) });
+        }
+        await db.doc(`artifacts/${APP}/sessions/s2_${uid}`).set({ uid, role: 'student', isGuest: true, module: AIC_LAB, gameName: 'AI Companions & Real Friends', stream: 'core', maxStep: 5, stepsTotal: 6, completed: false, activeMs: 6 * 60000, startedAt: Timestamp.fromMillis(now - 86400000), lastSeenAt: Timestamp.fromMillis(t), lastActionAt: Timestamp.fromMillis(t) });
+        await db.doc(`artifacts/${APP}/users/${uid}/module_progress/${AIC_LAB}`).set({ highestUnlocked: 4, lastUpdated: Timestamp.fromMillis(t) });
+    }
 });
 after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
-async function teacherPage(viewport) {
+async function teacherPage(viewport, who = TEACHER) {
     const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 });
     const emuHosts = new Set([EMU, AUTH_EMU]);
     await ctx.route('**/*', (r) => {
@@ -134,7 +170,7 @@ async function teacherPage(viewport) {
     await page.evaluate(async ({ email, password }) => {
         const { signInWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
         await signInWithEmailAndPassword(window.AuthCore.auth, email, password);
-    }, TEACHER);
+    }, who);
     await page.goto(`${base}/#reports`);
     await page.waitForSelector('#sk-h', { state: 'visible', timeout: 30000 });
     return { ctx, page, errors };
@@ -219,6 +255,37 @@ for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['ph
         // Back: the card is there again.
         await page.click('[data-back]');
         await page.waitForSelector('#sk-h', { state: 'visible' });
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['phone', { width: 390, height: 844 }]]) {
+    test(`SK2 (${label}): AI Companions on the Skills card; "Bring it to a person" is class totals only`, { skip, timeout: 180000 }, async () => {
+        const { ctx, page, errors } = await teacherPage(viewport, TEACHER2);
+        const s = await cardState(page);
+        assert.deepEqual(s.rows.map((r) => r.name), ['Bring it to a person', 'Built to keep you chatting', "Agreeing isn't helping", 'Keep details out of chatbots']);
+        assert.deepEqual(s.rows[0], { name: 'Bring it to a person', pct: '17%', few: false, meta: '6 students · 6 checks · class totals only' });
+        assert.equal(s.rows[1].pct, '83%');
+        assert.match(s.reteach, /Bring it to a person\s+17% right on the first try/);
+        assert.match(s.reteach, /Use AI Companions & Real Friends, Case 5: Your rough night\./);
+        assert.match(s.reteach, /Shown as class totals only\./);
+        assert.equal(await page.locator('.sk-card [data-sk-who]').count(), 0, 'no Who needs it for a class-totals-only skill');
+        assert.match(await page.locator('.sk-card .sub').innerText(), /^From AI Companions & Real Friends\. Each Case practices a skill\./);
+        // By student: the other three skills, never "Bring it to a person".
+        await page.click('#sk-grid summary');
+        const heads = await page.evaluate(() => [...document.querySelectorAll('#sk-grid thead th')].map((th) => th.textContent));
+        assert.deepEqual(heads, ['Student', 'Built to keep you chatting', "Agreeing isn't helping", 'Keep details out of bots']);
+        const grid = await page.locator('#sk-grid').innerText();
+        assert.doesNotMatch(grid, /Bring it to a person/);
+        assert.equal(await page.evaluate(() => document.querySelectorAll('#sk-grid [data-sk-col="sel.self.trusted-adult"]').length), 0);
+        await shot(page, `skills-ai-companions-${label}`, '.sk-card');
+        await page.addScriptTag({ content: axeSource });
+        const axe = await page.evaluate(async () => {
+            const r = await window.axe.run('.sk-card', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+            return r.violations.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0].html.slice(0, 120)})`);
+        });
+        assert.deepEqual(axe, []);
         assert.deepEqual(errors, []);
         await ctx.close();
     });
