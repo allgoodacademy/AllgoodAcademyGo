@@ -39,7 +39,7 @@ import {
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
-    skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS,
+    skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
 } from './derive.js';
 import {
     FREE_STUDENT_LIMIT, FREE_CLASS_LIMIT, PRO_PRICE_LABEL, PRO_CONTACT_EMAIL, PRO_AUTO_ON,
@@ -1592,15 +1592,38 @@ function renderReports() {
    never a grade, and the word "mastery" is never used.
    ═════════════════════════════════════════════════════════════════════════════ */
 function skillItems() {
-    const assigned = new Set(unionAll());
-    const out = {};
-    for (const m of state.registryById.values()) {
-        if (m.items && !m.series && !m.retired && assigned.has(m.id) && MODULE_DATA[m.id]) out[m.id] = m.items;
+    // Labs and Challenges by step; games by round and videos by check stop (AA-144): derive.js
+    // skillItemsFor, the same rule Insider's teacher demand uses.
+    return skillItemsFor([...state.registryById.values()], unionAll(), MODULE_DATA);
+}
+/* Where a reteach points, in a teacher's words: "Case 3", "Scenario 12", "its phishing rounds",
+   "one of its rounds", "Stop 2" (AA-144). `title` is what the item asks, when there is one. */
+function skillWhere(row, step) {
+    const key = String(step);
+    if (ROUND_KEY.test(key)) {
+        const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+        if (kind === 'stop') {
+            const n = Number(String(id).replace(/\D+/g, ''));
+            return { where: n ? `Stop ${n}` : 'a check stop', title: '' };
+        }
+        if (kind === 'cat') return { where: `its ${id.replace(/-/g, ' ')} rounds`, title: '' };
+        return { where: 'one of its rounds', title: '' };
     }
-    return out;
+    const title = MODULE_DATA[row.id] ? (MODULE_DATA[row.id].steps[step] || {}).title || '' : '';
+    return { where: row.type === 'challenge' ? `Scenario ${step + 1}` : `Case ${step + 1}`, title };
 }
 const skillPct = (x) => `${Math.round(x * 100)}%`;
 const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');
+/* "Case", "Case or scenario", "Case, game round or video check": what the card's items are. */
+function itemWords(mods) {
+    const types = new Set(mods.map((id) => (state.registryById.get(id) || {}).type));
+    const words = [];
+    if (types.has('lab') || (!types.has('challenge') && !types.has('game') && !types.has('video'))) words.push('Case');
+    if (types.has('challenge')) words.push('scenario');
+    if (types.has('game')) words.push('game round');
+    if (types.has('video')) words.push('video check');
+    return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0];
+}
 function skillsCardHtml() {
     const cat = state.skillCatalog;
     const items = skillItems();
@@ -1617,13 +1640,12 @@ function skillsCardHtml() {
     if (re) {
         const k = re.skill;
         const lab = re.where ? state.registryById.get(re.where.module) : null;
-        const title = re.where && MODULE_DATA[re.where.module] ? (MODULE_DATA[re.where.module].steps[re.where.step] || {}).title || '' : '';
-        // A Challenge's items are scenarios; a lab's are Cases.
-        const where = lab && lab.type === 'challenge' ? `Scenario ${re.where.step + 1}` : lab ? `Case ${re.where.step + 1}` : '';
+        // A Challenge's items are scenarios; a lab's are Cases; a game's are rounds; a video's, stops.
+        const { where, title } = lab ? skillWhere(lab, re.where.step) : { where: '', title: '' };
         first = `<div class="sk-re"><p class="sk-rek">Reteach first</p>
             <p class="sk-ret">${esc(nameOf(k))} <span>${skillPct(k.share)} right on the first try</span></p>
             <p>${esc(cat[k.id].canDo)}</p>
-            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}: ${esc(endSentence(title))} That's where most of them missed it.</p>` : ''}
+            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}${title ? `: ${esc(endSentence(title))}` : '.'} That's where most of them missed it.</p>` : ''}
             <div class="sk-b">${lab ? `<button class="btn sm" type="button" data-sk-open="${esc(lab.id)}">Open that report</button>` : ''}
               ${totalsOnly(k) ? '' : `<button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button>`}</div>
             ${totalsOnly(k) ? '<p class="note">Shown as class totals only.</p>' : ''}</div>`;
@@ -1634,7 +1656,9 @@ function skillsCardHtml() {
         const v = k.enough && k.share != null
             ? `<span class="sk-bar" aria-hidden="true"><i class="${skillBand(k.share)}" style="width:${Math.round(k.share * 100)}%"></i></span><span class="sk-p">${skillPct(k.share)}<span class="sr"> right on the first try</span></span>`
             : '<span class="sk-few">Not enough yet</span>';
-        return `<li class="sk-row${k.enough ? '' : ' few'}"><div class="sk-n"><b>${esc(nameOf(k))}</b><small>${esc(cat[k.id].canDo)}</small></div>
+        // AA-144: help next to the thing. A row fed by a game's rounds says so.
+        const rounds = k.items.some((it) => it.checks && /^(cat|scn):/.test(String(it.step)) && (state.registryById.get(it.module) || {}).type === 'game');
+        return `<li class="sk-row${k.enough ? '' : ' few'}"><div class="sk-n"><b>${esc(nameOf(k))}</b><small>${esc(cat[k.id].canDo)}</small>${rounds ? '<small class="sk-gr">Includes game rounds.</small>' : ''}</div>
             <div class="sk-v">${v}<small>${plural(k.students, 'student')} · ${plural(k.checks, 'check')}${totalsOnly(k) ? ' · class totals only' : ''}</small></div></li>`;
     }).join('');
     const cols = rows.filter((k) => k.checks && !totalsOnly(k));
@@ -1654,7 +1678,7 @@ function skillsCardHtml() {
     const labs = mods.map((id) => (state.registryById.get(id) || {}).name || id);
     const labLine = labs.length > 1 ? `${labs.slice(0, -1).join(', ')} and ${labs[labs.length - 1]}` : labs[0];
     return `<section class="box sk-card" aria-labelledby="sk-h"><h2 id="sk-h">Skills</h2>
-        <p class="sub">From ${esc(labLine)}. Each Case${mods.some((id) => (state.registryById.get(id) || {}).type === 'challenge') ? ' or scenario' : ''} practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
+        <p class="sub">From ${esc(labLine)}. Each ${itemWords(mods)} practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
         ${first}<ul class="sk-list">${list}</ul>${grid}
         <p class="note">It's a first try, not a grade. Some Cases have several items; skills count each one. A skill needs ${SKILL_MIN_STUDENTS} students before it shows a number.</p></section>`;
 }

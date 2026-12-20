@@ -1350,13 +1350,115 @@ export function drillLesson(meta, students = []) {
        items: [{ module, step, right, checks, share }] (each step that feeds it, weakest first) } */
 export const SKILL_MIN_STUDENTS = 5;
 export const SKILL_RETEACH_BELOW = 0.7;
+
+/* GAME ROUNDS AND VIDEO STOPS AS SKILL EVIDENCE (AA-144, SK4, 2026-12-20). A game deals its rounds
+   from a shuffled bank, so a step index never names the same scenario twice, and a video's
+   evidence is a stop, not a step. Their registry `items` are keyed by what does name one:
+     cat:<category>   a game round's category, as the bank writes it, lowercased with dashes
+                      ("Income vs. Expenses" -> cat:income-vs-expenses)
+     scn:<id>         one scenario (a game's scenarioId, a Take the Bait level-and-place, a ¿Ser o
+                      estar? item id). Wins over its category, so one scenario can be tagged apart
+                      from the rest of its category (Read the Signal's `social`, AA-144)
+     stop:<id>        a video's check stop (kind 'check'). An opinion stop sends no `correct`, so it
+                      can never count, whatever its key says.
+   The answers are the events the pages already send (nothing new is collected):
+     choice           Read the Signal, Before You Send, The Rumor Mill, Money Moves: meta.scenarioId,
+                      meta.category, meta.correct
+     real_or_bait     Take the Bait's Real or Bait? answers: meta.itemId ("L2-q1": the level and the
+                      place in its quiz; the message itself is not sent), meta.correct. Category
+                      real-or-bait
+     soe_round        ¿Ser o estar?: meta.item, meta.match (1 / 0). Present mode (classMode) is the
+                      class's answer and never counts
+     video_stop_answer  meta.stop, meta.correct (check stops only)
+   FIRST TRY: a student's first answer to each scenario or stop counts, once. Replaying a game
+   that deals the same scenario again, or answering a stop again on a rewatch, adds nothing. */
+export const ROUND_KEY = /^(cat|scn|stop):[a-z0-9][a-z0-9_.-]*$/i;
+export const roundCategory = (c) => String(c == null ? '' : c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export const isRoundItems = (map) => !!map && Object.keys(map).some((k) => ROUND_KEY.test(k));
+function roundOf(e) {
+    const m = e && e.meta;
+    if (!m) return null;
+    if (e.event === 'choice' && m.scenarioId != null && typeof m.correct === 'boolean') {
+        return { id: String(m.scenarioId), cat: roundCategory(m.category), correct: m.correct };
+    }
+    if (e.event === 'real_or_bait' && m.itemId != null && typeof m.correct === 'boolean') {
+        return { id: String(m.itemId), cat: 'real-or-bait', correct: m.correct };
+    }
+    if (e.event === 'soe_round' && m.item != null && m.classMode !== true && (m.match === 1 || m.match === 0 || typeof m.match === 'boolean')) {
+        return { id: String(m.item), cat: '', correct: m.match === 1 || m.match === true };
+    }
+    if (e.event === 'video_stop_answer' && m.stop != null && typeof m.correct === 'boolean') {
+        return { id: `stop:${m.stop}`, stop: String(m.stop), cat: '', correct: m.correct };
+    }
+    return null;
+}
+/* One student's first answer to each scenario or stop in one game or video, oldest first:
+   [{ id, cat, stop?, correct, ms }]. From their events (rounds are never in scenario_attempts). */
+export function firstRounds(student, mod) {
+    if (!student || !Array.isArray(student.events)) return [];
+    const seen = new Map();
+    const evs = student.events.filter((e) => e && e.module === mod && e.meta && e.meta.mode !== 'class')
+        .map((e) => ({ r: roundOf(e), ms: evMs(e) })).filter((x) => x.r).sort((a, b) => a.ms - b.ms);
+    for (const { r, ms } of evs) if (!seen.has(r.id)) seen.set(r.id, { ...r, ms });
+    return [...seen.values()];
+}
+/* The `items` key a first-try round counts under, or null: its scenario, else its stop, else its
+   category. */
+export function roundKeyFor(map, r) {
+    if (!map || !r) return null;
+    const has = (k) => map[k] && Array.isArray(map[k].skills) && map[k].skills.length;
+    if (r.stop != null) return has(`stop:${r.stop}`) ? `stop:${r.stop}` : null;
+    if (has(`scn:${r.id}`)) return `scn:${r.id}`;
+    if (r.cat && has(`cat:${r.cat}`)) return `cat:${r.cat}`;
+    return null;
+}
+
+/* Which assigned modules feed the Skills card (AA-130; games and videos AA-144): every live
+   registry row with `items` that is assigned, and is either in module-data.js (a lab or a
+   Challenge, keyed by step) or keyed by rounds or stops (a game or a video). Estampas niveles
+   (series rows keyed by item id) have their own Español report. ONE rule, used by the Skills card
+   (teacher.js) and Insider's teacher demand (teacher-demand.js classSplit), so their numbers agree. */
+export function skillItemsFor(registry = [], assigned = [], metaById = {}) {
+    const have = assigned instanceof Set ? assigned : new Set(assigned);
+    const out = {};
+    for (const m of registry || []) {
+        if (!m || !m.items || m.retired || !have.has(m.id)) continue;
+        if (metaById[m.id] && !m.series) out[m.id] = m.items;
+        else if ((m.type === 'game' || m.type === 'video') && isRoundItems(m.items)) out[m.id] = m.items;
+    }
+    return out;
+}
+
 export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
     const per = new Map();
     const skill = (id) => {
         if (!per.has(id)) per.set(id, { id, right: 0, checks: 0, classOnly: false, byStudent: new Map(), items: new Map() });
         return per.get(id);
     };
+    const count = (mod, step, ids, uid, right, checks) => {
+        for (const id of ids) {
+            const k = skill(id);
+            k.right += right; k.checks += checks;
+            const it = k.items.get(`${mod}|${step}`); it.right += right; it.checks += checks;
+            const b = k.byStudent.get(uid) || { right: 0, checks: 0 };
+            b.right += right; b.checks += checks;
+            k.byStudent.set(uid, b);
+        }
+    };
     for (const [mod, map] of Object.entries(itemsByModule || {})) {
+        if (isRoundItems(map)) {
+            // A game or a video: one check per first-try round or stop, under its key.
+            for (const [key, item] of Object.entries(map)) {
+                for (const id of (item && item.skills) || []) { const k = skill(id); if (!k.items.has(`${mod}|${key}`)) k.items.set(`${mod}|${key}`, { module: mod, step: key, right: 0, checks: 0 }); }
+            }
+            for (const s of students) {
+                for (const r of firstRounds(s, mod)) {
+                    const key = roundKeyFor(map, r);
+                    if (key) count(mod, key, map[key].skills, s.uid, r.correct ? 1 : 0, 1);
+                }
+            }
+            continue;
+        }
         const meta = metaById[mod];
         if (!meta || !map) continue;
         for (const [key, item] of Object.entries(map)) {
@@ -1368,15 +1470,7 @@ export function skillSplits(metaById = {}, itemsByModule = {}, students = []) {
             for (const s of students) {
                 const pass = gradedFirstPass(s, meta, step);
                 if (!pass.length) continue;
-                const right = pass.filter((c) => c.score >= 3).length;
-                for (const id of ids) {
-                    const k = skill(id);
-                    k.right += right; k.checks += pass.length;
-                    const it = k.items.get(`${mod}|${step}`); it.right += right; it.checks += pass.length;
-                    const b = k.byStudent.get(s.uid) || { right: 0, checks: 0 };
-                    b.right += right; b.checks += pass.length;
-                    k.byStudent.set(s.uid, b);
-                }
+                count(mod, step, ids, s.uid, pass.filter((c) => c.score >= 3).length, pass.length);
             }
         }
     }

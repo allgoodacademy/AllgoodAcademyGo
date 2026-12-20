@@ -218,7 +218,7 @@
     {
       "tag": "vulnerability",
       "since": "2026-09-14",
-      "reason": "Removed from Social Intelligence — the placement was a content-similarity guess (Case 5's \"warm private check-in\" read as emotional disclosure). Case 5's actual mechanic is audience choice: public counter-attack vs. private support. No GoodBlock currently teaches vulnerability, and Before You Send has 8 scenarios diagnosing it. Pending a Curriculum & Learning Science decision on whether to build content for it or fold it into an existing GoodBlock; not resolvable by re-tagging."
+      "reason": "Removed from Social Intelligence — the placement was a content-similarity guess (Case 5's \"warm private check-in\" read as emotional disclosure). Case 5's actual mechanic is audience choice: public counter-attack vs. private support. No GoodBlock currently teaches vulnerability, and Before You Send has 8 scenarios diagnosing it. Pending a Curriculum & Learning Science decision on whether to build content for it or fold it into an existing GoodBlock; not resolvable by re-tagging. 2026-12-20 (AA-144): decided as a SKILL: Before You Send's 8 vulnerability rounds prove the catalog skill sel.self.reach-out (class totals only). Routing is unchanged: still no GoodBlock teaches it, so the game keeps its own default destination and this entry stays until one does."
     }
   ],
   "modules": [
@@ -236,6 +236,22 @@
       "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "cat:phishing": {"skills": ["dc.safety.spot-scam"]},
+        "cat:safe": {"skills": ["dc.safety.spot-scam"]},
+        "cat:safe-recognition": {"skills": ["dc.safety.spot-scam"]},
+        "cat:permissions": {"skills": ["dc.privacy.app-permissions"]},
+        "scn:tiktok-contacts-permission": {"skills": ["dc.privacy.app-permissions"]},
+        "scn:priya-bereal-location": {"skills": ["dc.safety.data-grab"]},
+        "scn:tyler-venmo-request": {"skills": ["dc.safety.spot-scam"]},
+        "scn:jordan-group-chat-screenshot": {"skills": ["sel.social.upstander"]},
+        "scn:dominic-old-screenshots": {"skills": ["sel.social.upstander"]},
+        "scn:jasmine-rumor-forward": {"skills": ["sel.social.upstander"]},
+        "scn:kalani-coach-cuts-rumor": {"skills": ["dc.info.verify-before-acting"]},
+        "scn:anonymous-ngl-bullying": {"skills": ["dc.safety.report-block"]},
+        "scn:sofia-license-home-address": {"skills": ["dc.safety.data-grab"]},
+        "scn:aiden-ai-essay-tool": {"skills": ["dc.ai.follow-class-rule"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -286,6 +302,14 @@
       "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "cat:audience-choice": {"skills": ["sel.social.right-room"]},
+        "cat:self-advocacy": {"skills": ["sel.social.clear-ask"]},
+        "cat:escalation-language": {"skills": ["sel.social.clear-ask"]},
+        "cat:tone-under-emotion": {"skills": ["sel.self.pause-reply"]},
+        "cat:vulnerability": {"skills": ["sel.self.reach-out"]},
+        "scn:twitter-public-insult": {"skills": ["sel.self.pause-reply"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -335,6 +359,11 @@
       "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "cat:misinformation": {"skills": ["dc.info.verify-before-acting"]},
+        "cat:accuracy": {"skills": ["dc.info.check-accuracy"]},
+        "cat:reputation": {"skills": ["dc.info.verify-before-acting"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -369,6 +398,12 @@
       "events": ["choice", "deeper_link_click", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "cat:financial-conversations": {"skills": ["fin.money.ask"]},
+        "cat:predatory-offer": {"skills": ["fin.money.pressure-sale"]},
+        "scn:you-a-text-says-you-ve-won": {"skills": ["dc.safety.spot-scam"]},
+        "scn:you-you-re-offered-a-store-credit": {"skills": ["fin.money.ask"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -450,6 +485,9 @@
       "events": ["choice", "level_end", "level_start", "module_complete", "module_open", "real_or_bait", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "cat:real-or-bait": {"skills": ["dc.safety.spot-scam"]}
+      },
       "skillTags": [],
       "status": "reviewed"
     },
@@ -474,6 +512,32 @@
       "events": ["module_open", "present_mode", "soe_again", "soe_finish", "soe_pista", "soe_repaso", "soe_round", "soe_start", "soe_story_click"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "scn:p1a": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p1b": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p2a": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p2b": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p3a": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p3b": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s1": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s2": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s3": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s4": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s5": {"skills": ["es.grammar.ser-estar"]},
+        "scn:s6": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p4a": {"skills": ["es.grammar.ser-estar"]},
+        "scn:p4b": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n1": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n2": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n3": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n4": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n5": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n6": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n7": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n8": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n9": {"skills": ["es.grammar.ser-estar"]},
+        "scn:n10": {"skills": ["es.grammar.ser-estar"]}
+      },
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1773,6 +1837,10 @@
       "events": ["module_complete", "module_open", "step", "video_captions", "video_complete", "video_present", "video_progress", "video_speed", "video_start", "video_stop_answer", "video_stop_skip"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "stop:s2": {"skills": ["sel.self.first-ten-minutes"]},
+        "stop:s3": {"skills": ["sel.self.first-ten-minutes"]}
+      },
       "skillTags": [
         { "framework": "internal", "code": "task-initiation", "evidence": "Self-management. public/videos/why-your-brain/why-you-cant-make-yourself-start/watch.json: stop s2 (future you is a stranger, Hershfield 2009) and stop s3 (one specific if-then plan) check the video's two ideas for getting started. Videos do no skill routing: skill-routing.js routes to labs only." },
         { "framework": "internal", "code": "implementation-intentions", "evidence": "Study skills. watch.json stop s3 (one specific if-then plan beats waiting for motivation) and stop s4 (pick the smallest first step). Videos do no skill routing: skill-routing.js routes to labs only." }
@@ -1800,6 +1868,10 @@
       "events": ["module_complete", "module_open", "step", "video_captions", "video_complete", "video_present", "video_progress", "video_speed", "video_start", "video_stop_answer", "video_stop_skip"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "stop:s2": {"skills": ["sel.self.quiz-yourself"]},
+        "stop:s3": {"skills": ["sel.self.quiz-yourself"]}
+      },
       "skillTags": [
         { "framework": "internal", "code": "retrieval-practice", "evidence": "Study skills. public/videos/why-your-brain/why-you-forget-what-you-studied/watch.json: stop s3 (practice testing rated highest, Dunlosky et al. 2013) and stop s4 (pick three quiz days before a test). Videos do no skill routing: skill-routing.js routes to labs only." },
         { "framework": "internal", "code": "spaced-practice", "evidence": "Study skills. watch.json stop s2 (a forgotten memory is still stored; the path to it faded, Bjork) and stop s3 (spreading study out rated highest, Dunlosky et al. 2013). Videos do no skill routing: skill-routing.js routes to labs only." }

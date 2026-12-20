@@ -1088,7 +1088,7 @@ let SKILL_CATALOG = {};
   const usedAt = {};
   for (const m of REGISTRY) {
     if (!m.items || typeof m.items !== 'object' || m.retired) continue;
-    for (const [key, it] of Object.entries(m.items)) for (const k of (it && it.skills) || []) (usedAt[k] = usedAt[k] || []).push({ module: m.id, step: m.series ? key : Number(key) });
+    for (const [key, it] of Object.entries(m.items)) for (const k of (it && it.skills) || []) (usedAt[k] = usedAt[k] || []).push({ module: m.id, step: m.series || !/^\d+$/.test(key) ? key : Number(key) });
   }
   for (const [id, sk] of Object.entries(SK)) {
     if (!/^[a-z]+\.[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(id)) fail(`${FILE}: skill id "${id}" must be <domain>.<area>.<skill>[.<detail>] (lowercase)`);
@@ -1110,10 +1110,59 @@ let SKILL_CATALOG = {};
     const { want, TO } = require('./sync-skills-es.js');
     if (read(TO) !== want()) fail(`${TO}: out of date with ${FILE} (it is a copy of the es.* skills). Run \`node scripts/sync-skills-es.js\` and commit the result.`);
   } catch (e) { fail(`public/data/skills-es.json: ${e.message}`); }
-  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired)) {
+  // AA-144 (SK4): a GAME's `items` are keyed by round (cat:<category> / scn:<scenario id>) and a
+  // VIDEO's by check stop (stop:<id>), since a game's step index names a different scenario every
+  // play (docs/skills.md, "Games and videos"). Every key must name something that exists: a
+  // category or scenario in the game's own bank, a ¿Ser o estar? item, a `check` stop of the
+  // video's watch.json. Pattern Lab is never tagged (board ethics rule on efficacy).
+  const ROUND = /^(cat|scn|stop):[a-z0-9][a-z0-9_.-]*$/i;
+  const catKey = (c) => String(c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const bankOf = (src) => {
+    const i = src.indexOf('const scenarios = [');
+    if (i < 0) return null;
+    let k = src.indexOf('[', i), d = 0, q = null;
+    const j = k;
+    for (; k < src.length; k++) {
+      const c = src[k];
+      if (q) { if (c === '\\') { k++; continue; } if (c === q) q = null; continue; }
+      if (c === '"' || c === "'" || c === '`') { q = c; continue; }
+      if (c === '[') d++; else if (c === ']' && !--d) break;
+    }
+    const body = src.slice(j, k + 1);
+    return { cats: new Set([...body.matchAll(/\bcategory:\s*["']([^"']+)["']/g)].map((x) => catKey(x[1]))), ids: new Set([...body.matchAll(/\bid:\s*["']([^"']+)["']/g)].map((x) => x[1])) };
+  };
+  const roundTargets = (m) => {
+    if (m.id === 'take-the-bait') return { cats: new Set(['real-or-bait']), ids: new Set(), stops: new Set() };
+    if (m.id === 'ser-o-estar') return { cats: new Set(), ids: new Set(JSON.parse(read('public/espanol/ser-o-estar/items.json')).map((x) => x.id)), stops: new Set() };
+    if (m.type === 'video') {
+      const w = JSON.parse(read(path.join('public', m.url, 'watch.json')));
+      return { cats: new Set(), ids: new Set(), stops: new Set((w.stops || []).filter((x) => x.kind === 'check').map((x) => x.id)) };
+    }
+    const b = bankOf(read(path.join('public', m.url, 'index.html')));
+    return b ? { ...b, stops: new Set() } : null;
+  };
+  const pl = REGISTRY.find((x) => x.id === 'pattern-lab');
+  if (pl && pl.items) fail('public/data/modules-registry.json row "pattern-lab": has `items`. Pattern Lab is Practices and never tagged: a skill score from adaptive aptitude-style items would read as a test-prep claim (board ethics rule, AA-144)');
+  for (const m of REGISTRY.filter((x) => x.items && (x.type === 'game' || x.type === 'video') && !x.retired)) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    let t = null;
+    try { t = roundTargets(m); } catch (e) { fail(`${where}: cannot read what its \`items\` keys name (${e.message})`); continue; }
+    if (!t) { fail(`${where}: has \`items\` but no scenario bank (\`const scenarios = [\`) to check them against`); continue; }
+    for (const [key, it] of Object.entries(m.items)) {
+      const kind = key.slice(0, key.indexOf(':')), id = key.slice(key.indexOf(':') + 1);
+      if (!ROUND.test(key)) fail(`${where}: \`items\` key "${key}" must be cat:<category> or scn:<scenario id> for a game, stop:<id> for a video`);
+      else if (m.type === 'video' ? kind !== 'stop' : kind === 'stop') fail(`${where}: \`items\` key "${key}": a ${m.type === 'video' ? "video's items are its check stops (stop:<id>)" : "game's items are rounds (cat: or scn:), not stops"}`);
+      else if (kind === 'cat' && !t.cats.has(id)) fail(`${where}: \`items\` names category "${id}", which no scenario in its bank has (${[...t.cats].join(', ') || 'none'})`);
+      else if (kind === 'scn' && !t.ids.has(id)) fail(`${where}: \`items\` names scenario "${id}", which is not in its bank`);
+      else if (kind === 'stop' && !t.stops.has(id)) fail(`${where}: \`items\` names stop "${id}", which is not a \`check\` stop in its watch.json (opinion stops are never evidence)`);
+      if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: \`items\` "${key}" names no skills`); continue; }
+      for (const k of it.skills) if (!SK[k]) fail(`${where}: "${key}" names skill "${k}", which is not in ${FILE}`);
+    }
+  }
+  for (const m of REGISTRY.filter((x) => x.items && !x.series && !x.retired && x.type !== 'game' && x.type !== 'video')) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: \`items\` must map a step index to { skills }`); continue; }
-    if (m.type !== 'lab' && m.type !== 'challenge') fail(`${where}: only a lab, a Challenge or a series nivel may have \`items\` (got type "${m.type}")`);
+    if (m.type !== 'lab' && m.type !== 'challenge') fail(`${where}: only a lab, a Challenge, a game, a video or a series nivel may have \`items\` (got type "${m.type}")`);
     for (const [key, it] of Object.entries(m.items)) {
       const step = Number(key);
       if (!/^\d+$/.test(key) || step > Number(m.stepsTotal) - 1) fail(`${where}: \`items\` names step "${key}", outside 0…${Number(m.stepsTotal) - 1} (0-based, as in MODULE_DATA)`);
