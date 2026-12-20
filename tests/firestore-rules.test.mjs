@@ -143,6 +143,31 @@ await it('...and CANNOT join a class code that does not exist', async () => {
   await assertFails(setDoc(MEMBER(nick, 'NOPE99', 'nick_2'), { classroomCode: 'NOPE99', uid: 'nick_2', joinedAt: 1 }));
   await assertFails(setDoc(U(nick, 'nick_2'), { displayName: 'Maya', role: 'student', classroomCode: 'NOPE99' }, { merge: true }));
 });
+// AA-151 (MC1): a nickname per class, on the membership.
+await it('MC1: a student CAN store a nickname on their own membership, and change it on a re-join', async () => {
+  const kid = env.authenticatedContext('mc1_kid', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertSucceeds(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', joinedAt: 1, nickname: 'Maya R' }));
+  await assertSucceeds(setDoc(MEMBER(kid, 'ZZ9XYZ', 'mc1_kid'), { classroomCode: 'ZZ9XYZ', uid: 'mc1_kid', joinedAt: 2, nickname: 'Maya' }));
+  await assertSucceeds(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'Mayita' }, { merge: true }));
+  await assertSucceeds(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'x'.repeat(60) }, { merge: true }));
+});
+await it('MC1: ...and CANNOT store an empty, over-long or non-string nickname, or any other new field', async () => {
+  const kid = env.authenticatedContext('mc1_kid', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: '' }, { merge: true }));
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'x'.repeat(61) }, { merge: true }));
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 7 }, { merge: true }));
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'Maya', lastName: 'Rivera' }, { merge: true }));
+});
+await it('MC1: nobody CAN write a nickname on someone else\'s membership (not another student, not the teacher)', async () => {
+  const other = env.authenticatedContext('mc1_other', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  await assertFails(setDoc(MEMBER(other, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'Rude' }, { merge: true }));
+  await assertFails(setDoc(MEMBER(other, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_other', nickname: 'Rude' }, { merge: true }));
+  await assertFails(setDoc(MEMBER(teacher, 'KM7QPD', 'mc1_kid'), { classroomCode: 'KM7QPD', uid: 'mc1_kid', nickname: 'Renamed' }, { merge: true }));
+});
+await it('MC1: each class\'s teacher CAN read the nickname on their own roster row, not the other class\'s', async () => {
+  await assertSucceeds(getDoc(MEMBER(teacher, 'KM7QPD', 'mc1_kid')));
+  await assertFails(getDoc(MEMBER(teacher, 'ZZ9XYZ', 'mc1_kid')));
+});
 await it('teacher CAN read a student profile in their own classroom', async () => {
   await assertSucceeds(getDoc(U(teacher, 'student_1')));
 });

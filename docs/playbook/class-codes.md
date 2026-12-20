@@ -3,7 +3,7 @@ id: class-codes
 title: How class codes and joining work
 type: how
 summary: Teacher shares a code; students type it on their dashboard or at /join.
-verified: 2026-12-09
+verified: 2026-12-20
 help: first-5-minutes
 draft: false
 public: false
@@ -22,6 +22,8 @@ Here's the quickest way to get your class in:
 
 That's it. Their work shows in your Class tab from then on.
 
+If a student is in another teacher's class too (say math and advisory), that's fine: they join yours with your code and stay in both. You see them under the name they typed for your class, and your Class tab only reports the lessons you assigned. (If you both assign the same lesson, one finish shows for both of you: the lesson doesn't record which class opened it.)
+
 ## What's actually happening
 
-Both the dashboard (the class card on the student's profile, which **Join a class** opens) and `/join/` call the same `joinClassroom()` (`public/js/classroom-join.js`), which writes `classroom_members/{code}_{uid}` and mirrors `classroomCode` on the student's profile. The class itself is `classrooms/{code}` with `teacherUid`. The Help success signal `class_joined` fires only from the dashboard, not from `/join/`. The class pill is drawn by `public/dashboard/showcase-teacher.js`; Copy and Show the code on screen call `window.agTeacher.copyCode()` / `showWall()` in `public/mission-control/teacher.js`. Students never need to sign in; teachers do, and so do students who saved progress (save code or Google).
+Both the dashboard (the class card on the student's profile, which **Join a class** opens) and `/join/` call the same `joinClassroom()` (`public/js/classroom-join.js`), which writes `classroom_members/{code}_{uid}` (with the student's `nickname` for that class, AA-151) and mirrors `classroomCode` on the student's profile (the class joined most recently). A student can be in several classes: each membership carries its own nickname, Mission Control's roster reads it (falling back to the profile's `displayName` for rows from before AA-151), and the student's Home lists every class's assignments under its teacher (`watchMyClasses`). Joining a second class shows "You're now in 2 classes. Your work shows up for both teachers." Leaving a class on the Profile leaves only that one. The class itself is `classrooms/{code}` with `teacherUid`. The Help success signal `class_joined` fires only from the dashboard, not from `/join/`. The class pill is drawn by `public/dashboard/showcase-teacher.js`; Copy and Show the code on screen call `window.agTeacher.copyCode()` / `showWall()` in `public/mission-control/teacher.js`. Students never need to sign in; teachers do, and so do students who saved progress (save code or Google).

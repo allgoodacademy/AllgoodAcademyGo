@@ -499,6 +499,13 @@ async function readMarker(uid) {
 }
 
 const className = (c) => (c && c.name) || (c && c.teacherName ? `${c.teacherName}'s class` : 'Your class');
+/* The name a roster row shows (AA-151, MC1): the nickname the student typed for THIS class
+   (classroom_members/{code}_{uid}.nickname), else the profile's displayName (rows from before
+   MC1), else nothing (buildStudent's own fallback). */
+export function rosterName(nickname, displayName) {
+    const n = typeof nickname === 'string' ? nickname.trim() : '';
+    return n || displayName || '';
+}
 const isFreeClass = (code) => !state.marker || state.marker.firstClassCode === code;
 
 /* ═════════════════════════════════════════════════════════════════════════════
@@ -610,7 +617,14 @@ async function load() {
         throw new Error('Your roster could not be read. This is a permissions problem, not an empty class — the code is fine to keep sharing.');
     }
     const joinedAt = new Map();
-    if (memberSnap) memberSnap.docs.forEach((d) => joinedAt.set(d.data().uid, toMillis(d.data().joinedAt) || 1));
+    // AA-151 (MC1): the name THIS class knows the student by, from their membership. A student
+    // in two teachers' classes keeps a nickname per class; a row from before MC1 has none and
+    // the profile's displayName stands in (rosterName in derive.js).
+    const nicknames = new Map();
+    if (memberSnap) memberSnap.docs.forEach((d) => {
+        joinedAt.set(d.data().uid, toMillis(d.data().joinedAt) || 1);
+        if (typeof d.data().nickname === 'string') nicknames.set(d.data().uid, d.data().nickname);
+    });
     const memberUids = [...new Set([
         ...(memberSnap ? memberSnap.docs.map((d) => d.data().uid) : []),
         ...(legacySnap ? legacySnap.docs.map((d) => d.id) : []),
@@ -653,7 +667,7 @@ async function load() {
     const rows = (await Promise.all(memberUids.map(async (uid) => {
         try {
             const snap = await getDoc(doc(db, 'artifacts', appId, 'users', uid));
-            return snap.exists() ? { uid, ...snap.data() } : null;
+            return snap.exists() ? { uid, ...snap.data(), displayName: rosterName(nicknames.get(uid), snap.data().displayName) } : null;
         } catch (e) { return null; }
     }))).filter(Boolean);
 
