@@ -75,6 +75,7 @@ export function nsFunnel(rows) {
 // those who pressed Assign then assigned that same lesson (content_assigned for its itemId) in
 // the rows given. rows: teacher-stream events { uid, event, meta: { action, event, rule, itemId, items } }.
 export const NX_RULES = [
+    [0, '0 · Teaches a focus skill'],
     [1, '1 · Next in the same Lab Pack'],
     [2, '2 · Builds their weakest skill'],
     [3, '3 · Most teachers assign it'],

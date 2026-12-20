@@ -16,6 +16,10 @@
 //   4. The same student opens a second link, for Privacy & Security -> straight in, no nickname.
 //   5. A bad go -> the joined screen. An outside address in go -> ignored (the joined screen).
 //   6. No request to apis.google.com or classroom.google.com from any page: no Google script.
+//   MH2 (AA-150, data readiness for a future Classroom comparison): share_gc carries method
+//   ('window' | 'copy') and classCode beside itemId and outcome; content_assigned carries
+//   classCode; each Classroom join is tagged on its own classroom_members row (joinSource 'gc'),
+//   two students join from the link, and a join from anywhere else is not tagged.
 // (7, the demo's Mr. Bell, is in tests/demo-personas.test.mjs.)
 //
 // Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST. GC1_SHOTS=<dir>
@@ -212,6 +216,12 @@ test('GC1b: Also post it in Google Classroom opens Google\'s share URL inside th
         if (!got.length) await new Promise((r) => setTimeout(r, 500));
     }
     assert.ok(got.some((m) => m.outcome === 'opened' && m.itemId === 'social-intelligence'), `t_action share_gc opened (${JSON.stringify(got)})`);
+    // MH2 (AA-150): how it left us, and for which class.
+    const opened = got.filter((m) => m.outcome === 'opened');
+    assert.ok(opened.every((m) => m.method === 'window' && m.classCode === T.code), `share_gc opened: method window, classCode ${T.code} (${JSON.stringify(opened)})`);
+    const assigned = (await db.collection(`artifacts/${APP}/events`).where('uid', '==', T.uid).where('event', '==', 't_action').get())
+        .docs.map((d) => d.data().meta || {}).filter((m) => m.action === 'content_assigned');
+    assert.ok(assigned.some((m) => m.itemId === 'social-intelligence' && m.classCode === T.code), `content_assigned carries classCode (${JSON.stringify(assigned)})`);
     assert.deepEqual(errors, [], 'no page errors');
     await ctx.close();
 });
@@ -250,6 +260,14 @@ test('GC1b: a blocked window never says "opened": the lesson page shows the hone
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => /Copied\. Paste it into a Classroom assignment\./.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), LINK);
+    // MH2 (AA-150): the copy is recorded as method 'copy', for this class.
+    let copied = [];
+    for (let i = 0; i < 30 && !copied.length; i++) {
+        const snap = await db.collection(`artifacts/${APP}/events`).where('uid', '==', T.uid).where('event', '==', 't_action').get();
+        copied = snap.docs.map((d) => d.data().meta || {}).filter((m) => m.action === 'share_gc' && m.outcome === 'fallback_copy');
+        if (!copied.length) await new Promise((r) => setTimeout(r, 500));
+    }
+    assert.ok(copied.length && copied.every((m) => m.method === 'copy' && m.classCode === T.code && m.itemId === 'social-intelligence'), `share_gc fallback_copy: method copy, classCode (${JSON.stringify(copied)})`);
 
     // A window that closes straight away is not "opened" either.
     await page.evaluate(() => { window.__gcMode = 'closes'; window.__gcSaid.length = 0; });
@@ -290,7 +308,11 @@ test('GC1: a fresh student opens the link, types a nickname and lands in the les
     assert.ok(studentUid, 'the student has a session');
     const member = await db.doc(`artifacts/${APP}/classroom_members/${T.code}_${studentUid}`).get();
     assert.ok(member.exists, 'a membership row');
-    assert.deepEqual(Object.keys(member.data()).sort(), ['classroomCode', 'joinedAt', 'uid'], 'the membership row is unchanged in shape');
+    // MH2 (AA-150): the Classroom join is tied to this class: { source, classCode, at }.
+    assert.deepEqual(Object.keys(member.data()).sort(), ['classroomCode', 'joinSource', 'joinedAt', 'uid'], 'the membership row carries joinSource');
+    assert.equal(member.data().joinSource, 'gc');
+    assert.equal(member.data().classroomCode, T.code);
+    assert.ok(member.data().joinedAt && typeof member.data().joinedAt.toMillis === 'function', 'joinedAt is a server time');
     const me = (await db.doc(`artifacts/${APP}/users/${studentUid}`).get()).data();
     assert.equal(me.joinSource, 'gc');
     assert.equal(me.classroomCode, T.code);
@@ -313,6 +335,39 @@ test('GC1: a fresh student opens the link, types a nickname and lands in the les
     await signInAs(tpage, T);
     await tpage.waitForFunction((uid) => window.agTeacher.students.some((s) => s.uid === uid && s.name === 'Gc Kid'), studentUid, { timeout: 15000 });
     await tctx.close();
+});
+
+/* ================= MH2: a second student from the link; a join from elsewhere is not tagged ================= */
+test('MH2: a second student joins from the link (tagged gc); then joins another class by code (not tagged)', { skip, timeout: 180000 }, async () => {
+    const OTHER = 'GCOTHR';
+    await db.doc(`artifacts/${APP}/classrooms/${OTHER}`).set({ teacherUid: T.uid, teacherName: T.name, className: 'Period 5', createdAt: new Date(), assignedModules: [] });
+    const ctx = await context('student-2');
+    const page = await ctx.newPage();
+    await page.goto(`${base}/join/?c=${T.code}&go=social-intelligence&src=gc`);
+    await page.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
+    await page.fill('#nickname', 'Gc Kid Two');
+    await Promise.all([
+        page.waitForURL(/\/jsh\/digital-decisions-lab\/social-intelligence\/$/, { timeout: 20000 }),
+        page.click('#join-btn'),
+    ]);
+    await page.waitForFunction(() => window.AuthCore && window.AuthCore.waitForAuthReady, null, { timeout: 15000 });
+    const uid2 = await page.evaluate(async () => { const u = await window.AuthCore.waitForAuthReady(); return u && u.uid; });
+    assert.ok(uid2 && uid2 !== studentUid, 'a second, different student');
+    const m1 = (await db.doc(`artifacts/${APP}/classroom_members/${T.code}_${uid2}`).get()).data();
+    assert.equal(m1.joinSource, 'gc', 'the second Classroom join is tagged too');
+
+    // The same student joins another class by typing its code (no src): that membership is not tagged.
+    await page.goto(`${base}/join/?c=${OTHER}`);
+    await page.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
+    await page.fill('#nickname', 'Gc Kid Two');
+    await page.click('#join-btn');
+    await page.waitForSelector('#step-joined:not([hidden])', { timeout: 15000 });
+    const m2 = await db.doc(`artifacts/${APP}/classroom_members/${OTHER}_${uid2}`).get();
+    assert.ok(m2.exists, 'a membership in the other class');
+    assert.equal(m2.data().joinSource, undefined, 'a join by code is not a Classroom join');
+    // The first membership keeps its tag: per class, so a student in two classes is not ambiguous.
+    assert.equal((await db.doc(`artifacts/${APP}/classroom_members/${T.code}_${uid2}`).get()).data().joinSource, 'gc');
+    await ctx.close();
 });
 
 for (const [label, go] of [['an unknown module', 'not-a-module'], ['an outside address', 'https://example.com/evil'], ['a protocol-relative address', '//example.com']]) {

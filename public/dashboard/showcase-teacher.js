@@ -453,11 +453,11 @@ function gcClick(btn) {
     if (!r.ok) { gcFallback(box, r.reason === 'popup' ? GC_BLOCKED : 'Google Classroom can\'t open from here. Copy the link and paste it in Classroom.'); return; }
     box.querySelector('[data-gc="copy"]').hidden = true;
     gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
-    t.trackShare && t.trackShare(id, 'opened');
+    t.trackShare && t.trackShare(id, 'opened', t.code);
 }
 async function gcCopy(t, box, id, url) {
     const ok = await copyLink(url);
-    if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
+    if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy', t.code); }
     else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
 }
 

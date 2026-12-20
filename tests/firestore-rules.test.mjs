@@ -88,6 +88,20 @@ const student = env.authenticatedContext('student_1').firestore();
 const admin = env.authenticatedContext('admin_1', { email: 'balgood93@gmail.com', email_verified: true }).firestore();
 
 console.log('\nTHE EXPLOIT — an anonymous guest must not become a teacher');
+// MH2 (AA-150): a Classroom join is tagged on its own membership row, joinSource 'gc' and nothing else.
+await it('student CAN join with joinSource gc on the membership (a Google Classroom link)', async () => {
+  const kid = env.authenticatedContext('gc_kid_1').firestore();
+  await assertSucceeds(setDoc(MEMBER(kid, 'KM7QPD', 'gc_kid_1'), { classroomCode: 'KM7QPD', uid: 'gc_kid_1', joinedAt: 1, joinSource: 'gc' }));
+});
+await it('student CANNOT put any other joinSource on a membership', async () => {
+  const kid = env.authenticatedContext('gc_kid_2').firestore();
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'gc_kid_2'), { classroomCode: 'KM7QPD', uid: 'gc_kid_2', joinedAt: 1, joinSource: 'google' }));
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'gc_kid_2'), { classroomCode: 'KM7QPD', uid: 'gc_kid_2', joinedAt: 1, joinSource: { source: 'gc' } }));
+});
+await it('student CANNOT add any field beyond joinSource to a membership', async () => {
+  const kid = env.authenticatedContext('gc_kid_3').firestore();
+  await assertFails(setDoc(MEMBER(kid, 'KM7QPD', 'gc_kid_3'), { classroomCode: 'KM7QPD', uid: 'gc_kid_3', joinedAt: 1, joinSource: 'gc', googleEmail: 'x@y.z' }));
+});
 await it('guest CANNOT merge role:teacher + someone else\'s classroomCode onto its own profile', async () => {
   await assertFails(setDoc(U(guest, 'guest_1'), { role: 'teacher', classroomCode: 'KM7QPD' }, { merge: true }));
 });
@@ -2015,6 +2029,9 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
     await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1')));
     await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { event: 't_view_end', meta: { view: 'mc:assign', ms: 5000 } })));
     await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { event: 't_preview', module: 'the-dig', meta: { present: false } })));
+    // MH2 (AA-150): share_gc's method and classCode, content_assigned's classCode.
+    await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { meta: { action: 'share_gc', itemId: 'the-dig', outcome: 'opened', method: 'window', classCode: 'KM7QPD' } })));
+    await assertSucceeds(addDoc(EVENTS(t1), TEV('teacher_1', { meta: { action: 'content_assigned', scope: 'class', count: 1, itemId: 'the-dig', classCode: 'KM7QPD' } })));
   });
   await it('a student uid CANNOT write a teacher-stream event, even claiming role: teacher', async () => {
     await assertFails(addDoc(EVENTS(kid), TEV('student_1')));

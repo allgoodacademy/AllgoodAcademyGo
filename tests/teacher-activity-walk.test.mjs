@@ -191,7 +191,8 @@ test('TA1: a teacher signs up, assigns The Dig, asks Help, previews The Dig: rec
         for (const k of Object.keys(e.meta || {})) assert.ok(META_KEYS.includes(k), `meta.${k} on the allowlist`);
     }
     const assigned = tstream.find((e) => (e.meta || {}).action === 'content_assigned');
-    assert.deepEqual(assigned.meta, { action: 'content_assigned', scope: 'class', count: 1, items: ['the-dig'] });
+    // classCode (AA-150, MH2): the class it was assigned in, for per-class counts.
+    assert.deepEqual(assigned.meta, { action: 'content_assigned', scope: 'class', count: 1, items: ['the-dig'], classCode: code });
     assert.ok(events.some((e) => e.event === 'help_search' && (e.meta || {}).q === 'how do students join'), 'the Help search (help stream, as before)');
     assert.ok(tstream.length < 100, `well under 100 writes (${tstream.length})`);
     assert.deepEqual(errors, []);
