@@ -95,9 +95,7 @@ function track(name, meta) { try { if (window.Telemetry) window.Telemetry.track(
 
 /* Fill the slot for this finish. Exported for tests; `opts.all` skips the reads. */
 export async function onFinish({ module, since, slot, all: given, wait = WAIT_MS } = {}) {
-    if (done || presenting()) return null;
-    const el = slot || document.querySelector('[data-skill-finish]');
-    if (!el || !module) return null;
+    if (done || presenting() || !module) return null;
     const visitStart = since != null ? since : Math.round(performance.timeOrigin || (Date.now() - performance.now()));
     try {
         const c = window.AuthCore;
@@ -105,6 +103,9 @@ export async function onFinish({ module, since, slot, all: given, wait = WAIT_MS
         if (u && !u.isAnonymous && c.getAccount) { const a = await c.getAccount(u.uid).catch(() => null); if (a && a.role === 'teacher') return null; }
     } catch (e) { /* a student */ }
     if (wait) await new Promise((r) => setTimeout(r, wait));
+    // After the wait: the page has drawn its end screen by now.
+    const el = slot || document.querySelector('[data-skill-finish]');
+    if (!el) return null;
     let all;
     try { all = given || await loadBadges(); } catch (e) { console.warn('[SkillFinish] badges unavailable', e); return null; }
     // Registry id: the module's telemetry slug may differ (a Challenge's slug, e.g. digital-decisions).

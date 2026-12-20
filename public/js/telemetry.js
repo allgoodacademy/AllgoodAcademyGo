@@ -821,7 +821,12 @@ function complete(meta) {
         // SKILL BADGES (AA-141): the finish card, only on a page with a [data-skill-finish] slot
         // (the labs' end screen, the Challenges' results, an Estampa's end). It reads the
         // student's own answers and writes nothing but its own events. See skill-finish.js.
-        if (typeof document !== 'undefined' && typeof document.querySelector === 'function' && document.querySelector('[data-skill-finish]')) import('/js/skill-finish.js').then((f) => f.onFinish({ module: state.module })).catch(() => {});
+        // Looked for on the next task, not now: a page may draw its end screen (and the slot)
+        // just after calling complete() (the Estampas player does).
+        if (typeof document !== 'undefined' && typeof document.querySelector === 'function') {
+            const mod = state.module;
+            setTimeout(() => { if (document.querySelector('[data-skill-finish]')) import('/js/skill-finish.js').then((f) => f.onFinish({ module: mod })).catch(() => {}); }, 0);
+        }
         // A stars-only rating for a module with no rating screen of its own (games, simulations,
         // stories). Lessons and Challenges ask on their own last screen. See rating-prompt.js.
         // Until it has decided (it clears this), the save card waits for it (RT2): at most 8 s.
