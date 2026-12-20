@@ -329,6 +329,17 @@ export const ARTICLES = [
         words: 'badges awards earn unlock see all profile',
     },
     {
+        id: 'skills-and-badges', who: 'student', group: 'More', read: '20-second read',
+        title: 'Skills and badges',
+        steps: [
+            'On **Home**, press **My skills**. Each skill has a badge with its name beside it.',
+            'You show a skill when you get it right the first time in two different lessons, like a Lab and its Challenge. After one, it says **On its way**.',
+            'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
+            'Shown skills stay shown. Nobody else sees your list, and it isn\'t a grade.',
+        ],
+        words: 'skills my skills badge shown on its way not yet next lesson first try',
+    },
+    {
         id: 'message-us', who: 'student', group: 'More', read: '15-second read',
         title: 'Send us a message',
         steps: [

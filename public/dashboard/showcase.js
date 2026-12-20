@@ -134,6 +134,8 @@ const UI = {
     comms: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
     save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>',
     user: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    // AA-141: My skills (a medal).
+    badge: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 21l5-2.5 5 2.5-1.5-7"/></svg>',
     join: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
     out: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -346,7 +348,9 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
 const grid = (items, wide) => `<div class="sc-grid${wide ? ' wide' : ''}">${items.map((x) => card(x)).join('')}</div>`;
 
 // ---------------------------------------------------------------- the frame ----------------
-const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile'];
+// 'skills' (AA-141): My skills, a student's page with no tab of its own (Home, the account menu
+// and Profile link to it). /dashboard/myskills.js draws it.
+const VIEWS = ['home', 'class', 'labs', 'games', 'sims', 'espanol', 'videos', 'profile', 'skills'];
 const TABS = [['home', 'Home', 'Home'], ['class', 'Class', 'Class'], ['labs', 'Labs', 'Labs'], ['games', 'Games', 'Games'], ['sims', 'Simulations', 'Sims'], ['espanol', 'Español', 'Español'], ['videos', 'Videos', 'Videos']];
 let VIEW = 'home';
 let root = null;
@@ -416,6 +420,9 @@ function frame() {
         <section class="sc-view" data-v="profile" aria-labelledby="sc-prof-t" hidden>
             <div id="sc-profile"></div>
         </section>
+        <section class="sc-view" data-v="skills" aria-labelledby="sc-skills-t" hidden>
+            <div id="sc-skills"></div>
+        </section>
         <footer class="sc-foot"><a href="/home/">About Allgood Academy</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></footer>
     </main>
     <div class="sc-live sr" id="sc-live" role="status" aria-live="polite"></div>`;
@@ -429,13 +436,14 @@ function show(v, { focus = false, scroll = true } = {}) {
     // #guides), as they were in Mission Control; for a student they are just Home.
     let sub = null;
     if (CLASS_VIEWS.includes(v)) { if (isT()) { sub = v; v = 'class'; } else v = 'home'; }
-    VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) ? v : 'home';
+    VIEW = VIEWS.includes(v) && (v !== 'class' || isT()) && (v !== 'skills' || !isT()) ? v : 'home';
     root.querySelectorAll('.sc-view').forEach((s) => { s.hidden = s.dataset.v !== VIEW; });
     root.querySelectorAll('.sc-tab').forEach((t) => {
         if (t.dataset.scView === VIEW) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     if (scroll) window.scrollTo({ top: 0 });
     if (sub && classOnShow) classOnShow(sub);
+    if (VIEW === 'skills') renderSkills({ focus });
     // Says which view is showing. Only Mission Control (loaded for a signed-in teacher
     // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
     // listener, so this records nothing for them.
@@ -552,7 +560,9 @@ function renderHome() {
     const line = (classes.length && d.classNew) || '';
     if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
     const many = classes.length > 1;
-    let out = '';
+    // AA-141: a small way to My skills, under the hero and above everything else on Home (the
+    // teacher's rows still come first below it: skill suggestions never reorder them).
+    let out = '<p class="sc-mslink"><a href="#skills" data-sc-view="skills">My skills <span aria-hidden="true">→</span></a></p>';
     classes.forEach((ci, k) => {
         out += focusShelf(ci, k);
         if (!ci.items || !ci.items.length) return;
@@ -875,6 +885,7 @@ function acctHTML() {
     const seg = (key, label, vals, cur, lang) => `<div class="sc-aset"><span id="sc-l-${key}">${label}</span><div class="sc-seg" role="group" aria-labelledby="sc-l-${key}">${vals.map(([v, t]) => `<button type="button" data-set="${key}" data-val="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div></div>`;
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
         <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
+        <button class="sc-ai" type="button" data-acct="skills">${UI.badge}My skills</button>
         <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
         <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode && !d.classGone ? 'Join another class' : 'Join a class'}</button>
         ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
@@ -981,9 +992,21 @@ function renderProfile() {
         <h2 class="sc-sub-h">Your progress</h2>
         <div class="sc-stats">${tile(done(labs), labs.length, 'Labs done')}${tile(done(chs), chs.length, 'Challenges passed')}${tile(done(games), games.length, 'Games finished')}
             ${tile(tried, sims.length, 'Simulations tried')}${tile(done(stories), stories.length, 'Historias', 'es')}</div>
-        <section class="sc-shelf" aria-labelledby="sc-badges-t"><div class="sc-shelf-h"><h2 id="sc-badges-t" tabindex="-1">Badges</h2><span class="note">${earned} of ${badges.length} earned</span></div>
+        <section class="sc-shelf" aria-labelledby="sc-badges-t"><div class="sc-shelf-h"><h2 id="sc-badges-t" tabindex="-1">Badges</h2><span class="note">${earned} of ${badges.length} earned</span><a class="all" href="#skills" data-sc-view="skills">My skills<span class="sr">: the skills you've shown</span></a></div>
             <ul class="sc-row sc-medals" role="list" tabindex="0" aria-label="Badges">${badges.map((b) => `<li class="sc-medal${b.earned ? '' : ' off'}"><span class="m" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false">${ICONS[badgeIcon(b)]}</svg></span>
                 <b>${esc(b.name)}</b><small>${b.earned ? 'Earned' : esc(b.hint)}</small><span class="sr">${b.earned ? ', earned' : ', not earned yet'}</span></li>`).join('')}</ul></section>`;
+}
+
+// ---------------------------------------------------------------- my skills ----------------
+// AA-141 (SB1): /dashboard/myskills.js, loaded the first time the page opens. Students only.
+let MS = null;
+function renderSkills({ focus = false } = {}) {
+    const host = $('sc-skills');
+    if (!host || isT()) return;
+    if (!document.querySelector('link[href^="/assets/css/skill-badge.css"]')) {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/css/skill-badge.css'; document.head.appendChild(l);
+    }
+    (MS || (MS = import('/dashboard/myskills.js'))).then((m) => m.render(host, D(), { focus })).catch((e) => { MS = null; console.warn('[Showcase] My skills', e); });
 }
 
 // ---------------------------------------------------------------- the top bar --------------
@@ -1204,6 +1227,7 @@ function acctAction(a) {
     const d = D();
     closeAcct(true);
     if (a === 'profile') { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
+    if (a === 'skills') { history.replaceState(null, '', '#skills'); show('skills', { focus: true }); return; }
     if (a === 'save') {
         if (d.saveState) { history.replaceState(null, '', '#profile'); show('profile', { focus: true }); return; }
         d.openSave('save');

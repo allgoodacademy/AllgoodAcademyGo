@@ -2238,6 +2238,43 @@ console.log('\nVIDEO TALLIES (AA-129) — a class member adds one answer per sto
   });
 }
 
+
+console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Español answers, nothing else');
+{
+  const member = env.authenticatedContext('member_1').firestore();
+  const multi = env.authenticatedContext('multi_1').firestore();
+  const teacher1 = env.authenticatedContext('teacher_1').firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'artifacts', APP, 'events', 'ev_es_member'), { uid: 'member_1', module: 'estampas-heredia-n1', stream: 'espanol', event: 'choice', meta: { itemId: 'n1-c1', firstTry: true, correct: true }, ts: 1 });
+    await setDoc(doc(db, 'artifacts', APP, 'events', 'ev_es_multi'), { uid: 'multi_1', module: 'estampas-heredia-n1', stream: 'espanol', event: 'choice', meta: { itemId: 'n1-c1', firstTry: true, correct: false }, ts: 1 });
+    await setDoc(doc(db, 'artifacts', APP, 'events', 'ev_es_member_hint'), { uid: 'member_1', module: 'estampas-heredia-n1', stream: 'espanol', event: 'estampas_hint_open', meta: {}, ts: 1 });
+  });
+  const pinned = (db, uid) => query(EVENTS(db), where('uid', '==', uid), where('event', '==', 'choice'), where('stream', '==', 'espanol'), where('module', 'in', ['estampas-heredia-n1', 'estampas-heredia-n2']));
+  await it('a student CAN read their own Español choice events (the badge query: uid, choice, espanol)', async () => {
+    const snap = await assertSucceeds(getDocs(pinned(member, 'member_1')));
+    if (snap.size !== 1) throw new Error(`expected member_1's one Estampas answer, got ${snap.size}`);
+    await assertSucceeds(getDoc(doc(member, 'artifacts', APP, 'events', 'ev_es_member')));
+  });
+  await it('a student CANNOT read a classmate\'s Español answers, by query or by id', async () => {
+    await assertFails(getDocs(pinned(member, 'multi_1')));
+    await assertFails(getDoc(doc(member, 'artifacts', APP, 'events', 'ev_es_multi')));
+  });
+  await it('a student CANNOT read any other event of their own (another stream, another event name)', async () => {
+    await assertFails(getDoc(doc(member, 'artifacts', APP, 'events', 'ev_member')));
+    await assertFails(getDoc(doc(member, 'artifacts', APP, 'events', 'ev_es_member_hint')));
+    await assertFails(getDocs(query(EVENTS(member), where('uid', '==', 'member_1'), where('stream', '==', 'espanol'))));
+  });
+  await it('11b unchanged: the class\'s teacher still reads one student\'s events; multi_1 reads only their own', async () => {
+    await assertSucceeds(getDocs(query(EVENTS(teacher1), where('uid', '==', 'member_1'))));
+    await assertSucceeds(getDocs(pinned(multi, 'multi_1')));
+  });
+  await it('a student event CAN carry `skill` (badge_earned), and the My skills note needs no session', async () => {
+    await assertSucceeds(setDoc(doc(member, 'artifacts', APP, 'events', 'ev_badge_1'), { schema: 1, uid: 'member_1', role: 'student', isGuest: true, module: 'privacy-security', gameName: 'Privacy & Security', stream: 'core', sessionId: 's_b1', event: 'badge_earned', meta: { skill: 'dc.security.passwords' }, device: 'desktop', ts: Timestamp.now(), clientTs: Date.now() }));
+    await assertSucceeds(setDoc(doc(member, 'artifacts', APP, 'events', 'ev_badge_2'), { schema: 1, uid: 'member_1', role: 'student', isGuest: true, module: 'my-skills', gameName: 'My skills', stream: 'skills', event: 'badge_next_click', meta: { skill: 'dc.security.passwords', moduleId: 'ddc' }, device: 'desktop', ts: Timestamp.now(), clientTs: Date.now() }));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

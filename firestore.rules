@@ -895,7 +895,7 @@ service cloud.firestore {
     // 175-key list literal a 16-key meta ran out of budget).
     function metaKeyPattern() {
       // META KEYS
-      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classCode|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|method|mode|moduleId|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|row|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
+      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classCode|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|method|mode|moduleId|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|row|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|skill|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())
@@ -985,6 +985,20 @@ service cloud.firestore {
       allow read: if request.auth != null
         && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid)
         && eventOwnerIsNotATeacher(appId, resource.data.get('uid', NONE()));
+    }
+    // 11c. NEW (AA-141, SB1, 2026-12-20): a signed-in student reads their OWN Español answers, so
+    //      their skill badges (/js/skill-badges.js) can count an Estampa's first-try answers, which
+    //      exist only as `choice` events on the `espanol` stream. Nothing new is collected or
+    //      written: these are events the student's own pages already wrote, read back by the same
+    //      uid that wrote them, the way they already read their own game_scores and
+    //      scenario_attempts (#2b). Only that: the event's uid must be the reader's, its `event`
+    //      'choice' and its `stream` 'espanol' (the query pins all three with where()), so every
+    //      other event, a teacher's own teacher stream included (AA-117), stays admin and teacher.
+    match /artifacts/{appId}/events/{eventId} {
+      allow read: if request.auth != null
+        && resource.data.get('uid', NONE()) == request.auth.uid
+        && resource.data.get('event', NONE()) == 'choice'
+        && resource.data.get('stream', NONE()) == 'espanol';
     }
     // AA-117 (2026-12-18): a teacher account's events are teacher activity, never a
     // student's work, and since AA-117 they include the teacher stream (their own path

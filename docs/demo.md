@@ -44,7 +44,8 @@ started) · **Mr. Bell** (free, `BELL3P`, 20 students: 17 finished Social Intell
 Case 1, 1 never logged in) · **Ms. Rivera** (Pro, 4th period and Spanish 2).
 Students: new with no code · new with code `BELL3P` · Faith O., returning on the same device ·
 Jada B., saved with a save code · Jada on a new device with `ACORN-BADGER-BEACON-4821` (she answers "Yes, I have a save code" to the new-device question, AA-140, then joins `BELL3P` as herself) ·
-**Mia**, in two classes (AA-151): Mr. Chen's Math 7 (`CHN7MA`, The Snowball, nickname "Mia T.") and Ms. Adeyemi's Advisory (`ADV6B`, Privacy & Security and a focus skill, nickname "Mia").
+**Mia**, in two classes (AA-151): Mr. Chen's Math 7 (`CHN7MA`, The Snowball, nickname "Mia T.") and Ms. Adeyemi's Advisory (`ADV6B`, Privacy & Security and a focus skill, nickname "Mia"). ·
+**Rae K.**, skill badges (AA-141, `s-badges`): also in Advisory; finished Privacy & Security and played part of the Digital Decisions Challenge, so My skills shows 4 Earned, 3 On its way and the Not yet cards. Her answers are written straight into `base-seed.mjs` (the bot does not play her).
 
 Demo accounts (`fb-auth.js`): Mr. Bell and Mr. Diaz sign in with `mr.bell@example.com` /
 `mr.diaz@example.com` and `demo-password-1`; Ms. Rivera and Ms. Okafor with "Continue with

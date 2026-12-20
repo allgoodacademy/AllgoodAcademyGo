@@ -4667,7 +4667,14 @@
             const words = b ? RG.spanLabel(b.from, b.to) : 'all time';
             return `${errorStrip()}${rangeControl('growth', { compare: false })}${rollupStrip('path')}
                 <p class="text-sm v2-ink mb-4">Where teachers and students drop off, stage by stage (the Happy Path Map v1.0). Each funnel follows the people whose first stage fell in <strong>${esc(words)}</strong>; a stage counts those who reached it and every stage before it. Counts only, ${testWords()}. <a class="tlink" href="#/numbers/happy-path">What each stage counts</a>.</p>
-                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>`;
+                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>${pathBadges(d.badges)}`;
+        }
+        /* SKILL BADGES (SB1, AA-141): stage 5 "Own my growth", counts only, the last 30 days
+           (the rollup's path.badges; not folded by the Growth range). */
+        function pathBadges(x) {
+            if (!x) return '';
+            const n = (v) => Number(v || 0).toLocaleString();
+            return `<section class="v2-card p-4 mt-4" aria-labelledby="path-badges-h" id="path-badges"><h2 id="path-badges-h" class="text-base font-bold v2-ink mb-1">Skill badges · stage 5, Own my growth</h2><p class="text-sm v2-soft mb-3">The last ${x.days || 30} days, whatever the range above. Counts only.</p><dl class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm"><div><dt class="v2-soft">Badges earned</dt><dd class="text-lg font-bold v2-ink" data-badges="earned">${n(x.earned)}</dd></div><div><dt class="v2-soft">Students who earned one</dt><dd class="text-lg font-bold v2-ink" data-badges="students">${n(x.students)}</dd></div><div><dt class="v2-soft">"Where to go next" pressed</dt><dd class="text-lg font-bold v2-ink" data-badges="next">${n(x.nextClicks)}</dd></div><div><dt class="v2-soft">My skills opened</dt><dd class="text-lg font-bold v2-ink" data-badges="opens">${n(x.opens)}</dd></div></dl></section>`;
         }
         function bindLearning(page) {
             const p = $('page');

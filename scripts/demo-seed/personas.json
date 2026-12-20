@@ -183,6 +183,22 @@
         "ag_role": "student",
         "ag_signed_in": "1"
       }
+    },
+    {
+      "g": "Students",
+      "id": "s-badges",
+      "name": "Student with skills shown",
+      "who": "Rae K., Ms. Adeyemi's Advisory. Finished Privacy & Security, then played part of the Digital Decisions Challenge.",
+      "tip": "Open “My skills →” on Home: four skills shown (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Press an On its way button: it opens that lesson.",
+      "user": {
+        "uid": "mk_sb00",
+        "isAnonymous": true,
+        "displayName": "Rae K."
+      },
+      "flags": {
+        "ag_role": "student",
+        "ag_signed_in": "1"
+      }
     }
   ]
 }

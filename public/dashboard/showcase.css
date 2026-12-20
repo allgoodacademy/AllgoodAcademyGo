@@ -832,3 +832,8 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-stu .fx-pill{background:rgba(207,70,22,.24);border-color:rgba(235,141,105,.6)}
 @media (max-width:640px){.fx-skills{grid-template-columns:1fr}.fx-strip{margin:14px 16px 0}.fx-stu-p{padding:0 16px}.fx-sheet .sc-sheet-h h2{font-size:22px}}
 
+
+/* AA-141: My skills. The Home link, under the hero; the page's own styles are /assets/css/skill-badge.css. */
+.sc-mslink{margin:4px 0 0;padding:0 var(--sc-pad,24px)}
+.sc-mslink a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px}
+.sc-mslink a:focus-visible{outline:3px solid #F2B84B;outline-offset:3px;border-radius:6px}
