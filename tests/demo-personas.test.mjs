@@ -150,6 +150,13 @@ const CHECKS = {
     // AA-141 (SB1): skill badges. Rae's My skills: 4 Earned (a Lab and its Challenge), 3 On its
     // way, then Not yet; every badge has its name beside it; an On its way button names a lesson.
     's-badges': async (page) => {
+        // Rae has finished lessons and never saved, so the dashboard's one-time "You finished …"
+        // save nudge (welcome.js, once the dashboard settles) opens over Home. Wait for it and
+        // close it, as she would, before going to My skills: clicking first races it.
+        await page.waitForFunction(() => localStorage.getItem('ag_wl_nudged') === '1', null, { timeout: WAIT });
+        await page.waitForSelector('#save-modal', { state: 'visible', timeout: WAIT });
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
         await page.click('.sc-mslink a');
         await page.waitForSelector('#sc-skills .ms-card', { timeout: WAIT });
         await see(page, "You've shown 4 skills. 3 more are on their way.");
