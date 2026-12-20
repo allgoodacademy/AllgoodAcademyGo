@@ -131,7 +131,7 @@ verifies the signature with the `STRIPE_WEBHOOK_SECRET` secret and never calls t
 | `invoice.paid`, `billing_reason: subscription_cycle` | renewal: uid via `stripe_customers` (else email), extended a year or a month the same way. The first invoice of a subscription is ignored (checkout already granted that period) |
 | `invoice.paid`, `billing_reason: subscription_update` (paid) | a plan switch in the customer portal: Pro runs to the latest period end on the invoice, never earlier than it was |
 | `customer.subscription.deleted` | nothing: Pro runs to `proUntil` and lapses on its own |
-| `charge.refunded` | full refund: takes back the paid period (a year, or a month on a monthly plan), never earlier than now; note `Refunded <charge id>`. Partial: a note only |
+| `charge.refunded` | full refund: takes back the period the **refunded payment** bought (a month for a monthly payment, a year for a yearly one; AA-36), never earlier than now and never below the end of a period another payment still covers; note `Refunded <charge id>`. Partial: a note only |
 | anything else | 200, ignored |
 
 - Monthly or yearly is read from the signed event alone: a price id or interval on the line
@@ -139,6 +139,14 @@ verifies the signature with the `STRIPE_WEBHOOK_SECRET` secret and never calls t
   `PRO_PRICES` (functions/stripe-webhook.js), mirroring `PRO_PLANS` in plan-config.js.
 - Every event id is recorded in `stripe_events/{eventId}` in the same transaction as the plan
   change, so a Stripe retry changes nothing.
+- **Which payment a refund gives back (AA-36).** A `charge.refunded` event carries the charge
+  only, no invoice lines, and the webhook never calls Stripe. So each payment's event record
+  keeps what a refund needs: `interval`, `invoice`, `paymentIntent`, `charge`, `paidAt`, and
+  `periodEnd` when the payment's period starts at the payment itself (not when it is stacked
+  on Pro the teacher already had). A refund finds its payment by payment intent, invoice or
+  charge id, else by the same amount within a day, and records `refunds` (that payment's event
+  id), `interval` and `intervalFrom` (`charge`, `payment`, `amount`, or `plan` as the last
+  resort). A second event for a charge already fully refunded is `refund_already_applied`.
 - A payment with no matching account (or a checkout not paid yet) goes to
   `stripe_unmatched/{eventId}` (email, amount, date, reason). Insider shows it as **Payments to
   match** on the Tools page and inside the matching teacher's Plan control.
@@ -413,7 +421,7 @@ handful of students.
 
 - **Product updates (opt-in).** `users/{uid}.productUpdates = { optedIn, source: 'setup'|'settings', updatedAt }`, written by the teacher only (`AuthCore.setProductUpdates`). Offered unchecked on the setup screen and as a toggle at the bottom of Mission Control. No field means "not asked yet", which is **not** opted in. Privacy policy section 5 describes it.
 - **Counting teachers.** `scripts/report-teacher-accounts.js` (or Actions → "Teacher accounts report") is read-only and prints counts only; per-account detail goes to the gitignored `reports/` folder. The same workflow's second step, `scripts/report-teacher-funnel.js`, breaks down who Insider's teacher funnel counts as a teacher (counts only; the rule is `isTeacherAccount` in `functions/rollups.js`).
-- **Refunds.** A full Stripe refund takes back only the paid year: `proUntil` goes back one year, never earlier than now. A Founding Teacher who paid and was refunded keeps their free months.
+- **Refunds.** A full Stripe refund takes back only the time the refunded payment bought: `proUntil` goes back one year for a yearly payment and one month for a monthly one, whatever plan the teacher is on today (AA-36), never earlier than now. A Founding Teacher who paid and was refunded keeps their free months; a teacher who switched monthly → yearly and is refunded an old monthly charge keeps the year.
 
 ## Reports opens with Skills (AA-130, SK1, 2026-12-19)
 
