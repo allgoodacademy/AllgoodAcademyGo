@@ -163,6 +163,16 @@ function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
     // DIAGNOSTIC (temporary): name the request behind any 4xx/5xx and what the server said.
+    page.on('request', (r) => {
+        const u = r.url(); if (!/Firestore\/(Listen|Write)\/channel/.test(u)) return;
+        const q = new URL(u).searchParams;
+        console.log(`# CH ${new Date().toISOString()} ${page.url().replace(/^https?:\/\/[^/]+/, '')} ${u.includes('/Listen/') ? 'Listen' : 'Write'} ${r.method()} TYPE=${q.get('TYPE') || '-'} SID=${(q.get('SID') || 'new').slice(0, 8)} RID=${q.get('RID')} AID=${q.get('AID')}`);
+    });
+    page.on('requestfinished', async (r) => {
+        const u = r.url(); if (!/Firestore\/Listen\/channel/.test(u) || r.method() !== 'GET') return;
+        const res = await r.response().catch(() => null);
+        console.log(`# CHDONE ${new Date().toISOString()} ${page.url().replace(/^https?:\/\/[^/]+/, '')} GET SID=${(new URL(u).searchParams.get('SID') || '').slice(0, 8)} status=${res ? res.status() : '?'} ms=${Math.round(r.timing().responseEnd)}`);
+    });
     page.on('response', async (r) => {
         if (r.status() < 400) return;
         let body = '';
