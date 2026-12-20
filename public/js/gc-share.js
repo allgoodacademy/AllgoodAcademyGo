@@ -34,8 +34,82 @@
 
 export const GC_ORIGIN = 'https://allgoodacademy.com';
 export const SHARE_BASE = 'https://classroom.google.com/share';
+// The fallback body: a module with no `shareCopy` yet (check-modules fails a shareable one).
 export const GC_BODY = "Open this and type a nickname if it asks. It's free, with no account needed.";
-export const GC_COPIED = 'Copied. Paste it into a Classroom assignment.';
+export const GC_COPIED = 'Copied the post and the link. Paste them into a Classroom assignment.';
+
+// ------------------------------------------------------------------ the post (GC2, AA-149) -
+// Each lesson's own post, in the order docs/share-copy-standard.md sets (William approved the
+// shape 2026-12-20). The words a student reads come from two places only:
+//   - the row's `shareCopy` in public/data/modules-registry.json (what, lookFor, shareQuestion),
+//     written per module and signed off by the Instructional Designer (Spanish Teacher for
+//     Spanish modules);
+//   - each skill's `canDo` in public/data/skills.json, for the row's own skill tags. Never
+//     retyped here or in the registry.
+// No teacher types any of it: there is no path for adult free text to reach a student (CLAUDE.md).
+export const GC_JOIN = 'Open this and type a nickname if it asks.';
+export const GC_JOIN_ES = 'Abre el enlace y escribe un apodo.';
+export const GC_SIGNOFF = "Curious about something else? There's a whole library waiting, so go at your own pace at allgoodacademy.com.";
+export const SHARE_MAX_WORDS = 90;   // "about 80 words max": a skill's line is left off past this
+export const SHARE_MAX_SKILLS = 3;
+
+export const wordCount = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+
+/** Every skill id the row's own tags name, most-measured first (items, then practicesSkills); ties keep their order. */
+export function rowSkills(row) {
+    const n = new Map();
+    for (const it of Object.values((row && row.items) || {})) for (const k of (it && it.skills) || []) n.set(k, (n.get(k) || 0) + 1);
+    for (const k of (row && row.practicesSkills) || []) n.set(k, (n.get(k) || 0) + 1);
+    return [...n.entries()].map(([k, c], i) => ({ k, c, i })).sort((a, b) => b.c - a.c || a.i - b.i).map((x) => x.k);
+}
+
+/**
+ * The skills the post names, in order: the copy's own pick (`shareCopy.skills`, ids only, each one
+ * of the row's tags; check-modules holds it to that) when it has one, else rowSkills().
+ */
+export function shareSkills(row) {
+    const tags = rowSkills(row);
+    const pick = row && row.shareCopy && Array.isArray(row.shareCopy.skills) ? row.shareCopy.skills.filter((k) => tags.includes(k)) : [];
+    return pick.length ? pick : tags;
+}
+
+/** A Spanish module (an Español story or a game that teaches es.* skills) gets the Spanish join line. */
+export function isSpanishRow(row) {
+    if (!row) return false;
+    if (row.type === 'story') return true;
+    return rowSkills(row).some((k) => k.startsWith('es.'));
+}
+
+/**
+ * The Classroom post for one registry row: the text of Google's share window (its `body`) and
+ * of Copy link for Classroom. `catalog` is skills.json (or its `skills`). No shareCopy: GC_BODY.
+ */
+export function shareBody(row, catalog) {
+    const sc = row && row.shareCopy;
+    if (!sc || !sc.what || !sc.lookFor || !sc.shareQuestion) return GC_BODY;
+    const cat = (catalog && catalog.skills) || catalog || {};
+    const join = isSpanishRow(row) ? `${GC_JOIN_ES} ${GC_JOIN}` : GC_JOIN;
+    const build = (cans) => [
+        `Today: ${sc.what}`,
+        cans.length ? `By the end: ${cans.join(' ')}` : '',
+        `Look for: ${sc.lookFor}`,
+        `Be ready to share: ${sc.shareQuestion}`,
+        join,
+        GC_SIGNOFF,
+    ].filter(Boolean).join('\n');
+    const cans = [];
+    for (const k of shareSkills(row)) {
+        const line = cat[k] && String(cat[k].canDo || '').trim();
+        if (!line || cans.includes(line)) continue;
+        if (cans.length >= SHARE_MAX_SKILLS) break;
+        if (cans.length && wordCount(build([...cans, line])) > SHARE_MAX_WORDS) break;
+        cans.push(line);
+    }
+    return build(cans);
+}
+
+/** What Copy link for Classroom puts on the clipboard: the post, then the link. */
+export const copyText = (body, url) => (body ? `${body}\n\n${url}` : url);
 
 const CODE_OK = /^[A-Z0-9]{1,64}$/;
 const ID_OK = /^[a-z0-9][a-z0-9-]{0,80}$/;

@@ -1224,6 +1224,54 @@ let SKILL_CATALOG = {};
   }
 }
 
+// --- CLASSROOM POST COPY (AA-149, GC2, 2026-12-20) ------------------------------------------
+// Every module a teacher can share (a url, not retired, not hidden: the dashboard catalog's own
+// rule) carries `shareCopy: { what, lookFor, shareQuestion, reviewedFor[, skills] }`, its Google
+// Classroom post (docs/share-copy-standard.md; composed by /js/gc-share.js shareBody()). FAILS on
+// a missing or empty field, on words the student lines never use ("free", "no account"), and on a
+// `skills` pick that isn't one of the row's own tags (the "By the end" lines are the tags' canDo,
+// never retyped). WARNS, without failing, when the page folder's content hash moved since
+// `reviewedFor` (scripts/lib/share-copy.js): the module changed, so someone re-reads its post,
+// then runs `node scripts/share-copy.js --stamp <id>`. In GitHub Actions each warning is also a
+// ::warning annotation titled "Steward note" (shown on the PR) and a line in the job summary.
+// Length and reading level are tests/share-copy.test.mjs's (they need shareBody, an ES module).
+{
+  const { contentHash, isShareable, HASH_RE } = require('./lib/share-copy.js');
+  const FIELDS = ['what', 'lookFor', 'shareQuestion'];
+  const BANNED = /\bfree\b|\bno account\b/i;
+  const stale = [];
+  for (const m of REGISTRY) {
+    const where = `public/data/modules-registry.json row "${m.id}"`;
+    const sc = m.shareCopy;
+    if (!isShareable(m)) continue;
+    if (!sc || typeof sc !== 'object') { fail(`${where}: has no \`shareCopy\`, its Google Classroom post (docs/share-copy-standard.md). Write { what, lookFor, shareQuestion } and stamp it with \`node scripts/share-copy.js --stamp ${m.id}\``); continue; }
+    for (const f of FIELDS) {
+      const v = sc[f];
+      if (typeof v !== 'string' || !v.trim()) fail(`${where}: \`shareCopy.${f}\` is missing or empty`);
+      else if (BANNED.test(v)) fail(`${where}: \`shareCopy.${f}\` says "free" or "no account". The student lines never do (docs/share-copy-standard.md)`);
+    }
+    if (typeof sc.shareQuestion === 'string' && !/\?\s*$|\.\s*$/.test(sc.shareQuestion.trim())) fail(`${where}: \`shareCopy.shareQuestion\` should end with "?" (or "." for a "Say it in Spanish." prompt)`);
+    if (sc.skills !== undefined) {
+      const tags = new Set([...Object.values(m.items || {}).flatMap((it) => (it && it.skills) || []), ...(m.practicesSkills || [])]);
+      if (!Array.isArray(sc.skills) || !sc.skills.length || sc.skills.length > 3) fail(`${where}: \`shareCopy.skills\` must list 1 to 3 skill ids`);
+      else for (const k of sc.skills) if (!tags.has(k)) fail(`${where}: \`shareCopy.skills\` names "${k}", which is not one of this row's own skill tags`);
+    }
+    const known = new Set([...FIELDS, 'reviewedFor', 'skills']);
+    for (const k of Object.keys(sc)) if (!known.has(k)) fail(`${where}: \`shareCopy\` has an unknown field "${k}"`);
+    if (typeof sc.reviewedFor !== 'string' || !HASH_RE.test(sc.reviewedFor)) { fail(`${where}: \`shareCopy.reviewedFor\` must be a content hash like "sha256:0123456789ab" (run \`node scripts/share-copy.js --stamp ${m.id}\`)`); continue; }
+    const now = contentHash(root, m);
+    if (now && now !== sc.reviewedFor) stale.push({ m, now });
+  }
+  for (const { m, now } of stale) {
+    const msg = `${m.id} (${m.name}): its page public${m.url} changed since its Classroom post was written (${m.shareCopy.reviewedFor} -> ${now}). Re-read shareCopy against the new page, then \`node scripts/share-copy.js --stamp ${m.id}\`.`;
+    warn(`shareCopy: ${msg}`);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      console.log(`::warning title=Steward note (Classroom post)::${msg.replace(/\n/g, ' ')}`);
+      if (process.env.GITHUB_STEP_SUMMARY) { try { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- **Steward note:** ${msg}\n`); } catch (e) { /* summary is a courtesy */ } }
+    }
+  }
+}
+
 // --- VIDEOS (type 'video', Watch + Answer, AA-129, WA1, 2026-12-19) --------------------------
 // A video is a registry row with `series: { id, name, episode }` and a url /videos/<series>/<slug>/.
 // The folder holds the generated index.html (scripts/build-videos.js), watch.json (schema 1,

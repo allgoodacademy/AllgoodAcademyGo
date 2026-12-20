@@ -16,6 +16,9 @@
 //   4. The same student opens a second link, for Privacy & Security -> straight in, no nickname.
 //   5. A bad go -> the joined screen. An outside address in go -> ignored (the joined screen).
 //   6. No request to apis.google.com or classroom.google.com from any page: no Google script.
+//   GC2 (AA-149): the post is each lesson's own (registry shareCopy + its skills' canDo, via
+//   /js/gc-share.js shareBody): a Lab, a Simulation and an Español historia each put their own
+//   text in Google's share URL, and Copy link for Classroom copies the post above the link.
 //   MH2 (AA-150, data readiness for a future Classroom comparison): share_gc carries method
 //   ('window' | 'copy') and classCode beside itemId and outcome; content_assigned carries
 //   classCode; each Classroom join is tagged on its own classroom_members row (joinSource 'gc'),
@@ -31,6 +34,8 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { shareBody, copyText } from '../public/js/gc-share.js';
 
 // AA-140: a fresh device is asked "Have you used Allgood Academy before?" before the class
 // code box; these walks are new students, so they answer "No, I'm new".
@@ -54,7 +59,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const APP = 'allgood-academy';
 const T = { uid: 'gc1_teacher', email: 'gc1-teacher@example.com', password: 'gc1-password-1', name: 'Ms. Gc', code: 'GCWALK' };
 const LINK = `https://allgoodacademy.com/join/?c=${T.code}&go=social-intelligence&src=gc`;
-const BODY = "Open this and type a nickname if it asks. It's free, with no account needed.";
+// GC2 (AA-149): each lesson's own post, built from the same files the page reads.
+const REG = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules;
+const CAT = JSON.parse(readFileSync(new URL('../public/data/skills.json', import.meta.url), 'utf8'));
+const postFor = (id) => shareBody(REG.find((m) => m.id === id), CAT);
+const BODY = postFor('social-intelligence');
 const SHARE = 'https://classroom.google.com/share?' + new URLSearchParams({ url: LINK, title: 'Social Intelligence', body: BODY, itemtype: 'assignment' });
 // window.open, as the walk sees it. window.__gcMode: 'window' (a window opens), 'null' (the
 // browser blocked it), 'closes' (an extension shut it at once). Every call is recorded with
@@ -155,9 +164,9 @@ async function signInAs(page, t) {
     await page.goto(`${base}/#home`);
     await signedIn(page);
 }
-async function openLesson(page, id) {
-    await page.click('.sc-tabs [data-sc-view="labs"]');
-    await page.click(`.sc-view[data-v="labs"] .sc-card[data-id="${id}"]`);
+async function openLesson(page, id, view = 'labs') {
+    await page.click(`.sc-tabs [data-sc-view="${view}"]`);
+    await page.click(`.sc-view[data-v="${view}"] .sc-card[data-id="${id}"]`);
     await page.waitForSelector('#sc-detail[open]', { timeout: 8000 });
 }
 const box = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }, sel);
@@ -266,8 +275,8 @@ test('GC1b: a blocked window never says "opened": the lesson page shows the hone
     assert.ok(!(await page.evaluate(() => window.__gcSaid)).some((t) => /opened/i.test(t)), 'never claimed it opened');
     await shot(page, '3-detail-fallback');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => /Copied\. Paste it into a Classroom assignment\./.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), LINK);
+    await page.waitForFunction(() => /Copied the post and the link\. Paste them into a Classroom assignment\./.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), copyText(BODY, LINK), 'the lesson\'s post, then the link');
     // MH2 (AA-150): the copy is recorded as method 'copy', for this class.
     let copied = [];
     for (let i = 0; i < 30 && !copied.length; i++) {
@@ -293,6 +302,37 @@ test('GC1b: a blocked window never says "opened": the lesson page shows the hone
     const opens = await page.evaluate(() => window.__gcOpens);
     assert.ok(opens.length === 3 && opens.every((o) => o.url === SHARE && o.inClick), 'three presses, three opens, each in its click');
     assert.deepEqual(googleAsks.filter((g) => g.ctx === 'teacher-blocked'), []);
+    await ctx.close();
+});
+
+/* ================= GC2: three module types, three posts ================= */
+test('GC2: a Lab, a Simulation and an Español historia each put their own post in Google\'s share window', { skip, timeout: 120000 }, async () => {
+    const ctx = await context('teacher-gc2', { stubOpen: true });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await signInAs(page, T);
+    const seen = [];
+    for (const [id, view] of [['social-intelligence', 'labs'], ['water-cycle', 'sims'], ['la-habana', 'espanol']]) {
+        await openLesson(page, id, view);
+        const link = '#sc-detail [data-gc="share"]';
+        await page.waitForSelector(link, { state: 'visible' });
+        await page.click(link);
+        const o = (await page.evaluate(() => window.__gcOpens)).at(-1);
+        assert.equal(o.inClick, true, `${id}: opened in the click`);
+        const u = new URL(o.url);
+        assert.equal(u.origin + u.pathname, 'https://classroom.google.com/share');
+        assert.equal(u.searchParams.get('url'), `https://allgoodacademy.com/join/?c=${T.code}&go=${id}&src=gc`, id);
+        assert.equal(u.searchParams.get('body'), postFor(id), `${id}: its own post in the body param`);
+        assert.match(u.searchParams.get('body'), /^Today: /, id);
+        seen.push(u.searchParams.get('body'));
+        await shot(page, `gc2-${id}`);
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !document.querySelector('#sc-detail[open]'), null, { timeout: 5000 });
+    }
+    assert.equal(new Set(seen).size, 3, 'three different posts');
+    assert.match(seen[2], /^Abre el enlace y escribe un apodo\. /m, 'the historia carries the Spanish join line');
+    assert.deepEqual(errors, [], 'no page errors');
     await ctx.close();
 });
 
