@@ -30,6 +30,12 @@
             registry url; anything else falls back to the joined screen). A browser that is
             already in that class skips the nickname and goes straight in.
     src=gc  the join records joinSource: 'gc' on the student's profile. Nothing else is kept.
+  A RETURNING STUDENT ON A NEW DEVICE (AA-140, DS1): on a device with nothing on it yet, the
+  page first asks "Have you used Allgood Academy before?" (/js/join-question.js). "Yes, I have
+  a save code" goes to the save code entry on the dashboard (saving and opening a save live
+  there only), which asks for the class code once her progress is back, so she joins as
+  herself, not as a second student. "No, I'm new" is the class code box, as before. A save
+  code typed into the class code box is caught and offered as a save code.
 -->
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
@@ -109,8 +115,20 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 .after{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px}
 .after a{color:var(--teal-deep);font-weight:700}
 .loading{font-size:15px;color:var(--ink-soft)}
+/* AA-140: "Have you used Allgood Academy before?" Two equal buttons, side by side when there
+   is room; the code box waits under them until one is picked. */
+.ask-q{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 12px}
+.ask-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.btn-two{display:block;width:100%;min-height:64px;font-family:var(--font-ui);font-size:16px;font-weight:700;line-height:1.3;
+  background:var(--surface);color:var(--teal-deep);border:2px solid var(--teal-deep);border-radius:12px;padding:12px;cursor:pointer}
+.btn-two:hover{background:var(--teal-wash)}
+.btn-two:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.ask-more{text-align:center;margin:0;font-size:14px}
+.note{font-size:15px;line-height:1.5;color:var(--ink);background:var(--teal-wash);border-radius:10px;padding:12px 14px;margin:0 0 16px}
+.error .link{margin-left:4px}
 @media(max-width:420px){
   .card{padding:28px 20px}
+  .ask-two{grid-template-columns:1fr}
   h1{font-size:26px}
   .code-input{font-size:34px;letter-spacing:.12em}
 }
@@ -123,19 +141,31 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
   <!-- STEP 1: the code. Nothing else competes with it. -->
   <section id="step-code">
     <h1>Join your class</h1>
-    <p>Type the class code your teacher gave you, and the name your teacher will see.</p>
+    <p id="code-lede">Type the class code your teacher gave you, and the name your teacher will see.</p>
+    <!-- AA-140: asked first on a device with nothing on it yet (shown by the script below). -->
+    <div id="ask" hidden>
+      <p class="ask-q" id="ask-q">Have you used Allgood Academy before?</p>
+      <div class="ask-two" role="group" aria-labelledby="ask-q">
+        <button class="btn-two" type="button" data-ans="saved">Yes, I have a save code</button>
+        <button class="btn-two" type="button" data-ans="new">No, I'm new</button>
+      </div>
+      <p class="ask-more"><button class="link" type="button" data-ans="didnt_save">I used it before but didn't save</button></p>
+    </div>
+    <p id="didnt-note" class="note" hidden></p>
     <!-- method=get with the input named "c": if this is submitted before the script below has
          loaded, the browser itself navigates to /join/?c=CODE, which then joins on load. -->
     <form id="join-form" action="/join/" method="get" novalidate>
       <label for="code" class="sr-only" style="position:absolute;left:-9999px">Class code</label>
       <input id="code" name="c" class="code-input" type="text" inputmode="text"
              autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
-             maxlength="12" placeholder="ABC234" aria-describedby="join-error" autofocus>
+             maxlength="48" placeholder="ABC234" aria-describedby="join-error">
       <label for="nickname" class="nick-label">Your name in this class</label>
       <input id="nickname" name="n" class="nick-input" type="text" autocomplete="off"
              autocorrect="off" spellcheck="false" maxlength="24" aria-describedby="nick-hint join-error">
       <p id="nick-hint" class="nick-hint">Nickname or first name. No last names.</p>
       <p id="join-error" class="error" role="alert" hidden></p>
+      <p id="save-offer" class="error" hidden>That looks like a save code, not a class code.
+        <button id="save-offer-btn" class="link" type="button">Use it as my save code</button></p>
       <button id="join-btn" class="btn" type="submit">Join class</button>
     </form>
     <p class="hint">No account needed.</p>
@@ -164,6 +194,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 <script type="module">
 import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, goTarget, joinSourceOf } from '/js/classroom-join.js';
 import { loadRegistry } from '/js/skill-routing.js';
+import { looksLikeSaveCode, deviceIsFresh, neverHadSession, trackJoinQ, writeHandoff, DIDNT_SAVE_NOTE } from '/js/join-question.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const { auth, db, appId, waitForAuthReady } = window.AuthCore;
@@ -179,6 +210,7 @@ function showError(message, field) {
 }
 function clearError() {
     err.hidden = true;
+    $('save-offer').hidden = true;
     input.removeAttribute('aria-invalid');
     nick.removeAttribute('aria-invalid');
 }
@@ -279,8 +311,21 @@ function goInto(target) {
     location.assign(target.url);
 }
 
+// AA-140: off to the dashboard's save code entry, with what this page already knows (the class
+// code in the box; a save code typed into it). It asks for the class code once she's restored.
+function toSaveEntry({ c = '', s = '' } = {}) {
+    writeHandoff({ c, s, after: true });
+    location.assign('/');
+}
 async function submit() {
     clearError();
+    // A save code typed into the class box (three words and four digits): offer it as one.
+    if (looksLikeSaveCode(input.value)) {
+        $('save-offer').hidden = false;
+        input.setAttribute('aria-invalid', 'true');
+        $('save-offer-btn').focus();
+        return;
+    }
     const code = normalizeClassCode(input.value);
     input.value = code;
     setBusy(true);
@@ -302,6 +347,7 @@ async function submit() {
 }
 
 $('join-form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+$('save-offer-btn').addEventListener('click', () => toSaveEntry({ s: input.value }));
 [input, nick].forEach((el) => el.addEventListener('input', () => { if (!err.hidden) clearError(); }));
 $('other-code').addEventListener('click', () => {
     unwatch();
@@ -312,12 +358,54 @@ $('other-code').addEventListener('click', () => {
     input.focus();
 });
 
+// HAVE YOU USED ALLGOOD ACADEMY BEFORE? (AA-140, DS1). Only on a device with nothing on it
+// yet. A browser that never had a session here asks at once; any other asks once Firestore
+// says there's no progress, unless the student has already started typing. Every other device
+// sees the code box straight away, as before.
+const ask = $('ask'), form = $('join-form');
+let asking = false;
+function startAsking() {
+    if (asking || answered) return;
+    asking = true;
+    ask.hidden = false;
+    form.hidden = true;
+    $('code-lede').hidden = true;
+}
+let answered = false;
+function focusBox() { (input.value ? nick : input).focus(); }
+ask.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ans]');
+    if (!b) return;
+    const answer = b.dataset.ans;
+    answered = true;
+    if (answer === 'saved') {
+        b.disabled = true;
+        // The count goes first (a second at most): the page is about to leave.
+        await Promise.race([trackJoinQ('saved'), new Promise((r) => setTimeout(r, 1500))]);
+        toSaveEntry({ c: input.value });
+        return;
+    }
+    trackJoinQ(answer);
+    asking = false;
+    ask.hidden = true;
+    form.hidden = false;
+    $('code-lede').hidden = false;
+    if (answer === 'didnt_save') { $('didnt-note').textContent = DIDNT_SAVE_NOTE; $('didnt-note').hidden = false; }
+    focusBox();
+});
+// Typed or pasted into either box (the page's own focus on load is not the student's doing).
+let touched = false;
+[input, nick].forEach((el) => el.addEventListener('input', () => { touched = true; }, { once: true }));
+const typedYet = () => touched || !!nick.value || !!(input.value && input.value !== prefill);
+if (neverHadSession()) startAsking();
+else deviceIsFresh().then((fresh) => { if (fresh && !typedYet() && !btn.disabled) startAsking(); });
+
 // /join/?c=CODE — the QR code on the printed poster. Pre-fill the code; the nickname is
 // the one thing left to type.
 const prefill = normalizeClassCode(new URLSearchParams(location.search).get('c'));
 if (prefill) {
     input.value = prefill;
-    nick.focus();
+    if (!asking) nick.focus();
     // AA-136: a link with go= opened in a browser that is ALREADY in this class goes straight
     // into the lesson: no nickname step. Never creates a session.
     if (goRaw) (async () => {
@@ -329,6 +417,7 @@ if (prefill) {
         } catch (e) { /* the form still works */ }
     })();
 } else {
+    if (!asking) input.focus();
     // No code in the link: if this browser is already in a class, offer a way straight
     // back to its list. Never creates a session — a visitor with none just sees the box.
     (async () => {

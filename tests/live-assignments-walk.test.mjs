@@ -34,6 +34,14 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+// AA-140: a fresh device is asked "Have you used Allgood Academy before?" before the class
+// code box; these walks are new students, so they answer "No, I'm new".
+const answerNew = async (p) => {
+    const btn = p.locator('#ask [data-ans="new"]');
+    try { await btn.waitFor({ state: 'visible', timeout: 5000 }); } catch { return; }
+    await btn.click();
+};
+
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { chromium = null; }
@@ -198,6 +206,7 @@ test('LA1: a student who joined first sees The Dig arrive live on /join/ and the
     const joinErrors = watchErrors(join);
     await join.goto(`${base}/join/?c=${CODE}`);
     await join.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
+    await answerNew(join);
     await join.fill('#nickname', 'Maya');
     await join.click('#join-btn');
     await until(() => joinState(join), (s) => s.joinedShown && s.empty, '/join/ shows the empty state after joining');

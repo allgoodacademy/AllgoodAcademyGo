@@ -37,14 +37,14 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 
 | ID | Path | Stage | Status | Walk test | Help / support | Demo persona | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| S-01 | Types class code + nickname on /join/ | S1 | ✅ | `tests/live-assignments-walk.test.mjs` | `help:join`; `docs/playbook/class-codes.md` | s-code | Covered inside LA1 (a student joins on /join/); there is no walk of /join/ on its own |
+| S-01 | Types class code + nickname on /join/ | S1 | ✅ | `tests/live-assignments-walk.test.mjs` | `help:join`; `docs/playbook/class-codes.md` | s-code | Covered inside LA1 (a student joins on /join/); there is no walk of /join/ on its own. Since AA-140 a fresh device answers "No, I'm new" first |
 | S-02 | Opens a teacher's Google Classroom link (code prefilled) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136; AA-150 (joinSource on the membership, a second student) |
 | S-03 | Opens a 2nd Classroom link from the same teacher (goes straight in) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
 | S-04 | Joins a 2nd teacher's class (math + advisory) | S1 | 🔴 | — | — | (MC1 adds s-two-classes) | MC1: profile keeps one class + one nickname |
 | S-05 | Finishes a module and rates it | S2 | ✅ | `tests/rating-walk.test.mjs` | `docs/ratings.md` (no Help article) | s-return | |
 | S-06 | Saves progress with a save code | S3 | 🟡 | `tests/save-offer.test.mjs` | `help:save`; `docs/playbook/save-progress.md` | s-saved | Covers when the offer shows; the Save progress tour is walked in `tests/tours-walk.test.mjs`; no walk saves with a code and comes back |
 | S-07 | Signs in with Google (13+ only, after the neutral age screen) | S3 | 🟡 | — | `help:save` | s-device | Never under 13. No walk test |
-| S-08 | Returns on a new device / Chromebook | S4 | 🔴 | — | `help:other-device` (describes today's steps) | s-device | AA-140 |
+| S-08 | Returns on a new device / Chromebook | S4 | ✅ | `tests/demo-personas.test.mjs` | `help:other-device` | s-device | AA-140: a fresh device asks "Have you used Allgood Academy before?"; Yes restores the save code, then the class code joins as the same student (one roster row). A save code typed in a class box is caught. Insider flags possible duplicates |
 | S-09 | Sees "your teacher wants you to work on" shelf | S4 | ✅ | `tests/focus-skills-walk.test.mjs` | — | s-return | AA-134 |
 | S-10 | Spanish story with audio on iPhone/Safari (no robot voice) | S2 | 🟡 | `tests/espanol-audio.test.mjs` | `docs/espanol-audio.md` | — | Real-iPhone check owed; no browser walk on Safari |
 | S-11 | Student on a shared device after another student | S1 | 🟡 | — | `help:sign-out` | — | Check sign-out / session reuse. No walk test |

@@ -121,7 +121,7 @@
       "id": "s-code",
       "name": "New student with a class code",
       "who": "Mr. Bell wrote BELL3P on the board.",
-      "tip": "Type BELL3P in “Have a class code?”, pick a name, and see “From Mr. Bell” at the top of Home. Then switch to Mr. Bell: you’re on his roster.",
+      "tip": "Answer “No, I'm new”, type BELL3P in “Have a class code?”, pick a name, and see “From Mr. Bell” at the top of Home. Then switch to Mr. Bell: you’re on his roster.",
       "user": null,
       "flags": {}
     },
@@ -164,7 +164,7 @@
       "id": "s-device",
       "name": "Same student, different device",
       "who": "Jada B. is on a library computer today.",
-      "tip": "Pick “I have a save code” and type ACORN-BADGER-BEACON-4821: her progress comes back. (Typing class code RVR4TH instead joins her as a new student, starting from zero.)",
+      "tip": "Answer “Yes, I have a save code” and type ACORN-BADGER-BEACON-4821: her progress comes back, then type BELL3P to join a class as herself. (Answering “No, I'm new” and typing class code RVR4TH instead joins her as a new student, starting from zero.)",
       "user": null,
       "flags": {}
     }
