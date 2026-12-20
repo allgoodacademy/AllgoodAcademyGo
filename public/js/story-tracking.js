@@ -170,10 +170,18 @@
             return is;
         });
     }).catch(function () { return false; });
+    // story-presentar.js is a classic script at the end of the page, so presentButton is only
+    // known once the page is parsed. Sign-in can finish first (a fast or cached load), and
+    // reading the flag then would ignore the teacher's remembered choice. Wait for the parse.
+    var parsed = document.readyState === 'loading'
+        ? new Promise(function (r) { document.addEventListener('DOMContentLoaded', r, { once: true }); })
+        : Promise.resolve();
     var presentar = teacher.then(function (isTeacher) {
         if (!isTeacher || ASK === 'off') return false;
         if (ASKED) return true;
-        return !!(api.presentButton && AP && AP.remembered(presentarInfo.uid) === true);
+        return parsed.then(function () {
+            return !!(api.presentButton && AP && AP.remembered(presentarInfo.uid) === true);
+        });
     });
 
     function clean(data) {
