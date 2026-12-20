@@ -1383,7 +1383,7 @@
       "items": {
         "1": {"skills": ["dc.ai.check-claims"]},
         "2": {"skills": ["dc.info.verify-citations"]},
-        "3": {"skills": ["dc.ai.check-claims"]},
+        "3": {"skills": ["dc.ai.check-claims", "dc.info.check-accuracy"]},
         "4": {"skills": ["dc.ai.keep-fix-drop"]}
       },
       "skillTags": [
