@@ -4,6 +4,8 @@ Notes for anyone (person or Claude Code) opening a pull request here. Repo-speci
 
 ## Definition of done
 
+**User paths (AA-152, 2026-12-20).** A PR that changes a teacher-, student- or parent-facing flow names the path IDs it touched (docs/user-paths.md), walks each, and updates the index.
+
 **Help and the Playbook (AA-33, 2026-11-29).** If a change alters what a teacher or student sees, update its Help article and Playbook entry in the same PR, or write "No help changes needed" and why in the PR description.
 
 Help follows the ladder:

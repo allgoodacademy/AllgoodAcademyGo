@@ -63,6 +63,8 @@
 //      the rollup's own code, over the canvas's made-up month, each stage's count is at most the
 //      stage before it, for every day, 7 / 30 / 90 days and all time, with and without test
 //      data. The run is scripts/lib/path-check.mjs.
+//  20. the user paths are real     — docs/user-paths.md (UP1, AA-152, 2026-12-20): every tests/ file
+//      the index names exists, and every path ID (T-, S-, P-) is unique.
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -896,6 +898,25 @@ function isScheduled(file) {
   else {
     if (!res.checked) fail('path', 'scripts/lib/path-check.mjs checked no stage: the check proves nothing.');
     for (const b of res.breaks) fail('path', `${b}. Each stage of Insider's Happy path must count no more than the one before (metrics.js pathDays / pathFold; functions/rollups.js happyPath).`);
+  }
+}
+
+// 20. [user-paths] (UP1, AA-152): docs/user-paths.md names only walk tests that exist, and no path ID
+//     appears twice.
+{
+  const f = 'docs/user-paths.md';
+  if (!exists(f)) fail('user-paths', `${f} is missing.`);
+  else {
+    const src = read(f);
+    const named = new Set(src.match(/tests\/[A-Za-z0-9_./-]+\.mjs/g) || []);
+    if (!named.size) fail('user-paths', `${f} names no walk test file: the check proves nothing.`);
+    for (const t of named) if (!exists(t)) fail('user-paths', `${f} names ${t}, which does not exist.`);
+    const seen = new Set();
+    for (const m of src.matchAll(/^\|\s*([TSP]-\d+)\s*\|/gm)) {
+      if (seen.has(m[1])) fail('user-paths', `${f}: path ID ${m[1]} appears more than once.`);
+      seen.add(m[1]);
+    }
+    if (!seen.size) fail('user-paths', `${f} has no path rows.`);
   }
 }
 
