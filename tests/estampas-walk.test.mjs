@@ -162,11 +162,18 @@ async function context(width = 1366, height = 768) {
 function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
+    // DIAGNOSTIC (temporary): name the request behind any 4xx/5xx and what the server said.
+    page.on('response', async (r) => {
+        if (r.status() < 400) return;
+        let body = '';
+        try { body = (await r.text()).slice(0, 400); } catch (e) { body = `(no body: ${e.message})`; }
+        console.log(`# HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 400)} on ${page.url()} at ${new Date().toISOString()} :: ${body.replace(/\s+/g, ' ')}`);
+    });
     page.on('console', (m) => {
         if (m.type() !== 'error') return;
         const t = m.text();
         if (/Failed to load resource: net::ERR_FAILED/.test(t)) return;
-        errors.push(`console.error: ${t}`);
+        errors.push(`console.error: ${t} [${(m.location() || {}).url || '?'} on ${page.url()}]`);
     });
     return errors;
 }
