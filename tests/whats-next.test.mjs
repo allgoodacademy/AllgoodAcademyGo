@@ -16,13 +16,13 @@ const skills = JSON.parse(readFileSync(new URL('../public/data/skills.json', imp
 const pick = (o) => whatsNext({ registry, skills, ...o });
 const NOW = Date.UTC(2026, 11, 19, 15);
 
-test('rule 0: a Lab teaching one of the class\'s focus skills comes before the pack, by its student name', () => {
+test('rule 0: a Lab teaching one of the class\'s focus skills comes before the pack, by its teacher name', () => {
     const p = pick({ assigned: ['social-intelligence'], focus: ['dc.brand.audience'] });
-    assert.deepEqual([p.rule, p.id, p.why], [0, 'professional-brand', 'Teaches Who can see it, one of your focus skills'], 'ahead of rule 1 (privacy-security)');
+    assert.deepEqual([p.rule, p.id, p.why], [0, 'professional-brand', 'Teaches Know who can see it, one of your focus skills'], 'ahead of rule 1 (privacy-security)');
     // The one teaching the most focus skills wins; the why names the first, in her order, that it teaches.
     const q = pick({ assigned: ['the-dig'], focus: ['dc.safety.spot-scam', 'sel.social.right-room', 'dc.ethics.credit-creators'] });
     assert.equal(q.id, 'professional-brand');
-    assert.equal(q.why, `Teaches ${skills['sel.social.right-room'].studentName}, one of your focus skills`);
+    assert.equal(q.why, `Teaches ${skills['sel.social.right-room'].name}, one of your focus skills`);
     // Already assigned: the next Lab that teaches one; none left: rule 1 as before.
     assert.equal(pick({ assigned: ['professional-brand'], focus: ['sel.social.right-room'] }).id, 'social-intelligence');
     const r = pick({ assigned: ['social-intelligence', 'privacy-security'], focus: ['dc.safety.spot-scam'] });
@@ -36,9 +36,8 @@ test('rule 0: a Lab teaching one of the class\'s focus skills comes before the p
         { id: 'l1', name: 'L', type: 'lab', url: '/l/', items: { 1: { skills: ['x.y'] } } },
     ];
     const sk = { 'x.y': { name: 'Teacher name', studentName: 'Student name' } };
-    assert.deepEqual(['id', 'why'].map((k) => whatsNext({ registry: reg, skills: sk, focus: ['x.y'] })[k]), ['l1', 'Teaches Student name, one of your focus skills']);
+    assert.deepEqual(['id', 'why'].map((k) => whatsNext({ registry: reg, skills: sk, focus: ['x.y'] })[k]), ['l1', 'Teaches Teacher name, one of your focus skills'], 'the teacher\'s name, not the student\'s');
     assert.equal(whatsNext({ registry: reg, skills: sk, focus: ['x.y'], assigned: ['l1'] }).id, 'c1');
-    assert.equal(whatsNext({ registry: reg, skills: { 'x.y': { name: 'Only a name' } }, focus: ['x.y'] }).why, 'Teaches Only a name, one of your focus skills', 'no student name: the catalog name');
 });
 
 test('rule 1: the next lesson in the same Lab Pack, in its order, the Challenge last', () => {

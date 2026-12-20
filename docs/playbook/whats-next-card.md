@@ -16,7 +16,7 @@ Once a teacher has seen her first results and nothing she assigned is still unde
 ## Steps
 
 - The card tries four rules in order; the first that finds a lesson wins, and the why line names it.
-- Rule 0: a Lab (or Challenge) that teaches one of the class's focus skills and isn't assigned to this class yet (the skills she picked on the focus sheet, AA-134), named the way students see it: "Teaches Who can see it, one of your focus skills". The one teaching the most of her focus skills wins, a Lab before a Challenge. No focus skills, or every lesson that teaches them already assigned: rule 1.
+- Rule 0: a Lab (or Challenge) that teaches one of the class's focus skills and isn't assigned to this class yet (the skills she picked on the focus sheet, AA-134), by its teacher name, as on the "<class> is working on" strip: "Teaches Know who can see it, one of your focus skills". The one teaching the most of her focus skills wins, a Lab before a Challenge. No focus skills, or every lesson that teaches them already assigned: rule 1.
 - Rule 1, otherwise: **Next in the same Lab Pack**, in the pack's order, the Challenge last ("Next in Digital Decisions").
 - Rule 2, otherwise: **a lesson that builds the skill her class did worst on** (the skill catalog; only once enough students have answered): "Builds Spot a scam, where your class scored lowest".
 - Rule 3, otherwise: **the lesson most other teachers assign** that she hasn't: "Most teachers assign this next".

@@ -259,12 +259,12 @@ test('NX1: back after 14+ days, "Pick up where you left off"; it fits at 1366, 1
 });
 
 test('NX1 rule 0: with a focus skill set, the card suggests the Lab that teaches it, ahead of the pack', { skip, timeout: 300000 }, async () => {
-    // Who can see it (dc.brand.audience) is taught by Professional Brand; rule 1 alone would say Privacy & Security.
+    // Know who can see it (dc.brand.audience) is taught by Professional Brand; rule 1 alone would say Privacy & Security.
     await db.doc(`artifacts/${APP}/classrooms/${BELL.code}`).set({ assignedModules: ['social-intelligence'], focus: { skills: ['dc.brand.audience'], packs: [], notSure: false } }, { merge: true });
     try {
         const { ctx, page, errors } = await bellPage({ width: 1366, height: 768 });
-        await waitCard(page, /What.s next Professional Brand Teaches Who can see it, one of your focus skills\./, 20000);
-        await page.waitForFunction(() => /Teaches Who can see it, one of your focus skills\./.test((document.getElementById('ns-live') || {}).textContent || ''), null, { timeout: 5000 });
+        await waitCard(page, /What.s next Professional Brand Teaches Know who can see it, one of your focus skills\./, 20000);
+        await page.waitForFunction(() => /Teaches Know who can see it, one of your focus skills\./.test((document.getElementById('ns-live') || {}).textContent || ''), null, { timeout: 5000 });
         await shot(page, '5-rule-0');
         await page.click('#ns-card [data-ns="nx-assign"]');
         await page.waitForSelector('#sc-assign[open]', { timeout: 5000 });

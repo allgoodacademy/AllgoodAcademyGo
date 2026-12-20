@@ -1439,7 +1439,7 @@ export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills
             .sort((a, b) => hits(b).length - hits(a).length || (a.type === 'challenge') - (b.type === 'challenge') || live.indexOf(a) - live.indexOf(b));
         if (teach.length) {
             const k = hits(teach[0])[0];
-            return out(teach[0], 0, `Teaches ${skills[k].studentName || skills[k].name}, one of your focus skills`);
+            return out(teach[0], 0, `Teaches ${skills[k].name}, one of your focus skills`);   // the teacher's name for it, as on the focus strip
         }
     }
     // 1. Next in the same Lab Pack. buildCatalog orders each pack's lessons and puts the
