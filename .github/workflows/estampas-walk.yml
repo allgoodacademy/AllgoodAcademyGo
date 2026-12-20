@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        copy: [1, 2, 3, 4, 5, 6]
+        copy: [1, 2, 3, 4, 5, 6]   # TEMPORARY: proving the fix, removed before review
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +57,4 @@ jobs:
       - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run test:estampas-walk
-      - if: always()
-        run: for f in firestore-debug.log ui-debug.log; do [ -f "$f" ] && { echo "== $f"; grep -iE "sid|session|channel|400|warn|error|exception|closing|closed" "$f" | tail -200; }; done; true
       - run: npm run test:estampas-a11y

@@ -159,31 +159,22 @@ async function context(width = 1366, height = 768) {
     await ctx.addInitScript(SPY);
     return ctx;
 }
+const FIRESTORE_CHANNEL = /\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel\?/;
 function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
-    // DIAGNOSTIC (temporary): name the request behind any 4xx/5xx and what the server said.
-    page.on('request', (r) => {
-        const u = r.url(); if (!/Firestore\/(Listen|Write)\/channel/.test(u)) return;
-        const q = new URL(u).searchParams;
-        console.log(`# CH ${new Date().toISOString()} ${page.url().replace(/^https?:\/\/[^/]+/, '')} ${u.includes('/Listen/') ? 'Listen' : 'Write'} ${r.method()} TYPE=${q.get('TYPE') || '-'} SID=${(q.get('SID') || 'new').slice(0, 8)} RID=${q.get('RID')} AID=${q.get('AID')}`);
-    });
-    page.on('requestfinished', async (r) => {
-        const u = r.url(); if (!/Firestore\/Listen\/channel/.test(u) || r.method() !== 'GET') return;
-        const res = await r.response().catch(() => null);
-        console.log(`# CHDONE ${new Date().toISOString()} ${page.url().replace(/^https?:\/\/[^/]+/, '')} GET SID=${(new URL(u).searchParams.get('SID') || '').slice(0, 8)} status=${res ? res.status() : '?'} ms=${Math.round(r.timing().responseEnd)}`);
-    });
-    page.on('response', async (r) => {
-        if (r.status() < 400) return;
-        let body = '';
-        try { body = (await r.text()).slice(0, 400); } catch (e) { body = `(no body: ${e.message})`; }
-        console.log(`# HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 400)} on ${page.url()} at ${new Date().toISOString()} :: ${body.replace(/\s+/g, ' ')}`);
-    });
     page.on('console', (m) => {
         if (m.type() !== 'error') return;
         const t = m.text();
         if (/Failed to load resource: net::ERR_FAILED/.test(t)) return;
-        errors.push(`console.error: ${t} [${(m.location() || {}).url || '?'} on ${page.url()}]`);
+        const at = (m.location() || {}).url || '';
+        // Firestore's own WebChannel. When the SDK drops a connection it opened a moment earlier
+        // (it restarts its listen or write stream right after a page loads), that connection's
+        // first long-poll comes back 400 "unknown session" and Chrome logs it. The SDK has already
+        // moved to its new connection and nothing on the page fails; a slow CI runner widens the
+        // window (seen 2026-12-20, PR #261's diagnostics). Every other failed request still counts.
+        if (/status of 400\b/.test(t) && FIRESTORE_CHANNEL.test(at)) return;
+        errors.push(`console.error: ${t}${at ? ` [${at}]` : ''}`);
     });
     return errors;
 }
