@@ -187,6 +187,13 @@
     "              es.* copy). Events carry only the step (scenarioIndex): Mission Control's Skills card",
     "              joins them here at read time. check-modules fails a step outside 0..stepsTotal-1, a",
     "              listed step with no skills, or a skill not in skills.json. docs/skills.md.",
+    "              A Challenge's `items` are keyed the same way, by scenario (scenarioIndex - 1).",
+    "  skillRole   (AA-143 SK3, 2026-12-20) OPTIONAL on a lab with no `items`: 'practices' (or",
+    "              'introduces'). The lab uses these skills but records no graded answer per Case yet,",
+    "              so it is NEVER evidence (the Real World Ready and Room to Think labs, until rebuilt).",
+    "  practicesSkills  REQUIRED with skillRole: the catalog skill ids it practises, so a later growth",
+    "              view can pair it with its Challenge. check-modules fails a role it doesn't know, a",
+    "              skillRole beside `items`, or a skill not in skills.json. docs/skill-coverage-audit.md.",
     "",
     "ORPHANED SKILLS (top-level `orphanedSkills`, a sibling of `modules`)",
     "  A game diagnosing a skill that no GoodBlock teaches is normally a BUILD FAILURE: the",
@@ -883,6 +890,8 @@
           "code": "Self-Management"
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["fin.money.fair-split", "fin.money.real-price", "fin.money.pressure-sale", "fin.money.terms-first", "fin.money.enough", "fin.money.ask"],
       "status": "reviewed",
       "hub": {
         "icon": "coins",
@@ -927,6 +936,8 @@
           "code": "Self-Management"
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["sel.conflict.third-option", "sel.conflict.name-pattern", "sel.conflict.stay-out", "sel.conflict.effective-over-right", "sel.conflict.repair"],
       "status": "reviewed",
       "hub": {
         "icon": "merge",
@@ -967,6 +978,8 @@
           "code": "Social Awareness"
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["sel.social.check-the-read", "sel.social.more-than-first-impression", "sel.social.not-about-me", "sel.social.adjust-live", "sel.social.check-in-gently"],
       "status": "reviewed",
       "hub": {
         "icon": "glasses",
@@ -996,6 +1009,32 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],
+      "items": {
+        "0": {"skills": ["fin.money.fair-split"]},
+        "1": {"skills": ["fin.money.fair-split"]},
+        "2": {"skills": ["fin.money.real-price"]},
+        "3": {"skills": ["fin.money.pressure-sale"]},
+        "4": {"skills": ["fin.money.terms-first"]},
+        "5": {"skills": ["fin.money.terms-first"]},
+        "6": {"skills": ["fin.money.enough"]},
+        "7": {"skills": ["fin.money.ask"]},
+        "8": {"skills": ["sel.conflict.third-option"]},
+        "9": {"skills": ["sel.conflict.name-pattern"]},
+        "10": {"skills": ["sel.conflict.third-option"]},
+        "11": {"skills": ["sel.conflict.stay-out"]},
+        "12": {"skills": ["sel.conflict.repair"]},
+        "13": {"skills": ["sel.conflict.effective-over-right"]},
+        "14": {"skills": ["sel.conflict.effective-over-right"]},
+        "15": {"skills": ["sel.conflict.repair"]},
+        "16": {"skills": ["sel.social.check-the-read"]},
+        "17": {"skills": ["sel.social.check-the-read"]},
+        "18": {"skills": ["sel.social.more-than-first-impression"]},
+        "19": {"skills": ["sel.social.not-about-me"]},
+        "20": {"skills": ["sel.social.adjust-live"]},
+        "21": {"skills": ["sel.social.check-the-read"]},
+        "22": {"skills": ["sel.social.check-in-gently"]},
+        "23": {"skills": ["sel.social.check-the-read"]}
+      },
       "skillTags": [],
       "status": "reviewed"
     },
@@ -1026,6 +1065,8 @@
           "evidence": "docs/goodblocks/room-to-think-coverage-map.md section 3, Category 1 `source_counting`: \"Independence is counted at the origin, not the headline\" and \"Repetition without a source is one rumour, forwarded\" — The Rumor Mill's `accuracy` scenarios are that mechanism. NEW THIS SPRINT."
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["dc.info.count-origins", "dc.info.go-to-origin"],
       "status": "reviewed",
       "hub": {
         "icon": "git-merge",
@@ -1062,6 +1103,8 @@
           "evidence": "docs/goodblocks/room-to-think-coverage-map.md — The Question Decides the Answer Case 4 (Take the Thumb Off the Scale: striking loaded words out of a query until the results stop coming back one-sided) is the clearest evidence, with Case 3 and Case 5 supporting; the pack's own Challenge category is literally named `question_framing`. NEW THIS SPRINT."
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["dc.info.neutral-question", "dc.info.look-another-way"],
       "status": "reviewed",
       "hub": {
         "icon": "scan-search",
@@ -1098,6 +1141,8 @@
           "evidence": "docs/goodblocks/room-to-think-coverage-map.md section 3, Category 3 — the pack's own category is literally named `audience_choice`; A1/A3 are the same mechanism Before You Send tags. NEW THIS SPRINT."
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["sel.social.right-room", "sel.social.who-needs-to-know"],
       "status": "reviewed",
       "hub": {
         "icon": "megaphone",
@@ -1134,6 +1179,8 @@
           "evidence": "docs/goodblocks/room-to-think-coverage-map.md — The Cost of Later Case 3 (Put the Sessions on the Calendar: dependency-aware scheduling, where the useful options run out before the deadline does) is the clearest evidence, with Cases 2, 4 and 5 supporting; the pack's own Challenge category is literally named `starting_early`. NEW THIS SPRINT."
         }
       ],
+      "skillRole": "practices",
+      "practicesSkills": ["sel.self.plan-for-others", "sel.self.first-ten-minutes"],
       "status": "reviewed",
       "hub": {
         "icon": "calendar-clock",
@@ -1163,6 +1210,32 @@
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],
+      "items": {
+        "0": {"skills": ["dc.info.count-origins"]},
+        "1": {"skills": ["dc.info.count-origins"]},
+        "2": {"skills": ["dc.info.count-origins"]},
+        "3": {"skills": ["dc.info.go-to-origin"]},
+        "4": {"skills": ["dc.info.go-to-origin"]},
+        "5": {"skills": ["dc.info.count-origins"]},
+        "6": {"skills": ["dc.info.neutral-question"]},
+        "7": {"skills": ["dc.info.look-another-way"]},
+        "8": {"skills": ["dc.info.neutral-question"]},
+        "9": {"skills": ["dc.info.look-another-way"]},
+        "10": {"skills": ["dc.info.neutral-question"]},
+        "11": {"skills": ["dc.info.neutral-question"]},
+        "12": {"skills": ["sel.social.right-room"]},
+        "13": {"skills": ["sel.social.right-room"]},
+        "14": {"skills": ["sel.social.right-room"]},
+        "15": {"skills": ["sel.social.right-room"]},
+        "16": {"skills": ["sel.social.right-room"]},
+        "17": {"skills": ["sel.social.who-needs-to-know"]},
+        "18": {"skills": ["sel.self.plan-for-others"]},
+        "19": {"skills": ["sel.self.plan-for-others"]},
+        "20": {"skills": ["sel.self.plan-for-others"]},
+        "21": {"skills": ["sel.self.first-ten-minutes"]},
+        "22": {"skills": ["sel.self.plan-for-others"]},
+        "23": {"skills": ["sel.self.plan-for-others"]}
+      },
       "skillTags": [],
       "status": "reviewed"
     },

@@ -1623,7 +1623,7 @@ function skillsCardHtml() {
         first = `<div class="sk-re"><p class="sk-rek">Reteach first</p>
             <p class="sk-ret">${esc(nameOf(k))} <span>${skillPct(k.share)} right on the first try</span></p>
             <p>${esc(cat[k.id].canDo)}</p>
-            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}: ${esc(title)}. That's where most of them missed it.</p>` : ''}
+            ${lab ? `<p class="sk-use">Use ${esc(lab.name)}, ${where}: ${esc(endSentence(title))} That's where most of them missed it.</p>` : ''}
             <div class="sk-b">${lab ? `<button class="btn sm" type="button" data-sk-open="${esc(lab.id)}">Open that report</button>` : ''}
               ${totalsOnly(k) ? '' : `<button class="btn ghost sm" type="button" data-sk-who="${esc(k.id)}" aria-controls="sk-grid">Who needs it</button>`}</div>
             ${totalsOnly(k) ? '<p class="note">Shown as class totals only.</p>' : ''}</div>`;

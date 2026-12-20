@@ -9,11 +9,13 @@ Written 2026-12-19 (AA-130, SK1). The fields and the counting rules are in [`doc
 3. **Events carry only the item** (a step's `scenarioIndex`, an Estampas `itemId`), **never a skill.**
 4. **Reports join at read time.** Mission Control's Skills card: `derive.js` `skillSplits()` + the catalog. Nothing new is collected, so tagging or re-tagging never touches a student's device or `firestore.rules`.
 
-Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Next to tag, in order (`docs/skill-coverage-audit.md`): batch B, Real World Ready and Room to Think (AA-143); C, games and videos (AA-144); D, the historias (AA-145). Sims are parked.
+Live today: Español (Estampas · Heredia, 11 `es.*` skills); Digital Decisions (the four labs, Cases 2–6, 16 `sel.*` / `dc.*` skills, and the Digital Decisions Challenge, 25 of its 28 scenarios, AA-142); AI Decisions (the four labs, Cases 2–5, 13 skills, `dc.ai.*` and three shared, and all 24 AI Decisions Challenge scenarios, AA-142); Real World Ready and Room to Think (the two Challenges, all 48 scenarios, 23 skills: `fin.money.*`, `sel.conflict.*`, more `sel.social.*` and `dc.info.*`, `sel.self.plan-for-others` and `sel.self.first-ten-minutes`, AA-143). Each Challenge is tagged to its labs' skills, so a lab and its Challenge make a growth pair (first try in the lab, then in the Challenge). Next to tag, in order (`docs/skill-coverage-audit.md`): C, games and videos (AA-144); D, the historias (AA-145). Sims are parked.
+
+**RWR and RTT labs don't record per-Case answers yet; they're Practices until rebuilt.** Their registry rows carry `skillRole: "practices"` and `practicesSkills` (the skills each one practises), never `items`, so nothing they do counts as evidence. Until then their skills' `reteach` is the Challenge scenario that feeds them, and Mission Control only shows those skills once a class has the Challenge assigned.
 
 ## The id rule, and never renaming
 
-- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español), `sel` (social-emotional), `dc` (digital citizenship). Reuse a domain before adding one.
+- Ids are `<domain>.<area>.<skill>[.<detail>]`, lowercase: `es.verb.present.3s`, `sel.social.right-room`, `dc.safety.spot-scam`. Domains today: `es` (Español), `sel` (social-emotional), `dc` (digital citizenship), `fin` (money, AA-143: `fin.money.*`). Reuse a domain before adding one.
 - **A live id is never renamed.** Reports join old answers to skills through the registry, so a renamed id splits one skill's history in two. Change the `name`, `studentName` or `canDo` freely (they are only words); to retire a skill, take it off every item and leave it in the catalog.
 - Reuse a skill across labs when the Can-Do line is the same ability: "Raise it in the right room" is fed by Social Intelligence Cases 2 and 3 and Professional Brand Cases 3 and 5, and the card combines them.
 
@@ -41,6 +43,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 - `skills-es.json` equals the `es.*` skills in `skills.json`.
 - A lab's `items`: every key is a step inside `0…stepsTotal-1`, every listed step names at least one skill, and every skill is in the catalog.
 - An Estampas nivel's `items`: as before (AA-115), against the same catalog.
+- A lab's `skillRole` (AA-143): `practices` or `introduces`, only on a lab with no `items`, with `practicesSkills` from the catalog.
 
 ## On the card (Mission Control → Class → Reports)
 

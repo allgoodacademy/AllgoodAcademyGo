@@ -510,6 +510,298 @@
         "module": "creating-with-ai",
         "step": 4
       }
+    },
+    "fin.money.fair-split": {
+      "name": "Split costs by use",
+      "studentName": "Split it fairly",
+      "canDo": "I can split a shared cost by how much each person uses it, not just down the middle.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 0
+      }
+    },
+    "fin.money.real-price": {
+      "name": "Count the wait in the price",
+      "studentName": "Count the wait",
+      "canDo": "I can count waiting longer for my goal as part of what something really costs.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 2
+      }
+    },
+    "fin.money.pressure-sale": {
+      "name": "Stick to the plan in a sale",
+      "studentName": "Skip the rush",
+      "canDo": "I can spot a \"sale ends tonight\" push and stick to my own plan.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 3
+      }
+    },
+    "fin.money.terms-first": {
+      "name": "Agree terms on money",
+      "studentName": "Agree the terms",
+      "canDo": "I can agree on clear terms before I hold or lend money, and raise it plainly when nobody did.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 4
+      }
+    },
+    "fin.money.enough": {
+      "name": "Know when more isn't better",
+      "studentName": "Know what's enough",
+      "canDo": "I can tell when paying more stops getting me anything more.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 6
+      }
+    },
+    "fin.money.ask": {
+      "name": "Ask about the price",
+      "studentName": "Just ask",
+      "canDo": "I can ask about a price or a flaw, because asking is just getting information.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 7
+      }
+    },
+    "sel.conflict.third-option": {
+      "name": "Find the option for both",
+      "studentName": "Find a third option",
+      "canDo": "I can look for an answer that gives both sides what they really need.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 8
+      }
+    },
+    "sel.conflict.name-pattern": {
+      "name": "Name the pattern calmly",
+      "studentName": "Name the pattern",
+      "canDo": "I can name a pattern calmly instead of trying to win the argument.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 9
+      }
+    },
+    "sel.conflict.stay-out": {
+      "name": "Don't be the judge",
+      "studentName": "Stay out of it",
+      "canDo": "I can decline to take a side when two friends both want me to.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 11
+      }
+    },
+    "sel.conflict.effective-over-right": {
+      "name": "Choose what works over being right",
+      "studentName": "Work over winning",
+      "canDo": "I can choose what will work over proving I'm right, even with people watching.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 13
+      }
+    },
+    "sel.conflict.repair": {
+      "name": "Repair after a fight",
+      "studentName": "Make it right",
+      "canDo": "I can say what a weak apology left out without holding a grudge, and admit it when I'm the one who's wrong.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 12
+      }
+    },
+    "sel.social.check-the-read": {
+      "name": "Check the read first",
+      "studentName": "Check your read",
+      "canDo": "I can check what's really going on before I react to a signal.",
+      "standards": [
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 16
+      }
+    },
+    "sel.social.more-than-first-impression": {
+      "name": "Look past a first impression",
+      "studentName": "Give it time",
+      "canDo": "I can wait for more than a first impression before deciding what someone is like.",
+      "standards": [
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 18
+      }
+    },
+    "sel.social.not-about-me": {
+      "name": "Not everything is about me",
+      "studentName": "Not about me",
+      "canDo": "I can notice when someone's mood probably isn't about me.",
+      "standards": [
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 19
+      }
+    },
+    "sel.social.adjust-live": {
+      "name": "Adjust when it lands badly",
+      "studentName": "Adjust right away",
+      "canDo": "I can notice when something I said lands badly and adjust right away.",
+      "standards": [
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 20
+      }
+    },
+    "sel.social.check-in-gently": {
+      "name": "Check in without pushing",
+      "studentName": "Check in gently",
+      "canDo": "I can notice when \"I'm fine\" doesn't sound fine, and check in without pushing.",
+      "standards": [
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rwr-challenge",
+        "step": 22
+      }
+    },
+    "dc.info.count-origins": {
+      "name": "Count the sources, not the repeats",
+      "studentName": "Count the sources",
+      "canDo": "I can count how many real sources are behind a claim, not how many times it's repeated.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 0
+      }
+    },
+    "dc.info.go-to-origin": {
+      "name": "Go to the original source",
+      "studentName": "Go to the source",
+      "canDo": "I can go to the original source a post names, or someone who'd really know, before I believe it.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 3
+      }
+    },
+    "dc.info.neutral-question": {
+      "name": "Ask a question that doesn't answer itself",
+      "studentName": "Ask a fair question",
+      "canDo": "I can search, or ask, with a question that doesn't already contain the answer.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 6
+      }
+    },
+    "dc.info.look-another-way": {
+      "name": "Look another way too",
+      "studentName": "Look another way",
+      "canDo": "I can check whether my sources all came from looking one way, and look another way too.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 7
+      }
+    },
+    "sel.social.who-needs-to-know": {
+      "name": "Tell who needs to know",
+      "studentName": "Who needs to know",
+      "canDo": "I can decide who actually needs to know something, without making it a secret.",
+      "standards": [
+        "CASEL Relationship Skills",
+        "CASEL Social Awareness"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 17
+      }
+    },
+    "sel.self.plan-for-others": {
+      "name": "Leave room for other people",
+      "studentName": "Start early enough",
+      "canDo": "I can start early enough to leave room for other people's schedules and a second try.",
+      "standards": [
+        "CASEL Self-Management",
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 18
+      }
+    },
+    "sel.self.first-ten-minutes": {
+      "name": "Do the first ten minutes now",
+      "studentName": "First ten minutes",
+      "canDo": "I can do the first ten minutes of a job now, so I find problems while there's still time to fix them.",
+      "standards": [
+        "CASEL Self-Management",
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "rtt-challenge",
+        "step": 21
+      }
     }
   }
 }

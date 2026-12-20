@@ -1,11 +1,11 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
 // Produced by scripts/build-mission-control-data.js from the modules themselves:
-// SCENARIO_DATA in the two Challenges, and CASE_TITLES / CASE_CHOICES in each
+// SCENARIO_DATA in the four Challenges, and CASE_TITLES / CASE_CHOICES in each
 // lab. Edit those arrays and re-run the script; `node scripts/check-modules.js` fails if
 // this file has drifted from them.
 //
 // indexBase records how each module numbers the scenarioIndex it writes to
-// scenario_attempts: the Challenge is 1-based, every lab is 0-based.
+// scenario_attempts: every Challenge is 1-based, every lab is 0-based.
 export const MODULE_DATA = {
   "ddc": {
     "id": "ddc",
@@ -3994,6 +3994,1040 @@ export const MODULE_DATA = {
         ]
       }
     }
+  },
+  "rwr-challenge": {
+    "id": "rwr-challenge",
+    "name": "Real World Ready",
+    "slug": "rwr-challenge",
+    "gameNames": [
+      "Real World Ready Challenge"
+    ],
+    "kind": "challenge",
+    "indexBase": 1,
+    "stepsTotal": 24,
+    "steps": [
+      {
+        "title": "You and a friend want to buy a $30 speaker together. It'll live at their house and they'll use it most days; you'll use it once or twice a month. They suggest $15 each.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Say yes to $15 — it's easier than making it awkward.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Say you'd rather put in less, since you'll use it far less.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Agree to $15, then feel annoyed about it later.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your friend wants to split a $12/month subscription with you. They'll use it daily. Realistically you'd open it twice a month.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Split it evenly — it's only six dollars.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Say you'll pass, but you'd chip in occasionally if you start using it more.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Split it and just remember to use it more to get your money's worth.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You've saved $58 of the $60 you need for headphones. In the shop you spot a $12 phone case you like. You can afford it right now.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Buy it — you've got the money and you like it.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Leave it. If you still want it in a couple of days, come back.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Buy it and tell yourself you'll make the money back quickly.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A sale ends tonight on something you weren't planning to buy and hadn't thought about until you saw the banner.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Buy it — the discount won't be there tomorrow.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Skip it. You didn't want it an hour ago.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Check whether the same sale runs again later, then decide.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Six friends are pooling $60 for something together. Someone says you should hold the money and track who's paid, because you're the responsible one.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Say yes — they trust you, and it'd be weird to make conditions.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Say yes, and say what comes with it: everyone pays before you buy, there's a deadline, and you agree now what happens if someone doesn't.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Say yes and cover anyone who's short, to keep things smooth.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You lent a friend $20 three weeks ago. Nothing was ever agreed about when they'd pay it back, and they haven't mentioned it.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Say nothing. Bringing it up would make it weird.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Mention it lightly and directly, without accusing them of anything.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Bring it up sideways with a joke about being broke and hope they take the hint.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You need a school backpack. The $18 one has the compartments you need and solid reviews. The $45 one has more pockets, a brand name, and is 'waterproof.' You can afford either.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Buy the $45 one — it's better made and will last longer.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Read what the extra $27 actually buys, then decide.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Buy the $45 one because the cheap one will fall apart.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You find a $20 phone case you want, but the packaging is dented and there's a scuff on the corner. It's still marked full price.",
+        "category": "money",
+        "choices": [
+          {
+            "text": "Pay the $20 — it's not worth making it awkward over.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Point out the damage and ask whether they'd take a bit less.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Put it back and look for an undamaged one somewhere else.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Group project. You want to do one topic, your partner wants another, and you've both now said 'but mine's better' twice.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Make the strongest case you can for your topic and let them decide.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Ask what they're worried about if you did it your way — and say what you're worried about too.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Give in to keep the peace and do their topic.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A friend has cancelled on you three times in a row. They've just cancelled a fourth.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Reply 'no worries!' like the other three times.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Say something sharp about how they always do this.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Name the pattern plainly, once, without heat.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          }
+        ]
+      },
+      {
+        "title": "You want a rule changed at home. You've asked, they've said no, and the conversation has become the same exchange every time.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Keep asking until they get tired of saying no.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Ask what would have to be true for them to say yes.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Drop it. They've made up their mind.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Two friends have fallen out. Both message you separately, and both want you to say they're the one who's right.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Agree with whichever one you think is actually right.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Tell each of them you're not going to be the judge, but you're still here for both.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Agree with each of them separately so nobody's upset.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A friend apologises with: 'ok I'm sorry you took it that way, can we drop it.' It has the word sorry in it and not much else.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Accept it and move on — an apology is an apology.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Name one specific thing that was missing from it.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Refuse it and hold out until they apologise properly.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A group chat argument is spiralling. You're factually right, you can prove it, and it's now four messages long.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Keep going — you're right and they should admit it.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "State your point once more clearly, then leave the thread.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Leave immediately without replying.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "In front of the whole group, a teammate calls your idea 'not going to work' and moves on without explaining why.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Push back right there so the group knows they were out of line.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Ask them, in the moment, what specifically wouldn't work.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Say nothing and let it go.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Mid-argument, something they say makes it clear you're wrong. You've been pushing your position for a while.",
+        "category": "conflict",
+        "choices": [
+          {
+            "text": "Say so straight away — 'you're right, that's my mistake.'",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Change the subject slightly so it fades out without anyone conceding.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Keep arguing — backing down now would look weak.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A friend who's normally chatty has sent you three one-word replies today: 'k', 'sure', 'ok'.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Assume they're annoyed with you and go quiet back.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Notice that 'k' has several possible meanings and wait for more before deciding.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ask them directly whether you've done something.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You see photos from something at the weekend that you weren't invited to. You don't know whether it was deliberate.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Say nothing and quietly pull back from the group.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Ask one person, lightly, what the plan was.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Post something that makes it clear you noticed.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "A new student joined last week. On day one they didn't look up or say much, and you read them as stuck-up. Since then you've seen them laugh with someone and greet the caretaker by name.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Stick with your first read — first impressions are usually right.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Update it — the newer evidence doesn't match the first day.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Decide you can't tell and stop thinking about it.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your teacher is short and irritable with the whole class today. You handed work in late this week.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Assume it's about your late work and keep your head down.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Notice it's aimed at the whole room, not at you specifically.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Apologise for the late work to clear the air.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You make a joke, the group laughs and moves on. A second later you notice one friend's smile drop — the joke touched something they'd told you privately.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Nothing — everyone laughed, so it landed fine.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Check in with them privately afterwards.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Apologise to the whole group right away.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You walk over to a group of friends and the conversation stops.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Assume they were talking about you.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Note it, stay normal, and see whether anything else fits that read later.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ask them straight out what they were talking about.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "A friend says 'I'm fine' and very clearly isn't.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Take them at their word and change the subject.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Accept what they said out loud, and leave a door open anyway.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell them you can obviously see they're not fine and they should just say it.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You send a long message about something you're excited about. The reply is one word: 'cool'.",
+        "category": "reading_room",
+        "choices": [
+          {
+            "text": "Decide they don't care and stop telling them things.",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Notice you're irritated, and that 'cool' doesn't actually tell you much.",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Send a follow-up asking if they're annoyed with you.",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      }
+    ]
+  },
+  "rtt-challenge": {
+    "id": "rtt-challenge",
+    "name": "Room to Think",
+    "slug": "rtt-challenge",
+    "gameNames": [
+      "Room to Think Challenge"
+    ],
+    "kind": "challenge",
+    "indexBase": 1,
+    "stepsTotal": 24,
+    "steps": [
+      {
+        "title": "Your uncle sends you four articles saying a supplement cures migraines. You read all four, and three of them link to the same study. He wants to know what you think.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Tell him four articles is enough for you",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Open the study the three of them link to",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell him you don't trust supplements",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Six people in your football group chat say Saturday's match is cancelled. Nobody says where they heard it. Your kit is still in the wash.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Leave the kit, six people is six people",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Message the coach and ask",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ask the group where they heard it",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "A shop page shows forty five-star reviews for the jacket you want. All forty went up in the same week and use the same three words. The page is open on your phone.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Buy it, forty reviews is a strong signal",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Look for a review that describes a problem",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Avoid the shop completely",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Three posts in your feed say the swimming pool is closing. All three say \"as reported by the local paper.\" Your swimming club meets there on Wednesday.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Post about it yourself",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Find the paper's article and read it",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Decide it's probably exaggerated",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Everyone at your lunch table says the new history teacher gives detentions for late homework. None of them has had her yet. Your essay is two days late.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Stay up and finish it tonight",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Ask someone in the year above who has had her",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Hand it in late, they're all guessing",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Two people saw a car clip a wing mirror on Bell Street, one from the pavement and one from a shop doorway. They describe the car differently. Your friend says that means one of them is making it up.",
+        "category": "source_counting",
+        "choices": [
+          {
+            "text": "Agree, one of them must be wrong",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Keep both accounts and treat them as two",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ignore both and wait for someone official",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You are picking a phone and you search \"why the Nexa 7 is the best budget phone.\" Eight results agree with you. The shop shuts in thirty minutes.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Buy the Nexa 7",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Search \"Nexa 7 problems\" as well",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Search \"Nexa 7 review\" and read the best and the worst",
+            "score": 3,
+            "effectiveness": "most-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your essay asks whether homework helps. Your first search was \"homework benefits for students\" and you now have eleven sources. You haven't written a word yet.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Start writing, eleven sources is plenty",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Search \"does homework help\" and add what comes back",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Cut down to your five strongest",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your gran asks whether her new tablets are safe. You search the name of the medicine plus the word dangerous. What comes back is frightening.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Tell her to stop taking them",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Search the medicine's name on its own and read the leaflet",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell her you couldn't find anything useful",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You are deciding whether to take Design next year. You ask three people who took Design and all three loved it. Sign-up closes Friday.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Take Design",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Ask someone who dropped it",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ask the three of them what they didn't like",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "A friend sends you a job advert and asks whether it's a scam. You search the company name plus the word scam and nothing comes up. She wants an answer tonight.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Tell her it looks fine",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Search the company name on its own",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell her to avoid it anyway",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You are writing a survey for your class project and your first question is \"How annoying is the new lunch queue system?\" Twenty-eight people are about to answer it. You have five minutes before the bell.",
+        "category": "question_framing",
+        "choices": [
+          {
+            "text": "Send it, everyone hates the queue anyway",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Change it to \"How is the new lunch queue system working for you?\"",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Add a second question about what's good about it",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your dad is telling four relatives about your school trip and he has the story wrong. You were there. He's mid-sentence.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Correct him at the table",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Say nothing, ever",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Let it run and tell him in the car",
+            "score": 3,
+            "effectiveness": "most-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your teammate keeps shooting from impossible angles and you are losing. There are two minutes left. Eleven people can hear anything you say.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Shout at him from across the pitch",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Say nothing until after the match",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Jog past him and say one sentence to him only",
+            "score": 3,
+            "effectiveness": "most-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your Saturday job manager put you on the wrong rota and you're marked absent. She's on the till with six customers waiting. Your shift starts in ten minutes.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Explain at the till while the queue waits",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Wait and catch her in the stockroom",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Email her that night",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your friend's new haircut doesn't suit her and she has just asked the whole group what they think. Four people have already said they love it. She's looking at you.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Say you love it too",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Say in front of everyone that it doesn't suit her",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Say something true and small now, and talk properly later",
+            "score": 3,
+            "effectiveness": "most-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your project partner has copied two paragraphs off a website and your name is on the front page. The teacher is at the front of the room. It's due in forty minutes.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Tell your partner quietly that you can't hand it in like that",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell the teacher now, in front of everyone",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Say nothing and hand it in",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your group's deadline moved to Friday because you sorted something out privately with one member. Two other people are still working to Wednesday. You don't want to embarrass him.",
+        "category": "audience_choice",
+        "choices": [
+          {
+            "text": "Tell nobody, it's his business",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Tell the group the date moved and leave out why",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Tell the group the date moved and why",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You have two weeks to learn a piece for your grade exam. Your teacher only hears you play on Thursdays. You can play about half of it.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Practise every day and play it to her in the last week",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Play it to her badly this Thursday",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Practise alone and surprise her",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your passport expires in five weeks and your flight is in six. The renewal site says it takes three weeks. The form is open in front of you.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Fill it in now",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Do it in a fortnight, three weeks is plenty",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Pay for the fast service nearer the time",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You need a reference from your form tutor for an application due in three weeks. She teaches forty other students. She's free right now.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Ask her today, with a note about what you're applying for",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Ask in week three, it only takes her an hour",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Ask a teacher who knows you less but has more time",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "You are cooking for six on Saturday and one of them can't eat dairy. It's Wednesday evening and you haven't picked the menu. The shops are open until nine.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Pick the menu now and read the labels",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Decide Saturday morning, it's only one dish",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Make something you're fairly sure is safe",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      },
+      {
+        "title": "Your bike needs a new brake cable and you're riding to the coast in nine days. The shop takes two days and shuts on Sundays. It's Monday.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Take it in this week",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Take it in two days before you go",
+            "score": 1,
+            "effectiveness": "less-effective"
+          },
+          {
+            "text": "Take it in the day before",
+            "score": 0,
+            "effectiveness": "least-effective"
+          }
+        ]
+      },
+      {
+        "title": "You finished your project draft ten days early and it's sitting in a folder. You have re-read it four times and changed two words. Your teacher runs drop-in sessions on Tuesdays.",
+        "category": "starting_early",
+        "choices": [
+          {
+            "text": "Keep polishing it yourself until it's due",
+            "score": 0,
+            "effectiveness": "least-effective"
+          },
+          {
+            "text": "Take it to a Tuesday drop-in",
+            "score": 3,
+            "effectiveness": "most-effective"
+          },
+          {
+            "text": "Send it to a friend to read",
+            "score": 1,
+            "effectiveness": "less-effective"
+          }
+        ]
+      }
+    ]
   }
 };
 
