@@ -501,8 +501,10 @@ test('Present mode: El Viaje and El Mundial show the class vote only in Present 
     });
 });
 
-/* ── The five simulations match (AA-60 VS3) ──────────────────────────────────────────────── */
-const SIMS = { 'the-dig': '#present', watercycle: '#presentBtn', seasons: '#presentBtn', 'wolves-and-deer': '#presentBtn', snowball: '#presentBtn' };
+/* ── The six simulations match (AA-60 VS3; Jolene's Lemonade joined in AA-155) ─────────────── */
+const SIMS = { 'the-dig': '#present', watercycle: '#presentBtn', seasons: '#presentBtn', 'wolves-and-deer': '#presentBtn', snowball: '#presentBtn', 'jolenes-lemonade': '#present' };
+// Jolene's Lemonade kept the retired Challenge's URL; the rest live under /simulations/.
+const SIM_PATH = (slug) => (slug === 'jolenes-lemonade' ? '/educational-games/jolenes-lemonade-challenge/' : `/simulations/${slug}/`);
 const simLook = (page, sel) => page.evaluate((sel) => {
     const b = document.querySelector(sel);
     return {
@@ -521,7 +523,7 @@ test('Present mode, simulations: students and signed-out visitors see no button 
         for (const persona of ['student', 'saved', 'out']) {
             const who = await as(browser, base, persona);
             for (const [slug, sel] of Object.entries(SIMS)) for (const q of ['', '#present']) {
-                const page = await who.open(`/simulations/${slug}/${q}`);
+                const page = await who.open(`${SIM_PATH(slug)}${q}`);
                 const s = await simLook(page, sel);
                 assert.deepEqual([s.button, s.presenting, s.offer, s.modes], [false, false, false, []], `${persona} ${slug} ${q}`);
                 await page.close();
@@ -536,7 +538,7 @@ test('Present mode, simulations: a teacher sees it off, #present opens it on, th
     await withBrowser(async (browser, base) => {
         for (const [slug, sel] of Object.entries(SIMS)) {
             const who = await as(browser, base, 'teacher');
-            const page = await who.open(`/simulations/${slug}/`);
+            const page = await who.open(SIM_PATH(slug));
             await page.waitForSelector(sel, { state: 'visible' });
             let s = await simLook(page, sel);
             assert.deepEqual([s.label, s.pressed, s.presenting, s.modes], ['Present mode', 'false', false, []], `${slug}: off by default`);
@@ -544,13 +546,13 @@ test('Present mode, simulations: a teacher sees it off, #present opens it on, th
             s = await simLook(page, sel);
             assert.deepEqual([s.label, s.pressed, s.presenting, s.modes], ['Present mode', 'true', true, [['present_mode', true]]], `${slug}: switched on`);
             assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 1 });
-            const again = await who.open(`/simulations/${slug}/`);
+            const again = await who.open(SIM_PATH(slug));
             await again.waitForSelector(sel, { state: 'visible' });
             assert.equal((await simLook(again, sel)).pressed, 'true', `${slug}: remembered`);
             await again.click(sel);
             s = await simLook(again, sel);
             assert.deepEqual([s.pressed, s.modes.at(-1)], ['false', ['present_mode', false]], `${slug}: switched off`);
-            const asked = await who.open(`/simulations/${slug}/#present`);
+            const asked = await who.open(`${SIM_PATH(slug)}#present`);
             await asked.waitForSelector(sel, { state: 'visible' });
             assert.equal((await simLook(asked, sel)).pressed, 'true', `${slug}: #present opens it on`);
             assert.deepEqual(who.errors, []);
@@ -563,9 +565,9 @@ test('Present mode: one registered event, and the old per-activity names are gon
     const read = (p) => readFile(new URL(`../public/${p}`, import.meta.url), 'utf8');
     const reg = JSON.parse(await read('data/modules-registry.json'));
     const rows = (reg.modules || reg).filter((m) => (m.events || []).some((e) => /^(present|class|dig|wc|rs|wd|sb)_mode$/.test(e)));
-    assert.equal(rows.length, 10, 'four stories, ¿Ser o estar? and five simulations');
+    assert.equal(rows.length, 11, 'four stories, ¿Ser o estar? and six simulations');
     for (const m of rows) assert.deepEqual(m.events.filter((e) => /_mode$/.test(e) && e !== 'audio_mode'), ['present_mode'], m.id);
-    const pages = [...STORIES.map((s) => `espanol/${s}/index.html`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `simulations/${s}/index.html`), 'js/story-presentar.js'];
+    const pages = [...STORIES.map((s) => `espanol/${s}/index.html`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `${SIM_PATH(s).slice(1)}index.html`), 'js/story-presentar.js'];
     for (const p of pages) assert.doesNotMatch(await read(p), /['"](class|dig|wc|rs|wd|sb)_mode['"]|log\('mode'/, p);
 });
 

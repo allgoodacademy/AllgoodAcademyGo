@@ -396,9 +396,11 @@ test('buildCatalog groups every live lab and Challenge in the real registry by p
 });
 
 test('a retired module stays out of the picker but keeps its registry entry', () => {
-    const retired = REGISTRY.modules.filter((m) => m.retired).map((m) => m.id);
-    assert.ok(retired.length > 0, 'fixture assumption: the registry still carries a retired entry');
-    const cat = buildCatalog(REGISTRY.modules);
+    // No row is retired today (Jolene's Lemonade came back as a sim, AA-155), so the test adds one.
+    const mods = REGISTRY.modules.concat([{ id: 'old-retired-lab', name: 'Old Lab', type: 'lab', pack: 'room-to-think', url: null, retired: true, skillTags: [], status: 'reviewed' }]);
+    const retired = mods.filter((m) => m.retired).map((m) => m.id);
+    assert.ok(retired.length > 0);
+    const cat = buildCatalog(mods);
     const offered = [...cat.packs, ...cat.gamePacks].flatMap((p) => p.items.map((i) => i.id));
     for (const id of retired) assert.ok(!offered.includes(id), `${id} is retired and must not be assignable`);
 });
@@ -1052,7 +1054,7 @@ test('simulations are assignable: buildCatalog lists every registry sim with its
     // The Español stories and the videos ride in simPacks too, in their own groups (tested below
     // and in tests/video-surfaces.test.mjs).
     const sims = cat.simPacks.flatMap((p) => p.items).filter((x) => !x.kind);   // not a story or a video (AA-129)
-    assert.deepEqual(sims.map((x) => x.id).sort(), ['reasons-for-the-seasons', 'snowball', 'the-dig', 'water-cycle', 'wolves-and-deer']);
+    assert.deepEqual(sims.map((x) => x.id).sort(), ['jolenes-lemonade', 'reasons-for-the-seasons', 'snowball', 'the-dig', 'water-cycle', 'wolves-and-deer']);
     for (const x of sims) {
         assert.equal(x.type, 'sim');
         assert.ok(x.stream && x.eventPrefix && x.stepsTotal > 0, `${x.id} carries stream/prefix/steps`);

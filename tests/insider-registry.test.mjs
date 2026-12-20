@@ -32,13 +32,12 @@ test('a Challenge: finishing is metrics.js isFinished; its badge threshold is it
   assert.equal(ddc.progressStep({ answeredScenarioScores: { a: 1, b: 2 } }), 2);
 });
 
-test('the retired Challenge: its old complete flag still reads as finished; 800 points is mastery', () => {
-  const j = course('jolenes-lemonade');
+test('Jolene\'s Lemonade is a sim again (AA-155): no course row; the old Challenge\'s complete flag still reads as finished', () => {
+  assert.equal(course('jolenes-lemonade'), undefined);
   assert.equal(cat.metrics.isFinished({ complete: true }), true);
-  assert.deepEqual(j.mastery, { field: 'finalScore', atLeast: 800 });
-  assert.equal(cat.metrics.isMastered(j, [{ complete: true, finalScore: 800 }]), true);
-  assert.equal(cat.metrics.isMastered(j, [{ complete: true, finalScore: 799 }]), false);
-  assert.ok(j.launchNames.includes('Jolenes Lemonade'));
+  const s = cat.SIMS.find((x) => x.stream === 'lemon');
+  assert.ok(s, 'Jolene\'s Lemonade is in Insider SIMS on the lemon stream');
+  assert.equal(s.stepsTotal, 9);
 });
 
 test('labs and games: no mastery rule yet ("not measured yet")', () => {
