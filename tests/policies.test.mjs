@@ -72,6 +72,21 @@ test('prices match plan-config.js and the billing policy', async () => {
     }
 });
 
+test('/terms.html agrees with the billing policy on price, refunds and cancelling', async () => {
+    const { PRO_PLANS } = await import('../public/mission-control/plan-config.js');
+    const dollars = (cents) => '$' + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100));
+    const terms = read('public/terms.html');
+    const pro = text(/<section id="pro">([\s\S]*?)<\/section>/.exec(terms)[1]);
+    assert.ok(pro.includes(`${dollars(PRO_PLANS.year.amountCents)} a year`) && pro.includes(`${dollars(PRO_PLANS.month.amountCents)} a month`), 'both prices');
+    for (const phrase of ['first payment in full', 'once per teacher', 'within 30 days of the renewal', "Otherwise payments aren't refunded", 'Cancel any time', 'Plan & billing', 'end of the month or year you paid for']) {
+        assert.ok(pro.includes(phrase), `Terms section 4a lost "${phrase}"`);
+    }
+    // The rule before 2026-12-19: any payment refunded within 30 days, cancel by email only.
+    const all = text(terms);
+    assert.doesNotMatch(all, /within 30 days of (a|any) payment/i);
+    assert.doesNotMatch(all, /\$49 per year/);
+});
+
 test('the retention sentence is the same on /policies/, /privacy.html and the consent screen', () => {
     const SENTENCE = /each month, we automatically delete student records that haven't been used in the past 2 years/i;
     assert.match(read('docs/playbook/policies/retention.md'), SENTENCE);
