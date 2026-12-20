@@ -394,7 +394,9 @@ window.addEventListener('ag:view', (e) => {
     teacherView(tabView);
 });
 function track(name, fullParams) {
-    recordAction(name, fullParams);
+    // classCode (AA-150): the class on screen, offered to every action; only an action whose
+    // T_ACTION_META lists it (content_assigned, share_gc) keeps it, and GA never gets it.
+    recordAction(name, { classCode: state.code || undefined, ...(fullParams || {}) });
     const params = gaParams(fullParams);   // GA gets what it always did (track.js)
     // The Help Center listens for real successes (assigned, class made, guide downloaded) to
     // credit the article or tour that helped. The name only, never the params.
@@ -3114,8 +3116,10 @@ function publishApi() {
         billingUrl,
         toast,
         // AA-136 (GC1): the Showcase's Share to Google Classroom reports its one action here
-        // (track.js T_ACTION_META: share_gc { itemId, outcome }).
-        trackShare: (itemId, outcome) => track('share_gc', { itemId, outcome }),
+        // (track.js T_ACTION_META: share_gc { itemId, outcome, method, classCode }). AA-150: method
+        // is how the link left us ('window': Google's share window opened; 'copy': Copy link for
+        // Classroom), and classCode the class in the shared link.
+        trackShare: (itemId, outcome, classCode) => track('share_gc', { itemId, outcome, method: outcome === 'opened' ? 'window' : 'copy', ...(classCode ? { classCode } : {}) }),
         // AA-139 (NX1): the What's next card on Home. Its rule 2 reads the class's skills, weakest
         // first, only those with enough students (the Skills card's numbers, skillSplits), and
         // the skill catalog's names; it reports each show / assign / other / later here

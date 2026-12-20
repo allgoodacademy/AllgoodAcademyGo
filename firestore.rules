@@ -565,7 +565,11 @@ service cloud.firestore {
       // are held to exactly the same shape rather than letting update be a separate, looser door.
       allow create, update: if request.auth != null
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'joinedAt'])
+        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'joinedAt', 'joinSource'])
+        // joinSource (AA-150, MH2): 'gc' when this join came from a teacher's Google Classroom
+        // post (/join/?…&src=gc), so a Classroom join is tied to the class it was for. Optional,
+        // and the constant 'gc' only: nothing about the student or their Google account.
+        && (!('joinSource' in request.resource.data) || request.resource.data.joinSource == 'gc')
         && request.resource.data.classroomCode is string
         && request.resource.data.classroomCode.matches('^[A-Za-z0-9_-]{1,64}$')
         && membershipId == (request.resource.data.classroomCode + '_' + request.auth.uid)
@@ -882,7 +886,7 @@ service cloud.firestore {
     // 175-key list literal a 16-key meta ran out of budget).
     function metaKeyPattern() {
       // META KEYS
-      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|moduleId|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|row|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
+      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classCode|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|method|mode|moduleId|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|row|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())
