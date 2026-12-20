@@ -223,3 +223,81 @@ test('the unsubscribe link turns product updates off for that teacher only, and 
     const next = await call('messageTeachers', { to: { kind: 'all' }, subject: 'x', body: 'y' });
     assert.equal(next.email, 0, 'nobody left opted in');
 });
+
+// ---- Mark built (FS2, AA-135): the templated "You asked. We built it." notice -----------------
+test('Mark built: a preview writes nothing; the send writes one notice to the teacher who asked, sets gapBuiltAs, emails nobody and is audited', async () => {
+    const { GAP_BUILT_SUBJECT } = require('../teacher-messages');
+    const asker = await person('teacher', { optedIn: true, name: 'Ms Asker' });
+    const other = await person('teacher', { optedIn: true, name: 'Mr Other' });
+    await root.collection('users').doc(asker.uid).update({ teaching: { GAPAA1: { subject: 'ELA', grades: ['6\u20138'], gap: 'How to email a teacher.' }, GAPAA2: { subject: 'ELA', grades: [], gap: '' } } });
+    await root.collection('users').doc(other.uid).update({ teaching: { GAPBB1: { subject: 'Science', grades: [], gap: 'How to email a teacher.' } } });
+    const req = { to: { kind: 'teacher', uid: asker.uid }, template: { kind: 'gap_built', codes: ['GAPAA1'], moduleId: 'social-intelligence' } };
+    const before = (await notices()).length, mails = sent.length;
+
+    const p = await call('messageTeachers', req);
+    assert.deepEqual([p.dryRun, p.inApp, p.email, p.template], [true, 1, 0, 'gap_built']);
+    assert.deepEqual(p.recipients.map((r) => r.uid), [asker.uid]);
+    assert.equal(p.sample.notice.subject, GAP_BUILT_SUBJECT);
+    assert.equal(p.sample.notice.subject, 'You asked. We built it.');
+    assert.match(p.sample.notice.body, /You asked for: \u201cHow to email a teacher\.\u201d/);
+    assert.match(p.sample.notice.body, /It\u2019s here: Social Intelligence\./);
+    assert.match(p.sample.notice.open, /^\/jsh\//);
+    assert.equal((await notices()).length, before, 'a preview writes no notice');
+    assert.equal(((await root.collection('users').doc(asker.uid).get()).data().teaching.GAPAA1).gapBuiltAs, undefined, 'and marks nothing');
+
+    const out = await call('messageTeachers', { ...req, dryRun: false });
+    assert.deepEqual([out.inApp, out.emailed, out.email], [1, 0, 0]);
+    const mine = (await notices()).filter((n) => n.sendId === out.sendId);
+    assert.equal(mine.length, 1, 'exactly one notice');
+    assert.equal(mine[0].toUid, asker.uid);
+    assert.deepEqual([mine[0].kind, mine[0].moduleId, mine[0].moduleName, mine[0].subject], ['gap_built', 'social-intelligence', 'Social Intelligence', 'You asked. We built it.']);
+    assert.match(mine[0].open, /^\/jsh\//);
+    assert.equal((await notices()).length, before + 1, 'and none to anyone else');
+    assert.ok(!(await notices()).some((n) => n.toUid === other.uid), 'the other teacher with the same words gets nothing from this call');
+    assert.equal(sent.length, mails, 'no email in v1, even to an opted-in teacher');
+    const t = (await root.collection('users').doc(asker.uid).get()).data().teaching;
+    assert.deepEqual([t.GAPAA1.gapBuiltAs, t.GAPAA1.gapBuiltFor, t.GAPAA1.gap, t.GAPAA1.subject], ['social-intelligence', 'How to email a teacher.', 'How to email a teacher.', 'ELA']);
+    assert.ok(t.GAPAA1.gapBuiltAt, 'with the time');
+    assert.equal(t.GAPAA2.gapBuiltAs, undefined, 'her other class is untouched');
+    assert.equal((await root.collection('users').doc(other.uid).get()).data().teaching.GAPBB1.gapBuiltAs, undefined);
+    const row = (await audits('adminMessageTeachers')).find((r) => r.sendId === out.sendId);
+    assert.ok(row && row.dryRun === false && row.template === 'gap_built' && row.moduleId === 'social-intelligence' && row.inApp === 1 && !('body' in row));
+    assert.deepEqual(row.targetUids, [asker.uid]);
+    assert.deepEqual(row.codes, ['GAPAA1']);
+    assert.deepEqual(row.fieldsChanged, ['inApp', 'gapBuiltAs']);
+
+    // Pressed twice: refused, no second notice.
+    await assert.rejects(call('messageTeachers', { ...req, dryRun: false }), (e) => e.code === 'failed-precondition' && /already marked built/.test(e.message));
+    assert.equal((await notices()).length, before + 1);
+});
+
+test('Mark built: teachers only, one teacher only, a real module only, an ask that is there, and never any typed text', async () => {
+    const asker = await person('teacher', { name: 'Ms Second' });
+    await root.collection('users').doc(asker.uid).update({ teaching: { GAPCC1: { gap: 'Test anxiety.' }, GAPCC2: { gap: 'Group work.' }, GAPCC3: { gap: '' } } });
+    const ok = { to: { kind: 'teacher', uid: asker.uid }, template: { kind: 'gap_built', codes: ['GAPCC1'], moduleId: 'social-intelligence' }, dryRun: false };
+    const before = (await notices()).length;
+    const refused = (data, code) => assert.rejects(call('messageTeachers', data), (e) => e.code === code, JSON.stringify(data.template || data.to));
+    await denied(call('messageTeachers', ok, { uid: 'x', token: { email: 'someone@example.org', email_verified: true } }));
+    await refused({ ...ok, to: { kind: 'teacher', uid: STUDENT.uid } }, 'failed-precondition');
+    await refused({ ...ok, to: { kind: 'all' } }, 'invalid-argument');
+    await refused({ ...ok, to: { kind: 'class', code: 'GAPCC1' } }, 'invalid-argument');
+    await refused({ ...ok, subject: 'Hi', body: 'typed words' }, 'invalid-argument');
+    await refused({ ...ok, body: 'typed words' }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, kind: 'other' } }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, moduleId: 'no-such-module' } }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, moduleId: '../x' } }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, codes: [] } }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, codes: ['a.b'] } }, 'invalid-argument');
+    await refused({ ...ok, template: { ...ok.template, codes: ['GAPCC3'] } }, 'failed-precondition');
+    await refused({ ...ok, template: { ...ok.template, codes: ['NOCLASS'] } }, 'failed-precondition');
+    await refused({ ...ok, template: { ...ok.template, codes: ['GAPCC1', 'GAPCC2'] } }, 'invalid-argument');
+    assert.equal((await notices()).length, before, 'nothing was written by any refused call');
+    assert.ok(!(await notices()).some((n) => n.toUid === STUDENT.uid));
+    assert.ok((await audits('adminMessageTeachers')).some((r) => r.failed === 'not-a-teacher' && r.targetUids.includes(STUDENT.uid)));
+    // A new wording after a build is a new ask: it can be marked built again.
+    await call('messageTeachers', ok);
+    await root.collection('users').doc(asker.uid).set({ teaching: { GAPCC1: { gap: 'Spotting AI-made photos.' } } }, { merge: true });
+    const again = await call('messageTeachers', ok);
+    assert.ok(again.sendId);
+    assert.equal((await root.collection('users').doc(asker.uid).get()).data().teaching.GAPCC1.gapBuiltFor, 'Spotting AI-made photos.');
+});
