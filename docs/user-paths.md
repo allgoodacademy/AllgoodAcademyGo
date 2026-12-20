@@ -48,7 +48,8 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | S-09 | Sees "your teacher wants you to work on" shelf | S4 | ✅ | `tests/focus-skills-walk.test.mjs` | — | s-return | AA-134 |
 | S-10 | Spanish story with audio on iPhone/Safari (no robot voice) | S2 | 🟡 | `tests/espanol-audio.test.mjs` | `docs/espanol-audio.md` | — | Real-iPhone check owed; no browser walk on Safari |
 | S-11 | Student on a shared device after another student | S1 | 🟡 | — | `help:sign-out` | — | Check sign-out / session reuse. No walk test |
-| S-12 | Earns a skill badge (a lab, then its Challenge) and follows On its way to the next lesson | S5 | ✅ | `tests/skill-badges-walk.test.mjs` | `help:skills-and-badges`; `docs/playbook/skill-badges.md` | s-badges | AA-141 (SB1): the finish card, My skills on the dashboard, the On its way button. Also `tests/skill-badges.test.mjs` (the rules) and check-invariants `[badges]` |
+| S-12 | Earns a skill badge (a lab, then its Challenge) and follows On its way to the next lesson | S5 | ✅ | `tests/skill-badges-walk.test.mjs` | `help:skills-and-badges`; `docs/playbook/skill-badges.md` | s-badges | AA-141 (SB1): the finish card, the skill badges on the dashboard, the On its way button. AA-154: the finish card's See my badges opens My badges. Also `tests/skill-badges.test.mjs` (the rules) and check-invariants `[badges]` |
+| S-13 | Opens My badges: skill badges and milestone badges on one page, each saying how it's earned | S5 | ✅ | `tests/skill-badges-walk.test.mjs`, `tests/demo-personas.test.mjs` | `help:badges`, `help:skills-and-badges`; `docs/playbook/skill-badges.md` | s-badges | AA-154 (BD1): from Home, the avatar menu, Profile or Comms' See my badges; the old My skills link (`#skills`) lands here. Walked at 1366 and 320 px. Milestones never change a skill badge (check-invariants `[badges]`) |
 
 ## Parent / visitor paths
 

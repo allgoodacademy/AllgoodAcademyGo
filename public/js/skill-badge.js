@@ -1,5 +1,5 @@
 // ONE SKILL BADGE (AA-141, SB1, design "Skill badges v1.0", approved by William 2026-12-19). The
-// one shape every surface draws: My skills (/dashboard/myskills.js) and the finish card
+// one shape every surface draws: My badges (/dashboard/mybadges.js) and the finish card
 // (/js/skill-finish.js). Styles: /assets/css/skill-badge.css. Rules: /js/skill-badges-core.js.
 //
 // An inline SVG (viewBox 0 0 120 140) with the area's icon as an <img alt=""> over its inner

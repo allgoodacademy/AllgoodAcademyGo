@@ -147,12 +147,15 @@ const CHECKS = {
         assert.ok(cards.some((t) => /Math 7/.test(t) && /Mr\. Chen sees .* under the name Mia T\. Leave/.test(t)), `Math 7 card: ${cards.join(' | ')}`);
         assert.ok(cards.some((t) => /Advisory/.test(t) && /Ms\. Adeyemi sees .* under the name Mia\./.test(t)), 'Advisory card');
     },
-    // AA-141 (SB1): skill badges. Rae's My skills: 4 Earned (a Lab and its Challenge), 3 On its
-    // way, then Not yet; every badge has its name beside it; an On its way button names a lesson.
+    // AA-141 (SB1), AA-154 (BD1): Rae's My badges, one page in two sections. Skill badges: 4 Earned
+    // (a Lab and its Challenge), 3 On its way, then Not yet; every badge has its name beside it and
+    // says how it's earned; an On its way button names a lesson. Milestone badges below, each with
+    // its "how" line. Both sections at 1366 and at 320 px (no sideways scroll); the old #skills link
+    // lands on the same page.
     's-badges': async (page) => {
         // Rae has finished lessons and never saved, so the dashboard's one-time "You finished …"
         // save nudge (welcome.js, once the dashboard settles) opens over Home. Wait for it and
-        // close it, as she would, before going to My skills: clicking first races it.
+        // close it, as she would, before going to My badges: clicking first races it.
         await page.waitForFunction(() => localStorage.getItem('ag_wl_nudged') === '1', null, { timeout: WAIT });
         await page.waitForSelector('#save-modal', { state: 'visible', timeout: WAIT });
         await page.keyboard.press('Escape');
@@ -169,6 +172,24 @@ const CHECKS = {
         assert.ok(!cards.some((c) => /trusted-adult|reach-out/.test(c.id)), 'no badge for the two hard-feelings skills');
         const way = cards.find((c) => c.id === 'dc.security.sign-out');
         assert.match(way.go, /^Play Digital Decisions Challenge/, 'signing out: one more in the Challenge');
+        const both = async (w) => {
+            await page.setViewportSize({ width: w, height: w < 400 ? 720 : 900 });
+            await page.waitForTimeout(300);
+            assert.equal((await page.textContent('#sc-badges-t')).trim(), 'My badges', `${w}: the page`);
+            assert.deepEqual(await page.$$eval('.sc-view[data-v="badges"] h2.bd-h', (els) => els.filter((e) => e.offsetParent).map((e) => e.textContent.trim())), ['Skill badges', 'Milestone badges'], `${w}: both sections`);
+            assert.ok(await page.locator('#sc-skills .ms-card').first().isVisible(), `${w}: a skill badge`);
+            assert.ok(await page.locator('#sc-milestones .bd-medal').first().isVisible(), `${w}: a milestone badge`);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, `${w}: no sideways scroll`);
+        };
+        await both(1366);
+        assert.deepEqual(await page.$$eval('#sc-skills .ms-card', (els) => els.filter((c) => !c.querySelector('.ms-where, .ms-how')).map((c) => c.dataset.skill)), [], 'every skill badge says how it is earned');
+        assert.deepEqual(await page.$$eval('#sc-milestones .bd-medal', (els) => els.filter((m) => !(m.querySelector('.bd-how') || {}).textContent).map((m) => m.dataset.badge)), [], 'every milestone says how it is earned');
+        assert.ok(await page.locator('#sc-milestones .bd-medal[data-badge="first-steps"][data-earned="true"]').count(), 'First Steps: Rae finished a lesson');
+        await both(320);
+        await page.setViewportSize({ width: 1366, height: 900 });
+        await page.evaluate(() => { location.hash = '#skills'; });
+        await page.waitForFunction(() => location.hash === '#badges', null, { timeout: WAIT });
+        assert.ok(await page.isVisible('#sc-badges-t'), 'the old My skills link lands on My badges');
     },
 };
 
