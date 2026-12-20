@@ -1527,6 +1527,7 @@
     {
       "id": "jolenes-lemonade",
       "name": "Jolene's Lemonade",
+      "shareCopy": {"what": "you'll help Jolene run a lemonade stand and earn a bike.", "lookFor": "what she sells, and what she really keeps.", "shareQuestion": "Why isn't the money she takes in the same as what she keeps?", "reviewedFor": "sha256:670794844525"},
       "type": "sim",
       "icon": "money",
       "thumb": "/assets/thumbs/jolenes-lemonade-v1.svg",
