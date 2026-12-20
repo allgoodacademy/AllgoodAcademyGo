@@ -16,9 +16,11 @@
 // blocked the window, and we said it had opened. So:
 //   - openShare() is SYNCHRONOUS and calls window.open in the same task as the click. Never
 //     put an await, a timer or a fetch in front of it (tests/gc-share-walk.test.mjs checks).
-//   - It says ok only when window.open returned a window. The caller then waits
-//     CLOSE_CHECK_MS and asks stillOpen(): a window an extension shut straight away is not
-//     "opened" either.
+//   - It says ok only when window.open returned a window that is open at that moment.
+//   - It does NOT look again later. Google's share page sends Cross-Origin-Opener-Policy, which
+//     cuts our handle to the window as soon as it loads: from then on win.closed reads true
+//     while the window is plainly open (seen in Chromium, 2026-12-20, about a second after the
+//     click). A later check would tell every teacher their browser blocked it.
 //
 // RULES THIS FILE KEEPS (scripts/check-invariants.js [gc-share] checks them)
 //   - No Google script, here or anywhere in public/: nothing names Google's platform.js.
@@ -34,7 +36,6 @@ export const GC_ORIGIN = 'https://allgoodacademy.com';
 export const SHARE_BASE = 'https://classroom.google.com/share';
 export const GC_BODY = "Open this and type a nickname if it asks. It's free, with no account needed.";
 export const GC_COPIED = 'Copied. Paste it into a Classroom assignment.';
-export const CLOSE_CHECK_MS = 1200;
 
 const CODE_OK = /^[A-Z0-9]{1,64}$/;
 const ID_OK = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -82,7 +83,7 @@ function features(w) {
 /**
  * Opens Google's Classroom share window for this link. SYNCHRONOUS on purpose: call it straight
  * from the click handler, with nothing awaited before it, or the browser blocks the window.
- * Returns { ok: true, win } only when the browser handed back a window, else
+ * Returns { ok: true, win } only when the browser handed back a window that is open, else
  * { ok: false, reason } ('not-teacher', 'popup', 'error') and the caller shows Copy link.
  */
 export function openShare({ url, title, body = GC_BODY } = {}) {
@@ -98,11 +99,12 @@ export function openShare({ url, title, body = GC_BODY } = {}) {
         return { ok: false, reason: 'error' };
     }
     if (!win) return { ok: false, reason: 'popup' };
+    if (!stillOpen(win)) return { ok: false, reason: 'popup' };   // shut the moment it opened
     try { win.opener = null; } catch (e) { /* already on Google's page: it can't reach us anyway */ }
     return { ok: true, win };
 }
 
-/** Is the window openShare() returned still there? (An extension can shut it straight away.) */
+/** Is this window open right now? Only meaningful straight after window.open (see the header). */
 export function stillOpen(win) {
     try { return !!win && win.closed === false; } catch (e) { return false; }
 }

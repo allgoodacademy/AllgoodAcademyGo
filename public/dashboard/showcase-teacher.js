@@ -22,7 +22,7 @@
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
-import { shareLink, openShare, stillOpen, copyLink, GC_BODY, GC_COPIED, CLOSE_CHECK_MS } from '/js/gc-share.js';
+import { shareLink, openShare, copyLink, GC_BODY, GC_COPIED } from '/js/gc-share.js';
 
 let C = null;                  // showcase.js's toolkit, from init()
 const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
@@ -415,7 +415,7 @@ function drawSaved(dlg, i, focusSel) {
 
 // ---------------------------------------------------------------- Share to Google Classroom -
 // The button (or the lesson page's link), its status line, and the Copy link fallback, which
-// shows only when Google's window didn't open (the browser blocked it) or didn't stay open.
+// shows only when Google's window didn't open (the browser blocked it).
 // /js/gc-share.js opens Google's share page directly: no Google script (AA-148).
 // Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
 function gcHTML(i, where) {
@@ -438,8 +438,8 @@ function gcFallback(box, why) {
 }
 const GC_BLOCKED = 'Your browser blocked the Google window. Copy the link and paste it in Classroom.';
 // AA-148: the share half is NOT async. openShare() must run in the same task as the click (the
-// browser blocks a window opened any later), and we say "opened" only for a window that is
-// really there, and still there a moment later.
+// browser blocks a window opened any later), and we say "opened" only when it handed back an
+// open window. No later look: see /js/gc-share.js on why that would lie.
 function gcClick(btn) {
     const t = T();
     if (!t || !t.code) return;
@@ -447,20 +447,12 @@ function gcClick(btn) {
     const id = btn.dataset.gcId;
     const url = shareLink(t.code, id);
     if (btn.dataset.gc === 'copy') { gcCopy(t, box, id, url); return; }
-    if (btn.getAttribute('aria-busy') === 'true') return;
     const r = openShare({ url, title: btn.dataset.gcName || '', body: GC_BODY });
     // 'popup': the browser blocked it. Anything else (the demo, which opens nothing outside itself): no window was asked for.
     if (!r.ok) { gcFallback(box, r.reason === 'popup' ? GC_BLOCKED : 'Google Classroom can\'t open from here. Copy the link and paste it in Classroom.'); return; }
-    btn.setAttribute('aria-busy', 'true');
-    gcStatus(box, 'Opening Google Classroom…');
-    setTimeout(() => {
-        btn.removeAttribute('aria-busy');
-        if (!box.isConnected) return;
-        if (!stillOpen(r.win)) { gcFallback(box, 'The Google window closed before it could load. Copy the link and paste it in Classroom.'); return; }
-        box.querySelector('[data-gc="copy"]').hidden = true;
-        gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
-        t.trackShare && t.trackShare(id, 'opened');
-    }, CLOSE_CHECK_MS);
+    box.querySelector('[data-gc="copy"]').hidden = true;
+    gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
+    t.trackShare && t.trackShare(id, 'opened');
 }
 async function gcCopy(t, box, id, url) {
     const ok = await copyLink(url);

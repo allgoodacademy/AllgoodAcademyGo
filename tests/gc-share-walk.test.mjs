@@ -10,7 +10,7 @@
 //      TASK AS THE CLICK, and only then says it opened. t_action share_gc (opened) is written.
 //   2. window.open returns null (a blocked window) -> never "opened": the honest line and
 //      "Copy link for Classroom", which copies …/join/?c=CODE&go=social-intelligence&src=gc.
-//      A window that closes straight away -> the fallback too. A window that opens -> success.
+//      A window already shut when it comes back -> the fallback too. A window that opens -> success.
 //   3. A fresh student opens that link -> the code is pre-filled -> types a nickname -> lands in
 //      Social Intelligence -> the teacher's roster shows them, and joinSource is 'gc'.
 //   4. The same student opens a second link, for Privacy & Security -> straight in, no nickname.
@@ -53,6 +53,7 @@ const SHARE = 'https://classroom.google.com/share?' + new URLSearchParams({ url:
 // settled promise, after which the listener has returned).
 const OPEN_STUB = () => {
     window.__gcOpens = [];
+    window.__gcWins = [];
     window.__gcMode = 'window';
     let inClick = false;
     window.addEventListener('click', () => { inClick = true; }, true);
@@ -62,7 +63,9 @@ const OPEN_STUB = () => {
         const sync = /\/dashboard\/showcase\.js/.test(String(new Error().stack));
         window.__gcOpens.push({ url: String(url), target, features, inClick: inClick && sync, mode, active: !!(navigator.userActivation && navigator.userActivation.isActive) });
         if (mode === 'null') return null;
-        return { closed: mode === 'closes', opener: window, close() { this.closed = true; } };
+        const w = { closed: mode === 'closes', opener: window, close() { this.closed = true; } };
+        window.__gcWins.push(w);
+        return w;
     };
 };
 
@@ -187,7 +190,12 @@ test('GC1b: Also post it in Google Classroom opens Google\'s share URL inside th
     opens = await page.evaluate(() => window.__gcOpens);
     assert.equal(opens.length, 2);
     assert.equal(opens[1].inClick, true, 'a mouse click too');
-    await page.waitForFunction(() => !document.querySelector('#sc-assign [data-gc="share"]').hasAttribute('aria-busy'), null, { timeout: 5000 });
+    // Google's page cuts our handle to its window once it loads (COOP), so it then reads as
+    // closed. The page must not take that for a blocked window.
+    await page.evaluate(() => { window.__gcWins.forEach((w) => { w.closed = true; }); });
+    await page.waitForTimeout(2000);
+    assert.match(await page.textContent('#sc-assign .sc-gcstat'), /Google Classroom opened in a new window/, 'still says opened');
+    assert.equal(await page.isHidden('#sc-assign [data-gc="copy"]'), true);
     assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="google.com"]').length), 0, 'no Google script on the page');
     assert.deepEqual(googleAsks.filter((g) => g.ctx === 'teacher'), [], 'the page itself asked Google for nothing');
     await shot(page, '2-sheet-opened');
@@ -246,7 +254,8 @@ test('GC1b: a blocked window never says "opened": the lesson page shows the hone
     // A window that closes straight away is not "opened" either.
     await page.evaluate(() => { window.__gcMode = 'closes'; window.__gcSaid.length = 0; });
     await page.click(link);
-    await page.waitForFunction(() => /The Google window closed before it could load/.test(document.querySelector('#sc-detail .sc-gcstat').textContent), null, { timeout: 5000 });
+    assert.equal(await stat(), 'Your browser blocked the Google window. Copy the link and paste it in Classroom.');
+    await page.waitForTimeout(600);
     assert.equal(await page.isVisible(copy), true);
     assert.ok(!(await page.evaluate(() => window.__gcSaid)).some((t) => /opened/i.test(t)), 'never claimed it opened');
 
