@@ -354,6 +354,7 @@ test('MH2: a second student joins from the link (tagged gc); then joins another 
     const page = await ctx.newPage();
     await page.goto(`${base}/join/?c=${T.code}&go=social-intelligence&src=gc`);
     await page.waitForFunction(() => window.AuthCore, null, { timeout: 15000 });
+    await answerNew(page);
     await page.fill('#nickname', 'Gc Kid Two');
     await Promise.all([
         page.waitForURL(/\/jsh\/digital-decisions-lab\/social-intelligence\/$/, { timeout: 20000 }),
