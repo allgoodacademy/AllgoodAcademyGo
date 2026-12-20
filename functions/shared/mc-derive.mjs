@@ -1400,9 +1400,11 @@ export function reteachFirst(splits, catalog = {}) {
 
 /* WHAT'S NEXT (AA-139, NX1, 2026-12-19). The one lesson the teacher's "What's next" card on
    Home suggests once her first results are in (happy path stage 4: the second assignment is
-   the habit). Simple and explainable, three rules in order, and the card's why line says which
+   the habit). Simple and explainable, four rules in order, and the card's why line says which
    one picked it:
-     1  the next lesson in the same Lab Pack, in the pack's order (the Challenge last), from the
+     0  a Lab (then a Challenge) that teaches one of the class's focus skills (AA-134,
+        classrooms/{code}.focus.skills), by the registry's step skill tags; added 2026-12-20
+     1  otherwise, the next lesson in the same Lab Pack, in the pack's order (the Challenge last), from the
         pack of the most recently listed assigned item that still has one left
      2  otherwise, a lesson that builds the skill her class did worst on (the skill catalog,
         AA-130: only a skill with enough students, SKILL_MIN_STUDENTS)
@@ -1410,11 +1412,12 @@ export function reteachFirst(splits, catalog = {}) {
         assign-ranking.json, built at deploy time from class assignments, counts only)
    Never something already assigned to her class, hidden, retired, or one nivel of a series.
    in:  { registry: modules-registry rows, assigned: ids (class-wide and per-student),
+          focus: the class's focus skill ids, in the teacher's order,
           weakSkills: [{ id }] weakest first (enough students only), ranking: ids, most
           teachers first, skills: the catalog (skills.json `skills`) }
-   out: null or { id, name, rule: 1|2|3, why, builds: [skill names the lesson practises] } */
+   out: null or { id, name, rule: 0|1|2|3, why, builds: [skill names the lesson practises] } */
 export const NX_TYPES = ['lab', 'challenge', 'game', 'sim', 'story', 'video'];
-export function whatsNext({ registry = [], assigned = [], weakSkills = [], ranking = [], skills = {} } = {}) {
+export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills = [], ranking = [], skills = {} } = {}) {
     const live = registry.filter((m) => m && m.id && !m.retired && !m.hidden);
     const byId = new Map(live.map((m) => [m.id, m]));
     const have = new Set(assigned);
@@ -1425,6 +1428,20 @@ export function whatsNext({ registry = [], assigned = [], weakSkills = [], ranki
         builds: skillIds(m).map((k) => skills[k] && skills[k].name).filter(Boolean),
     });
 
+    // 0. Teaches one of the class's focus skills (AA-134, classrooms/{code}.focus.skills): a Lab
+    //    or Challenge not yet assigned to this class whose steps are tagged with it. The one
+    //    teaching the most of them wins, then a Lab before a Challenge, then the registry's
+    //    order; the why line names the first focus skill (in the teacher's order) it teaches.
+    const fx = [...new Set(focus)].filter((k) => k && skills[k]);
+    if (fx.length) {
+        const hits = (m) => { const t = new Set(skillIds(m)); return fx.filter((k) => t.has(k)); };
+        const teach = live.filter((m) => ok(m) && (m.type === 'lab' || m.type === 'challenge') && hits(m).length)
+            .sort((a, b) => hits(b).length - hits(a).length || (a.type === 'challenge') - (b.type === 'challenge') || live.indexOf(a) - live.indexOf(b));
+        if (teach.length) {
+            const k = hits(teach[0])[0];
+            return out(teach[0], 0, `Teaches ${skills[k].studentName || skills[k].name}, one of your focus skills`);
+        }
+    }
     // 1. Next in the same Lab Pack. buildCatalog orders each pack's lessons and puts the
     //    Challenge last.
     const packs = buildCatalog(live).packs.filter((p) => p.slug);
