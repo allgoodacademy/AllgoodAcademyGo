@@ -68,6 +68,7 @@
     "test:teacher-preview": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teacher-preview-walk.test.mjs\"",
     "test:tours": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/tours-walk.test.mjs\"",
     "test:next-step": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/next-step-walk.test.mjs\"",
+    "test:el-amanecer-walk": "node --test tests/el-amanecer-walk.test.mjs",
     "test:estampas-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/estampas-walk.test.mjs\"",
     "test:video-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/video-walk.test.mjs\"",
     "test:estampas-a11y": "node --test tests/estampas-a11y.test.mjs",
