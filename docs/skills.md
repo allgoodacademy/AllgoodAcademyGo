@@ -28,7 +28,7 @@ A round in no key (its scenario untagged and its category untagged) counts nowhe
 - **The answers** are the events the pages already send (`derive.js` `firstRounds()`): `choice` with `scenarioId`, `category`, `correct` (the four core games); Take the Bait's `real_or_bait` (`itemId` is the level and the place in its quiz, `L2-q1`, since the message itself is not sent; category `real-or-bait`); ¿Ser o estar?'s `soe_round` (`item`, `match`; Present mode never counts); a video's `video_stop_answer` (`stop`, `correct`). All are read through the teacher's existing per-student events read (firestore.rules 11b): nothing new is collected or granted.
 - **First try:** a student's **first answer to each scenario or stop** counts, once. Replaying a game that deals the same scenario again, or answering a stop again on a rewatch, adds nothing. Each first-try round is one check.
 - **On the card:** a skill row that a game's rounds fed says "Includes game rounds." Reteach first names the place in words: "Use The Rumor Mill, its accuracy rounds."; "Use Why You Forget What You Studied, Stop 3."
-- **Not yet:** badges (a student's My skills) count no game or video yet (`BADGE_TYPES_SKIPPED` in `skill-badges-core.js`); Insider's teacher demand reads `scenario_attempts` only, so it shows labs and Challenges.
+- **Not yet:** skill badges (a student's My badges) count no game or video yet (`BADGE_TYPES_SKIPPED` in `skill-badges-core.js`); Insider's teacher demand reads `scenario_attempts` only, so it shows labs and Challenges.
 - **check-modules** holds every key to something real: a `cat:` to a category in the game's own bank (`const scenarios = [` in its page), a `scn:` to a scenario id there (¿Ser o estar?: an id in `items.json`; Take the Bait: `cat:real-or-bait` only), a `stop:` to a `check` stop in the video's `watch.json`. And it fails Pattern Lab with any `items` (an aptitude-style skill score would read as a test-prep claim).
 
 ## Historias (AA-145)
@@ -90,14 +90,16 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 
 ## Skill badges, for the student (AA-141, SB1)
 
-A student sees their own skills as badges: on **My skills** (the dashboard, `#skills`; a "My skills →" link on Home, the avatar menu and Profile) and on a module's finish card. Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored.
+A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Home and Profile, **My badges** in the avatar menu, Comms' "See my badges"; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored.
 
 - **Earned** ("Shown", "You showed it"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
-- **On its way** ("1 of 2"): one moment. **Not yet**: none. My skills shows at most 4 Not yet, from modules the student's class has or they opened.
+- **On its way** ("1 of 2"): one moment. **Not yet**: none. My badges shows at most 4 Not yet skill badges, from modules the student's class has or they opened.
 - **Never lost, never ranked.** A later wrong answer takes nothing away (only the first try counts); no leaderboard, streak or count to beat.
 - **No badge** for `sel.self.trusted-adult`, `sel.self.reach-out` or any `classTotalsOnly` skill (`NO_BADGE` in the core).
 - **Where to go next** (`derive.js` `nextForSkill`, the same function the teacher's What's next card uses for its rule 2): the first counted item for that skill the student has not answered, preferring a module their teacher assigned, then the skill's `reteach`, then the Challenge of a pack they started, then any other module. Never a `practices` lab; never the module where they already showed it.
 - **Words:** "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
+- **How it's earned, on the badge** (AA-154): every skill card says where it was shown, or "Get it right the first time in 2 different lessons" / "Right the first time in 1 of 2 lessons. One more shows it."; every milestone says what to finish.
+- **No Strong level yet** (AA-154 looked): "proved first-try in 3+ modules including a Challenge" is reachable for only 4 of today's 61 badgeable skills, so it would read as a locked tier for almost everything. Logged as a follow-up for after SD1.
 - `npm run check:invariants` (`[badges]`) holds every Earned badge to two first-try-right items from two different modules, on the demo's students and 400 made-up ones.
 
 ### The 8 areas (badge colour and icon, by id prefix)

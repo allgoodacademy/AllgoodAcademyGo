@@ -99,6 +99,8 @@
 <script src="/js/site-config.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <link rel="stylesheet" href="/dashboard/showcase.css">
+<!-- AA-154: My badges (#badges) draws skill badges; their styles, loaded with the page. -->
+<link rel="stylesheet" href="/assets/css/skill-badge.css">
 <link rel="stylesheet" href="/help/help.css">
 <!-- Only for Comms: /js/message-hq.js builds its list from Tailwind classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
@@ -700,41 +702,61 @@ const isPreview = () => ROLE === 'teacher' && PROFILE.role !== 'teacher' && read
 const START_GAME = 'read-the-signal';
 const START_CHALLENGE = 'ddc';
 
-// --- Home: progress at a glance and badges. Everything here is computed from this
-// student's real progress (STATUS); nothing is stored for it. A Challenge badge is earned
-// at the registry's badgeThreshold, the same rule the Challenge card uses. --------------
+// --- MILESTONE BADGES (AA-154, BD1: the second section of My badges, /dashboard/#badges). Effort
+// and finishing, computed from this student's real progress (STATUS); nothing is stored for them.
+// A Challenge badge is earned at the registry's badgeThreshold, the same rule the Challenge card
+// uses. A milestone NEVER changes a skill badge: skill badges are worked out only from first-try
+// answers (/js/skill-badges-core.js), which this list never reads or writes.
+// Each one: { name, icon, tone, earned, how (how it's earned, shown on the badge), status (the
+// student's place on it: "Earned", "2 of 5", "Not yet", "8 points to go"), progress 0..1 }.
+// BD1 added three (Five Historias, Heredia: Every Nivel, A Video to the End): Español and the
+// videos had none.
 const isDone = (m) => (STATUS.get(m.id) || {}).state === 'done';
+const countOf = (n, of) => `${n} of ${of}`;
 function badgeList() {
     const labs = MODULES.filter((m) => m.type === 'lab');
     const labsDone = labs.filter(isDone).length;
     const games = MODULES.filter((m) => m.type === 'game');
     const gamesDone = games.filter(isDone).length;
-    const milestone = (name, icon, n) => ({ name, icon, tone: 'teal', earned: labsDone >= n,
-        hint: labsDone >= n ? `${n === labs.length ? 'Every' : n} lesson${n === 1 ? '' : 's'} done` : (n === 1 ? 'Finish any lesson' : `Finish ${n} lessons (${labsDone}/${n})`),
-        progress: Math.min(1, labsDone / n) });
+    const mk = (name, icon, tone, how, n, of) => ({ name, icon, tone, how, earned: of > 0 && n >= of,
+        status: of > 0 && n >= of ? 'Earned' : (of > 1 && n > 0 ? countOf(n, of) : 'Not yet'), progress: of ? Math.min(1, n / of) : 0 });
+    const fiveLabs = Math.min(5, labs.length);
     const list = [
-        milestone('First Steps', 'footprints', 1),
-        milestone('On a Roll', 'flame', Math.min(5, labs.length)),
-        milestone('Every Lesson', 'award', labs.length),
-        { name: 'Game On', icon: 'gamepad-2', tone: 'plum', earned: gamesDone >= 1, hint: gamesDone >= 1 ? 'Finished a first game' : 'Finish any game' },
-        { name: 'Full Arcade', icon: 'joystick', tone: 'plum', earned: games.length > 0 && gamesDone === games.length,
-            hint: gamesDone === games.length ? 'Every game finished' : `Finish every game (${gamesDone}/${games.length})`, progress: games.length ? gamesDone / games.length : 0 },
+        mk('First Steps', 'footprints', 'teal', 'Finish any lesson', Math.min(1, labsDone), 1),
+        mk('On a Roll', 'flame', 'teal', `Finish ${fiveLabs} lessons`, Math.min(labsDone, fiveLabs), fiveLabs),
+        mk('Every Lesson', 'award', 'teal', 'Finish every lesson', labsDone, labs.length),
+        mk('Game On', 'gamepad-2', 'plum', 'Finish any game', Math.min(1, gamesDone), 1),
+        mk('Full Arcade', 'joystick', 'plum', 'Finish every game', gamesDone, games.length),
     ];
     for (const p of PACKS) {
         const inPack = labs.filter((m) => m.pack === p.id);
         if (!inPack.length) continue;
-        const n = inPack.filter(isDone).length;
-        list.push({ name: `${p.name} Pack`, icon: 'book-open-check', tone: 'sage', earned: n === inPack.length, hint: n === inPack.length ? 'Every lesson done' : `${n} of ${inPack.length} lessons done`, progress: n / inPack.length });
+        list.push(mk(`${p.name} Pack`, 'book-open-check', 'sage', `Finish every lesson in ${p.name}`, inPack.filter(isDone).length, inPack.length));
     }
     for (const c of MODULES.filter((m) => m.type === 'challenge')) {
         const st = STATUS.get(c.id) || {};
         const earned = st.state === 'done';
-        const hint = !c.badgeThreshold ? (earned ? 'Finished' : 'Finish it to earn it')
-            : earned ? `Best ${st.best}/${c.maxScore}`
-            : st.best != null ? `${Math.max(0, c.badgeThreshold - st.best)} points to go`
-            : `Score ${c.badgeThreshold}+ to earn it`;
-        list.push({ name: /challenge$/i.test(c.name) ? c.name : `${c.name} Challenge`, icon: 'trophy', tone: 'orange', earned, hint, progress: earned ? 1 : (st.best != null && c.badgeThreshold ? st.best / c.badgeThreshold : 0) });
+        const name = /challenge$/i.test(c.name) ? c.name : `${c.name} Challenge`;
+        const how = c.badgeThreshold ? `Score ${c.badgeThreshold}+ in the Challenge` : 'Finish the Challenge';
+        const status = earned ? (c.badgeThreshold && st.best != null ? `Earned · best ${st.best} of ${c.maxScore}` : 'Earned')
+            : c.badgeThreshold && st.best != null ? `${Math.max(0, c.badgeThreshold - st.best)} points to go` : 'Not yet';
+        list.push({ name, icon: 'trophy', tone: 'orange', how, earned, status, progress: earned ? 1 : (st.best != null && c.badgeThreshold ? st.best / c.badgeThreshold : 0) });
     }
+    // BD1: Español and the videos.
+    const serOf = (s) => (STORY_REG.get(s.id) || {}).series || null;   // a nivel's place: the registry's `series`
+    const historias = STORIES.filter((s) => !serOf(s));
+    if (historias.length) {
+        const n = Math.min(5, historias.length);
+        list.push(mk(n === 5 ? 'Five Historias' : 'Every Historia', 'book-open', 'gold', `Finish ${n} historias`, Math.min(n, historias.filter(isDone).length), n));
+    }
+    for (const se of SERIES) {
+        const niveles = STORIES.filter((s) => serOf(s) && serOf(s).id === se.series.id && serOf(s).place === se.series.place);
+        if (!niveles.length) continue;
+        const place = String(se.name || '').split(' · ').pop() || se.name;
+        list.push(mk(`${place}: Every Nivel`, 'leaf', 'gold', `Finish all ${niveles.length} niveles of Estampas · ${place}`, niveles.filter(isDone).length, niveles.length));
+    }
+    const videos = MODULES.filter((m) => m.type === 'video');
+    if (videos.length) list.push(mk('A Video to the End', 'clapperboard', 'plum', 'Watch any video to the end', Math.min(1, videos.filter(isDone).length), 1));
     return list;
 }
 

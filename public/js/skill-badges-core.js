@@ -18,7 +18,7 @@
 //   3. Never lost, never ranked. Once earned, always earned: a later wrong answer changes nothing
 //      (only first tries count, and a first try never changes).
 //   4. No badge for the hard-feelings skills (NO_BADGE, and anything the catalog marks
-//      classTotalsOnly): they never appear on My skills.
+//      classTotalsOnly): they never appear on My badges.
 //   5. Words: "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
 //
 // A FIRST TRY, per item (a module and one of its counted steps or item ids):
@@ -32,7 +32,7 @@
 
 export const NEED = 2;                       // moments (different modules) to earn a badge
 export const NO_BADGE = new Set(['sel.self.trusted-adult', 'sel.self.reach-out']);
-export const NOT_YET_MAX = 4;                // Not yet cards shown on My skills, at most
+export const NOT_YET_MAX = 4;                // Not yet cards shown on My badges, at most
 
 /* THE AREAS: the badge's color, shade and icon, by skill id prefix (docs/skills.md, "Badge
    areas"). Colors from the Brand Locker tokens; text in an area color uses the shade (every
@@ -187,7 +187,7 @@ export function finishNews(states = [], module, since = 0) {
     };
 }
 
-/* My skills' grid: every earned and on-its-way badge, then at most NOT_YET_MAX not-yet ones from
+/* My badges' skill grid: every earned and on-its-way badge, then at most NOT_YET_MAX not-yet ones from
    modules the student's class has or the student opened (`near`: a Set of module ids). */
 export function mySkillsList(states = [], near = new Set(), itemsBySkill = null) {
     const has = states.filter((b) => b.state !== 'not-yet');

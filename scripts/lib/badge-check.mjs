@@ -6,7 +6,9 @@
 //   - every sample student of the demo's seed (scripts/demo-seed/seed.json), their answers read
 //     the way /js/skill-badges.js reads them (game_scores → scenario_attempts), and
 //   - 400 made-up students with random answers on every tagged lab, Challenge and Estampa,
-//     replays, Present-mode and older-version answers included (a fixed seed, so it repeats).
+//     replays, Present-mode and older-version answers included (a fixed seed, so it repeats), and
+//   - AA-154 (BD1): a student who finished everything, wrong on every first try and right only on
+//     a replay, who must have no skill badge (milestones and finishing never earn one).
 // Prints one JSON line: { breaks: [text...], checked }.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -103,6 +105,24 @@ export function run() {
         let ft = core.firstTriesFromEvents(events, now);
         for (const meta of metas) ft = ft.concat(core.firstTriesFromAttempts(meta, attempts, now));
         check(`made-up student ${i}`, ft);
+    }
+    // 3. AA-154 (BD1): finishing never earns a skill badge. A student who finished every tagged
+    //    module (completed game_scores) but whose first try was never right earns none, however
+    //    many milestones those finishes bring; and the rules file reads no finish at all.
+    {
+        const attempts = [];
+        for (const meta of metas) for (let step = 0; step < (meta.stepsTotal || 8); step++) {
+            attempts.push({ gameName: meta.gameNames[0], scoreId: `fin_${meta.id}`, scenarioIndex: step + (meta.indexBase || 0), score: 1, timestamp: now - 864e5 + step, ...(meta.labVersion ? { labVersion: meta.labVersion } : {}) });
+            attempts.push({ gameName: meta.gameNames[0], scoreId: `fin2_${meta.id}`, scenarioIndex: step + (meta.indexBase || 0), score: 3, timestamp: now + step, ...(meta.labVersion ? { labVersion: meta.labVersion } : {}) });
+        }
+        let ft = [];
+        for (const meta of metas) ft = ft.concat(core.firstTriesFromAttempts(meta, attempts, now));
+        const states = core.badgeStates({ firstTries: ft, registry, catalog });
+        checked += states.length;
+        const got = states.filter((b) => b.state !== 'not-yet').map((b) => b.id);
+        if (got.length) breaks.push(`a student who finished everything with no right first try has skill badges: ${got.slice(0, 5).join(', ')}`);
+        const src = readFileSync(ROOT + 'public/js/skill-badges-core.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        if (/\bcompleted\b|finalScore|badgeThreshold|milestone/i.test(src)) breaks.push('public/js/skill-badges-core.js reads a finish or a milestone: skill badges come from first tries only');
     }
     if (!earned) breaks.push('no student earned a single badge: the check proves nothing');
     return { breaks, checked };

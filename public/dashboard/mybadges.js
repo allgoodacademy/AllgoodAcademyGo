@@ -1,19 +1,26 @@
-// MY SKILLS (AA-141, SB1, design "Skill badges v1.0", approved by William 2026-12-19): the
-// student's skill badges, on the dashboard's night theme, at #skills. Loaded by showcase.js only
-// when the page opens; drawn from the student's own answers (/js/skill-badges.js), so it works the
-// same saved or not (an unsaved student's badges live on their account on this device, like their
-// progress). Students only: a teacher keeps Mission Control's Skills card.
+// SKILL BADGES, THE FIRST SECTION OF MY BADGES (AA-154, BD1; was AA-141's My skills page, design
+// "Skill badges v1.0", approved by William 2026-12-19). The page is /dashboard/#badges: its heading,
+// the Milestone badges section and the old #skills redirect are /dashboard/showcase.js. This file
+// draws only the skill badges, into #sc-skills, on the dashboard's night theme. Loaded by
+// showcase.js only when the page opens; drawn from the student's own answers (/js/skill-badges.js),
+// so it works the same saved or not (an unsaved student's badges live on their account on this
+// device, like their progress). Students only: a teacher keeps Mission Control's Skills card.
 //
-//   header   "You've shown N skills. M more are on their way. Each one shows where to go next."
+// GUARDRAIL (Curriculum & Learning Science): a skill badge is earned only by proof, first-try right
+// answers (/js/skill-badges-core.js). Nothing here reads a finish, a score or a milestone.
+//
+//   lede     "You've shown N skills. M more are on their way."
 //   chips    All, then only the areas this student has a badge in (pills, 44 px, aria-pressed)
 //   grid     earned (newest first), on its way (newest first), then at most 4 Not yet from modules
 //            their class has or they opened. Each card: the badge, the status line, the skill's
-//            student name, its Can-Do line, and either where it was shown (earned) or ONE
-//            "[Start/Play] [module] →" button to the next item that would count (derive.js
-//            nextForSkill: their teacher's assignment first). Nothing is locked behind a badge.
+//            student name, its Can-Do line, how it's earned (where it was shown, or what's left)
+//            and, when not earned, ONE "[Start/Play] [module] →" button to the next item that
+//            would count (derive.js nextForSkill: their teacher's assignment first). Nothing is
+//            locked behind a badge.
 //   empty    "Finish a lesson and your first skills show up here."
-// Records myskills_open and badge_next_click { skill, moduleId } with Telemetry.note() (one event,
-// no visit: the dashboard is not a module).
+// Records myskills_open (the event keeps its AA-141 name: it now means "opened My badges") and
+// badge_next_click { skill, moduleId } with Telemetry.note() (one event, no visit: the dashboard is
+// not a module).
 import { mySkillsList, AREAS, areaOf } from '/js/skill-badges-core.js';
 import { loadBadges, nextFor, goLabel, moduleName } from '/js/skill-badges.js';
 import { badgeHTML, statusLine } from '/js/skill-badge.js';
@@ -50,7 +57,8 @@ function card(b, all, f) {
         tail = `<p class="ms-where">You showed it in ${esc(names.join(' + '))}</p>`;
     } else {
         const n = nextFor(b, all, f);
-        if (n) tail = `<a class="ms-go" href="${esc(n.row.url)}" data-ms-go="${esc(b.id)}" data-ms-mod="${esc(n.module)}">${esc(goLabel(n.row))} <span aria-hidden="true">→</span></a>`;
+        tail = `<p class="ms-how">${b.state === 'on-its-way' ? 'Right the first time in 1 of 2 lessons. One more shows it.' : 'Get it right the first time in 2 different lessons.'}</p>`;
+        if (n) tail += `<a class="ms-go" href="${esc(n.row.url)}" data-ms-go="${esc(b.id)}" data-ms-mod="${esc(n.module)}">${esc(goLabel(n.row))} <span aria-hidden="true">→</span></a>`;
     }
     return `<li class="ms-card" data-skill="${esc(b.id)}" data-state="${b.state}" data-area="${area.id}">
         <div class="ms-top">${badgeHTML(b.id, b.state, { size: 72, extraClass: 'sb-night' })}
@@ -69,19 +77,17 @@ function draw(host, d) {
         <button type="button" class="ms-chip" data-ms-area="all" aria-pressed="${filter === 'all'}">All</button>
         ${areas.map((a) => `<button type="button" class="ms-chip" data-ms-area="${a.id}" aria-pressed="${filter === a.id}">${esc(a.name)}</button>`).join('')}</div>` : '';
     const lede = earned || onWay
-        ? `You've shown <b>${plural(earned, 'skill', 'skills')}</b>. <b>${onWay} more</b> ${onWay === 1 ? 'is' : 'are'} on ${onWay === 1 ? 'its' : 'their'} way. Each one shows where to go next.`
-        : 'A skill shows here once you get it right the first time in two different lessons.';
+        ? `You've shown <b>${plural(earned, 'skill', 'skills')}</b>. <b>${onWay} more</b> ${onWay === 1 ? 'is' : 'are'} on ${onWay === 1 ? 'its' : 'their'} way.`
+        : '';
     const body = earned || onWay || list.length
-        ? `<ul class="ms-grid" role="list" aria-label="My skills">${shown.map((b) => card(b, all, f)).join('')}</ul>`
+        ? `<ul class="ms-grid" role="list" aria-label="Skill badges">${shown.map((b) => card(b, all, f)).join('')}</ul>`
         : '';
     const empty = !earned && !onWay ? '<p class="ms-empty">Finish a lesson and your first skills show up here.</p>' : '';
-    host.innerHTML = `<div class="ms-wrap"><div class="sc-page-h ms-head"><h1 id="sc-skills-t" tabindex="-1">My skills</h1><p>${lede}</p></div>
-        ${chips}${empty}${body}
-        <p><a class="ms-link" href="/help/#a/skills-and-badges">How skills and badges work</a></p></div>`;
+    host.innerHTML = `${lede ? `<p class="bd-lede">${lede}</p>` : ''}${chips}${empty}${body}`;
 }
 
-/* Draw My skills into `host`. d: window.agDash. */
-export async function render(host, d, { focus = false } = {}) {
+/* Draw the skill badges into `host`. d: window.agDash. */
+export async function render(host, d) {
     if (!host.dataset.wired) {
         host.dataset.wired = '1';
         host.addEventListener('click', (e) => {
@@ -91,11 +97,10 @@ export async function render(host, d, { focus = false } = {}) {
             if (go) note('badge_next_click', { skill: go.dataset.msGo, moduleId: go.dataset.msMod });
         });
     }
-    if (!last) host.innerHTML = '<div class="ms-wrap"><div class="sc-page-h ms-head"><h1 id="sc-skills-t" tabindex="-1">My skills</h1><p>Looking at what you\'ve done…</p></div></div>';
-    if (focus) { const h = host.querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
+    if (!last) host.innerHTML = '<p class="bd-lede">Looking at what you\'ve done…</p>';
     let all;
     try { all = await loadBadges(); } catch (e) {
-        host.innerHTML = '<div class="ms-wrap"><div class="sc-page-h ms-head"><h1 id="sc-skills-t" tabindex="-1">My skills</h1><p>Your skills couldn\'t load just now. Try again in a minute.</p></div></div>';
+        host.innerHTML = '<p class="bd-lede">Your skill badges couldn\'t load just now. Try again in a minute.</p>';
         return;
     }
     const f = facts(d);
@@ -103,7 +108,6 @@ export async function render(host, d, { focus = false } = {}) {
     const list = mySkillsList(all.states, near, all.bySkill);
     last = { all, list, f };
     draw(host, d);
-    if (focus) { const h = host.querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
     note('myskills_open', {});
     return { list, states: all.states };
 }

@@ -6,7 +6,7 @@
 //   - a finish that EARNS a skill: one cream card (#FBF6EE, border #E8DFCE): the badge (a gentle
 //     rise, none under reduced motion), "New skill shown · [area]", the skill's name (Gelasio),
 //     its Can-Do line, a short line from Jodi (she names what they did, never grades), "Shown in:
-//     [module, step] · [module, step]", and two buttons: See my skills (the one action, orange)
+//     [module, step] · [module, step]", and two buttons: See my badges (the one action, orange)
 //     and Keep going (outline). Two or more earned in one finish: "You showed N new skills" with
 //     each badge. One card per finish at most.
 //   - a finish that moves a skill to On its way: one quiet line, "On its way: [skill]. One more:
@@ -73,7 +73,7 @@ function cardHTML(news, all) {
            <p class="sf-where">Shown in: ${esc(placeName(news[0].shownIn[NEED - 1], all))}, and before that in other lessons.</p>`;
     return `<section class="sf-card" aria-labelledby="sf-title" data-sf-card>
         <div class="sf-badges${rise}">${badges}</div>${body}
-        <div class="sf-btns"><a class="sf-btn go" href="/dashboard/#skills" data-sf-see>See my skills</a><button type="button" class="sf-btn ghost" data-sf-keep>Keep going</button></div>
+        <div class="sf-btns"><a class="sf-btn go" href="/dashboard/#badges" data-sf-see>See my badges</a><button type="button" class="sf-btn ghost" data-sf-keep>Keep going</button></div>
     </section>`;
 }
 
