@@ -131,7 +131,7 @@ verifies the signature with the `STRIPE_WEBHOOK_SECRET` secret and never calls t
 | `invoice.paid`, `billing_reason: subscription_cycle` | renewal: uid via `stripe_customers` (else email), extended a year or a month the same way. The first invoice of a subscription is ignored (checkout already granted that period) |
 | `invoice.paid`, `billing_reason: subscription_update` (paid) | a plan switch in the customer portal: Pro runs to the latest period end on the invoice, never earlier than it was |
 | `customer.subscription.deleted` | nothing: Pro runs to `proUntil` and lapses on its own |
-| `charge.refunded` | full refund: takes back the paid period (a year, or a month on a monthly plan), never earlier than now; note `Refunded <charge id>`. Partial: a note only |
+| `charge.refunded` | full refund: takes back the period the **refunded payment** bought (a month for a monthly payment, a year for a yearly one; AA-36), never earlier than now and never below the end of a period another payment still covers; note `Refunded <charge id>`. Partial: a note only |
 | anything else | 200, ignored |
 
 - Monthly or yearly is read from the signed event alone: a price id or interval on the line
@@ -139,6 +139,14 @@ verifies the signature with the `STRIPE_WEBHOOK_SECRET` secret and never calls t
   `PRO_PRICES` (functions/stripe-webhook.js), mirroring `PRO_PLANS` in plan-config.js.
 - Every event id is recorded in `stripe_events/{eventId}` in the same transaction as the plan
   change, so a Stripe retry changes nothing.
+- **Which payment a refund gives back (AA-36).** A `charge.refunded` event carries the charge
+  only, no invoice lines, and the webhook never calls Stripe. So each payment's event record
+  keeps what a refund needs: `interval`, `invoice`, `paymentIntent`, `charge`, `paidAt`, and
+  `periodEnd` when the payment's period starts at the payment itself (not when it is stacked
+  on Pro the teacher already had). A refund finds its payment by payment intent, invoice or
+  charge id, else by the same amount within a day, and records `refunds` (that payment's event
+  id), `interval` and `intervalFrom` (`charge`, `payment`, `amount`, or `plan` as the last
+  resort). A second event for a charge already fully refunded is `refund_already_applied`.
 - A payment with no matching account (or a checkout not paid yet) goes to
   `stripe_unmatched/{eventId}` (email, amount, date, reason). Insider shows it as **Payments to
   match** on the Tools page and inside the matching teacher's Plan control.
@@ -181,7 +189,8 @@ to sign in.
 | `users/{uid}.classroomCode` (the teacher's own) | the class switcher (rule `teacherCodeOk`) |
 | `teacher_free_class/{uid}` | once, with the first class (or backfilled on first load for a class that predates the plan) |
 | `classroom_assignments/{code}_{uid}` | the Assign tab, per-student scope (rule #6c) |
-| `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` |
+| `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` / `checkinLog` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` and `checkinLog` |
+| `classrooms/{code}.checkinLog`, `.assignedNewAt` | the check-in's first showing; assigning something new (MH1, AA-138) |
 
 Nothing else. It never writes to a student's records.
 
@@ -192,12 +201,21 @@ A small card at the top of the Class tab's **Overview** (never a pop-up; it bloc
 students the module was assigned to have finished it, **or** its due date has passed, whichever comes
 first. Never at the moment of assigning. One card at a time, in the order Assigned work lists them.
 
-- Three one-tap rows (radio buttons drawn as chips, each with its row as the `<legend>`): **Time**
-  Too long · About right · Too short; **Level** Too hard · About right · Too easy; **Again?** I'd assign
-  it again · Maybe · No. Then **Anything else?** (optional, 500 characters, counted under the box).
-- **Send** needs all three rows; it shows "Thanks, this goes straight to the person who builds these."
-- **Not now** hides it for this visit and stores `later`; the next visit asks again, and the button
+- **One row per check-in (MH1, AA-138, the survey standard)**, a radio group drawn as chips with the
+  question as its `<legend>`: **Level** "How was the level for your class?" Too hard · About right ·
+  Too easy on her first check-in ever; **Again?** "Would you assign another one?" I'd assign it again ·
+  Maybe · No on every one after; **Time** "How was the length?" Too long · About right · Too short only
+  once the module has 5+ Again? answers from teachers (`class_summary/{code}.checkinAgain`), and then on
+  every 3rd check-in. Then **Anything else?** (optional, 500 characters, placeholder "Anything else?
+  Please don't include student names.").
+- **At most one a week per teacher, across all her classes**: each showing is logged on the class doc
+  (`checkinLog[moduleId] = {row, shownAt, out?, at?}`); a card she hasn't answered stays (same row) for
+  that week; after two "Not now" in a row none shows until she assigns something new (`assignedNewAt`).
+- **Send** needs the one answer; it shows "Thanks, this goes straight to the person who builds these."
+- **Not now** hides it and stores `later`; the next time it is shown the button
   then reads **Don't ask about this one again** (`never`). A read-only class (Pro lapsed) never asks.
+- Mission Control records `checkin_shown` (first showing), `checkin_answered` and `checkin_dismissed`
+  (`t_action`, `{row, moduleId}`), which Insider → Ops → Data health turns into a response rate.
 - When to ask and what is stored: `public/mission-control/checkin.js` (pure, `tests/teacher-checkin.test.mjs`).
   Where it goes: Insider → Inbox (kind **Teacher check-ins**) and the module's **Teacher pulse**, and
   What needs attention rule 8 (`docs/insider-insights.md`). Only the admin reads a check-in; the teacher
@@ -413,7 +431,7 @@ handful of students.
 
 - **Product updates (opt-in).** `users/{uid}.productUpdates = { optedIn, source: 'setup'|'settings', updatedAt }`, written by the teacher only (`AuthCore.setProductUpdates`). Offered unchecked on the setup screen and as a toggle at the bottom of Mission Control. No field means "not asked yet", which is **not** opted in. Privacy policy section 5 describes it.
 - **Counting teachers.** `scripts/report-teacher-accounts.js` (or Actions → "Teacher accounts report") is read-only and prints counts only; per-account detail goes to the gitignored `reports/` folder. The same workflow's second step, `scripts/report-teacher-funnel.js`, breaks down who Insider's teacher funnel counts as a teacher (counts only; the rule is `isTeacherAccount` in `functions/rollups.js`).
-- **Refunds.** A full Stripe refund takes back only the paid year: `proUntil` goes back one year, never earlier than now. A Founding Teacher who paid and was refunded keeps their free months.
+- **Refunds.** A full Stripe refund takes back only the time the refunded payment bought: `proUntil` goes back one year for a yearly payment and one month for a monthly one, whatever plan the teacher is on today (AA-36), never earlier than now. A Founding Teacher who paid and was refunded keeps their free months; a teacher who switched monthly → yearly and is refunded an old monthly charge keeps the year.
 
 ## Reports opens with Skills (AA-130, SK1, 2026-12-19)
 
@@ -467,6 +485,14 @@ no rubric.
 - Postcard rubric taps: `classrooms/{code}/rubric_scores/{uid}_{story}` (rule 6e: the class's
   own teacher reads and writes; students cannot read them). Only the taps are stored. There
   is no text box for the postcard anywhere.
+
+**One Present mode (AA-60 VS2).** The four stories and ¿Ser o estar? show a "Present mode"
+button to a signed-in teacher account and to nobody else. It is off unless the link asks
+(`?mode=presentar`, with `&class=<code>` from the dashboards, or `#present`; ¿Ser o estar? also
+still takes `?clase=1`) or that teacher left it on last time on this device (localStorage
+`ag-present`, `/js/present-mode.js`). `?mode=solo` always plays solo. Opening a story from the
+/espanol/ hub no longer turns it on. Pressing the button in a story reloads it in the other mode
+and keeps `&class=`; it asks first only when class votes have not been saved.
 
 **Presentar is teachers only.** `?mode=presentar` on its own turns nothing on.
 `/js/story-tracking.js` checks that the signed-in user is not anonymous and that their own

@@ -31,7 +31,7 @@
       "id": "t-just",
       "name": "Ms. Okafor · just made her class",
       "who": "Signed up a minute ago. 2nd period, code OKF2ND. No students yet, nothing assigned.",
-      "tip": "The Next step card says 2 of 4: get your students in. Press Show me: it points at your class, then at Show the code on screen. Then step 3 walks you to your first assignment.",
+      "tip": "The Next step card says 2 of 4: get your students in. Press Show me: it points at your class, then at Show the code on screen. Then card 3 asks what they should work on: pick a skill or two and it suggests the Lab that teaches them.",
       "user": {
         "uid": "mk_okafor",
         "email": "ms.okafor@example.com",
@@ -51,7 +51,7 @@
       "id": "t-wait",
       "name": "Mr. Diaz · assigned, waiting on students",
       "who": "5th period. Assigned Social Intelligence yesterday. 4 students joined, nobody has started.",
-      "tip": "The card says Waiting on your students (4 of 4), with a quick way to put the code back up. Switch to Mr. Bell to see the same step once results are in.",
+      "tip": "The card says Waiting on your students (4 of 4), with a quick way to put the code back up. The Comms dot asks what his class is working on. Switch to Mr. Bell to see the same step once results are in.",
       "user": {
         "uid": "mk_diaz",
         "email": "mr.diaz@example.com",
@@ -91,7 +91,7 @@
       "id": "t-pro",
       "name": "Ms. Rivera · Pro, two classes",
       "who": "4th period (24 students: four Labs, a game and a simulation assigned) and Spanish 2 (8 students).",
-      "tip": "Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial.",
+      "tip": "The “4th period is working on” strip sits on Home. Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial.",
       "user": {
         "uid": "mk_teacher",
         "email": "ms.rivera@example.com",
@@ -130,7 +130,7 @@
       "id": "s-return",
       "name": "Student back on the same Chromebook",
       "who": "Faith O., Ms. Rivera’s 4th period. Never saved: her progress lives on this device.",
-      "tip": "Home leads with “From Ms. Rivera” and what’s done. The avatar menu shows “This device only” until she saves.",
+      "tip": "Home leads with “Ms. Rivera wants you to work on”, then “From Ms. Rivera” and what’s done. The avatar menu shows “This device only” until she saves.",
       "user": {
         "uid": "mk_s05",
         "isAnonymous": true,

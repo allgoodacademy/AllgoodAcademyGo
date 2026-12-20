@@ -88,8 +88,9 @@ function presentHref(i) {
         return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
     }
     if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
-    // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Modo clase on.
-    if (i.type === 'game') return i.src && i.src.present ? `${i.url}?clase=1` : '';
+    // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Present mode on
+    // (#present, as on the sims; AA-60 VS2). The page turns it on for a teacher account only.
+    if (i.type === 'game') return i.src && i.src.present ? `${i.url}#present` : '';
     // A video (AA-129): Present to class, full screen with big controls; nothing saved for students.
     if (i.type === 'video') return i.src && i.src.present ? `${i.url}?clase=1` : '';
     if (i.type !== 'story') return '';
@@ -216,6 +217,8 @@ export function homeRows() {
         const opts = {};
         const assigned = C.dedupe(t.assignedIds());
         assigned.forEach((i) => { const w = who(i); opts[i.id] = { assigned: w && w.due ? dueLabel(w.due) : (w && !w.whole ? plural(w.uids.length, 'student') : 'Whole class') }; });
+        // AA-134: "<class> is working on" (the class's focus skills), drawn by /dashboard/focus.js.
+        if (window.AAFocus) out += window.AAFocus.stripHtml();
         out += C.row(`Assigned to ${t.className}`, assigned, { note: 'Tap one for class progress', opts });
         const ck = t.checkIns();
         if (ck.length) {
@@ -413,9 +416,8 @@ function drawSaved(dlg, i, focusSel) {
 
 // ---------------------------------------------------------------- Share to Google Classroom -
 // The button (or the lesson page's link), its status line, and the Copy link fallback, which
-// shows only once Google's script or its share window didn't make it (school filters often
-// block apis.google.com). Google's script itself is /js/gc-share.js's business: it loads only
-// on this click, only for a signed-in teacher in their own view.
+// shows only when Google's window didn't open (the browser blocked it).
+// /js/gc-share.js opens Google's share page directly: no Google script (AA-148).
 // Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
 function gcHTML(i, where) {
     const id = firstId(i);
@@ -435,28 +437,28 @@ function gcFallback(box, why) {
     gcStatus(box, why);
     copy.focus();
 }
-async function gcClick(btn) {
+const GC_BLOCKED = 'Your browser blocked the Google window. Copy the link and paste it in Classroom.';
+// AA-148: the share half is NOT async. openShare() must run in the same task as the click (the
+// browser blocks a window opened any later), and we say "opened" only when it handed back an
+// open window. No later look: see /js/gc-share.js on why that would lie.
+function gcClick(btn) {
     const t = T();
     if (!t || !t.code) return;
     const box = gcBox(btn);
     const id = btn.dataset.gcId;
     const url = shareLink(t.code, id);
-    if (btn.dataset.gc === 'copy') {
-        const ok = await copyLink(url);
-        if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
-        else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
-        return;
-    }
-    if (btn.getAttribute('aria-busy') === 'true') return;
-    btn.setAttribute('aria-busy', 'true');
-    gcStatus(box, 'Opening Google Classroom…');
-    const title = btn.dataset.gcName || '';
-    const r = await openShare({ url, title, body: GC_BODY, onComplete: () => { t.trackShare && t.trackShare(id, 'shared'); gcStatus(box, 'Posted to Google Classroom.'); } });
-    btn.removeAttribute('aria-busy');
-    if (r.ok) { gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.'); t.trackShare && t.trackShare(id, 'opened'); return; }
-    gcFallback(box, r.reason === 'popup'
-        ? 'Your browser blocked the Google Classroom window. Copy the link and paste it into a Classroom assignment instead.'
-        : 'Google Classroom didn\'t open here (school networks often block it). Copy the link and paste it into a Classroom assignment instead.');
+    if (btn.dataset.gc === 'copy') { gcCopy(t, box, id, url); return; }
+    const r = openShare({ url, title: btn.dataset.gcName || '', body: GC_BODY });
+    // 'popup': the browser blocked it. Anything else (the demo, which opens nothing outside itself): no window was asked for.
+    if (!r.ok) { gcFallback(box, r.reason === 'popup' ? GC_BLOCKED : 'Google Classroom can\'t open from here. Copy the link and paste it in Classroom.'); return; }
+    box.querySelector('[data-gc="copy"]').hidden = true;
+    gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
+    t.trackShare && t.trackShare(id, 'opened');
+}
+async function gcCopy(t, box, id, url) {
+    const ok = await copyLink(url);
+    if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy'); }
+    else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
 }
 
 // A video's "How should students use it?" (AA-129). Answer to finish is the default.

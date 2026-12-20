@@ -396,6 +396,7 @@
 .mcx .ckopt input:checked+span{background:var(--teal-deep);border-color:var(--teal-deep);color:var(--surface);font-weight:700}
 .mcx .ckopt input:checked+span::before{content:"✓";margin-right:6px}
 .mcx .ckopt input:focus-visible+span{outline:3px solid var(--teal-deep);outline-offset:2px}
+.mcx .ckin .btn{min-height:44px}
 .mcx .ckopt span:hover{border-color:var(--teal)}
 .mcx .cklabel{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}
 .mcx .cklabel .opt{font-weight:400;color:var(--soft)}

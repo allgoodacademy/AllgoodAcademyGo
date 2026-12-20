@@ -30,6 +30,18 @@
 //                      signed in as a teacher, and which the callable writes only for
 //                      teachers. A student's Comms never asks for it and could not read it.
 //                      This is NOT a reply path to a student: see the rule below.
+//                      (AA-135) A "You asked. We built it." notice is the same kind of note with
+//                      fixed wording (it quotes the teacher's own ask back to her) and an
+//                      `open` path; the panel shows it as an Open link only when it is a plain
+//                      same-site path.
+//
+//   focus ask       — (AA-134) TEACHERS ONLY. One templated ask, "What is <class> working on this
+//                      term?", for a teacher whose class has no focus skills and who skipped the
+//                      Next step card's question. The host page (the dashboard's /dashboard/focus.js)
+//                      decides when, through window.Comms.setTeacherAsk({ get, open }); this file
+//                      adds it only when the signed-in account is a teacher (role 'teacher', not
+//                      anonymous), so a student's Comms can never show it. Fixed copy, no free
+//                      text: opening it closes Comms and opens the dashboard's focus sheet.
 //
 // Compose is not an item because it is not news. If it counted toward the unread dot,
 // the dot would be permanently lit and would mean nothing.
@@ -92,7 +104,22 @@
         badges: [],     // earned badges the host page passed in: [{ id, name }]
         drawer: null,   // a host <dialog> to render into instead of the centered modal (AA-56)
         notices: [],    // a TEACHER's notes from HQ (AA-75); always empty for anyone else
+        teacherAsk: null, // AA-134: the host's { get, open } for the focus ask (teachers only)
     };
+
+    // A signed-in teacher (not anonymous, profile role 'teacher'): the only account that may see
+    // a teacher-only item.
+    function isTeacherAccount() {
+        var u = window.AuthCore && window.AuthCore.auth && window.AuthCore.auth.currentUser;
+        return !!(u && !u.isAnonymous && u.uid === state.uid && state.account && state.account.role === 'teacher');
+    }
+    function teacherAskItem() {
+        if (!state.teacherAsk || !isTeacherAccount()) return null;
+        var a = null;
+        try { a = state.teacherAsk.get(); } catch (e) { a = null; }
+        if (!a || !/^focus-ask-[A-Za-z0-9]+$/.test(String(a.id || ''))) return null;
+        return { id: a.id, type: 'focusask', title: String(a.title || ''), body: String(a.body || ''), icon: 'target' };
+    }
 
     // The fixed header of a teacher notice (functions/teacher-messages.js NOTICE_HEADER).
     var NOTICE_HEADER = 'A note from Allgood Academy';
@@ -147,9 +174,16 @@
                 body: n.subject || '',
                 text: n.body || '',
                 sentAt: n.sentAt,
+                // "You asked. We built it." (FS2, AA-135): the module's own page, set by the
+                // server from the registry, never typed. Only a path on this site is linked.
+                open: typeof n.open === 'string' && /^\/[A-Za-z0-9\/_-]*$/.test(n.open) ? n.open : '',
+                openName: typeof n.moduleName === 'string' ? n.moduleName : '',
                 icon: 'mail',
             });
         });
+        // The focus ask (AA-134): one, a teacher's, while the host says it applies.
+        var ask = teacherAskItem();
+        if (ask) items.push(ask);
         (receipts || []).forEach(function (r) {
             items.push({
                 id: 'receipt-' + r.id,
@@ -309,12 +343,19 @@
             });
             return;
         }
+        if (it.type === 'focusask') {
+            var host = state.teacherAsk;
+            window.closeComms();
+            if (host && typeof host.open === 'function') setTimeout(function () { host.open(); }, 0);
+            return;
+        }
         if (it.type === 'notice') {
             var when = noticeDate(it.sentAt);
             showPanel(
                 '<p class="text-xs text-ink-soft uppercase tracking-widest font-bold mb-2">' + esc(it.title) + '</p>' +
                 '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.body) + '</p>' +
                 '<p class="text-sm text-gray-700 leading-relaxed break-words" style="white-space:pre-wrap">' + esc(it.text) + '</p>' +
+                (it.open ? '<p class="mt-3"><a href="' + esc(it.open) + '" data-notice-open class="block w-full text-center bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide">Open' + (it.openName ? ' ' + esc(it.openName) : '') + '</a></p>' : '') +
                 '<p class="text-xs text-gray-500 mt-3">' + (when ? 'Sent ' + esc(when) + '. ' : '') + 'To answer, use Write to the team below, or reply to the email if you got one.</p>',
                 footHtml()
             );
@@ -606,6 +647,21 @@
             renderDot();
         },
         unread: function () { return unreadCount(); },
+        // AA-134: the host's focus ask, { get(): { id, title, body } | null, open() }. Teachers only
+        // (see isTeacherAccount); null removes it.
+        setTeacherAsk: function (host) {
+            state.teacherAsk = host && typeof host.get === 'function' ? host : null;
+            window.Comms.refresh();
+        },
+        // Rebuild the items (and the dot) when something they depend on changed. An open list
+        // redraws; an open note stays where it is.
+        refresh: function () {
+            state.items = buildItems(state.receipts);
+            var body = document.getElementById('comms-body');
+            var open = state.drawer ? state.drawer.open : !!document.querySelector('#message-modal.visible-modal');
+            if (open && body && !body.querySelector('[onclick="window.commsBack()"]')) renderList();
+            else renderDot();
+        },
     };
 
     // Aliases: ten pages call openMessageModal() from a navbar onclick. Keeping them is

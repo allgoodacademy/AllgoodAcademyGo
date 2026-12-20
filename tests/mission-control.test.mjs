@@ -1772,7 +1772,11 @@ test('Presentar: when the profile cannot be read the parameter is ignored (track
 
 test('Presentar: the player and the checks both wait for that answer, never the URL alone', () => {
     const player = readFileSync(new URL('../public/js/story-presentar.js', import.meta.url), 'utf8');
-    assert.match(player, /ST0\.presentar\.then\(function \(isTeacher\) \{\s*if \(isTeacher\) activate\(\);/);
+    // AA-60 VS2: StoryTrack.presentar is still the only thing that activates the player (a teacher
+    // account with the mode on), and the Present mode button waits for StoryTrack.teacher.
+    assert.match(player, /ST0\.presentar\.then\(function \(on\) \{\s*ON = !!on;\s*if \(ON\) \{ activate\(\);/);
+    assert.equal((player.match(/\bactivate\(\)/g) || []).length, 2, 'activate() is called from one place');
+    assert.match(player, /if \(isTeacher\) mountButton\(\);/);
     // Nothing of the player is built before activate(): the class, the bar and the stylesheet are all inside it.
     const before = player.slice(0, player.indexOf('function activate()'));
     assert.equal(/classList\.add\('presentar'\)|pm-bar|story-presentar\.css/.test(before.replace(/^\s*\/\/.*$/gm, '')), false);

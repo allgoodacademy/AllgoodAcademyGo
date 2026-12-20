@@ -2,9 +2,18 @@
 //
 // Load as a CLASSIC script, AFTER the story's own script:
 //   <script src="/js/story-presentar.js"></script>
-// It does nothing at all unless the page was opened with ?mode=presentar (the teacher's
-// "Presentar en clase" button on the dashboard adds &class=<their class code>) AND the
-// signed-in user is a teacher. A student who adds the parameter gets the normal story.
+//
+// ONE PRESENT MODE, TEACHER ACCOUNTS ONLY (AA-60 VS2, 2026-12-19; the model is The Dig).
+//   - A signed-in teacher gets one "Present mode" button (#present, aria-pressed) in the
+//     story's own top bar. Students and signed-out visitors get no button and no mode: a
+//     student who adds the parameter plays the normal story, tracked.
+//   - Nothing turns the mode on by itself (the hub default and its "Jugar solo" link are
+//     gone). It is on when the link asks (?mode=presentar, with &class=<code> from the
+//     dashboard, or #present), else when this teacher left it on last time, else off.
+//     ?mode=solo always plays solo. /js/story-tracking.js decides (StoryTrack.presentar).
+//   - Pressing the button reloads the story in the other mode, keeps &class=, and remembers
+//     the choice for this teacher on this device (/js/present-mode.js). It asks first only
+//     when class votes from this session have not been saved.
 //
 // WHAT IT IS. The teacher runs the story on the projector and the class votes at each Puerta
 // by show of hands. No student devices, no class code on screen, no names, nothing per
@@ -35,41 +44,41 @@
 (function () {
     var q;
     try { q = new URLSearchParams(location.search); } catch (e) { return; }
-    // Asked for: ?mode=presentar, or (La selva, 2026-11-28) a story opened from the /espanol/ hub
-    // that makes Presentar its default for teachers. /js/story-tracking.js decides both.
     var ST0 = window.StoryTrack;
-    if (!ST0 || !ST0.presentar || !ST0.presentarAsked) return;
+    if (!ST0 || !ST0.presentar) return;
+    ST0.presentButton = true;   // this page has the button: a remembered choice applies here
 
-    // FROM THE HUB, no ?mode=: students are the usual visitors here, so nothing is covered and
-    // nothing is said. A teacher gets Presentar; anyone else just plays the story.
-    var FROM_HUB = !!ST0.presentarFromHub;
-    if (FROM_HUB) {
-        ST0.presentar.then(function (isTeacher) { if (isTeacher) activate(); }).catch(function () { /* plays solo */ });
-        return;
+    // THE LINK ASKS (?mode=presentar or #present). While the teacher check runs a plain cover
+    // hides the page, so a projector never shows the start screen's name box. The parameter
+    // alone turns nothing on: for anyone but a signed-in teacher the story runs normally,
+    // tracked like any solo play. A remembered choice has no cover: students are the usual
+    // visitors of a plain link, so nothing is covered and nothing is said.
+    var cover = null;
+    if (ST0.presentarAsked) {
+        cover = document.createElement('div');
+        cover.className = 'pm-cover';
+        cover.setAttribute('role', 'status');
+        cover.style.cssText = 'position:fixed;inset:0;z-index:200;background:#141414;color:#EDEDED;display:grid;place-items:center;font-size:18px';
+        cover.textContent = 'Abriendo Presentar en clase…';
+        document.body.appendChild(cover);
     }
-
-    // TEACHERS ONLY. The parameter alone turns nothing on: /js/story-tracking.js decides
-    // (StoryTrack.presentar) whether the signed-in user is a teacher. For anyone else the
-    // parameter is ignored and the story runs normally, tracked like any solo play. While
-    // that is being checked a plain cover hides the page, so a projector never shows the
-    // start screen's name box.
-    var cover = document.createElement('div');
-    cover.className = 'pm-cover';
-    cover.setAttribute('role', 'status');
-    cover.style.cssText = 'position:fixed;inset:0;z-index:200;background:#141414;color:#EDEDED;display:grid;place-items:center;font-size:18px';
-    cover.textContent = 'Abriendo Presentar en clase…';
-    document.body.appendChild(cover);
-    ST0.presentar.then(function (isTeacher) {
-        if (isTeacher) activate();
-        else { notTeacher(); return; }
-        cover.remove();
-    }).catch(function () { cover.remove(); });
+    var ON = false;
+    ST0.presentar.then(function (on) {
+        ON = !!on;
+        if (ON) { activate(); if (cover) cover.remove(); }
+        else if (cover) notTeacher();
+        // The button: teacher accounts only. (A page told to present is being run by a teacher.)
+        return ON || Promise.resolve(ST0.teacher).catch(function () { return false; });
+    }).then(function (isTeacher) {
+        if (isTeacher) mountButton();
+    }).catch(function () { if (cover) cover.remove(); });
 
   // NOT A TEACHER (2026-11-27, AA-16). The gate above is unchanged: anyone else gets the
   // normal story. This only says so, in the cover's place, instead of silently playing.
+  // (A teacher whose link says ?mode=solo never asked, so never lands here.)
   function notTeacher() {
     cover.lang = 'en';
-    cover.innerHTML = '<p style="margin:0 16px;max-width:760px;text-align:center;line-height:1.6">Presentar en clase is for signed-in teachers. '
+    cover.innerHTML = '<p style="margin:0 16px;max-width:760px;text-align:center;line-height:1.6">Present mode is for signed-in teachers. '
         + '<a href="/mission-control/" style="color:#FFCF6B;font-weight:700">Sign in</a> or '
         + '<button type="button" style="font:inherit;font-weight:700;color:#FFCF6B;background:none;border:0;padding:0 3px;margin-left:2px;text-decoration:underline;cursor:pointer">play as a student</button>.</p>';
     var play = cover.querySelector('button');
@@ -77,8 +86,43 @@
     play.focus();
   }
 
+  // THE BUTTON. Same words and behaviour as The Dig's: "Present mode", aria-pressed, in the
+  // story's own top bar (El Viaje / El Mundial: the .hud; La selva / La Habana: the bar's tools).
+  function mountButton() {
+    if (document.getElementById('present')) return;
+    var st = document.createElement('style');
+    st.textContent = '#present{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:700 13px var(--font-ui,system-ui,sans-serif);white-space:nowrap;cursor:pointer}'
+        + '#present:hover{border-color:#fff}'
+        + '#present[aria-pressed="true"]{background:#fff;border-color:#fff;color:#141414}'
+        + '#present:focus-visible{outline:3px solid #FFCF6B;outline-offset:2px}'
+        // A phone-width bar has no room for one more pill: the tools wrap onto a second row.
+        + '@media(max-width:520px){#present{padding:6px 10px;font-size:12px}.tools.has-present{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.id = 'present'; b.type = 'button'; b.lang = 'en';
+    b.setAttribute('aria-pressed', String(ON));
+    b.textContent = 'Present mode';
+    var hud = document.querySelector('header.hud'), tools = document.querySelector('header.bar .tools');
+    if (hud) hud.insertBefore(b, document.getElementById('openGuide') || null);
+    else if (tools) { tools.classList.add('has-present'); tools.insertBefore(b, tools.firstChild); }
+    else { b.style.cssText = 'position:fixed;top:10px;right:10px;z-index:95;background:#141414'; document.body.appendChild(b); }
+    b.addEventListener('click', function () {
+        var to = !ON;
+        var SP = window.StoryPresentar;
+        if (ON && SP && SP.unsaved && SP.unsaved() && !window.confirm('Leave Present mode? The class votes from this session have not been saved.')) return;
+        var AP = window.AgPresent;
+        if (AP) AP.remember(ST0.presentarInfo && ST0.presentarInfo.uid, to);
+        // Reload in the new mode. &class= (and anything else on the link) stays.
+        var u = new URL(location.href);
+        if (to) u.searchParams.set('mode', 'presentar'); else u.searchParams.delete('mode');
+        if (u.hash === '#present') u.hash = '';
+        if (u.search === location.search) { try { history.replaceState(null, '', u.href); } catch (e) { /* ignore */ } location.reload(); }
+        else location.assign(u.href);
+    });
+  }
+
   function activate() {
-    // The class code rides on the dashboard's link; from the hub it is the teacher's own class.
+    // The class code rides on the dashboard's link; without one it is the teacher's own class.
     var CODE = String(q.get('class') || (ST0.presentarInfo && ST0.presentarInfo.classCode) || '').toUpperCase();
     if (!/^[A-Z0-9]{4,12}$/.test(CODE)) CODE = '';
     var SLUG = location.pathname.split('/').filter(Boolean).pop();
@@ -89,6 +133,9 @@
 
     document.documentElement.classList.add('presentar');
     document.body.classList.add('presentar');
+    // One event for every activity with a Present mode (AA-60 VS3): present_mode { on }. It
+    // replaced the stories' class_mode. A setting, not a learning action.
+    try { ST0.TM.track('present_mode', { on: true }); } catch (e) { /* never block the story */ }
     var css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = '/assets/css/story-presentar.css';
     document.head.appendChild(css);
@@ -308,7 +355,6 @@
         + '<button class="pm-b" type="button" data-pm="audio">Audio<kbd>Espacio</kbd></button>'
         + '<button class="pm-b" type="button" data-pm="en" aria-pressed="false">English<kbd>E</kbd></button>'
         + '<button class="pm-b" type="button" data-pm="full" aria-pressed="false">Pantalla completa</button>'
-        + (FROM_HUB ? '<a class="pm-b" href="?mode=solo" style="text-decoration:none;display:inline-flex;align-items:center">Jugar solo</a>' : '')
         + '<a class="pm-b" href="/#espanol" style="text-decoration:none;display:inline-flex;align-items:center">Salir</a>';
     document.body.appendChild(bar);
     var msgTimer = null;
@@ -672,7 +718,7 @@
     }
 
     /* ── recap + save ───────────────────────────────────────────────────────── */
-    var recapOpen = false;
+    var recapOpen = false, savedSession = false;
     // The row most worth revisiting. Order only, never shown: a quick vote for another answer
     // first, then exact counts by how few had it right, then a split class.
     function worthLine() {
@@ -757,6 +803,7 @@
                     return fs.addDoc(fs.collection(t.core.db, 'artifacts', t.core.appId, 'classrooms', CODE, 'presented_sessions'), d);
                 });
             }).then(function () {
+                savedSession = true;
                 msg.textContent = 'Guardado ✓';
                 save.textContent = 'Guardado ✓';
                 var quit = $('#pm-quit'); quit.textContent = 'Ver en Mission Control'; quit.href = '/#reports'; quit.focus();
@@ -768,7 +815,10 @@
         });
     }
 
-    window.StoryPresentar = { active: true, classCode: CODE, goTo: show, refresh: paintBar, votes: votes };
+    // unsaved(): the class has voted and the session is not in Mission Control yet. The
+    // Present mode button asks before leaving only then.
+    var unsaved = function () { return !savedSession && Object.keys(votes).some(function (n) { return firstRows(votes[n]).length > 0; }); };
+    window.StoryPresentar = { active: true, classCode: CODE, goTo: show, refresh: paintBar, votes: votes, unsaved: unsaved };
     // Start on the title; the story's own start button runs when the teacher presses Empezar.
     setTimeout(function () { scrollToY(0); paintBar(); paintTeacherLine(); $('[data-pm="next"]', bar).focus({ preventScroll: true }); }, 0);
   }

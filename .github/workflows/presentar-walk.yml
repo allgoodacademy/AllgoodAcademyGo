@@ -1,7 +1,8 @@
 # Presentar en clase walk (AA-16): runs El Viaje, El Mundial and La selva start to finish in Presentar
 # mode in headless Chromium at projector sizes, pressing only Siguiente plus the taps the
 # bar asks for. Fails if the recap never opens or a Siguiente press scrolls the page back up
-# by more than a screen. Everything is served locally; Firebase is blocked, nothing is saved.
+# by more than a screen. Also checks the one Present mode (AA-60): teacher accounts only, in the
+# four stories, ¿Ser o estar? and the five simulations. Everything is served locally; Firebase is blocked, nothing is saved.
 name: Presentar walk
 
 on:
@@ -10,6 +11,14 @@ on:
       - 'public/espanol/**'
       - 'public/js/story-presentar.js'
       - 'public/js/story-tracking.js'
+      - 'public/js/present-mode.js'
+      - 'public/simulations/the-dig/**'
+      - 'public/simulations/watercycle/**'
+      - 'public/simulations/seasons/**'
+      - 'public/simulations/wolves-and-deer/**'
+      - 'public/simulations/snowball/**'
+      - 'public/dashboard/showcase-teacher.js'
+      - 'public/mission-control/teacher.js'
       - 'public/js/espanol-checks.js'
       - 'public/assets/css/story-presentar.css'
       - 'tests/presentar-walk.test.mjs'

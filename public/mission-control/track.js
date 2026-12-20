@@ -23,6 +23,16 @@ export const T_ACTION_META = {
     // AA-136 (GC1): Share to Google Classroom. outcome: 'opened' (Google's share window opened),
     // 'fallback_copy' (Copy link for Classroom was pressed), 'shared' (Google's onsharecomplete).
     share_gc: ['itemId', 'outcome'],
+    // AA-134 (FS1): the class focus sheet. `source`: what opened it (nextstep | home | comms).
+    focus_open: ['source'],
+    focus_save: ['source', 'count'],
+    focus_later: ['source'],
+    focus_assign: ['source', 'itemId'],
+    // AA-138 (MH1): the teacher check-in (checkin.js): which row it asked, about which module.
+    // Data health's response rate counts them; never sent from a student's page.
+    checkin_shown: ['row', 'moduleId'],
+    checkin_answered: ['row', 'moduleId'],
+    checkin_dismissed: ['row', 'moduleId'],
     // AA-139 (NX1): the What's next card on Home. event: 'show' | 'assign' | 'other' (See other
     // options) | 'later' (Not now); rule: 1 (next in the pack), 2 (weakest skill), 3 (most
     // assigned); itemId: the lesson it suggested.

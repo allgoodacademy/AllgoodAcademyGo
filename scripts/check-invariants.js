@@ -59,6 +59,10 @@
 //      rollup's own code, over the canvas's made-up month, the per-day document folded by the
 //      page's own public/insider/range.js gives exactly the stored 7 / 30 / 90-day figures of
 //      Today, Growth and every module. The run is scripts/lib/days-check.mjs.
+//  19. the happy path is a funnel  — Insider → Growth → Happy path (MH1, AA-138, 2026-12-19): on
+//      the rollup's own code, over the canvas's made-up month, each stage's count is at most the
+//      stage before it, for every day, 7 / 30 / 90 days and all time, with and without test
+//      data. The run is scripts/lib/path-check.mjs.
 //
 // No dependencies; run with `node scripts/check-invariants.js`. Exits 1 on any violation.
 const fs = require('fs');
@@ -445,7 +449,7 @@ if (claimingPages.length) {
 //
 // Policy is NOT "remove the promise". A promise to delete children's data is a
 // compliance floor, not a marketing line. The fix is always to run the job.
-const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html'];
+const RETENTION_PAGES = ['public/privacy.html', 'public/privacy/index.html', 'public/about/index.html', 'public/policies/index.html'];
 // A deletion verb within ~120 characters of a duration. Deliberately narrow: prose about
 // "deleting your account" with no timeframe is not a retention promise, and a duration with
 // no deletion verb ("90 days of access") is not one either. Both halves, close together.
@@ -854,25 +858,44 @@ function isScheduled(file) {
   }
 }
 
-// --- 18. Google's Classroom script stays on a teacher's click (GC1, AA-136) -------------
-// Share to Google Classroom loads https://apis.google.com/js/platform.js lazily, only for a
-// signed-in teacher (public/js/gc-share.js). No other public file may name it, and no learner
-// surface may name apis.google.com at all: students never get a Google script.
+// --- 18. Share to Google Classroom: no Google script, a teacher only, opened in the tap (GC1, AA-136; GC1b, AA-148) ---
+// public/js/gc-share.js opens Google's share page (classroom.google.com/share) in a window. It
+// loads NO Google script: nothing in public/ may name platform.js, and no learner surface may
+// name apis.google.com or classroom.google.com. openShare() must stay synchronous: a window
+// opened after an await is blocked by the browser (the AA-148 bug).
 {
   const GC_FILE = 'public/js/gc-share.js';
   if (!exists(GC_FILE)) fail('gc-share', `${GC_FILE} is missing (Share to Google Classroom).`);
   else {
     const gc = read(GC_FILE);
     if (!/canUseGoogle\(\)\) return \{ ok: false, reason: 'not-teacher' \}/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() no longer refuses before canUseGoogle() says this is a teacher.`);
+    if (!/export function openShare\(/.test(gc) || /async function openShare/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() must be a plain (not async) function, so the window opens in the same task as the click.`);
+    const body = (gc.match(/export function openShare\([\s\S]*?\n\}/) || [''])[0];
+    if (/\bawait\b|setTimeout|\.then\(/.test(body)) fail('gc-share', `${GC_FILE}: openShare() waits for something before window.open. The browser will block the window.`);
+    if (!/if \(!win\) return \{ ok: false, reason: 'popup' \}/.test(gc)) fail('gc-share', `${GC_FILE}: openShare() no longer reports a blocked window (window.open returned null).`);
   }
   const files = walk('public').filter((f) => /\.(html|m?js)$/.test(f) && !f.startsWith('public/demo/'));
   for (const f of files) {
-    if (f === GC_FILE) continue;
-    const src = read(f);
-    if (src.includes('apis.google.com/js/platform.js')) fail('gc-share', `${f}: names Google's platform.js. Only ${GC_FILE} may, and only on a teacher's click.`);
+    if (read(f).includes('apis.google.com/js/platform.js')) fail('gc-share', `${f}: names Google's platform.js. Share to Google Classroom loads no Google script.`);
   }
   for (const f of LEARNER_SURFACES) {
-    if (exists(f) && read(f).includes('apis.google.com')) fail('gc-share', `${f}: a learner surface names apis.google.com.`);
+    if (!exists(f)) continue;
+    const src = read(f);
+    if (src.includes('apis.google.com') || src.includes('classroom.google.com')) fail('gc-share', `${f}: a learner surface names apis.google.com or classroom.google.com.`);
+  }
+}
+
+// 19. [path] (MH1, AA-138): the happy path funnels never grow from one stage to the next, on the
+//     real rollup over the canvas's made-up month (scripts/lib/path-check.mjs).
+{
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'lib', 'path-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail('path', `scripts/lib/path-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail('path', 'scripts/lib/path-check.mjs checked no stage: the check proves nothing.');
+    for (const b of res.breaks) fail('path', `${b}. Each stage of Insider's Happy path must count no more than the one before (metrics.js pathDays / pathFold; functions/rollups.js happyPath).`);
   }
 }
 

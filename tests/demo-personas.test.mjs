@@ -70,14 +70,20 @@ const CHECKS = {
     't-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     't-preview': (page) => see(page, "You're in teacher preview"),
     't-just': async (page) => { await see(page, 'Nobody has joined yet'); await see(page, 'OKF2ND'); },
-    't-wait': (page) => see(page, 'Waiting on your students'),
+    't-wait': async (page) => {
+        await see(page, 'Waiting on your students');
+        // AA-134: no focus yet, so the Comms dot asks what 5th period is working on.
+        await page.waitForFunction(() => !document.getElementById('sc-ndot').hidden && window.AAFocus && (window.AAFocus.commsAsk() || {}).id === 'focus-ask-DZ5TH', null, { timeout: WAIT });
+        await page.click('#sc-comms');
+        await see(page, 'What is 5th period working on this term?');
+    },
     't-free': async (page) => {
         await see(page, '17 of 20 finished');
         await page.waitForFunction(() => window.agTeacher && typeof window.agTeacher.openReport === 'function', null, { timeout: WAIT });
         await page.evaluate(() => window.agTeacher.openReport('social-intelligence'));
         await see(page, '17 of 20 finished.');
     },
-    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); },
+    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); await see(page, '4th period is working on'); },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
         await page.fill('#pu-code', 'BELL3P');
@@ -87,7 +93,13 @@ const CHECKS = {
         await page.click('[data-a="joinname"]');
         await see(page, 'From Mr. Bell');
     },
-    's-return': async (page) => { await see(page, 'From Ms. Rivera'); await see(page, 'Save my progress'); },
+    's-return': async (page) => {
+        await see(page, 'Ms. Rivera wants you to work on');
+        await see(page, 'From Ms. Rivera');
+        await see(page, 'Save my progress');
+        // The focus shelf comes first on Home.
+        assert.equal(await page.evaluate(() => (document.querySelector('#sc-home-rows .sc-shelf h2') || {}).textContent), 'Ms. Rivera wants you to work on');
+    },
     's-saved': (page) => see(page, 'Welcome back, Jada B.'),
     's-device': async (page) => {
         await page.click('#pu-have');
@@ -143,8 +155,9 @@ for (const p of PERSONAS) {
     test(`persona ${p.id}: ${p.name}`, { skip: skip || !CHECKS[p.id] }, () => asPersona(p.id, CHECKS[p.id]));
 }
 
-// AA-136 (GC1): Mr. Bell's Assign sheet offers Also post it in Google Classroom. The demo blocks
-// Google's script (boot.js), so the press falls back to Copy link for Classroom, asking no host.
+// AA-136 (GC1): Mr. Bell's Assign sheet offers Also post it in Google Classroom. The demo opens
+// nothing outside itself (boot.js blocks classroom.google.com; AA-148), so the press opens no window and
+// falls back to Copy link for Classroom, asking no host.
 test('t-free: Mr. Bell\'s Assign sheet shows Also post it in Google Classroom, then Copy link for Classroom', { skip }, async () => {
     const { ctx, page, errors } = await open('/demo/?persona=t-free');
     try {
@@ -162,6 +175,8 @@ test('t-free: Mr. Bell\'s Assign sheet shows Also post it in Google Classroom, t
         await copy.waitFor({ state: 'visible', timeout: 6000 });
         assert.match((await copy.textContent()).replace(/\s+/g, ' '), /^Copy link for Classroom/);
         assert.equal(await page.evaluate(() => document.querySelectorAll('script[src*="apis.google.com"]').length), 0, 'no Google script in the demo');
+        assert.match(await page.textContent('#sc-assign .sc-gcstat'), /^Google Classroom can't open from here\./, 'it does not say a window opened, or that the browser blocked one');
+        assert.equal(ctx.pages().length, 1, 'no window opened');
         if (SHOTS) await page.screenshot({ path: join(SHOTS, 't-free-gc.png') });
         assert.deepEqual(errors, [], 'page errors');
     } finally { await ctx.close(); }

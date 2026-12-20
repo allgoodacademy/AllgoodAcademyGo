@@ -21,6 +21,10 @@ const DAY = 864e5;
 // and Today's 'stuck'), or a teacher's uid. A uid is never one of these words.
 export const TEACHER_FILTER_WORDS = ['terms', 'class', 'student', 'assign', 'active', 'done', 'stuck'];
 export const isTeacherFilter = (x) => TEACHER_FILTER_WORDS.includes(String(x || ''));
+// #/teachers/<page>: a page of its own under Teachers (FS2, AA-135: Teacher demand). Checked
+// before a uid is, so #/teachers/demand never opens a teacher's profile.
+export const TEACHER_PAGES = ['demand'];
+export const isTeacherPage = (x) => TEACHER_PAGES.includes(String(x || ''));
 
 // What a class was assigned, in Mission Control's order (lessons, games, then simulations
 // and stories), each with its optional due day from the class doc's assignedDue map.

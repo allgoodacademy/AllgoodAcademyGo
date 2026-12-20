@@ -384,10 +384,13 @@ test('modules (RT1, AA-101; AA-119): Rating rate is raters ÷ solo-finishing stu
             em('g', { summary: { mode: 'class' } }), em('h', { summary: { mode: 'class' } }),
             em('i', { completed: false }),
             { ...em('a'), sessionId: 'em_a_old', startedAt: d(40), lastSeenAt: d(40) },
-            // Water cycle: four finishes, one of them in Present mode (a class event on its session).
-            ...['a', 'b', 'c', 'd'].map(wc),
+            // Water cycle: five finishes, two of them in Present mode: an older class event on one
+            // session, and the shared present_mode { on: true } (AA-60 VS3) on the other.
+            ...['a', 'b', 'c', 'd', 'e'].map(wc),
         ],
-        events: [{ uid: 'd', sessionId: 'wc_d', stream: 'water-cycle', module: 'water-cycle', event: 'wc_step_start', meta: { step: 1, mode: 'class' }, ts: d(2) }],
+        events: [{ uid: 'd', sessionId: 'wc_d', stream: 'water-cycle', module: 'water-cycle', event: 'wc_step_start', meta: { step: 1, mode: 'class' }, ts: d(2) },
+            { uid: 'e', sessionId: 'wc_e', stream: 'water-cycle', module: 'water-cycle', event: 'present_mode', meta: { on: true }, ts: d(2) },
+            { uid: 'c', sessionId: 'wc_c', stream: 'water-cycle', module: 'water-cycle', event: 'present_mode', meta: { on: false }, ts: d(2) }],
         feedback: [
             { uid: 'a', gameName: 'El Mundial', rating: 5, timestamp: d(2) }, { uid: 'b', gameName: 'El Mundial', rating: 3, timestamp: d(2) },
             { uid: 'a', gameName: 'Water Cycle', rating: 4, source: 'end-prompt', timestamp: d(2) },

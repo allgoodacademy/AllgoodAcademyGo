@@ -150,7 +150,7 @@ which is what every figure on Insider is computed from. A module that passes `st
 | `seasons` | Reasons for the Seasons (`/simulations/seasons/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
 | `wolves-and-deer` | Wolves & Deer (`/simulations/wolves-and-deer/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
 | `snowball` | The Snowball (`/simulations/snowball/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text |
-| `dig` | The Dig (`/simulations/the-dig/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text. Events (prefix `dig_`, `meta.v: "1.0"`): `dig_start` (level, intro watched, mode), `dig_intro_end` (shot reached), `dig_prediction` (the shared `step`, `choiceId`, `mode`, plus The Dig's case, pick, match, letter position `pos`, and in Present mode the optional A–D vote `votes` counts), `dig_reveal` (the shared `step`, `prediction`, `matched`, plus case; sent as the reveal appears, right after the guess), `dig_time_step` (layer), `dig_deep_open` (case), `dig_skip_challenge`, `dig_check_done` (order, places, reason, pass, and `case1_first` / `case1_match`, the visit's first answer to Case 1, for the before-vs-after card), `dig_mode` (the shared `mode` class/solo and `step`), `dig_finish` (level). Steps: Case n is step n (Grades 3 to 5 skips step 6), Red Mesa is step 7; the dig report completes the session. `dig_prediction` / `dig_reveal` / `dig_mode` are the names and meta shapes every sim uses, so Insider and the nightly rollup read The Dig with no special case; only the "The Dig · before vs. after" card reads `dig_check_done` |
+| `dig` | The Dig (`/simulations/the-dig/`) | **no** — its own **Simulations** page (`#/simulations`), from its own stream-filtered queries; anonymous session only, no name or free text. Events (prefix `dig_`, `meta.v: "1.0"`): `dig_start` (level, intro watched, mode), `dig_intro_end` (shot reached), `dig_prediction` (the shared `step`, `choiceId`, `mode`, plus The Dig's case, pick, match, letter position `pos`, and in Present mode the optional A–D vote `votes` counts), `dig_reveal` (the shared `step`, `prediction`, `matched`, plus case; sent as the reveal appears, right after the guess), `dig_time_step` (layer), `dig_deep_open` (case), `dig_skip_challenge`, `dig_check_done` (order, places, reason, pass, and `case1_first` / `case1_match`, the visit's first answer to Case 1, for the before-vs-after card), `dig_finish` (level), and the shared, unprefixed `present_mode` (`on`: a signed-in teacher switched Present mode on or off; it replaced `dig_mode` in AA-60 VS3). Steps: Case n is step n (Grades 3 to 5 skips step 6), Red Mesa is step 7; the dig report completes the session. `dig_prediction` / `dig_reveal` are the names and meta shapes every sim uses, so Insider and the nightly rollup read The Dig with no special case; only the "The Dig · before vs. after" card reads `dig_check_done` |
 | `espanol` | El Viaje (`/espanol/el-viaje/`), El Mundial (`/espanol/el-mundial/`), La selva (`/espanol/la-selva/`) and La Habana (`/espanol/la-habana/`), all on one stream | **no** — its own **Español** page (`#/espanol`), from its own stream-filtered queries; their `game_scores` rows are split out by gameName. The student's existing session (a class member keeps their uid, so the class's teacher can read it under rules 6, 10b and 11b). Never the start-screen name, anything typed or the class-vote hand counts. Sessions tagged `?src=test` are left out of the Español page |
 
 **Español stories** (`/espanol/*`, 2026-11-27) report on one stream, `espanol`, loaded by
@@ -177,8 +177,8 @@ they are ready). What each records:
   the Puertas and paths so far, for resume (La selva has no resume yet; it also writes its
   Embarque → Aduana `checks` there itself, three picture taps each, instead of /js/espanol-checks.js;
   La Habana does the same with four picture taps each, plus `tr` / `trDone` for its two transfer sentences).
-- custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `class_mode` / `class_vote` (`{gate}`
-  only), `resume`, `ev_audio_play` and a few more. None carries a name or typed text.
+- custom events: `ev_start`, `ev_gate_lock`, `fork_open`, `present_mode` (`{on}`, a teacher switched Present mode on; it replaced `class_mode`
+  in AA-60 VS3), `class_vote` (`{gate}` only), `resume`, `ev_audio_play` and a few more. None carries a name or typed text.
 
 **Simulations** (`/simulations/*`) each report on their own stream and are in none of the core
 figures. Insider's Simulations page (`#/simulations`) loads every simulation's sessions and events
@@ -188,8 +188,8 @@ sessions, learners, completions, median active time, Present-mode use, how far l
 each prediction's answer split and how often the guess matched the model, the try-it step
 (first-try and eventual success, attempts, failure reasons, hints), and the explain-it /
 new-situation questions answered best on the first try. All four simulations share one event
-vocabulary (`<prefix>_prediction`, `_reveal`, `_attempt`, `_hint`, `_mode`, `_explanation`,
-`_transfer`), so a new simulation that keeps it needs its registry entry and nothing else.
+vocabulary (`<prefix>_prediction`, `_reveal`, `_attempt`, `_hint`, `_explanation`,
+`_transfer`, plus the shared `present_mode` `{on}` that every activity with a Present mode sends), so a new simulation that keeps it needs its registry entry and nothing else.
 
 **Take the Bait** is a Mob Control-style battle (fire your crew through multiplier gates, smash Scam HQ) followed by three Real or Bait? messages and Jodi's recap after every level. It is visible on the games hub and assignable
 in Mission Control, but on its own stream so holiday-scale play cannot skew the core funnel.
@@ -1062,3 +1062,54 @@ opens People → Teachers filtered to them.
 
 **Data health** warns when a rollup run takes more than 60 s longer than its baseline
 (`meta.baselineMs`, the first run's time after ON1, kept from run to run).
+
+## Teacher demand (FS2, AA-135)
+
+Insider → People → Teachers → **Teacher demand** (`#/teachers/demand`): what teachers tell us
+about their classes, the focus skills they pick, what they ask for that we don't have, and
+whether they assign what they picked. **Teacher data only.** The one student-derived number is
+"Right on the first try", a class total that teachers already see in Reports → Skills; no
+student is named and nothing new is collected. The maths is `public/insider/teacher-demand.js`
+(pure; `tests/insider-teacher-demand.test.mjs`), the walk is `npm run test:teacher-demand`.
+
+**Freshness: everything on the page is live** (read when the page opens, labelled "live" with
+the time). No rollup holds any of it, and no new index was needed.
+
+**Range.** Last 30 days · This school year (the default; from August 1, UTC) · All time. A
+class counts when it was **made** in the range (`classrooms.createdAt`; a class with no date
+only in All time). The funnel's two event cards count events in the same range.
+
+**Left out.** A class whose teacher has `isTest`, or that is itself `isTest`, unless "Show test
+data" is on. Events from test teachers likewise.
+
+| Number | Definition |
+| --- | --- |
+| Classes made · by N teachers | Classes in the range; N is their distinct teachers. |
+| Told us what the class is | Classes whose teacher saved a subject or a grade band in `users.teaching.{code}`. The % is of classes made. |
+| Picked focus skills | Classes with at least one skill or topic in `classrooms.focus`. The average is skills plus topics per class that picked. "Not sure yet" (`focus.notSure`) is counted on its own in the sub-line and is not a pick. |
+| Asked for something we don't have | Classes with a `gap` text, built or not. The sub-line says how many are marked built. |
+| What the classes are | Classes per `teaching.{code}.subject`. |
+| Grade bands | Classes per band in `teaching.{code}.grades`; a class can be in more than one. |
+| Topics picked | Classes per id in `focus.packs` (Lab Packs whose Labs have no skill tags yet). |
+| Skills · Classes | Classes with the skill in `focus.skills`. |
+| Skills · Taught in | The live Labs whose items carry the skill (the registry, the same join Reports uses). |
+| Skills · Right on the first try | Over the classes that picked the skill **and** assigned a Lab that teaches it: first tries right ÷ first tries, pooled across those classes (so a bigger class weighs more), from `skillSplits` in `mission-control/derive.js`. Under 5 students in total it reads "Not enough yet". It is a first try, not a grade. |
+| Skills · Said vs. did | "N of M assigned it": of the M classes that picked the skill, N have assigned at least one Lab that teaches it. Assigning another Lab doesn't count. Under 50% the pill warns and says "low". |
+| Wanted, not built yet | Every `gap` text that isn't marked built, in the teacher's words, with her subject and grade bands. Two asks are one line only when the text matches exactly after trimming. |
+| Name your class | Classes that told us what they are, of classes made (the same number as the tile). |
+| Next step 3 | **Teachers**, not classes (the events carry no class code): of those with a `focus_open` from `nextstep`, how many have a `focus_save`; `focus_later` is "Not now"; a save with "Not sure yet" is counted in the sub-line. |
+| Comms fallback | Teachers with a `focus_save` from `comms`, of those with a `focus_open` from `comms`. |
+
+**Mark built.** Picks a live module ("Built as"), previews who gets the note and its exact
+words, then sends each teacher who asked one `teacher_notices` note, "You asked. We built it.",
+with her own ask quoted, the module's name and an Open link. It goes through the audited
+`adminMessageTeachers` callable in template mode (`template: {kind: 'gap_built', codes,
+moduleId}`): the admin types nothing, the words are fixed in `functions/teacher-messages.js`,
+the only quoted text is the teacher's own ask going back to her, there is no email in v1, and
+a student can never be a recipient. The same write saves `gapBuiltAs` (the module id),
+`gapBuiltFor` (the wording it answered) and `gapBuiltAt` on her `teaching.{code}`. If she later
+changes the wording, it is a new ask and shows again. The preview and the send are both rows
+in the audit log.
+
+**The number this page is for:** asks marked built ÷ asks ("N asks marked built in this
+range" under the list, and the tile's sub-line).

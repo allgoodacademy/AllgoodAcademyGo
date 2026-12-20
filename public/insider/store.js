@@ -125,6 +125,29 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
                 },
             };
         }
+        // ONE CLASS'S ANSWERS (FS2, AA-135): 'attempts@class=CODE' is every graded answer of the
+        // class's students (users/{uid}/game_scores/{play}/scenario_attempts), read student by
+        // student the way Mission Control reads its own class, never the whole collection group.
+        // Each row carries its play's gameName, which says which Lab it belongs to. Teacher
+        // demand reads it only for classes that picked a focus skill. Capped at CLASS_LIMIT rows.
+        const am = /^attempts@class=([A-Za-z0-9_-]+)$/.exec(key);
+        if (am) {
+            return {
+                limit: CLASS_LIMIT, map: (x) => x, noCache: true,
+                run: async (n) => {
+                    const uids = [...new Set(classUids(am[1]) || [])];
+                    const rows = [];
+                    await Promise.all(uids.map(async (uid) => {
+                        const plays = await getDocs(collection(db, 'artifacts', appId, 'users', uid, 'game_scores'));
+                        await Promise.all(plays.docs.map(async (sd) => {
+                            const snap = await getDocs(collection(sd.ref, 'scenario_attempts'));
+                            snap.docs.forEach((a) => rows.push({ id: a.id, uid, sessionId: sd.id, gameName: sd.data().gameName || '', ...a.data() }));
+                        }));
+                    }));
+                    return { docs: rows.slice(0, n), capped: rows.length >= n };
+                },
+            };
+        }
         // ONE PERSON'S RECORDS (AA-116, PP1): 'sessions@uid=UID' is every session of one person
         // and 'help@uid=UID' their Help Center events, for their profile page. Equality filters
         // only, so the automatic single-field indexes serve them (no composite index, no

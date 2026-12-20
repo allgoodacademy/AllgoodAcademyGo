@@ -102,3 +102,5 @@
 /* AA-127: a step done inside a dialog (the Assign sheet) docks its card in the dialog's flow, at
    the top of its scrolling body: beside the controls, covering none, above the ring's shade. */
 .agh-tcard.agh-docked,.agh-tcard.agh-docked.agh-up{position:relative;z-index:2101;left:auto;right:auto;top:auto;bottom:auto;width:auto;margin:0 0 14px;box-shadow:none}
+.agh-policies{margin:26px 0 0;padding-top:18px;border-top:1px solid var(--color-hairline);font-size:15px;color:var(--color-ink-soft)}
+.agh-policies a{color:var(--color-teal-deep);font-weight:700}

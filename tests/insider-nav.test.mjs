@@ -29,6 +29,7 @@ const DRILL_DOWNS = {
     sources: "Growth's Where visits come from", teachers: 'People → Teachers link',
     teacher: 'People / Teachers / New users / a class → one teacher (#/teachers/<uid>, TP1)',
     student: 'People / a class / a module / the Inbox → one student (#/students/<uid>, PP1)',
+    demand: 'People → Teachers → "Teacher demand →" (#/teachers/demand, FS2, AA-135)',
 };
 
 test('every Insider page has a way in', () => {
@@ -38,10 +39,11 @@ test('every Insider page has a way in', () => {
     }
 });
 
-test('Growth has Growth, Channels, TPT and Blog tabs; Blog highlights Growth', () => {
+test('Growth has Growth, Happy path, Channels, TPT and Blog tabs; Blog and Happy path highlight Growth', () => {
     const growth = nav.SECTIONS.find((s) => s.key === 'growth');
-    assert.deepEqual(growth.tabs.map(([r]) => r), ['growth', 'channels', 'tpt', 'blog']);
+    assert.deepEqual(growth.tabs.map(([r]) => r), ['growth', 'path', 'channels', 'tpt', 'blog']);
     assert.equal(nav.SECTION_OF.blog, 'growth');
+    assert.equal(nav.SECTION_OF.path, 'growth', 'MH1 (AA-138): #/path is under Growth');
     assert.ok(!('blog' in nav.TAB_OF), '#/blog is its own tab, not a drill-down under Growth');
     assert.ok(!('blog' in DRILL_DOWNS));
 });
@@ -67,4 +69,16 @@ test('Blog: the article detail view opens and closes by keyboard', () => {
     const close = slice('function closeDrawer() {', "$('drawer-backdrop').onclick = closeDrawer;");
     assert.match(close, /blogView\.open = null/);
     assert.match(close, /else if \(wasBlog\) \{[^\n]*data-blog-open[^\n]*b\.focus\(\)/, 'focus returns to the opener');
+});
+
+// FS2 (AA-135): Teacher demand is reached from the Teachers view's header, and its hash is a
+// page, never a teacher's uid.
+test('Teacher demand: linked from People → Teachers, and #/teachers/demand is a page of its own', async () => {
+    assert.ok(html.includes('<a class="pill pill-quiet" id="link-teacher-demand" href="#/teachers/demand">Teacher demand →</a>'), 'the Teachers view links to it');
+    const { isTeacherPage, isTeacherFilter } = await import('../public/insider/teacher-profile.js');
+    assert.equal(isTeacherPage('demand'), true);
+    assert.equal(isTeacherFilter('demand'), false);
+    assert.equal(isTeacherPage('tp1_teacher'), false, 'a uid is still a teacher profile');
+    assert.match(html, /if \(page === 'teachers' && isTeacherPage\(arg\)\) \{ page = arg; arg = undefined; \}\n\s+if \(page === 'teachers' && arg && !isTeacherFilter\(arg\)\) page = 'teacher';/, 'the page check comes before the uid check');
+    assert.equal(nav.SECTION_OF.demand, 'people');
 });

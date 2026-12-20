@@ -375,3 +375,47 @@ test('La Habana: Insider Learning (the rollup) and Mission Control show the same
     assert.deepEqual(who((s) => MC.itemStatus(s, it).mastered === true), H.EXPECT.mastered);
     assert.deepEqual(who((s) => MC.itemStatus(s, it).mastered === false), H.EXPECT.finished.filter((u) => !H.EXPECT.mastered.includes(u)));
 });
+
+// THE HAPPY PATH (MH1, AA-138): one definition per stage, a funnel that never grows.
+test('MH1: teacherPath finds each stage; a second assignment counts only within 14 days of first results', async () => {
+    const MP = await import('../public/js/metrics.js');
+    const D = MP.DAY, NOW = Date.UTC(2026, 11, 19);
+    const t = MP.teacherPath({ signUpMs: NOW - 30 * D, previewMs: NOW - 31 * D, studentMs: NOW - 25 * D, resultsMs: NOW - 20 * D, assignedMs: [NOW - 28 * D, NOW - 10 * D], lastActiveMs: NOW - 2 * D }, NOW);
+    assert.deepEqual([t.try, t.in, t.results, t.second, t.habit], [NOW - 31 * D, NOW - 25 * D, NOW - 20 * D, NOW - 10 * D, NOW - 2 * D]);
+    assert.equal(MP.teacherPath({ studentMs: NOW - 25 * D, resultsMs: NOW - 20 * D, assignedMs: [NOW - 5 * D] }, NOW).second, null, '15 days after first results is too late');
+    assert.equal(MP.teacherPath({ studentMs: 'unknown' }, NOW).try, 'unknown', 'straight to a class with students: tried it');
+    assert.equal(MP.teacherPath({ previewMs: NOW - D }, NOW).in, null);
+    assert.equal(MP.teacherPath({ studentMs: NOW - 25 * D, resultsMs: NOW - 20 * D, assignedMs: [NOW - 19 * D], lastActiveMs: NOW - 31 * D }, NOW).habit, null, 'not active in 30 days');
+});
+
+test('MH1: studentPath: a second finish in ANOTHER visit within 14 days is Come back; saving and unassigned lessons', async () => {
+    const MP = await import('../public/js/metrics.js');
+    const D = MP.DAY, T0 = Date.UTC(2026, 11, 1);
+    const s = MP.studentPath({ startMs: T0, finishes: [{ ms: T0 + 20 * 60000, visit: 'a' }, { ms: T0 + 25 * 60000, visit: 'a' }, { ms: T0 + 3 * D, visit: 'b' }], saved: true, unassignedMs: T0 + D });
+    assert.deepEqual([s.start, s.finish, s.save, s.back, s.own], [T0, T0 + 20 * 60000, 'unknown', T0 + 3 * D, T0 + D]);
+    assert.equal(MP.studentPath({ startMs: T0, finishes: [{ ms: T0 + 60000, visit: 'a' }, { ms: T0 + 2 * D, visit: 'a' }] }).back, null, 'the same visit is not coming back');
+    assert.equal(MP.studentPath({ startMs: T0, finishes: [{ ms: T0 + 60000, visit: 'a' }, { ms: T0 + 15 * D, visit: 'b' }] }).back, null, 'after 14 days');
+    assert.equal(MP.studentPath({ startMs: T0, finishes: [{ ms: T0 + 60000, visit: 'a' }] }).save, null, 'not saved');
+});
+
+test('MH1: pathDays + pathFold: a funnel per range, counts only, gaps as medians; few under 10', async () => {
+    const MP = await import('../public/js/metrics.js');
+    const D = MP.DAY, T0 = Date.UTC(2026, 11, 1);
+    const people = [
+        { start: T0, finish: T0 + 10 * 60000, save: 'unknown', back: T0 + 2 * D, own: T0 + 5 * D },
+        { start: T0, finish: T0 + 30 * 60000, save: null, back: T0 + 3 * D, own: null },
+        { start: T0 + D, finish: null, save: null, back: null, own: T0 + D },
+        { start: null, finish: null, save: null, back: null, own: null },
+    ];
+    const days = MP.pathDays(MP.STUDENT_PATH, people);
+    assert.deepEqual(Object.keys(days).sort(), ['2026-12-01', '2026-12-02'], 'by the day of the first stage; nobody with no stage');
+    assert.ok(!JSON.stringify(days).includes('uid'), 'no uid');
+    const f = MP.pathFold(MP.STUDENT_PATH, days);
+    assert.deepEqual(f.map((x) => x.n), [3, 2, 1, 1, 1], 'the funnel');
+    assert.deepEqual(f.map((x) => x.any), [3, 2, 1, 2, 2], 'reached on its own');
+    assert.deepEqual(f.map((x) => x.pctPrev), [null, 67, 50, 100, 100]);
+    assert.equal(f[1].med, 20, 'median minutes to the first finish: 10 and 30');
+    assert.ok(f.every((x) => x.few), 'under 10');
+    assert.deepEqual(MP.pathFold(MP.STUDENT_PATH, days, '2026-12-02', '2026-12-02').map((x) => x.n), [1, 0, 0, 0, 0], 'a one-day range');
+    for (const stages of [MP.TEACHER_PATH, MP.STUDENT_PATH]) assert.equal(stages.length, 5);
+});

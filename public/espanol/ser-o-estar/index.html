@@ -52,10 +52,10 @@ h1{margin:8px 0 10px;font:700 clamp(44px,7vw,72px)/1.02 var(--font-display);lett
 .btn.primary{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:#fff}
 .btn.primary:hover{background:var(--orange);border-color:var(--orange)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.switch{display:flex;align-items:flex-start;gap:12px;margin:20px 0 0;padding:14px 16px;border-radius:14px;background:var(--paper);border:1px solid var(--line);max-width:30em}
-.switch input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--teal-d)}
-.switch label{font-weight:700;cursor:pointer}
-.switch span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.pnote{margin:20px 0 0;padding:12px 16px;border-radius:14px;background:var(--paper);border:1px solid var(--line);max-width:30em;font-size:14px;color:var(--soft)}
+.pnote b{display:block;color:var(--ink)}
+#present[aria-pressed="false"]{color:var(--ink)}
+#present[aria-pressed="true"]{background:var(--teal-d);border-color:var(--teal-d);color:#fff}
 .credit{margin:18px 0 0;font-size:13px;color:var(--soft)}
 
 /* repaso */
@@ -121,7 +121,7 @@ h1{margin:8px 0 10px;font:700 clamp(44px,7vw,72px)/1.02 var(--font-display);lett
 .tile.no{border-color:var(--bronze);background:#FBF1E4}.tile.no small{color:var(--amber-d)}
 .teach{margin-top:26px;padding:16px 18px;border-radius:14px;border:1.5px dashed var(--line);font-size:15px;color:var(--soft)}
 
-/* Modo clase: bigger type for the projector */
+/* Present mode: bigger type for the projector */
 body.clase .sentence{font-size:clamp(36px,5.4vw,58px)}
 body.clase .reveal{font-size:20px}
 
@@ -141,6 +141,7 @@ body.clase .reveal{font-size:20px}
   .domino,.domino:hover:not(:disabled),.domino:active:not(:disabled){transition:none;transform:none}
 }
 </style>
+<script src="/js/present-mode.js"></script>
 <script type="module" src="/js/auth-core.js"></script>
 <script type="module" src="/js/telemetry.js"></script>
 </head>
@@ -253,6 +254,8 @@ body.present .nav-shell.activity{display:none}
   <div class="tools">
     <button class="icon-btn" id="snd" type="button" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="on-only" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span lang="es">Sonido</span></button>
     <button class="icon-btn" id="salir" type="button" hidden lang="es">Salir</button>
+    <!-- Present mode (AA-60 VS2): shown only to a signed-in teacher account, as on The Dig. -->
+    <button class="icon-btn" id="present" type="button" aria-pressed="false" hidden>Present mode</button>
   </div>
 </header>
 <main id="game">
@@ -267,7 +270,7 @@ body.present .nav-shell.activity{display:none}
         <button class="btn primary" id="go" type="button" lang="es">Empezar</button>
         <button class="btn" id="rep" type="button" lang="es">Repaso rápido</button>
       </div>
-      <div class="switch"><input type="checkbox" id="clase"><label for="clase"><b lang="es">Modo clase</b><span>For the projector: the class votes with hands for 5 seconds before you tap.</span></label></div>
+      <p class="pnote" id="pnote" hidden><b>Present mode is on.</b> For the projector: the class votes with hands for 5 seconds before you tap.</p>
       <p class="credit">Voices from the story <i lang="es">La Habana</i> (AI voices, ElevenLabs). Rules based on the Real Academia Española, <i lang="es">Nueva gramática básica</i> (2011).</p>
     </div>
     <div class="art" aria-hidden="true">
@@ -320,7 +323,7 @@ body.present .nav-shell.activity{display:none}
       <a class="btn primary" id="historia" href="/espanol/la-habana/?src=ser-o-estar"><span lang="es">¿Quieres la historia? La Habana →</span></a>
       <button class="btn" id="again" type="button" lang="es">Otra ronda</button>
     </div>
-    <p class="teach"><b>For teachers:</b> use it as a bell-ringer. Project it, switch on <span lang="es">Modo clase</span>, and let the room vote with hands. Play it again next week: same pairs, new order. A “match” means the student chose the verb that says what the picture means.</p>
+    <p class="teach"><b>For teachers:</b> use it as a bell-ringer. Project it, sign in and switch on Present mode (the button at the top), and let the room vote with hands. Play it again next week: same pairs, new order. A “match” means the student chose the verb that says what the picture means.</p>
     <p class="credit">Rules based on the Real Academia Española, <i lang="es">Nueva gramática básica de la lengua española</i> (2011). Voices: AI (ElevenLabs), from the story <i lang="es">La Habana</i>.</p>
   </section>
 </main>
@@ -350,6 +353,18 @@ const params = new URLSearchParams(location.search);
 
 let ITEMS = [];
 const itemsReady = fetch('/espanol/ser-o-estar/items.json').then((r) => r.json()).then((d) => { ITEMS = d; });
+// Present mode: see the wiring at the bottom. PRESENT is true only for a signed-in teacher.
+const AP = window.AgPresent;
+let PRESENT = false;
+const PRESENT_ASK = (AP && AP.urlAsk()) || (params.get('clase') === '1' ? 'on' : null);
+const teacherReady = new Promise((resolve) => {
+    if (!AP) { resolve(null); return; }
+    (function wait(n) {
+        if (window.AuthCore) { AP.teacher(window.AuthCore).then(resolve); return; }
+        if (n > 300) { resolve(null); return; }
+        setTimeout(() => wait(n + 1), 50);
+    })(0);
+});
 const S = { order: [], i: 0, res: [], clase: false, sound: true, picked: false, timer: null, finished: false, games: 0 };
 
 /* ---------- telemetry (best effort: the game plays the same if Firebase is blocked) ---------- */
@@ -459,7 +474,8 @@ async function start() {
     if (S.finished) { const t = T(); if (t) try { t.restart(); } catch (e) { /* ignore */ } }
     S.finished = false;
     S.order = dealGame(ITEMS);
-    S.i = 0; S.res = []; S.clase = $('clase').checked;
+    if (PRESENT_ASK === 'on') await Promise.race([teacherReady, new Promise((r) => setTimeout(r, 2500))]);   // a "Show on screen" link: wait for the teacher check
+    S.i = 0; S.res = []; S.clase = PRESENT;
     document.body.classList.toggle('clase', S.clase);
     track('soe_start', { classMode: S.clase, items: S.order.map((x) => x.id), game: S.games + 1, src: params.get('src') || null, ...firstPlay() });
     show('s-round');
@@ -505,7 +521,7 @@ function round() {
     if (S.clase) vote();
     else $('t-round').focus({ preventScroll: true });
 }
-// Modo clase: a 5-second hands-up count before the dominoes unlock.
+// Present mode: a 5-second hands-up count before the dominoes unlock.
 function vote() {
     const d = $('doms');
     d.querySelectorAll('.domino').forEach((b) => { b.disabled = true; });
@@ -621,8 +637,32 @@ $('pistaBtn').onclick = () => {
     $('pistaBtn').setAttribute('aria-expanded', String(!tx.hidden));
     if (!tx.hidden) track('soe_pista', { item: S.order[S.i] && S.order[S.i].id });
 };
-// ?clase=1 (Show on screen from the teacher dashboard) starts with Modo clase switched on.
-if (params.get('clase') === '1') $('clase').checked = true;
+/* ---------- Present mode (AA-60 VS2; the model is The Dig) ----------
+   One button, shown only to a signed-in teacher account. Off unless the link asks (#present from
+   "Show on screen"; ?clase=1 is the old link and still works) or this teacher left it on last
+   time (/js/present-mode.js). A student who adds the parameter plays solo: no button, no mode.
+   What it does is unchanged: the 5-second hands-up count, and classMode on the same events.
+   Turning it on or off sends present_mode { on }, the event every activity shares (VS3). */
+function setPresent(on) {
+    PRESENT = !!on;
+    $('present').setAttribute('aria-pressed', String(PRESENT));
+    $('pnote').hidden = !PRESENT;
+    document.body.classList.toggle('present', PRESENT);   // hides the site nav, as on the sims
+    track('present_mode', { on: PRESENT });   // the one shared event (AA-60 VS3); a setting, not a learning action
+}
+teacherReady.then((t) => {
+    if (!t) return;
+    $('present').hidden = false;
+    if (AP.decide(t.uid, PRESENT_ASK)) setPresent(true);
+    $('present').onclick = () => {
+        // Mid-game the switch starts the game over in the new mode; it asks first only then.
+        const midGame = !$('s-round').hidden && S.res.length > 0 && !S.finished;
+        if (midGame && !window.confirm('Switch now? This game starts over.')) return;
+        setPresent(!PRESENT);
+        AP.remember(t.uid, PRESENT);
+        if (!$('s-round').hidden) { stopAudio(); clearInterval(S.timer); start(); }
+    };
+});
 document.addEventListener('keydown', (e) => {
     if ($('s-round').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
     if ((e.key === '1' || e.key === '2') && !S.picked) {

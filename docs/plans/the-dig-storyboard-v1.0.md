@@ -157,7 +157,7 @@ All three print clean in black and white (line art, no tints) and also work on s
 
 *Audio (AA-83):* Jodi's voice sends the shared `audio_mode` event (`mode: listen | read`) when the student picks on the start card or flips the speaker toggle, unprefixed, as the Labs do. No new event and no new field.
 
-*Built (AA-63):* the guess, reveal and Present events use the names and meta shapes every sim shares (`<prefix>_prediction`, `_reveal`, `_mode`), so Insider and the nightly rollup read The Dig like the other four. The table above shows the final names.
+*Built (AA-63):* the guess, reveal and Present events use the names and meta shapes every sim shares (`<prefix>_prediction`, `_reveal`; Present mode is the shared `present_mode` `{on}` since AA-60 VS3, which replaced `dig_mode`), so Insider and the nightly rollup read The Dig like the other four. The table above shows the final names.
 
 No efficacy claims until this data exists.
 

@@ -63,13 +63,15 @@ test('deal(): no repeat, no letter more than twice, no A-B-C or C-B-A run, in 5,
 
 test('telemetry: exactly the storyboard events, on stream dig, version 1.0', () => {
     const logged = new Set([...PAGE.matchAll(/\blog\('([a-z_]+)'/g)].map((m) => `dig_${m[1]}`));
-    assert.deepEqual([...logged].sort(), ['dig_check_done', 'dig_deep_open', 'dig_finish', 'dig_intro_end', 'dig_mode',
+    assert.deepEqual([...logged].sort(), ['dig_check_done', 'dig_deep_open', 'dig_finish', 'dig_intro_end',
         'dig_prediction', 'dig_reveal', 'dig_skip_challenge', 'dig_start', 'dig_time_step'].sort());
     // The shared names carry the shared meta shapes Insider and functions/rollups.js read.
     assert.match(PAGE, /log\('prediction',pm\)/);
     assert.match(PAGE, /pm=\{step:st,choiceId:v,mode:PRESENT\?'class':'solo',case:c\.id,pick:v,match:ok,pos:/);
     assert.match(PAGE, /log\('reveal',\{step:st,prediction:v,matched:ok,case:c\.id\}\)/);
-    assert.match(PAGE, /log\('mode',\{mode:on\?'class':'solo',step:curStep\(\)\}\)/);
+    // Present mode is the one shared, unprefixed event (AA-60 VS3); it replaced dig_mode.
+    assert.match(PAGE, /send\('track','present_mode',\{on:on\}\)/);
+    assert.doesNotMatch(PAGE, /log\('mode'/);
     assert.match(PAGE, /Telemetry\.init\(\{ module:'the-dig', gameName:'The Dig', stepsTotal:7, stream:'dig' \}\)/);
     assert.match(PAGE, /var VERSION='1\.0';/);
     assert.match(fnSource('report'), /case1_first:S\.picks\.meet/, 'dig_check_done carries the first answer to Case 1');

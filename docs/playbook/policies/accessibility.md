@@ -3,10 +3,11 @@ id: pol-accessibility
 title: "Policy: accessibility"
 type: policy
 summary: WCAG 2.1 AA required, 2.2 AA targeted.
-verified: 2026-11-29
+verified: 2026-12-19
 help:
 draft: false
 public: true
+anchor: accessibility
 ---
 
 ## In plain English
@@ -19,4 +20,4 @@ Thank you for telling us. Accessibility is a requirement for everything we build
 
 ## What's actually happening
 
-The Art Director runs the Brand Locker accessibility checklist (`docs/brand-locker.md`) before every visual ships. There's no public accessibility statement on the site yet; it arrives with /policies/.
+The Art Director runs the Brand Locker accessibility checklist (`docs/brand-locker.md`) before every visual ships. The public accessibility statement is /policies/#accessibility.

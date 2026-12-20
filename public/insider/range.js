@@ -13,6 +13,8 @@
 
 export const DAY = 86400000;
 export const PRESETS = [['week', 'This week'], ['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time'], ['custom', 'Custom…']];
+// Teacher demand (FS2, AA-135) asks its own three: Last 30 days · This school year · All time.
+export const DEMAND_PRESETS = [['30', 'Last 30 days'], ['year', 'This school year'], ['all', 'All time']];
 const FIXED = { 7: 7, 30: 30, 90: 90 };
 const ISO = /^\d{4}-\d\d-\d\d$/;
 
@@ -22,11 +24,18 @@ export const addDays = (key, n) => dayKey(dayMs(key) + n * DAY);
 export const daySpan = (from, to) => Math.round((dayMs(to) - dayMs(from)) / DAY) + 1;
 const validDay = (k) => ISO.test(k || '') && !Number.isNaN(dayMs(k)) && dayKey(dayMs(k)) === k;
 
-// A choice, as stored and as written in the hash: 'week', '7', '30', '90', 'all' or
+// The school year a day falls in starts on the August 1 on or before it (UTC, like every
+// rollup day): Dec 20, 2026 and May 3, 2027 are both in the year that began 2026-08-01.
+export function schoolYearStart(key) {
+    const y = Number(key.slice(0, 4));
+    return `${key.slice(5, 7) >= '08' ? y : y - 1}-08-01`;
+}
+
+// A choice, as stored and as written in the hash: 'week', 'year', '7', '30', '90', 'all' or
 // 'custom:YYYY-MM-DD..YYYY-MM-DD'. Anything else is null (the page keeps its default).
 export function parseChoice(s) {
     const v = String(s == null ? '' : s).trim();
-    if (v === 'week' || v === 'all' || FIXED[v]) return { kind: v };
+    if (v === 'week' || v === 'year' || v === 'all' || FIXED[v]) return { kind: v };
     const m = /^custom:(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/.exec(v);
     if (m && validDay(m[1]) && validDay(m[2])) { const [from, to] = m[1] <= m[2] ? [m[1], m[2]] : [m[2], m[1]]; return { kind: 'custom', from, to }; }
     return null;
@@ -70,6 +79,13 @@ export function bounds(c, endKey) {
         from = addDays(endKey, -dow); to = endKey; label = 'this week'; prevLabel = 'last week';
         const n = daySpan(from, to);
         return { from, to, days: n, label, prevFrom: addDays(from, -7), prevTo: addDays(to, -7), prevLabel };
+    }
+    if (c.kind === 'year') {
+        // This school year so far, against the same days of the school year before.
+        from = schoolYearStart(endKey); to = endKey;
+        const back = (k) => `${Number(k.slice(0, 4)) - 1}${k.slice(4)}`;
+        const prevTo = validDay(back(to)) ? back(to) : addDays(back(addDays(to, -1)), 0);
+        return { from, to, days: daySpan(from, to), label: 'this school year', prevFrom: back(from), prevTo, prevLabel: 'the school year before, to the same date' };
     }
     if (FIXED[c.kind]) { const n = FIXED[c.kind]; to = endKey; from = addDays(endKey, -(n - 1)); label = `last ${n} days`; prevLabel = `previous ${n} days`; }
     else { from = c.from; to = c.to; const n = daySpan(from, to); label = spanLabel(from, to); prevLabel = n === 1 ? 'the day before' : `previous ${n} days`; }

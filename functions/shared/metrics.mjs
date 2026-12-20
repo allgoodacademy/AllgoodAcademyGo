@@ -211,3 +211,115 @@ export function isQuiet(rec, now) {
 export function timeOnScreen(sessions) {
     return list(sessions).reduce((a, s) => a + (s && typeof s.activeMs === 'number' && s.activeMs > 0 ? s.activeMs : 0), 0);
 }
+
+/* ── THE HAPPY PATH (MH1, AA-138, 2026-12-19) ─────────────────────────────────────────────
+   The Happy Path Map v1.0's five stages for teachers and for students, each one definition here
+   (docs/data-dictionary.md §10 is the wording). functions/rollups.js finds each person's stage
+   moments and calls pathPerson() and pathDays(); Insider folds the days for its range with
+   pathFold(). A stage counts people who reached it AND every stage before it (a funnel: no
+   stage can count more than the one before; check-invariants [path]). A person belongs to the
+   range their FIRST stage falls in (a cohort), so a range's funnel follows the people who
+   started in it. COUNTS ONLY: the stored document holds, per UTC day, how many people reached
+   each stage and the gaps between stages, never who. */
+export const PATH_WINDOW_DAYS = 14;   // a second assignment, or a second finish, within this
+export const PATH_ACTIVE_DAYS = 30;   // "part of how I teach": active in the last 30 days
+export const PATH_FEW = 10;           // under this, Insider says not to decide on the stage
+
+// Each stage: id, the name on the bar, what it counts, and how its gap is measured
+// (gap: from which earlier stage, or 'signUp'; unit 'days' | 'minutes').
+export const TEACHER_PATH = [
+    { id: 'try', name: 'Try it', counts: 'Teacher visitors who played a lesson (a teacher who went straight to a class with students counts too)' },
+    { id: 'in', name: 'Get them in', counts: 'Teachers with a class that has at least one student', gap: 'try', unit: 'days' },
+    { id: 'results', name: 'First results', counts: 'Teachers with at least one student result: the first finish in their class', gap: 'signUp', unit: 'days' },
+    { id: 'second', name: 'Second assignment', counts: `Teachers who assigned another module within ${PATH_WINDOW_DAYS} days of their first results`, gap: 'results', unit: 'days' },
+    { id: 'habit', name: 'Part of how I teach', counts: `Teachers past Second assignment who were active in the last ${PATH_ACTIVE_DAYS} days`, gap: 'second', unit: 'days' },
+];
+export const STUDENT_PATH = [
+    { id: 'start', name: 'Get in', counts: 'Student visitors who started a lesson (a learning action, not a tap)' },
+    { id: 'finish', name: 'First finish', counts: 'Starters who finished one', gap: 'start', unit: 'minutes' },
+    { id: 'save', name: 'Keep my progress', counts: 'Finishers who saved (a save code or Google)', gap: 'finish', unit: 'days' },
+    { id: 'back', name: 'Come back', counts: `Students with a second finish in another visit within ${PATH_WINDOW_DAYS} days of their first`, gap: 'finish', unit: 'days' },
+    { id: 'own', name: 'Own my growth', counts: 'Students who started a lesson nobody assigned them', gap: 'start', unit: 'days' },
+];
+
+const pathMs = (v) => (typeof v === 'number' && v > 0 ? v : null);
+const firstAfter = (list, from, to) => { const v = (list || []).filter((t) => typeof t === 'number' && t >= from && t <= to); return v.length ? Math.min(...v) : null; };
+
+/* One TEACHER's stage moments. f: { signUpMs, previewMs (first lesson played as a teacher),
+   studentMs (first student joined one of her classes; 'unknown' when one did and no date is
+   kept), resultsMs (the first finish in her class), assignedMs: [ms] (each time she assigned
+   something, from content_assigned), lastActiveMs }. Each stage: ms, 'unknown' or null. */
+export function teacherPath(f = {}, now) {
+    const into = f.studentMs || null;
+    const tryIt = pathMs(f.previewMs) || (into ? 'unknown' : null);
+    const results = into ? pathMs(f.resultsMs) : null;
+    const second = results ? firstAfter(f.assignedMs, results, results + PATH_WINDOW_DAYS * DAY) : null;
+    const habit = second && pathMs(f.lastActiveMs) && now - f.lastActiveMs <= PATH_ACTIVE_DAYS * DAY ? f.lastActiveMs : null;
+    return { signUp: pathMs(f.signUpMs), try: tryIt, in: into, results, second, habit };
+}
+
+/* One STUDENT's stage moments. f: { startMs (metrics firstActionMs), finishes: [{ ms, visit }]
+   (each finished play and the visit it was in), saved (a save code or Google), unassignedMs
+   (the first lesson started that none of her classes assigned her, or null) }. */
+export function studentPath(f = {}) {
+    const start = pathMs(f.startMs);
+    const fin = (f.finishes || []).filter((x) => x && pathMs(x.ms)).sort((a, b) => a.ms - b.ms);
+    const finish = start && fin.length ? fin[0].ms : null;
+    const back = finish ? (fin.find((x) => x.visit !== fin[0].visit && x.ms > finish && x.ms <= finish + PATH_WINDOW_DAYS * DAY) || {}).ms || null : null;
+    return { start, finish, save: finish && f.saved ? 'unknown' : null, back, own: pathMs(f.unassignedMs) };
+}
+
+/* How far a person got: the number of stages reached in a row from the first (0 to 5). */
+export function pathReach(stages, moments) {
+    let k = 0;
+    while (k < stages.length && moments[stages[k].id] != null) k++;
+    return k;
+}
+
+/* The per-day record (stored as insider_summary/path): people → { 'YYYY-MM-DD': { n: [5 counts],
+   a: [5 counts], g: { <stage id>: [gaps] } } }, keyed by the UTC day of each person's first
+   stage (people who reached none are not counted). n: reached the stage and every one before it
+   (the funnel). a: reached the stage on its own terms, whatever came before (so "Come back" is
+   not hidden when few students save). A gap is between two known moments (days to one decimal,
+   minutes whole), only for those in the funnel at that stage. No uid, no name. */
+export function pathDays(stages, people) {
+    const out = {};
+    const firstOf = (m) => (typeof m[stages[0].id] === 'number' ? m[stages[0].id] : null);
+    (people || []).forEach((m) => {
+        const k = pathReach(stages, m);
+        if (!k && !stages.some((s) => m[s.id] != null)) return;
+        const anchor = firstOf(m) || pathMs(m.signUp) || stages.map((s) => m[s.id]).find((v) => typeof v === 'number');
+        if (!anchor) return;
+        const day = new Date(anchor).toISOString().slice(0, 10);
+        const d = out[day] || (out[day] = { n: stages.map(() => 0), a: stages.map(() => 0), g: {} });
+        stages.forEach((s, i) => { if (m[s.id] != null) d.a[i]++; });
+        for (let i = 0; i < k; i++) {
+            d.n[i]++;
+            const s = stages[i];
+            if (!s.gap) continue;
+            const a = m[s.gap], b = m[s.id];
+            if (typeof a !== 'number' || typeof b !== 'number' || b < a) continue;
+            const v = s.unit === 'minutes' ? Math.round((b - a) / 60000) : Math.round((b - a) / DAY * 10) / 10;
+            (d.g[s.id] || (d.g[s.id] = [])).push(v);
+        }
+    });
+    return out;
+}
+
+/* A range's funnel from the per-day record: days from `from` to `to` (YYYY-MM-DD, inclusive; null
+   for all time). -> [{ id, name, counts, n, any, pctPrev, med, unit, gapFrom, few }] */
+export function pathFold(stages, days, from = null, to = null) {
+    const n = stages.map(() => 0), a = stages.map(() => 0), g = {};
+    Object.entries(days || {}).forEach(([day, d]) => {
+        if ((from && day < from) || (to && day > to)) return;
+        (d.n || []).forEach((c, i) => { if (i < n.length) n[i] += c; });
+        (d.a || []).forEach((c, i) => { if (i < a.length) a[i] += c; });
+        Object.entries(d.g || {}).forEach(([id, list]) => { (g[id] || (g[id] = [])).push(...list); });
+    });
+    const median = (l) => { if (!l || !l.length) return null; const s = [...l].sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2 * 10) / 10; };
+    return stages.map((s, i) => ({
+        id: s.id, name: s.name, counts: s.counts, n: n[i], any: a[i],
+        pctPrev: i === 0 ? null : (n[i - 1] ? Math.round(n[i] / n[i - 1] * 100) : null),
+        med: median(g[s.id]), unit: s.unit || null, gapFrom: s.gap || null, few: n[i] < PATH_FEW,
+    }));
+}

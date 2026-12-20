@@ -105,6 +105,17 @@
         .vchip { display: inline-block; padding: .05rem .5rem; border-radius: 9999px; border: 1px solid var(--color-ink-soft); font-size: 12px; font-weight: 700; color: var(--color-ink); white-space: nowrap; }
         @media (max-width: 640px) { .frow, .frow-wide { grid-template-columns: 1fr auto; } .frow .fbar { grid-column: 1 / -1; grid-row: 2; } .ans { grid-template-columns: 1fr auto; } .ans .fbar { grid-column: 1 / -1; grid-row: 2; } }
         .mhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; }
+        /* Teacher demand (FS2, AA-135). */
+        .td-n { font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+        .td-big { font-size: 22px; font-weight: 700; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+        .td-fstep { border: 1px solid var(--color-hairline); border-radius: 12px; padding: 12px; }
+        .td-bar { border-radius: 6px; padding: 2px 4px; }
+        .td-bar:focus-visible { outline: 3px solid var(--color-orange); outline-offset: 2px; }
+        .td-bar:hover .fbar > span, .td-bar:focus-visible .fbar > span { background: var(--color-teal-deep); }
+        .td-ok { background: var(--color-teal-wash); color: var(--color-teal-deep); }
+        .td-warn { background: var(--color-rwr-wash); color: var(--color-orange-deep); }
+        .td-live { font-size: 12px; color: var(--color-ink-soft); white-space: nowrap; }
+        #page[data-page="demand"] .pchip { white-space: normal; }
         .pchip { display: inline-flex; align-items: center; gap: .25rem; padding: .15rem .55rem; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
         .batch-bar { position: sticky; top: 0; z-index: 10; }
         /* AA-99: Insider > TPT. Gains are green/red (Tailwind emerald-700 / red-700); the chart
@@ -311,14 +322,14 @@
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
         import { teacherActivity } from './registry.js';
-        import { questionSplits, answerNotes, attemptsByStep, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
+        import { questionSplits, answerNotes, attemptsByStep, skillSplits, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
         import { MODULE_DATA } from '/mission-control/module-data.js';
         // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
         import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs, masteryRule } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
-        import { classSummary, whereSentence, teacherSource, isTeacherFilter, missionStudent, itemMaker, calendarDays } from './teacher-profile.js';
+        import { classSummary, whereSentence, teacherSource, isTeacherFilter, isTeacherPage, missionStudent, itemMaker, calendarDays } from './teacher-profile.js';
         import { displayNameOf, realNameOf, secondLineOf, isGeneratedNickname, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail } from './people.js';
         import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity, renderVisits } from './activity.js';
         import { viewFunnel, teacherEntries, groupVisits, markStopped, durationWords } from './teacher-activity.js';
@@ -332,9 +343,11 @@
         // BI1 (AA-121): the drill-down lists, What needs attention, What the numbers mean, the tour.
         import * as DR from './drill.js';
         import * as RG from './range.js';
+        import * as TD from './teacher-demand.js';
         import * as INS from './insights.js';
         // TF1 (AA-123): the Teacher pulse and rule 8 over teacher_checkins.
         import * as PULSE from './pulse.js';
+        import { TEACHER_PATH, STUDENT_PATH, pathFold, PATH_FEW } from '/js/metrics.js';
         import { TERMS } from './terms.js';
         import { runTour } from './tour.js';
 
@@ -391,6 +404,8 @@
             moduleNameById = Object.fromEntries((registry.modules || []).map(m => [m.id, m.reportName || m.name]));
             registryById = new Map((registry.modules || []).map(m => [m.id, m]));
             gameByModule = Object.fromEntries(GAMES.map(g => [g.module, g]));
+            // The skill catalog (AA-130), for Teacher demand's skill names (FS2, AA-135).
+            try { const r = await fetch('/data/skills.json', { cache: 'no-cache' }); if (r.ok) SKILL_CATALOG = await r.json(); } catch (e) { /* the page says no skill was picked */ }
             // Each simulation's step names (simulations.json, matched by url), for Learning's funnel.
             try { const sj = await (await fetch('/data/simulations.json', { cache: 'no-cache' })).json(); SIMS.forEach(x => { const m = (sj.simulations || []).find(y => y.url === x.url); if (m && Array.isArray(m.steps)) SIM_STEPS[x.id] = m.steps; }); } catch (e) { /* step numbers instead */ }
             // Each video's stops (watch.json): prompts, options and right answers, for its panel.
@@ -444,8 +459,8 @@
            folded from the rollup's per-day document (insider_summary/days_0..3) and compared
            with the previous range of the same length. The header's 7d / 30d / 90d / All picker
            stays for the pages that only have fixed ranges (Games, Help, Sources, Blog…). */
-        const RANGE_PAGE = { today: 'today', modules: 'learning', module: 'learning', questions: 'learning', growth: 'growth', users: 'people' };
-        const RANGE_DEFAULT = { today: 'week', learning: '30', growth: '30', people: '7' };
+        const RANGE_PAGE = { today: 'today', modules: 'learning', module: 'learning', questions: 'learning', growth: 'growth', path: 'growth', users: 'people', demand: 'demand' };
+        const RANGE_DEFAULT = { today: 'week', learning: '30', growth: '30', people: '7', demand: 'year' };
         const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
         const rangeChoice = {};
         Object.keys(RANGE_DEFAULT).forEach(k => { rangeChoice[k] = RG.readChoice(LS, k) || RG.parseChoice(RANGE_DEFAULT[k]); });
@@ -455,7 +470,7 @@
         // dropped in derive(), the one place data enters the page, unless this is on.
         let showTest = false;
         try { showTest = localStorage.getItem('insider_show_test') === '1'; } catch (e) { /* storage blocked */ }
-        let inboxView = { source: 'all', kind: 'all', search: '', selected: new Set(), open: new Set() };   // AA-75: ticked rows, expanded rows
+        let inboxView = { source: 'all', kind: 'all', search: '', spam: false, selected: new Set(), open: new Set() };   // spam: AA-126   // AA-75: ticked rows, expanded rows
         let feedbackView = { course: 'all', group: 'all' };   // group: 'all' | 'espanol'
 
         const $ = id => document.getElementById(id);
@@ -636,6 +651,18 @@
             } else tip.classList.add('hidden');
         });
 
+        // The same tooltip on keyboard focus (FS2, AA-135): under the focused bar.
+        document.addEventListener('focusin', (e) => {
+            const t = e.target.closest && e.target.closest('[data-tip][tabindex]');
+            if (!t) return;
+            const r = t.getBoundingClientRect();
+            tip.textContent = t.getAttribute('data-tip');
+            tip.classList.remove('hidden');
+            tip.style.left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + 8)) + 'px';
+            tip.style.top = Math.min(window.innerHeight - 28, r.bottom + 4) + 'px';
+        });
+        document.addEventListener('focusout', (e) => { if (e.target.closest && e.target.closest('[data-tip][tabindex]')) tip.classList.add('hidden'); });
+
         // ------------------------------------------------------------------
         // CHARTS — single-series, one brand hue, thin marks, recessive axes.
         // ------------------------------------------------------------------
@@ -778,10 +805,13 @@
             return `<section class="v2-card p-4 mb-4 rc" aria-labelledby="rc-h" data-rc-page="${key}"><h2 id="rc-h" class="text-base font-bold v2-ink mb-2">Range</h2>
                 <div class="flex flex-wrap gap-2" role="group" aria-labelledby="rc-h">${RG.PRESETS.map(btn).join('')}</div>${custom}<div class="mt-2">${span}</div></section>`;
         }
+        let wantFocus = null;
         function bindRange() {
             const box = $('page').querySelector('[data-rc-page]'); if (!box) return;
             const key = box.dataset.rcPage;
-            const again = (sel) => setTimeout(() => { const el = $('page').querySelector(sel); if (el) el.focus(); }, 0);
+            // A range change can blank the page while it loads; paint() puts the focus back on the
+            // chosen control once it is drawn again, unless the reader has moved on.
+            const again = (sel) => { wantFocus = { sel, at: Date.now() }; setTimeout(() => { const el = $('page').querySelector(sel); if (el) el.focus(); }, 0); };
             box.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
                 const k = b.dataset.rc;
                 if (k === 'custom') {
@@ -820,8 +850,9 @@
                 case 'questions': return [M, S('modules')];
                 case 'numbers': return [];
                 case 'growth': return [M, S('growth'), ...DAYS_KEYS(), 'stripe_events', 'stripe_unmatched'];
+                case 'path': return [M, S('path'), ...DAYS_KEYS()];
                 // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
-                case 'health': return [M, S('today'), S('modules'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
+                case 'health': return [M, S('today'), S('modules'), S('path'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
                 case 'audit': return ['users', 'admin_audit'];
                 case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
@@ -836,6 +867,10 @@
                 // PP1: one student's profile: People's sources (cached when opened from People) plus
                 // that student's own sessions and Help events, each one query by uid.
                 case 'student': return [M, ...CORE, 'classrooms', 'insider_people', 'messages', ...personKeys(arg, true)];
+                // FS2 (AA-135): Teacher demand is live: the classes, the profiles, the teacher stream's
+                // events for the range and, once the roster is in, the answers of the classes that
+                // picked a skill and assigned its Lab.
+                case 'demand': return ['users', 'classrooms', demandEventsKey(), ...demandAttemptKeys()];
                 case 'games': return arg ? ['game_scores', ssOf('module', arg), ...(arg === 'take-the-bait' ? [TTB_KEYS[1]] : [])] : [M, S('games')];
                 case 'takethebait': return TTB_KEYS;
                 case 'simulations': { const sim = pickedSim(arg); return [M, S('simulations'), ...(sim ? [ssOf('stream', sim.stream), evOf('stream', sim.stream)] : [])]; }
@@ -1296,7 +1331,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', path: 'Happy path', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', demand: 'Teacher demand', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1310,16 +1345,17 @@
             { key: 'learning', label: 'Learning', tabs: [['modules', 'Modules'], ['questions', 'Questions'], ['numbers', 'What the numbers mean']] },
             // AA-99: TPT growth per listing is its own tab after Channels. The How I build
             // articles' stats (#/blog) are the Blog tab: since AA-73 they had no way in.
-            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
+            // MH1 (AA-138): Happy path, the teacher and student stage funnels, right after Growth.
+            { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['path', 'Happy path'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
             { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help'], ['demo', 'Demo']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
         const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', module: 'modules', courses: 'modules', games: 'modules', simulations: 'modules', espanol: 'modules', learning: 'modules' };
-        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people', student: 'people' };
+        const SECTION_OF = { today: 'today', users: 'people', classrooms: 'people', teacher: 'people', student: 'people', demand: 'people' };
         SECTIONS.forEach(sec => sec.tabs.forEach(([r]) => { SECTION_OF[r] = sec.key; }));
         ['modules', 'module', 'courses', 'games', 'simulations', 'espanol', 'learning', 'takethebait'].forEach(r => { SECTION_OF[r] = 'learning'; });
-        ['growth', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
+        ['growth', 'path', 'sources', 'channels', 'tpt', 'blog'].forEach(r => { SECTION_OF[r] = 'growth'; });
         const tabHref = (r) => (r === 'users' ? '#/people' : `#/${r}`);
         const ALIAS = { people: 'users', overview: 'today', '': 'today' };
         // DR1: ?range=… is the range control's, not part of the route.
@@ -1341,6 +1377,8 @@
             page = ALIAS[page] !== undefined ? ALIAS[page] : page;
             if (page === 'classrooms' && !arg) page = 'users';   // the class list is People → Classes
             // TP1: #/teachers/<uid> is one teacher's profile; #/teachers/<step> stays People's filter.
+            // FS2 (AA-135): #/teachers/demand is a page of its own, never a teacher's uid.
+            if (page === 'teachers' && isTeacherPage(arg)) { page = arg; arg = undefined; }
             if (page === 'teachers' && arg && !isTeacherFilter(arg)) page = 'teacher';
             // PP1: #/students/<uid> is one student's profile (#/students alone is People → Students).
             if (page === 'students') page = arg ? 'student' : 'users';
@@ -1385,7 +1423,7 @@
             });
             // The range picker does nothing on pages with fixed windows.
             // DR1: Today, Learning, Growth and People have the range control in the page instead.
-            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt', 'numbers', 'modules', 'module', 'questions', 'growth'].includes(page));
+            $('range-picker').classList.toggle('hidden', ['today', 'users', 'classrooms', 'teacher', 'student', 'demand', 'health', 'audit', 'inbox', 'tools', 'playbook', 'help', 'tpt', 'numbers', 'modules', 'module', 'questions', 'growth'].includes(page));
             // "All time" (the kept totals, AA-86) exists only for Learning's module table (and the
             // older Courses list); anywhere else it falls back to All (everything still stored).
             const allTimeHere = (page === 'modules' || page === 'courses') && !currentRoute().arg;
@@ -1402,7 +1440,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
+            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, path: renderPath, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), demand: renderDemand, teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1414,6 +1452,7 @@
             updateOpsBadge();
             if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
+            if (wantFocus && Date.now() - wantFocus.at < 10000 && (document.activeElement === document.body || !document.activeElement)) { const el = $('page').querySelector(wantFocus.sel); if (el) el.focus(); }
             showLoadedAt(page);
         }
         function showLoadedAt(page) {
@@ -1823,10 +1862,13 @@
             // the rest of the run still lands, and this says the ranges are out of date.
             if (meta && meta.daysError)
                 warn.push({ text: `The last rollup could not write its figures by day (${meta.daysError}), so ranges other than All time show the run before. Everything else is current.`, href: '#/health', act: 'Refresh' });
+            // MH1 (AA-138): the teacher check-in's response rate (rollup, insider_summary/path).
+            const ckRate = PULSE.checkinRate((sumDoc('path') || {}).checkins);
+            if (ckRate && ckRate.warn) warn.push({ text: `${ckRate.text}: under ${PULSE.RATE_WARN}% of the check-ins shown were answered. Ask fewer, or at a better moment (mission-control/checkin.js).`, href: '#/health', act: 'Data health' });
             if (meta && meta.accountDates === false)
                 warn.push({ text: `The last rollup could not read sign-in accounts${meta.accountDatesError ? ` (${meta.accountDatesError})` : ''}, so People's Joined dates fall back to first visits.`, href: '#/people', act: 'Open People' });
             return `${errorStrip()}<div class="grid lg:grid-cols-2 gap-4 mb-4">
-                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}</section>
+                <section class="v2-card p-4" aria-labelledby="ru-h"><div class="flex items-center justify-between gap-2 mb-3 flex-wrap"><h2 id="ru-h" class="text-base font-bold v2-ink">Rollup</h2><span class="flex flex-wrap items-center gap-2 text-xs v2-soft">${refreshNowButton('Run it now', 'pill pill-quiet')}</span></div>${rollup}${meta ? `<p class="text-sm mt-3 ${ckRate && ckRate.warn ? 'text-amber-800 font-bold' : 'v2-ink'}" id="checkin-rate">${ckRate ? `${ckRate.warn ? '<i data-lucide="triangle-alert" class="w-4 h-4 inline-block align-[-3px]" aria-hidden="true"></i> ' : ''}${esc(ckRate.text)}.${ckRate.dismissed ? ` ${ckRate.dismissed} dismissed ("Not now").` : ''}${ckRate.warn ? ` Under ${PULSE.RATE_WARN}%.` : ''}` : 'Teacher check-ins: no figures yet (they arrive with the next rollup).'}</p>` : ''}</section>
                 <section class="v2-card p-4" aria-labelledby="hw-h"><h2 id="hw-h" class="text-base font-bold v2-ink mb-2">Warnings</h2>${warn.length ? `<ul>${warn.map(w => needsRow('triangle-alert', esc(w.text), w.href, w.act)).join('')}</ul>` : '<p class="flex items-center gap-2 text-sm v2-ink"><i data-lucide="circle-check" class="w-4 h-4" aria-hidden="true"></i>No warnings.</p>'}</section>
             </div>${ratingsCard()}${retentionCard()}${sourcesCard()}`;
         }
@@ -2215,7 +2257,7 @@
             if (!e) return `<a href="#/playbook" class="text-xs font-bold text-[#357889]">← Playbook</a><p class="text-xs text-slate-500 mt-3">There's no entry called <span class="font-mono">${esc(id)}</span>.</p>`;
             const age = pbDaysOld(e);
             const sec = (title, body) => `<section class="mt-5"><h3 class="text-[10px] uppercase tracking-wide text-slate-400 font-bold mb-1.5">${title}</h3>${body}</section>`;
-            const sub = [e.draft ? '<strong class="text-red-700">Draft, not approved. Don\'t send or publish.</strong>' : '', e.public ? 'Has a public version on /policies/' : '', `Verified ${age <= 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago'}`].filter(Boolean).join(' · ');
+            const sub = [e.draft ? '<strong class="text-red-700">Draft, not approved. Don\'t send or publish.</strong>' : '', e.public ? (e.publicUrl ? `<a class="font-bold text-[#357889] hover:underline" href="${esc(e.publicUrl)}" target="_blank" rel="noopener">Public version: ${esc(e.publicUrl)}</a>` : 'Has a public version on /policies/') : '', `Verified ${age <= 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago'}`].filter(Boolean).join(' · ');
             const reply = e.reply && !e.draft ? sec('Reply to a customer', `<div id="pb-reply" class="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 bg-[#F0F7F8] border border-[#BFDCE2] rounded p-3">${esc(e.reply)}</div>
                 <div class="flex flex-wrap items-center gap-2 mt-2"><button type="button" id="pb-copy" class="${BTN_PRIMARY}">Copy reply</button>${e.help ? `<button type="button" id="pb-copy-link" class="${BTN}">Copy Help link</button>` : ''}<span id="pb-copy-status" class="text-[11px] text-slate-500" role="status" aria-live="polite"></span></div>`)
                 : (e.help ? sec('Help article', `<button type="button" id="pb-copy-link" class="${BTN}">Copy Help link</button> <span id="pb-copy-status" class="text-[11px] text-slate-500" role="status" aria-live="polite"></span>`) : '');
@@ -2332,7 +2374,9 @@
             const ev = n => events.filter(e => e.event === sim.prefix + '_' + n && e.meta);
             const completed = sessions.filter(s => isFinished(s));
             const act = completed.map(s => s.activeMs).filter(x => typeof x === 'number' && x > 0);
-            const classSessions = new Set([...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class').map(e => e.sessionId));
+            // Present mode: the shared present_mode { on } event (AA-60 VS3), the per-sim <prefix>_mode
+            // it replaced (still in older data), or a guess or step made in class mode.
+            const classSessions = new Set([...events.filter(e => e.event === 'present_mode' && e.meta && e.meta.on === true), ...[...ev('mode'), ...ev('prediction'), ...ev('step_start')].filter(e => e.meta.mode === 'class')].map(e => e.sessionId));
             const reveals = ev('reveal');
             const matched = reveals.filter(e => e.meta.matched).length;
             return { sim, sessions, events, ev, completed, learners: new Set(sessions.map(s => s.uid)).size,
@@ -3543,6 +3587,179 @@
                 <tbody>${body}</tbody></table></div>
                 <p class="text-xs v2-soft mt-2">The same visit: until a 30-minute gap. Recorded since AA-117 (Dec 18, 2026); a teacher's activity before that is not in it.</p></section>`;
         }
+        /* TEACHER DEMAND (FS2, AA-135, 2026-12-20): #/teachers/demand, from People → Teachers.
+           William's question: what should we build next, and is what we have reaching the
+           teachers who want it? What teachers said their classes are (FS1's optional chips),
+           the skills and topics they picked, what they asked for that we don't have, and "said
+           vs. did": of the classes that picked a skill, how many assigned a Lab that teaches it.
+           Teacher data only; the pure part is teacher-demand.js. Everything is LIVE (no rollup):
+           the class documents, the teachers' own profiles, the teacher stream's focus events,
+           and, for "Right on the first try", the answers of only the classes that picked a
+           skill and assigned a Lab for it (store.js attempts@class=CODE), through Mission
+           Control's own skillSplits. Test teachers are left out unless Show test data is on. */
+        let SKILL_CATALOG = { skills: {} };
+        function demandSpan() {
+            const today = RG.dayKey(Date.now()), c = rangeChoice.demand;
+            if (c.kind === 'all') return { fromMs: null, days: 800, words: 'All time: every class still stored.' };
+            const b = RG.bounds(c, today) || RG.bounds(RG.parseChoice('year'), today);
+            return { fromMs: RG.dayMs(b.from), days: b.days + 1, words: `Classes made <strong>${esc(RG.spanLabel(b.from, b.to))}</strong> (${plural(b.days, 'day', 'days')}). Days are UTC.` };
+        }
+        const demandEventsKey = () => `events@teachers=${demandSpan().days}d`;
+        const demandClasses = () => store.rows('classrooms').map(cl => ({ ...cl, createdMs: toMs(cl.createdAt) || 0 }));
+        const demandUsers = () => Object.fromEntries(store.rows('users').filter(u => u.role === 'teacher' || u.teaching).map(u => [u.uid, u]));
+        const demandInput = () => ({ classes: demandClasses(), users: demandUsers(), registry: [...registryById.values()], catalog: SKILL_CATALOG, packNames: PACK_NAMES, fromMs: demandSpan().fromMs, showTest });
+        // The Labs a class was assigned that tag their steps with skills (Mission Control's skillItems rule).
+        const demandLabs = (cl) => { const a = new Set(TD.assignedIds(cl)); return [...registryById.values()].filter(m => m.items && !m.series && !m.retired && a.has(m.id) && MODULE_DATA[m.id]); };
+        // Whose answers "Right on the first try" needs: classes in the range that picked a skill
+        // and assigned a Lab that tags skills. Asked for only once the roster (users) is in.
+        function demandAttemptKeys() {
+            if (!store || !store.fresh('users') || !store.fresh('classrooms')) return [];
+            const picked = new Set(TD.demand(demandInput()).skills.flatMap(k => k.codes));
+            return demandClasses().filter(cl => picked.has(cl.code) && /^[A-Za-z0-9_-]+$/.test(cl.code) && demandLabs(cl).length).map(cl => `attempts@class=${cl.code}`);
+        }
+        function demandSplits() {
+            const out = {}, testUids = new Set(store.rows('users').filter(u => u.isTest === true).map(u => u.uid));
+            demandClasses().forEach(cl => {
+                const key = `attempts@class=${cl.code}`;
+                if (!store.has(key) || store.error(key)) return;
+                const byUid = {};
+                store.rows(key).forEach(a => { if (showTest || !testUids.has(a.uid)) (byUid[a.uid] = byUid[a.uid] || []).push(a); });
+                const labs = demandLabs(cl);
+                const students = Object.entries(byUid).map(([uid, rows]) => ({ uid, modules: Object.fromEntries(labs.map(m => { const meta = MODULE_DATA[m.id]; return [meta.id, { attempts: attemptsByStep(meta, rows.filter(a => (meta.gameNames || []).includes(a.gameName))) }]; })) }));
+                out[cl.code] = TD.classSplit(skillSplits, MODULE_DATA, [...registryById.values()], cl, students);
+            });
+            return out;
+        }
+        const demandLive = (...keys) => { const t = Math.min(...keys.map(k => (store.info(k) || {}).loadedAt || Date.now())); return `<span class="td-live">live · ${fmtDateTime(t)}</span>${cap(...keys)}`; };
+        function demandBars(rows, unit, empty) {
+            if (!rows.length) return `<p class="text-sm v2-soft">${empty}</p>`;
+            const max = Math.max(...rows.map(r => r.count));
+            return `<ul class="space-y-2">${rows.map(r => `<li class="frow td-bar" tabindex="0" data-tip="${esc(`${r.label}: ${plural(r.count, unit, unit === 'class' ? 'classes' : unit + 's')}`)}"><span class="flabel">${esc(r.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(1, pct(r.count, max))}%"></span></span><span class="fnum text-right font-bold">${r.count}<span class="sr-only"> ${unit === 'class' ? (r.count === 1 ? 'class' : 'classes') : unit}</span></span></li>`).join('')}</ul>`;
+        }
+        let demandMsg = '';
+        function renderDemand() {
+            const span = demandSpan(), evKey = demandEventsKey();
+            const ev = store.rows(evKey).map(e => ({ uid: e.uid, event: e.event, meta: e.meta, ms: toMs(e.ts) || e.clientTs || 0 }));
+            const d = TD.demand({ ...demandInput(), splits: demandSplits(), events: ev });
+            const t = d.tiles, c = rangeChoice.demand;
+            const trail = breadcrumb([{ label: 'People', href: '#/people' }, { label: 'Teachers', href: '#/teachers' }, { label: 'Teacher demand', href: null }]);
+            const range = `<section class="v2-card p-4 mb-4 rc" aria-labelledby="rc-h" data-rc-page="demand"><h2 id="rc-h" class="text-base font-bold v2-ink mb-2">Range</h2>
+                <div class="flex flex-wrap gap-2" role="group" aria-labelledby="rc-h">${RG.DEMAND_PRESETS.map(([k, label]) => `<button type="button" class="fchip rc-b" id="rc-${k}" data-rc="${k}" aria-pressed="${c.kind === k}">${label}</button>`).join('')}</div>
+                <p class="text-base v2-ink mt-2" id="rc-span">${span.words} ${demandLive('classrooms', 'users')}</p></section>`;
+            const tile = (id, n, label, sub) => `<div class="v2-card p-4" id="td-tile-${id}"><p class="td-n">${n}</p><p class="font-bold v2-ink text-sm">${label}</p><p class="text-sm v2-soft">${sub}</p></div>`;
+            const tiles = `<section aria-labelledby="td-sum-h" class="mb-4"><h2 id="td-sum-h" class="sr-only">Summary</h2><div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                ${tile('classes', t.classes, 'Classes made', `by ${plural(t.teachers, 'teacher', 'teachers')}`)}
+                ${tile('told', t.told, 'Told us what the class is', `${t.toldPct}% of classes · optional chips`)}
+                ${tile('picked', t.picked, 'Picked focus skills', `${t.pickedPct}%${t.avgSkills != null ? ` · ${t.avgSkills.toFixed(1)} skills on average` : ''} · ${t.notSure} “Not sure yet”`)}
+                ${tile('asked', t.asked, 'Asked for something we don’t have', `the roadmap list below${t.built ? ` · ${t.built} marked built` : ''}`)}
+            </div></section>`;
+            const card = (id, title, sub, body, wide) => `<section class="v2-card p-4 min-w-0${wide ? ' lg:col-span-2' : ''}" aria-labelledby="${id}-h" id="${id}"><h2 id="${id}-h" tabindex="-1" class="text-base font-bold v2-ink">${title}</h2><p class="text-sm v2-soft mb-3">${sub}</p>${body}</section>`;
+            const skillRow = (k) => {
+                const first = k.share != null ? `${TD.sharePct(k.share)}<span class="sr-only"> of first tries, ${plural(k.students, 'student', 'students')}</span>`
+                    : `<span title="Fewer than ${TD.MIN_STUDENTS} students so far">Not enough yet</span>`;
+                const labs = k.taughtIn.length ? k.taughtIn.map(m => `<a class="tlink" href="#/module/${encodeURIComponent(m.id)}">${esc(m.name)}</a>`).join(', ') : '<span class="v2-soft">No Lab yet</span>';
+                return `<tr class="border-t border-[var(--color-hairline)] align-top" data-skill="${esc(k.id)}"><th scope="row" class="py-2 pr-3 text-left font-bold v2-ink">${esc(k.name)}</th><td class="py-2 px-3 text-right v2-ink">${k.classes}</td><td class="py-2 px-3 v2-ink">${labs}</td><td class="py-2 px-3 text-right v2-ink" data-first>${first}</td><td class="py-2 pl-3"><span class="pchip ${k.low ? 'td-warn' : 'td-ok'}" data-said>${k.did} of ${k.classes} assigned it${k.low ? ' · low' : ''}</span></td></tr>`;
+            };
+            const attemptKeys = demandAttemptKeys();
+            const skills = d.skills.length ? `<div class="overflow-x-auto"><table class="w-full text-sm" id="td-skills"><caption class="sr-only">Each focus skill teachers picked: classes that picked it, the Labs that teach it, the share right on the first try and how many of those classes assigned a Lab that teaches it</caption>
+                <thead class="text-left text-xs v2-soft"><tr><th scope="col" class="py-1 pr-3 font-bold">Skill</th><th scope="col" class="py-1 px-3 font-bold text-right">Classes</th><th scope="col" class="py-1 px-3 font-bold">Taught in</th><th scope="col" class="py-1 px-3 font-bold text-right">Right on the first try</th><th scope="col" class="py-1 pl-3 font-bold">Said vs. did</th></tr></thead>
+                <tbody>${d.skills.map(skillRow).join('')}</tbody></table></div>` : '<p class="text-sm v2-soft">No class made in this range has picked a skill yet.</p>';
+            const skillNote = `<p class="text-sm v2-soft mt-3">“Said vs. did”: of the classes that picked the skill, how many have assigned a Lab that teaches it. A low number means teachers want it but haven’t found the lesson. That’s a Help or onboarding fix, not a new build.</p>
+                <p class="text-xs v2-soft mt-1">Right on the first try reads only the classes that picked a skill and assigned its Lab (${plural(attemptKeys.length, 'class', 'classes')} here). ${demandLive(...(attemptKeys.length ? attemptKeys : ['classrooms']))}</p>`;
+            const who = (uids) => uids.map(uid => { const u = userIndex[uid]; return u && !u.orphan ? `<a class="tlink" href="${profileHref(uid, true)}">${esc(u.name)}</a>` : 'a teacher'; }).join(', ');
+            const gapRow = (g, i) => `<tr class="border-t border-[var(--color-hairline)] align-top" data-gap="${i}"><th scope="row" class="py-2 pr-3 text-left font-normal v2-ink"><q class="italic">${esc(g.text)}</q></th><td class="py-2 px-3 v2-ink">${g.labels.map(esc).join('<br>')}<span class="block text-xs v2-soft">${who(g.teachers)}</span></td><td class="py-2 px-3 text-right v2-ink">${g.count}</td><td class="py-2 pl-3 text-right"><button type="button" class="pill pill-quiet" data-mark-built="${i}" aria-label="Mark built: ${esc(g.text)}">Mark built</button></td></tr>`;
+            const gaps = (d.gaps.length ? `<div class="overflow-x-auto"><table class="w-full text-sm" id="td-gaps"><caption class="sr-only">What teachers asked for that we don’t have, with the class and how many asked</caption>
+                <thead class="text-left text-xs v2-soft"><tr><th scope="col" class="py-1 pr-3 font-bold">What they asked for</th><th scope="col" class="py-1 px-3 font-bold">Class</th><th scope="col" class="py-1 px-3 font-bold text-right">Asks</th><th scope="col" class="py-1 pl-3"><span class="sr-only">Mark built</span></th></tr></thead>
+                <tbody>${d.gaps.map(gapRow).join('')}</tbody></table></div>` : `<p class="text-sm v2-soft" id="td-gaps-none">No open asks from classes made in this range.</p>`)
+                + `<p class="text-sm v2-ink mt-3" id="td-built" role="status">${esc(demandMsg)}</p><p class="text-xs v2-soft mt-1">${plural(t.built, 'ask', 'asks')} marked built in this range. Lines are grouped only when the words match exactly.</p>`;
+            const f = d.funnel;
+            const fstep = (id, title, big, small) => `<div class="td-fstep" id="td-f-${id}"><p class="font-bold v2-ink">${title}</p><p class="td-big">${big}</p><p class="text-sm v2-soft">${small}</p></div>`;
+            const funnel = `<div class="grid md:grid-cols-3 gap-3">
+                ${fstep('type', 'Name your class: “What’s this class?”', `${f.classType.answered} of ${f.classType.of}`, `classes answered · ${f.classType.skipped} skipped (optional chips)`)}
+                ${fstep('next', 'Next step 3: “What should they work on?”', `${f.nextStep.saved} of ${f.nextStep.opened}`, `teachers saved after opening it · ${f.nextStep.later} “Not now” · ${f.nextStep.notSure} “Not sure yet”`)}
+                ${fstep('comms', 'Comms fallback (one ask)', `${f.comms.saved} of ${f.comms.opened}`, `teachers picked after opening the ask · ${f.comms.later} “Not now” · asked once a week at most`)}
+            </div><p class="text-xs v2-soft mt-3">The two teacher cards count the focus sheet’s own events, recorded since Dec 19, 2026 (AA-134). ${demandLive(evKey)}</p>`;
+            demandView.gaps = d.gaps;
+            return `${errorStrip()}${trail}
+                <p class="text-base v2-ink mb-4 max-w-[80ch]" id="td-lede">What teachers tell us about their classes, the skills they pick for them, what they ask for that we don’t have, and what they actually assign. Teacher data only. Nothing here is about a student.</p>
+                ${range}${tiles}
+                <div class="grid lg:grid-cols-2 gap-4">
+                    ${card('td-subj', 'What the classes are', `${plural(d.subjects.reduce((a, r) => a + r.count, 0), 'class', 'classes')} that answered “What’s this class?” with a subject`, demandBars(d.subjects, 'class', 'No class made in this range has a subject yet.'))}
+                    <div class="grid gap-4 content-start min-w-0">
+                        ${card('td-grade', 'Grade bands', 'A class can pick more than one', demandBars(d.grades, 'class', 'No class made in this range has a grade band yet.'))}
+                        ${card('td-topic', 'Topics picked (skills not listed yet)', 'Packs still waiting on skill tags (AA-130 backlog)', demandBars(d.topics, 'class', 'No class made in this range has picked a topic.'))}
+                    </div>
+                    ${card('td-skill', 'Skills teachers picked, and how their classes are doing', 'Classes that picked each skill. “Right on the first try” comes from the same Reports → Skills numbers teachers see. It’s a first try, not a grade.', skills + skillNote, true)}
+                    ${card('td-gap', 'Wanted, not built yet', '“Something you want them to work on that isn’t here?” In their words, with who asked. <strong>Mark built</strong> sends “You asked. We built it.” to everyone who asked.', gaps, true)}
+                    ${card('td-funnel', 'Where teachers answer', 'Each place we ask, from opened to answered. Every ask is skippable.', funnel, true)}
+                </div>
+                <div class="text-sm v2-soft mt-4 space-y-2 max-w-[90ch]" id="td-defs">
+                    <p><strong class="v2-ink">Definitions.</strong> A class “told us” when it has a subject or a grade band saved. “Picked focus skills” means at least one skill or topic (“Not sure yet” is counted separately). Skills are joined to results at read time, the same way Reports does it, so nothing new is collected from students.</p>
+                    <p><strong class="v2-ink">Who sees this.</strong> Insider (owner) only, as totals. A teacher sees and can change her own answers in the class focus sheet. Test accounts are left out${showTest ? ' (Show test data is on, so they are in)' : ''}. Every definition: docs/insider-analytics.md, “Teacher demand”.</p>
+                </div>`;
+        }
+        const demandView = { gaps: [] };
+        function bindDemand() {
+            $('page').querySelectorAll('[data-mark-built]').forEach(b => b.onclick = () => openMarkBuilt(demandView.gaps[Number(b.dataset.markBuilt)]));
+        }
+        /* MARK BUILT. "Built as: <pick a module>", then a preview with the recipient count (the
+           callable's dry run), then the send: adminMessageTeachers' template mode, once per
+           teacher who asked. It saves gapBuiltAs on her teaching.{code} and writes her one
+           notice, "You asked. We built it." Adult to adult, the same audited path as Message
+           teachers; nothing is typed here, so there is no text to reach anyone. */
+        function openMarkBuilt(gap, note = '', picked = '') {
+            if (!gap) return;
+            const choices = TD.builtChoices([...registryById.values()]);
+            const groups = [...new Set(choices.map(m => m.type))].map(tp => `<optgroup label="${esc(TYPE_LABEL[tp] || tp || 'Other')}">${choices.filter(m => m.type === tp).map(m => `<option value="${esc(m.id)}" ${picked === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join('');
+            const names = gap.teachers.map(uid => esc((userIndex[uid] && userIndex[uid].name) || 'a teacher')).join(', ');
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-1" id="mb-h">Mark built</h2>
+                <p class="text-sm text-slate-800 mb-1"><q class="italic">${esc(gap.text)}</q></p>
+                <p class="text-xs text-slate-600 mb-3">${plural(gap.count, 'ask', 'asks')} from ${plural(gap.teachers.length, 'teacher', 'teachers')}: ${names}. Each gets one note in Comms, “You asked. We built it.”, with the module’s name and an Open link. Teachers only; nothing you type is sent.</p>
+                <form id="mb-form" class="flex flex-col gap-3" novalidate>
+                    <label for="mb-module" class="text-[10px] uppercase text-slate-600 font-bold">Built as</label>
+                    <select id="mb-module" class="${INPUT}" style="font-size:16px;min-height:44px" required><option value="">Pick a module</option>${groups}</select>
+                    <p id="mb-error" class="text-xs text-red-700" role="alert">${esc(note)}</p>
+                    <div class="flex justify-end gap-2"><button type="button" class="pill pill-quiet" data-close>Cancel</button><button type="submit" id="mb-preview" class="pill pill-primary">Preview (sends nothing)</button></div>
+                </form>`);
+            $('mb-form').onsubmit = (e) => { e.preventDefault(); previewMarkBuilt(gap); };
+            $('mb-module').focus();
+        }
+        async function previewMarkBuilt(gap) {
+            const moduleId = $('mb-module').value;
+            if (!moduleId) { $('mb-error').textContent = 'Pick the module it was built as.'; $('mb-module').focus(); return; }
+            const reqs = TD.builtRequests(gap, moduleId);
+            $('mb-error').textContent = ''; $('mb-preview').disabled = true; $('mb-preview').textContent = 'Counting…';
+            let previews;
+            try { previews = await Promise.all(reqs.map(r => callFn('adminMessageTeachers', { ...r, dryRun: true }))); } catch (e) { openMarkBuilt(gap, fnError(e), moduleId); return; }
+            const n = previews.reduce((a, r) => a + r.inApp, 0), s = previews[0].sample.notice;
+            const names = previews.flatMap(r => r.recipients.map(x => esc(x.name))).join(', ');
+            openModal(`<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Preview: nothing sent yet</h2>
+                <p class="text-sm text-slate-800 mb-3" id="mb-count">This sends <strong>${plural(n, 'notice', 'notices')}</strong> to <strong>${plural(previews.length, 'teacher', 'teachers')}</strong>: ${names}. No email. No student can see it.</p>
+                <h3 class="text-[10px] uppercase text-slate-600 font-bold mb-1">The note in her Comms</h3>
+                <div class="border-l-4 border-[#357889] bg-slate-50 rounded-r p-3 mb-3" id="mb-sample"><p class="text-[10px] uppercase tracking-wide text-slate-600 font-bold">${esc(s.header)}</p><p class="text-sm font-bold text-slate-800">${esc(s.subject)}</p><p class="text-xs text-slate-700 whitespace-pre-wrap mt-1">${esc(s.body)}</p><p class="text-xs font-bold text-slate-800 mt-2">[ ${esc(s.openLabel)} ]</p></div>
+                <p class="text-xs text-slate-600 mb-3">The ask leaves this list and is saved as built on her profile. Every send is written to the audit log.</p>
+                <div class="flex justify-end gap-2"><button type="button" class="pill pill-quiet" id="mb-edit">Back</button><button type="button" class="pill pill-primary" id="mb-send" ${n ? '' : 'disabled'}>Send to ${plural(n, 'teacher', 'teachers')}</button></div>
+                <p id="mb-out" class="text-sm mt-3" role="status"></p>`);
+            $('mb-edit').onclick = () => openMarkBuilt(gap, '', moduleId);
+            $('mb-send').onclick = async () => {
+                $('mb-send').disabled = true; $('mb-edit').disabled = true; $('mb-out').textContent = 'Sending…';
+                let sent = 0;
+                try {
+                    for (const r of reqs) { const out = await callFn('adminMessageTeachers', { ...r, dryRun: false }); sent += out.inApp; }
+                } catch (e) {
+                    $('mb-out').textContent = `${sent ? `${plural(sent, 'notice', 'notices')} sent, then it stopped` : 'Not sent'}: ${fnError(e)}`;
+                    if (!sent) { $('mb-send').disabled = false; $('mb-edit').disabled = false; return; }
+                }
+                demandMsg = `Marked built as ${moduleNameById[moduleId] || moduleId}. ${plural(sent, 'notice', 'notices')} sent: “${TD.NOTICE_SUBJECT}”`;
+                closeModal();
+                await store.load(['users'], { force: true });
+                paint('demand');
+                const h = $('td-gap-h'); if (h) h.focus();
+                $('sr-live').textContent = demandMsg;
+            };
+            $('mb-send').focus();
+        }
+
         function renderPeople() {
             const list = peopleRows(), sel = selectedRows();
             const shown = list.slice(0, PEOPLE_PAGE);
@@ -3577,7 +3794,7 @@
                     </div>
                     ${note}
                 </div>
-                ${peopleView.filter === 'teachers' ? teacherFunnelCards() : ''}
+                ${peopleView.filter === 'teachers' ? `<p class="mb-3"><a class="pill pill-quiet" id="link-teacher-demand" href="#/teachers/demand">Teacher demand →</a></p>${teacherFunnelCards()}` : ''}
                 ${batchBar(sel)}
                 <div class="v2-card overflow-x-auto">
                     <table class="w-full text-sm ptable">
@@ -4280,10 +4497,10 @@
         function pulseCard(row) {
             const { range, label } = pulseRange();
             const p = PULSE.pulseFor(D.checkins, row.registryId || row.id, range);   // check-ins carry the registry id
-            const head = `<h3 id="pulse-h" class="text-base font-bold v2-ink mb-1">Teacher pulse</h3><p class="text-sm v2-soft mb-3">${p.n ? `${plural(p.n, 'check-in', 'check-ins')} from teachers` : 'No check-ins from teachers'} · ${esc(label)}. A teacher is asked once per class, after half the class finishes it or its due date passes.${cap('teacher_checkins')}</p>`;
+            const head = `<h3 id="pulse-h" class="text-base font-bold v2-ink mb-1">Teacher pulse</h3><p class="text-sm v2-soft mb-3">${p.n ? `${plural(p.n, 'check-in', 'check-ins')} from teachers` : 'No check-ins from teachers'} · ${esc(label)}. A teacher is asked one question at a time, at most once a week, after half a class finishes it or its due date passes (Level first, then Again?, Time once 5 teachers answered Again?). Each row counts the check-ins that asked it.${cap('teacher_checkins')}</p>`;
             if (!p.n) return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}</section>`;
-            const q = (x) => `<div><h4 class="text-sm font-bold v2-ink mb-2">${esc(x.label)}</h4><ul class="space-y-1">${x.options.map(o => { const n = p.counts[x.key][o.v]; return `<li class="frow"><span class="flabel">${esc(o.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, p.n)}%"></span></span><span class="fnum">${n} <span class="v2-soft">of ${p.n}</span></span></li>`; }).join('')}</ul></div>`;
-            const com = (c) => { const cl = classByCode(c.classCode); return `<li class="border-t border-slate-100 pt-2"><p class="text-sm v2-ink whitespace-pre-wrap">${esc(c.comment)}</p><p class="text-sm v2-soft mt-1"><a class="tlink" href="${profileHref(c.teacherUid, true)}" data-person="${esc(c.teacherUid)}">${esc(nameOfUid(c.teacherUid, 'A teacher'))}</a> · ${cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `Class ${esc(c.classCode)}`} · ${PULSE.QUESTIONS.map(x => esc(PULSE.labelOf(x.key, c[x.key]))).join(' · ')} · ${fmtDate(c.ms)}</p></li>`; };
+            const q = (x) => `<div><h4 class="text-sm font-bold v2-ink mb-2">${esc(x.label)}</h4><ul class="space-y-1">${x.options.map(o => { const n = p.counts[x.key][o.v], of = p.answered[x.key]; return `<li class="frow"><span class="flabel">${esc(o.label)}</span><span class="fbar" aria-hidden="true"><span style="width:${pct(n, of)}%"></span></span><span class="fnum">${n} <span class="v2-soft">of ${of}</span></span></li>`; }).join('')}</ul></div>`;
+            const com = (c) => { const cl = classByCode(c.classCode); return `<li class="border-t border-slate-100 pt-2"><p class="text-sm v2-ink whitespace-pre-wrap">${esc(c.comment)}</p><p class="text-sm v2-soft mt-1"><a class="tlink" href="${profileHref(c.teacherUid, true)}" data-person="${esc(c.teacherUid)}">${esc(nameOfUid(c.teacherUid, 'A teacher'))}</a> · ${cl ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(c.classCode)}">${esc(classLabelText(cl, teacherRealNameOf(cl)))}</a>` : `Class ${esc(c.classCode)}`} · ${PULSE.QUESTIONS.filter(x => c[x.key] !== undefined).map(x => esc(PULSE.labelOf(x.key, c[x.key]))).join(' · ')} · ${fmtDate(c.ms)}</p></li>`; };
             const comments = p.comments.length ? `<h4 class="text-sm font-bold v2-ink mt-4 mb-2">Latest comments${p.commentCount > p.comments.length ? ` <span class="font-normal v2-soft">(${p.comments.length} of ${p.commentCount}; the rest are in the Inbox)</span>` : ''}</h4><ul class="space-y-2">${p.comments.map(com).join('')}</ul>` : '<p class="text-sm v2-soft mt-4">No comments, only taps.</p>';
             return `<section class="v2-card p-4 lg:col-span-2" id="teacher-pulse" aria-labelledby="pulse-h">${head}<div class="grid sm:grid-cols-3 gap-4">${PULSE.QUESTIONS.map(q).join('')}</div>${comments}</section>`;
         }
@@ -4420,6 +4637,37 @@
             return `${errorStrip()}${rangeControl('growth', { compare: !!b })}${rollupStrip('growth')}<div class="space-y-4">
                 <section class="v2-card p-4" aria-labelledby="gf-h"><h2 id="gf-h" class="text-base font-bold v2-ink mb-3">From visit to Pro · ${esc(rangeWords)}</h2>${funnel}<p class="text-xs v2-soft mt-3">Each step counts what happened in the range. Insider has no school record, so a Pro teacher stands for a Pro school.</p>${note}</section>
                 <section class="v2-card p-4" aria-labelledby="gs-h"><h2 id="gs-h" class="text-base font-bold v2-ink mb-3">Where they come from</h2>${table}<p class="text-xs v2-soft mt-3">A teacher (and their classes) counts for the How I Build article they signed up from, else the source of their first tracked visit, else "Not recorded". Blog opens the articles; TPT, Facebook and the other channels open Channels; a tag opens its campaigns. <a class="tlink" href="#/teachers">Where each teacher stopped</a>.</p></section></div>`;
+        }
+        /* THE HAPPY PATH (MH1, AA-138, 2026-12-19). Growth → Happy path (#/path): the Happy Path
+           Map v1.0's five teacher stages and five student stages as two funnels, each bar a stage
+           with its count, its % of the stage before, and the median time between stages. From the
+           rollup's insider_summary/path (test_path with Show test data): per UTC day of each
+           person's first stage, counts and gaps only (metrics.js pathDays), folded here for the
+           Growth range with pathFold. A person counts in the range their first stage falls in.
+           Under each funnel, a stage under PATH_FEW says not to decide on it yet. */
+        function pathFunnel(key, title, stages, json, b) {
+            let days = {};
+            try { days = JSON.parse(json || '{}'); } catch (e) { days = {}; }
+            const f = pathFold(stages, days, b ? b.from : null, b ? b.to : null);
+            const top = Math.max(1, f[0].n);
+            const medText = (x) => {
+                if (x.med == null) return '';
+                const v = x.unit === 'minutes' ? `${x.med} min` : `${x.med} ${x.med === 1 ? 'day' : 'days'}`;
+                const from = x.gapFrom === 'signUp' ? 'from sign-up' : `from ${esc((stages.find(s => s.id === x.gapFrom) || {}).name || '')}`;
+                return `<span class="block text-xs v2-soft">median ${v} ${from}</span>`;
+            };
+            const rows = f.map((x, i) => `<li class="frow frow-wide" data-stage="${x.id}" data-n="${x.n}"><span class="flabel">${i + 1} · ${esc(x.name)}<span class="block text-xs v2-soft">${esc(x.counts)}</span></span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(x.n ? 1 : 0, pct(x.n, top))}%"></span></span><span class="fnum">${x.n.toLocaleString()}${x.pctPrev != null ? ` <span class="v2-soft">(${x.pctPrev}% of the stage before)</span>` : ''}${x.any > x.n ? `<span class="block text-xs v2-soft">${x.any.toLocaleString()} reached it at all</span>` : ''}${medText(x)}</span></li>`).join('');
+            const few = f.some(x => x.few);
+            const empty = !f[0].n;
+            return `<section class="v2-card p-4" aria-labelledby="${key}-h" id="path-${key}"><h2 id="${key}-h" class="text-base font-bold v2-ink mb-3">${title}</h2>${empty ? `<p class="text-sm v2-soft">Nobody started this path in this range.</p>` : `<ol class="space-y-2" aria-label="${esc(title)}, stage by stage">${rows}</ol>`}${few ? `<p class="text-sm mt-3 text-amber-800 font-bold" data-few>Few ${key === 'teachers' ? 'teachers' : 'students'} yet: don't decide on a stage with fewer than ${PATH_FEW}.</p>` : ''}</section>`;
+        }
+        function renderPath() {
+            const d = sumDoc('path'), c = rangeChoice.growth, b = RG.bounds(c, endDay());
+            if (!d) return rangeControl('growth', { compare: false }) + (rollupStrip('path') || noRollup('Happy path'));
+            const words = b ? RG.spanLabel(b.from, b.to) : 'all time';
+            return `${errorStrip()}${rangeControl('growth', { compare: false })}${rollupStrip('path')}
+                <p class="text-sm v2-ink mb-4">Where teachers and students drop off, stage by stage (the Happy Path Map v1.0). Each funnel follows the people whose first stage fell in <strong>${esc(words)}</strong>; a stage counts those who reached it and every stage before it. Counts only, ${testWords()}. <a class="tlink" href="#/numbers/happy-path">What each stage counts</a>.</p>
+                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>`;
         }
         function bindLearning(page) {
             const p = $('page');
@@ -4978,11 +5226,16 @@
            Read opens a message and sets its readAt through the audited adminUpdateMessages
            callable, which is what the Ops badge and Today's "Needs you" count. A message marked
            as test leaves every count, as a test user does (D.messages drops it unless Show test
-           data is on). "Message teachers" opens the composer (adminMessageTeachers). */
+           data is on). "Message teachers" opens the composer (adminMessageTeachers).
+           SPAM (AA-126): the spam check (functions/spam-score.js) marks likely spam spam: true and
+           isTest: true, so it is out of every count and hidden like any test message. "Spam (N)"
+           lists exactly those, whatever Show test data says; "Not spam" on one clears both flags
+           (adminUpdateMessages notSpam, audited). Nothing flagged is ever deleted by the check. */
+        const spamRows = () => store.rows('messages').filter(m => m.spam === true).map(m => { if (m.ms == null) m.ms = toMs(m.timestamp); return m; });
         const inboxExcerpt = (m, n = 140) => { const t = String(m.message || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
         function inboxList() {
             const term = inboxView.search.trim().toLowerCase();
-            return D.messages.filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (inboxView.kind === 'all' || (inboxView.kind === 'checkin') === (m.kind === 'checkin')) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
+            return (inboxView.spam ? spamRows() : D.messages).filter(m => (inboxView.source === 'all' || (m.source || 'Unknown portal') === inboxView.source) && (inboxView.kind === 'all' || (inboxView.kind === 'checkin') === (m.kind === 'checkin')) && (!term || (m.message || '').toLowerCase().includes(term) || (m.senderName || '').toLowerCase().includes(term) || (m.senderEmail || '').toLowerCase().includes(term)));
         }
         function inboxRow(m) {
             const unread = isUnread(m), open = inboxView.open.has(m.id), checked = inboxView.selected.has(m.id);
@@ -4992,7 +5245,7 @@
                     <input type="checkbox" id="${id}" class="i-check mt-1 w-4 h-4 shrink-0" data-id="${esc(m.id)}" ${checked ? 'checked' : ''} aria-label="Select the message from ${esc(who)}, ${esc(fmtDateTime(m.ms))}">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between mb-1 gap-2">
-                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}${m.kind === 'checkin' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-emerald-100 text-emerald-800">Check-in</span>' : ''}</div>
+                            <div class="flex items-center gap-2 min-w-0 flex-wrap">${personLink(m.senderUid, who, 'font-bold text-slate-700 text-xs truncate hover:underline')}<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-blue-100 text-blue-700">${esc(m.source || 'Unknown portal')}</span>${unread ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-[#357889] text-white">Unread</span>' : ''}${m.spam === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-red-100 text-red-800">Likely spam</span>' : m.isTest === true ? testBadge() : ''}${m.pilot === true ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-amber-100 text-amber-800">Would pilot</span>' : ''}${m.kind === 'checkin' ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0 bg-emerald-100 text-emerald-800">Check-in</span>' : ''}</div>
                             <span class="text-[10px] text-slate-500 shrink-0" title="${fmtDateTime(m.ms)}">${fmtAgo(m.ms)}</span>
                         </div>
                         ${open ? `<div id="im-${esc(m.id)}">
@@ -5000,10 +5253,12 @@
                             ${m.replyTo ? `<p class="text-[10px] text-slate-500 mb-1">Reply to: <a class="font-bold hover:underline" href="mailto:${encodeURIComponent(m.replyTo)}">${esc(m.replyTo)}</a> (typed by the sender, not verified)</p>` : ''}
                             ${m.teaches ? `<p class="text-[10px] text-slate-500 mb-1">Teaches: <span class="font-bold">${esc(m.teaches)}</span></p>` : ''}
                             ${m.kind === 'checkin' ? checkinLinks(m) : ''}
+                            ${m.spam === true ? `<p class="text-[10px] text-red-800 mb-1">Flagged by the spam check${Array.isArray(m.spamSignals) && m.spamSignals.length ? `: ${esc(m.spamSignals.join(', '))}` : ''}. Not emailed, and left out of every count.</p>` : ''}
                             <p class="text-sm text-slate-700 whitespace-pre-wrap">${esc(m.message || '')}</p>
                             ${m.readAt ? `<p class="text-[10px] text-slate-500 mt-2">Read ${fmtAgo(toMs(m.readAt))}${m.readBy ? ` by ${esc(m.readBy)}` : ''}</p>` : ''}</div>`
                         : `<p class="text-sm ${unread ? 'text-slate-800 font-bold' : 'text-slate-600'} truncate">${esc(inboxExcerpt(m))}</p>`}
                         <button type="button" class="${BTN} mt-2" data-open="${esc(m.id)}" aria-expanded="${open}" ${open ? `aria-controls="im-${esc(m.id)}"` : ''}>${open ? 'Close' : unread ? 'Read' : 'Open'}</button>
+                        ${m.spam === true ? `<button type="button" class="${BTN} mt-2 ml-2" data-notspam="${esc(m.id)}" aria-label="Not spam: put the message from ${esc(who)} back in the Inbox">Not spam</button>` : ''}
                     </div>
                 </div>
             </li>`;
@@ -5034,10 +5289,11 @@
             inboxView.selected.forEach(id => { if (!ids.has(id)) inboxView.selected.delete(id); });
             const unread = list.filter(isUnread).length;
             const allTicked = list.length > 0 && list.every(m => inboxView.selected.has(m.id));
+            const spamN = spamRows().length;
             const body = list.length ? `<div class="flex items-center gap-2 mb-3"><input type="checkbox" id="ik-all" class="w-4 h-4" ${allTicked ? 'checked' : ''}><label for="ik-all" class="text-xs text-slate-600">Select all ${list.length} shown</label></div><ul aria-label="Messages">${list.map(inboxRow).join('')}</ul>
-                <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count.</p>` : emptyMsg('No messages match.');
-            return errorStrip() + inboxBatchBar(list) + card(`Message Inbox · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
-                <div class="flex gap-2 flex-wrap items-center"><label for="inbox-kind" class="sr-only">Kind</label><select id="inbox-kind" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All kinds</option><option value="checkin" ${inboxView.kind === 'checkin' ? 'selected' : ''}>Teacher check-ins</option><option value="note" ${inboxView.kind === 'note' ? 'selected' : ''}>Notes and forms</option></select><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
+                <p class="text-[10px] text-slate-500 mt-2">Unread: no one has opened it yet (Read sets it, for every browser). Test messages${showTest ? ' are shown because Show test data is on; they' : ''} stay out of every count. Likely spam is kept as test, never deleted, and never emailed: Spam (${spamN}) lists it, and Not spam puts one back.</p>` : emptyMsg(inboxView.spam ? 'Nothing flagged as spam.' : 'No messages match.');
+            return errorStrip() + inboxBatchBar(list) + card(`${inboxView.spam ? 'Likely spam' : 'Message Inbox'} · ${list.length}${unread ? ` · ${unread} unread` : ''}${cap('messages')}`, body, `
+                <div class="flex gap-2 flex-wrap items-center"><button type="button" id="inbox-spam" class="pill pill-quiet" aria-pressed="${inboxView.spam}">Spam (${spamN})</button><label for="inbox-kind" class="sr-only">Kind</label><select id="inbox-kind" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All kinds</option><option value="checkin" ${inboxView.kind === 'checkin' ? 'selected' : ''}>Teacher check-ins</option><option value="note" ${inboxView.kind === 'note' ? 'selected' : ''}>Notes and forms</option></select><label for="inbox-source" class="sr-only">Portal</label><select id="inbox-source" class="border border-slate-200 rounded px-2 py-1 text-xs"><option value="all">All portals</option>${sources.map(s => `<option value="${esc(s)}" ${inboxView.source === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><label for="inbox-search" class="sr-only">Search messages</label><input id="inbox-search" type="text" value="${esc(inboxView.search)}" placeholder="Search messages…" class="border border-slate-200 rounded px-3 py-1 text-xs w-48 focus:outline-none focus:border-[#357889]"><button type="button" id="btn-message-teachers" class="pill pill-primary">Message teachers…</button></div>`);
         }
         // Change the stored rows in place after a callable succeeded, so the page and the Ops
         // badge update at once (the next Refresh reads the server's copy).
@@ -5080,6 +5336,17 @@
                 $('sr-live').textContent = `${label}: ${changed} changed.`;
             } catch (e) { const s2 = $('inbox-status'); if (s2) s2.textContent = `Not done: ${fnError(e)}`; }
         }
+        // AA-126: "Not spam" clears spam and isTest on one flagged message (audited callable), so
+        // it is back in the Inbox and its counts at once.
+        async function notSpam(id) {
+            try {
+                await messagesAction('notSpam', [id]);
+                patchMessages([id], (m) => { const { spam, isTest, ...rest } = m; return { ...rest, notSpamBy: (auth.currentUser && auth.currentUser.email) || '' }; });
+                route();
+                $('sr-live').textContent = 'Back in the Inbox: no longer marked spam or test.';
+                const chip = $('inbox-spam'); if (chip) chip.focus();
+            } catch (e) { $('sr-live').textContent = `Not done: ${fnError(e)}`; }
+        }
         // Delete: a preview of exactly what goes, then one confirm. Audited by the callable.
         async function inboxDelete(ids) {
             const rows = ids.map(id => store.rows('messages').find(m => m.id === id)).filter(Boolean);
@@ -5107,6 +5374,8 @@
             p.querySelectorAll('.i-check').forEach(c => c.onchange = () => { if (c.checked) inboxView.selected.add(c.dataset.id); else inboxView.selected.delete(c.dataset.id); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $(c.id); if (again) again.focus(); });
             const all = $('ik-all'); if (all) all.onchange = (e) => { inboxList().forEach(m => { if (e.target.checked) inboxView.selected.add(m.id); else inboxView.selected.delete(m.id); }); $('sr-live').textContent = `${inboxView.selected.size} selected`; route(); const again = $('ik-all'); if (again) again.focus(); };
             p.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openMessage(b.dataset.open));
+            p.querySelector('#inbox-spam').onclick = () => { inboxView.spam = !inboxView.spam; inboxView.selected.clear(); route(); const b = $('inbox-spam'); if (b) b.focus(); };
+            p.querySelectorAll('[data-notspam]').forEach(b => b.onclick = () => notSpam(b.dataset.notspam));
             p.querySelectorAll('[data-iact]').forEach(b => b.onclick = () => { if (b.dataset.iact === 'clear') { inboxView.selected.clear(); $('sr-live').textContent = 'Selection cleared'; route(); } else inboxBatch(b.dataset.iact); });
             $('btn-message-teachers').onclick = openMessageTeachers;
         }
@@ -5493,6 +5762,7 @@
                 p.querySelectorAll('[data-retention-act]').forEach(b => b.onclick = () => runRetention(b.dataset.retentionAct));
             }
             if (page === 'users') bindPeople();
+            if (page === 'demand') bindDemand();
             if (page === 'courses' && arg) {
                 const panel = p.querySelector('#hardest-panel'), course = courseBySlug[arg];
                 if (panel && course) {

@@ -10,6 +10,9 @@
 //
 // Storage: localStorage aa_ns_v1 only (tried / codeShown / reportsSeen / hidden; device-only,
 // never sent). "Not now" hides it until the next visit (a page load), in memory.
+// Step 3 (AA-134): "What should they work on?" opens the focus sheet (window.AAFocus,
+// /dashboard/focus.js) instead of a pointer; once a focus is saved, "See the lesson" opens its
+// suggestions.
 // Telemetry: ns_step { step, event: show | go | done | later } through Help's stream
 // (window.AgHelp.nsStep), which records it only from a teacher's face.
 //
@@ -60,6 +63,8 @@ function teacherFacts() {
         students: t.students.length, assigned: ids.length, started, ids,
         items: ids.map((id) => t.progress(id)),
         firstResultAt: typeof t.firstResultAt === 'function' ? t.firstResultAt() : 0,
+        // AA-134: step 3 asks for the class's focus skills (the sheet is /dashboard/focus.js).
+        focus: window.AAFocus && window.AAFocus.ready() ? window.AAFocus.cardFacts() : null,
     };
 }
 // The What's next card's inputs, loaded once: the picker and the other teachers' ranking.
@@ -189,6 +194,11 @@ function onClick(e) {
     }
     const r = decide();
     const cur = r && r.cur;
+    if (b.dataset.ns === 'go' && cur && cur.act && window.AAFocus) {
+        ns(cur.id, 'go');
+        window.AAFocus.open(cur.act, 'nextstep', b);
+        return;
+    }
     if (b.dataset.ns === 'go' && cur && PTR[cur.ptr] && window.AgHelp && window.AgHelp.point) {
         ns(cur.id, 'go');
         window.AgHelp.point(PTR[cur.ptr], { onMark: mark, onEnd: () => draw() });

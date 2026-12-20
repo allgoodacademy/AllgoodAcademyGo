@@ -687,10 +687,14 @@ service cloud.firestore {
     }
 
     // 7c. TEACHER CHECK-INS (TF1, AA-123, 2026-12-19). Once a class has mostly finished a
-    //     module, Mission Control asks its teacher how it went: three one-tap answers and an
+    //     module, Mission Control asks its teacher how it went: one one-tap answer and an
     //     optional comment (500 characters). One document per class per module,
     //     teacher_checkins/{code}_{moduleId}:
-    //       { teacherUid, classCode, moduleId, time, level, again, comment?, createdAt }.
+    //       { teacherUid, classCode, moduleId, time? | level? | again?, comment?, createdAt }.
+    //     MH1 (AA-138, the survey standard): the card asks ONE row, chosen by rule
+    //     (mission-control/checkin.js), so a check-in carries exactly one of time, level and
+    //     again. The fields and their stored values are AA-123's, unchanged; a document from
+    //     before MH1 has all three.
     //     A teacher's own opinion about a module: no student uid, name or answer.
     //     - CREATE: a teacher sign-in (Google or email), naming themselves, for a class they own
     //       (proved by the CLASSROOM document, as everywhere else), with the id the class and
@@ -702,14 +706,15 @@ service cloud.firestore {
       function checkinOk() {
         let d = request.resource.data;
         return d.keys().hasOnly(['teacherUid', 'classCode', 'moduleId', 'time', 'level', 'again', 'comment', 'createdAt'])
-          && d.keys().hasAll(['teacherUid', 'classCode', 'moduleId', 'time', 'level', 'again', 'createdAt'])
+          && d.keys().hasAll(['teacherUid', 'classCode', 'moduleId', 'createdAt'])
+          && d.keys().toSet().intersection(['time', 'level', 'again'].toSet()).size() == 1
           && d.teacherUid == request.auth.uid
           && d.classCode is string
           && d.moduleId is string && d.moduleId.matches('^[a-z0-9-]{1,80}$')
           && checkinId == d.classCode + '_' + d.moduleId
-          && d.time in ['long', 'right', 'short']
-          && d.level in ['hard', 'right', 'easy']
-          && d.again in ['yes', 'maybe', 'no']
+          && (!('time' in d) || d.time in ['long', 'right', 'short'])
+          && (!('level' in d) || d.level in ['hard', 'right', 'easy'])
+          && (!('again' in d) || d.again in ['yes', 'maybe', 'no'])
           && (!('comment' in d) || (d.comment is string && d.comment.size() >= 1 && d.comment.size() <= 500))
           && d.createdAt == request.time;
       }
@@ -877,7 +882,7 @@ service cloud.firestore {
     // 175-key list literal a 16-key meta ran out of budget).
     function metaKeyPattern() {
       // META KEYS
-      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
+      return '^(action|activeMs|answer|answeredReal|article|at|attempt|attemptKey|balance|baseHp|baseHpLeft|bestChoice|bestStreak|botsStopped|calls|cardsReal|case|case1_first|case1_match|category|checks|choice|choiceId|choiceIndex|choices|chosen|city|classMode|control|correct|count|counts|creditMeansPermission|daysSinceFirst|decKwh|deleteMeansGone|destination|device|draft|durationMs|effectiveness|entry|env|event|failLine|failReason|failYear|finalScore|fired|firstCheck|firstPlay|firstTry|flags|fork|forkId|form|found|from|game|gate|grade|guide|gutCall|heartsLeft|hint|id|intro|isBest|isReal|item|itemId|items|itemsAnswered|itemsPlanned|itemType|junKwh|k|key|labVersion|layer|level|leverChanged|lineId|livesLost|lookedUp|match|matched|matches|maxScore|meet|meet_match|mode|moduleId|monthly|mountainFt|ms|msToAnswer|multiplied|noAI|oceanF|on|oneMoreWord|orbitPct|order|order_match|outcome|pair|pairsBoth|part|pass|path|pct|percentage|phase|pick|pickedReal|picks|playing|pos|prediction|present|q|question|rank|rate|reachesNext|realOrBaitScore|reason|release|replay|reread|res|results|right|role|round|rounds|routingReason|row|rule|scenarioId|scenarioIndex|scenariosPlayed|scope|score|scroll|secs|servedAt|shortcut|shot|slideImage|source|speedSetting|src|startAge|startLevel|step|stepsWatched|stop|stopsAnswered|stoppedEarly|strangerRead|subtest|success|t|taken|teacherView|technique|techniques|tilt|to|tour|turn|usedCheck|v|valley|value|verifyUsed|via|view|vote|votes|whatsWrong|whoCanSee|whoReads|wind|won|word|wrong|yoursToFix)$';
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())

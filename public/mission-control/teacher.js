@@ -57,12 +57,13 @@ import { recordAction, gaParams } from './track.js';
 // The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
 import * as CK from './checkin.js';
 
-// Embarque → Aduana (the growth view and the postcard rubric) is behind a flag: on for
-// staging, off for production until the item bank has had its native-speaker review. See
-// /js/site-config.js, which the dashboard loads before this module.
-// The one exception while it is off: an admin account that opened the dashboard with
-// ?checks=preview (AG_CONFIG.espanolChecksFor). Decided in load(), once the user is known;
-// nothing reads it before then.
+// Embarque → Aduana (the growth view and the postcard rubric) is behind a flag, and the flag
+// is ON everywhere, production included, since the item bank's review on 2026-11-27
+// (PRODUCTION_ESPANOL_CHECKS in /js/site-config.js, which the dashboard loads before this
+// module). The rest only matters if that is ever set back to false: an admin account that
+// opened the dashboard with ?checks=preview still sees the checks
+// (AG_CONFIG.espanolChecksFor). Decided in load(), once the user is known; nothing reads it
+// before then.
 let CHECKS_ON = !!(window.AG_CONFIG && window.AG_CONFIG.ESPANOL_CHECKS_ON);
 const CHECKS_PREVIEW = () => CHECKS_ON && !(window.AG_CONFIG && window.AG_CONFIG.ESPANOL_CHECKS_ON);
 
@@ -329,6 +330,7 @@ const state = {
     checkinSnoozed: {},        // class code → Set of module ids
     checkinDraft: { id: null, picked: {}, comment: '' },
     checkinSent: null,
+    checkinAgain: {},          // MH1: module id → teachers' Again? answers (class_summary, counts only)
 };
 
 /* ── screens ──────────────────────────────────────────────────────────────────
@@ -362,7 +364,7 @@ function showGate(title, body, linkText, linkHref) {
 // they leave it). Names: dashboard, dashboard:<tab>, settings, mc:class:<code> (Class
 // overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
 // mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
-// screen).
+// screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js).
 let tabView = null;          // the Class tab's own view, to go back to when an overlay closes
 function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
@@ -657,6 +659,7 @@ async function load() {
     // function) is read FIRST and shown while each student's detail loads, so a teacher sees
     // where the class stands straight away. Missing or unreadable: the plain note is shown.
     const summary = await readClassSummary(state.code);
+    state.checkinAgain = (summary && summary.checkinAgain) || {};   // MH1: each module's Again? answers
     $('loading-note').textContent = summary ? summaryLine(summary, rows.length) : `Reading progress for ${plural(rows.length, 'student')}…`;
     state.sessionsReadable = true;
     state.eventsReadable = true;
@@ -942,7 +945,10 @@ $('del-actions').addEventListener('click', async (e) => {
         await deleteClassFn({ code, dryRun: false, confirm: typed.trim() });
         // The server already pointed this profile at another class this teacher owns; this
         // picks the one Mission Control would (the free class on the free plan).
-        await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), { classroomCode: next.code }, { merge: true });
+        // AA-134: the class type kept for this class on the teacher's own profile goes with it.
+        const mine = { classroomCode: next.code };
+        if (state.me && state.me.teaching && state.me.teaching[code]) mine.teaching = { [code]: deleteField() };
+        await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), mine, { merge: true });
         closeModal('del-dlg');
         track('class_deleted');
         showOnly('screen-loading');
@@ -1252,48 +1258,131 @@ function checkinItems() {
 const checkinStates = () => ((state.classroom && state.classroom.checkins) || {});
 const snoozedHere = () => (state.checkinSnoozed[state.code] || (state.checkinSnoozed[state.code] = new Set()));
 const ckClassName = () => { const n = className(state.classroom); return n === 'Your class' ? 'your class' : n; };
+/* MH1 (AA-138): her record across every class, with this class as it stands now. */
+function checkinPace() {
+    const here = { ...(state.classroom || {}), code: state.code };
+    const others = (state.classes || []).filter((c) => c.code !== state.code);
+    return CK.pace([...others, here]);
+}
+// Keep the class list in step with this class, so pace() sees what was just written.
+function patchClass(patch) {
+    state.classroom = { ...state.classroom, ...patch };
+    const c = (state.classes || []).find((x) => x.code === state.code);
+    if (c) Object.assign(c, patch);
+}
+const logOf = () => ((state.classroom && state.classroom.checkinLog) || {});
 function checkinHtml() {
     if (state.readOnly || !state.code || !state.students.length) return '';
     if (state.checkinSent && state.checkinSent.code === state.code) {
         return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h"><h2 id="ckin-h" class="sr">Check-in sent</h2>
-            <p class="ckin-thanks" role="status"><b>${esc(state.checkinSent.name)}:</b> ${esc(CK.THANKS)}</p></section>`;
+            <p class="ckin-thanks" role="status" aria-live="polite"><b>${esc(state.checkinSent.name)}:</b> ${esc(CK.THANKS)}</p></section>`;
     }
-    const it = CK.pick(checkinItems(), checkinStates(), snoozedHere());
+    const it = CK.cardFor(checkinItems(), checkinStates(), snoozedHere(), state.code, checkinPace(), (id) => Number(state.checkinAgain[id]) || 0);
     if (!it) return '';
+    // One ask a week (AA-134): not in a week the Comms focus ask was shown first.
+    if (!CK.askAllowed('checkin', classAsks())) return '';
+    noteAsk('checkin');
+    if (it.fresh) checkinShown(it.id, it.row);
     const d = state.checkinDraft.id === it.id ? state.checkinDraft : (state.checkinDraft = { id: it.id, picked: {}, comment: '' });
     const name = itemOf(it.id).name;
     const again = checkinStates()[it.id] === 'later';
-    const rows = CK.QUESTIONS.map((q) => `<fieldset class="ckq"><legend>${esc(q.label)}</legend><div class="ckopts">${q.options.map((o) => `<label class="ckopt"><input type="radio" name="ck-${q.key}" id="ck-${q.key}-${o.v}" value="${o.v}"${d.picked[q.key] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div></fieldset>`).join('');
+    const q = CK.QUESTIONS.find((x) => x.key === it.row);
+    const row = `<fieldset class="ckq" role="radiogroup" aria-labelledby="ckq-label"><legend id="ckq-label">${esc(q.ask)}</legend><div class="ckopts">${q.options.map((o) => `<label class="ckopt"><input type="radio" name="ck-${q.key}" id="ck-${q.key}-${o.v}" value="${o.v}"${d.picked[q.key] === o.v ? ' checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div></fieldset>`;
     const n = d.comment.length;
-    return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h" data-ckin="${esc(it.id)}">
+    return `<section class="box ckin" id="ckin" aria-labelledby="ckin-h" data-ckin="${esc(it.id)}" data-ckin-row="${esc(it.row)}">
         <div class="boxhead"><div><h2 id="ckin-h">${esc(CK.header(name, ckClassName()))}</h2>
-          <p class="sub">${it.why === 'due' ? 'Its due date has passed.' : `${it.done} of ${it.assigned} students finished it.`} Three taps, read by the person who builds these. Your students never see it.</p></div>
+          <p class="sub">${it.why === 'due' ? 'Its due date has passed.' : `${it.done} of ${it.assigned} students finished it.`} One tap, read by the person who builds these. Your students never see it.</p></div>
           <button class="btn ghost sm" type="button" data-ckin-act="later">${again ? "Don't ask about this one again" : 'Not now'}</button></div>
         <form id="ckin-form" novalidate>
-          ${rows}
+          ${row}
           <label class="cklabel" for="ckin-comment">Anything else? <span class="opt">(optional)</span></label>
-          <textarea id="ckin-comment" rows="3" maxlength="${CK.COMMENT_MAX}" aria-describedby="ckin-count">${esc(d.comment)}</textarea>
+          <textarea id="ckin-comment" rows="3" maxlength="${CK.COMMENT_MAX}" placeholder="${esc(CK.PLACEHOLDER)}" aria-describedby="ckin-count">${esc(d.comment)}</textarea>
           <p class="note" id="ckin-count">${n} of ${CK.COMMENT_MAX} characters</p>
           <div class="row ckin-send"><button class="btn sm" type="submit" id="ckin-send">Send</button><span id="ckin-status" role="status" aria-live="polite"></span></div>
         </form></section>`;
 }
+/* CLASS FOCUS SKILLS (AA-134, FS1). The Showcase draws the focus sheet (/dashboard/focus.js);
+   these are its writes, like every other one in here.
+     classrooms/{code}.focus          { skills (≤3), packs, notSure, setAt }: ids only, students read it
+     users/{uid}.teaching.{code}      { subject, grades, gap, at }: the teacher's own profile only
+     classrooms/{code}.asks           the weekly ask cap and the focus ask's Not nows (checkin.js) */
+const classAsks = () => ((state.classroom && state.classroom.asks) || {});
+const askNoted = new Set();   // `${code}:${kind}` written on this load
+function noteAsk(kind) {
+    const code = state.code;
+    if (!code || state.readOnly || askNoted.has(`${code}:${kind}`)) return;
+    const patch = CK.askShownPatch(kind, classAsks());
+    askNoted.add(`${code}:${kind}`);
+    if (!patch) return;
+    state.classroom = { ...state.classroom, asks: { ...classAsks(), ...patch } };
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', code), { asks: patch }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] could not note the ask', e && e.code));
+}
+async function saveFocus(focus, teaching) {
+    const code = state.code;
+    const user = state.user;
+    if (!code || !user || state.readOnly) throw new Error('read-only');
+    const f = { skills: focus.skills, packs: focus.packs, notSure: !!focus.notSure, setAt: serverTimestamp() };
+    const t = { subject: teaching.subject || '', grades: teaching.grades || [], gap: teaching.gap || '', at: serverTimestamp() };
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { focus: f }, { merge: true });
+    batch.set(doc(db, 'artifacts', appId, 'users', user.uid), { teaching: { [code]: t } }, { merge: true });
+    await batch.commit();
+    const now = Timestamp.now();
+    state.classroom = { ...state.classroom, focus: { ...f, setAt: now } };
+    const c = state.classes.find((x) => x.code === code);
+    if (c) c.focus = state.classroom.focus;
+    state.me = { ...state.me, teaching: { ...((state.me && state.me.teaching) || {}), [code]: { ...t, at: now } } };
+}
+async function focusLater(patch) {
+    const code = state.code;
+    if (!code || state.readOnly) return;
+    state.classroom = { ...state.classroom, asks: { ...classAsks(), ...patch } };
+    await setDoc(doc(db, 'artifacts', appId, 'classrooms', code), { asks: patch }, { merge: true });
+}
+
+/* The first time a card shows: stamp it on the class (her weekly cap and which row it asks) and
+   record checkin_shown on the teacher stream. Once per showing: the stamp makes it not fresh. */
+function checkinShown(id, row) {
+    const cur = logOf()[id] || {};
+    // A card shown again after a "Not now" a week ago: a new showing, so its old ending goes,
+    // but when it was dismissed stays (laterAt), so two dismissals in a row still pause her.
+    const laterAt = cur.out === 'later' ? Number(cur.at) || null : null;
+    const entry = { row, shownAt: Date.now(), ...(laterAt ? { laterAt } : {}) };
+    patchClass({ checkinLog: { ...logOf(), [id]: entry } });
+    track('checkin_shown', { row, moduleId: id });
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkinLog: { [id]: { ...entry, out: deleteField(), at: deleteField(), ...(laterAt ? {} : { laterAt: deleteField() }) } } }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] stamping the check-in failed', e && e.code));
+}
+// How the card ended, on its checkinLog entry: 'sent', 'later' or 'never', and when.
+function checkinEnded(id, out) {
+    const cur = logOf()[id] || {};
+    const entry = { ...cur, out, at: Date.now() };
+    patchClass({ checkinLog: { ...logOf(), [id]: entry } });
+    return { checkinLog: { [id]: { out, at: entry.at } } };
+}
 async function checkinDismiss(id) {
     const next = CK.dismissState(checkinStates()[id]);
+    const row = (logOf()[id] || {}).row || null;
     snoozedHere().add(id);
-    state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: next } };
+    const ended = checkinEnded(id, next);
+    patchClass({ checkins: { ...checkinStates(), [id]: next } });
     renderOverview();
-    toast(next === 'never' ? "Got it. We won't ask about this one again." : "Not now. We'll ask next time.");
+    toast(next === 'never' ? "Got it. We won't ask about this one again." : "Not now. We'll ask another time.");
+    track('checkin_dismissed', { row, moduleId: id });
     try {
-        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkins: { [id]: next } }, { merge: true });
+        await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { checkins: { [id]: next }, ...ended }, { merge: true });
     } catch (e) { console.warn('[Mission Control] saving the check-in dismissal failed', e && e.code); }
 }
 async function checkinSend(id) {
     const d = state.checkinDraft;
     const st = $('ckin-status');
-    const a = CK.answers(d.picked, d.comment);
+    const box = $('ckin');
+    const row = (box && box.dataset.ckinRow) || (logOf()[id] || {}).row;
+    const a = CK.answers(row, d.picked, d.comment);
     if (!a.ok) {
-        if (st) st.textContent = `Pick one answer for ${a.missing.join(', ')}.`;
-        const q = CK.QUESTIONS.find((x) => x.label === a.missing[0]);
+        if (st) st.textContent = 'Pick one answer first.';
+        const q = CK.QUESTIONS.find((x) => x.key === row);
         const first = q && $(`ck-${q.key}-${q.options[0].v}`);
         if (first) first.focus();
         return;
@@ -1312,9 +1401,11 @@ async function checkinSend(id) {
             source: 'Teacher check-in', kind: 'checkin', checkinId: ref.id, moduleId: id, classCode: code,
             message: CK.messageText(name, cname, a.data), timestamp: serverTimestamp(), isGuest: false,
         });
-        batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { checkins: { [id]: 'sent' } }, { merge: true });
+        const ended = checkinEnded(id, 'sent');
+        batch.set(doc(db, 'artifacts', appId, 'classrooms', code), { checkins: { [id]: 'sent' }, ...ended }, { merge: true });
         await batch.commit();
-        state.classroom = { ...state.classroom, checkins: { ...checkinStates(), [id]: 'sent' } };
+        patchClass({ checkins: { ...checkinStates(), [id]: 'sent' } });
+        track('checkin_answered', { row, moduleId: id });
         state.checkinDraft = { id: null, picked: {}, comment: '' };
         state.checkinSent = { code, name };
         renderOverview();
@@ -2476,6 +2567,15 @@ function firstAssignedPatch() {
     const hadExtras = Object.values(state.extrasByUid || {}).some((x) => ((x && x.modules) || []).length + ((x && x.games) || []).length + ((x && x.sims) || []).length > 0);
     return hadClass || hadExtras ? null : { firstAssignedAt: serverTimestamp() };
 }
+/* MH1 (AA-138): a new item was assigned here. After two "Not now" in a row the check-in waits
+   for this (checkin.js pace()). Best-effort: a failed stamp only keeps the card away longer. */
+function noteAssignedNew() {
+    if (!state.code) return;
+    const at = Date.now();
+    if (state.classroom) patchClass({ assignedNewAt: at });
+    setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), { assignedNewAt: at }, { merge: true })
+        .catch((e) => console.warn('[Mission Control] stamping the new assignment failed', e && e.code));
+}
 function noteFirstAssigned(patch) {
     if (patch && state.classroom) state.classroom = { ...state.classroom, firstAssignedAt: Timestamp.now() };
 }
@@ -2516,6 +2616,7 @@ async function saveAssignments() {
             const nAdded = KINDS.reduce((n, k) => n + added[k].length, 0);
             const nRemoved = KINDS.reduce((n, k) => n + removed[k].length, 0);
             track('content_assigned', { scope: 'students', count: nAdded, items: KINDS.flatMap((k) => added[k]) });
+            if (nAdded) noteAssignedNew();
             if (nRemoved) track('assignment_removed', { scope: 'students', count: nRemoved, items: KINDS.flatMap((k) => removed[k]) });
             toast(`Saved — extra work for ${count === 1 ? who : `${count} students`}. Everyone else's list is unchanged.`);
         } else {
@@ -2529,6 +2630,7 @@ async function saveAssignments() {
             await setDoc(doc(db, 'artifacts', appId, 'classrooms', state.code), write, { merge: true });
             // Saved: recorded now, while the teacher is still on Assign (setTab below leaves it).
             track('content_assigned', { scope: 'class', count: nAdded, items: addedIds });
+            if (nAdded) noteAssignedNew();
             if (dropped.length) track('assignment_removed', { scope: 'class', count: dropped.length, items: dropped });
             if (firstPatch && any) noteFirstAssigned(firstPatch);
             const assignedDue = dueMapOf(state.classroom.assignedDue);
@@ -2642,6 +2744,7 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
     resetDraft();
     renderAll();
     if (!remove) track('content_assigned', { scope: whole ? 'class' : 'students', count: 1, itemId: id, ...(isVideo ? { mode: modeVal } : {}) });
+    if (!remove && !wasAssigned) noteAssignedNew();
     else if (wasAssigned) track('assignment_removed', { scope: 'item', count: 1, itemId: id });
     if (!remove && isDueDay(due) && due !== dueBefore) track('due_date_set', { itemId: id });
 }
@@ -2657,7 +2760,7 @@ async function setItemAssignment(id, { whole = false, uids = [], due = '', mode 
    ═════════════════════════════════════════════════════════════════════════════ */
 // Each tile shows its item's thumbnail (TH1): a simulation's or story's own, a Lab Pack's
 // Challenge (the pack's summit), and a sub plan or escape room the game it pairs with. Decorative: alt="".
-const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait', 'escape-the-scam-unplugged': 'take-the-bait' };
+const GUIDE_ART_ITEM = { 'real-or-bait-unplugged': 'take-the-bait', 'la-maleta-unplugged': 'el-viaje', 'escape-the-scam-unplugged': 'take-the-bait' };
 function guideThumb(g) {
     const reg = state.registryById;
     const id = GUIDE_ART_ITEM[g.id]
@@ -2918,8 +3021,8 @@ function presentUrl(id) {
         const sim = (state.catalog && (state.catalog.simPacks || []).flatMap((p) => p.items).find((x) => x.id === id)) || {};
         return sim.present || it.present ? `${it.url}#present` : '';
     }
-    // A practice game with `present: true` (AA-66): Modo clase on.
-    if (it.type === 'game') { const m = state.registryById.get(id); return m && m.present ? `${it.url}?clase=1` : ''; }
+    // A practice game with `present: true` (AA-66): Present mode on (#present, AA-60 VS2).
+    if (it.type === 'game') { const m = state.registryById.get(id); return m && m.present ? `${it.url}#present` : ''; }
     return '';
 }
 function guideFor(id) {
@@ -2962,6 +3065,18 @@ function publishApi() {
         },
         assignedIds,
         whoFor,
+        // Class focus skills (AA-134): what the sheet reads, and its writes.
+        get focus() { return (state.classroom && state.classroom.focus) || null; },
+        get teaching() { return (state.code && state.me && state.me.teaching && state.me.teaching[state.code]) || null; },
+        get asks() { return classAsks(); },
+        askAllowed: (kind) => CK.askAllowed(kind, classAsks()),
+        noteAsk,
+        saveFocus,
+        focusLater,
+        // The focus sheet's telemetry, on Mission Control's own track() and view channel.
+        track: (name, params) => track(name, params),
+        view: (name) => teacherView(name),
+        overlayClosed,
         progress(id) {
             const who = state.students.filter((s) => hasItem(s, id));
             const it = itemOf(id);

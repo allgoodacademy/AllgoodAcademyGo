@@ -1,0 +1,35 @@
+# El amanecer walk (EA-C, AA-94): plays Historia 5 from ▶ to the end screen in headless Chromium at
+# 1440 and 390 px, doing all 12 stops. Fails if the story can't be finished, if a full-screen fade
+# moves in steps again (the flashing), if "Toca la roca grande" has more than one big rock, if the
+# guanaco leaves the trail line, if a gloss doesn't open, or if axe finds something new.
+# Everything is served locally; Firebase and the MP3s are blocked, nothing is saved.
+name: El amanecer walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/espanol/el-amanecer/**'
+      - 'public/js/story-tracking.js'
+      - 'public/js/story-rating.js'
+      - 'public/js/reduced-motion.js'
+      - 'public/assets/css/design-tokens.css'
+      - 'tests/el-amanecer-walk.test.mjs'
+      - '.github/workflows/el-amanecer-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:el-amanecer-walk

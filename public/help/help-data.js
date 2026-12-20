@@ -94,6 +94,19 @@ export const ARTICLES = [
         dynamic: ['Assign to the whole class'],
     },
     {
+        id: 'class-focus', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Tell us what your class is working on',
+        steps: [
+            'On Home, the Next step card asks **What should they work on?** Press **Pick skills**. (Already set? Press **Change** on the "is working on" strip.)',
+            'Pick up to 3 skills, like "Spot a scam" or "Pause before replying". Not sure? Press **Not sure yet**. Telling us what the class is (subject and grades) is optional.',
+            'Press **Save and suggest a lesson**. We show the Lab that teaches what you picked. Press **Assign to** your class, or **Look inside** first.',
+            'Your students see "Your teacher wants you to work on" first on their Home, with those skills in their own words. Everything else stays open to them.',
+        ],
+        success: 'assign',
+        words: 'focus skills goals working on this term pick skills class type subject grades suggest lesson what should they work on',
+        dynamic: ['Assign to'],
+    },
+    {
         id: 'assign-group', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Assign to one student or a group',
         steps: [
@@ -114,7 +127,7 @@ export const ARTICLES = [
             'Assign it as usual. When the sheet says it\'s assigned, press **Also post it in Google Classroom**. Or, on any lesson\'s page, press **Share to Google Classroom**.',
             'Google Classroom opens in a new window. Pick your class, then post it as an assignment or material.',
             'Students open the post, type a nickname if it asks, and land straight in the lesson. The link carries your class code, so nobody types it.',
-            'If your school blocks Google Classroom\'s window, press **Copy link for Classroom** and paste the link into a Classroom assignment yourself.',
+            'If your browser blocks the Google window, we say so and show **Copy link for Classroom**. Press it and paste the link into a Classroom assignment yourself.',
         ],
         tip: 'students don\'t need a Google account, and we never see their Google details. They join with a nickname, like always.',
         success: 'assign',
@@ -144,6 +157,18 @@ export const ARTICLES = [
         ],
         shortcuts: ['open-reports'],
         words: 'reports data results scores progress drill down analytics stuck struggling check in reteach gradebook csv export',
+    },
+    // MH1 (AA-138): the teacher check-in card (public/mission-control/checkin.js).
+    {
+        id: 'teacher-checkin', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'The "How did it go?" card',
+        steps: [
+            'Once half your class finishes a module, or its due date passes, a small card at the top of **Class** asks how it went.',
+            'We ask one quick question at a time, never more than once a week.',
+            'Tap an answer and press **Send**, or press **Not now**. Nothing is blocked while you decide.',
+        ],
+        tip: 'it goes straight to the person who builds the modules. Please don\'t include student names in the note.',
+        words: 'check in check-in survey feedback question how did it go level too hard easy assign again length too long opinion',
     },
     {
         id: 'more-classes', who: 'teacher', group: 'Your class', read: '30-second read',
