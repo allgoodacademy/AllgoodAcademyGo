@@ -1,0 +1,68 @@
+# User path index
+
+The list of every path a teacher, student or parent takes through the product, with how each one is checked. Added 2026-12-20 (AA-152, UP1). The Chief of Staff's draft was `claude/user-path-index-v1.0.md`; this file is its one home now.
+
+**Keep it current:** a PR that changes a teacher-, student- or parent-facing flow names the path IDs it touched, walks each, and updates this file in the same PR (`CLAUDE.md`, Definition of done). `scripts/check-invariants.js` check 20 holds the file to two rules: every `tests/…` file named here exists, and every path ID is unique.
+
+## How it's used
+
+- Before a prompt is written: the Chief of Staff lists the path IDs it touches under a "Paths:" line, right below "Stage:".
+- Before a PR merges: Claude Code walks every listed path (walk test or live check) and says which ones it checked. A path with no walk test gets one, or the PR says why not.
+- After a merge: Customer Success & Implementation updates this table in the same close-out.
+- Not every path needs a /demo/ persona (`docs/demo.md`).
+- Paths map to the Happy Path Map stages (T1–T5 teacher, S1–S5 student; `docs/playbook/happy-path.md`).
+
+Status key: ✅ works and has a walk test · 🟡 works, no walk test or help yet · 🔴 known gap (link the work item)
+
+Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script is in `package.json`). **Help / support** is a Help article id from `public/help/help-data.js` (shown as `help:<id>`, opens at `/help/#a/<id>`), a Playbook entry under `docs/playbook/`, or a policy page. **Demo persona** is an id in `scripts/demo-seed/personas.json`.
+
+## Teacher paths
+
+| ID | Path | Stage | Status | Walk test | Help / support | Demo persona | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T-01 | New teacher signs up, sees honest first look | T1 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`, `help:teacher-tour`; `docs/playbook/next-step-card.md` | t-new | AA-132 |
+| T-02 | Previews a lesson as a student before assigning | T1 | ✅ | `tests/teacher-preview-walk.test.mjs` | `help:teacher-tour` (no article of its own) | t-preview | AA-122 |
+| T-03 | Creates first class, shows code on screen / prints poster | T2 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`; `docs/playbook/class-codes.md` | t-just | The walk covers making the class and Show the code on screen; the printed poster is not walked |
+| T-04 | Shares a lesson to Google Classroom (window) | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom`; `docs/playbook/assigning.md` | t-free | AA-136, AA-148 |
+| T-05 | Share to Classroom, browser blocks window → Copy link | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom` | t-free | AA-148 |
+| T-06 | Picks class focus skills (Next step 3) | T3 | ✅ | `tests/focus-skills-walk.test.mjs` | `help:class-focus` | t-just / t-pro | AA-134 |
+| T-07 | Sees first results after a class finishes; one-tap check-in | T3 | ✅ | `tests/teacher-checkin-walk.test.mjs` | `help:see-where-stuck`, `help:teacher-checkin`; `docs/playbook/happy-path.md` | t-wait | AA-123, AA-138 |
+| T-08 | Makes a second assignment within 14 days | T4 | ✅ | `tests/whats-next-walk.test.mjs` | `docs/playbook/whats-next-card.md` (no Help article) | t-pro | AA-139. The walk covers the What's next card and its Assign; the 14-day clock is the card's own rule |
+| T-09 | Present mode in a story / ¿Ser o estar? / a sim (teacher only) | T3 | 🟡 | `tests/presentar-walk.test.mjs` | — (`help:watch-answer-videos` covers only Present to class on a video) | t-pro | AA-60. Walked; no Help article or Playbook entry for stories, ¿Ser o estar? or sims |
+| T-10 | Free teacher hits the 1-class / 30-student limit, sees Pro | T5 | 🟡 | — | `help:pro`; `docs/playbook/free-vs-pro.md` | t-free | No walk test |
+| T-11 | Buys Pro, cancels, asks for refund | T5 | 🟡 | `tests/policies.test.mjs` | `help:pro`; `docs/playbook/policies/billing.md`; /policies/, /terms.html | — | AA-36, AA-35. Billing logic is covered by `functions/test/` only; the page test covers the policy text; no walk of the purchase |
+| T-12 | Teacher of two classes switches between them | T5 | 🟡 | — | `help:more-classes` | t-pro | No walk test |
+
+## Student paths
+
+| ID | Path | Stage | Status | Walk test | Help / support | Demo persona | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| S-01 | Types class code + nickname on /join/ | S1 | ✅ | `tests/live-assignments-walk.test.mjs` | `help:join`; `docs/playbook/class-codes.md` | s-code | Covered inside LA1 (a student joins on /join/); there is no walk of /join/ on its own |
+| S-02 | Opens a teacher's Google Classroom link (code prefilled) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
+| S-03 | Opens a 2nd Classroom link from the same teacher (goes straight in) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
+| S-04 | Joins a 2nd teacher's class (math + advisory) | S1 | 🔴 | — | — | (MC1 adds s-two-classes) | MC1: profile keeps one class + one nickname |
+| S-05 | Finishes a module and rates it | S2 | ✅ | `tests/rating-walk.test.mjs` | `docs/ratings.md` (no Help article) | s-return | |
+| S-06 | Saves progress with a save code | S3 | 🟡 | `tests/save-offer.test.mjs` | `help:save`; `docs/playbook/save-progress.md` | s-saved | Covers when the offer shows; the Save progress tour is walked in `tests/tours-walk.test.mjs`; no walk saves with a code and comes back |
+| S-07 | Signs in with Google (13+ only, after the neutral age screen) | S3 | 🟡 | — | `help:save` | s-device | Never under 13. No walk test |
+| S-08 | Returns on a new device / Chromebook | S4 | 🔴 | — | `help:other-device` (describes today's steps) | s-device | AA-140 |
+| S-09 | Sees "your teacher wants you to work on" shelf | S4 | ✅ | `tests/focus-skills-walk.test.mjs` | — | s-return | AA-134 |
+| S-10 | Spanish story with audio on iPhone/Safari (no robot voice) | S2 | 🟡 | `tests/espanol-audio.test.mjs` | `docs/espanol-audio.md` | — | Real-iPhone check owed; no browser walk on Safari |
+| S-11 | Student on a shared device after another student | S1 | 🟡 | — | `help:sign-out` | — | Check sign-out / session reuse. No walk test |
+
+## Parent / visitor paths
+
+| ID | Path | Status | Walk test | Help / support | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Parent reads a Google Classroom guardian summary that includes our post | 🟡 | — | — | GC2 post text |
+| P-02 | Parent asks to delete their child's data (email) | 🟡 | — | `docs/playbook/deletion-request.md`; `docs/data-deletion.md`; /policies/ | CS&I owns the reply template |
+| P-03 | Visitor reads /policies/ and /terms.html | ✅ | `tests/policies.test.mjs` | /policies/, /terms.html | AA-35 |
+
+## Open items
+
+For Customer Success & Implementation unless a row names someone else.
+
+1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
+2. **Walks that exist but are shared or partial:** S-01 (no walk of /join/ on its own), T-03 (printed poster), S-10 (real iPhone / Safari).
+3. **Help or Playbook gaps:** T-09 (Present mode outside videos), S-02/S-03/S-09 (no Help text of their own), S-05 (ratings are in `docs/ratings.md` only).
+4. Add any path a real teacher or student takes that isn't here.
+5. Write support reply templates for P-02 and T-11.
