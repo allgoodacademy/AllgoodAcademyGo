@@ -116,6 +116,8 @@ const T=(e,d)=>{const m=Object.assign({v:'1.0'},d||{});EVENTS.push(Object.assign
 const TL=[];let acc=0;CH.forEach(c=>{TL.push({c,start:acc});acc+=c.dur});const TOTAL=acc;
 const ST={T:0,A:0,playing:false,stop:null,done:{},qa:{},en:false,lamp:{x:800,y:450},last:performance.now(),reached:0,fin:false,kb:false};
 const quizNow=()=>{const v=Object.values(ST.qa);return [v.filter(Boolean).length,v.length]};
+// William's photo (chapter 2) is fetched up front, so it is already decoded when the polaroid slides in
+try{new Image().src='/assets/espanol/el-amanecer/leaves.jpg'}catch(e){}
 function fit(){$('f').style.transform='scale('+($('wrap').clientWidth/1280)+')'}addEventListener('resize',fit);fit();
 const RM=()=>!!window.AG_REDUCED_MOTION;
 [...$('dots').children].forEach((b,i)=>{const x=TL[i];b.title=x.c.n+'. '+x.c.title;b.setAttribute('aria-label','Capítulo '+x.c.n+': '+x.c.title);b.onclick=()=>{seek(x.start+.01);ST.playing=true;reach(i);updBig()}});
@@ -190,7 +192,9 @@ const LK={};function setL(n,v){const el=document.getElementById('L'+n);
  if(LK[n]!==v.key){el.innerHTML=v.svg;LK[n]=v.key}el.setAttribute('transform',v.tf||'')}
 let lastOv='',lastSr='';
 function draw(){const x=cur(),t=ST.T-x.start,c=x.c;
- const I={cues:{}};if(ST.stop&&ST.stop.s.type==='lamp')I.lamp=ST.lamp;
+ const I={cues:{}};
+ // the headlamp search's darkness eases in and out over half a second instead of cutting to black and back (EA-C)
+ {const now=performance.now();if(ST.stop&&ST.stop.s.type==='lamp'){I.lamp=ST.lamp;I.lampK=Math.min(1,(now-ST.stop.t0)/500)}else if(ST.lampOff&&now-ST.lampOff<500){I.lamp=ST.lamp;I.lampK=1-(now-ST.lampOff)/500}}
  // visual cues: when a line names something, it lights up in the scene
  if(!ST.stop){for(const q of c.caps){if(!q[5]||t<q[0]||t>=q[1])continue;for(const cu of q[5]){const [id,d]=cu.split('@');const st0=q[0]+(+d||0);if(t<st0)continue;I.cues[id]=Math.max(I.cues[id]||0,seg(t,st0,st0+.4)*(1-seg(t,q[1]-.4,q[1])))}}}
  ST.cues=I.cues;
@@ -242,8 +246,9 @@ let hsSig='';
 function hotspots(){const st=ST.stop;let list=[];
  if(st&&(st.s.type==='explore'||st.s.type==='pick'||st.s.type==='lamp')){
   let ids=Object.keys(ST.spots||{});if(st.s.type==='lamp')ids=st.s.items.map(i=>i.spot);
-  list=ids.filter(id=>ST.spots[id]).map(id=>{const p=ST.spots[id];return {id,p}})
-  // smaller targets on top: a big area ("las rocas") must never cover the rock inside it
+  // a cue-only area ("las rocas") lights up when a line names it but is never a target
+  list=ids.filter(id=>ST.spots[id]&&ST.spots[id][5]!=='cue').map(id=>{const p=ST.spots[id];return {id,p}})
+  // smaller targets on top, so a small thing inside a big one can still be tapped
   list.sort((a,b)=>b.p[2]-a.p[2])}
  const sig=JSON.stringify(list.map(o=>[o.id,Math.round(o.p[0]),Math.round(o.p[1])]))+(st?st.found.size+st.s.type:'');
  if(sig===hsSig)return;hsSig=sig;
@@ -251,7 +256,7 @@ function hotspots(){const st=ST.stop;let list=[];
  $('hs').innerHTML=list.map(({id,p})=>{const d=p[2]*2;const cls=st.s.type==='explore'?('show'+(st.found.has(id)?' found':'')):(st.s.type==='pick'?'pick':'lampspot');return `<button class="hot ${cls}" data-spot="${id}" aria-label="${st.s.type==='lamp'?'¿aquí?':p[3]}" style="left:${p[0]/16}%;top:${p[1]/9}%;width:${d/16}%;height:${d/9}%"></button>`}).join('');
  if(was){const el=$('hs').querySelector('[data-spot="'+was+'"]');if(el)el.focus()}}
 const STOPEV={lamp:'lamp',explore:'explore',pick:'pick',choose:'choose'};
-function startStop(x,s){ST.stop={x,s,i:0,found:new Set(),tags:[],pick:null,msg:''};ST.T=x.start+s.t;SPK.busy=0;
+function startStop(x,s){ST.stop={x,s,i:0,found:new Set(),tags:[],pick:null,msg:'',t0:performance.now()};ST.T=x.start+s.t;SPK.busy=0;
  T('historia_stop_open',{part:x.c.id,itemType:STOPEV[s.type]});
  if(s.type==='lamp')ST.lamp={x:800,y:420};
  const st=ST.stop;
@@ -262,7 +267,7 @@ function startStop(x,s){ST.stop={x,s,i:0,found:new Set(),tags:[],pick:null,msg:'
  // keyboard players land on the stop itself
  if(ST.kb)setTimeout(()=>{if(ST.stop!==st)return;const el=document.querySelector('#ov [data-opt],#hs [data-spot]');if(el)el.focus()},60);
  updBig()}
-function endStop(){const st=ST.stop;ST.done[key(st.x,st.s)]=true;T('historia_stop_done',{part:st.x.c.id,itemType:STOPEV[st.s.type],found:st.found.size});ST.stop=null;ST.T+=.15;ST.playing=true;ST.last=performance.now();hsSig='';if($('ov').contains(document.activeElement)||$('hs').contains(document.activeElement))$('pp').focus();updBig()}
+function endStop(){const st=ST.stop;ST.done[key(st.x,st.s)]=true;T('historia_stop_done',{part:st.x.c.id,itemType:STOPEV[st.s.type],found:st.found.size});if(st.s.type==='lamp')ST.lampOff=performance.now();ST.stop=null;ST.T+=.15;ST.playing=true;ST.last=performance.now();hsSig='';if($('ov').contains(document.activeElement)||$('hs').contains(document.activeElement))$('pp').focus();updBig()}
 $('ov').addEventListener('click',e=>{const st=ST.stop;const g=e.target.closest('.g');
  if(g){const tip=g.querySelector('.tip');if(tip)tip.remove();else{g.insertAdjacentHTML('beforeend',`<span class="tip">${g.dataset.en}</span>`);T('historia_gloss_tap',{part:cur().c.id,item:g.firstChild.textContent})}return}
  if(e.target.closest('[data-again]')){again();return}
@@ -319,7 +324,7 @@ function tick(now){const dt=Math.min(.1,(now-ST.last)/1000);ST.last=now;
  const d0=performance.now();if(!(ST.slow&&(ST.fr=(ST.fr||0)+1)%2)){draw();const dt2=performance.now()-d0;ST.avg=(ST.avg||8)*.95+dt2*.05;ST.slow=ST.avg>14}
  requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
-function seek(T){ST.stop=null;ST.fin=false;hsSig='';voiceReset();ST.T=Math.max(0,Math.min(TOTAL-.01,T));for(const x of TL)for(const s of (x.c.stops||[]))if(x.start+s.t>=ST.T)delete ST.done[key(x,s)];lastOv='';updBig()}
+function seek(T){ST.stop=null;ST.lampOff=0;ST.fin=false;hsSig='';voiceReset();ST.T=Math.max(0,Math.min(TOTAL-.01,T));for(const x of TL)for(const s of (x.c.stops||[]))if(x.start+s.t>=ST.T)delete ST.done[key(x,s)];lastOv='';updBig()}
 // pausing stops the voice; playing again says the line in progress from its start
 $('pp').onclick=()=>{if(ST.stop||ST.fin)return;ST.playing=!ST.playing;if(!ST.playing)voiceReset();updBig()};
 $('big').onclick=()=>{ST.playing=true;reach(TL.indexOf(cur()));updBig();$('pp').focus()};
