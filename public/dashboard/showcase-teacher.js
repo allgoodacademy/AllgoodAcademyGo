@@ -22,7 +22,7 @@
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
-import { shareLink, openShare, copyLink, GC_BODY, GC_COPIED } from '/js/gc-share.js';
+import { shareLink, openShare, copyLink, shareBody, copyText, GC_BODY, GC_COPIED } from '/js/gc-share.js';
 
 let C = null;                  // showcase.js's toolkit, from init()
 const T = () => (window.agTeacher && window.agTeacher.ready ? window.agTeacher : null);
@@ -44,7 +44,7 @@ const ICON = {
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>',
 };
 
-export function init(ctx) { C = ctx; }
+export function init(ctx) { C = ctx; gcLoadSkills(); }
 
 // ---------------------------------------------------------------- small helpers -------------
 const tent = (initials) => `<span class="sc-tent" aria-hidden="true">${esc(initials)}</span>`;
@@ -420,6 +420,7 @@ function drawSaved(dlg, i, focusSel) {
 // /js/gc-share.js opens Google's share page directly: no Google script (AA-148).
 // Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
 function gcHTML(i, where) {
+    gcLoadSkills();
     const id = firstId(i);
     const label = where === 'sheet' ? 'Also post it in Google Classroom' : 'Share to Google Classroom';
     const cls = where === 'sheet' ? 'sc-btn ghost sc-gcbtn' : 'sc-linkbtn sc-gcbtn';
@@ -438,6 +439,20 @@ function gcFallback(box, why) {
     copy.focus();
 }
 const GC_BLOCKED = 'Your browser blocked the Google window. Copy the link and paste it in Classroom.';
+// GC2 (AA-149): the lesson's own post (its registry shareCopy plus its skills' canDo lines, from
+// /js/gc-share.js shareBody). skills.json is fetched when a share control is first drawn, so the
+// click can build the text WITHOUT waiting (openShare must stay in the click's task). Not loaded
+// yet, or no row: the post still has the lesson's lines, or at worst GC_BODY.
+let gcSkills = null;
+let gcSkillsLoading = null;
+function gcLoadSkills() {
+    if (!gcSkillsLoading) gcSkillsLoading = fetch('/data/skills.json').then((r) => r.json()).then((j) => { gcSkills = j.skills || {}; }).catch(() => { gcSkills = {}; });
+}
+function gcBody(id) {
+    const reg = (window.agDash && window.agDash.registry) || [];
+    const row = reg.find((m) => m.id === id);
+    return row ? shareBody(row, gcSkills || {}) : GC_BODY;
+}
 // AA-148: the share half is NOT async. openShare() must run in the same task as the click (the
 // browser blocks a window opened any later), and we say "opened" only when it handed back an
 // open window. No later look: see /js/gc-share.js on why that would lie.
@@ -447,16 +462,16 @@ function gcClick(btn) {
     const box = gcBox(btn);
     const id = btn.dataset.gcId;
     const url = shareLink(t.code, id);
-    if (btn.dataset.gc === 'copy') { gcCopy(t, box, id, url); return; }
-    const r = openShare({ url, title: btn.dataset.gcName || '', body: GC_BODY });
+    if (btn.dataset.gc === 'copy') { gcCopy(t, box, id, url, gcBody(id)); return; }
+    const r = openShare({ url, title: btn.dataset.gcName || '', body: gcBody(id) });
     // 'popup': the browser blocked it. Anything else (the demo, which opens nothing outside itself): no window was asked for.
     if (!r.ok) { gcFallback(box, r.reason === 'popup' ? GC_BLOCKED : 'Google Classroom can\'t open from here. Copy the link and paste it in Classroom.'); return; }
     box.querySelector('[data-gc="copy"]').hidden = true;
     gcStatus(box, 'Google Classroom opened in a new window. Pick your class there and post it.');
     t.trackShare && t.trackShare(id, 'opened', t.code);
 }
-async function gcCopy(t, box, id, url) {
-    const ok = await copyLink(url);
+async function gcCopy(t, box, id, url, body) {
+    const ok = await copyLink(copyText(body, url));
     if (ok) { gcStatus(box, GC_COPIED); t.trackShare && t.trackShare(id, 'fallback_copy', t.code); }
     else gcStatus(box, `Couldn't copy automatically. The link is ${url}`);
 }

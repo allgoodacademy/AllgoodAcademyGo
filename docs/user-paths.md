@@ -23,8 +23,8 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | T-01 | New teacher signs up, sees honest first look | T1 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`, `help:teacher-tour`; `docs/playbook/next-step-card.md` | t-new | AA-132 |
 | T-02 | Previews a lesson as a student before assigning | T1 | ✅ | `tests/teacher-preview-walk.test.mjs` | `help:teacher-tour` (no article of its own) | t-preview | AA-122 |
 | T-03 | Creates first class, shows code on screen / prints poster | T2 | ✅ | `tests/next-step-walk.test.mjs` | `help:first-5-minutes`; `docs/playbook/class-codes.md` | t-just | The walk covers making the class and Show the code on screen; the printed poster is not walked |
-| T-04 | Shares a lesson to Google Classroom (window) | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom`; `docs/playbook/assigning.md` | t-free | AA-136, AA-148; AA-150 (share_gc method + classCode) |
-| T-05 | Share to Classroom, browser blocks window → Copy link | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom` | t-free | AA-148; AA-150 (share_gc method copy) |
+| T-04 | Shares a lesson to Google Classroom (window) | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom`; `docs/playbook/assigning.md` | t-free | AA-136, AA-148; AA-150 (share_gc method + classCode); AA-149 (GC2: each lesson's own post in the share window, walked for a Lab, a Sim and a historia) |
+| T-05 | Share to Classroom, browser blocks window → Copy link | T2 | ✅ | `tests/gc-share-walk.test.mjs` | `help:google-classroom` | t-free | AA-148; AA-150 (share_gc method copy); AA-149 (GC2: Copy link copies the lesson's post above the link) |
 | T-06 | Picks class focus skills (Next step 3) | T3 | ✅ | `tests/focus-skills-walk.test.mjs` | `help:class-focus` | t-just / t-pro | AA-134 |
 | T-07 | Sees first results after a class finishes; one-tap check-in | T3 | ✅ | `tests/teacher-checkin-walk.test.mjs` | `help:see-where-stuck`, `help:teacher-checkin`; `docs/playbook/happy-path.md` | t-wait | AA-123, AA-138; AA-145: a Spanish class's Skills card (Reports) now includes the five historias (Puertas, El amanecer stops, El Mundial's Embarque → Aduana) |
 | T-08 | Makes a second assignment within 14 days | T4 | ✅ | `tests/whats-next-walk.test.mjs` | `docs/playbook/whats-next-card.md` (no Help article) | t-pro | AA-139. The walk covers the What's next card and its Assign; the 14-day clock is the card's own rule; AA-145: rule 2 can now suggest a historia for a weak `es.*` skill |
@@ -55,7 +55,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 
 | ID | Path | Status | Walk test | Help / support | Notes |
 | --- | --- | --- | --- | --- | --- |
-| P-01 | Parent reads a Google Classroom guardian summary that includes our post | 🟡 | — | — | GC2 post text |
+| P-01 | Parent reads a Google Classroom guardian summary that includes our post | 🟡 | — | `docs/share-copy-standard.md` | GC2 (AA-149) wrote the post text; what Google's guardian summary shows of it is Google's and is not walked |
 | P-02 | Parent asks to delete their child's data (email) | 🟡 | — | `docs/playbook/deletion-request.md`; `docs/data-deletion.md`; /policies/ | CS&I owns the reply template |
 | P-03 | Visitor reads /policies/ and /terms.html | ✅ | `tests/policies.test.mjs` | /policies/, /terms.html | AA-35 |
 

@@ -38,7 +38,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 4 | Professional Brand | lab · DD | ✅ | Proves | ✅ tagged | done |
 | 5 | Digital Decisions Challenge | challenge · DD | ✅ 28 scenarios | Proves (growth for 1–4) | ✅ the same 16 DD skills. Each scenario matched to the lab Case that teaches the same move by the C&LS seat: see [DDC matches](#ddc-matches-cls-seat-aa-142) | A ✅ AA-142 |
 | 6 | Thinking with AI | lab · AI Decisions | ✅ | Proves | ✅ `dc.ai.hints-not-answers`, ✅ `dc.ai.task-purpose`, ✅ `sel.self.quiz-yourself`, ✅ `dc.ai.follow-class-rule` | A ✅ AA-142 |
-| 7 | Fact-Checking AI | lab · AI | ✅ | Proves | ✅ `dc.ai.check-claims`, ✅ `dc.info.verify-citations`, ✅ `dc.ai.keep-fix-drop` | A ✅ AA-142 |
+| 7 | Fact-Checking AI | lab · AI | ✅ | Proves | ✅ `dc.ai.check-claims`, ✅ `dc.info.verify-citations`, ✅ `dc.ai.keep-fix-drop`, ✅ `dc.info.check-accuracy` (Case 4) | A ✅ AA-142, AA-156 |
 | 8 | AI Companions | lab · AI | ✅ | Proves | ✅ `dc.ai.agreeable-vs-helpful`, ✅ `dc.ai.built-to-keep-you`, ✅ `dc.privacy.chatbot-details`, ✅ `sel.self.trusted-adult` (class totals only) | A ✅ AA-142 |
 | 9 | Creating with AI | lab · AI | ✅ (one values Case ungraded) | Proves | ✅ `dc.ai.likeness-consent`, ✅ `dc.ai.say-how-ai-helped`, ✅ `dc.ai.include-with-check` | A ✅ AA-142 |
 | 10 | AI Decisions Challenge | challenge · AI | ✅ 24 scenarios | Proves (growth for 6–9) | the AI skills above, each scenario by its teaching Case (one, C3, by Digital Citizenship's) | A ✅ AA-142 |
@@ -235,9 +235,9 @@ The maps' ids are not in the code, so each `SCENARIO_DATA` scenario was matched 
 
 | id | Can-Do | Fed by |
 | --- | --- | --- |
-| `dc.info.check-accuracy` | I can check whether a claim is accurate before I repeat it. | The Rumor Mill, `accuracy` rounds |
+| `dc.info.check-accuracy` | I can check whether a claim is accurate before I repeat it. | The Rumor Mill, `accuracy` rounds; Fact-Checking AI, Case 4 (AA-156) |
 | `es.grammar.ser-estar` | I can choose ser or estar to match what a sentence means. | Ser o Estar rounds |
-| `sel.self.reach-out` | I can send the honest message that matters, like asking a friend for support, instead of deleting it out of fear. | Before You Send, `vulnerability` rounds (class totals only) |
+| `sel.self.reach-out` | I can send the honest message that matters, like asking a friend for support, instead of deleting it out of fear. | Before You Send, `vulnerability` rounds (class totals only). Still one module: no second module has a Case that fits (AA-156) |
 
 ### Games and videos matches (C&LS seat, AA-144)
 
@@ -382,4 +382,8 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
 - 2026-12-20 · AA-144 · batch C live: the six games and the two videos are tagged (keys `cat:` / `scn:` / `stop:`, first answer per scenario only); `sel.self.reach-out`, `dc.info.check-accuracy` and `es.grammar.ser-estar` added; Pattern Lab stays untagged.
 - 2026-12-20 · AA-144 · correction: The Rumor Mill's `reputation` moves from `dc.brand.audience` to `dc.info.verify-before-acting` (see [Games and videos matches](#games-and-videos-matches-cls-seat-aa-144)).
 - 2026-12-20 · AA-144 · correction: Read the Signal's `privacy` is tagged by scenario, not as a category: the audit's `dc.safety.data-grab` fits one of its four rounds (Priya's tagged room); the TikTok contacts round is `dc.privacy.app-permissions`, Tyler's Venmo ask `dc.safety.spot-scam`, Maya's login untagged.
+- 2026-12-20 · AA-156 · second module for two skills (tags only; no UI, skill or badge change). Read as built, first-try graded answers only:
+  - `dc.info.check-accuracy` is now also fed by **Fact-Checking AI Case 4** (Marcus checks the Great Wall claim; best: "Search other sources", 3 points; the other two options, ask the AI again and ask Jordan, score 0). The student looks up what NASA says before the claim goes into Marcus's project: the Rumor Mill's move (check the claim somewhere other than where it came from, before repeating it). The item keeps `dc.ai.check-claims`; it now carries both. The skill is proved by two modules.
+  - Fact-Checking AI **Case 2** (Sarah; best: "Fix line 2") is not tagged: the check is shown to the student, and the graded choice is what to do with the flagged line, which is `dc.ai.check-claims`'s call (AA-142). **Case 3** stays `dc.info.verify-citations` (opening sources, not checking a claim). **Case 5** stays `dc.ai.keep-fix-drop` (sorting lines; the Check buttons are optional and ungraded).
+  - `sel.self.reach-out`: no Case fits, so it stays on Before You Send alone. AI Companions **Case 5** (a lunch fight; best: "Talk to a trusted adult") picks a person over a chatbot or a hurt text. That is `sel.self.trusted-adult`; there is no honest message to a friend to send or delete. AI Companions **Case 2** (Jordan; best: "Talk to Coach first") tests a person over a chatbot's agreement. Social Intelligence **Case 2** (message Marcus privately) is `sel.social.right-room`; **Case 5** (report it, then message Sarah) is `sel.social.upstander`; **Case 6** (three seconds) is `sel.self.pause-reply`. None asks a student to send their own vulnerable message, and tagging one would count a trusted-adult or audience answer twice. `sel.self.reach-out` stays class totals only.
 - 2026-12-20 · AA-145 · batch D live: the five historias are tagged (keys `puerta:` / `part:` / `emb:` / `adu:`): every Puerta and every graded El amanecer stop, and El Mundial's Embarque and Aduana slot by slot to the same skills; 9 `es.*` skills added, 6 reused. El Viaje's, La selva's and La Habana's own Embarque → Aduana are not tagged yet (follow-up).

@@ -194,6 +194,13 @@
     "  practicesSkills  REQUIRED with skillRole: the catalog skill ids it practises, so a later growth",
     "              view can pair it with its Challenge. check-modules fails a role it doesn't know, a",
     "              skillRole beside `items`, or a skill not in skills.json. docs/skill-coverage-audit.md.",
+    "  shareCopy   (AA-149 GC2, 2026-12-20) REQUIRED on every shareable row (a url, not retired, not",
+    "              hidden): { what, lookFor, shareQuestion, reviewedFor }, the lesson's own Google Classroom",
+    "              post (docs/share-copy-standard.md). The \"By the end\" skills are NOT here: they are the",
+    "              row's own skill tags' canDo lines in skills.json. reviewedFor is the content hash of",
+    "              public<url> the copy was read against (scripts/lib/share-copy.js); check-modules fails a",
+    "              missing shareCopy and WARNS when the hash moved. After re-reading the copy, run",
+    "              `node scripts/share-copy.js --stamp <id>`.",
     "",
     "ORPHANED SKILLS (top-level `orphanedSkills`, a sibling of `modules`)",
     "  A game diagnosing a skill that no GoodBlock teaches is normally a BUILD FAILURE: the",
@@ -225,6 +232,7 @@
     {
       "id": "read-the-signal",
       "name": "Read the Signal",
+      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:384f54a2e127"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round. No reading required.",
@@ -291,6 +299,7 @@
     {
       "id": "before-you-send",
       "name": "Before You Send",
+      "shareCopy": {"what": "you'll send, edit or delete a message, then see what happens.", "lookFor": "how the same message lands when you change a few words.", "shareQuestion": "When is it better to wait before you send something?", "reviewedFor": "sha256:a47ff52de40f"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Send it, edit it, or delete it — then watch what happens.",
@@ -348,6 +357,7 @@
     {
       "id": "the-rumor-mill",
       "name": "The Rumor Mill",
+      "shareCopy": {"what": "you'll decide to forward, check or stop a rumor.", "lookFor": "how fast one forward spreads.", "shareQuestion": "How can you check a post before you share it?", "reviewedFor": "sha256:12c59e8a6d3d"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Forward it, verify it, or stop it — everything you forward spreads.",
@@ -387,6 +397,7 @@
     {
       "id": "money-moves",
       "name": "Money Moves",
+      "shareCopy": {"what": "you'll make money choices and see how each one plays out.", "lookFor": "who gains when you rush a choice.", "shareQuestion": "What would you ask before you buy something big?", "reviewedFor": "sha256:ef6429db44cb"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Smart move or costly mistake? The consequences play out either way.",
@@ -472,6 +483,7 @@
     {
       "id": "take-the-bait",
       "name": "Take the Bait",
+      "shareCopy": {"what": "you'll smash a scam HQ, then spot the bait it sends.", "lookFor": "what every scam wants you to do fast.", "shareQuestion": "What makes a scam message hard to spot?", "reviewedFor": "sha256:7a9685e0e031"},
       "stepsTotal": 3,
       "stepLabel": "Real or Bait answers",
       "blurb": "Blast your crew through the gates and smash Scam HQ. Then spot its bait.",
@@ -494,6 +506,7 @@
     {
       "id": "ser-o-estar",
       "name": "¿Ser o estar?",
+      "shareCopy": {"what": "you'll pick ser or estar to match each picture.", "lookFor": "if it says what something is, or how it is now.", "shareQuestion": "What clue helps you pick ser or estar?", "reviewedFor": "sha256:de0f7106df67"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Pick the domino that says what the picture means. 10 sentences, new order every time.",
@@ -544,6 +557,7 @@
     {
       "id": "ddc",
       "name": "Digital Decisions",
+      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:eafd347679bb"},
       "telemetryModule": "digital-decisions",
       "reportName": "Digital Decisions Challenge",
       "stepsTotal": 28,
@@ -596,6 +610,7 @@
     {
       "id": "social-intelligence",
       "name": "Social Intelligence",
+      "shareCopy": {"what": "you'll see how one group chat moment lands on different people.", "lookFor": "who a message reaches, not just who it's for.", "shareQuestion": "What is a good way to fix a problem with a friend?", "reviewedFor": "sha256:aae0f71875ca"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -675,6 +690,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:c0e410f6487d"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -740,6 +756,7 @@
     {
       "id": "digital-citizenship",
       "name": "Digital Citizenship",
+      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:8a9cdfa224bf"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -820,6 +837,7 @@
     {
       "id": "professional-brand",
       "name": "Professional Brand",
+      "shareCopy": {"what": "you'll see what turns up when someone looks you up.", "lookFor": "who can see a post besides the people you sent it to.", "shareQuestion": "What would you want someone to find if they looked you up?", "reviewedFor": "sha256:5dfc909c92ae"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -883,6 +901,7 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:3d8daa322ef0"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -968,6 +987,7 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:cf94b9c75f11"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1014,6 +1034,7 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
+      "shareCopy": {"what": "you'll make a first read of five people, then check each one.", "lookFor": "what you missed the first time.", "shareQuestion": "Which first read in the lesson was wrong, and what changed it?", "reviewedFor": "sha256:01d138282a10"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1056,6 +1077,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:4895518fd519"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "Real-world situations covering conflict, money and reading the room. No right answers — just better ones.",
@@ -1105,6 +1127,7 @@
     {
       "id": "ten-voices-one-source",
       "name": "Ten Voices, One Source",
+      "shareCopy": {"what": "you'll trace a claim that many people repeat back to where it started.", "lookFor": "how many sources there really are.", "shareQuestion": "Why can ten posts still be just one source?", "reviewedFor": "sha256:39afa6042d80"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1143,6 +1166,7 @@
     {
       "id": "the-question-decides-the-answer",
       "name": "The Question Decides the Answer",
+      "shareCopy": {"what": "you'll ask the same question two ways and compare what comes back.", "lookFor": "words in a question that push toward one answer.", "shareQuestion": "How can the way you ask change the answer you get?", "reviewedFor": "sha256:9caf74cdf476"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1181,6 +1205,7 @@
     {
       "id": "where-you-say-it",
       "name": "Where You Say It",
+      "shareCopy": {"what": "you'll say the same thing in four places and see how it lands.", "lookFor": "who really needs to hear it.", "shareQuestion": "Where is the best place to raise a problem, and why?", "reviewedFor": "sha256:6110fd7ce95a"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1219,6 +1244,7 @@
     {
       "id": "the-cost-of-later",
       "name": "The Cost of Later",
+      "shareCopy": {"what": "you'll plan a project and see what waiting costs.", "lookFor": "when your choices start to run out.", "shareQuestion": "What is one thing you could start today instead of later?", "reviewedFor": "sha256:3ee9daca6525"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1257,6 +1283,7 @@
     {
       "id": "rtt-challenge",
       "name": "Room to Think Challenge",
+      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:97bcdf57f73e"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
@@ -1306,6 +1333,7 @@
     {
       "id": "thinking-with-ai",
       "name": "Thinking with AI",
+      "shareCopy": {"what": "you'll decide when AI should help with homework and when it shouldn't.", "lookFor": "what the assignment is really asking you to learn.", "shareQuestion": "When does using AI take away the learning?", "reviewedFor": "sha256:20cb53b72c48"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1337,6 +1365,7 @@
     {
       "id": "fact-checking-ai",
       "name": "Fact-Checking AI",
+      "shareCopy": {"what": "you'll check what an AI says before you trust it.", "lookFor": "answers that sound sure but are wrong.", "shareQuestion": "How can you check if an AI answer is true?", "reviewedFor": "sha256:9f2c42aca3fd"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1354,7 +1383,7 @@
       "items": {
         "1": {"skills": ["dc.ai.check-claims"]},
         "2": {"skills": ["dc.info.verify-citations"]},
-        "3": {"skills": ["dc.ai.check-claims"]},
+        "3": {"skills": ["dc.ai.check-claims", "dc.info.check-accuracy"]},
         "4": {"skills": ["dc.ai.keep-fix-drop"]}
       },
       "skillTags": [
@@ -1371,6 +1400,7 @@
     {
       "id": "ai-companions",
       "name": "AI Companions & Real Friends",
+      "shareCopy": {"what": "you'll compare a chatbot that always agrees with a real friend.", "lookFor": "when a chatbot helps and when it just agrees.", "shareQuestion": "What can a real friend do that a chatbot can't?", "reviewedFor": "sha256:232fbaf0a9ce"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1403,6 +1433,7 @@
     {
       "id": "creating-with-ai",
       "name": "Creating with AI",
+      "shareCopy": {"what": "you'll make something with AI and see who it affects.", "lookFor": "whose face, voice or work is in it.", "shareQuestion": "When should you say that AI helped you make something?", "reviewedFor": "sha256:663153befab0"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1434,6 +1465,7 @@
     {
       "id": "aic",
       "name": "AI Decisions Challenge",
+      "shareCopy": {"what": "you'll face 24 choices about AI from one week in a class.", "lookFor": "what each choice does to your learning.", "shareQuestion": "What is one AI rule you would make for our class?", "reviewedFor": "sha256:d48223b52434"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "topic": "All four AI Decisions labs",
@@ -1534,6 +1566,7 @@
     {
       "id": "water-cycle",
       "name": "Where rain comes from",
+      "shareCopy": {"what": "you'll run the water cycle and make it rain.", "lookFor": "what changes when you add heat.", "shareQuestion": "Where did the rain in your sim come from, in your own words?", "reviewedFor": "sha256:3b1c13d259d2"},
       "type": "sim",
       "icon": "water-cycle",
       "thumb": "/assets/thumbs/water-cycle-v1.svg",
@@ -1553,6 +1586,7 @@
     {
       "id": "reasons-for-the-seasons",
       "name": "Reasons for the Seasons",
+      "shareCopy": {"what": "you'll move Earth around the Sun to find what makes summer and winter.", "lookFor": "how the tilt changes the sunlight.", "shareQuestion": "What really causes the seasons?", "reviewedFor": "sha256:eacdcbbe03f0"},
       "type": "sim",
       "icon": "seasons",
       "thumb": "/assets/thumbs/reasons-for-the-seasons-v1.svg",
@@ -1572,6 +1606,7 @@
     {
       "id": "wolves-and-deer",
       "name": "Wolves & Deer",
+      "shareCopy": {"what": "you'll count wolves and deer from the air and see how their numbers change.", "lookFor": "what happens to the deer when wolves go up or down.", "shareQuestion": "Why do wolf and deer numbers rise and fall together?", "reviewedFor": "sha256:20f62eea3159"},
       "type": "sim",
       "icon": "wildlife",
       "thumb": "/assets/thumbs/wolves-and-deer-v1.svg",
@@ -1591,6 +1626,7 @@
     {
       "id": "snowball",
       "name": "The Snowball",
+      "shareCopy": {"what": "you'll roll a snowball through life to see how saving grows.", "lookFor": "what starting early does, compared with saving more later.", "shareQuestion": "Why does starting early matter so much?", "reviewedFor": "sha256:2133910c9a72"},
       "type": "sim",
       "icon": "snowball",
       "thumb": "/assets/thumbs/snowball-v1.svg",
@@ -1610,6 +1646,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:ee459cf3ae7b"},
       "type": "sim",
       "icon": "dig",
       "thumb": "/assets/thumbs/the-dig-v1.svg",
@@ -1629,6 +1666,7 @@
     {
       "id": "el-viaje",
       "name": "El Viaje",
+      "shareCopy": {"what": "you'll handle a lost bag and a job interview in Spanish.", "lookFor": "what was going on versus what happened once.", "shareQuestion": "What helped you understand when a word was new?", "skills": ["es.grammar.past.background-event"], "reviewedFor": "sha256:873bc07c7b7b"},
       "gates": 5,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1656,6 +1694,7 @@
     {
       "id": "el-mundial",
       "name": "El Mundial",
+      "shareCopy": {"what": "you'll follow a World Cup trip told in the past.", "lookFor": "how the past tense changes what happened.", "shareQuestion": "Which past-tense verb changed what happened?", "reviewedFor": "sha256:d176b1b18cd4"},
       "gates": 5,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1693,6 +1732,7 @@
     {
       "id": "la-selva",
       "name": "La selva",
+      "shareCopy": {"what": "you'll explore a cloud forest in Spanish.", "lookFor": "how a word changes when there is more than one.", "shareQuestion": "How can you tell one from more than one in Spanish?", "reviewedFor": "sha256:665a162ebc6e"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1719,6 +1759,7 @@
     {
       "id": "la-habana",
       "name": "La Habana",
+      "shareCopy": {"what": "you'll sit through a very confusing dinner in Spanish.", "lookFor": "when people use ser and when they use estar.", "shareQuestion": "How do you choose between ser and estar?", "reviewedFor": "sha256:3f614cab92b0"},
       "gates": 4,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1752,6 +1793,7 @@
     {
       "id": "el-amanecer",
       "name": "El amanecer",
+      "shareCopy": {"what": "you'll climb in the dark to see a sunrise.", "lookFor": "what tenemos que tells you to do.", "shareQuestion": "What did the group have to do before the sunrise?", "reviewedFor": "sha256:b12f543cf9f9"},
       "gates": 0,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1783,6 +1825,7 @@
     {
       "id": "estampas-heredia-n1",
       "name": "Estampas · Heredia, Nivel 1",
+      "shareCopy": {"what": "you'll meet the animals on a farm in Costa Rica.", "lookFor": "what each animal does: canta, come, camina.", "shareQuestion": "Which animal word will you remember?", "reviewedFor": "sha256:0160f6c399b7"},
       "gates": 0,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1815,6 +1858,7 @@
     {
       "id": "estampas-heredia-n2",
       "name": "Estampas · Heredia, Nivel 2",
+      "shareCopy": {"what": "you'll visit a farm in Costa Rica and find where each animal is.", "lookFor": "the words está en.", "shareQuestion": "Where was your favorite animal? Say it in Spanish.", "skills": ["es.location.estar-en"], "reviewedFor": "sha256:4159395a9c3e"},
       "gates": 0,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1849,6 +1893,7 @@
     {
       "id": "estampas-heredia-n3",
       "name": "Estampas · Heredia, Nivel 3",
+      "shareCopy": {"what": "you'll find colors and sizes on a Costa Rica farm and paint a wheel.", "lookFor": "how a color word changes with what it describes.", "shareQuestion": "What colors did you use on your wheel? Say them in Spanish.", "skills": ["es.adj.color", "es.adj.agreement"], "reviewedFor": "sha256:a8e472d914e3"},
       "gates": 0,
       "stepLabel": "sections reached",
       "type": "story",
@@ -1885,6 +1930,7 @@
     {
       "id": "wybdt-ep1",
       "name": "Why You Can’t Make Yourself Start",
+      "shareCopy": {"what": "you'll watch a short video about why starting is hard.", "lookFor": "the small if-then step at the end.", "shareQuestion": "What is one small step you could take to start something?", "reviewedFor": "sha256:1f73669e7bc7"},
       "type": "video",
       "icon": "think",
       "thumb": "/assets/thumbs/wybdt-ep1-v1.svg",
@@ -1916,6 +1962,7 @@
     {
       "id": "wybdt-ep2",
       "name": "Why You Forget What You Studied",
+      "shareCopy": {"what": "you'll watch a short video about why we forget what we study.", "lookFor": "the two habits that make things stick.", "shareQuestion": "How will you study for your next test?", "reviewedFor": "sha256:d1e31762134e"},
       "type": "video",
       "icon": "think",
       "thumb": "/assets/thumbs/wybdt-ep2-v1.svg",
