@@ -10,12 +10,10 @@
 <meta property="og:title" content="La selva · Allgood Academy">
 <meta property="og:description" content="An interactive Spanish story set in Heredia, Costa Rica, 2015 (Novato, Singular vs. plural). One day trip into the cloud forest: frogs, butterflies, a toucan and five waterfalls. Listen, look, tap.">
 <meta property="og:url" content="https://allgoodacademy.com/espanol/la-selva/">
-<!-- A signed-in teacher who opens this story from the /espanol/ hub gets Presentar en clase by
-     default (/js/story-tracking.js). Everyone else gets the story. ?mode=solo turns it off. -->
-<meta name="ag-presentar-default" content="hub">
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/site-config.js"></script>
+<script src="/js/present-mode.js"></script>
 <script src="/js/story-tracking.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
@@ -1022,8 +1020,8 @@ function passport(){T('ev_aduana',{phase:'done',form:'B',res:S.adu});pmWait($('#
 
 }
 </script>
-<!-- Presentar en clase: does nothing unless a signed-in teacher opened the page with ?mode=presentar, or from the
-     /espanol/ hub. It drives this page's own buttons; the story above is unchanged. La selva draws its own
+<!-- Present mode (Presentar en clase): a signed-in teacher gets the Present mode button; it runs only when their
+     link asks (?mode=presentar or #present) or they left it on last time. It drives this page's own buttons; the story above is unchanged. La selva draws its own
      Embarque → Aduana (three picture taps each), so /js/espanol-checks.js is not loaded here. -->
 <script src="/js/story-presentar.js"></script>
 </body>

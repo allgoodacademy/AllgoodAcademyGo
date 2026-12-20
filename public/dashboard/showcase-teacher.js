@@ -88,8 +88,9 @@ function presentHref(i) {
         return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
     }
     if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
-    // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Modo clase on.
-    if (i.type === 'game') return i.src && i.src.present ? `${i.url}?clase=1` : '';
+    // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Present mode on
+    // (#present, as on the sims; AA-60 VS2). The page turns it on for a teacher account only.
+    if (i.type === 'game') return i.src && i.src.present ? `${i.url}#present` : '';
     // A video (AA-129): Present to class, full screen with big controls; nothing saved for students.
     if (i.type === 'video') return i.src && i.src.present ? `${i.url}?clase=1` : '';
     if (i.type !== 'story') return '';

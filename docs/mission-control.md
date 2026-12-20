@@ -486,6 +486,14 @@ no rubric.
   own teacher reads and writes; students cannot read them). Only the taps are stored. There
   is no text box for the postcard anywhere.
 
+**One Present mode (AA-60 VS2).** The four stories and ¿Ser o estar? show a "Present mode"
+button to a signed-in teacher account and to nobody else. It is off unless the link asks
+(`?mode=presentar`, with `&class=<code>` from the dashboards, or `#present`; ¿Ser o estar? also
+still takes `?clase=1`) or that teacher left it on last time on this device (localStorage
+`ag-present`, `/js/present-mode.js`). `?mode=solo` always plays solo. Opening a story from the
+/espanol/ hub no longer turns it on. Pressing the button in a story reloads it in the other mode
+and keeps `&class=`; it asks first only when class votes have not been saved.
+
 **Presentar is teachers only.** `?mode=presentar` on its own turns nothing on.
 `/js/story-tracking.js` checks that the signed-in user is not anonymous and that their own
 profile says `role: 'teacher'` (`StoryTrack.presentar`, a promise). For anyone else, or when

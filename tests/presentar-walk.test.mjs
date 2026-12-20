@@ -9,6 +9,13 @@
 //     option, 1 for the second) and the reveal and recap show "3 de 4 · 75%".
 // Projector sizes: 1440×660 and 1280×720.
 //
+// ONE PRESENT MODE, TEACHER ACCOUNTS ONLY (AA-60 VS2, 2026-12-19): the second half of this file
+// opens the four stories and ¿Ser o estar? as a teacher, a student and a signed-out visitor,
+// from a plain link (the hub, a direct link), the dashboard's "Show on screen" link and
+// Mission Control's, and checks the "Present mode" button: nobody but a teacher account sees
+// it or gets the mode, nothing turns it on by itself, the link can ask for it, and the button
+// switches, reloads and remembers. AuthCore and Telemetry are small fakes there.
+//
 // Needs Playwright with Chromium (pre-installed in Claude Code cloud sessions; elsewhere
 // `npx playwright install chromium`). Run: npm run test:presentar
 // StoryTrack.presentar is stubbed to resolve true (a signed-in teacher). Firebase and other
@@ -229,3 +236,255 @@ for (const slug of ['el-viaje', 'el-mundial', 'la-selva', 'la-habana']) {
         });
     }
 }
+
+/* ── One Present mode, teacher accounts only (AA-60 VS2) ─────────────────────────────────── */
+const PERSONAS = {
+    teacher: `{ user: { uid: 't1', isAnonymous: false, email: 't@school.org' }, acct: { role: 'teacher', classroomCode: 'TEST01' } }`,
+    student: `{ user: { uid: 's1', isAnonymous: true }, acct: { role: 'student', classroomCode: 'TEST01' } }`,
+    saved: `{ user: { uid: 's2', isAnonymous: false, email: 'abc@save.allgoodacademy.com' }, acct: { role: 'student', classroomCode: 'TEST01' } }`,
+    out: `{ user: null, acct: null }`,
+};
+// A browser context signed in as `persona`: /js/auth-core.js and /js/telemetry.js are fakes
+// (who is signed in, what their profile says; every Telemetry call and progress write is kept
+// on window so a test can read it). Nothing leaves the machine.
+async function as(browser, base, persona, viewport = { width: 1440, height: 800 }) {
+    const ctx = await browser.newContext({ viewport });
+    const errors = [];
+    await ctx.route('**/*', (route) => {
+        const u = new URL(route.request().url());
+        if (u.host !== new URL(base).host) return route.abort();
+        if (u.pathname === '/js/auth-core.js') return route.fulfill({ contentType: 'text/javascript', body: `const P = ${PERSONAS[persona]}; window.__saved = 0; window.AuthCore = { auth: { currentUser: P.user }, db: {}, appId: 'x', startSession: async () => P.user, getAccount: async () => P.acct, saveModuleProgress: async () => { window.__saved++; }, loadModuleProgress: async () => null };` });
+        if (u.pathname === '/js/telemetry.js') return route.fulfill({ contentType: 'text/javascript', body: `window.__ev = []; window.Telemetry = { sessionId: 't', track: (n, m) => window.__ev.push([n, m]) }; ['init', 'plan', 'step', 'choice', 'complete', 'summary', 'restart'].forEach((k) => { window.Telemetry[k] = (a) => window.__ev.push([k, a]); });` });
+        return route.continue();
+    });
+    const open = async (path) => {
+        const page = await ctx.newPage();
+        page.on('pageerror', (e) => errors.push(`${path}: ${e}`));
+        await page.goto(base + path);
+        await page.waitForFunction(() => window.AuthCore && window.Telemetry);
+        await sleep(500);
+        return page;
+    };
+    return { ctx, open, errors };
+}
+const look = (page) => page.evaluate(() => {
+    const b = document.getElementById('present');
+    return {
+        button: !!b && b.getClientRects().length > 0,
+        label: b ? b.textContent.trim() : '',
+        pressed: b ? b.getAttribute('aria-pressed') : null,
+        presenting: !!document.querySelector('.pm-bar') || document.body.classList.contains('present'),
+        classVote: Array.from(document.querySelectorAll('.cv')).some((c) => getComputedStyle(c).display !== 'none'),
+        soloLink: Array.from(document.querySelectorAll('a')).some((a) => /Jugar solo/.test(a.textContent)),
+        url: location.pathname + location.search + location.hash,
+    };
+});
+async function withBrowser(fn) {
+    const srv = await serve();
+    const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+    try { await fn(browser, `http://127.0.0.1:${srv.address().port}`); } finally { await browser.close(); srv.close(); }
+}
+const STORIES = ['el-viaje', 'el-mundial', 'la-selva', 'la-habana'];
+const ACTIVITIES = [...STORIES, 'ser-o-estar'];
+// How each entry point opens an activity: the hub and a direct link are plain; the dashboard's
+// Show on screen (showcase-teacher.js presentHref) and Mission Control's (teacher.js presentUrl)
+// ask for the mode.
+const asks = (slug) => (slug === 'ser-o-estar' ? ['#present', '?clase=1'] : ['?mode=presentar&class=TEST01', '#present']);
+const SKIP = { skip: !chromium && 'Playwright is not installed', timeout: 300000 };
+
+test('Present mode: students and signed-out visitors see no button and never get the mode, from any link', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        for (const persona of ['student', 'saved', 'out']) {
+            const who = await as(browser, base, persona);
+            for (const slug of ACTIVITIES) for (const q of ['', ...asks(slug), '?mode=solo']) {
+                const page = await who.open(`/espanol/${slug}/${q}`);
+                const s = await look(page);
+                assert.equal(s.button, false, `${persona} ${slug} ${q}: a Present mode button shows`);
+                assert.equal(s.presenting, false, `${persona} ${slug} ${q}: the mode is on`);
+                assert.equal(s.classVote, false, `${persona} ${slug} ${q}: the class vote shows in solo play`);
+                await page.close();
+            }
+            assert.deepEqual(who.errors, []);
+            await who.ctx.close();
+        }
+    });
+});
+
+test('Present mode: a student who adds the parameter plays solo, tracked', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'student');
+        const page = await who.open('/espanol/el-viaje/?mode=presentar&class=TEST01');
+        // The cover says who the mode is for; "play as a student" is the normal story.
+        assert.match(await page.$eval('.pm-cover', (c) => c.textContent), /Present mode is for signed-in teachers/);
+        await page.click('.pm-cover button');
+        const r = await page.evaluate(async () => {
+            const ST = window.StoryTrack;
+            await ST.saveProgress('el-viaje', { state: '{}' });
+            return { presenting: await ST.presentar, teacher: await ST.teacher, saved: window.__saved };
+        });
+        assert.deepEqual(r, { presenting: false, teacher: false, saved: 1 });
+        // ¿Ser o estar?: the game a student starts from a "present" link is a solo game.
+        const soe = await who.open('/espanol/ser-o-estar/#present');
+        await soe.click('#go');
+        await soe.waitForFunction(() => (window.__ev || []).some((e) => e[0] === 'soe_start'), null, { timeout: 8000 });
+        const start = await soe.evaluate(() => window.__ev.find((e) => e[0] === 'soe_start')[1]);
+        assert.equal(start.classMode, false);
+        assert.equal(await soe.$('.vote'), null, 'no hands-up count for a student');
+        await who.ctx.close();
+    });
+});
+
+test('Present mode: a teacher sees one button, off unless the link asks; nothing turns it on by itself', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'teacher');
+        for (const slug of ACTIVITIES) {
+            // A plain link, and one opened from the /espanol/ hub (the old default): off.
+            const plain = await who.open(`/espanol/${slug}/`);
+            await plain.goto(`${base}/espanol/`);
+            await plain.goto(`${base}/espanol/${slug}/`, { referer: `${base}/espanol/` });
+            await plain.waitForSelector('#present');
+            let s = await look(plain);
+            assert.deepEqual([s.button, s.label, s.pressed, s.presenting, s.classVote, s.soloLink], [true, 'Present mode', 'false', false, false, false], `${slug} from the hub`);
+            assert.equal(await plain.$('meta[name="ag-presentar-default"]'), null, `${slug}: the hub default is gone`);
+            await plain.close();
+            for (const q of asks(slug)) {
+                const page = await who.open(`/espanol/${slug}/${q}`);
+                await page.waitForSelector('#present');
+                s = await look(page);
+                assert.deepEqual([s.button, s.pressed, s.presenting, s.soloLink], [true, 'true', true, false], `${slug} ${q}`);
+                assert.equal(await page.$$eval('#present', (b) => b.length), 1, `${slug}: one button`);
+                await page.close();
+            }
+            const solo = await who.open(`/espanol/${slug}/?mode=solo`);
+            await solo.waitForSelector('#present');
+            assert.equal((await look(solo)).presenting, false, `${slug} ?mode=solo`);
+            await solo.close();
+        }
+        assert.deepEqual(who.errors, []);
+        await who.ctx.close();
+    });
+});
+
+test('Present mode: the button switches, reloads in the new mode, keeps the class and remembers per teacher', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        for (const slug of STORIES) {
+            const who = await as(browser, base, 'teacher');
+            const page = await who.open(`/espanol/${slug}/?class=TEST01&src=test`);
+            await page.waitForSelector('#present');
+            await Promise.all([page.waitForNavigation(), page.click('#present')]);
+            await page.waitForSelector('.pm-bar');
+            let s = await look(page);
+            assert.equal(s.pressed, 'true');
+            assert.match(s.url, /mode=presentar/); assert.match(s.url, /class=TEST01/); assert.match(s.url, /src=test/);
+            assert.equal(await page.evaluate(() => window.StoryPresentar.classCode), 'TEST01');
+            assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 1 });
+            // Remembered: a plain link now opens in Present mode for this teacher...
+            const again = await who.open(`/espanol/${slug}/`);
+            await again.waitForSelector('.pm-bar');
+            assert.equal((await look(again)).pressed, 'true', `${slug}: remembered on`);
+            // ...but ?mode=solo always wins, and nobody else on this device gets it.
+            const solo = await who.open(`/espanol/${slug}/?mode=solo`);
+            await solo.waitForSelector('#present');
+            assert.equal((await look(solo)).presenting, false);
+            // Off again: no question (nothing was voted), a reload, and it is remembered off.
+            await Promise.all([again.waitForNavigation(), again.click('#present')]);
+            await again.waitForSelector('#present');
+            s = await look(again);
+            assert.deepEqual([s.pressed, s.presenting], ['false', false]);
+            assert.deepEqual(await again.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 0 });
+            // #present with nothing else on the link: switching off still reloads.
+            const hash = await who.open(`/espanol/${slug}/#present`);
+            await hash.waitForSelector('.pm-bar');
+            await Promise.all([hash.waitForNavigation(), hash.click('#present')]);
+            await hash.waitForSelector('#present');
+            s = await look(hash);
+            assert.deepEqual([s.pressed, s.presenting, s.url], ['false', false, `/espanol/${slug}/`]);
+            assert.deepEqual(who.errors, []);
+            await who.ctx.close();
+        }
+        // The remembered choice is this teacher's: a student on the same browser plays solo.
+        const shared = await as(browser, base, 'student');
+        const p0 = await shared.open('/espanol/la-selva/');
+        await p0.evaluate(() => localStorage.setItem('ag-present', JSON.stringify({ t1: 1 })));
+        const p1 = await shared.open('/espanol/la-selva/');
+        const s1 = await look(p1);
+        assert.deepEqual([s1.button, s1.presenting, await p1.$('.pm-cover')], [false, false, null]);
+        await shared.ctx.close();
+    });
+});
+
+test('Present mode: leaving asks first only when class votes have not been saved', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'teacher');
+        const page = await who.open('/espanol/el-viaje/?mode=presentar&class=TEST01');
+        await page.waitForSelector('.pm-bar');
+        const dialogs = [];
+        page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+        assert.equal(await page.evaluate(() => window.StoryPresentar.unsaved()), false);
+        // A revealed vote that is not in Mission Control yet.
+        await page.evaluate(() => { window.StoryPresentar.votes[1] = { first: [{ key: 'a' }] }; });
+        assert.equal(await page.evaluate(() => window.StoryPresentar.unsaved()), true);
+        await page.click('#present');
+        await sleep(300);
+        assert.equal(dialogs.length, 1);
+        assert.match(dialogs[0], /have not been saved/);
+        assert.equal((await look(page)).presenting, true, 'Cancel stays in Present mode');
+        await who.ctx.close();
+    });
+});
+
+test('Present mode: ¿Ser o estar? keeps the 5-second hands-up count, switches without a reload and remembers', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'teacher');
+        const page = await who.open('/espanol/ser-o-estar/');
+        await page.waitForSelector('#present');
+        assert.equal(await page.$('#clase'), null, 'the Modo clase checkbox is gone');
+        await page.click('#present');
+        let s = await look(page);
+        assert.deepEqual([s.pressed, s.presenting], ['true', true]);
+        assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ag-present'))), { t1: 1 });
+        await page.click('#go');
+        await page.waitForSelector('.vote');
+        assert.match(await page.$eval('.vote', (v) => v.textContent), /Manos arriba/);
+        const start = await page.evaluate(() => window.__ev.find((e) => e[0] === 'soe_start')[1]);
+        assert.equal(start.classMode, true);
+        // Only the existing events: nothing new is tracked for the switch itself.
+        const names = await page.evaluate(() => Array.from(new Set(window.__ev.map((e) => e[0]))));
+        assert.deepEqual(names.filter((n) => !['init', 'soe_start', 'step', 'plan'].includes(n)), []);
+        // Remembered on a plain link; ?mode=solo still plays solo.
+        const again = await who.open('/espanol/ser-o-estar/');
+        await again.waitForSelector('#present');
+        assert.equal((await look(again)).pressed, 'true');
+        const solo = await who.open('/espanol/ser-o-estar/?mode=solo');
+        await solo.waitForSelector('#present');
+        assert.equal((await look(solo)).pressed, 'false');
+        assert.deepEqual(who.errors, []);
+        await who.ctx.close();
+    });
+});
+
+test('Present mode: El Viaje and El Mundial show the class vote only in Present mode; switching it on tracks class_mode as before', SKIP, async () => {
+    await withBrowser(async (browser, base) => {
+        const who = await as(browser, base, 'teacher');
+        for (const slug of ['el-viaje', 'el-mundial']) {
+            const solo = await who.open(`/espanol/${slug}/`);
+            assert.equal(await solo.$$eval('.cv', (c) => c.length) > 0, true);
+            assert.equal((await look(solo)).classVote, false, `${slug}: the class vote shows in solo play`);
+            const on = await who.open(`/espanol/${slug}/?mode=presentar&class=TEST01`);
+            await on.waitForSelector('.pm-bar');
+            assert.equal((await look(on)).classVote, true, `${slug}: no class vote in Present mode`);
+        }
+        await who.ctx.close();
+    });
+});
+
+test('Present mode: the dashboards ask for it the same way', () => {
+    const read = (p) => readFile(new URL(`../public/${p}`, import.meta.url), 'utf8');
+    return Promise.all([read('dashboard/showcase-teacher.js'), read('mission-control/teacher.js'), read('js/story-tracking.js'), read('js/story-presentar.js')]).then(([showcase, mc, tracking, presentar]) => {
+        assert.match(showcase, /i\.type === 'game'\) return i\.src && i\.src\.present \? `\$\{i\.url\}#present` : ''/);
+        assert.match(showcase, /return u \|\| `\$\{i\.url\}\?mode=presentar`/);
+        assert.match(mc, /m && m\.present \? `\$\{it\.url\}#present` : ''/);
+        assert.match(mc, /\?mode=presentar&class=\$\{encodeURIComponent\(state\.code\)\}/);
+        for (const src of [tracking, presentar]) assert.doesNotMatch(src, /FROM_HUB|fromHub|presentarFromHub|href="\?mode=solo"/);
+    });
+});
