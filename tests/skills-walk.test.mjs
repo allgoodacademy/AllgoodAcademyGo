@@ -348,7 +348,7 @@ for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['ph
         // The scenario's words as the student saw them, ending in one period.
         assert.match(s.reteach, /Use Real World Ready Challenge, Scenario 8: You find a \$20 phone case[^]*still marked full price\. That's where most of them missed it\./);
         assert.doesNotMatch(s.reteach, /Question:|\.\./);
-        assert.match(await page.locator('.sk-card .sub').innerText(), /^From Real World Ready Challenge and Room to Think Challenge\. Each Case or scenario practices a skill\./);
+        assert.match(await page.locator('.sk-card .sub').innerText(), /^From Real World Ready Challenge and Room to Think Challenge\. Each scenario practices a skill\./);
         await shot(page, `skills-rwr-rtt-${label}`, '.sk-card');
         await page.addScriptTag({ content: axeSource });
         const axe = await page.evaluate(async () => {

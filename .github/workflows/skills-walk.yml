@@ -1,0 +1,40 @@
+# Skills walk (SK1-SK5, AA-130 onward): the teacher Reports "Skills" card against the LOCAL auth +
+# Firestore emulators (headless Chromium): rows, percentages, the few-students rule, the Challenge
+# and game/video/story wording, axe. Added to CI (AA-156) after two SK3 cases sat red on main
+# because nothing ran this file.
+name: Skills walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/message-hq.js'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/skills.json'
+      - 'public/data/modules-registry.json'
+      - 'tests/skills-walk.test.mjs'
+      - '.github/workflows/skills-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:skills-walk
