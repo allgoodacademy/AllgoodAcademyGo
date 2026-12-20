@@ -125,6 +125,28 @@ const CHECKS = {
             .filter(([path]) => /\/users\/mk_s09\/(module_progress|game_scores)\//.test(path)).length);
         assert.ok(done > 0, 'her history is still there');
     },
+    // AA-151 (MC1): one student, two teachers. Each teacher's row and focus shelf under that
+    // teacher, never mixed; the Profile names each class with the nickname its teacher sees.
+    's-two-classes': async (page) => {
+        await see(page, 'From Mr. Chen · Math 7');
+        await see(page, 'From Ms. Adeyemi · Advisory');
+        await see(page, 'Ms. Adeyemi wants you to work on');
+        const rows = await page.evaluate(() => [...document.querySelectorAll('#sc-home-rows .sc-shelf')].map((s) => ({
+            h: (s.querySelector('h2') || {}).textContent || '',
+            ids: [...s.querySelectorAll('.sc-card[data-id]')].map((c) => c.dataset.id),
+        })));
+        const chen = rows.find((r) => r.h === 'From Mr. Chen · Math 7');
+        const ade = rows.find((r) => r.h === 'From Ms. Adeyemi · Advisory');
+        assert.deepEqual(chen.ids, ['snowball'], "Mr. Chen's row: his simulation only");
+        assert.deepEqual(ade.ids, ['privacy-security'], "Ms. Adeyemi's row: her Lab only");
+        assert.equal(rows.filter((r) => / wants you to work on$/.test(r.h)).length, 1, 'one focus shelf: Ms. Adeyemi set focus skills, Mr. Chen did not');
+        await page.click('#sc-av');
+        await page.click('[data-acct="profile"]');
+        await page.locator('#sc-profile').getByText('In 2 classes').first().waitFor({ state: 'visible', timeout: WAIT });
+        const cards = await page.evaluate(() => [...document.querySelectorAll('#sc-profile .sc-pc')].map((c) => c.textContent.replace(/\s+/g, ' ')));
+        assert.ok(cards.some((t) => /Math 7/.test(t) && /Mr\. Chen sees .* under the name Mia T\. Leave/.test(t)), `Math 7 card: ${cards.join(' | ')}`);
+        assert.ok(cards.some((t) => /Advisory/.test(t) && /Ms\. Adeyemi sees .* under the name Mia\./.test(t)), 'Advisory card');
+    },
 };
 
 test('every persona has a walk', { skip }, () => {

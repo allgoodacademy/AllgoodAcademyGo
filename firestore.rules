@@ -550,7 +550,12 @@ service cloud.firestore {
     //       the classroomCode+uid pair requires — knowing the code is the trust model, same
     //       as classrooms (#5) and Recruit Codes
     //     - DELETE: only the member themselves (leaving) — a teacher cannot remove a member
-    //     - UPDATE: never; leave and rejoin instead of editing a membership in place
+    //     - UPDATE: same shape as CREATE (a re-join is a merge onto the same doc). The only
+    //       field that ever changes in place is `nickname` (AA-151, MC1): the name THIS
+    //       class's teacher sees, so a student in two classes keeps a name per class. Only the
+    //       member writes it (the uid and the ID are pinned to request.auth.uid), it is a
+    //       string of 1-60 characters (the same cap as the profile's displayName, #2), and it
+    //       is optional: rows from before MC1 have none and readers fall back to the profile.
     //     - LIST: evaluated per returned document exactly like GET, so a member listing
     //       their own memberships (uid == me) or a teacher listing their roster
     //       (classroomCode == my classroom) both work without a separate admin grant
@@ -565,11 +570,15 @@ service cloud.firestore {
       // are held to exactly the same shape rather than letting update be a separate, looser door.
       allow create, update: if request.auth != null
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'joinedAt', 'joinSource'])
+        && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'joinedAt', 'joinSource', 'nickname'])
         // joinSource (AA-150, MH2): 'gc' when this join came from a teacher's Google Classroom
         // post (/join/?…&src=gc), so a Classroom join is tied to the class it was for. Optional,
         // and the constant 'gc' only: nothing about the student or their Google account.
         && (!('joinSource' in request.resource.data) || request.resource.data.joinSource == 'gc')
+        && (!('nickname' in request.resource.data)
+            || (request.resource.data.nickname is string
+                && request.resource.data.nickname.size() >= 1
+                && request.resource.data.nickname.size() <= 60))
         && request.resource.data.classroomCode is string
         && request.resource.data.classroomCode.matches('^[A-Za-z0-9_-]{1,64}$')
         && membershipId == (request.resource.data.classroomCode + '_' + request.auth.uid)

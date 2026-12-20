@@ -318,8 +318,10 @@ test('GC1: a fresh student opens the link, types a nickname and lands in the les
     const member = await db.doc(`artifacts/${APP}/classroom_members/${T.code}_${studentUid}`).get();
     assert.ok(member.exists, 'a membership row');
     // MH2 (AA-150): the Classroom join is tied to this class: { source, classCode, at }.
-    assert.deepEqual(Object.keys(member.data()).sort(), ['classroomCode', 'joinSource', 'joinedAt', 'uid'], 'the membership row carries joinSource');
+    // AA-151: and the row carries this class's nickname.
+    assert.deepEqual(Object.keys(member.data()).sort(), ['classroomCode', 'joinSource', 'joinedAt', 'nickname', 'uid'], 'the membership row carries joinSource and the class\'s nickname');
     assert.equal(member.data().joinSource, 'gc');
+    assert.equal(member.data().nickname, 'Gc Kid');
     assert.equal(member.data().classroomCode, T.code);
     assert.ok(member.data().joinedAt && typeof member.data().joinedAt.toMillis === 'function', 'joinedAt is a server time');
     const me = (await db.doc(`artifacts/${APP}/users/${studentUid}`).get()).data();

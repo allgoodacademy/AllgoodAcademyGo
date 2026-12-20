@@ -545,12 +545,17 @@ function renderHome() {
     }
     renderHero();
     const d = D();
-    const ci = d.classInfo;
+    // SEVERAL CLASSES (AA-151, MC1): one focus shelf and one "From <teacher>" row per class,
+    // each under its own teacher, never mixed. One class reads exactly as before.
+    const classes = d.classes && d.classes.length ? d.classes : (d.classInfo ? [d.classInfo] : []);
     // LA1 (AA-113): set only when it changes, so a re-render never reads it out again.
-    const line = (ci && d.classNew) || '';
+    const line = (classes.length && d.classNew) || '';
     if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
-    let out = focusShelf(ci);
-    if (ci && ci.items && ci.items.length) {
+    const many = classes.length > 1;
+    let out = '';
+    classes.forEach((ci, k) => {
+        out += focusShelf(ci, k);
+        if (!ci.items || !ci.items.length) return;
         const items = [];
         const opts = {};
         for (const it of ci.items) {
@@ -560,8 +565,8 @@ function renderHome() {
             // A due date (AA-58) says when; otherwise who it is for.
             opts[i.id] = { assigned: it.due ? dueLabel(it.due) : (it.extra ? 'Just for you' : 'Assigned') };
         }
-        out += row(ci.teacher ? `From ${ci.teacher}` : 'From your teacher', items, { note: `Your class: ${ci.name}`, opts });
-    }
+        out += row(fromTitle(ci, many), items, { note: `Your class: ${ci.name}`, opts });
+    });
     out += row('Keep going', keepGoing());
     // New: anything added in the last 14 days, then the newest simulation, game and story this
     // student hasn't opened (today's "New on Allgood Academy" rule).
@@ -587,9 +592,14 @@ function renderHome() {
 // read by the dashboard's class listener) in student wording, and the Labs that teach them.
 // Above "From <teacher>"; nothing is required or locked, and everything else on Home stays.
 // A class with no focus (or only "Not sure yet") gets today's Home exactly.
+// "From Ms. Rivera", or with several classes "From Ms. Rivera · Math" when the class has a name.
+function fromTitle(ci, many) {
+    const who = ci.teacher ? `From ${ci.teacher}` : 'From your teacher';
+    return many && ci.label ? `${who} · ${ci.label}` : who;
+}
 let FOCUS_CAT = null;
 let focusCatLoading = null;
-function focusShelf(ci) {
+function focusShelf(ci, k = 0) {
     const f = ci && ci.focus;
     if (!f || !((f.skills || []).length || (f.packs || []).length)) return '';
     if (!FOCUS_CAT) {
@@ -601,8 +611,9 @@ function focusShelf(ci) {
     if (!pills.length) return '';
     const labs = focusSuggest(f, c).filter((x) => !x.popular).map((x) => BY.get(x.id)).filter((x, k, a) => x && a.indexOf(x) === k).slice(0, 4);
     const id = `sc-r${rowN++}`;
-    return `<section class="sc-shelf fx-stu" aria-labelledby="fx-stu-h">
-        <div class="sc-shelf-h"><h2 id="fx-stu-h">${esc(ci.teacher || 'Your teacher')} wants you to work on</h2><span class="note">Your class: ${esc(ci.name)}</span></div>
+    const hid = k ? `fx-stu-h-${k + 1}` : 'fx-stu-h';
+    return `<section class="sc-shelf fx-stu" aria-labelledby="${hid}" data-class="${esc(ci.code || '')}">
+        <div class="sc-shelf-h"><h2 id="${hid}">${esc(ci.teacher || 'Your teacher')} wants you to work on</h2><span class="note">Your class: ${esc(ci.name)}</span></div>
         <ul class="fx-stu-p" aria-label="Skills">${pills.map((p) => `<li class="fx-pill">${esc(p.name)}</li>`).join('')}</ul>
         ${labs.length ? `<button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
         <div class="sc-row" id="${id}">${labs.map((x) => card(x)).join('')}</div>
@@ -856,7 +867,8 @@ function acctHTML() {
     if (TCH && isT()) return TCH.acctHTML(seg0, motion0);
     const name = d.name || 'Welcome';
     const ci = d.classInfo;
-    const cls = ci ? ci.name : (d.profile.classroomCode && !d.classGone ? 'In a class' : 'Not in a class yet');
+    const n = (d.classes || []).length;
+    const cls = n > 1 ? `In ${n} classes` : ci ? ci.name : (d.profile.classroomCode && !d.classGone ? 'In a class' : 'Not in a class yet');
     const saved = d.saveState;
     const voice = readLS(VOICE_KEY) === 'read' ? 'read' : 'listen';
     const motion = window.AG_MOTION ? (window.AG_MOTION.get() || (window.AG_MOTION.device ? 'less' : 'full')) : 'full';
@@ -864,7 +876,7 @@ function acctHTML() {
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial()}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(cls)}</small></div></div>
         <button class="sc-ai" type="button" data-acct="profile">${UI.user}My profile &amp; badges</button>
         <button class="sc-ai" type="button" data-acct="save">${UI.save}Save my progress<em>${saved ? 'Saved ✓' : 'This device only'}</em></button>
-        <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode && !d.classGone ? 'Change class' : 'Join a class'}</button>
+        <button class="sc-ai" type="button" data-acct="join">${UI.join}${d.profile.classroomCode && !d.classGone ? 'Join another class' : 'Join a class'}</button>
         ${seg('voice', "Jodi's voice", [['listen', 'Listen'], ['read', 'Read']], voice)}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai" type="button" data-acct="help">${UI.help}Help</button>
@@ -939,17 +951,27 @@ function renderProfile() {
     } else {
         save = `<div class="sc-pc ok"><h2>Saved ✓ with Google</h2><p>Sign in with Google on any device to pick up where you left off.</p></div>`;
     }
-    const cls = inClass
-        ? `<div class="sc-pc" id="sc-class-card"><h2>${esc(ci ? ci.name : 'You\'re in a class')}</h2>
-            <p>Your teacher sees what you finish, not what you type${ci ? `, under the name <b>${esc(d.profile.displayName || name || '')}</b>` : ''}.</p>
-            <div class="sc-btns"><button class="sc-btn ghost sm" type="button" data-prof="leave">Leave this class</button></div>
-            <p class="small">To change class, leave this one, then join the new one with its code.</p></div>`
+    // AA-151 (MC1): one card per class, each with the name THAT teacher sees and its own Leave,
+    // then a way to join another class. One class reads as before.
+    const joinForm = `<form class="sc-join" id="sc-join" novalidate><input class="sc-inp code" id="sc-join-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code">
+            <button class="sc-btn go sm" type="submit">Join</button></form><p class="msg" id="sc-join-msg" role="status" aria-live="polite"></p>`;
+    const list = (d.classes && d.classes.length) ? d.classes : (ci ? [ci] : []);
+    const endDot = (t) => (/[.!?]$/.test(t) ? '' : '.');   // "Mia T." is not followed by a second dot
+    const classCard = (c, k) => { const who = c.nickname || d.profile.displayName || name || ''; return `<div class="sc-pc"${k ? '' : ' id="sc-class-card"'}><h2>${esc(c.name)}</h2>
+            <p>${c.teacher ? esc(c.teacher) : 'Your teacher'} sees what you finish, not what you type, under the name <b>${esc(who)}</b>${endDot(who)}</p>
+            <div class="sc-btns"><button class="sc-btn ghost sm" type="button" data-prof="leave" data-code="${esc(c.code)}">Leave this class<span class="sr">: ${esc(c.name)}</span></button></div></div>`; };
+    const cls = inClass && list.length
+        ? list.map(classCard).join('') + `<div class="sc-pc"><h2>Join another class</h2>
+            <p>Got a code from another teacher? You stay in ${list.length > 1 ? 'these classes' : 'this class'} too.</p>${joinForm}</div>`
+        : inClass
+        ? `<div class="sc-pc" id="sc-class-card"><h2>You're in a class</h2>
+            <p>Your teacher sees what you finish, not what you type.</p>
+            <div class="sc-btns"><button class="sc-btn ghost sm" type="button" data-prof="leave">Leave this class</button></div></div>`
         : `<div class="sc-pc" id="sc-class-card"><h2>Not in a class yet</h2>
             <p>Got a class code from your teacher? Join, and what they assign shows up on Home. Your teacher sees what you finish, not what you type.</p>
-            <form class="sc-join" id="sc-join" novalidate><input class="sc-inp code" id="sc-join-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Class code" aria-label="Class code">
-            <button class="sc-btn go sm" type="submit">Join</button></form><p class="msg" id="sc-join-msg" role="status" aria-live="polite"></p></div>`;
+            ${joinForm}</div>`;
     $('sc-profile').innerHTML = `<div class="sc-prof-h"><span class="sc-av huge" aria-hidden="true">${initial()}</span>
-            <div><h1 id="sc-prof-t" tabindex="-1">${esc(name || 'Your profile')}</h1><p>${esc(ci ? ci.name : inClass ? 'In a class' : 'Not in a class yet')}
+            <div><h1 id="sc-prof-t" tabindex="-1">${esc(name || 'Your profile')}</h1><p>${esc(list.length > 1 ? `In ${list.length} classes` : ci ? ci.name : inClass ? 'In a class' : 'Not in a class yet')}
             · <button class="sc-link" type="button" data-prof="rename">Change my name</button></p>
             <form class="sc-rename" id="sc-rename" hidden><label for="sc-rename-in">Your first name or a nickname. No last names.</label>
             <span class="sc-join"><input class="sc-inp" id="sc-rename-in" maxlength="24" autocomplete="off" value="${esc(d.chosenName)}">
@@ -1191,7 +1213,7 @@ function acctAction(a) {
         history.replaceState(null, '', '#profile');
         show('profile');
         const target = $('sc-join-code') || $('sc-class-card').querySelector('button');
-        if (target) { target.focus({ preventScroll: true }); $('sc-class-card').scrollIntoView({ block: 'center' }); }
+        if (target) { target.focus({ preventScroll: true }); (target.closest('.sc-pc') || $('sc-class-card')).scrollIntoView({ block: 'center' }); }
         return;
     }
     if (a === 'help') { openHelp(); return; }
@@ -1243,7 +1265,7 @@ async function profAction(a, btn) {
         setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
         return;
     }
-    if (a === 'leave') { d.leaveClass(); return; }
+    if (a === 'leave') { d.leaveClass(btn && btn.dataset.code); return; }
     if (a === 'rename') { $('sc-rename').hidden = false; btn.hidden = true; $('sc-rename-in').focus(); return; }
     if (a === 'rename-x') { $('sc-rename').hidden = true; const r = $('sc-profile').querySelector('[data-prof="rename"]'); if (r) { r.hidden = false; r.focus(); } }
 }

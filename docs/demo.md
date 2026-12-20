@@ -43,7 +43,8 @@ made 2nd period, `OKF2ND`, no students) · **Mr. Diaz** (assigned yesterday, 4 j
 started) · **Mr. Bell** (free, `BELL3P`, 20 students: 17 finished Social Intelligence, 2 on
 Case 1, 1 never logged in) · **Ms. Rivera** (Pro, 4th period and Spanish 2).
 Students: new with no code · new with code `BELL3P` · Faith O., returning on the same device ·
-Jada B., saved with a save code · Jada on a new device with `ACORN-BADGER-BEACON-4821` (she answers "Yes, I have a save code" to the new-device question, AA-140, then joins `BELL3P` as herself).
+Jada B., saved with a save code · Jada on a new device with `ACORN-BADGER-BEACON-4821` (she answers "Yes, I have a save code" to the new-device question, AA-140, then joins `BELL3P` as herself) ·
+**Mia**, in two classes (AA-151): Mr. Chen's Math 7 (`CHN7MA`, The Snowball, nickname "Mia T.") and Ms. Adeyemi's Advisory (`ADV6B`, Privacy & Security and a focus skill, nickname "Mia").
 
 Demo accounts (`fb-auth.js`): Mr. Bell and Mr. Diaz sign in with `mr.bell@example.com` /
 `mr.diaz@example.com` and `demo-password-1`; Ms. Rivera and Ms. Okafor with "Continue with

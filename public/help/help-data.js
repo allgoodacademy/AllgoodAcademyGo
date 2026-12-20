@@ -269,15 +269,16 @@ export const ARTICLES = [
             'Type the class code your teacher gives you.',
             'Use your first name or a nickname. No last names.',
         ],
-        tip: 'Joined the wrong class? Ask your teacher for the right code and join again.',
+        tip: 'In two classes, like math and advisory? Join each one with its own code. You stay in both, and each teacher sees the name you typed for their class. Joined the wrong class? Leave it on your profile, then join with the right code.',
         success: 'join',
-        words: 'join class code teacher enter',
+        words: 'join class code teacher enter two classes second another advisory',
     },
     {
         id: 'find-assigned', who: 'student', group: 'Getting started', read: '10-second read',
         title: 'Find what your teacher assigned',
         steps: [
             'It\'s the first row on **Home**: **From your teacher**. If there\'s a due date, it\'s on the card.',
+            'In more than one class? Each teacher has their own row, with their name on it.',
         ],
         words: 'assigned homework teacher todo what do i do where due',
         dynamic: ['From your teacher'],
