@@ -1,0 +1,48 @@
+# Insider Teacher demand walk (FS2, AA-135): Teachers -> Teacher demand shows the seed's counts
+# exactly (the test class nowhere), Said vs. did and first tries; Mark built previews one
+# recipient, sends exactly one teacher notice to the teacher who asked (nobody else), the audit
+# log has the row, and the notice is in her Comms with an Open link; keyboard, the tooltip on
+# focus, 390 wide. Headless Chromium against the LOCAL auth + Firestore emulators, with the real
+# admin callables served by scripts/uat/serve-admin-functions.cjs.
+name: Teacher demand walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/insider/**'
+      - 'public/js/message-hq.js'
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/focus-core.js'
+      - 'public/mission-control/derive.js'
+      - 'public/data/skills.json'
+      - 'public/data/modules-registry.json'
+      - 'functions/teacher-messages.js'
+      - 'functions/admin-users.js'
+      - 'scripts/uat/serve-admin-functions.cjs'
+      - 'tests/insider-teacher-demand-walk.test.mjs'
+      - '.github/workflows/teacher-demand-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm ci
+        working-directory: functions
+      - run: npm run test:teacher-demand

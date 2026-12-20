@@ -1062,3 +1062,54 @@ opens People → Teachers filtered to them.
 
 **Data health** warns when a rollup run takes more than 60 s longer than its baseline
 (`meta.baselineMs`, the first run's time after ON1, kept from run to run).
+
+## Teacher demand (FS2, AA-135)
+
+Insider → People → Teachers → **Teacher demand** (`#/teachers/demand`): what teachers tell us
+about their classes, the focus skills they pick, what they ask for that we don't have, and
+whether they assign what they picked. **Teacher data only.** The one student-derived number is
+"Right on the first try", a class total that teachers already see in Reports → Skills; no
+student is named and nothing new is collected. The maths is `public/insider/teacher-demand.js`
+(pure; `tests/insider-teacher-demand.test.mjs`), the walk is `npm run test:teacher-demand`.
+
+**Freshness: everything on the page is live** (read when the page opens, labelled "live" with
+the time). No rollup holds any of it, and no new index was needed.
+
+**Range.** Last 30 days · This school year (the default; from August 1, UTC) · All time. A
+class counts when it was **made** in the range (`classrooms.createdAt`; a class with no date
+only in All time). The funnel's two event cards count events in the same range.
+
+**Left out.** A class whose teacher has `isTest`, or that is itself `isTest`, unless "Show test
+data" is on. Events from test teachers likewise.
+
+| Number | Definition |
+| --- | --- |
+| Classes made · by N teachers | Classes in the range; N is their distinct teachers. |
+| Told us what the class is | Classes whose teacher saved a subject or a grade band in `users.teaching.{code}`. The % is of classes made. |
+| Picked focus skills | Classes with at least one skill or topic in `classrooms.focus`. The average is skills plus topics per class that picked. "Not sure yet" (`focus.notSure`) is counted on its own in the sub-line and is not a pick. |
+| Asked for something we don't have | Classes with a `gap` text, built or not. The sub-line says how many are marked built. |
+| What the classes are | Classes per `teaching.{code}.subject`. |
+| Grade bands | Classes per band in `teaching.{code}.grades`; a class can be in more than one. |
+| Topics picked | Classes per id in `focus.packs` (Lab Packs whose Labs have no skill tags yet). |
+| Skills · Classes | Classes with the skill in `focus.skills`. |
+| Skills · Taught in | The live Labs whose items carry the skill (the registry, the same join Reports uses). |
+| Skills · Right on the first try | Over the classes that picked the skill **and** assigned a Lab that teaches it: first tries right ÷ first tries, pooled across those classes (so a bigger class weighs more), from `skillSplits` in `mission-control/derive.js`. Under 5 students in total it reads "Not enough yet". It is a first try, not a grade. |
+| Skills · Said vs. did | "N of M assigned it": of the M classes that picked the skill, N have assigned at least one Lab that teaches it. Assigning another Lab doesn't count. Under 50% the pill warns and says "low". |
+| Wanted, not built yet | Every `gap` text that isn't marked built, in the teacher's words, with her subject and grade bands. Two asks are one line only when the text matches exactly after trimming. |
+| Name your class | Classes that told us what they are, of classes made (the same number as the tile). |
+| Next step 3 | **Teachers**, not classes (the events carry no class code): of those with a `focus_open` from `nextstep`, how many have a `focus_save`; `focus_later` is "Not now"; a save with "Not sure yet" is counted in the sub-line. |
+| Comms fallback | Teachers with a `focus_save` from `comms`, of those with a `focus_open` from `comms`. |
+
+**Mark built.** Picks a live module ("Built as"), previews who gets the note and its exact
+words, then sends each teacher who asked one `teacher_notices` note, "You asked. We built it.",
+with her own ask quoted, the module's name and an Open link. It goes through the audited
+`adminMessageTeachers` callable in template mode (`template: {kind: 'gap_built', codes,
+moduleId}`): the admin types nothing, the words are fixed in `functions/teacher-messages.js`,
+the only quoted text is the teacher's own ask going back to her, there is no email in v1, and
+a student can never be a recipient. The same write saves `gapBuiltAs` (the module id),
+`gapBuiltFor` (the wording it answered) and `gapBuiltAt` on her `teaching.{code}`. If she later
+changes the wording, it is a new ask and shows again. The preview and the send are both rows
+in the audit log.
+
+**The number this page is for:** asks marked built ÷ asks ("N asks marked built in this
+range" under the list, and the tile's sub-line).

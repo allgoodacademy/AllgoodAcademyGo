@@ -30,6 +30,10 @@
 //                      signed in as a teacher, and which the callable writes only for
 //                      teachers. A student's Comms never asks for it and could not read it.
 //                      This is NOT a reply path to a student: see the rule below.
+//                      (AA-135) A "You asked. We built it." notice is the same kind of note with
+//                      fixed wording (it quotes the teacher's own ask back to her) and an
+//                      `open` path; the panel shows it as an Open link only when it is a plain
+//                      same-site path.
 //
 //   focus ask       — (AA-134) TEACHERS ONLY. One templated ask, "What is <class> working on this
 //                      term?", for a teacher whose class has no focus skills and who skipped the
@@ -170,6 +174,10 @@
                 body: n.subject || '',
                 text: n.body || '',
                 sentAt: n.sentAt,
+                // "You asked. We built it." (FS2, AA-135): the module's own page, set by the
+                // server from the registry, never typed. Only a path on this site is linked.
+                open: typeof n.open === 'string' && /^\/[A-Za-z0-9\/_-]*$/.test(n.open) ? n.open : '',
+                openName: typeof n.moduleName === 'string' ? n.moduleName : '',
                 icon: 'mail',
             });
         });
@@ -347,6 +355,7 @@
                 '<p class="text-xs text-ink-soft uppercase tracking-widest font-bold mb-2">' + esc(it.title) + '</p>' +
                 '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.body) + '</p>' +
                 '<p class="text-sm text-gray-700 leading-relaxed break-words" style="white-space:pre-wrap">' + esc(it.text) + '</p>' +
+                (it.open ? '<p class="mt-3"><a href="' + esc(it.open) + '" data-notice-open class="block w-full text-center bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide">Open' + (it.openName ? ' ' + esc(it.openName) : '') + '</a></p>' : '') +
                 '<p class="text-xs text-gray-500 mt-3">' + (when ? 'Sent ' + esc(when) + '. ' : '') + 'To answer, use Write to the team below, or reply to the email if you got one.</p>',
                 footHtml()
             );
