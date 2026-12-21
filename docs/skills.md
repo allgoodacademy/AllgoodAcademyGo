@@ -45,7 +45,7 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 - **On the card:** the card's items say "story question"; reteach names the place: "Use El Mundial, Puerta 2.", "Use El amanecer, the stop in chapter 4.", "Use El Mundial, its Embarque, item 3."
 - **Not yet:** badges count no historia (`skipsBadges` in `skill-badges-core.js`: a story with no series), as with games and videos. Embarque → Aduana is tagged on El Mundial only; El Viaje, La selva and La Habana's checks are not tagged yet.
 - **check-modules** holds each key to something real (a scored Puerta in `report.json`, a graded stop in `script.js`, a slot of `checks.json`, whose slot i must be `S<i+1>`) and fails a Puerta or a graded stop with no skills.
-- **Standards:** each new `es.*` skill carries its ACTFL mode (`ACTFL Interpretive Listening` or `ACTFL Interpretive Reading`) from [`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md), its source opened live 2026-12-20. The Estampas skills and `es.grammar.ser-estar` keep `[]` until a map names theirs.
+- **Standards:** every `es.*` skill carries `ACTFL Interpretive Communication` (plus `ACTFL Interpersonal Communication` where it also asks the student to speak with someone), checked against ACTFL's World-Readiness Standards (AA-159, C&LS, 2026-12-20). The coverage map ([`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md)) no longer limits them.
 
 ## The id rule, and never renaming
 
@@ -57,7 +57,7 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 
 1. Add it to `public/data/skills.json` with `name`, `studentName`, `canDo`, `standards` and `reteach`.
    - `canDo` is what a teacher reads on its row: one sentence, "I can…", something a student does, not a topic.
-   - `standards`: **only** codes a signed-off coverage map names for the Cases that feed it (CASEL competencies, ISTE, CSTA 2026). Never invent one. If the map names none, ship `[]` and list the skill in the PR under "C&LS to complete".
+   - `standards`: at least one code, in a current shape (`ISTE 1.x.y`, `CSTA MS-XXX-XX-n`, `CCSS W.6.8` to `W.8.8`, one of the five CASEL competencies, `ACTFL Interpretive/Interpersonal/Presentational Communication`), checked against the framework's own documents (`_standardsSources` in `skills.json` says which and when). Never invent one and never write a standard's statement out. `scripts/check-modules.js` fails an empty list and any code outside those shapes (old 2016 codes like `ISTE 2b` fail).
    - `reteach`: `{ module, step }`, the item that teaches it best: a registry row id and the key of that row's `items` (a step index for a lab, an item id for an Estampa). Default: its first item.
 2. If it's an `es.*` skill, run `node scripts/sync-skills-es.js` (the dashboard's Estampas pages read the `es.*` copy, `skills-es.json`).
 3. Name it from an item (below). `node scripts/check-modules.js` holds it all together.

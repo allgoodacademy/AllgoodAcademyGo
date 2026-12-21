@@ -209,14 +209,14 @@ for (const [id, what] of TEACHERS) {
                 assert.doesNotMatch(t, /Reteach first|Not enough yet/);
                 // Standards: codes as chips; a code every skill shares is said once above the rows.
                 const every = await dlg.locator('.st-every').innerText();
-                assert.match(every, /^Every skill here:\s*CASEL Responsible Decision-Making$/);
-                assert.equal(await dlg.locator('.st-row-s .st-std', { hasText: 'CASEL Responsible Decision-Making' }).count(), 0, 'the shared code is left off the rows');
+                assert.match(every, /^Every skill here:\s*CASEL Responsible Decision-Making\s+ISTE 1\.2\.d$/);
+                for (const shared of ['CASEL Responsible Decision-Making', 'ISTE 1.2.d']) assert.equal(await dlg.locator('.st-row-s .st-std', { hasText: shared }).count(), 0, `the shared code ${shared} is left off the rows`);
                 const spot = dlg.locator('.st-row-s[data-skill="dc.safety.spot-scam"]');
                 assert.match(await spot.locator('b').innerText(), /Spot a scam.*Your focus.*Case 1/s, 'name, focus chip, then the case');
                 assert.deepEqual(await spot.locator('.st-std').allInnerTexts(), ['CSTA MS-SYS-SE-33']);
                 const perm = dlg.locator('.st-row-s[data-skill="dc.privacy.app-permissions"]');
                 assert.match(await perm.locator('b').innerText(), /Case 2/);
-                assert.deepEqual(await perm.locator('.st-std').allInnerTexts(), ['ISTE 2d', 'CSTA MS-DAT-IM-28']);
+                assert.deepEqual(await perm.locator('.st-std').allInnerTexts(), ['CSTA MS-DAT-IM-28']);
                 assert.equal(await dlg.locator('.sc-facts dt', { hasText: /^Standards$/ }).locator('xpath=following-sibling::dd[1]').innerText(), '6 · CASEL, ISTE, CSTA');
                 // Copy for lesson plan: plain text, the lesson and minutes, then a line per skill. Codes only.
                 await dlg.locator('[data-t="plan-copy"]').click();
@@ -224,8 +224,9 @@ for (const [id, what] of TEACHERS) {
                 const copied = await page.evaluate(() => navigator.clipboard.readText());
                 const lines = copied.split('\n');
                 assert.match(lines[0], /^Privacy & Security · \d+ min$/);
+                assert.ok(!/ISTE [0-9][a-d]?\b(?!\.)/.test(copied.replace(/ISTE 1\.\d\.[a-d]/g, '')), 'no 2016-style ISTE codes');
                 assert.equal(lines.length, 6, 'a line per skill (5) under the title');
-                assert.equal(lines[2], '- I can allow only the access an app really needs and deny the rest. (CASEL Responsible Decision-Making, ISTE 2d, CSTA MS-DAT-IM-28)');
+                assert.equal(lines[2], '- I can allow only the access an app really needs and deny the rest. (CASEL Responsible Decision-Making, ISTE 1.2.d, CSTA MS-DAT-IM-28)');
                 assert.ok(lines.slice(1).every((l) => /^- I can .+\([^)]+\)$/.test(l)), 'I can line then codes');
                 assert.doesNotMatch(copied, /<|&lt;/, 'plain text');
                 await dlg.locator('.sc-d-skills').scrollIntoViewIfNeeded();

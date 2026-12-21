@@ -2102,8 +2102,8 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
             for (const k of B[lab].practicesSkills) {
                 if (k === 'sel.social.right-room') continue;   // existing skill (AA-130), standards from Social Intelligence
                 n += 1;
-                assert.deepEqual([...SKILL_CAT[k].standards].sort(), live(title), `${k}: ${title}'s live CASEL row`);
-                assert.ok(!SKILL_CAT[k].standards.some((c) => /ISTE/.test(c)), `${k}: no ISTE (not claimed for this pack)`);
+                // AA-159 (C&LS standards pass): the CASEL codes are the live row; ISTE, CSTA and CCSS may sit beside them.
+                assert.deepEqual(SKILL_CAT[k].standards.filter((c) => /^CASEL /.test(c)).sort(), live(title), `${k}: ${title}'s live CASEL row`);
                 const r = SKILL_CAT[k].reteach;
                 assert.ok(['rwr-challenge', 'rtt-challenge'].includes(r.module), `${k}: reteach is a Challenge item`);
                 assert.equal(ITEMS_OF[r.module][r.step].skills[0], k);

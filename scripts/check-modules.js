@@ -1080,6 +1080,13 @@ try {
 //     names at least one skill, and every skill is in the catalog.
 // (A series nivel's `items` are checked in the SERIES section below.)
 let SKILL_CATALOG = {};
+const STANDARD_CODE = [
+  /^ISTE 1\.[1-7]\.[a-d]$/,
+  /^CSTA (MS|HS|[0-9K]+)-[A-Z]{3}-[A-Z]{2}-\d+$/,
+  /^CCSS W\.[6-8]\.8$/,
+  /^CASEL (Self-Awareness|Self-Management|Social Awareness|Relationship Skills|Responsible Decision-Making)$/,
+  /^ACTFL (Interpretive|Interpersonal|Presentational) Communication$/,
+];
 {
   const FILE = 'public/data/skills.json';
   try { SKILL_CATALOG = JSON.parse(read(FILE)).skills || {}; } catch (e) { fail(`${FILE}: missing or not valid JSON`); }
@@ -1096,7 +1103,14 @@ let SKILL_CATALOG = {};
     if (!sk || !String(sk.canDo || '').trim()) fail(`${FILE}: "${id}" has no \`canDo\` (the "I can…" line a teacher reads on its row)`);
     // AA-118 (ES1b): the student-facing name (an Estampa's "You'll practice" list).
     if (!sk || !String(sk.studentName || '').trim()) fail(`${FILE}: "${id}" needs a short, student-facing \`studentName\``);
-    if (!sk || !Array.isArray(sk.standards) || sk.standards.some((c) => typeof c !== 'string' || !c.trim())) fail(`${FILE}: "${id}" needs \`standards\`, a list of codes ([] until Curriculum & Learning Science fills it)`);
+    if (!sk || !Array.isArray(sk.standards) || sk.standards.some((c) => typeof c !== 'string' || !c.trim())) fail(`${FILE}: "${id}" needs \`standards\`, a list of codes`);
+    // AA-159 (Curriculum & Learning Science, checked against each framework's own documents, see
+    // `_standardsSources`): a skill has at least one code, and every code is in a current shape.
+    // Old 2016-style ISTE codes ("ISTE 2b") fail on purpose.
+    else {
+      if (!sk.standards.length) fail(`${FILE}: "${id}" has empty \`standards\`; every skill needs at least one code`);
+      for (const c of sk.standards) if (!STANDARD_CODE.some((re) => re.test(c))) fail(`${FILE}: "${id}" standard "${c}" is not a current code (ISTE 1.x.y, CSTA MS-XXX-XX-n, CCSS W.6-8.8, one of the five CASEL competencies, ACTFL Interpretive/Interpersonal/Presentational Communication)`);
+    }
     // AA-142: a skill shown to teachers as class totals only (sel.self.trusted-adult). Which
     // skills must carry it (every skill a module-data classOnly step feeds) is held by
     // tests/mission-control.test.mjs, which can read module-data.js.
