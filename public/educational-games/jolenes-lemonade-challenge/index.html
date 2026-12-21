@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="start">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jolene's Lemonade · Allgood Academy</title>
+<meta name="description" content="A business simulation for grades 3 to 8. Run a lemonade stand for six summer days: guess first, open the stand, then read the ledger.">
+<meta name="standards" content="CEE Economics Standard 8; CEE Economics Standard 14; CASEL Responsible Decision-Making">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/present-mode.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+/* VOICE: a Georgia front yard on a summer afternoon. Cicadas, ice in a pitcher, coins in a cash box.
+   IDEA: one stand, one ledger. You never leave Magnolia Street; every day changes one thing, and the ledger tells you what it did.
+   PICTURE: a wooden stand with a lemon-striped awning on a front lawn, porches behind, a sidewalk of customers in front, a spaniel somewhere nearby.
+   COLOUR: lemon yellow, porch white, pine green and red clay on schoolhouse cream. Orange is only for actions and the lesson layer.
+   LAYOUT: street on the left with the ledger under it, one card on the right, one action at a time, the main button always in the same place. */
+:root{
+  --teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--teal-wash:var(--color-teal-wash);--orange:var(--color-orange);--orange-deep:var(--color-orange-deep);
+  --cream:var(--color-cream);--cream-border:var(--color-cream-border);--surface:var(--color-surface);--ink:var(--color-ink);--ink-soft:var(--color-ink-soft);--hairline:var(--color-hairline);
+  /* Jolene's Lemonade palette (proposed sim-lemon-* tokens) */
+  --sim-lemon-yellow:#F2C83D;--sim-lemon-deep:#8A6A0A;--sim-lemon-porch:#F4EFE4;--sim-lemon-pine:#2F5D46;--sim-lemon-pine-soft:#5E8B6A;
+  --sim-lemon-clay:#B5532F;--sim-lemon-wood:#C99A5E;--sim-lemon-paper:#FFFDF6;--sim-lemon-rule:#CFE0EA;
+  --ok:#2A6A3C;--ok-wash:#E3F1E6;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:clamp(14px,2.3vh,17px)}
+html.present{font-size:clamp(16px,min(1.4vw,2.5vh),24px)}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--cream);color:var(--ink);font-family:var(--font-ui);line-height:1.42;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--teal-deep);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* sim bar */
+.simbar{flex:none;display:flex;align-items:center;gap:.9rem;padding:.4rem 1.1rem .45rem}
+.simbar h1{font-family:var(--font-display);font-size:1.4rem;line-height:1;margin:0;font-weight:700;white-space:nowrap}
+.simbar .sub{font-size:.82rem;color:var(--ink-soft);white-space:nowrap}
+.prog{margin-left:auto;display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--ink-soft)}
+.dots{display:flex;gap:.3rem}
+.dots i{width:.6rem;height:.6rem;border-radius:50%;background:var(--cream-border);display:block}
+.dots i.done{background:var(--teal)}
+.dots i.now{background:var(--orange);outline:2px solid var(--surface);box-shadow:0 0 0 3.5px var(--orange)}
+.ghost{background:var(--surface);border:1.5px solid var(--cream-border);border-radius:999px;padding:.36rem .85rem;font-size:.8rem;font-weight:600;color:var(--ink);white-space:nowrap}
+.ghost:hover{border-color:var(--teal);color:var(--teal-deep)}
+.ghost[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+html[data-mode="start"] .prog .txt,html[data-mode="start"] .dots,html[data-mode="film"] .prog .txt,html[data-mode="film"] .dots{visibility:hidden}
+
+/* stage */
+#stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(21rem,35vw,28rem);gap:1rem;padding:0 1rem .75rem}
+html.present #stage{grid-template-columns:minmax(0,1fr) clamp(22rem,40vw,34rem)}
+html[data-mode="film"] #stage{grid-template-columns:minmax(0,1fr)}
+html[data-mode="film"] .panel,html[data-mode="film"] .ledger{display:none}
+html[data-mode="wrap"] #stage{grid-template-columns:minmax(0,1fr)}
+html[data-mode="wrap"] .scenecol{display:none}
+.scenecol{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.55rem}
+.scenebox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.scenefit{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 6px 18px -6px rgba(74,53,32,.35);background:#CFE6EE}
+#scene{display:block;width:100%;height:100%}
+.hud{position:absolute;top:.6rem;left:.6rem;right:.6rem;display:flex;justify-content:space-between;pointer-events:none;gap:.5rem}
+.hud span{background:rgba(255,253,246,.94);border:1px solid var(--cream-border);border-radius:999px;padding:.22rem .7rem;font-size:.8rem;font-weight:700;color:var(--ink)}
+.hud .counts{font-variant-numeric:tabular-nums}
+.hud [hidden]{display:none}
+.walkcap{position:absolute;bottom:.5rem;left:.6rem;font-size:.72rem;color:var(--ink);background:rgba(255,253,246,.9);border-radius:999px;padding:.12rem .55rem}
+
+/* ledger notebook */
+.ledger{flex:none;background:var(--sim-lemon-paper);border:1px solid var(--cream-border);border-radius:14px;padding:.45rem .8rem .5rem 2.1rem;position:relative;box-shadow:0 4px 12px -8px rgba(74,53,32,.4);
+  background-image:linear-gradient(to right,transparent 1.45rem,#E9B7A4 1.45rem,#E9B7A4 1.55rem,transparent 1.55rem)}
+.ledger h2{margin:0 0 .2rem;font-family:var(--font-display);font-size:.95rem;display:flex;align-items:baseline;gap:.6rem}
+.ledger h2 small{font-family:var(--font-ui);font-weight:400;font-size:.75rem;color:var(--ink-soft)}
+.ledger table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+.ledger th{text-align:left;font-weight:700;color:var(--ink-soft);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;padding:.1rem .4rem;border-bottom:1.5px solid var(--sim-lemon-rule)}
+.ledger td{padding:.16rem .4rem;border-bottom:1px solid var(--sim-lemon-rule);white-space:nowrap}
+.ledger tr.ghostrow td{color:var(--ink-soft);font-style:italic}
+.ledger tr.mine td:first-child{color:var(--teal-deep);font-weight:700}
+.ledger tr.live td{background:#FFF6D6}
+.ledger td.big{font-weight:800}
+.ledger .empty{color:var(--ink-soft);font-size:.8rem;padding:.25rem 0}
+.ledger .wrapT{max-height:7.4rem;overflow:auto}
+html.present .ledger .wrapT{max-height:9rem}
+
+/* card */
+.panel{min-height:0;display:flex}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--cream-border);border-radius:18px;box-shadow:0 6px 18px -10px rgba(74,53,32,.35);overflow:hidden}
+.cardbody{flex:1;min-height:0;overflow:auto;padding:1rem 1.1rem .6rem}
+.cardfoot{flex:none;display:flex;align-items:center;gap:.6rem;padding:.65rem 1.1rem .8rem;border-top:1px solid var(--cream-border);background:var(--surface)}
+.cardfoot .spacer{flex:1}
+.kicker{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-deep);margin:0 0 .2rem}
+.card h2{font-family:var(--font-display);font-size:1.35rem;line-height:1.15;margin:0 0 .5rem}
+.card h3{font-size:.95rem;margin:.7rem 0 .3rem}
+.card p{margin:.35rem 0}
+.news{font-size:.95rem}
+.steps{display:flex;gap:.25rem;list-style:none;margin:.15rem 0 .45rem;padding:0;counter-reset:st}
+.steps li{font-size:.7rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;background:var(--cream);color:var(--ink-soft);counter-increment:st}
+.steps li::before{content:counter(st) ". "}
+.steps li.done{background:var(--teal-wash);color:var(--teal-deep)}
+.steps li[aria-current]{background:var(--teal-deep);color:#fff}
+.story{background:var(--cream);border-radius:12px;padding:.45rem .7rem;font-size:.84rem;line-height:1.35;margin:.2rem 0 .1rem}
+.story .lbl,.lbl{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);font-weight:700;margin-bottom:.1rem}
+.story .receipts{margin:.25rem 0 0}.story .receipt{font-size:.76rem;padding:.1rem .4rem}
+.card{position:relative}.morecue{position:absolute;left:0;right:0;bottom:4.1rem;text-align:center;font-size:.75rem;font-weight:700;color:var(--teal-deep);padding:.9rem 0 .2rem;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff 60%);pointer-events:none}
+.jar{position:absolute;top:2.6rem;right:.6rem;background:rgba(255,253,246,.95);border:1px solid var(--cream-border);border-radius:12px;padding:.3rem .6rem;font-size:.75rem;display:grid;grid-template-columns:auto auto auto;gap:0 .35rem;align-items:baseline;min-width:9rem}
+.jar[hidden],.say[hidden]{display:none}
+.jar b{font-size:1.05rem}.jar .of{color:var(--ink-soft)}
+.jar i{grid-column:1/-1;display:block;height:.4rem;border-radius:999px;background:#EFE6D4;margin-top:.2rem;overflow:hidden}.jar em{display:block;height:100%;width:0;background:var(--sim-lemon-pine);transition:width .8s}
+.say{position:absolute;left:58%;top:22%;max-width:38%;background:#fff;border:2px solid var(--sim-lemon-pine);border-radius:16px;padding:.45rem .7rem;font-size:clamp(.8rem,1.4vw,1rem);line-height:1.3;box-shadow:0 4px 10px -6px rgba(0,0,0,.3)}
+.say::before{content:"";position:absolute;left:-14px;top:1.3rem;border:7px solid transparent;border-right-color:var(--sim-lemon-pine)}
+.say b{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--sim-lemon-pine)}
+.watch{background:#FFF6D6;border-radius:12px;padding:.5rem .7rem;font-size:.95rem;margin:.2rem 0 .5rem}
+.answer{background:#FFF3C9;border-radius:14px;padding:.55rem .75rem;margin:.3rem 0 .4rem}.answer p{margin:.15rem 0;font-size:.9rem}.answer p.big{font-size:1.1rem;font-family:var(--font-display)}
+p.mine{font-size:.84rem;margin:.35rem 0 0;padding-top:.3rem;border-top:1px dashed #E2CF8E;color:var(--ink)}
+.reveal .take img{width:3.4rem;height:3.4rem}
+.jarline{font-size:.88rem;background:var(--teal-wash);border-radius:10px;padding:.35rem .6rem;margin:.4rem 0}
+.pair.one{grid-template-columns:1fr}
+.ba{padding-left:1.1rem;margin:.3rem 0;font-size:.86rem}.ba li{margin:.25rem 0}
+.tilew{display:flex;align-items:center;gap:.4rem}
+.tiles{display:grid;gap:.45rem;margin:.4rem 0}
+.tile{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#fff;border:2px solid var(--cream-border);border-radius:14px;padding:.6rem .8rem;font-size:1rem}
+.tile b{font-size:1.02rem}.tile span{font-size:.85rem;color:var(--ink-soft)}
+.tile:hover{border-color:var(--teal)}.tile[aria-pressed="true"]{border-color:var(--teal-deep);background:var(--teal-wash)}
+.pslider{margin:.5rem 0 .2rem}.pv{display:block;font-family:var(--font-display);font-size:2rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.track{position:relative;padding-top:1.5rem}.track input{width:100%;accent-color:var(--teal-deep);height:2rem}
+.ghostmk{position:absolute;top:0;transform:translateX(-50%);font-size:.72rem;color:var(--ink-soft);white-space:nowrap}
+.ghostmk i{position:absolute;left:50%;top:1.1rem;width:2px;height:1.4rem;background:#B9A897}
+.ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--ink-soft)}
+.hint{text-align:center;font-size:.8rem;color:var(--teal-deep);font-weight:700;margin:.3rem 0 0}
+.daygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.5rem 0}
+.dayb{background:#fff;border:2px solid var(--cream-border);border-radius:12px;padding:.55rem 0;font-weight:700}
+.dayb[aria-pressed="true"]{border-color:var(--teal-deep);background:var(--teal-wash)}
+.vs{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.92rem;margin:.3rem 0}
+.yourpick{font-size:1rem;background:var(--teal-wash);border-radius:12px;padding:.5rem .7rem}
+.take p{margin:0;font-size:.95rem;align-self:center}
+.card h2 b{color:var(--orange-deep)}
+.watch{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);background:var(--sim-lemon-pine);color:#fff;font-weight:700;font-size:clamp(.8rem,1.5vw,1.05rem);border-radius:999px;padding:.35rem .9rem;white-space:nowrap}
+.watch[hidden]{display:none}
+.walkcap{bottom:auto;top:2.6rem}
+.tdrawer{position:fixed;top:0;right:0;bottom:0;width:min(30rem,92vw);background:#fff;border-left:1px solid var(--cream-border);box-shadow:-8px 0 24px -12px rgba(0,0,0,.3);z-index:20;display:flex;flex-direction:column}
+.tdrawer[hidden]{display:none}.thead{display:flex;justify-content:space-between;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--cream-border)}
+.tbody{overflow:auto;padding:.4rem 1rem 1rem;font-size:.9rem}
+.qsmall{font-size:.84rem;color:var(--ink-soft);margin:.1rem 0 .35rem}
+.q{font-weight:700;margin:.6rem 0 .45rem}
+.main{background:var(--orange);border:0;color:#fff;border-radius:999px;padding:.62rem 1.25rem;font-weight:700;font-size:.95rem;box-shadow:0 2px 0 var(--orange-deep)}
+.main:hover{background:var(--orange-deep)}
+.main:disabled{background:#C9BFB4;box-shadow:none;cursor:not-allowed}
+.sec{background:var(--surface);border:1.5px solid var(--teal);color:var(--teal-deep);border-radius:999px;padding:.5rem 1rem;font-weight:700;font-size:.88rem}
+.sec:hover{background:var(--teal-wash)}
+.link{background:none;border:0;color:var(--teal-deep);font-weight:700;text-decoration:underline;padding:.2rem}
+.opts{display:flex;flex-direction:column;gap:.42rem;margin:0;padding:0;list-style:none}
+.opt{display:flex;align-items:flex-start;gap:.6rem;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--cream-border);border-radius:12px;padding:.5rem .7rem;font-size:.92rem;line-height:1.3}
+.opt:hover{border-color:var(--teal)}
+.opt .ltr{flex:none;width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.8rem;background:var(--teal-wash);color:var(--teal-deep)}
+.opt[aria-pressed="true"]{border-color:var(--teal-deep);background:var(--teal-wash)}
+.opt[aria-pressed="true"] .ltr{background:var(--teal-deep);color:#fff}
+.tally{display:none;gap:.35rem;margin-left:auto;align-items:center;flex:none}
+html.present .tally{display:flex}
+.tally b{min-width:1.6rem;text-align:center;font-variant-numeric:tabular-nums}
+.tally button{display:inline-grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:50%;border:1.5px solid var(--cream-border);font-weight:800;background:#fff;padding:0}
+.optrow{display:flex;align-items:center;gap:.4rem}
+.votehint{display:none;font-size:.8rem;color:var(--ink-soft);margin:.2rem 0 .4rem}
+html.present .votehint{display:block}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.4rem 0 .6rem}
+.pair div{border-radius:12px;padding:.5rem .65rem;font-size:.86rem;line-height:1.3}
+.pair .yours{background:var(--teal-wash)}
+.pair .says{background:#FFF3C9}
+.pair .lbl{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);margin-bottom:.15rem}
+.take{display:flex;gap:.7rem;align-items:flex-start;background:var(--cream);border-radius:14px;padding:.55rem .7rem;margin:.4rem 0}
+.take img{flex:none;width:4.2rem;height:4.2rem;border-radius:12px;background:#F5E6D3}
+.take .who{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+.take p{margin:.1rem 0 0;font-size:.9rem}
+details.deep{border:1px solid var(--cream-border);border-radius:12px;padding:.35rem .7rem;margin:.5rem 0;font-size:.86rem}
+details.deep summary{font-weight:700;color:var(--teal-deep);cursor:pointer}
+details.deep p{margin:.35rem 0}
+.src{font-size:.74rem;color:var(--ink-soft)}
+.try{border-top:1px dashed var(--cream-border);margin-top:.6rem;padding-top:.5rem}
+.try h3{margin:.1rem 0 .3rem;display:flex;gap:.4rem;align-items:baseline}
+.try h3 small{font-weight:400;color:var(--ink-soft);font-size:.78rem}
+.ctl{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.3rem 0}
+.ctl input[type=range]{flex:1;min-width:9rem;accent-color:var(--teal-deep)}
+.ctl output{font-weight:800;font-size:1.05rem;min-width:3.5rem;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.chip{background:#fff;border:1.5px solid var(--cream-border);border-radius:999px;padding:.32rem .75rem;font-size:.84rem;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--teal-deep);border-color:var(--teal-deep);color:#fff}
+.note{font-size:.85rem;background:#FFF6D6;border-radius:10px;padding:.4rem .6rem;margin:.4rem 0}
+.found{font-size:.8rem;color:var(--ink-soft)}
+.receipts{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0}
+.receipt{background:#fff;border:1px dashed #BFB39E;border-radius:4px;padding:.2rem .5rem;font-size:.8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin:.4rem 0}
+.voice{background:#fff;border:1.5px solid var(--cream-border);border-radius:10px;padding:.35rem .55rem;font-size:.82rem;text-align:left}
+.voice[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-wash)}
+.voice b{display:block;font-size:.7rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em}
+.payback{margin:.4rem 0}
+.payback .bar{position:relative;height:1.3rem;border-radius:999px;background:#F7D9CF;overflow:hidden}
+.payback .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ok);transition:width .4s}
+.payback .zero{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;margin:.35rem 0;font-size:.74rem;text-align:center}
+.cal div{border:1px solid var(--cream-border);border-radius:8px;padding:.2rem 0;background:#fff;font-variant-numeric:tabular-nums}
+.cal div.pos{background:var(--ok-wash);border-color:#9CC8A7}
+.cal div.on{outline:2px solid var(--orange)}
+.split{display:flex;flex-wrap:wrap;gap:3px;margin:.25rem 0 .5rem}
+.split i{width:.9rem;height:1.05rem;border-radius:2px 2px 4px 4px;background:var(--sim-lemon-yellow);display:block;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+.split i.in{opacity:1;transform:none}
+.split.big i{background:#E8B830}
+
+/* start card + wrap */
+.levels{display:grid;gap:.4rem;margin:.5rem 0}
+.lvl{display:grid;gap:.1rem;text-align:left;background:#fff;border:1.5px solid var(--cream-border);border-radius:12px;padding:.55rem .75rem;font-weight:700}
+.lvl small{font-weight:400;color:var(--ink-soft)}
+.setup{margin:.25rem 0 .35rem;color:var(--ink)}
+.idea{margin:.5rem 0 0;font-size:.92rem;color:var(--teal-deep)}
+.wjar{display:flex;align-items:center;gap:.7rem;margin:.2rem 0 .7rem}.wjt{flex:1;max-width:340px;height:14px;border-radius:7px;background:var(--cream-border)}.wjt i{display:block;height:100%;width:100%;border-radius:7px;background:var(--teal-deep)}
+.wtiles{list-style:none;padding:0;margin:0 0 .7rem;display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem}
+.wt{background:#fff;border:1.5px solid var(--cream-border);border-radius:12px;padding:.5rem;display:grid;justify-items:center;text-align:center;gap:.2rem}.wt svg{width:40px;height:40px}
+.wt.ok{border-color:var(--teal-deep)}.wd{font-weight:700;font-size:.8rem;color:var(--ink-soft)}.wi{font-size:.85rem;font-weight:700;line-height:1.2}.wm{font-size:.75rem;color:var(--ink-soft)}.wt.ok .wm{color:var(--teal-deep)}
+.wgrow,.wtam{margin:.3rem 0 .6rem}.wgrow h3,.wtam h3{margin:0 0 .3rem;font-size:.95rem}
+.gb{display:grid;grid-template-columns:7.5rem 1fr auto auto;align-items:center;gap:.5rem;margin:.25rem 0}.gbt{height:12px;border-radius:6px;background:var(--cream-border)}.gbt i{display:block;height:100%;border-radius:6px;background:var(--orange-deep)}.gb small{color:var(--ink-soft)}
+.td{display:inline-block;margin:0 .4rem .3rem 0;padding:.2rem .6rem;border-radius:999px;background:#F3E3DC;font-size:.85rem}.td.ok{background:var(--teal-wash);color:var(--teal-deep)}
+.rate{display:flex;align-items:center;gap:.25rem;margin-top:.6rem}.rate #rateh{font-weight:700;margin-right:.4rem}.star{font-size:1.5rem;line-height:1;background:none;border:0;color:var(--cream-border);cursor:pointer;padding:.1rem .15rem}.star[aria-pressed="true"]{color:#E0A526}.rate .fine{margin-left:.5rem}
+.cando .lv{display:inline-block;min-width:1.9rem;font-size:.75rem;font-weight:700;color:var(--teal-deep);background:var(--teal-wash);border-radius:6px;padding:0 .3rem;margin-right:.3rem;text-align:center}
+.lvl[aria-pressed="true"]{border-color:var(--teal-deep);background:var(--teal-wash)}
+.seg{display:inline-flex;border:1.5px solid var(--cream-border);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:.3rem .8rem;font-size:.84rem;font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--teal-deep);color:#fff}
+.dial{display:grid;gap:.2rem;margin:.45rem 0}.dial small{color:var(--ink-soft);font-size:.82rem}.dial .seg{flex-wrap:wrap;width:max-content;max-width:100%}.dial .seg button{padding:.42rem .75rem;font-size:.9rem}.dial.locked .seg{opacity:.55}.dial.locked>b{color:var(--ink-soft)}
+.num{color:var(--orange-deep)}
+.fine{font-size:.78rem;color:var(--ink-soft)}
+.wrapgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:1rem}
+.wrapgrid section{background:var(--cream);border-radius:14px;padding:.7rem .9rem}
+.days li{margin:.2rem 0}
+.days{padding-left:1.1rem;margin:.3rem 0}
+.mk{display:inline-block;font-size:.7rem;font-weight:700;border-radius:999px;padding:.05rem .45rem;margin-left:.3rem;vertical-align:1px}
+.mk.m{background:var(--ok-wash);color:var(--ok)}
+.mk.s{background:#FFF0C2;color:#6B5208}
+.cando{padding-left:1.1rem;margin:.3rem 0;font-size:.88rem}
+.sheets{display:grid;gap:.4rem;font-size:.86rem}
+.sheets div{background:#fff;border-radius:10px;padding:.4rem .6rem}
+
+/* film */
+.film{position:absolute;inset:0;pointer-events:none}
+.hook{position:absolute;inset:0;background:var(--cream);display:grid;place-items:center;text-align:center;padding:2rem;transition:clip-path 1.2s ease-in-out;clip-path:circle(150% at 50% 50%)}
+.hook.open{clip-path:circle(0% at 50% 50%)}
+.hook img{width:3.4rem;margin:0 auto .6rem}
+.hook p{font-family:var(--font-display);font-size:clamp(1.3rem,3.2vw,2.3rem);margin:0;max-width:22ch}
+.cap{position:absolute;left:1rem;right:1rem;bottom:.9rem;background:rgba(23,39,44,.86);color:#fff;border-radius:14px;padding:.6rem 1rem;font-size:clamp(.95rem,1.7vw,1.3rem);display:flex;gap:.8rem;align-items:center;pointer-events:auto}
+/* Jodi in the caption bar (AA-155, The Dig's pattern): jodi-avatar.svg is jodi-neutral.svg cropped to
+   70 0 260 260, so the talk frames get the same crop and her face never jumps while she talks. */
+.fjodi{flex:none;width:3rem;height:3rem;border-radius:50%;overflow:hidden;background:#F5E6D3}
+.fjodi img{display:block;width:100%;height:100%}
+.fjodi.talk img{width:153.85%;height:153.85%;margin-left:-26.92%;max-width:none}
+/* Jodi's voice (AA-155): the speaker toggle and the Hear buttons, as in The Dig */
+.vicon{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.3rem}
+.vicon .off{display:none}
+.ghost[aria-pressed="false"] .vicon .on{display:none}
+.ghost[aria-pressed="false"] .vicon .off{display:inline}
+.hear{display:inline-flex;align-items:center;gap:.35rem;border:0;background:var(--teal-deep);color:#fff;border-radius:999px;font-size:.76rem;font-weight:700;padding:.25rem .75rem;min-height:1.75rem;line-height:1;flex:none}
+.hear[hidden]{display:none}
+.hear:hover{box-shadow:0 0 0 2px var(--teal-wash),0 0 0 4px var(--teal-deep)}
+.hear .eq{display:inline-flex;gap:2px;align-items:flex-end;height:.7rem}
+.hear .eq i{width:3px;height:4px;background:#fff;border-radius:2px}
+.hear.talking .eq i{animation:eq .55s infinite ease-in-out}
+.hear.talking .eq i:nth-child(2){animation-delay:.15s}
+.hear.talking .eq i:nth-child(3){animation-delay:.3s}
+@keyframes eq{50%{height:.7rem}}
+.take .hear{align-self:center;margin-left:auto}
+.qrow{display:flex;align-items:center;gap:.5rem}.qrow .q{flex:1}
+.cap .ctrl .hear{border:0;background:var(--teal-deep);color:#fff}
+.cap .ctrl{margin-left:auto;display:flex;gap:.4rem;flex:none}
+.cap .ctrl button{background:transparent;border:1.5px solid rgba(255,255,255,.6);color:#fff;border-radius:999px;padding:.2rem .7rem;font-size:.8rem}
+/* AA-155: on a phone the avatar and Hear share the caption bar, so the controls take their own row under the line */
+@media (max-width:760px){.cap{flex-wrap:wrap;left:.4rem;right:.4rem;bottom:.4rem;padding:.4rem .6rem;gap:.3rem .55rem;font-size:.9rem;line-height:1.3}.fjodi{width:2.1rem;height:2.1rem}#captxt{flex:1 1 0;min-width:0}.cap .ctrl{flex-basis:100%;justify-content:flex-end;margin-left:0}}
+
+/* scene motion */
+#dog{cursor:pointer}
+.backlink{color:var(--teal-deep);font-weight:700;text-decoration:underline;padding:.2rem}
+#dog .tail{transform-origin:8px 0;transform-box:fill-box}
+#dog.wag .tail{animation:wag .18s 6 alternate ease-in-out}
+@keyframes wag{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}
+#dog .ears{transform-box:fill-box;transform-origin:50% 0}
+#dog.wag .ears{animation:ear .25s 4 alternate}
+@keyframes ear{to{transform:rotate(8deg)}}
+.bubble{transition:opacity .3s}
+#jolene .bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.dogfade{transition:opacity .35s}
+/* AA-155: the site nav is taller than the prototype's mock, so short laptop screens get a tighter card (fits 1280x560 with no scroll) */
+@media (min-width:761px) and (max-height:700px){.tiles{grid-template-columns:1fr 1fr;gap:.4rem}.tile{padding:.45rem .65rem}
+ .wjar{margin:.1rem 0 .45rem}.wtiles{margin-bottom:.45rem}.wt{padding:.35rem;gap:.1rem}.wt svg{width:28px;height:28px}.wgrow,.wtam{margin:.2rem 0 .35rem}.gb{margin:.15rem 0}.wpair{display:grid;grid-template-columns:3fr 2fr;gap:1.2rem;align-items:start}.wpair~.take img{width:2.8rem;height:2.8rem}.wpair~.take{margin:.25rem 0;padding:.4rem .6rem}}
+@media (max-width:760px){body{height:auto;overflow:auto}.simbar{flex-wrap:wrap}.prog{margin-left:0;flex-wrap:wrap}
+ #stage,html[data-mode] #stage{display:flex;flex-direction:column}.scenebox{height:56vw;flex:none}.panel{display:block}.card{min-height:24rem}.cardbody{overflow:visible}
+ .wrapgrid{grid-template-columns:1fr}.pair{grid-template-columns:1fr}.ledger table{font-size:.72rem}.ledger td,.ledger th{padding:.12rem .25rem}}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+
+<header class="simbar">
+  <h1>Jolene's Lemonade</h1><span class="sub">Run the stand</span>
+  <div class="prog"><span class="txt" id="progtxt"></span><span class="dots" id="dots" aria-hidden="true"></span>
+    <button class="ghost" id="replay" type="button">Replay intro</button>
+    <button class="ghost" id="voice" type="button" aria-pressed="false" hidden><svg class="vicon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><g class="on"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></g><g class="off"><path d="m22 9-6 6M16 9l6 6"/></g></svg><span class="vl">Jodi's voice</span></button>
+    <button class="ghost" id="sound" type="button" aria-pressed="true">Sound</button>
+    <button class="ghost" id="present" type="button" aria-pressed="false" hidden>Present mode</button>
+    <button class="ghost" id="tbtn" type="button">For teachers</button>
+  </div>
+</header>
+
+<main id="stage">
+  <div class="scenecol">
+    <div class="scenebox" id="scenebox">
+      <div class="scenefit" id="scenefit">
+        <svg id="scene" viewBox="0 0 960 540" role="group" aria-labelledby="scenedesc">
+          <desc id="scenedesc">Magnolia Street on a summer day: Jolene's lemonade stand on a front lawn, houses behind, a sidewalk in front.</desc>
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="sky0" offset="0" stop-color="#BFE0EC"/><stop id="sky1" offset="1" stop-color="#F7EBCB"/></linearGradient>
+            <clipPath id="tableclip"><rect x="296" y="300" width="250" height="140"/></clipPath>
+          </defs>
+          <g id="cam">
+            <rect width="960" height="300" fill="url(#sky)"/>
+            <circle id="sun" cx="120" cy="120" r="26" fill="#CF4616"/>
+            <!-- far pines -->
+            <g fill="#3F6B4F">
+              <path d="M0,262 L22,200 L44,262 Z M30,262 L58,180 L86,262 Z M70,262 L94,206 L118,262 Z M842,262 L870,186 L898,262 Z M880,262 L906,206 L932,262 Z M916,262 L944,176 L972,262 Z"/>
+            </g>
+            <!-- houses (Magnolia Street) -->
+            <g id="houses">
+              <g transform="translate(118 150)">
+                <path d="M-10,64 L120,0 L250,64 Z" fill="#8A5A44"/>
+                <rect x="6" y="60" width="228" height="104" fill="#F4EFE4"/>
+                <rect x="26" y="80" width="40" height="44" fill="#BFD6DF"/><rect x="20" y="80" width="6" height="44" fill="#2F5D46"/><rect x="66" y="80" width="6" height="44" fill="#2F5D46"/>
+                <rect x="170" y="80" width="40" height="44" fill="#BFD6DF"/><rect x="164" y="80" width="6" height="44" fill="#2F5D46"/><rect x="210" y="80" width="6" height="44" fill="#2F5D46"/>
+                <rect x="102" y="96" width="36" height="68" fill="#2F5D46"/><circle cx="131" cy="132" r="2.5" fill="#E2B04A"/>
+                <path d="M-4,100 L244,100 L244,108 L-4,108 Z" fill="#E6DDCB"/>
+                <rect x="0" y="108" width="6" height="56" fill="#E6DDCB"/><rect x="234" y="108" width="6" height="56" fill="#E6DDCB"/>
+              </g>
+              <g transform="translate(616 160)">
+                <path d="M-8,56 L105,0 L218,56 Z" fill="#9C6A52"/>
+                <rect x="6" y="54" width="198" height="100" fill="#EEF0EA"/>
+                <rect x="24" y="74" width="38" height="40" fill="#BFD6DF"/><rect x="148" y="74" width="38" height="40" fill="#BFD6DF"/>
+                <rect x="88" y="88" width="34" height="66" fill="#B5532F"/>
+                <path d="M-2,92 L212,92 L212,100 L-2,100 Z" fill="#DCE0D6"/>
+              </g>
+            </g>
+            <!-- pool (final check only) -->
+            <g id="pool" opacity="0">
+              <rect x="0" y="170" width="960" height="130" fill="#F4EFE4"/>
+              <rect x="40" y="200" width="880" height="86" rx="10" fill="#5BB3CF"/>
+              <g stroke="#E9F6FA" stroke-width="3" stroke-dasharray="14 10"><path d="M40,229 H920 M40,257 H920"/></g>
+              <g stroke="#7A8A8E" stroke-width="3"><path d="M0,288 H960 M0,262 H960"/><path d="M20,262 V300 M80,262 V300 M140,262 V300 M200,262 V300 M260,262 V300 M320,262 V300 M380,262 V300 M440,262 V300 M500,262 V300 M560,262 V300 M620,262 V300 M680,262 V300 M740,262 V300 M800,262 V300 M860,262 V300 M920,262 V300"/></g>
+              <g transform="translate(760 150)"><rect x="0" y="0" width="6" height="70" fill="#7A8A8E"/><path d="M-30,6 L36,6 L3,-24 Z" fill="#F2C83D"/></g>
+            </g>
+            <!-- lawn, magnolia -->
+            <rect y="296" width="960" height="112" fill="#9DBB7A"/>
+            <path d="M0,300 Q240,290 480,300 T960,298 L960,312 L0,312 Z" fill="#8FAE6D"/>
+            <g id="magnolia" transform="translate(70 230)">
+              <rect x="-7" y="40" width="14" height="120" fill="#6B4A36"/>
+              <ellipse cx="0" cy="30" rx="62" ry="56" fill="#2F5D46"/><ellipse cx="-26" cy="8" rx="34" ry="30" fill="#3A6E54"/><ellipse cx="28" cy="18" rx="30" ry="28" fill="#3A6E54"/>
+              <g fill="#FBF6EE"><circle cx="-30" cy="0" r="6"/><circle cx="20" cy="40" r="6"/><circle cx="38" cy="4" r="5"/><circle cx="-8" cy="50" r="5"/></g>
+            </g>
+            <!-- sidewalk, clay, street -->
+            <rect y="408" width="960" height="46" fill="#E6DCCB"/>
+            <g stroke="#CFC2AC" stroke-width="2"><path d="M80,408 V454 M200,408 V454 M320,408 V454 M440,408 V454 M560,408 V454 M680,408 V454 M800,408 V454 M920,408 V454"/></g>
+            <rect y="454" width="960" height="10" fill="#B5532F"/>
+            <rect y="464" width="960" height="76" fill="#646A6E"/>
+            <g stroke="#F4EFE4" stroke-width="4" stroke-dasharray="40 34"><path d="M0,506 H960"/></g>
+
+            <g id="bike" transform="translate(842 368)">
+              <g fill="none" stroke="#2B3A40" stroke-width="3"><circle cx="-22" cy="0" r="15"/><circle cx="22" cy="0" r="15"/></g>
+              <g fill="none" stroke="#B5532F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-22,0 L-6,-24 L16,-24 L22,0 M-6,-24 L2,0 L16,-24 M2,0 L-22,0"/><path d="M-8,-30 L0,-30 M16,-24 L14,-34 L22,-36"/></g>
+              <g transform="translate(-34 -52)"><rect width="34" height="18" rx="3" fill="#FFFDF6" stroke="#B79F78"/><text x="17" y="13" text-anchor="middle" font-size="11" font-weight="700" fill="#17272C" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif">$200</text><path d="M17,18 L24,40" stroke="#B79F78"/></g>
+            </g>
+            <!-- rival stand (Day 5) -->
+            <g id="rival" opacity="0" transform="translate(760 0)">
+              <rect x="0" y="342" width="150" height="62" fill="#B6CEDA"/>
+              <rect x="-6" y="334" width="162" height="10" fill="#9C7A52"/>
+              <rect x="4" y="262" width="6" height="74" fill="#7A5C3C"/><rect x="140" y="262" width="6" height="74" fill="#7A5C3C"/>
+              <path d="M-12,262 L162,262 L150,238 L0,238 Z" fill="#3E86AE"/>
+              <g fill="#FFFFFF" opacity=".85"><path d="M18,238 L12,262 L34,262 L40,238 Z M62,238 L56,262 L78,262 L84,238 Z M106,238 L100,262 L122,262 L128,238 Z"/></g>
+              <rect x="22" y="196" width="106" height="32" rx="5" fill="#24343B" stroke="#7A8A8E" stroke-width="2"/>
+              <text x="75" y="218" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-weight="700" font-size="17" fill="#F4EFE4">DEV’S · 75¢</text>
+              <path d="M40,228 L44,238 M110,228 L106,238" stroke="#7A5C3C" stroke-width="3"/>
+              <g transform="translate(110 300)"><circle r="13" fill="#6B4A36"/><rect x="-12" y="12" width="24" height="24" rx="6" fill="#3E86AE"/></g>
+            </g>
+
+            <!-- Jolene's stand -->
+            <g id="stand">
+              <rect x="306" y="206" width="7" height="136" fill="#7A5C3C"/><rect x="528" y="206" width="7" height="136" fill="#7A5C3C"/>
+              <g id="jolene" transform="translate(420 292)">
+                <g class="bob">
+                  <path class="hair" d="M-27,-22 C-36,-54 -14,-66 0,-66 C14,-66 36,-54 27,-22 C32,0 28,22 19,32 L-19,32 C-28,22 -32,0 -27,-22 Z" fill="#9A3B1E"/>
+                  <g class="hair2" fill="#86321A"><circle cx="-25" cy="4" r="9"/><circle cx="25" cy="4" r="9"/><circle cx="-23" cy="19" r="8"/><circle cx="23" cy="19" r="8"/><circle cx="-27" cy="-12" r="8"/><circle cx="27" cy="-12" r="8"/></g>
+                  <circle class="hair" cx="0" cy="-52" r="15" fill="#9A3B1E"/>
+                  <ellipse class="skin" cx="0" cy="-14" rx="14" ry="16" fill="#F6D7BE"/>
+                  <path class="hair" d="M-17,-20 C-19,-46 19,-48 17,-20 C11,-33 -4,-37 -17,-20 Z" fill="#A8441F"/>
+                  <g class="bow" fill="#F2C83D"><path d="M8,-50 L-2,-56 L-2,-44 Z"/><path d="M8,-50 L18,-56 L18,-44 Z"/><circle cx="8" cy="-50" r="2.6"/></g>
+                  <circle cx="-5.5" cy="-15" r="2.5" fill="#3E8E5A"/><circle cx="5.5" cy="-15" r="2.5" fill="#3E8E5A"/>
+                  <circle cx="-5.5" cy="-15" r="1.2" fill="#1E2A22"/><circle cx="5.5" cy="-15" r="1.2" fill="#1E2A22"/>
+                  <path d="M-8.5,-18.6 Q-5.5,-20.4 -2.5,-18.6 M2.5,-18.6 Q5.5,-20.4 8.5,-18.6" stroke="#4A2A1E" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+                  <path d="M-5,-7 Q0,-2.5 5,-7 Q0,-5 -5,-7 Z" fill="#D45F68" stroke="#C04E58" stroke-width="1" stroke-linejoin="round"/>
+                  <circle cx="-9" cy="-9" r="2.8" fill="#EE9A93" opacity=".5"/><circle cx="9" cy="-9" r="2.8" fill="#EE9A93" opacity=".5"/>
+                  <rect class="skin" x="-5" y="1" width="10" height="8" fill="#ECC4A6"/>
+                  <path class="shirt" d="M-26,52 C-26,20 -14,8 0,8 C14,8 26,20 26,52 Z" fill="#2F5D46"/>
+                  <path d="M-8,9 L0,16 L8,9" stroke="#FFFDF6" stroke-width="3" fill="none" stroke-linejoin="round"/>
+                  <path d="M-13,16 L13,16 L15,52 L-15,52 Z" fill="#F2C83D"/>
+                  <circle cx="0" cy="32" r="4" fill="#E0A82A"/>
+                </g>
+              </g>
+              <g transform="translate(0 -52)"><path d="M290,262 L552,262 L536,226 L306,226 Z" fill="#F2C83D"/>
+              <g fill="#FFFDF6"><path d="M332,226 L322,262 L352,262 L360,226 Z M392,226 L384,262 L414,262 L420,226 Z M452,226 L446,262 L476,262 L480,226 Z M510,226 L508,262 L536,262 L536,226 Z"/></g>
+              <path d="M290,262 Q304,274 318,262 Q332,274 346,262 Q360,274 374,262 Q388,274 402,262 Q416,274 430,262 Q444,274 458,262 Q472,274 486,262 Q500,274 514,262 Q528,274 542,262 Q547,268 552,262" fill="#F2C83D"/>
+              </g>
+              <rect x="296" y="334" width="250" height="12" fill="#A8794A"/>
+              <rect x="304" y="346" width="234" height="62" fill="#C99A5E"/>
+              <g stroke="#B08251" stroke-width="2"><path d="M304,366 H538 M304,386 H538"/></g>
+              <!-- price sign -->
+              <g fill="#2F5D46"><circle cx="334" cy="378" r="9" fill="#F2C83D"/><path d="M334,370 q6,-6 10,-2 q-6,2 -10,2z" fill="#5E8B6A"/></g>
+              <text x="432" y="386" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-weight="700" font-size="24" letter-spacing="2" fill="#2F5D46" id="standname">JOLENE’S</text>
+              <!-- price board above the awning, where walkers never cover it -->
+              <path d="M370,174 L380,160 M474,174 L464,160" stroke="#7A5C3C" stroke-width="3"/>
+              <rect x="346" y="122" width="150" height="42" rx="6" fill="#24343B" stroke="#8A6A40" stroke-width="3"/>
+              <text id="signtxt" x="421" y="150" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-style="italic" font-weight="700" font-size="21" fill="#FBF6EE">Lemonade $1</text>
+              <!-- table items -->
+              <g id="pitcher" transform="translate(330 288)">
+                <path d="M0,46 L4,0 L38,0 L42,46 Z" fill="#E8F2F4" opacity=".9"/>
+                <clipPath id="pclip"><path d="M0,46 L4,0 L38,0 L42,46 Z"/></clipPath>
+                <rect id="plevel" x="0" y="8" width="42" height="38" fill="#F2C83D" clip-path="url(#pclip)"/>
+                <path d="M40,10 Q56,14 50,30 Q48,36 42,36" stroke="#C8D9DD" stroke-width="5" fill="none"/>
+                <g fill="#FFFFFF" opacity=".8"><rect x="10" y="20" width="8" height="8" rx="2"/><rect x="22" y="28" width="8" height="8" rx="2"/></g>
+              </g>
+              <g id="cups" transform="translate(386 304)"><path d="M0,30 L3,0 L19,0 L22,30 Z" fill="#FFFDF6" stroke="#D5C9B2"/><path d="M0,22 L3,-6 L19,-6 L22,22 Z" fill="#FFFDF6" stroke="#D5C9B2" transform="translate(0 -6)"/></g>
+              <g id="cashbox" transform="translate(470 310)">
+                <rect x="0" y="0" width="52" height="24" rx="3" fill="#2F5D46"/><rect x="0" y="-6" width="52" height="8" rx="2" fill="#3D7458"/>
+                <rect x="20" y="8" width="12" height="5" rx="1" fill="#E2B04A"/>
+                <g id="coins"></g>
+              </g>
+              <g id="props"></g>
+            </g>
+
+            <!-- the spaniel: a springer, liver and white (Easter egg) -->
+            <g id="dog" class="dogfade" role="button" tabindex="0" aria-label="A springer spaniel. Pat her." transform="translate(240 392)">
+              <g id="dogsit">
+                <path class="tail" d="M-33,-42 q-9,-9 -12,-20" stroke="#6B3A2A" stroke-width="7" stroke-linecap="round" fill="none"/>
+                <rect x="-24" y="-26" width="8" height="26" rx="4" fill="#E6DED2"/><rect x="22" y="-26" width="8" height="26" rx="4" fill="#E6DED2"/>
+                <ellipse cx="0" cy="-34" rx="36" ry="15" fill="#FBF8F2"/>
+                <path d="M-31,-40 C-22,-51 8,-53 24,-45 C20,-36 -8,-32 -31,-35 Z" fill="#6B3A2A"/>
+                <rect x="-31" y="-28" width="9" height="28" rx="4" fill="#FBF8F2"/><rect x="15" y="-28" width="9" height="28" rx="4" fill="#FBF8F2"/>
+                <path d="M20,-46 L35,-66 L48,-58 L33,-30 Z" fill="#FBF8F2"/>
+                <circle cx="41" cy="-62" r="12" fill="#6B3A2A"/>
+                <ellipse cx="52" cy="-56" rx="10" ry="7" fill="#FBF8F2"/>
+                <path d="M44,-74 Q47,-66 46,-59" stroke="#FBF8F2" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <circle cx="61" cy="-58" r="3" fill="#2B1D16"/><circle cx="41" cy="-64" r="2.1" fill="#2B1D16"/>
+                <g class="ears"><path d="M35,-68 C24,-64 23,-45 29,-38 C37,-35 41,-48 40,-63 Z" fill="#5A2F22"/></g>
+                <g fill="#B9A897"><circle cx="50" cy="-53" r="1"/><circle cx="54" cy="-52" r="1"/><circle cx="-27" cy="-12" r="1"/><circle cx="-25" cy="-7" r="1"/><circle cx="19" cy="-10" r="1"/><circle cx="21" cy="-5" r="1"/></g>
+              </g>
+              <g id="dogprop"></g>
+            </g>
+
+            <g id="walkers"></g>
+            <g id="fx"></g>
+          </g>
+        </svg>
+        <div class="hud" aria-hidden="true"><span id="clock">10:00 AM · 94°</span><span class="counts" id="counts" hidden></span></div>
+        <div class="jar" id="jar" hidden><span>Bike jar</span><b id="jarv">$0</b><span class="of">of $200</span><i><em id="jarfill"></em></i></div>
+        <div class="say" id="say" hidden><b>Jolene</b><span></span></div>
+        <div class="watch" id="watch" hidden></div>
+        <div class="walkcap" id="walkcap" hidden>Each walker stands for about 5 people</div>
+        <div class="film" id="film" hidden>
+          <div class="hook" id="hook"><div><img src="/assets/brand/allgood-lightbulb.svg" alt=""><p>Could a kid earn $200 in one week with a lemonade stand?</p></div></div>
+          <div class="cap" id="cap"><span class="fjodi" id="fjodi"><img src="/assets/jodi/jodi-avatar.svg" alt="Jodi" width="48" height="48"></span><span id="captxt"></span>
+            <span class="ctrl"><button class="hear" id="fhear" type="button" data-line="intro.1" aria-label="Hear Jodi say this" hidden><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button><button type="button" id="fpause">Pause</button><button type="button" id="fskip">Skip</button></span></div>
+        </div>
+      </div>
+    </div>
+    <section class="ledger" id="ledger" aria-labelledby="ledgerh">
+      <h2 id="ledgerh">Jolene's ledger <small id="ledgersub">Every day, written down</small></h2>
+      <div class="wrapT" tabindex="0" role="region" aria-label="Ledger rows"><table id="ltable"></table><div class="empty" id="lempty">Nothing written yet. Open the stand and it fills in.</div></div>
+    </section>
+  </div>
+  <aside class="panel" aria-live="off"><div class="card"><div class="cardbody" id="body"></div><div class="morecue" id="morecue" hidden aria-hidden="true">More below ↓</div><div class="cardfoot" id="foot"></div></div></aside>
+</main>
+<div class="sr" aria-live="polite" id="live"></div>
+<audio id="jodi-audio" preload="none"></audio>
+<aside class="tdrawer" id="tdrawer" hidden role="dialog" aria-label="For teachers"><div class="thead"><b>For teachers</b><button type="button" id="tclose" class="ghost">Close</button></div><div class="tbody" tabindex="0"></div></aside>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var NS='http://www.w3.org/2000/svg';
+var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var IMG={happy:'/assets/jodi/jodi-happy.svg',enc:'/assets/jodi/jodi-encouraging.svg',proud:'/assets/jodi/jodi-proud.svg'};
+function svg(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function money(v){return '$'+(Math.round(v*100)%100===0?Math.round(v).toString():v.toFixed(2))}
+function cents(v){return Math.round(v*100)+'¢'}
+function price(v){return v<1?cents(v):money(v)}
+function esc(s){return String(s)}
+/* ---------- telemetry (first-party only, anonymous, stream 'lemon'; The Dig's pipeline) ----------
+   /js/telemetry.js writes one session doc per visit plus events, on an anonymous session. No
+   sign-in, no name, and no typed text: this sim has none and must never gain any. The events are
+   the Sim Standard's sim_* kit, each with sim: 'lemon' and v (docs/data-dictionary.md, Simulations),
+   plus the shared audio_mode and present_mode. Steps: practice week 1, Monday to Saturday 2 to 7,
+   fair week 8, Tamika's stand 9 (Level 1 jumps from 6 to 8). Completion fires when the wrap opens. */
+var VERSION='2.7';
+var TEL={ready:false,queue:[]};
+function telInit(tries){
+  if(window.Telemetry&&window.AuthCore){
+    if(TEL.ready)return;TEL.ready=true;
+    try{window.Telemetry.init({ module:'jolenes-lemonade', gameName:"Jolene's Lemonade", stepsTotal:9, stream:'lemon' });
+      var c=window.AuthCore;if(c.anonymousSessionOnly)c.anonymousSessionOnly().catch(function(){})}catch(e){}
+    var q=TEL.queue;TEL.queue=[];q.forEach(dispatch);return}
+  if((tries||0)>200)return;setTimeout(function(){telInit((tries||0)+1)},50)}
+['/js/auth-core.js','/js/telemetry.js'].forEach(function(u){var sc=document.createElement('script');sc.type='module';sc.src=u;sc.async=false;document.head.appendChild(sc)});telInit(0);
+function dispatch(e){var T=TEL.ready?window.Telemetry:null;if(!T)return;
+  try{if(e.kind==='track'&&T.track)T.track(e.name,e.meta);else if(e.kind==='step'&&T.step)T.step(e.meta.step);
+    else if(e.kind==='complete'&&T.complete)T.complete(e.meta)}catch(err){}}
+function send(kind,name,meta){var e={kind:kind,name:name,meta:meta||{}};(window.__events=window.__events||[]).push({ev:name||kind,meta:e.meta});if(TEL.ready)dispatch(e);else TEL.queue.push(e)}
+function telStep(n){if(S.stepAt!==n){S.stepAt=n;send('step',null,{step:n})}}
+function say(t){var l=$('#live');l.textContent='';setTimeout(function(){l.textContent=t},30)}
+
+/* ---------- the model (simple, honest, documented in the storyboard) ---------- */
+function share(p){return Math.max(0.03,0.85-0.30*p)}          // share of passers-by who buy at price p
+function sold(walkers,p){return Math.round(walkers*share(p))}
+
+/* ---------- state ---------- */
+var S={level:null,sound:true,present:false,day:0,step:'start',guess:{},first:{},tries:{},found:{},rows:{},check:[],votes:[0,0,0,0],pos:[]};
+function DAYLIST(){return S.level==='35'?[0,1,2,3,4]:[0,1,2,3,4,5]}
+function stepSize(){return S.level==='35'?0.5:0.25}
+
+/* ---------- sound (tiny Web Audio cues; no files) ---------- */
+var AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type,vol,when){var a=ac();if(!a||!S.sound)return;var t=a.currentTime+(when||0);var o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.06,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+var sfx={coin:function(){tone(1568,.12,'triangle',.05);tone(2093,.18,'triangle',.04,.05)},
+  bell:function(){tone(988,.5,'sine',.06);tone(1319,.6,'sine',.04,.08)},
+  ice:function(){tone(2637,.06,'square',.012);tone(3136,.05,'square',.01,.06)},
+  tap:function(){tone(660,.08,'sine',.04)}};
+
+/* ---------- scene helpers ---------- */
+var cam=$('#cam');
+function camTo(s,cx,cy,ms){var tx=480-cx*s,ty=270-cy*s;cam.style.transition=RM?'none':'transform '+(ms||1200)+'ms ease-in-out';cam.style.transform='translate('+tx+'px,'+ty+'px) scale('+s+')';cam.style.transformOrigin='0 0'}
+function setSign(t){$('#signtxt').textContent=t}
+function setPitcher(f){var h=38*Math.max(0,Math.min(1,f));var r=$('#plevel');r.setAttribute('y',46-h);r.setAttribute('height',h)}
+function clearCoins(){$('#coins').innerHTML=''}
+function addCoin(){var g=$('#coins');var n=g.childNodes.length;if(n>=16)return;svg('circle',{cx:6+(n%8)*5.6,cy:-10-Math.floor(n/8)*4,r:3.2,fill:'#E2B04A',stroke:'#B08A2E','stroke-width':.8},g)}
+var SKY={am:['#BFE0EC','#F7EBCB'],pm:['#AFD6E6','#F4E4BE'],eve:['#E9B98C','#F6D9A8']};
+function lerpC(a,b,t){var pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);var r=[16,8,0].map(function(s){var x=(pa>>s)&255,y=(pb>>s)&255;return Math.round(x+(y-x)*t)});return '#'+r.map(function(v){return v.toString(16).padStart(2,'0')}).join('')}
+function setTime(f){ // f 0..1 from 10am to 6pm
+  var a=Math.PI*(0.1+0.8*f);$('#sun').setAttribute('cx',480-400*Math.cos(a));$('#sun').setAttribute('cy',210-160*Math.sin(a));
+  var k=f<.6?f/.6:1,e=f<.6?0:(f-.6)/.4;
+  $('#sky0').setAttribute('stop-color',f<.6?lerpC(SKY.am[0],SKY.pm[0],k):lerpC(SKY.pm[0],SKY.eve[0],e));
+  $('#sky1').setAttribute('stop-color',f<.6?lerpC(SKY.am[1],SKY.pm[1],k):lerpC(SKY.pm[1],SKY.eve[1],e));
+}
+function hourLabel(f){var m=Math.round((10*60+f*8*60)/15)*15;var h=Math.floor(m/60),mm=m%60;var ap=h>=12?'PM':'AM';var hh=h>12?h-12:h;return hh+':'+(mm<10?'0':'')+mm+' '+ap}
+function hud(clock,counts){$('#clock').textContent=clock;var c=$('#counts');if(counts){c.hidden=false;c.textContent=counts}else c.hidden=true}
+
+/* dog: the Easter egg */
+var DOG={film:[700,404,1],0:[592,404,-1],1:[150,404,1],2:[650,404,-1],3:[196,404,1],4:[664,404,-1],5:[248,404,1],check:[640,404,-1]};
+function dogAt(key,show){var d=$('#dog'),p=DOG[key];if(!p){show=false;p=[-200,404,1]}
+  d.setAttribute('transform','translate('+p[0]+' '+p[1]+') scale('+(p[2]*0.66)+' 0.66)');
+  d.style.opacity=show?1:0;d.style.pointerEvents=show?'auto':'none';d.setAttribute('tabindex',show?'0':'-1');d.setAttribute('aria-hidden',show?'false':'true');
+  var pr=$('#dogprop');pr.innerHTML='';
+  if(key===1){svg('path',{d:'M62,-92 q6,-8 10,0 q4,-8 10,0 q-4,6 -10,4 q-6,2 -10,-4z',fill:'#F2C83D'},pr)}         // butterfly
+  if(key===5){svg('circle',{cx:70,cy:-7,r:7,fill:'#F2C83D'},pr);svg('ellipse',{cx:70,cy:-7,rx:7,ry:4,fill:'none',stroke:'#C99A1E','stroke-width':1},pr)} // a lemon to chase
+  if(key==='check'){svg('path',{d:'M34,-68 h20 a2,2 0 0 1 2,2 v2 a5,5 0 0 1 -10,0 h-2 a5,5 0 0 1 -10,0 v-2 a2,2 0 0 1 2,-2z',fill:'#17272C'},pr)} // sunglasses
+}
+function dogKey(){if(S.step==='start'||S.step==='film')return 'film';return S.step==='check'||S.step==='checkdone'?'check':DAYLIST()[S.day]}
+function patDog(){var d=$('#dog');d.classList.remove('wag');void d.getBBox();d.classList.add('wag');sfx.tap();
+  var k=dogKey();if(!S.found[k]){S.found[k]=true}
+  var h=svg('path',{d:'M0,0 c-6,-8 -16,-2 -10,6 l10,9 l10,-9 c6,-8 -4,-14 -10,-6z',fill:'#CF4616',opacity:.9},$('#fx'));
+  var m=d.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\)/);var x=+m[1],y=+m[2]-62;h.setAttribute('transform','translate('+x+' '+y+')');
+  if(!RM){h.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:1},{transform:'translate('+x+'px,'+(y-30)+'px)',opacity:0}],{duration:900,easing:'ease-out'})}
+  setTimeout(function(){h.remove()},900);say('The spaniel wags her tail.')}
+$('#dog').addEventListener('click',patDog);
+$('#dog').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();patDog()}});
+
+/* ---------- walkers ---------- */
+var SKIN=['#F2C9A0','#D9A67A','#A86B45','#7B4A2E','#E8B48E','#5C3A24'];
+var SHIRT=['#3E86AE','#B5532F','#6A8D3E','#8E5B9A','#E2B04A','#357889','#C2574F','#4C4C4C','#2F5D46'];
+var HAIR=['#2B1D16','#6B4A36','#C2A574','#1A1A1A','#8A5A3C','#D8D0C4'];
+function person(i){var g=svg('g',{});var sk=SKIN[i%6],sh=SHIRT[(i*5)%9],hr=HAIR[(i*7)%6];var tall=i%3===1?1.0:(i%3===2?.82:.92);
+  var b=svg('g',{transform:'scale('+(tall*1.25)+')'},g);
+  var l1=svg('rect',{x:-8,y:-30,width:7,height:30,rx:3,fill:'#33424A'},b),l2=svg('rect',{x:1,y:-30,width:7,height:30,rx:3,fill:'#2A363C'},b);
+  svg('path',{d:'M-14,-28 C-14,-52 -8,-62 0,-62 C8,-62 14,-52 14,-28 Z',fill:sh},b);
+  svg('circle',{cx:0,cy:-72,r:11,fill:sk},b);
+  if(i%4===0)svg('path',{d:'M-12,-74 Q0,-90 12,-74 L15,-73 L-15,-73 Z',fill:SHIRT[(i+3)%9]},b);
+  else svg('path',{d:'M-11,-72 Q-12,-86 0,-85 Q12,-86 11,-72 Q6,-80 0,-79 Q-6,-80 -11,-72Z',fill:hr},b);
+  svg('circle',{cx:5,cy:-73,r:1.4,fill:'#23303A'},b);
+  var cup=svg('path',{d:'M9,-44 L10,-54 L17,-54 L18,-44 Z',fill:'#FFFDF6',stroke:'#D5C9B2',opacity:0},b);
+  return {g:g,l1:l1,l2:l2,cup:cup,tall:tall*1.25}}
+function deal(n,counts){ // spread outcome letters evenly through n slots
+  var out=[],keys=Object.keys(counts),acc={};keys.forEach(function(k){acc[k]=0});
+  for(var i=0;i<n;i++){var best=null,bv=-1e9;keys.forEach(function(k){var v=(counts[k]*(i+1))/n-acc[k];if(v>bv){bv=v;best=k}});acc[best]++;out.push(best)}return out}
+var RUN=null;
+function runStreet(o){ // o: total, J, R, dur, bubbles{N:[...]}, startF,endF, onBuy, label, tag
+  return new Promise(function(res){
+    var layer=$('#walkers');layer.innerHTML='';
+    var shown=Math.max(Math.min(10,o.total),Math.min(22,Math.round(o.total/5)));
+    var nJ=Math.round(shown*o.J/o.total),nR=Math.round(shown*(o.R||0)/o.total);if(o.J>0&&nJ===0)nJ=1;
+    var seq=deal(shown,{J:nJ,R:nR,N:Math.max(0,shown-nJ-nR)});
+    var dur=o.dur||12000,start=performance.now(),walked=0,boughtJ=0,boughtR=0,spawned=0,ws=[];
+    var spacing=Math.max(420,(dur-4200)/shown);
+    function counts(){return (o.countLabel||function(w,j,r){return 'Walked by '+w+' · Bought '+j+(o.R?' · Down the street '+r:'')})(Math.round(walked),Math.round(boughtJ),Math.round(boughtR))}
+    var per=Math.round(o.total/shown);$('#walkcap').hidden=false;$('#walkcap').textContent=per>1?'Each walker stands for about '+per+' people':'Each walker is one customer';
+    var done=false;
+    function finish(){if(done)return;done=true;layer.innerHTML='';$('#walkcap').hidden=true;RUN=null;
+      if(o.endF!=null){setTime(o.endF);hud(o.clockEnd||hourLabel(o.endF)+(o.temp||''),null)}res()}
+    RUN={skip:finish,cancel:function(){done=true;layer.innerHTML='';$('#walkcap').hidden=true;RUN=null}};
+    if(RM){walked=o.total;boughtJ=o.J;boughtR=o.R||0;for(var c=0;c<Math.min(16,nJ);c++)addCoin();if(o.onProgress)o.onProgress(1);finish();return}
+    function frame(now){if(done)return;var t=now-start,f=Math.min(1,t/dur);
+      var tf=(o.startF||0)+((o.endF==null?1:o.endF)-(o.startF||0))*f;setTime(tf);hud((o.clockLabel?o.clockLabel(f):hourLabel(tf)+(o.temp||'')),counts());
+      while(spawned<shown&&t>=spawned*spacing){var p=person(spawned+(o.seed||0));p.kind=seq[spawned];p.x=-40;p.y=448;p.t0=t;p.state='walk';p.stopX=p.kind==='J'?(spawned%2?312+((spawned*17)%28):500+((spawned*13)%34)):(p.kind==='R'?800+((spawned*13)%50):0);p.ph=0;
+        layer.appendChild(p.g);ws.push(p);spawned++;walked+=o.total/shown;
+        if(p.kind==='N'&&o.bubbles&&spawned%3===0)p.bubble=o.bubbles[(spawned/3|0)%o.bubbles.length]}
+      ws.forEach(function(p){if(p.state==='gone')return;var sp=0.19;
+        if(p.state==='walk'){p.x+=sp*16.7*(1);if(p.stopX&&p.x>=p.stopX){p.state='up';p.k=0}
+          if(p.kind==='N'&&p.bubble&&!p.bub&&p.x>330){p.bub=bubble(p,p.bubble)}
+          if(p.x>1000){p.state='gone';p.g.remove()}}
+        else if(p.state==='up'){p.k+=16.7;p.y=448-Math.min(1,p.k/260)*22;if(p.k>260){p.state='buy';p.k=0}}
+        else if(p.state==='buy'){p.k+=16.7;if(p.k>200&&!p.paid){p.paid=true;if(p.kind==='J'){boughtJ+=o.J/nJ;addCoin();sfx.coin();if(o.onBuy)o.onBuy(boughtJ)}else{boughtR+=(o.R||0)/nR}p.cup.setAttribute('opacity',1)}
+          if(p.k>520){p.state='down';p.k=0}}
+        else if(p.state==='down'){p.k+=16.7;p.y=426+Math.min(1,p.k/260)*22;if(p.k>260){p.state='walk';p.stopX=0}}
+        if(p.bub){p.bub.setAttribute('transform','translate('+(p.x+10)+' '+(p.y-96*p.tall-14)+')')}
+        var moving=p.state==='walk';p.ph+=moving?.22:0;var sw=Math.sin(p.ph)*6;
+        p.l1.setAttribute('transform','rotate('+sw+' -4 -30)');p.l2.setAttribute('transform','rotate('+(-sw)+' 4 -30)');
+        p.g.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.y.toFixed(1)+')')});
+      if(o.onProgress)o.onProgress(f);
+      if(f>=1&&ws.every(function(p){return p.state==='gone'||p.x>960})){walked=o.total;boughtJ=o.J;boughtR=o.R||0;hud((o.clockEnd||hourLabel(o.endF==null?1:o.endF)+(o.temp||'')),counts());setTimeout(finish,500);return}
+      if(t>dur+9000){finish();return}
+      requestAnimationFrame(frame)}
+    requestAnimationFrame(frame)})}
+function bubble(p,txt){var g=svg('g',{class:'bubble'},$('#walkers'));var w=Math.max(46,txt.length*7.4+16);
+  svg('rect',{x:0,y:-22,width:w,height:24,rx:12,fill:'#FFFDF6',stroke:'#CFC2AC'},g);svg('path',{d:'M8,2 l-4,8 l10,-8z',fill:'#FFFDF6',stroke:'#CFC2AC'},g);
+  var t=svg('text',{x:w/2,y:-6,'text-anchor':'middle','font-size':13,'font-family':'Atkinson Hyperlegible Next,Verdana,sans-serif',fill:'#17272C'},g);t.textContent=txt;
+  setTimeout(function(){g.style.opacity=0;setTimeout(function(){g.remove()},400)},1300);return g}
+function montage(o){ // a quick sequence with no walkers: f 0..1 over dur, calls o.tick(f)
+  return new Promise(function(res){var start=performance.now(),dur=RM?0:(o.dur||6000),done=false;
+    function finish(){if(done)return;done=true;RUN=null;o.tick(1);res()}RUN={skip:finish,cancel:function(){done=true;RUN=null}};
+    if(RM){finish();return}
+    function fr(now){if(done)return;var f=Math.min(1,(now-start)/dur);o.tick(f);if(f>=1){setTimeout(finish,350);return}requestAnimationFrame(fr)}requestAnimationFrame(fr)})}
+
+/* ---------- ledger ---------- */
+function ledger(cols,rows,sub,emptyTxt){var t=$('#ltable');$('#lempty').textContent=emptyTxt||'Nothing written yet. Open the stand and it fills in.';t.innerHTML='';$('#ledgersub').textContent=sub||'';
+  var hr=document.createElement('tr');cols.forEach(function(c){var th=document.createElement('th');th.scope='col';th.textContent=c;hr.appendChild(th)});var th=document.createElement('thead');th.appendChild(hr);t.appendChild(th);
+  var tb=document.createElement('tbody');(rows||[]).forEach(function(r){var tr=document.createElement('tr');if(r.cls)tr.className=r.cls;r.cells.forEach(function(c,i){var td=document.createElement('td');td.innerHTML=c;if(i===r.cells.length-1)td.className='big';tr.appendChild(td)});tb.appendChild(tr)});t.appendChild(tb);
+  $('#lempty').hidden=!!(rows&&rows.length);var w=$('.ledger .wrapT');w.scrollTop=w.scrollHeight}
+function rowsFor(k){return S.rows[k]||(S.rows[k]=[])}
+function liveRow(k,cells){var r=rowsFor(k);r.forEach(function(x){if(x.cls)x.cls=x.cls.replace(' live','')});r.push({cls:'mine live',cells:cells});return r[r.length-1]}
+
+
+/* ---------- YOUR STAND: cold run (before the week) and beat-your-score (after). Sim Standard v1.1 ----------
+   MODEL is the one source of numbers; scripts/branch_check reads the same JSON. */
+var MODEL=/*MODEL*/{"base":{"cupIce":16,"lemonPitcher":40,"pitcherCups":10},
+ "share":{"a":0.85,"b":0.30,"min":0.03},"taste":{"6":0.6,"4":1,"3":0.667},
+ "cold":{"title":"Practice week","walkers":120,"days":6,"prices":[1,1.5,2],"lemons":[6,4,3],"sugar":[["small",4,40],["big",15,250]],"juicer":[60,1.33]},
+ "beat":{"title":"Fair week","walkers":160,"days":6,"prices":[1.25,1.75,2.5],"lemons":[6,4,3],"sugar":[["small",5,40],["big",18,300]],"juicer":[80,1.33]}}/*END*/;
+function standWeek(run,c){ // c: {price, lemons, sugar:'small'|'big', juicer:true|false}
+  var R=MODEL[run],B=MODEL.base,sh=MODEL.share;
+  var share=Math.max(sh.min,sh.a-sh.b*c.price);
+  var perDay=Math.round(R.walkers*share*MODEL.taste[c.lemons]*(c.juicer?R.juicer[1]:1));
+  var cups=perDay*R.days, bag=R.sugar.filter(function(s){return s[0]===c.sugar})[0];
+  var bags=Math.ceil(cups/bag[2]);
+  var supplies=Math.round(cups*(B.cupIce+c.lemons*B.lemonPitcher/B.pitcherCups))/100+bags*bag[1];
+  var moneyIn=cups*c.price, kept=moneyIn-supplies-(c.juicer?R.juicer[0]:0);
+  return {perDay:perDay,cups:cups,bags:bags,moneyIn:Math.round(moneyIn*100)/100,supplies:Math.round(supplies*100)/100,kept:Math.round(kept*100)/100}}
+function standDials(run){var R=MODEL[run],d=[
+  {k:'price',skill:'price',label:'Price',opts:R.prices.map(function(p){return [p,price(p)]})},
+  {k:'lemons',skill:'taste',label:'Lemons per 10-cup pitcher',opts:R.lemons.map(function(n){return [n,n===6?'6 (her recipe)':String(n)]})},
+  {k:'sugar',skill:'sugar',label:'Sugar',opts:R.sugar.map(function(s){return [s[0],(s[0]==='big'?'Big ':'Small ')+'$'+s[1]+' · '+s[2]+' cups']})}];
+  if(DAYLIST().length>5)d.push({k:'juicer',skill:'juicer',label:'Juicer $'+R.juicer[0]+': a third more buyers',opts:[[true,'Buy'],[false,'Skip']]});
+  return d}
+function standBest(run){var R=MODEL[run],best=null,dl=standDials(run);
+  (function walk(i,c){if(i===dl.length){if(!('juicer' in c))c.juicer=false;var k=standWeek(run,c).kept;if(!best||k>best.kept)best={kept:k,c:JSON.parse(JSON.stringify(c))};return}
+    dl[i].opts.forEach(function(o){var n=JSON.parse(JSON.stringify(c));n[dl[i].k]=o[0];walk(i+1,n)})})(0,{});return best}
+function dialRight(run,c,k){ // best option for this dial, holding the student's other choices
+  var dl=standDials(run).filter(function(x){return x.k===k})[0],top=null;
+  dl.opts.forEach(function(o){var n=JSON.parse(JSON.stringify(c));n[k]=o[0];var v=standWeek(run,n).kept;if(top===null||v>top.v)top={v:v,o:o[0]}});
+  return top.o===c[k]}
+var STANDTIP={price:'Remember Thursday: too high and people walk on. Try the middle.',
+  taste:'Remember Tuesday: several buyers said the same thing. Test it.',
+  sugar:'Remember Wednesday: check the cost per cup, not the price on the bag.',
+  sugarSmall:'Remember Wednesday: only buy big if you’ll use it all.',
+  juicer:'Remember Saturday: count the days until it pays for itself.'};
+function standTipKey(run,k){var st=S.stand[run];if(k==='sugar'&&st.c.sugar==='big')return 'sugarSmall';return standDials(run).filter(function(d){return d.k===k})[0].skill}
+function standTip(run,k){return STANDTIP[standTipKey(run,k)]}
+function standRun(run,after){cancelRun();S.step='stand-'+run;mode('day');resetScene();setTime(.1);var R=MODEL[run];
+  hud(R.title,null);jar(null);watchTag(null);telStep(run==='cold'?1:8);S.stand=S.stand||{};var st=S.stand[run]={c:{},tries:0,redo:null};
+  jolSays(run==='cold'?'How would you run my stand?':'Fair week: more people, new prices!');
+  ledger(['Run','Price','Lemons','Sugar','Juicer','Kept'],(S.standRows=S.standRows||[]).slice(),'','Your stand weeks show up here.');
+  standCard(run,after)}
+function standCard(run,after){var st=S.stand[run],dl=standDials(run),redo=st.redo;
+  var rows=dl.map(function(d){var lock=redo&&redo!==d.k;
+    return '<div class="dial'+(lock?' locked':'')+'"><b id="dl-'+d.k+'">'+d.label+'</b>'+(d.hint?'<small>'+d.hint+'</small>':'')+
+    '<span class="seg" role="group" aria-labelledby="dl-'+d.k+'">'+d.opts.map(function(o){var on=st.c[d.k]===o[0];
+      return '<button type="button" data-d="'+d.k+'" data-v=\''+JSON.stringify(o[0])+'\' aria-pressed="'+on+'"'+(lock?' disabled':'')+'>'+o[1]+'</button>'}).join('')+'</span></div>'}).join('');
+  card('<p class="kicker">'+(run==='cold'?'Practice week':'Fair week · beat your score')+'</p><h2>'+(redo?'Change just your '+standDials(run).filter(function(d){return d.k===redo})[0].label.split(' ')[0].toLowerCase()+'.':(run==='cold'?'Set up the stand. Keep as much money as you can.':'Last time you kept '+money(S.stand.cold?S.stand.cold.firstKept:0)+' of a possible '+money(S.stand.cold?S.stand.cold.bestKept:0)+'. Get closer to the best.'))+'</h2>'+rows,
+    '<button class="main" id="open" type="button" disabled>Open for the week</button>');
+  function ready(){$('#open').disabled=!dl.every(function(d){return d.k in st.c})}
+  body.querySelectorAll('[data-d]').forEach(function(b){b.addEventListener('click',function(){st.c[b.dataset.d]=JSON.parse(b.dataset.v);
+    body.querySelectorAll('[data-d="'+b.dataset.d+'"]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});ready();ac()})});
+  ready();$('#open').onclick=function(){standGo(run,after)};focusFirst()}
+function standGo(run,after){var st=S.stand[run],c=JSON.parse(JSON.stringify(st.c));if(!('juicer' in c))c.juicer=false;
+  st.tries++;var w=standWeek(run,c),best=standBest(run),dl=standDials(run);
+  var dials={};dl.forEach(function(d){dials[d.k]=dialRight(run,c,d.k)});
+  var days=['Mon','Tue','Wed','Thu','Fri','Sat'];jolSays(null);setSign('Lemonade '+price(c.price));setPitcher(c.lemons===6?1:c.lemons===4?.75:.6);
+  card('<p class="kicker">'+MODEL[run].title+'</p><h2 id="wk">Open…</h2>','<button class="link" id="skipwk" type="button">Skip ahead</button>');
+  $('#skipwk').onclick=function(){if(RUN&&RUN.skip)RUN.skip()};sfx.bell();
+  var R=MODEL[run],bub=[];if(c.lemons===6)bub.push('Too sour!','Too much lemon.');if(c.lemons===3)bub.push('Watery.');if(c.price===R.prices[2])bub.push('Too pricey.');if(!c.juicer&&w.perDay>45)bub.push('Line’s too long.');if(!bub.length)bub.push('Not thirsty.');
+  runStreet({total:R.walkers*R.days,J:w.cups,dur:9000,startF:.1,endF:.9,bubbles:bub,seed:run==='cold'?3:7,
+    clockLabel:function(f){return R.title+' · '+days[Math.min(5,Math.floor(f*6))]},
+    countLabel:function(wk,j){return 'Walked by '+wk+' · Bought '+j},
+    onBuy:function(b){$('#wk').textContent='Sold '+Math.round(b)+'… kept '+money(Math.round(w.kept*b/w.cups));if(Math.random()<.15)sfx.coin()}}).then(function(){
+    var pct=Math.max(0,Math.round(w.kept/best.kept*100));st.last=pct;st.bestKept=Math.round(best.kept);if(st.tries===1){st.first=pct;st.firstKept=Math.round(w.kept)}
+    ev('sim_score',{item:'stand-'+run,run:run,try:st.tries,total:w.kept,pct:pct,dials:dials,hint:!!st.redo});
+    var row={cls:'mine',cells:[(run==='cold'?'Practice week':'Fair week')+(st.tries>1?' #'+st.tries:''),price(c.price),c.lemons,c.sugar,c.juicer?'yes':'no',money(Math.round(w.kept))]};S.standRows.push(row);
+    ledger(['Run','Price','Lemons','Sugar','Juicer','Kept'],S.standRows,'','');
+    standResult(run,after,w,pct,dials)})}
+function standResult(run,after,w,pct,dials){var st=S.stand[run],miss=Object.keys(dials).filter(function(k){return !dials[k]});
+  var cold=S.stand.cold&&S.stand.cold.first;st.pct=pct;var own=st.first;
+  if(run==='cold'){
+    card('<p class="kicker">Practice week</p><h2>'+w.cups+' cups sold. You kept <b class="num">'+money(Math.round(w.kept))+'</b>.</h2><p class="fine">The best stand this week could keep '+money(st.bestKept)+'.</p>'+
+      '<div class="take"><img src="'+IMG.enc+'" alt="Jodi"><p>Remember that number. You’ll try to beat it after Jolene’s week.</p>'+hearBtn('stand.cold')+'</div>',
+      '<button class="main" id="tomon" type="button">Start the week</button>');$('#tomon').onclick=after;say(w.cups+' cups sold. You kept '+money(Math.round(w.kept))+'.');focusFirst();vScreen('stand.cold');return}
+  var head='';
+  if(miss.length&&st.tries<3){var k=miss[0];st.redo=k;
+    card('<p class="kicker">Beat your score</p><h2>Kept <b class="num">'+money(Math.round(w.kept))+'</b>.</h2><p class="fine">The best stand could keep '+money(st.bestKept)+'. (Different week: more people, new prices.)</p>'+
+      '<div class="take"><img src="'+IMG.enc+'" alt="Jodi"><p>'+standTip(run,k)+'</p>'+hearBtn('stand.tip.'+standTipKey(run,k))+'</div>',
+      '<button class="main" id="redo" type="button">Change my '+standDials(run).filter(function(d){return d.k===k})[0].label.split(' ')[0].toLowerCase()+'</button><button class="link" id="moveon" type="button">Move on</button>');
+    $('#redo').onclick=function(){standCard(run,after)};$('#moveon').onclick=after;say('Kept '+money(Math.round(w.kept))+'.');focusFirst();vScreen('stand.tip.'+standTipKey(run,k));return}
+  st.redo=null;var fin='stand.final.'+(miss.length?'close':(st.tries>1?'hint':'own'));
+  card('<p class="kicker">Beat your score</p><h2>Kept <b class="num">'+money(Math.round(w.kept))+'</b>.</h2><p class="fine">On your own: '+money(st.firstKept)+' of a possible '+money(st.bestKept)+(st.tries>1?'. After the hint: '+money(Math.round(w.kept)):'')+'.</p>'+
+    '<div class="take"><img src="'+IMG.proud+'" alt="Jodi"><p>'+(miss.length?'Close. Each call is on the week’s list.':(st.tries>1?'Fixed with a hint. Now help a new stand: Tamika’s.':'Every call right on your own. Now help a new stand: Tamika’s.'))+'</p>'+hearBtn(fin)+'</div>',
+    '<button class="main" id="tocheck" type="button">Help Tamika</button>');$('#tocheck').onclick=after;say('Kept '+money(Math.round(w.kept))+'.');focusFirst();vScreen(fin)}
+/* ---------- v2.0: experience-first (Sim Standard v1.0) ----------
+   Loop per day: one line from Jolene on the street → predict by doing → the day runs → one-line result → try again.
+   Reading budget: about 40 words a student screen. Teacher content lives in the For teachers drawer. */
+var BIKE=200, COST=.38, JAR=[30,50,90.92,139.52,168.64,222.40]; // from Wednesday: 4 lemons + big sugar bag = 38¢ a cup (16 cup+ice, 16 lemons, 6 sugar)
+function ev(name,data){data=data||{};data.sim='lemon';data.v=VERSION;send('track',name,data)}
+var D=[
+{key:'profit',cando:'Telling profit from sales',day:'Monday',title:'Opening day',skill:'rwr.business.profit-vs-sales',
+ jolene:'I sold 60 cups at $1! I made $60!',
+ setup:'Jolene says she made $60. But before opening, she paid for these supplies.',prompt:'How much did she <b>really</b> make?',idea:'Profit is what’s left after supplies.',receipts:true,
+ ctl:{type:'slider',min:0,max:90,step:5,start:45,fmt:'money',ans:30,ok:function(v){return v>=25&&v<=35}},
+ watch:'Watch the receipts come out of the $60.',
+ result:function(){return 'She really made <b>$30</b>.'},
+ hit:'Right. Money in isn’t all hers. What’s left is profit.',miss:'Sixty came in, thirty went to supplies. She made thirty.',
+ cols:['Day','Sold','Money in','Supplies','Kept'],
+ turn:'Sell more, or charge more? Which keeps more money?',
+ teach:'<p><b>The idea:</b> sales (money in) minus supplies = profit. Supplies are bought before the stand opens (unsold lemonade is poured out). The try-again compares two plans with the same $60 in: 60 cups at $1 makes $30 profit, 40 cups at $1.50 makes $40, because fewer cups cost less to make. (In the story she makes lemonade fresh each morning and pours out leftovers; that’s her choice, not a food-safety rule.)</p><p><b>Skill:</b> I can tell profit from sales by subtracting what it cost.</p><p class="src">Council for Economic Education, <i>Voluntary National Content Standards in Economics</i> (2nd ed., 2010), Standard 14: profit is an important incentive that leads entrepreneurs to accept the risks of business failure (via fte.org).</p>'},
+{key:'taste',cando:'Using customer feedback',day:'Tuesday',title:'Too sour?',skill:'rwr.business.read-feedback',
+ jolene:'Only 40 today, and people keep saying “too sour.”',
+ setup:'Sales dropped from 60 cups to 40. People gave her different advice.',prompt:'Whose advice should she test tomorrow?',idea:'Test the advice many buyers agree on.',
+ ctl:{type:'tiles',opts:[['family','Mom and Uncle Ray','“It’s perfect!”'],['sour','Several buyers','“Too sour. Use less lemon.”'],['fan','One big fan','“Loved it!”'],['none','Nobody','Keep her recipe']],ans:'sour'},
+ watch:'20 of her buyers taste-test. Who would buy again?',
+ result:function(g){return g.match?'She made one pitcher each way, and 20 people tasted each. With less lemon, <b>13</b> would buy.':'That advice means no change. She let 20 people taste her recipe, and only <b>9</b> would buy.'},
+ hit:'Yes. Several buyers said the same thing. That’s a pattern worth testing.',miss:'One fan or family can’t outweigh a pattern from buyers. Test it and count.',
+ cols:['Pitcher','Lemons','Would buy'],
+ turn:'How many lemons per pitcher?',
+ teach:'<p><b>The idea:</b> listen for a <b>pattern</b> among the people you sell to (not one voice, not family), then test one change and count.</p><p><b>The nuance, for discussion:</b> not every complaint should change a product. Building for a loyal niche is a real strategy too. If the “too sour” crowd weren’t her customers, keeping the recipe could be right. Here the evidence points to a test: sales fell from 60 to 40, and several buyers said the same thing. Ask the class: when should you keep your recipe, and when should you change it?</p><p><b>Skill:</b> I can tell useful customer feedback from opinions that don’t represent buyers.</p><p class="src">U.S. Small Business Administration, “Market research and competitive analysis” (sba.gov): direct research methods include surveys, questionnaires, focus groups and in-depth interviews; asking consumers yourself gives a nuanced understanding of your target audience.</p>'},
+{key:'sugar',cando:'Comparing cost per unit',day:'Wednesday',title:'Out of sugar',skill:'rwr.money.compare-cost',
+ jolene:'Less lemon worked! Now I’m out of sugar.',
+ setup:'She needs sugar. The big bag costs more, but it makes many more cups.',prompt:'Which bag costs less <b>for each cup</b>?',idea:'Compare the cost of each cup, not the bag.',
+ ctl:{type:'tiles',opts:[['small','Small bag','$4 · makes 40 cups'],['big','Big bag','$15 · makes 250 cups'],['same','Same','per cup']],ans:'big'},
+ watch:'How many cups does each bag make?',
+ result:function(){return 'Big bag: <b>6¢</b> a cup. Small bag: <b>10¢</b>.'},
+ hit:'Yes. Check the cost per cup, not the price on the bag.',miss:'Split each bag into cups: 10 cents versus 6.',
+ cols:['What she could buy','Price','Makes','Per cup','For 200 cups'],
+ turn:'Is the big crate a good deal?',
+ teach:'<p><b>The idea:</b> compare unit prices; a cheaper unit price only saves money if you use what you buy before it goes bad, or you keep selling long enough to use it.</p><p><b>Skill:</b> I can compare cost per unit to find the better deal.</p><p class="src">NIST, “Uniform Unit Pricing: Tools for Consumers to Fight Shrinkflation” (nist.gov): unit pricing is the cost per unit of measure.</p>'},
+{key:'price',cando:'Predicting how price changes buyers',day:'Thursday',title:'Heat wave',skill:'rwr.business.price-demand',
+ jolene:'96 degrees! I’m charging $2 today!',
+ setup:'It’s hot. 120 people walk by. At her usual $1, 66 of them buy.',prompt:'If she charges <b>$2</b>, how many will buy?',idea:'Fewer buy at a higher price, but she can still keep more.',
+ ctl:{type:'slider',min:0,max:120,step:2,start:60,fmt:'people',ghost:[66,'at $1'],ans:30,ok:function(v){return v>=22&&v<=38}},
+ watch:'Who stops at $2, and who walks on?',
+ result:function(){return '<b>30</b> bought at $2. She kept <b>$48.60</b>.'},
+ hit:'Yes. Fewer buyers, but she kept more than at $1.',miss:'Fewer bought (30, not 66), but she kept more than at $1.',
+ cols:['Try','Price','Bought','Money in','Kept'],
+ turn:'Try other prices. Which makes the most profit?',
+ teach:'<p><b>The idea:</b> higher price, fewer buyers; the price that keeps the most is in the middle (here, $1.50–$1.75 keeps about $54).</p><p><b>Skill:</b> I can predict how a change in price changes how many people buy.</p><p class="src">CEE Standard 8: prices send signals and provide incentives to buyers and sellers (via fte.org).</p><p class="fine">Model: share who buy = 0.85 − 0.30 × price (never below 3%); supplies 38¢ a cup from Wednesday on (cup and ice 16¢, 4 lemons per 10-cup pitcher 16¢, big-bag sugar 6¢); Monday and Tuesday were 50¢ (6 lemons, small bag). From Tuesday she mixes one pitcher at a time, so nothing is poured out. 120 people walk by each day. Magnolia Street is made up.</p>'},
+{key:'rival',cando:'Reading how a cheaper rival changes buyers',day:'Friday',title:'A stand down the street',skill:'rwr.business.price-demand',
+ jolene:'Dev opened a stand. He’s charging 75¢!',
+ setup:'Dev opened a stand down the street and charges 75¢. Jolene charges $1.50. Without Dev, about 48 people buy from her.',prompt:'With Dev open, how many will buy from <b>Jolene</b>?',idea:'Competition: buyers can go somewhere cheaper.',
+ ctl:{type:'slider',min:0,max:80,step:2,start:40,fmt:'people',ghost:[48,'without Dev'],ans:26,ok:function(v){return v>=18&&v<=34}},
+ watch:'Where does each person go?',
+ result:function(){return '<b>26</b> bought from Jolene. Almost half (22 of 48) went to Dev.'},
+ hit:'Yes. Lots of buyers chose the cheaper stand.',miss:'Almost half her buyers went to Dev’s.',
+ cols:['Her move','Price','Bought','Kept'],
+ turn:'What should she do?',
+ teach:'<p><b>The idea:</b> competition lowers prices; you can compete on price, or give people a reason to pay more.</p><p><b>Skill:</b> I can predict how a change in price changes how many people buy.</p><p class="src">CEE Standard 9: competition among sellers lowers costs and prices (via fte.org).</p>'},
+{key:'juicer',cando:'Deciding if spending now pays off',day:'Saturday',title:'The juicer',skill:'rwr.business.invest-to-grow',
+ jolene:'A $60 juicer serves the line faster!',
+ setup:'A juicer costs $60. It serves the line faster, so she earns about $18 more each day.',prompt:'On which day has she earned back the <b>$60</b>?',idea:'Spending now can pay off later.',
+ ctl:{type:'days',ans:4},
+ watch:'Watch the $60 come back.',
+ result:function(){return 'Earned back on <b>day 4</b>.'},
+ hit:'Yes. Eighteen a day: 18, 36, 54, 72.',miss:'Eighteen a day: 54 by day 3, so day 4.',
+ cols:['Plan','What happens'],
+ turn:'Bike tonight, or juicer first?',
+ teach:'<p><b>The idea:</b> an investment costs now and pays back over time: the juicer serves about a third more buyers (48 → 64 cups at $1.50), so 16 × $1.12 ≈ $18 a day, and $60 ÷ $18 → day 4. On the last day, it also costs her the deadline. That choice is a real trade-off and is not graded.</p><p><b>Skill:</b> I can decide whether spending money now will pay off later.</p><p class="src">CEE Standard 14: entrepreneurs take the risks of organizing resources; profit is the incentive (via fte.org).</p>'}
+];
+var SKLV={"rwr.business.profit-vs-sales": ["I can tell what a seller really made by subtracting what supplies cost.", "I can explain why selling more isn't always making more, when costs change.", "I can decide which plan keeps the most when sales, costs and risks all differ."], "rwr.business.read-feedback": ["I can pick the advice most buyers agree on.", "I can tell useful customer feedback from opinions that don't represent buyers, and test it.", "I can decide when to change a product and when to keep it for loyal buyers."], "rwr.money.compare-cost": ["I can tell which of two choices costs less per item.", "I can compare cost per unit to find the better deal.", "I can decide whether a bulk deal is worth it, given waste and how long I'll need it."], "rwr.business.price-demand": ["I can predict that a higher price means fewer buyers.", "I can estimate how many will buy at a new price, and how a cheaper rival changes that.", "I can pick the price that keeps the most, weighing buyers against profit per sale."], "rwr.business.invest-to-grow": ["I can count how many days it takes for something I buy to pay for itself.", "I can decide whether spending money now will pay off later.", "I can weigh an investment against a deadline or a risk, and explain my choice."]};
+var DAYLV={profit:1,taste:2,sugar:2,price:1,rival:2,juicer:1};
+var CHECK=[
+ {item:'check-1',pair:'price',bubble:'98 degrees! I’ll charge $2.50!',prompt:'It’s 98° at the pool. 100 people walk by. At $1, 55 of them buy. If Tamika charges <b>$2.50</b>, how many will buy?',ctl:{type:'slider',min:0,max:100,step:2,start:50,fmt:'people',ghost:[55,'at $1'],ans:10,ok:function(v){return v<=24}},why:'At $2.50, only about 10 would buy.'},
+ {item:'check-2',pair:'sugar',bubble:'I need 200 paper cups.',prompt:'Tamika needs 200 paper cups. Packs are 50 cups for $5. A box is 200 cups for $12. Which costs less <b>for each cup</b>?',ctl:{type:'tiles',opts:[['pack','Packs','50 for $5'],['box','Box','200 for $12'],['same','Same','per cup']],ans:'box'},why:'Box: 6¢ a cup. Packs: 10¢.'},
+ {item:'check-3',pair68:'juicer',pair35:'profit',bubble68:'A $40 cooler adds $10 a day!',prompt68:'A cooler costs $40. Cold drinks sell better, so she earns $10 more each day. On which day has she earned back the <b>$40</b>?',ctl68:{type:'days',ans:4},why68:'$10 a day: back on day 4.',
+  bubble35:'I took in $50! Supplies were $20.',prompt35:'Tamika took in $50 today. Her supplies cost $20. How much did she <b>really</b> make?',ctl35:{type:'slider',min:0,max:70,step:5,start:35,fmt:'money',ok:function(v){return v>=25&&v<=35}},why35:'$50 − $20 = $30.'}
+];
+
+/* ---------- card + chrome ---------- */
+var body=$('#body'),foot=$('#foot');
+function card(html,footHtml){vStop();S.vline=null;body.innerHTML=html;foot.innerHTML=footHtml||'';body.scrollTop=0;requestAnimationFrame(cue)}
+function cue(){var c=$('#morecue');if(!c)return;c.hidden=!(body.scrollHeight-body.clientHeight-body.scrollTop>12)}
+body.addEventListener('scroll',cue);
+function focusFirst(sel){var e=body.querySelector(sel||'h2');if(e){if(!e.hasAttribute('tabindex'))e.setAttribute('tabindex','-1');e.focus({preventScroll:true})}}
+function setDots(){var d=$('#dots');d.innerHTML='';var list=DAYLIST();var total=list.length+1;
+  for(var i=0;i<total;i++){var el=document.createElement('i');var idx=S.step==='check'||S.step==='checkdone'?list.length:S.day;if(i<idx)el.className='done';else if(i===idx)el.className='now';d.appendChild(el)}
+  $('#progtxt').textContent=S.step==='check'||S.step==='checkdone'?'Final challenge':D[DAYLIST()[S.day]].day}
+function mode(m){document.documentElement.setAttribute('data-mode',m)}
+function jar(v){var j=$('#jar');if(v==null){j.hidden=true;return}j.hidden=false;$('#jarv').textContent=money(Math.round(v));$('#jarfill').style.width=Math.min(100,v/BIKE*100)+'%'}
+function jolSays(t,who){var b=$('#say');if(!t){b.hidden=true;return}b.hidden=false;b.querySelector('b').textContent=who||'Jolene';b.querySelector('span').textContent='“'+t+'”'}
+function watchTag(t){var w=$('#watch');if(!t){w.hidden=true;return}w.hidden=false;w.textContent=t}
+function jarBefore(k){return k===0?0:JAR[k-1]}
+function cancelRun(){if(RUN&&RUN.cancel)RUN.cancel()}
+
+/* ---------- predict-by-doing controls (the shared kit's three controls) ---------- */
+function fmt(v,f){return f==='money'?money(v):v+' people'}
+function ctlHTML(c){
+  if(c.type==='slider'){var g=c.ghost?'<span class="ghostmk" style="left:'+((c.ghost[0]-c.min)/(c.max-c.min)*100)+'%"><i></i>'+c.ghost[1]+': '+c.ghost[0]+'</span>':'';
+    return '<div class="pslider"><output id="pv" class="pv">'+fmt(c.start,c.fmt)+'</output><div class="track">'+g+'<input id="pin" type="range" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'" value="'+c.start+'" aria-label="Your guess"></div><div class="ends"><span>'+fmt(c.min,c.fmt)+'</span><span>'+fmt(c.max,c.fmt)+'</span></div><p class="hint" id="phint">Drag the slider to your guess</p></div>'}
+  if(c.type==='tiles'){var main=c.opts.filter(function(o){return o[0]!=='none'&&o[0]!=='same'}),tail=c.opts.filter(function(o){return o[0]==='none'||o[0]==='same'});
+    for(var i=main.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=main[i];main[i]=main[j];main[j]=t}
+    return '<div class="tiles">'+main.concat(tail).map(function(o){return '<div class="tilew"><button type="button" class="tile" aria-pressed="false" data-v="'+o[0]+'"><b>'+o[1]+'</b><span>'+o[2]+'</span></button><span class="tally" data-v="'+o[0]+'" role="group" aria-label="Class votes"><button type="button" data-t="-1" aria-label="One less vote">−</button><b>0</b><button type="button" data-t="1" aria-label="One more vote">+</button></span></div>'}).join('')+'</div>'}
+  if(c.type==='days')return '<div class="daygrid">'+[1,2,3,4,5,6,7].map(function(n){return '<button type="button" class="dayb" aria-pressed="false" data-v="'+n+'">Day '+n+'</button>'}).join('')+'<button type="button" class="dayb never" aria-pressed="false" data-v="never">Never</button></div>'}
+function wireCtl(c,onReady){var val=null;
+  if(c.type==='slider'){var i=$('#pin'),o=$('#pv');var moved=false;i.addEventListener('input',function(){o.textContent=fmt(+i.value,c.fmt);if(!moved){moved=true;$('#phint').textContent='Lock it in when you’re ready'}val=+i.value;onReady(val)});
+    i.addEventListener('keydown',function(){moved=true})}
+  if(c.type==='tiles'){body.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){body.querySelectorAll('.tile').forEach(function(x){x.setAttribute('aria-pressed',x===b)});val=b.dataset.v;sfx.tap();onReady(val)}});
+    body.querySelectorAll('.tally [data-t]').forEach(function(t){t.onclick=function(){var w=t.closest('.tally'),n=w.querySelector('b');n.textContent=Math.max(0,+n.textContent+(+t.dataset.t))}})}
+  if(c.type==='days')body.querySelectorAll('.dayb').forEach(function(b){b.onclick=function(){body.querySelectorAll('.dayb').forEach(function(x){x.setAttribute('aria-pressed',x===b)});val=b.dataset.v;sfx.tap();onReady(val)}})}
+function judge(c,v){if(c.type==='slider')return c.ok(v);if(c.type==='tiles')return v===c.ans;return +v===c.ans}
+function guessText(c,v){if(c.type==='slider')return fmt(v,c.fmt);if(c.type==='tiles'){var o=c.opts.filter(function(x){return x[0]===v})[0];return o[1]+(o[2]&&o[0]!=='none'&&o[0]!=='same'?'':'')}return v==='never'?'Never':'Day '+v}
+
+/* ---------- Jodi's voice (AA-155): Listen / Read, The Dig's pattern (docs/jolenes-lemonade-audio.md) ----------
+   Pre-rendered Jodi v1.0 mp3s, self-hosted, looked up by line id in the manifest. The source of the
+   31 lines is scripts/jolenes-lemonade-jodi-lines.json; every line's text is on this page word for word
+   (tests/jolenes-lemonade-audio.test.mjs checks). Nothing calls ElevenLabs at runtime.
+   No manifest, or one that fails to load: Read mode, and nothing audio-related shows.
+   The choice is the student's, per device, shared with The Dig and the Labs (aa_jodi_voice).
+   One <audio> plays everything, so a new line always stops the last one. */
+var VOICE_KEY='aa_jodi_voice',MANIFEST_URL='/assets/audio/jolenes-lemonade/manifest.json',JODI_AV='/assets/jodi/jodi-avatar.svg';
+/* Who hears a line on their own in Listen mode ('35' = Level 1, '68' = Level 2, 'mix' = Mixed class).
+   A line not listed here plays for everyone. Everyone gets the Hear button on every line. */
+var VOICE_GROUPS={'setup.profit':['35','mix'],'setup.taste':['35','mix'],'setup.sugar':['35','mix'],'setup.price':['35','mix'],'setup.rival':['35','mix']};
+function voiceIds(){return FILM.map(function(f){return f.line}).concat(D.reduce(function(a,d){return a.concat(['setup.'+d.key,'take.'+d.key+'.hit','take.'+d.key+'.miss'])},[]),
+  Object.keys(STANDTIP).map(function(k){return 'stand.tip.'+k}),['stand.cold','stand.final.close','stand.final.hint','stand.final.own','wrap.send'])}
+var V={available:false,manifest:{},on:false,id:null,done:null,timer:null,blocked:null,el:$('#jodi-audio')};
+function vHas(id){return V.available&&typeof V.manifest[id]==='string'}
+function vAuto(id){var g=VOICE_GROUPS[id];return !g||g.indexOf(S.level)>-1}
+function hearBtn(id,label){return vHas(id)?'<button class="hear" type="button" data-line="'+id+'" aria-label="'+(label||'Hear Jodi say this')+'"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> Hear</button>':''}
+function vSet(on,how){V.on=!!on;$('#voice').setAttribute('aria-pressed',String(V.on));
+  document.querySelectorAll('[data-vv]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.vv==='listen')===V.on))});
+  if(how){try{localStorage.setItem(VOICE_KEY,V.on?'listen':'read')}catch(e){/* storage blocked: not remembered */}send('track','audio_mode',{mode:V.on?'listen':'read'})}
+  if(!V.on)vStop()}
+/* Plays one line now; done() runs only if it plays to the end. */
+function vPlay(id,done){if(!vHas(id))return false;vHalt();V.id=id;V.done=done||null;V.el.src=V.manifest[id];var p=V.el.play();vMark(true);
+  if(p&&p.catch)p.catch(function(err){if(V.id!==id)return;var d=V.done;vHalt();
+    /* Autoplay before any tap (a remembered Listen on a reload): play it on the first tap or key. */
+    if(err&&err.name==='NotAllowedError')V.blocked={id:id,done:d}});return true}
+function vMark(on){document.querySelectorAll('.hear').forEach(function(b){b.classList.toggle('talking',on&&b.getAttribute('data-line')===V.id)});vMouth(on)}
+/* Jodi's mouth in the caption bar while an intro line plays; still under reduced motion. */
+function vMouth(on){var f=$('#fjodi'),img=$('img',f);clearInterval(V.timer);V.timer=null;
+  if(!on||RM||!V.id||!/^intro\./.test(V.id)){f.classList.remove('talk');if(img.getAttribute('src')!==JODI_AV)img.src=JODI_AV;return}
+  var seq=['talk-ah','talk-ee','talk-oo','talk-ah','neutral','talk-oo','talk-ee','talk-ah','neutral'],i=0;f.classList.add('talk');
+  V.timer=setInterval(function(){img.src='/assets/jodi/jodi-'+seq[i++%seq.length]+'.svg'},150)}
+function vHalt(){try{V.el.pause()}catch(e){/* nothing playing */}V.id=null;V.done=null;vMark(false)}
+function vStop(){if(!V.el)return;V.blocked=null;vHalt()}
+function vPause(){if(V.id&&!V.el.paused){V.el.pause();vMouth(false)}}
+function vResume(){if(V.id&&V.el.paused){var p=V.el.play();vMouth(true);if(p&&p.catch)p.catch(function(){})}}
+/* A screen opens with its voiced line: in Listen mode it plays, if it is for this group. */
+function vScreen(id){S.vline=vHas(id)?id:null;if(V.on&&S.vline&&vAuto(id))vPlay(id)}
+V.el.addEventListener('ended',function(){var d=V.done;V.id=null;V.done=null;vMark(false);if(d)d()});
+V.el.addEventListener('error',function(){if(!V.id)return;var d=V.done;V.id=null;V.done=null;vMark(false);if(d)d()});
+['pointerdown','keydown'].forEach(function(t){document.addEventListener(t,function(){var b=V.blocked;if(!b||!V.on)return;V.blocked=null;if(!V.id)vPlay(b.id,b.done)},true)});
+/* The film's Hear (either mode): her line plays, then the film moves on after it, as in Listen. */
+function filmLine(id){clearTimeout(FT);var k=FI;vPlay(id,function(){if(!FP&&FI===k)FT=setTimeout(nextShot,600)})}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.hear');if(!b)return;var id=b.getAttribute('data-line'),film=document.documentElement.dataset.mode==='film';
+  if(V.id===id){vStop();if(film)filmTimer();return}
+  if(film)filmLine(id);else vPlay(id)});
+/* The speaker toggle: off stops her mid-line; on plays the current screen's line. */
+$('#voice').onclick=function(){vSet(!V.on,'toggle');var film=document.documentElement.dataset.mode==='film';
+  if(V.on){if(film){if(!FP)filmLine(FILM[FI].line)}else if(S.vline&&vAuto(S.vline))vPlay(S.vline)}
+  else if(film)filmTimer()};
+function vLoad(){if(!window.fetch)return;
+  fetch(MANIFEST_URL,{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(m){
+    var clips={};if(m&&typeof m==='object'&&!Array.isArray(m))voiceIds().forEach(function(id){if(typeof m[id]==='string'&&m[id])clips[id]=m[id]});
+    if(!Object.keys(clips).length)return;
+    V.manifest=clips;V.available=true;$('#voice').hidden=false;$('#fhear').hidden=false;
+    var saved=null;try{saved=localStorage.getItem(VOICE_KEY)}catch(e){/* storage blocked */}
+    vSet(saved!=='read');
+    if(S.step==='start'&&$('#vrow'))$('#vrow').hidden=false;
+    ['talk-ah','talk-ee','talk-oo','neutral'].forEach(function(f){var i=new Image();i.src='/assets/jodi/jodi-'+f+'.svg'})})}
+
+/* ---------- START ---------- */
+function start(){$('#ledgerh').firstChild.textContent='Jolene’s ledger ';S.step='start';mode('start');resetScene();dogAt('film',true);setTime(.05);hud('Monday · 91°',null);jar(null);jolSays('Help me earn that bike?');watchTag(null);
+  ledger(['Day','What happened'],[],'','Each day fills in here.');
+  card('<p class="kicker">Simulation · Running a business</p><h2>Help Jolene earn a $200 bike.</h2>'+
+    '<h3 id="lvlh">Who’s playing?</h3><div class="levels" role="group" aria-labelledby="lvlh">'+
+    '<button class="lvl" type="button" data-l="35"><b>Level 1</b> <small>about grades 3–5 · I can find profit: money in minus supplies.</small></button>'+
+    '<button class="lvl" type="button" data-l="68"><b>Level 2</b> <small>about grades 6–8 · I can use unit price and price changes to plan.</small></button>'+
+    '<button class="lvl" type="button" data-l="mix"><b>Mixed class</b> <small>Level 2 · Saturday optional</small></button></div>'+
+    '<p id="vrow" style="display:flex;gap:.6rem;align-items:center;margin:.5rem 0"'+(V.available?'':' hidden')+'><b id="vvh">Jodi’s voice</b><span class="seg" role="group" aria-labelledby="vvh"><button type="button" data-vv="listen" aria-pressed="'+V.on+'">Listen</button><button type="button" data-vv="read" aria-pressed="'+!V.on+'">Read</button></span></p>'+
+    '<p style="display:flex;gap:.6rem;align-items:center;margin:.5rem 0"><b id="sndh">Sound</b><span class="seg" role="group" aria-labelledby="sndh"><button type="button" data-s="1" aria-pressed="true">On</button><button type="button" data-s="0" aria-pressed="false">Off</button></span></p>',
+    '<button class="main" id="go" type="button" disabled>Watch the intro</button><button class="link" id="skip" type="button" disabled>Skip to Monday</button>');
+  body.querySelectorAll('.lvl').forEach(function(b){b.addEventListener('click',function(){S.level=b.dataset.l;body.querySelectorAll('.lvl').forEach(function(x){x.setAttribute('aria-pressed',x===b)});$('#go').disabled=false;$('#skip').disabled=false;ac()})});
+  body.querySelectorAll('[data-vv]').forEach(function(b){b.addEventListener('click',function(){vSet(b.dataset.vv==='listen','start')})});
+  body.querySelectorAll('[data-s]').forEach(function(b){b.addEventListener('click',function(){S.sound=b.dataset.s==='1';body.querySelectorAll('[data-s]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});$('#sound').setAttribute('aria-pressed',S.sound);ac()})});
+  $('#go').onclick=function(){ev('sim_start',{level:S.level,skill_level:S.level==='35'?1:2,intro:'watched',mode:PRESENT?'present':'solo'});S.t0=Date.now();film()};
+  $('#skip').onclick=function(){ev('sim_start',{level:S.level,skill_level:S.level==='35'?1:2,intro:'skipped',mode:PRESENT?'present':'solo'});S.t0=Date.now();toWeek()};
+  focusFirst()}
+
+/* ---------- FILM ---------- */
+var FILM=[
+ {line:'intro.1',cap:'Well hey there. Could a kid earn two hundred dollars in one week with a lemonade stand?',d:5200,go:function(){$('#hook').classList.remove('open');camTo(1,480,270,0);setTime(.02);jar(null);jolSays(null)}},
+ {line:'intro.2',cap:'That’s Jolene. And that bike on Mr. Earl’s lawn? Two hundred dollars. He’ll hold it till Saturday.',d:6200,go:function(){$('#hook').classList.add('open');camTo(1.3,640,320,1600)}},
+ {line:'intro.3',cap:'So she opened a stand, with a jar for the bike money.',d:5000,go:function(){camTo(1.6,421,250,1800);jar(0)}},
+ {line:'intro.4',cap:'Every day something goes right, or wrong. You guess what happens, then watch.',d:6400,go:function(){camTo(1,480,270,1400);runStreet({total:40,J:16,dur:6200,startF:.1,endF:.3,temp:' · 91°'})}}];
+var FT=null,FI=0,FP=false;
+function film(){cancelRun();mode('film');S.step='film';jolSays(null);$('#film').hidden=false;FI=0;FP=false;$('#fpause').textContent='Pause';shot()}
+/* Listen: the next shot when Jodi's line ends, plus a 600 ms beat. Read (or a stopped line): the timers. */
+function shot(){var s=FILM[FI],k=FI;$('#captxt').textContent=s.cap;$('#fhear').setAttribute('data-line',s.line);s.go();clearTimeout(FT);
+  if(V.on&&vPlay(s.line,function(){if(!FP&&FI===k)FT=setTimeout(nextShot,600)}))return;
+  vStop();filmTimer()}
+function filmTimer(){clearTimeout(FT);if(!FP)FT=setTimeout(nextShot,FILM[FI].d)}
+function nextShot(){FI++;if(FI>=FILM.length){endFilm('end');return}shot()}
+function endFilm(how){clearTimeout(FT);vStop();cancelRun();ev('sim_intro_end',{shot:FI+1,how:how});$('#film').hidden=true;$('#hook').classList.remove('open');camTo(1,480,270,0);toWeek()}
+function toWeek(){standRun('cold',function(){S.day=0;dayOpen()})}
+$('#fpause').onclick=function(){FP=!FP;this.textContent=FP?'Play':'Pause';if(FP){clearTimeout(FT);vPause()}else if(V.id===FILM[FI].line&&V.el.paused)vResume();else FT=setTimeout(nextShot,2500)};
+$('#fskip').onclick=function(){endFilm('skip')};
+$('#replay').onclick=function(){if(!S.level){S.level='68'}film()};
+
+/* ---------- scene states ---------- */
+function resetScene(){$('#walkers').innerHTML='';$('#props').innerHTML='';clearCoins();setPitcher(1);$('#rival').setAttribute('opacity',0);$('#pool').setAttribute('opacity',0);$('#houses').setAttribute('opacity',1);$('#magnolia').setAttribute('opacity',1);$('#bike').setAttribute('opacity',1);restoreJolene();setSign('Lemonade $1');camTo(1,480,270,0);$('#walkcap').hidden=true;watchTag(null)}
+function sceneFor(k){resetScene();var pr=$('#props');
+  if(k==='price'){setSign('Lemonade $2')}
+  if(k==='sugar'){var big=svg('g',{transform:'translate(596 300)'},pr);svg('path',{d:'M0,36 L4,0 L50,0 L54,36 Z',fill:'#EADBC0',stroke:'#B79F78'},big);svg('text',{x:27,y:24,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#6B4A36'},big).textContent='25 LB';var sm=svg('g',{transform:'translate(556 312)'},pr);svg('rect',{x:0,y:0,width:28,height:24,rx:3,fill:'#FFFDF6',stroke:'#C9BBA4'},sm);svg('text',{x:14,y:16,'text-anchor':'middle','font-size':9,'font-weight':700,fill:'#6B4A36'},sm).textContent='4 LB'}
+  if(k==='rival'){setSign('Lemonade $1.50');$('#rival').setAttribute('opacity',1)}
+  if(k==='juicer'){setSign('Lemonade $1.50');var j=svg('g',{transform:'translate(538 296)'},pr);svg('rect',{x:0,y:8,width:34,height:30,rx:5,fill:'#D5DDE0'},j);svg('rect',{x:6,y:0,width:22,height:12,rx:4,fill:'#B9C5CA'},j);svg('circle',{cx:17,cy:24,r:6,fill:'#F2C83D'},j)}
+  setTime(.05)}
+function restoreJolene(){$('#jolene').setAttribute('opacity',1);$('#standname').textContent='JOLENE’S';var t=$('#tamika');if(t)t.remove()}
+function tamika(){$('#jolene').setAttribute('opacity',0);var t=$('#jolene').cloneNode(true);t.id='tamika';t.setAttribute('opacity',1);
+  t.querySelectorAll('.hair,.hair2,.hair2 circle').forEach(function(x){x.setAttribute('fill','#2B1D16')});t.querySelectorAll('.skin').forEach(function(x){x.setAttribute('fill','#8D5A3B')});
+  t.querySelectorAll('.bow,.bow *').forEach(function(x){x.setAttribute('fill','#3E86AE')});t.querySelector('.shirt').setAttribute('fill','#3E86AE');t.querySelectorAll('circle[fill="#3E8E5A"]').forEach(function(x){x.setAttribute('fill','#5A3A24')});$('#standname').textContent='TAMIKA’S';
+  $('#jolene').parentNode.insertBefore(t,$('#jolene').nextSibling)}
+function crowd(){ // Tuesday: the four voices stand on the sidewalk and speak
+  [['Too sour!',0],['Less lemon!',1],['Loved it!',2],['Too sour.',3]].forEach(function(v,i){var p=person(i+2);p.g.setAttribute('transform','translate('+(120+i*92)+' 452)');$('#walkers').appendChild(p.g);
+    var b=bubble({x:0,y:0,tall:1.25},v[0]);b.setAttribute('transform','translate('+(128+i*92)+' 318)');setTimeout(function(){},0)});
+  var m=person(9);m.g.setAttribute('transform','translate(640 452)');$('#walkers').appendChild(m.g);var b2=bubble({x:0,y:0,tall:1.25},'Mom: Perfect, baby!');b2.setAttribute('transform','translate(612 318)')}
+
+/* ---------- STEP 1+2: the day opens, you predict by doing ---------- */
+function dayOpen(){cancelRun();var k=DAYLIST()[S.day],d=D[k];S.step='predict';telStep(k+2);mode('day');setDots();sceneFor(d.key);dogAt(k,true);
+  hud(d.day+' · '+(d.key==='price'?'96°':'91°'),null);jar(jarBefore(k));jolSays(d.jolene);ledger(d.cols,rowsFor(d.key),k>=3?'Supplies are 38¢ a cup now (less lemon, big sugar bag). She mixes one pitcher at a time.':'');
+  if(d.key==='taste')crowd();
+  var rc=d.receipts?'<div class="receipts"><span class="receipt">Lemons $15</span><span class="receipt">Sugar $6</span><span class="receipt">Cups $6</span><span class="receipt">Ice $3</span></div>':'';
+  card('<p class="kicker">'+d.day+'</p><h2>'+d.title+'</h2>'+rc+(d.setup?'<p class="setup">'+d.setup+'</p>':'')+'<div class="qrow"><p class="q" id="qh">'+d.prompt+'</p>'+hearBtn('setup.'+d.key,'Hear Jodi read this')+'</div>'+ctlHTML(d.ctl),
+    '<button class="main" id="lock" type="button" disabled>Lock it in</button>'+((S.level==='mix'&&d.key==='juicer')?'<button class="link" id="skip6" type="button">Skip Saturday</button>':''));
+  var val=null;wireCtl(d.ctl,function(v){val=v;$('#lock').disabled=false});
+  $('#lock').onclick=function(){var m=judge(d.ctl,val);S.guess[d.key]={val:val,text:guessText(d.ctl,val),match:m,exact:d.ctl.ans!=null&&+val===d.ctl.ans};ev('sim_predict',{item:'day-'+(k+1),prediction:val,match:m,try:1});runMain()};
+  if($('#skip6'))$('#skip6').onclick=function(){ev('sim_skip',{item:'day-6'});standRun('beat',checkStart)};
+  focusFirst('#qh');vScreen('setup.'+d.key)}
+
+/* ---------- STEP 3: watch (the card stays quiet) ---------- */
+function quiet(){var d=D[DAYLIST()[S.day]],g=S.guess[d.key];jolSays(null);
+  card('<p class="kicker">'+d.day+'</p><h2>'+d.title+'</h2><p class="yourpick">Your guess: <b>'+g.text+'</b></p><div id="runnote"></div>','<button class="sec" id="skiprun" type="button">Skip ahead</button>');$('#skiprun').onclick=function(){if(RUN)RUN.skip()};watchTag(d.watch)}
+function runMain(){var k=DAYLIST()[S.day],d=D[k];S.step='run';dogAt(k,true);sfx.bell();var key=d.key;S.tries[key]=0;var r=rowsFor(key);r.length=0;quiet();
+  if(key==='profit'){var row=liveRow(key,['Monday','…','…','…','…']);ledger(d.cols,r,'');
+    runStreet({total:60,J:60,dur:8000,startF:.05,endF:.95,temp:' · 91°',countLabel:function(w,j){return 'Sold '+j},onBuy:function(b){var n=Math.round(b);row.cells=['Monday',n,money(n),'…','…'];ledger(d.cols,r,'');setPitcher(1-b/60)}})
+    .then(function(){return montage({dur:2600,tick:function(f){var c=Math.round(30*Math.min(1,f*1.2));row.cells=['Monday','60','$60',f<.1?'…':'−'+money(c),f<.95?'…':'$30'];ledger(d.cols,r,'');hud('Counting receipts',null)}})}).then(function(){row.cells=['Monday','60','$60','−$30','$30'];ledger(d.cols,r,'');result()})}
+  if(key==='taste'){var right=S.guess.taste.match,lem=right?5:6,n=right?13:9;$('#walkers').innerHTML='';var row2=liveRow(key,[right?'Less lemon (your pick)':'No change (your pick)',lem,'…']);ledger(d.cols,r,'');
+    runStreet({total:20,J:n,dur:7000,startF:.3,endF:.6,seed:2,countLabel:function(w,j){return 'Tasted '+w+' · Would buy '+j},onBuy:function(b){row2.cells=[row2.cells[0],lem,Math.round(b)+' of 20'];ledger(d.cols,r,'')}})
+    .then(function(){row2.cells=[row2.cells[0],lem,n+' of 20'];r.push({cls:'ghostrow',cells:right?['No change','6','9 of 20']:['Less lemon','5','13 of 20']});ledger(d.cols,r,'');result()})}
+  if(key==='sugar'){ledger(d.cols,r,'');$('#runnote').innerHTML='<p class="fine"><b>Small bag, $4.</b> Each square is 1 cup it makes.</p><div class="split" id="sp1">'+'<i></i>'.repeat(40)+'</div><p class="fine" id="sp1c">&nbsp;</p><p class="fine"><b>Big bag, $15.</b> Each square is 5 cups it makes.</p><div class="split big" id="sp2">'+'<i></i>'.repeat(50)+'</div><p class="fine" id="sp2c">&nbsp;</p>';
+    montage({dur:8000,tick:function(f){document.querySelectorAll('#sp1 i').forEach(function(x,i){if(i<f*1.6*40)x.classList.add('in')});document.querySelectorAll('#sp2 i').forEach(function(x,i){if(i<(f-.3)*1.6*50)x.classList.add('in')});hud('Wednesday · the store',null)}}).then(function(){
+      r.push({cls:'mine',cells:['Sugar, small 4-lb bag','$4','40 cups','10¢','$20']});r.push({cls:'mine live',cells:['Sugar, big 25-lb bag','$15','250 cups','6¢','$15']});ledger(d.cols,r,'');
+      $('#sp1c').innerHTML='40 cups for $4 = <b>10¢ a cup</b>';$('#sp2c').innerHTML='250 cups for $15 = <b>6¢ a cup</b>';
+      $('#foot').innerHTML='<button class="main" id="seeit" type="button">See what it means →</button>';$('#seeit').onclick=result;$('#seeit').focus()})}
+  if(key==='price'){r.push({cls:'ghostrow',cells:['Her usual','$1','66','$66','$40.92']});var row4=liveRow(key,['Jolene’s plan','$2','…','…','…']);ledger(d.cols,r,'');
+    runStreet({total:120,J:30,dur:10500,startF:.05,endF:.95,temp:' · 96°',bubbles:['$2? No thanks.','Too much.'],onBuy:function(b){var n=Math.round(b);row4.cells=['Jolene’s plan','$2',n,money(n*2),money(n*(2-COST))];ledger(d.cols,r,'');setPitcher(1-b/30)}})
+    .then(function(){row4.cells=['Jolene’s plan','$2','30','$60','$48.60'];ledger(d.cols,r,'');result()})}
+  if(key==='rival'){r.push({cls:'ghostrow',cells:['Usual','$1.50','48','$53.76']});var row5=liveRow(key,['Today','$1.50','…','…']);ledger(d.cols,r,'');
+    runStreet({total:120,J:26,R:56,dur:10500,startF:.05,endF:.95,temp:' · 93°',bubbles:['75¢ down there!'],onBuy:function(b){var n=Math.round(b);row5.cells=['Today','$1.50',n,money(n*(1.5-COST))];ledger(d.cols,r,'')}})
+    .then(function(){row5.cells=['Today','$1.50','26','$29.12'];ledger(d.cols,r,'');result()})}
+  if(key==='juicer'){var row6=liveRow(key,['$60 juicer','…']);ledger(d.cols,r,'');$('#runnote').innerHTML=paybackHTML();
+    payback(60,18,function(paid){row6.cells=['$60 juicer','+$18 a day → back on day '+paid];ledger(d.cols,r,'');result()})}}
+function paybackHTML(){return '<div class="payback"><div class="bar"><div class="fill" id="pfill"></div><div class="zero" id="pzero"></div></div><p class="fine" id="ptxt">−$60</p></div><div class="cal" id="pcal">'+[1,2,3,4,5,6,7].map(function(i){return '<div>Day '+i+'<br><b>…</b></div>'}).join('')+'</div>'}
+function payback(cost,perDay,cb){var span=cost+perDay*7;$('#pzero').style.left=(cost/span*100)+'%';var paid=Math.ceil(cost/perDay);
+  return montage({dur:6000,tick:function(f){if(!$('#pfill'))return;var day=Math.min(7,Math.floor(f*7.6));var bal=-cost+perDay*day;
+    $('#pfill').style.width=((bal+cost)/span*100)+'%';$('#ptxt').textContent=(bal<0?'−'+money(-bal):'+'+money(bal));
+    document.querySelectorAll('#pcal div').forEach(function(c,i){if(i<day){var b=-cost+perDay*(i+1);c.innerHTML='Day '+(i+1)+'<br><b>'+(b<0?'−'+money(-b):'+'+money(b))+'</b>';c.classList.toggle('pos',b>=0);c.classList.toggle('on',i+1===paid)}});
+    setTime((f*7.6)%1);hud('Busy day '+Math.max(1,day),null)}}).then(function(){cb(paid)})}
+
+/* ---------- STEP 4: one-line result, then try again (the main play) ---------- */
+function result(){var k=DAYLIST()[S.day],d=D[k];S.step='result';watchTag(null);dogAt(k,false);var g=S.guess[d.key];jar(JAR[k]);
+  card('<p class="kicker">'+d.day+'</p><h2>'+d.result(g)+'</h2>'+
+    '<p class="vs"><span>You guessed <b>'+g.text+'</b></span>'+(g.match?'<span class="mk m">'+(d.ctl.type==='slider'?(g.exact?'right on!':'close!'):'matched')+'</span>':'<span class="mk s">not this time</span>')+'</p>'+
+    '<div class="take"><img src="'+(g.match?IMG.happy:IMG.enc)+'" alt="Jodi"><p>'+(g.match?d.hit:d.miss)+'</p>'+hearBtn('take.'+d.key+(g.match?'.hit':'.miss'))+'</div>'+'<p class="idea"><b>Big idea:</b> '+d.idea+'</p>'+
+    '',
+    '<button class="main" id="tryit" type="button">Try it yourself →</button><button class="link" id="next" type="button">Skip to '+nextName()+'</button>');
+  $('#tryit').onclick=function(){tryCard(d)};$('#next').onclick=goNext;
+  say(d.result(g).replace(/<[^>]+>/g,''));focusFirst();vScreen('take.'+d.key+(g.match?'.hit':'.miss'))}
+function nextName(){return S.day+1<DAYLIST().length?D[DAYLIST()[S.day+1]].day:'the next stand'}
+function goNext(){S.day++;if(S.day<DAYLIST().length)dayOpen();else standRun('beat',checkStart)}
+function tryCard(d){S.step='try';card('<p class="kicker">'+d.day+' · try it yourself</p><h2>'+d.turn+'</h2>'+tryHTML(d)+'<div id="trynote"></div>',
+    '<button class="main" id="next" type="button">'+(S.day+1<DAYLIST().length?nextName()+' →':'Next stand →')+'</button>');
+  wireTry(d);$('#next').onclick=goNext;focusFirst()}
+function tryHTML(d){
+  if(d.key==='profit')return '<p class="fine">Each cup costs her 50¢ to make.</p><div class="chips"><button class="chip" type="button" data-c="a">A: sell 60 at $1</button><button class="chip" type="button" data-c="b">B: sell 40 at $1.50</button></div>';
+  if(d.key==='taste')return '<div class="chips">'+[5,4,3].map(function(n){return '<button class="chip" type="button" data-n="'+n+'">'+n+' lemons</button>'}).join('')+'</div>';
+  if(d.key==='sugar')return '<p class="fine">She’ll sell about 200 cups this week. That takes 80 lemons. A crate of 200 lemons is $40. At the store, 80 lemons cost $32.</p><div class="chips"><button class="chip" type="button" data-m="cups">Buy the crate</button><button class="chip" type="button" data-m="sack">Buy 80 at the store</button></div>';
+  if(d.key==='price'){var st=stepSize();return '<div class="ctl"><input id="pr" type="range" min="0.5" max="3" step="'+st+'" value="1.5" aria-label="Price"><output id="pro" for="pr">$1.50</output><button class="sec" id="tryrun" type="button">Run it</button></div>'}
+  if(d.key==='rival')return '<div class="chips"><button class="chip" type="button" data-r="match">Match: 75¢</button><button class="chip" type="button" data-r="lower">Go lower: 50¢</button><button class="chip" type="button" data-r="mint">$1.50 + mint leaves</button></div>';
+  if(d.key==='juicer')return '<p class="fine">No juicer: $222 tonight, enough for the bike. Juicer now: $180 tonight (it costs $60, but earns extra today), and the bike Monday.</p><div class="chips"><button class="chip" type="button" data-j="bike">Bike tonight</button><button class="chip" type="button" data-j="juicer">Juicer first</button></div>';
+  return ''}
+function note(h){$('#trynote').innerHTML='<p class="note">'+h+'</p>';requestAnimationFrame(cue)}
+function busy(on){body.querySelectorAll('button:not(.hear),input').forEach(function(b){b.disabled=on});var n=$('#next');if(n)n.disabled=on} // AA-155: the try-it controls are not in a .try box, so a second tap mid-run restarted it and left a '…' row
+function pressed(sel,b){body.querySelectorAll(sel).forEach(function(x){x.setAttribute('aria-pressed',x===b)})}
+function wireTry(d){var key=d.key,r=rowsFor(key),k=DAYLIST()[S.day],item='day-'+(k+1);
+  function tried(setting){S.tries[key]++;ev('sim_run',{item:item,try:S.tries[key]+1,setting:setting})}
+  function better(yes){ev('sim_retry_result',{item:item,try:S.tries[key]+1,toward_goal:!!yes})}
+  if(key==='profit')body.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){var A=b.dataset.c==='a',n=A?60:40,p=A?1:1.5;pressed('[data-c]',b);tried(b.dataset.c);liveRow(key,[A?'Plan A ($1)':'Plan B ($1.50)',n,money(n*p),'−'+money(n*.5),money(n*(p-.5))]);ledger(d.cols,r,'');sfx.coin();better(!A);note(A?'A brings in $60, and 60 cups cost $30 to make. She keeps <b>$30</b>. Try B.':'B. Both bring in $60, but 40 cups cost less to make. She keeps <b>$40</b>.')}});
+  if(key==='taste'){var back={5:13,4:15,3:10};body.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){var n=+b.dataset.n;pressed('[data-n]',b);tried(n);busy(true);sceneFor('taste');dogAt(k,true);
+    var row=liveRow(key,['Your test',n,'…']);ledger(d.cols,r,'');
+    runStreet({total:20,J:back[n],dur:5000,startF:.3,endF:.6,seed:n,countLabel:function(w,j){return 'Would buy '+j},onBuy:function(x){row.cells=['Your test',n,Math.round(x)+' of 20'];ledger(d.cols,r,'')}})
+    .then(function(){row.cells=['Your test',n,back[n]+' of 20'];ledger(d.cols,r,'');busy(false);dogAt(k,false);better(back[n]>13);
+      note(n===4?'<b>15 of 20</b>: the most yet. Test, then count.':(n===3?'<b>10 of 20</b>: too watery now.':'<b>13 of 20</b>. Go one more?'))})}})}
+  if(key==='sugar')body.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){pressed('[data-m]',b);tried(b.dataset.m);better(b.dataset.m==='sack');
+    if(b.dataset.m==='cups'){r.push({cls:'mine live',cells:['Lemons, crate of 200','$40','500 cups','8¢','$40 (120 go bad)']});note('Not a deal for her. She’d throw out 120 lemons. A deal only saves money if you use it.')}
+    else{r.push({cls:'mine live',cells:['Lemons, 80 at the store','$32','200 cups','16¢','$32']});note('Right. $32 for just what she needs. A deal only saves money if you use it.')}
+    ledger(d.cols,r,'');sfx.tap()}});
+  if(key==='price'){var pr=$('#pr'),po=$('#pro');pr.oninput=function(){po.textContent=money(+pr.value)};S.best=48.6;
+    $('#tryrun').onclick=function(){var p=+pr.value,c=sold(120,p);tried(p);busy(true);sceneFor(key);setSign('Lemonade '+price(p));dogAt(k,true);sfx.bell();
+      var label='Try '+S.tries[key];var row=liveRow(key,[label,price(p),'…','…','…']);ledger(d.cols,r,'');watchTag('Who stops at '+price(p)+'?');
+      runStreet({total:120,J:c,dur:7000,startF:.05,endF:.95,temp:' · 96°',onBuy:function(b){var n=Math.round(b);row.cells=[label,price(p),n,money(n*p),money(n*(p-COST))];ledger(d.cols,r,'')}})
+      .then(function(){var kept=Math.round(c*(p-COST)*100)/100;row.cells=[label,price(p),c,money(c*p),money(kept)];ledger(d.cols,r,'');busy(false);dogAt(k,false);watchTag(null);better(kept>S.best);S.best=Math.max(S.best,kept);
+        note(c+' bought. Kept <b>'+money(kept)+'</b>. '+(kept>=53?'That’s about the best.':(p>=2?'Try lower.':'Try higher.')))})}}
+  if(key==='rival'){var M={match:['Match','75¢',38,14.06,37],lower:['Go lower','50¢',63,7.56,21],mint:['Mint leaves','$1.50',36,36.72,46]};body.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){var m=M[b.dataset.r];pressed('[data-r]',b);tried(b.dataset.r);busy(true);sceneFor('rival');setSign('Lemonade '+m[1]);dogAt(k,true);
+    if(b.dataset.r==='mint'){var u=svg('g',{transform:'translate(250 240)'},$('#props'));svg('rect',{x:-2,y:0,width:4,height:160,fill:'#7A5C3C'},u);svg('path',{d:'M-50,4 Q0,-36 50,4 Z',fill:'#2F5D46'},u)}
+    var row=liveRow(key,[m[0],m[1],'…','…']);ledger(d.cols,r,'');
+    runStreet({total:120,J:m[2],R:m[4],dur:7000,startF:.05,endF:.95,temp:' · 93°',onBuy:function(x){row.cells=[m[0],m[1],Math.round(x),'…'];ledger(d.cols,r,'')}})
+    .then(function(){row.cells=[m[0],m[1],m[2],money(m[3])];ledger(d.cols,r,'');busy(false);dogAt(k,false);better(m[3]>29.12);
+      note(b.dataset.r==='mint'?'Mint costs her 10¢ a cup, but 36 people still bought. She kept <b>$36.72</b>, the best of her three choices with Dev open. Give people a reason to pay more.':(b.dataset.r==='lower'?'Busy, but kept only <b>$7.56</b>. A price war.':'Kept only <b>$14.06</b>.'))})}})}
+  if(key==='juicer')body.querySelectorAll('[data-j]').forEach(function(b){b.onclick=function(){pressed('[data-j]',b);tried(b.dataset.j);S.plan=b.dataset.j;ev('sim_retry_result',{item:item,try:2,toward_goal:null,choice:b.dataset.j});
+    if(b.dataset.j==='bike'){liveRow(key,['Bike tonight','Saturday night: $222 → the bike']);note('Bike tonight, juicer later this summer. Either can be right.')}
+    else{liveRow(key,['Juicer first','$180 tonight · closed Sunday · $252 Monday → bike and juicer']);note('Bike on Monday, plus a juicer that keeps earning. Either can be right.')}
+    ledger(d.cols,r,'');sfx.coin()}})}
+
+/* ---------- FINAL CHALLENGE: Tamika's pool stand (transfer, no help) ---------- */
+function checkStart(){$('#ledgerh').firstChild.textContent='Tamika’s challenge ';cancelRun();telStep(9);S.step='check';S.ci=0;S.check=[];mode('day');resetScene();$('#pool').setAttribute('opacity',1);$('#houses').setAttribute('opacity',0);$('#magnolia').setAttribute('opacity',0);$('#bike').setAttribute('opacity',0);tamika();dogAt('check',true);setTime(.4);hud('The city pool · 98°',null);setDots();jar(null);
+  ledger(['Challenge','You said','Really'],[],'','Your answers land here.');checkQ()}
+function cq(i){var c=CHECK[i];if(c.ctl)return c;var y=S.level==='35'?'35':'68';return {item:c.item,pair:c['pair'+y],bubble:c['bubble'+y],prompt:c['prompt'+y],ctl:c['ctl'+y],why:c['why'+y]}}
+function checkQ(){var i=S.ci,c=cq(i);jolSays(c.bubble,'Tamika');
+  card('<p class="kicker">Final challenge · '+(i+1)+' of 3</p><h2>'+(i===0?'Tamika’s pool stand':'Help Tamika')+'</h2><p class="q" id="qh">'+c.prompt+'</p>'+ctlHTML(c.ctl),'<button class="main" id="lock" type="button" disabled>Lock it in</button>');
+  var val=null;wireCtl(c.ctl,function(v){val=v;$('#lock').disabled=false});
+  $('#lock').onclick=function(){var m=judge(c.ctl,val);S.check.push({pair:c.pair,match:m,text:guessText(c.ctl,val),why:c.why});var g=S.guess[c.pair];
+    ev('sim_check',{item:c.item,match:m,paired_item:'day-'+(D.map(function(x){return x.key}).indexOf(c.pair)+1),first_try_match:g?g.match:null});
+    ledger(['Challenge','Your call','Really'],S.check.map(function(x,j){return {cls:'mine',cells:[String(j+1),x.text,x.why]}}),'');
+    S.ci++;if(S.ci<3)checkQ();else checkDone()};focusFirst('#qh')}
+function checkDone(){S.step='checkdone';jolSays('Thanks, Jolene!','Tamika');var n=S.check.filter(function(x){return x.match}).length;
+  card('<p class="kicker">Final challenge</p><h2>'+n+' of 3 right.</h2>'+S.check.map(function(x,j){return '<p class="vs"><span>'+(j+1)+'. '+x.why+'</span>'+(x.match?'<span class="mk m">matched</span>':'<span class="mk s">missed</span>')+'</p>'}).join('')+
+    '<div class="take"><img src="'+(n>=2?IMG.proud:IMG.enc)+'" alt="Jodi"><p>'+(n>=2?'New stand, same smarts.':'Same ideas, new stand. Look back at the week.')+'</p></div>',
+    '<button class="main" id="towrap" type="button">See Jolene’s week</button>');$('#towrap').onclick=wrap;say(n+' of 3 right.');focusFirst()}
+
+/* ---------- WRAP (the one screen allowed to run long) ---------- */
+function wrap(){S.step='wrap';mode('wrap');ev('sim_finish',{rounds:DAYLIST().length,minutes:Math.round((Date.now()-(S.t0||Date.now()))/60000)});var list=DAYLIST();
+  /* The finish line for tracking (a teacher's report says Completed). /js/telemetry.js then loads the
+     shared corner rating card (/js/rating-prompt.js), which asks no one in Present mode and no teacher. */
+  var nMatched=list.filter(function(k){var g=S.guess[D[k].key];return g&&g.match}).length;
+  send('complete',null,{summary:{predictionsMatched:nMatched,days:list.length,checksMatched:S.check.filter(function(x){return x.match}).length}});
+  var found=Object.keys(S.found).filter(function(k){return k!=='film'}).length,chances=list.length+1;
+  var ICON={profit:'<circle cx="20" cy="20" r="13" fill="#F2C14E"/><text x="20" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#7A5C1E">$</text>',
+    taste:'<ellipse cx="20" cy="21" rx="14" ry="10" fill="#F2D64B"/><path d="M31 15l4-3" stroke="#5E8C4A" stroke-width="3" stroke-linecap="round"/>',
+    sugar:'<rect x="9" y="10" width="22" height="24" rx="3" fill="#EFE2CE" stroke="#A88B5B" stroke-width="2"/><text x="20" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#7A5C3C">¢/cup</text>',
+    price:'<rect x="17" y="6" width="6" height="22" rx="3" fill="#fff" stroke="#B23A0E" stroke-width="2"/><circle cx="20" cy="30" r="6" fill="#B23A0E"/>',
+    rival:'<rect x="4" y="16" width="14" height="14" rx="2" fill="#F2C14E"/><rect x="22" y="16" width="14" height="14" rx="2" fill="#9CB8C9"/><path d="M4 16l7-6 7 6M22 16l7-6 7 6" fill="none" stroke="#7A5C3C" stroke-width="2"/>',
+    juicer:'<path d="M12 12h16l-3 20H15z" fill="#9CB8C9"/><rect x="10" y="8" width="20" height="5" rx="2" fill="#357889"/><path d="M28 18h4v8h-4" fill="none" stroke="#357889" stroke-width="2"/>'};
+  var SHORT={profit:'Profit = money in − costs',taste:'Test what buyers say',sugar:'Check the cost per cup',price:'Price up, buyers down',rival:'Rivals pull buyers',juicer:'Invest, then earn it back'};
+  var tiles=list.map(function(k){var d=D[k],g=S.guess[d.key];return '<li class="wt'+(g&&g.match?' ok':'')+'"><span class="wd">'+d.day.slice(0,3)+'</span><svg viewBox="0 0 40 40" aria-hidden="true">'+ICON[d.key]+'</svg><span class="wi">'+SHORT[d.key]+'</span><span class="wm">'+(g?(g.match?'✓ got it':'↻ first try missed'):'')+'</span></li>'}).join('');
+  var a=S.stand&&S.stand.cold,b=S.stand&&S.stand.beat;
+  function bar(lbl,x){return x?'<div class="gb"><span>'+lbl+'</span><div class="gbt"><i style="width:'+Math.max(4,Math.min(100,Math.round(x.firstKept/x.bestKept*100)))+'%"></i></div><b>'+money(x.firstKept)+'</b><small>of '+money(x.bestKept)+'</small></div>':''}
+  var dots=S.check.map(function(x,i){return '<span class="td'+(x.match?' ok':'')+'">'+['Price','Cost per cup',S.level==='35'?'Profit':'Pay back'][i]+' '+(x.match?'✓':'✗')+'</span>'}).join('');
+  var ending=list.length<6?'$222 Saturday night.':(S.plan==='juicer'?'$252 by Monday: bike and juicer.':'$222 Saturday night.');
+  card('<p class="kicker">Jolene’s week</p><h2>Jolene got her bike!</h2><div class="wjar"><div class="wjt"><i></i></div><b>'+ending+'</b></div>'+
+   '<ol class="wtiles">'+tiles+'</ol>'+
+   '<div class="wpair"><div class="wgrow"><h3>Your stand</h3>'+bar('Practice week',a)+bar('Fair week',b)+'</div>'+
+   '<div class="wtam"><h3>Tamika’s stand</h3>'+dots+'</div></div>'+
+   '<div class="take"><img src="'+IMG.proud+'" alt="Jodi"><p>Go on now: go sell somebody a good day.</p>'+hearBtn('wrap.send')+'</div>',
+   '<button class="main" id="again" type="button">Play the week again</button><a class="backlink" href="/simulations/">Back to Simulations</a>');
+  $('#again').onclick=function(){S.guess={};S.rows={};S.found={};S.check=[];S.plan=null;S.stand={};S.standRows=[];S.stepAt=null;start()};focusFirst();vScreen('wrap.send')}
+
+/* ---------- For teachers drawer (sources, standards, model: never on the student screen) ---------- */
+function standBA(){var a=S.stand&&S.stand.cold,b=S.stand&&S.stand.beat;if(!a||!b)return '';return '<li><b>Your stand:</b> practice week '+money(a.firstKept)+' of a possible '+money(a.bestKept)+' · <b>fair week, on your own:</b> '+money(b.firstKept)+' of '+money(b.bestKept)+'</li>'}
+function teacherDrawer(){var d=$('#tdrawer');if(!d.hidden){d.hidden=true;return}
+  var cur=S.step==='check'||S.step==='checkdone'||S.step==='wrap'?null:D[DAYLIST()[S.day]||0];
+  d.querySelector('.tbody').innerHTML=(cur?'<h3>'+cur.day+': '+cur.title+'</h3>'+cur.teach+'<p><b>Skill level:</b> Level '+DAYLV[cur.key]+' · '+SKLV[cur.skill][DAYLV[cur.key]-1]+'</p>':'')+'<h3>All week</h3><ul>'+D.map(function(x){return '<li><b>'+x.day+':</b> '+x.teach.split('</p>')[0].replace(/<[^>]+>/g,'').replace('The idea: ','')+'</li>'}).join('')+'</ul><p class="fine"><b>Levels:</b> Level 1 (about grades 3–5) plays Monday to Friday; Level 2 (about grades 6–8) adds Saturday’s juicer and the juicer dial in the stand. Each day checks one skill at the level shown in its drawer; the fair-week stand checks price and sugar at Level 3.</p><p class="fine">Growth is shown three ways: the first guess each day, whether a retry improved, and the final challenge compared with that day’s first guess. The free teacher guide has the debrief questions and three leveled sheets.</p>';
+  d.hidden=false;d.querySelector('button').focus();ev('sim_teacher_drawer',{})}
+$('#tbtn').onclick=teacherDrawer;$('#tclose').onclick=function(){$('#tdrawer').hidden=true;$('#tbtn').focus()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#tdrawer').hidden){$('#tdrawer').hidden=true;$('#tbtn').focus()}});
+
+/* bar buttons */
+/* Present mode: teacher accounts only (AA-60 VS3). The button shows once /js/present-mode.js confirms a
+   signed-in teacher; the link can ask (#present), then the teacher's last choice on this device, else off.
+   It hides the site nav (body.present), scales the type and adds the class vote tally to every guess. */
+var TEACHER=null,PRESENT=false;
+function setPresent(on,quiet){if(on&&!TEACHER)return;if(PRESENT===on)return;PRESENT=on;S.present=on;document.documentElement.classList.toggle('present',on);document.body.classList.toggle('present',on);
+  $('#present').setAttribute('aria-pressed',String(on));if(!quiet){ev('sim_present',{on:on});send('track','present_mode',{on:on})}
+  fit();requestAnimationFrame(fit);say(on?'Present mode on.':'Present mode off.')}
+$('#present').onclick=function(){setPresent(!PRESENT);if(TEACHER&&window.AgPresent)window.AgPresent.remember(TEACHER.uid,PRESENT)};
+if(window.AgPresent)window.AgPresent.whenTeacher(function(t){TEACHER=t;$('#present').hidden=false;if(window.AgPresent.decide(t.uid))setPresent(true)});
+$('#sound').onclick=function(){S.sound=!S.sound;this.setAttribute('aria-pressed',S.sound);ac();body.querySelectorAll('[data-s]').forEach(function(x){x.setAttribute('aria-pressed',(x.dataset.s==='1')===S.sound)})};
+function fit(){var box=$('#scenebox'),f=$('#scenefit');var w=box.clientWidth,h=box.clientHeight;var s=Math.min(w/960,h/540);f.style.width=(960*s)+'px';f.style.height=(540*s)+'px'}
+window.addEventListener('resize',fit);new ResizeObserver(fit).observe($('#scenebox'));
+window.__lemon={S:S,D:D,go:function(n){S.level=S.level||'68';S.day=n;dayOpen()},check:checkStart,wrap:wrap};
+start();fit();vLoad();
+})();
+</script>
+</body>
+</html>

@@ -105,6 +105,27 @@
       "hub": {
         "icon": "layers"
       }
+    },
+    {
+      "id": "jolenes-lemonade",
+      "name": "Jolene's Lemonade",
+      "url": "/educational-games/jolenes-lemonade-challenge/",
+      "present": true,
+      "steps": ["Practice week", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Fair week", "Tamika's stand"],
+      "subject": "Life skills: money",
+      "grades": "Grades 3–8",
+      "minutes": "About 25 min",
+      "added": "2026-12-20",
+      "standard": "CEE Economics Standards 8 and 14",
+      "blurb": "Run a lemonade stand for six summer days: guess first, open the stand, then read the ledger.",
+      "learn": [
+        "What you sell is not what you keep",
+        "Price changes how many people buy",
+        "Spending money now can earn more later"
+      ],
+      "hub": {
+        "icon": "piggy-bank"
+      }
     }
   ]
 }

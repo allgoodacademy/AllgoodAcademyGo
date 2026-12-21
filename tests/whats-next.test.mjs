@@ -70,7 +70,9 @@ test('rule 3: the most-assigned lesson she hasn\'t assigned; nothing when there 
     const p = pick({ assigned: ['the-dig'], ranking: ['the-dig', 'money-as-a-skill', 'watercycle'] });
     assert.deepEqual([p.rule, p.id, p.why], [3, 'money-as-a-skill', 'Most teachers assign this next']);
     assert.equal(pick({ assigned: ['the-dig'], ranking: [] }), null);
-    assert.equal(pick({ assigned: ['the-dig'], ranking: ['pattern-lab', 'jolenes-lemonade', 'nope'] }), null, 'hidden, retired and unknown ids are skipped');
+    // No row is retired today (AA-155 brought Jolene's Lemonade back as a sim), so add one.
+    const withRetired = registry.concat([{ id: 'old-retired-lab', name: 'Old Lab', type: 'lab', retired: true, skillTags: [] }]);
+    assert.equal(pick({ registry: withRetired, assigned: ['the-dig'], ranking: ['pattern-lab', 'old-retired-lab', 'nope'] }), null, 'hidden, retired and unknown ids are skipped');
 });
 
 test('never something hidden, retired, already assigned, or one nivel of a series', () => {
