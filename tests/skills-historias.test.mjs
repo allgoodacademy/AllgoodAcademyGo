@@ -48,15 +48,15 @@ test('every historia is tagged, every key names catalog skills, and Estampas are
     // El Mundial: each Embarque slot and its Aduana twin name the same skills (growth per skill).
     const m = ROW['el-mundial'].items;
     for (const n of [1, 2, 3, 4, 5]) assert.deepEqual(m[`emb:s${n}`].skills, m[`adu:s${n}`].skills, `slot ${n}`);
-    // Each new skill carries exactly the ACTFL mode the signed-off map gives it, and nothing else.
+    // Each new skill carries ACTFL Communication codes only (AA-159, C&LS standards pass: checked
+    // against ACTFL's own World-Readiness Standards, not limited to the coverage map).
     const map = readFileSync(new URL('../docs/goodblocks/espanol-coverage-map.md', import.meta.url), 'utf8');
     const NEW = ['es.culture.ar.vos', 'es.register.tu-usted', 'es.verb.conditional', 'es.grammar.tener-que', 'es.grammar.hay', 'es.time.day-parts', BE, MC, 'es.verb.subjunctive.unknown'];
     for (const s of NEW) {
         const row = map.split('\n').find((l) => l.startsWith(`| \`${s}\` |`));
         assert.ok(row, `${s} has a row in the coverage map`);
-        assert.equal(CAT[s].standards.length, 1, s);
-        assert.ok(row.trim().endsWith(`| ${CAT[s].standards[0]} |`), `${s}: skills.json's code is the map's`);
-        assert.match(CAT[s].standards[0], /^ACTFL Interpretive (Listening|Reading)$/);
+        assert.ok(CAT[s].standards.length >= 1, s);
+        for (const c of CAT[s].standards) assert.match(c, /^ACTFL (Interpretive|Interpersonal) Communication$/, `${s}: ${c}`);
     }
 });
 

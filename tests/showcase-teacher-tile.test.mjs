@@ -130,8 +130,10 @@ test('teacher view: the product page shows the registry teacher tile, not the st
             const size = m.type === 'challenge' ? `${t.cases} moments` : `${t.cases} Cases`;
             assert.ok(d.head.includes(`Grades ${t.grades} · ${m.durationMinutes} min · ${size}`), `${id}: grades, minutes and size (${d.head})`);
             if (t.note) assert.ok(d.head.includes(t.note), `${id}: the note`);
-            for (const c of t.standards) assert.ok(d.facts.Standards.includes(c), `${id}: standard ${c} in "${d.facts.Standards}"`);
-            assert.ok(/^(ISTE|CCSS) /.test(d.facts.Standards), `${id}: standards name their framework`);
+            // AA-159: with skill standards too, the curated codes sit under "Lesson standards".
+            const lessonStd = d.facts['Lesson standards'] || d.facts.Standards;
+            for (const c of t.standards) assert.ok(lessonStd.includes(c), `${id}: standard ${c} in "${lessonStd}"`);
+            assert.ok(/^(ISTE|CCSS) /.test(lessonStd), `${id}: standards name their framework`);
             assert.deepEqual(d.topic, [m.topic], `${id}: the topic`);
             assert.deepEqual(await axeDetail(page), [], `${id}: axe on the teacher product page`);
             if (id === 'fact-checking-ai' && process.env.AID1_SHOTS) {

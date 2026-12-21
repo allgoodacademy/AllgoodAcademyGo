@@ -45,7 +45,7 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 - **On the card:** the card's items say "story question"; reteach names the place: "Use El Mundial, Puerta 2.", "Use El amanecer, the stop in chapter 4.", "Use El Mundial, its Embarque, item 3."
 - **Not yet:** badges count no historia (`skipsBadges` in `skill-badges-core.js`: a story with no series), as with games and videos. Embarque → Aduana is tagged on El Mundial only; El Viaje, La selva and La Habana's checks are not tagged yet.
 - **check-modules** holds each key to something real (a scored Puerta in `report.json`, a graded stop in `script.js`, a slot of `checks.json`, whose slot i must be `S<i+1>`) and fails a Puerta or a graded stop with no skills.
-- **Standards:** each new `es.*` skill carries its ACTFL mode (`ACTFL Interpretive Listening` or `ACTFL Interpretive Reading`) from [`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md), its source opened live 2026-12-20. The Estampas skills and `es.grammar.ser-estar` keep `[]` until a map names theirs.
+- **Standards:** every `es.*` skill carries `ACTFL Interpretive Communication` (plus `ACTFL Interpersonal Communication` where it also asks the student to speak with someone), checked against ACTFL's World-Readiness Standards (AA-159, C&LS, 2026-12-20). The coverage map ([`docs/goodblocks/espanol-coverage-map.md`](goodblocks/espanol-coverage-map.md)) no longer limits them.
 
 ## The id rule, and never renaming
 
@@ -57,7 +57,7 @@ The five Español stories answer in shapes no lab or game uses, so their `items`
 
 1. Add it to `public/data/skills.json` with `name`, `studentName`, `canDo`, `standards` and `reteach`.
    - `canDo` is what a teacher reads on its row: one sentence, "I can…", something a student does, not a topic.
-   - `standards`: **only** codes a signed-off coverage map names for the Cases that feed it (CASEL competencies, ISTE, CSTA 2026). Never invent one. If the map names none, ship `[]` and list the skill in the PR under "C&LS to complete".
+   - `standards`: at least one code, in a current shape (`ISTE 1.x.y`, `CSTA MS-XXX-XX-n`, `CCSS W.6.8` to `W.8.8`, one of the five CASEL competencies, `ACTFL Interpretive/Interpersonal/Presentational Communication`), checked against the framework's own documents (`_standardsSources` in `skills.json` says which and when). Never invent one and never write a standard's statement out. `scripts/check-modules.js` fails an empty list and any code outside those shapes (old 2016 codes like `ISTE 2b` fail).
    - `reteach`: `{ module, step }`, the item that teaches it best: a registry row id and the key of that row's `items` (a step index for a lab, an item id for an Estampa). Default: its first item.
 2. If it's an `es.*` skill, run `node scripts/sync-skills-es.js` (the dashboard's Estampas pages read the `es.*` copy, `skills-es.json`).
 3. Name it from an item (below). `node scripts/check-modules.js` holds it all together.
@@ -92,12 +92,12 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 
 A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Home and Profile, **My badges** in the avatar menu, Comms' "See my badges"; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored.
 
-- **Earned** ("Shown", "You showed it"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
+- **Earned** ("Badge earned"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
 - **On its way** ("1 of 2"): one moment. **Not yet**: none. My badges shows at most 4 Not yet skill badges, from modules the student's class has or they opened.
 - **Never lost, never ranked.** A later wrong answer takes nothing away (only the first try counts); no leaderboard, streak or count to beat.
 - **No badge** for `sel.self.trusted-adult`, `sel.self.reach-out` or any `classTotalsOnly` skill (`NO_BADGE` in the core).
 - **Where to go next** (`derive.js` `nextForSkill`, the same function the teacher's What's next card uses for its rule 2): the first counted item for that skill the student has not answered, preferring a module their teacher assigned, then the skill's `reteach`, then the Challenge of a pack they started, then any other module. Never a `practices` lab; never the module where they already showed it.
-- **Words:** "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
+- **Words:** "Badge earned", "On its way · n of 2 lessons", "Not yet" (William approved Dec 20). Never "mastered", a grade or a score.
 - **How it's earned, on the badge** (AA-154): every skill card says where it was shown, or "Get it right the first time in 2 different lessons" / "Right the first time in 1 of 2 lessons. One more shows it."; every milestone says what to finish.
 - **No Strong level yet** (AA-154 looked): "proved first-try in 3+ modules including a Challenge" is reachable for only 4 of today's 61 badgeable skills, so it would read as a locked tier for almost everything. Logged as a follow-up for after SD1.
 - `npm run check:invariants` (`[badges]`) holds every Earned badge to two first-try-right items from two different modules, on the demo's students and 400 made-up ones.

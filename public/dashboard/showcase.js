@@ -56,6 +56,7 @@
 // localStorage ag_estampas_done counts only when there is no account at all (no session).
 
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
+import * as ST from '/dashboard/skill-tiles.js';
 import { dueLabel } from '/js/due-date.js';
 import { count as wlCount, SIGN_UP } from '/dashboard/welcome-core.js';
 import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-core.js';
@@ -326,11 +327,19 @@ function card(i, opts = {}) {
     if (isT() && !opts.assigned) said = '';
     const bar = p && p.state === 'go' && p.pct != null ? `<span class="sc-pbar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, p.pct))}%"></i></span>` : '';
     const es = i.type === 'story' ? ' lang="es"' : '';
+    // AA-159: a lesson that teaches badge skills shows a medal picture instead of its thumbnail.
+    const t = isT();
+    const medal = ST.ready() && ST.hasMedal(i);
+    const focus = t && TCH ? TCH.focusIds() : [];
+    const art = medal ? ST.artHTML(i, { teacher: t, focus }) : artHTML(i);
+    const flag = medal && t && ST.teachesFocus(i, focus) ? '<span class="st-flag">Your focus</span>' : '';
+    const meta = (t && opts.assigned && TCH && TCH.tileMeta(i)) || sub(i);
     // The accessible name starts with the visible title (axe label-content-name-mismatch); the
     // art and its badges are decoration, re-said once in the hidden tail.
-    return `<button class="sc-card" type="button" data-id="${esc(i.id)}">
-        <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND[i.type]}</span>${badge}${bar}</span>
-        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>${focusLine(i)}<span class="sr">, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
+    const words = medal && !t ? `. ${ST.tileWords(i)}` : '';
+    return `<button class="sc-card" type="button" data-id="${esc(i.id)}"${medal ? ' data-medal' : ''}>
+        <span class="sc-art" aria-hidden="true">${art}<span class="sc-kind">${KIND[i.type]}</span>${badge}${flag}${bar}</span>
+        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
 }
 let rowN = 0;
@@ -428,7 +437,7 @@ function frame() {
                     <p>Two kinds. <b>Skill badges</b> show what you can do. <b>Milestone badges</b> count what you've finished.</p></div>
                 <div class="bd-jump" role="group" aria-label="Go to"><button type="button" class="ms-chip" data-bd-jump="sc-skb-h">Skill badges</button><button type="button" class="ms-chip" data-bd-jump="sc-mil-h">Milestone badges</button></div>
                 <section class="bd-sec" aria-labelledby="sc-skb-h"><h2 id="sc-skb-h" class="bd-h" tabindex="-1">Skill badges</h2>
-                    <p class="bd-rule">You earn one by getting a skill right the first time in two different lessons. Finishing alone never earns one.</p>
+                    <p class="bd-rule">Get a skill right on the first try in two different lessons to earn its badge. You keep it for good. Finishing alone never earns one.</p>
                     <div id="sc-skills"></div></section>
                 <section class="bd-sec" aria-labelledby="sc-mil-h"><h2 id="sc-mil-h" class="bd-h" tabindex="-1">Milestone badges</h2>
                     <p class="bd-rule">You earn these by finishing things. They never change a skill badge.</p>
@@ -740,10 +749,18 @@ function openDetail(id, opener, keepFocus = false) {
     if (vid && i.series) facts.push(['Series', i.series.name], ['Episode', String(i.series.episode)], ['Captions', 'On, and a transcript']);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
     if (!isT()) facts.push(['Your progress', p ? p.line : 'Not started']);
+    // AA-159: a lesson with badge skills: the medal picture, "You'll practice" and "Badges earned".
+    const stMedal = ST.ready() && ST.hasMedal(i);
+    const stFocus = isT() && TCH ? TCH.focusIds() : [];
+    if (stMedal && !isT()) { const f = ST.earnedFact(i); if (f) facts.push(f); }
     // The teacher tile (registry `teacher`, AID1): teacher view only. Students get the student
     // blurb and never a grade level.
     const tt = isT() && i.src && i.src.teacher;
-    if (tt && tt.standards && tt.standards.length) facts.push(['Standards', standardsLine(i)]);
+    // AA-159: a teacher sees the skills' standards as a count with the frameworks named. The lesson's
+    // own curated codes (registry `teacher.standards`, AID1) stay, under "Lesson standards".
+    const stStd = stMedal && isT() ? ST.standardsFact(i) : null;
+    if (stStd) facts.push(stStd);
+    if (tt && tt.standards && tt.standards.length) facts.push([stStd ? 'Lesson standards' : 'Standards', standardsLine(i)]);
     const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
@@ -757,12 +774,13 @@ function openDetail(id, opener, keepFocus = false) {
                 ${TCH && isT() ? TCH.detailAfter(i) : ''}
                 ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>${i.src && i.src.audio ? 'Jodi teaches this one. Listen or read: your choice.' : 'Jodi teaches this one.'}</span></p>` : ''}
             </div>
-            <div class="sc-art" aria-hidden="true">${artHTML(i)}</div>
+            <div class="sc-art" aria-hidden="true">${stMedal ? ST.artHTML(i, { teacher: isT(), focus: stFocus, scale: 1.35 }) : artHTML(i)}</div>
         </div>
         <div class="sc-d-info">
             <div>${learn.length ? `<div class="sc-learn"><h3>${learnH}</h3><ul>${learn.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : ''}</div>
             <dl class="sc-facts">${facts.filter(([, v]) => v).map(([a, b]) => `<dt>${esc(a)}</dt><dd${es && (a === 'Level' || a === 'Focus') ? ' lang="es"' : ''}>${esc(b)}</dd>`).join('')}</dl>
         </div>
+        ${stMedal ? `<div class="sc-d-skills">${isT() ? (TCH ? TCH.skillSection(i) : '') : ST.studentSection(i)}</div>` : ''}
         <div class="sc-d-more">${row(moreTitle, more, { lang: es ? 'es' : '' })}</div>`;
     dlg.dataset.id = id;
     if (!dlg.open) dlg.showModal();
@@ -1008,7 +1026,7 @@ function renderProfile() {
         <div class="sc-stats">${tile(done(labs), labs.length, 'Labs done')}${tile(done(chs), chs.length, 'Challenges passed')}${tile(done(games), games.length, 'Games finished')}
             ${tile(tried, sims.length, 'Simulations tried')}${tile(done(stories), stories.length, 'Historias', 'es')}</div>
         <h2 class="sc-sub-h">Badges</h2>
-        <p class="sc-mslink sc-prof-badges"><a href="#badges" data-sc-view="badges">My badges: ${earned} of ${badges.length} milestones, and the skills you've shown <span aria-hidden="true">→</span></a></p>`;
+        <p class="sc-mslink sc-prof-badges"><a href="#badges" data-sc-view="badges">My badges: ${earned} of ${badges.length} milestones, and your skill badges <span aria-hidden="true">→</span></a></p>`;
 }
 
 // ---------------------------------------------------------------- my badges ----------------
@@ -1076,6 +1094,7 @@ function wireRows(scope = root) {
 // The dashboard publishes again whenever its state changes (progress read, class loaded,
 // saved). Redraw everything, then put focus back on the same card if it was on one.
 let pending = false;
+let stKicked = false;   // AA-159: the skill tiles' one read (the catalog, and a student's badge states)
 function render() {
     if (pending || !root) return;
     pending = true;
@@ -1091,6 +1110,7 @@ function render() {
             : null;
         rowN = 0;
         buildItems();
+        if (!stKicked) { stKicked = true; ST.load({ teacher: isT() }).then((ok) => { if (ok) render(); }); }
         renderTop();
         renderHome();
         renderLabs();
@@ -1363,7 +1383,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, packItems, KIND, UI, show, render, closeAcct, dedupe,
+            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, KIND, UI, show, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

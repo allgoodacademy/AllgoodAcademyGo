@@ -4,7 +4,9 @@
 //
 // Adding a persona: a row in personas.json, plus here any docs it needs (a teacher, a class,
 // members). Sample people only: every name is invented and every email is @example.com.
+import { readFileSync } from 'node:fs';
 import { MODULE_DATA } from '../../public/mission-control/module-data.js';
+const REG = JSON.parse(readFileSync(new URL('../../public/data/modules-registry.json', import.meta.url), 'utf8')).modules;
 
 export const A = 'artifacts/allgood-academy';
 const D = 86400000;
@@ -52,7 +54,10 @@ export function baseSeed() {
     const O = 'mk_okafor';
     teacher(O, { consentDays: 0.001, doc: { classroomCode: 'OKF2ND', displayName: 'Ms. Okafor', email: 'ms.okafor@example.com' } });
     add(`teacher_free_class/${O}`, { firstClassCode: 'OKF2ND', createdAt: rel(0.001) });
-    add('classrooms/OKF2ND', { teacherUid: O, teacherName: 'Ms. Okafor', name: '2nd period', createdAt: rel(0.001), assignedModules: [], assignedGames: [], assignedSims: [] });
+    // AA-159 (ST1): she has already said what 2nd period works on (focus skills, AA-134), but assigned nothing:
+    // every tile is un-assigned and the ones that teach those skills carry "Your focus".
+    add('classrooms/OKF2ND', { teacherUid: O, teacherName: 'Ms. Okafor', name: '2nd period', createdAt: rel(0.001), assignedModules: [], assignedGames: [], assignedSims: [],
+        focus: { skills: ['dc.safety.spot-scam', 'sel.social.right-room'], packs: [], notSure: false, setAt: rel(0.001) } });
 
     // Mr. Diaz: assigned yesterday, 4 joined, nobody started.
     const Z = 'mk_diaz';
@@ -105,6 +110,42 @@ export function baseSeed() {
         [[0, null, 'Hey there'], [1, 3, 'The group chat'], [2, 3, 'Same words, two rooms'], [3, 3, 'What do you actually say?'], [4, 0, "Sarah's big day"], [5, 0, 'Three seconds']]);
     add(`users/${R}/module_progress/privacy-security`, { v: 2, highestUnlocked: 6, completed: true, finishedCount: 1, lastFinishedAt: rel(3), lastUpdated: rel(3) });
     add(`users/${R}/module_progress/social-intelligence`, { v: 2, highestUnlocked: 6, completed: true, finishedCount: 1, lastFinishedAt: rel(5), lastUpdated: rel(5) });
+
+    // AA-159 (ST1): every skill tile state reachable on /demo/. Written as the pages write them (like
+    // Rae's), not played by the bot.
+    const DDC_QS = MODULE_DATA.ddc.steps.map((x) => x.title);
+    const answered = (uid, name, sid, gameName, days, extra, answers) => {
+        add(`users/${uid}/game_scores/${sid}`, { gameName, lastUpdated: rel(days), user: { uid, displayName: name, email: null }, ...extra });
+        answers.forEach(([i, score, question], k) => add(`users/${uid}/game_scores/${sid}/scenario_attempts/scenario_${i}`,
+            { scenarioIndex: i, choiceIndex: score === 3 ? 0 : 1, ...(score == null ? {} : { score, effectiveness: score === 3 ? 'Best' : score === 1 ? 'Fair' : 'Missed' }), question, ...extra.attempt, timestamp: rel(days + 0.01 - k * 0.0001) }));
+    };
+    // Mia (two classes): Privacy & Security Cases 1 to 3 right the first time (Advisory's lab), then the
+    // scam scenario in the Challenge. Spotting a scam is Badge earned (a lab and its Challenge, and her
+    // Advisory's focus skill); app permissions and passwords are On its way · 1 of 2 lessons; the rest Not yet.
+    answered(M, 'Mia', 'session_mia_ps', 'Privacy & Security', 1, { completed: false, attempt: { labVersion: 2 } },
+        [[0, null, 'Check before you trust'], [1, 3, 'Scam or legit?'], [2, 3, 'What does it need?'], [3, 3, 'How long to crack it?']]);
+    answered(M, 'Mia', 'session_mia_ddc', 'Digital Decisions Challenge', 0.3, { completed: false, challengeVersion: 'dd-v3', attempt: { labVersion: 3, challengeVersion: 'dd-v3' } },
+        [[9, 3, DDC_QS[8]]]);
+    // Faith O. (back on the same Chromebook, 4th period): the bot also plays her through three Labs, so
+    // her answers there are mixed. These come first (earlier, so they are her first tries): she was
+    // right the first time on every counted Case of the four Digital Decisions Labs and Social
+    // Intelligence, and in the whole Digital Decisions Challenge. Most Digital Decisions skills are
+    // Badge earned; what is left is On its way or Not yet.
+    const FD = 'mk_s05';
+    const allRight = (modId, sid, days) => {
+        const meta = MODULE_DATA[modId];
+        const row = REG.find((m) => m.id === modId);
+        const steps = Object.keys(row.items).map(Number).sort((x, y) => x - y);
+        const ver = modId === 'ddc' ? { challengeVersion: 'dd-v3' } : {};
+        answered(FD, 'Faith O.', sid, meta.gameNames[0], days, { completed: true, ...ver, attempt: { labVersion: meta.labVersion, ...ver } },
+            steps.map((st) => [st + (meta.indexBase || 0), 3, meta.steps[st].title]));
+        add(`users/${FD}/module_progress/${modId}`, { v: meta.labVersion, highestUnlocked: meta.stepsTotal, completed: true, finishedCount: 1, lastFinishedAt: rel(days), lastUpdated: rel(days) });
+    };
+    allRight('privacy-security', 'session_faith_ps', 7);
+    allRight('digital-citizenship', 'session_faith_dc', 6);
+    allRight('professional-brand', 'session_faith_pb', 5);
+    allRight('social-intelligence', 'session_faith_si', 4);
+    allRight('ddc', 'session_faith_ddc', 2);
 
     return { docs, students };
 }

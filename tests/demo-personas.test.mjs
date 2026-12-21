@@ -162,7 +162,7 @@ const CHECKS = {
         await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
         await page.click('.sc-mslink a');
         await page.waitForSelector('#sc-skills .ms-card', { timeout: WAIT });
-        await see(page, "You've shown 4 skills. 3 more are on their way.");
+        await see(page, '4 of ');
         const cards = await page.evaluate(() => [...document.querySelectorAll('#sc-skills .ms-card')].map((c) => ({ id: c.dataset.skill, state: c.dataset.state, name: (c.querySelector('h3') || {}).textContent || '', go: (c.querySelector('.ms-go') || {}).textContent || '' })));
         const n = (st) => cards.filter((c) => c.state === st).length;
         assert.deepEqual([n('earned'), n('on-its-way')], [4, 3], JSON.stringify(cards));

@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-Every student has **My badges**, linked from Home: one page with two sections. **Skill badges** come first: one badge per skill, each with its name beside it. A skill is **Shown** once they got it right on the first try in two different lessons (two Labs, or a Lab and its Challenge), **On its way** after one, **Not yet** before that. Every badge that isn't shown yet has a button to the lesson where they can show it next. When a finish earns a badge, the finish screen says so in one card: "New skill shown" (or "You showed 2 new skills"), with **See my badges** and **Keep going**. Below the skill badges, **Milestone badges** count what they've finished (lessons, games, a whole Lab Pack, a Challenge, 5 historias, every Estampas nivel, a video). Finishing earns milestones only: it never earns or changes a skill badge. Every badge says how it's earned, on the badge.
+Every student has **My badges**, linked from Home: one page with two sections. **Skill badges** come first: one badge per skill, each with its name beside it. A skill shows **Badge earned** once they got it right on the first try in two different lessons (two Labs, or a Lab and its Challenge), **On its way** after one, **Not yet** before that. Every badge that isn't shown yet has a button to the lesson where they can show it next. When a finish earns a badge, the finish screen says so in one card: "Badge earned: <skill>!" (or "2 badges earned!"), with **See my badges** and **Keep going**. Below the skill badges, **Milestone badges** count what they've finished (lessons, games, a whole Lab Pack, a Challenge, 5 historias, every Estampas nivel, a video). Finishing earns milestones only: it never earns or changes a skill badge. Every badge says how it's earned, on the badge.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Every student has **My badges**, linked from Home: one page with two sections. *
 - 2, on its way means once: one moment shows "On its way · 1 of 2". None shows "Not yet".
 - 3, never lost, never ranked: a later wrong answer takes nothing away. No leaderboard, no streak, no "you'll lose it".
 - 4, no badge for the two hard-feelings skills: bringing it to a trusted adult (`sel.self.trusted-adult`) and reaching out (`sel.self.reach-out`, not in the catalog yet) never get one.
-- 5, the words: "Shown", "You showed it", "On its way", "Not yet". Never "mastered", a grade or a score.
+- 5, the words: "Badge earned", "On its way · n of 2 lessons", "Not yet". Never "mastered", a grade or a score.
 - The old **My skills** link (`#skills`) opens My badges.
 - My badges lists the skill badges shown (newest first), then On its way, then at most 4 Not yet from lessons their class has or they opened.
 - The next-lesson button picks the first graded item for that skill they haven't answered: a lesson their teacher assigned first, then the lesson that teaches the skill best, then the Challenge of a pack they started, then anything else. Assignments stay at the top of Home.
@@ -29,7 +29,7 @@ Every student has **My badges**, linked from Home: one page with two sections. *
 
 ## Reply to a customer
 
-My badges shows the skills your student has shown so far, and below them the milestones for what they've finished. A skill counts as shown when they got it right the first time in two different lessons, so one lucky answer doesn't count. Shown skills never go away and nobody is ranked. Each skill that isn't shown yet has a button straight to the lesson where they can show it next.
+My badges shows the skill badges your student has earned so far, and below them the milestones for what they've finished. A skill earns its badge when they got it right the first time in two different lessons, so one lucky answer doesn't count. Earned badges never go away and nobody is ranked. Each skill that isn't earned yet has a button straight to the lesson where they can earn it next.
 
 ## What's actually happening
 
