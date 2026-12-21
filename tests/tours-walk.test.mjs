@@ -409,7 +409,7 @@ const overflow = (page) => page.evaluate(() => {
     });
     // Nothing overlaps: the avatar, Comms and the pills don't sit on each other or on the tabs.
     const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.getClientRects().length ? e.getBoundingClientRect() : null; };
-    const ids = ['sc-cls-btn', 'sc-mkclass', 'sc-asstu', 'sc-savepill', 'sc-help', 'sc-comms', 'sc-av'];
+    const ids = ['sc-cls-btn', 'sc-mkclass', 'sc-asstu', 'sc-savepill', 'sc-srch-box', 'sc-srch-btn', 'sc-help', 'sc-comms', 'sc-av'];   // AA-160: the search box or its button
     const tabs = document.querySelector('.sc-tabs');
     const tb = tabs && getComputedStyle(tabs).position !== 'fixed' ? tabs.getBoundingClientRect() : null;
     const hit = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;

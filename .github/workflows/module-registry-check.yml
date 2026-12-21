@@ -31,6 +31,9 @@
 # And the Insider drill-down test (BI1, AA-121): the lists behind the tiles, What needs attention
 # against docs/insider-insights.md, terms.js current with the dictionary, and the canvas file
 # making no Firebase network call.
+# And the search index check (AA-160, SR1): public/data/search-index.json must be what
+# scripts/build-search-index.mjs builds from the registry, skills, Help and the synonym list
+# (run `npm run build:search-index` after changing any of them), plus search-core's rules.
 name: Module registry check
 
 on:
@@ -57,6 +60,8 @@ jobs:
       - run: node --test tests/how-i-build.test.mjs
       - run: node scripts/build-founder.js --check
       - run: node scripts/check-help.js
+      - run: node scripts/build-search-index.mjs --check
+      - run: node --test tests/search.test.mjs
       - run: node scripts/check-playbook.js
       # A refused Playbook publish must fail its job (tests/publish-playbook.test.mjs).
       - run: node --test tests/publish-playbook.test.mjs

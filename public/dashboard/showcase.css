@@ -612,7 +612,7 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
      1. the wordmark's words: in a teacher's bar (≤1340px), beside a student's "Save my progress"
         (≤1100), and everyone's from 641 to 900, as before;
      2. pill labels: "Make my free class" becomes ＋ (≤1040), the class pill's name shortens
-        (≤1180) then goes (≤1090), then its code goes too (≤900; the dot and the chevron stay).
+        (≤1180) then goes (≤1090), then its code goes too (≤920 since AA-160's search button; the dot and the chevron stay).
         Hidden words are clipped, not removed, so they stay the button's name;
      3. a row: "See it as a student" sits under the other buttons, right-aligned (≤1280: TS1),
         and the tabs get their own row under the bar (641 to 900; 780 before the sixth tab). A phone (≤640) moves the tabs
@@ -638,6 +638,8 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 @media (max-width:1180px){.sc-clsbtn .cn{max-width:140px}}
 @media (max-width:1090px){.sc-clsbtn .cn{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (max-width:1040px){#sc-mkclass .t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#sc-mkclass{padding:9px 15px;font-size:17px}}
+/* AA-160: from 920px, not 900, so the search button fits beside the class pill at 901 to 920. */
+@media (max-width:920px){.sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sc-clsbtn{padding:9px}}
 @media (max-width:900px){
   .sc-clsbtn .cc{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sc-clsbtn{padding:9px}
@@ -837,3 +839,74 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .sc-mslink{margin:4px 0 0;padding:0 var(--sc-pad,24px)}
 .sc-mslink a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px}
 .sc-mslink a:focus-visible{outline:3px solid #F2B84B;outline-offset:3px;border-radius:6px}
+
+/* ---------- SEARCH (AA-160, SR1): the box in the top bar, /dashboard/search.js ----------
+   A pill in .sc-me, before the ? button, with a "/" hint while it's empty. Its list is a panel
+   under the bar (position: fixed, placed by search.js), the dashboard's night card. Where the bar
+   has no room for the box it is a magnifying-glass button (.sc-srch-btn) that opens the box across
+   the top of the screen (.sc-srch.open): always at 420px and under, and wherever search.js's fit()
+   measures the bar too crowded for the box (data-fit: wide, mid, btn). Nothing here may push the bar
+   past the screen (TR1, "THE TOP BAR FITS" above; tests/search-walk.test.mjs measures it).
+   Contrast (WCAG 2.1 AA): text #F4F1EA and #C3CED5 on #1C2E3A and on the bar, both over 7:1; the
+   marked option has a white 2px outline as well as its fill, so it never depends on color. */
+.sc-srch{position:relative;display:flex;align-items:center}
+.sc-srch-btn{display:none}
+.sc-srch-box{display:flex;align-items:center;gap:8px;width:var(--srch-w,230px);height:42px;padding:0 6px 0 14px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid var(--sc-line);transition:background .2s,border-color .2s}
+.sc-srch-box:hover{background:rgba(255,255,255,.12)}
+.sc-srch-box:focus-within{background:var(--sc-card);border-color:#fff}
+.sc-srch-i{display:grid;place-items:center;flex:none;color:var(--sc-soft)}
+.sc-srch-i svg{width:17px;height:17px}
+.sc-srch-box input{flex:1;min-width:0;height:100%;background:transparent;border:0;color:var(--sc-text);font:inherit;font-size:15px;padding:0}
+.sc-srch-box input::placeholder{color:var(--sc-soft);opacity:1}
+.sc .sc-srch-box input:focus-visible{outline:none}
+.sc-srch-k{flex:none;display:grid;place-items:center;min-width:24px;height:24px;margin-right:4px;border:1px solid rgba(255,255,255,.3);border-radius:6px;font:700 12.5px/1 var(--font-ui);color:var(--sc-soft)}
+.sc-srch-box:focus-within .sc-srch-k,.sc-srch.on .sc-srch-k{display:none}
+.sc-srch-box input:not(:placeholder-shown) ~ .sc-srch-k{display:none}
+.sc-srch-x,.sc-srch-done{flex:none;display:grid;place-items:center;border:0;background:transparent;color:var(--sc-text);cursor:pointer;border-radius:999px}
+.sc-srch-x{width:32px;height:32px}
+.sc-srch-x svg{width:15px;height:15px}
+.sc-srch-x:hover{background:rgba(255,255,255,.12)}
+.sc-srch-done{display:none;height:36px;padding:0 12px;font-weight:700;font-size:14px}
+.sc-srch-pop{position:fixed;z-index:45;overflow-y:auto;overscroll-behavior:contain;background:var(--sc-card);color:var(--sc-text);border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;box-shadow:0 24px 60px -18px rgba(0,0,0,.75);padding:8px 0 0;text-align:left}
+.sc-srch-pop[hidden]{display:none}
+.sc-srch-gh{padding:10px 18px 4px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-soft)}
+[role="group"]+[role="group"] .sc-srch-gh{border-top:1px solid var(--sc-line);margin-top:6px;padding-top:14px}
+.sc-srch-row{display:flex;align-items:center;gap:8px;padding:0 10px}
+.sc-srch-o{cursor:pointer;border-radius:12px}
+.sc-srch-o.main{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:9px 10px;min-height:56px}
+.sc-srch-o[aria-selected="true"]{background:#243949;outline:2px solid #fff;outline-offset:-2px}
+.sc-srch-o.main:hover{background:#243949}
+.sc-srch-art{flex:none;width:64px;height:36px;border-radius:7px;overflow:hidden;background:var(--sc-night)}
+.sc-srch-art img{display:block;width:100%;height:100%;object-fit:cover}
+.sc-srch-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--sc-text)}
+.sc-srch-ic svg{width:20px;height:20px}
+.sc-srch-ic.cls{font-weight:700;font-size:14px;background:rgba(143,196,209,.18)}
+.sc-srch-ic.earned{background:rgba(212,175,106,.22);color:#F3DDB0}
+.sc-srch-ic.on-its-way{background:rgba(235,141,105,.2);color:#FFD9CA}
+.sc-srch-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sc-srch-tx b{font-size:15.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.sc-srch-tx small{font-size:13.5px;line-height:1.4;color:var(--sc-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sc-srch-tags{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sc-srch-tag{font-size:12.5px;font-weight:700;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px;white-space:nowrap;color:#E3EAEE}
+.sc-srch-tag.on{border-color:var(--color-orange-light);color:#FFD9CA}
+.sc-srch-show{flex:none;background:var(--color-orange);color:#fff;border-radius:999px;padding:0 16px;height:36px;display:inline-flex;align-items:center;font-weight:700;font-size:14px;white-space:nowrap}
+.sc-srch-o.chip{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid rgba(255,255,255,.32);border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.sc-srch-o.chip:hover{background:rgba(255,255,255,.1)}
+.sc-srch-exs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 10px}
+.sc-srch-exs .sc-srch-row{padding:0}
+.sc-srch-empty{margin:0;padding:12px 18px 6px;font-size:14.5px;color:var(--sc-soft)}
+.sc-srch-empty b{color:var(--sc-text)}
+.sc-srch-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:8px;padding:12px 18px;border-top:1px solid var(--sc-line);font-size:12.5px;color:var(--sc-soft)}
+.sc-srch-foot kbd{font:700 11.5px/1 var(--font-ui);border:1px solid rgba(255,255,255,.3);border-radius:5px;padding:2px 5px}
+@media (hover:none){.sc-srch-keys,.sc-srch-k{display:none}}
+/* Where the bar has no room: the button, and the box across the top once it's pressed. */
+.sc-srch[data-fit="mid"]{--srch-w:170px}
+.sc-srch[data-fit="btn"] .sc-srch-btn{display:grid}
+.sc-srch[data-fit="btn"] .sc-srch-box{display:none}
+@media (max-width:420px){.sc-srch-btn{display:grid}.sc-srch-box{display:none}}
+.sc-srch.open .sc-srch-box{display:flex;position:fixed;z-index:46;top:8px;left:auto;right:8px;width:min(720px,calc(100vw - 16px));height:52px;background:var(--sc-card);border-color:#fff;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
+.sc-srch.open .sc-srch-done{display:grid}
+.sc-srch.open .sc-srch-k{display:none}
+@media (prefers-reduced-motion:reduce){.sc-srch-box{transition:none}}

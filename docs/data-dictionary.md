@@ -253,7 +253,7 @@ Jodi's voice sends the shared `audio_mode` unprefixed, as The Dig does. New meta
 
 ### Help Center (`help_*`, stream `help`)
 
-Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher` / `student` / `unknown`).
+Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher` / `student` / `unknown`). The dashboard search's four events (`search_*`, `suggest_click`, AA-160) ride this stream (`window.AgHelp.searchEvent`); their meta is made in one place, `public/js/search-core.js` `eventMeta()`, which drops a student's query whatever the caller passes. Matching runs on the device: nothing else about a search leaves it.
 
 | Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
@@ -261,6 +261,10 @@ Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher`
 | `help_article` | An article was opened (`article`, `source`). | Which articles are used. | Admin · Teacher | 2 years |
 | `help_read` | An article was read (`article`, `secs`, `scroll`). | Whether articles are read. | Admin · Teacher | 2 years |
 | `help_search` | A search (`results`, `found`; the cleaned query `q` **only for a teacher**, with emails and long numbers masked). | Missing articles. | Admin · Teacher | 2 years |
+| `search_open` | (AA-160, SR1) The dashboard's search box was opened (`public/dashboard/search.js`): `source` is `slash` (the / key), `button` (the magnifying glass), `click`, `typing` or `keys`; `count` is how many suggestions it showed. **Never what was typed.** | How often search is reached for, and by which way in. | Admin · Teacher | 2 years |
+| `search_result_click` | (AA-160) A result was pressed: `itemType` (`lesson`, `help`, `badge`, `class`), `id` (the lesson, article, skill or class code), `rank` (its place in the list, 1 first) and `action` (`open`, `read`, `tour`, `show`, `signup`, `assign`, `assign-preview`, `copy`, `switch`, `class`, `badges`). **Never the query**, from anyone. | The share of searches that end in a click (SR1's number); what people look for, by what they pick. | Admin · Teacher | 2 years |
+| `search_no_results` | (AA-160) A search found nothing, once typing stopped (900 ms). A **student's** carries nothing at all; a **teacher's** carries `q`, cleaned like `help_search`'s (emails and long numbers masked), and none when it is over 80 characters. | Words teachers use that the index or the synonym list (`public/data/search-synonyms.json`) is missing. | Admin · Teacher | 2 years |
+| `suggest_click` | (AA-160) A "Suggested for you" step was pressed (the box empty): `id` (the suggestion, e.g. `students-in`, `see-results`, `next-assignment`; `public/js/search-core.js` `suggestions()`) and `rank`. | Clicks on the suggested next step (SR1's number); which stage's suggestions are used. | Admin · Teacher | 2 years |
 | `help_shortcut` | A shortcut was followed (`shortcut`, `article`). | Which shortcuts help. | Admin · Teacher | 2 years |
 | `help_tour` | A "Show me" tour step (`tour`, `event`, `step`, `source`). `event` is `start`, `step`, `skip`, `done`, `exit`, `closed`, `replaced`, `already` or `empty`, plus (AA-127) `pause` (the person stepped away from the tour, as it invited: the Welcome tour in a teacher's student view) and `resume` (they came back; the tour carries on at the same `step`). A `done` always follows a `step` event for the tour's last step. | Whether tours are finished; how often a tour is paused and resumed. Insider's tour funnel (`public/insider/help-funnel.js`) ignores `pause`/`resume` for its step percentages. | Admin · Teacher | 2 years |
 | `help_vote` | "Did this help?" (`article`, `vote`). | Article quality. | Admin · Teacher | 2 years |

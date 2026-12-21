@@ -1,0 +1,43 @@
+# Search walk (SR1, AA-160): the dashboard's search box. A student and a new teacher at 1366 and
+# 320 px: "/" opens it, suggestions match the happy-path stage, ↑ ↓ Enter Esc work, "delete a
+# class" ranks its article first, Show me starts the tour, No match offers examples (and "Tell
+# us" to a teacher), the top bar still fits; signed-in teachers with no students and with first
+# results get their stage's suggestions. A student's search events never carry what they typed;
+# axe finds nothing in the box. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Search walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/search-core.js'
+      - 'public/data/search-index.json'
+      - 'public/data/search-synonyms.json'
+      - 'public/dashboard/**'
+      - 'public/help/**'
+      - 'public/mission-control/**'
+      - 'tests/search-walk.test.mjs'
+      - '.github/workflows/search-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:search-walk
