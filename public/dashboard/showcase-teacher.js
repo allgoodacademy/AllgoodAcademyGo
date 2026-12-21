@@ -298,7 +298,9 @@ export function detailButtons(i) {
         else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
         else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${what}<span class="sr">: ${esc(i.name)}</span></button>`;
     }
-    return assign + present + tryIt;
+    // AA-159: "Copy for lesson plan" beside Assign: plain text, the skills' I can lines and standard codes.
+    const plan = C.ST.ready() && C.ST.hasMedal(i) ? `<button class="sc-btn ghost" type="button" data-t="plan-copy" data-tid="${esc(i.id)}"><span>Copy for lesson plan</span><span class="sr">: ${esc(i.name)}</span></button>` : '';
+    return assign + plan + present + tryIt;
 }
 export function detailAfter(i) {
     const t = T();
@@ -542,6 +544,20 @@ async function saveSheet(remove) {
     }
 }
 
+// "Copy for lesson plan" (AA-159). The label says what happened for a moment, then goes back.
+async function copyPlan(btn) {
+    const i = C.BY().get(btn.dataset.tid);
+    const text = i ? C.ST.planText(i) : '';
+    if (!text) return;
+    const lab = btn.querySelector('span');
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+    btn.dataset.copied = ok ? 'yes' : 'no';
+    if (lab) lab.textContent = ok ? 'Copied ✓' : 'Copy failed. Try again';
+    C.live(ok ? 'Copied for your lesson plan.' : 'Could not copy. Try again.');
+    setTimeout(() => { if (lab) lab.textContent = 'Copy for lesson plan'; delete btn.dataset.copied; }, 1800);
+}
+
 // ---------------------------------------------------------------- events --------------------
 // Called first by showcase.js for every click inside the Showcase; true = handled.
 export function onClick(e) {
@@ -560,6 +576,7 @@ export function onClick(e) {
     if (a === 'plan') { C.closeAcct(false); if (api) api.openPro('upgrade'); return true; }
     if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
+    if (a === 'plan-copy') { copyPlan(t); return true; }
     if (!api) return true;
     if (['switch', 'newclass', 'rename', 'delete', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
     if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }

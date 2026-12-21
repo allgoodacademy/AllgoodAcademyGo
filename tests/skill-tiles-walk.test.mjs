@@ -47,7 +47,7 @@ before(async () => {
 after(async () => { if (browser) await browser.close(); if (srv) await srv.close(); });
 
 async function start(id, width = 1280) {
-    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 800 }, reducedMotion: 'reduce' });
+    const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 800 }, reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write'] });
     const offsite = [];
     await ctx.route('**/*', (r) => {
         const u = r.request().url();
@@ -161,6 +161,9 @@ for (const [id, what] of STUDENTS) {
             const dlg = await openLab(page, 'privacy-security');
             const t = await dlg.innerText();
             assert.match(t, /You'll practice/i);
+            // Standards are a teacher's: a student's pop-up has no chips, no Standards row, no copy button.
+            assert.equal(await dlg.locator('.st-std, .st-every, .st-case, [data-t="plan-copy"]').count(), 0, 'students see no standards');
+            assert.doesNotMatch(t, /Standards|lesson plan/i);
             assert.match(t, /Get a skill right on the first try in two different lessons to earn its badge\. You keep it for good\./);
             assert.match(t, /Badges earned\s+\d+ of \d+/);
             assert.equal(await dlg.locator('.sc-d-head .st-art').count(), 1, 'the pop-up shows the medal picture');
@@ -204,6 +207,29 @@ for (const [id, what] of TEACHERS) {
                 assert.match(t, /Skills it teaches/i);
                 assert.match(t, /Your focus/);
                 assert.doesNotMatch(t, /Reteach first|Not enough yet/);
+                // Standards: codes as chips; a code every skill shares is said once above the rows.
+                const every = await dlg.locator('.st-every').innerText();
+                assert.match(every, /^Every skill here:\s*CASEL Responsible Decision-Making$/);
+                assert.equal(await dlg.locator('.st-row-s .st-std', { hasText: 'CASEL Responsible Decision-Making' }).count(), 0, 'the shared code is left off the rows');
+                const spot = dlg.locator('.st-row-s[data-skill="dc.safety.spot-scam"]');
+                assert.match(await spot.locator('b').innerText(), /Spot a scam.*Your focus.*Case 1/s, 'name, focus chip, then the case');
+                assert.deepEqual(await spot.locator('.st-std').allInnerTexts(), ['CSTA MS-SYS-SE-33']);
+                const perm = dlg.locator('.st-row-s[data-skill="dc.privacy.app-permissions"]');
+                assert.match(await perm.locator('b').innerText(), /Case 2/);
+                assert.deepEqual(await perm.locator('.st-std').allInnerTexts(), ['ISTE 2d', 'CSTA MS-DAT-IM-28']);
+                assert.equal(await dlg.locator('.sc-facts dt', { hasText: /^Standards$/ }).locator('xpath=following-sibling::dd[1]').innerText(), '6 · CASEL, ISTE, CSTA');
+                // Copy for lesson plan: plain text, the lesson and minutes, then a line per skill. Codes only.
+                await dlg.locator('[data-t="plan-copy"]').click();
+                await page.waitForFunction(() => document.querySelector('[data-t="plan-copy"]').dataset.copied === 'yes');
+                const copied = await page.evaluate(() => navigator.clipboard.readText());
+                const lines = copied.split('\n');
+                assert.match(lines[0], /^Privacy & Security · \d+ min$/);
+                assert.equal(lines.length, 6, 'a line per skill (5) under the title');
+                assert.equal(lines[2], '- I can allow only the access an app really needs and deny the rest. (CASEL Responsible Decision-Making, ISTE 2d, CSTA MS-DAT-IM-28)');
+                assert.ok(lines.slice(1).every((l) => /^- I can .+\([^)]+\)$/.test(l)), 'I can line then codes');
+                assert.doesNotMatch(copied, /<|&lt;/, 'plain text');
+                await dlg.locator('.sc-d-skills').scrollIntoViewIfNeeded();
+                await shot(page, `${id}-popup-standards.png`);
                 await shot(page, `${id}-popup.png`);
                 await closePop(page);
             }

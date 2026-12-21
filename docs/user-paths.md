@@ -32,7 +32,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | T-10 | Free teacher hits the 1-class / 30-student limit, sees Pro | T5 | 🟡 | — | `help:pro`; `docs/playbook/free-vs-pro.md` | t-free | No walk test |
 | T-11 | Buys Pro, cancels, asks for refund | T5 | 🟡 | `tests/policies.test.mjs` | `help:pro`; `docs/playbook/policies/billing.md`; /policies/, /terms.html | — | AA-36, AA-35. Billing logic is covered by `functions/test/` only; the page test covers the policy text; no walk of the purchase |
 | T-12 | Teacher of two classes switches between them | T5 | 🟡 | — | `help:more-classes` | t-pro | No walk test |
-| T-13 | Reads a lesson's skills and how the class is doing on each (Skills it teaches, Reteach first) from its tile | T3 | ✅ | `tests/skill-tiles-walk.test.mjs` | `docs/playbook/skill-badges.md` | t-just, t-wait, t-pro | AA-159 (ST1): "Your focus" flag and chip; assigned tiles say "x of y finished"; the pop-up's numbers are Reports → Skills' own count (`agTeacher.classSkills`); under 5 finished it says "Not enough yet" |
+| T-13 | Reads a lesson's skills and how the class is doing on each (Skills it teaches, Reteach first) from its tile | T3 | ✅ | `tests/skill-tiles-walk.test.mjs` | `docs/playbook/skill-badges.md` | t-just, t-wait, t-pro | AA-159 (ST1): each skill row shows its Case, "Your focus", the I can line and its standard codes as chips (a code every skill shares is said once as "Every skill here"); Standards fact ("6 · CASEL, ISTE, CSTA"); Copy for lesson plan (plain text, codes only); "Your focus" flag and chip; assigned tiles say "x of y finished"; the pop-up's numbers are Reports → Skills' own count (`agTeacher.classSkills`); under 5 finished it says "Not enough yet" |
 
 ## Student paths
 

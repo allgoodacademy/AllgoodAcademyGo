@@ -126,6 +126,60 @@ export function earnedFact(item) {
     return ['Badges earned', `${n} of ${v.ids.length}`];
 }
 
+
+// ---------------------------------------------------------------- standards (teacher) -----
+// skills.json `standards` per skill: codes only, never a written-out statement (Curriculum &
+// Learning Science has to verify a source for those first). A framework is the code's first word.
+const FW_ORDER = ['CASEL', 'ISTE', 'CSTA', 'CCSS', 'ACTFL'];
+const stdsOf = (id) => ((CAT && CAT[id] && CAT[id].standards) || []);
+const fwOf = (code) => String(code).split(' ')[0];
+/* The lesson's standards: every code once, the codes that every skill shares (only when there are
+   two or more skills), and each skill's own. */
+export function lessonStandards(item) {
+    const ids = skillsOf(item);
+    const all = [...new Set(ids.flatMap(stdsOf))];
+    const common = ids.length > 1 ? all.filter((c) => ids.every((id) => stdsOf(id).includes(c))) : [];
+    const frameworks = [...new Set(all.map(fwOf))].sort((a, b) => {
+        const x = FW_ORDER.indexOf(a), y = FW_ORDER.indexOf(b);
+        return (x < 0 ? 99 : x) - (y < 0 ? 99 : y);
+    });
+    return { ids, all, common, frameworks };
+}
+/* "Case 2" / "Cases 1, 3": where the lesson teaches this skill, from the registry `items` keys.
+   A Challenge's keys start at 0 and its pieces are "moments". A game has no numbered cases. */
+export function caseLabel(item, id) {
+    const row = REG.get(item.id);
+    if (!row || item.type === 'game') return '';
+    const base = item.type === 'challenge' ? 1 : 0;
+    const ns = Object.entries(row.items || {})
+        .filter(([k, it]) => /^\d+$/.test(k) && it && (it.skills || []).includes(id))
+        .map(([k]) => Number(k) + base).sort((a, b) => a - b);
+    if (!ns.length) return '';
+    const w = item.type === 'challenge' ? 'Moment' : 'Case';
+    return `${w}${ns.length > 1 ? 's' : ''} ${ns.join(', ')}`;
+}
+const chips = (codes, said = true) => (codes.length
+    ? `<span class="st-stds">${said ? '<span class="sr">Standards: </span>' : ''}${codes.map((c) => `<span class="st-std">${esc(c)}</span>`).join(' ')}</span>` : '');
+/* The facts-list row: "6 · CASEL, ISTE, CSTA". */
+export function standardsFact(item) {
+    if (!CAT) return null;
+    const { all, frameworks } = lessonStandards(item);
+    return all.length ? ['Standards', `${all.length} · ${frameworks.join(', ')}`] : null;
+}
+/* "Copy for lesson plan": plain text. The lesson name and minutes, then a line per skill: its I can
+   line and its standard codes. */
+export function planText(item) {
+    const v = view(item, { teacher: true });
+    if (!v) return '';
+    const head = [item.name, item.minutes].filter(Boolean).join(' · ');
+    const lines = v.ids.map((id) => {
+        const k = CAT[id] || {};
+        const codes = stdsOf(id);
+        return `- ${k.canDo || nameOf(id, true)}${codes.length ? ` (${codes.join(', ')})` : ''}`;
+    });
+    return [head, ...lines].join('\n');
+}
+
 const AREA_BAR = (id) => areaOf(id).color;
 /* A teacher's pop-up section. `cls` is agTeacher.classSkills(id) for an assigned item, else null.
    `className` the class's name. */
@@ -133,13 +187,17 @@ export function teacherSection(item, { focus = [], assigned = false, cls = null,
     const v = view(item, { teacher: true, focus });
     if (!v) return '';
     const chip = (id) => (focus.includes(id) ? ' <span class="st-chip">Your focus</span>' : '');
-    const plain = v.ids.map((id) => {
+    const std = lessonStandards(item);
+    const every = std.common.length ? `<p class="st-every"><b>Every skill here:</b> ${chips(std.common, false)}</p>` : '';
+    const own = (id) => chips(stdsOf(id).filter((c) => !std.common.includes(c)));
+    const cs = (id) => { const c = caseLabel(item, id); return c ? ` <span class="st-case">${esc(c)}</span>` : ''; };
+    const plain = every + `<ul class="st-list" role="list">` + v.ids.map((id) => {
         const k = CAT[id] || {};
         return `<li class="st-row-s" data-skill="${esc(id)}">${badgeHTML(id, 'earned', { size: 44 })}
-            <span class="st-txt"><b>${esc(k.name || id)}${chip(id)}</b><span>${esc(k.canDo || '')}</span></span></li>`;
-    }).join('');
+            <span class="st-txt"><b>${esc(k.name || id)}${chip(id)}${cs(id)}</b><span>${esc(k.canDo || '')}</span>${own(id)}</span></li>`;
+    }).join('') + '</ul>';
     if (!assigned || !cls) {
-        return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">Skills it teaches</h3><ul class="st-list" role="list">${plain}</ul></section>`;
+        return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">Skills it teaches</h3>${plain}</section>`;
     }
     const pct = cls.n ? Math.round((cls.finished / cls.n) * 100) : 0;
     const head = `<p class="st-fin"><b>${cls.finished} of ${cls.n} finished</b></p>
@@ -147,12 +205,12 @@ export function teacherSection(item, { focus = [], assigned = false, cls = null,
     if (cls.finished < MIN_FINISHED) {
         return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">How ${esc(className)} is doing</h3>${head}
             <p class="st-nem">Not enough yet. Skill results show once ${MIN_FINISHED} students finish. ${cls.finished} of ${cls.n} so far.</p></section>
-            <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3><ul class="st-list" role="list">${plain}</ul></section>`;
+            <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3>${plain}</section>`;
     }
     if (!cls.skills.length) {
         // A lesson with no first-try checks of its own: the count of who finished, and its skills.
         return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">How ${esc(className)} is doing</h3>${head}</section>
-            <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3><ul class="st-list" role="list">${plain}</ul></section>`;
+            <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3>${plain}</section>`;
     }
     const by = new Map(cls.skills.map((s) => [s.id, s]));
     const re = cls.reteach ? `<p class="st-re"><b>Reteach first:</b> ${esc(nameOf(cls.reteach, true))}</p>` : '';
@@ -162,10 +220,10 @@ export function teacherSection(item, { focus = [], assigned = false, cls = null,
         const have = s && s.checks;
         const share = have ? Math.round((s.right / s.checks) * 100) : 0;
         return `<li class="st-row-s st-has" data-skill="${esc(id)}">${badgeHTML(id, 'earned', { size: 44 })}
-            <span class="st-txt"><b>${esc(k.name || id)}${chip(id)}</b><span>${esc(k.canDo || '')}</span>
+            <span class="st-txt"><b>${esc(k.name || id)}${chip(id)}${cs(id)}</b><span>${esc(k.canDo || '')}</span>${own(id)}
                 <span class="st-meter"><span class="st-bar" aria-hidden="true"><i style="width:${share}%;background:${AREA_BAR(id)}"></i></span><em>${have ? `${s.right} of ${s.checks} answers` : 'No checks yet'}</em></span></span></li>`;
     }).join('');
     return `<section class="st-sec" aria-labelledby="st-h"><h3 id="st-h">How ${esc(className)} is doing</h3>${head}${re}</section>
-        <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3><ul class="st-list" role="list">${rows}</ul>
+        <section class="st-sec" aria-labelledby="st-h2"><h3 id="st-h2">Skills it teaches</h3>${every}<ul class="st-list" role="list">${rows}</ul>
         <p class="st-fine">Answers right on the first try.</p></section>`;
 }

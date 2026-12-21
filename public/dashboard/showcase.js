@@ -756,7 +756,11 @@ function openDetail(id, opener, keepFocus = false) {
     // The teacher tile (registry `teacher`, AID1): teacher view only. Students get the student
     // blurb and never a grade level.
     const tt = isT() && i.src && i.src.teacher;
-    if (tt && tt.standards && tt.standards.length) facts.push(['Standards', standardsLine(i)]);
+    // AA-159: a teacher sees the skills' standards as a count with the frameworks named. The lesson's
+    // own curated codes (registry `teacher.standards`, AID1) stay, under "Lesson standards".
+    const stStd = stMedal && isT() ? ST.standardsFact(i) : null;
+    if (stStd) facts.push(stStd);
+    if (tt && tt.standards && tt.standards.length) facts.push([stStd ? 'Lesson standards' : 'Standards', standardsLine(i)]);
     const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
