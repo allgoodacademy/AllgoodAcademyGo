@@ -31,6 +31,7 @@
  */
 import { ARTICLES, GROUPS, ON_VIEW, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
 import { point, stop as stopPoint, active as pointing } from '/help/pointer.js';
+import { eventMeta as searchEventMeta } from '/js/search-core.js';
 
 const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 const PAGE = document.getElementById('agh-page');
@@ -606,4 +607,14 @@ function nsStep(step, event) {
     if (MODE !== 'panel' || !isTeacherPage() || !NS_STEPS.includes(step) || !NS_EVENTS.includes(event)) return;
     track('ns_step', { step, event });
 }
-window.AgHelp = { open: openPanel, tour: startTour, point, stopPoint, pointing, nsStep };
+/* ================= dashboard search's events (AA-160, SR1) ================= */
+// search_open, search_result_click, search_no_results, suggest_click, from /dashboard/search.js.
+// Cleaned again here by search-core.js eventMeta(): from anyone but a teacher's face, never the
+// query. A teacher's search_no_results keeps it (80 characters at most, emails and long numbers
+// masked), as help_search does.
+function searchEvent(name, meta) {
+    if (MODE !== 'panel') return;
+    const m = searchEventMeta(name, meta || {}, { teacher: isTeacherPage() });
+    if (m) track(name, m);
+}
+window.AgHelp = { open: openPanel, tour: startTour, point, stopPoint, pointing, nsStep, searchEvent };

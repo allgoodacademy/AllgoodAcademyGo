@@ -409,11 +409,13 @@ const overflow = (page) => page.evaluate(() => {
     });
     // Nothing overlaps: the avatar, Comms and the pills don't sit on each other or on the tabs.
     const box = (id) => { const e = document.getElementById(id); return e && !e.hidden && e.getClientRects().length ? e.getBoundingClientRect() : null; };
-    const ids = ['sc-cls-btn', 'sc-mkclass', 'sc-asstu', 'sc-savepill', 'sc-help', 'sc-comms', 'sc-av'];
+    const ids = ['sc-cls-btn', 'sc-mkclass', 'sc-asstu', 'sc-savepill', 'sc-srch-box', 'sc-srch-btn', 'sc-help', 'sc-comms', 'sc-av'];   // AA-160: the search box or its button
     const tabs = document.querySelector('.sc-tabs');
     const tb = tabs && getComputedStyle(tabs).position !== 'fixed' ? tabs.getBoundingClientRect() : null;
     const hit = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     ids.forEach((a, i) => { ids.slice(i + 1).forEach((b) => { if (hit(box(a), box(b))) out.push(`${a} overlaps ${b}`); }); if (hit(box(a), tb)) out.push(`${a} overlaps the tabs`); });
+    // AA-160: when something is off, say how the search box fitted itself and what the bar holds.
+    if (out.length) out.push(`(search fit: ${(document.getElementById('sc-srch') || { dataset: {} }).dataset.fit}; ${[...document.querySelectorAll('.sc-brand, .sc-tabs, .sc-me > *')].filter((e) => e.getClientRects().length).map((e) => `${e.id || e.className.split(' ')[0]} ${Math.round(e.getBoundingClientRect().left)}+${Math.round(e.getBoundingClientRect().width)}`).join(', ')}; fonts ${document.fonts ? document.fonts.status : '?'})`);
     return out;
 });
 async function faces(ctx) {
@@ -432,6 +434,8 @@ test('TR1: the top bar fits at every width, in all four faces, with and without 
                 await page.setViewportSize({ width: w, height: 768 });
                 if (face === 'student') await page.evaluate(() => { document.getElementById('sc-savepill').hidden = false; });   // the widest student bar
                 await page.waitForTimeout(120);
+                // AA-160: the search box fits itself to the bar within a frame or two of a change.
+                await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
                 const o = await overflow(page);
                 if (o.length) problems.push(`${face}${strip ? ' + strip' : ''} @${w}: ${o.join('; ')}`);
                 if (SHOTS && (w === 1024 || w === 768 || w === 700)) await shot(page, `top-${face.replace(/\W+/g, '-')}${strip ? '-strip' : ''}-${w}`);

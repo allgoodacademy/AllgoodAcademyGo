@@ -23,6 +23,9 @@
 // its teacher face (html.ag-sc-teacher): a Class tab second (Mission Control), the class
 // switcher pill, Comms (SC4: "Send a note to HQ"), a teacher Home, Assign on the product page.
 //
+// SEARCH (AA-160, SR1): the search box in the top bar (#sc-srch, before the ? button) is
+// /dashboard/search.js, mounted in start(). Its rules are /js/search-core.js.
+//
 // HELP (SC4): the ? button in the top bar, for everyone, opens /help/help.js's panel ("Help on
 // this page"); students also have Help in the avatar menu. help.js finds the button by its id,
 // sc-help, and reads the current tab from .sc-view / .sc-cpane. That face is /dashboard/showcase-teacher.js,
@@ -382,6 +385,7 @@ function frame() {
             <button class="sc-savepill sc-sonly" type="button" id="sc-savepill" hidden>${UI.save}<span>Save my progress</span></button>
             <a class="sc-mkpill sc-tonly" id="sc-mkclass" href="${SIGN_UP}" hidden><span aria-hidden="true">＋</span><span class="t">Make my free class</span></a>
             <button class="sc-mkpill" id="sc-asstu" type="button" hidden><span class="t">See it as a student</span></button>
+            <div class="sc-srch" id="sc-srch"></div>
             <button class="sc-iconbtn" type="button" id="sc-help" aria-haspopup="dialog" aria-label="Help on this page">${UI.help}</button>
             <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
@@ -1436,6 +1440,15 @@ function start() {
     wireForms();
     window.agShowcase = { teacherHooks };
     window.dispatchEvent(new CustomEvent('ag:showcase'));
+    // SEARCH (AA-160, SR1): the box in the top bar, /dashboard/search.js. It reads the catalog and
+    // opens things through these hooks, so it never draws an item or a page of its own.
+    import('/dashboard/search.js').then((m) => m.mount($('sc-srch'), {
+        byId: (id) => BY.get(id),
+        progress: progressOf,
+        keepGoing,
+        openDetail(id, opener) { if (!BY.has(id)) return false; openDetail(id, opener); return true; },
+        show(v) { const dlg = $('sc-detail'); if (dlg.open) dlg.close(); history.replaceState(null, '', `#${v}`); show(v, { focus: true }); },
+    })).catch((e) => console.warn('[Showcase] search', e));
     if (isT()) loadTeacher();
     // Comms in the drawer for everyone: students' messages from HQ, teachers' "Send a note to HQ".
     if (window.Comms) window.Comms.useDrawer($('comms-drawer'));

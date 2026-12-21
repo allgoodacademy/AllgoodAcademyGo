@@ -157,7 +157,7 @@ export const ARTICLES = [
             'Press **Download gradebook CSV** to take it to your gradebook. It holds only what the report shows.',
         ],
         shortcuts: ['open-reports'],
-        words: 'reports data results scores progress drill down analytics stuck struggling check in reteach gradebook csv export',
+        words: 'reports data results scores progress drill down analytics stuck struggling check in reteach gradebook csv export who finished',
     },
     // MH1 (AA-138): the teacher check-in card (public/mission-control/checkin.js).
     {

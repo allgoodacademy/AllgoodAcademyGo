@@ -243,4 +243,12 @@ function watch() {
 setInterval(watch, 500);
 watch();
 function decideNxNow() { const r = decide(); return r && r.nx; }
-window.agNextStep = { redraw: draw };
+// AA-160 (SR1): search's "Suggested for you" reads the same stage as this card: the step on
+// screen (try | class | code | assign | results; '' when there is no card), whether it is the
+// waiting one, and the What's next pick. Read only; it records nothing.
+function stage() {
+    const r = decide();
+    if (!r) return null;
+    return { step: r.cur ? r.cur.id : '', waiting: !!(r.cur && r.cur.waiting), nx: r.nx ? { id: r.nx.pick.id, name: r.nx.pick.name } : null };
+}
+window.agNextStep = { redraw: draw, stage };
