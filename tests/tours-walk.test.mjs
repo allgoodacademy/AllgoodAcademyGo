@@ -432,6 +432,8 @@ test('TR1: the top bar fits at every width, in all four faces, with and without 
                 await page.setViewportSize({ width: w, height: 768 });
                 if (face === 'student') await page.evaluate(() => { document.getElementById('sc-savepill').hidden = false; });   // the widest student bar
                 await page.waitForTimeout(120);
+                // AA-160: the search box fits itself to the bar within a frame or two of a change.
+                await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
                 const o = await overflow(page);
                 if (o.length) problems.push(`${face}${strip ? ' + strip' : ''} @${w}: ${o.join('; ')}`);
                 if (SHOTS && (w === 1024 || w === 768 || w === 700)) await shot(page, `top-${face.replace(/\W+/g, '-')}${strip ? '-strip' : ''}-${w}`);

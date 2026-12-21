@@ -194,7 +194,7 @@ async function axe(page, where) {
     assert.deepEqual(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), [], `${where}: axe finds nothing in the search`);
 }
 // Nothing in the top bar off the screen (the measure tours-walk's TR1 uses), and no sideways scroll.
-const barFits = (page) => page.waitForTimeout(300).then(() => page.evaluate(() => {
+const barFits = (page) => page.waitForTimeout(300).then(() => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))).then(() => page.evaluate(() => {
     const out = [];
     document.querySelectorAll('.sc-top a, .sc-top button, .sc-top input').forEach((el) => {
         if (el.closest('[hidden]') || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return;

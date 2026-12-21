@@ -361,8 +361,8 @@ function closePanel({ focusBack = false } = {}) {
         wrap.classList.remove('open');
         btn.setAttribute('aria-expanded', 'false');
         if (focusBack) (opener && document.contains(opener) && opener.getClientRects().length ? opener : btn).focus();
-        refit();
     }
+    refit();
 }
 function openWide(source) {
     opener = document.activeElement;
@@ -499,7 +499,8 @@ function crowded() {
     return false;
 }
 function fit() {
-    if (!wrap || wrap.classList.contains('open')) return;
+    // Never while the box is in use: hiding a focused box would drop the person's focus.
+    if (!wrap || open || wrap.classList.contains('open') || document.activeElement === input) return;
     for (const f of ['wide', 'mid', 'btn']) {
         wrap.dataset.fit = f;
         if (f === 'btn' || !crowded()) break;
@@ -515,6 +516,7 @@ export function mount(host, hooks) {
     input.addEventListener('focus', () => { openPanel(nextSource || 'click'); nextSource = ''; });
     input.addEventListener('input', () => { if (!open) openPanel('typing'); draw(); });
     input.addEventListener('keydown', onKey);
+    input.addEventListener('blur', () => refit());
     input.addEventListener('click', () => { if (!open) openPanel('click'); });
     btn.addEventListener('click', () => openWide('button'));
     wrap.querySelector('#sc-srch-x').addEventListener('click', () => { input.value = ''; input.focus(); draw(); });
@@ -540,7 +542,7 @@ export function mount(host, hooks) {
         e.preventDefault();
         focusSearch('slash');
     });
-    window.addEventListener('resize', () => { if (open) place(); refit(); });
+    window.addEventListener('resize', () => { if (open) place(); fit(); refit(); });
     // The bar changes under the box (a class pill, the save pill, the teacher's face): fit again.
     const me = wrap.closest('.sc-me');
     if (me && window.MutationObserver) {
@@ -551,7 +553,11 @@ export function mount(host, hooks) {
     // Chromium can apply the bar's own :has() rules a frame late (showcase.css, AA-140), which
     // moves things after a fit: watch the bar's size too. fit() leaves the same layout each time
     // it runs on the same bar, so this settles.
-    if (me && window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(me); ro.observe(me.closest('.sc-top') || me); }
+    // Web fonts arriving late widen the tabs and push the buttons right without resizing .sc-me,
+    // so every part of the bar is watched, and the fonts too (CI caught it, AA-160).
+    const bar = me && me.closest('.sc-top');
+    if (bar && window.ResizeObserver) { const ro = new ResizeObserver(refit); [bar, ...bar.children, ...me.children].forEach((el) => ro.observe(el)); }
+    if (document.fonts) { document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone', refit); }
     refit();
     window.addEventListener('scroll', () => { if (open) place(); }, { passive: true });
     ['ag:dash', 'ag:teacher', 'ag:role'].forEach((ev) => window.addEventListener(ev, () => { label(); if (open) draw(); }));
