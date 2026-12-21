@@ -209,6 +209,32 @@ export function renderHero() {
     <div class="sc-hero-stat"><h2>Assigned this week</h2>${rows || '<p class="sc-faint">Nothing yet. Open anything below and press Assign.</p>'}</div></div>`;
 }
 
+// ---------------------------------------------------------------- skill tiles (AA-159) ------
+// The class's focus skills (AA-134): a teacher tile's lead medal, and its "Your focus" flag.
+export const focusIds = () => { const t = window.agTeacher; return (t && t.focus && t.focus.skills) || []; };
+// An assigned tile's meta line: "x of y finished" ("played" for a game).
+export function tileMeta(i) {
+    const t = T();
+    const w = who(i);
+    if (!t || !w || !w.assigned || i.type === 'estampa') return '';
+    const p = t.progress(i.id);
+    return `${p.done} of ${p.n} ${p.verb}`;
+}
+// The pop-up's skills section: "Skills it teaches", or "How <class> is doing" when it is assigned.
+export function skillSection(i) {
+    const t = T();
+    if (!t || !C.ST.ready() || !C.ST.hasMedal(i)) return '';
+    const w = who(i);
+    const assigned = !!(w && w.assigned);
+    let cls = null;
+    if (assigned) {
+        const p = t.progress(i.id);
+        const s = t.classSkills ? t.classSkills(i.id) : null;
+        cls = { n: p.n, finished: p.done, skills: s ? s.skills : [], reteach: s ? s.reteach : null };
+    }
+    return C.ST.teacherSection(i, { focus: focusIds(), assigned, cls, className: t.className });
+}
+
 export function homeRows() {
     const t = T();
     const d = C.D();
@@ -272,7 +298,9 @@ export function detailButtons(i) {
         else if (FOR) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${est ? `Assign all ${i.niveles.length} levels to` : 'Assign to'} ${esc(forName())}<span class="sr">: ${esc(i.name)}</span></button>`;
         else if (w) assign = `<button class="sc-btn go" type="button" data-t="assign" data-tid="${esc(i.id)}">${what}<span class="sr">: ${esc(i.name)}</span></button>`;
     }
-    return assign + present + tryIt;
+    // AA-159: "Copy for lesson plan" beside Assign: plain text, the skills' I can lines and standard codes.
+    const plan = C.ST.ready() && C.ST.hasMedal(i) ? `<button class="sc-btn ghost" type="button" data-t="plan-copy" data-tid="${esc(i.id)}"><span>Copy for lesson plan</span><span class="sr">: ${esc(i.name)}</span></button>` : '';
+    return assign + plan + present + tryIt;
 }
 export function detailAfter(i) {
     const t = T();
@@ -516,6 +544,20 @@ async function saveSheet(remove) {
     }
 }
 
+// "Copy for lesson plan" (AA-159). The label says what happened for a moment, then goes back.
+async function copyPlan(btn) {
+    const i = C.BY().get(btn.dataset.tid);
+    const text = i ? C.ST.planText(i) : '';
+    if (!text) return;
+    const lab = btn.querySelector('span');
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
+    btn.dataset.copied = ok ? 'yes' : 'no';
+    if (lab) lab.textContent = ok ? 'Copied ✓' : 'Copy failed. Try again';
+    C.live(ok ? 'Copied for your lesson plan.' : 'Could not copy. Try again.');
+    setTimeout(() => { if (lab) lab.textContent = 'Copy for lesson plan'; delete btn.dataset.copied; }, 1800);
+}
+
 // ---------------------------------------------------------------- events --------------------
 // Called first by showcase.js for every click inside the Showcase; true = handled.
 export function onClick(e) {
@@ -534,6 +576,7 @@ export function onClick(e) {
     if (a === 'plan') { C.closeAcct(false); if (api) api.openPro('upgrade'); return true; }
     if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
+    if (a === 'plan-copy') { copyPlan(t); return true; }
     if (!api) return true;
     if (['switch', 'newclass', 'rename', 'delete', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
     if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }

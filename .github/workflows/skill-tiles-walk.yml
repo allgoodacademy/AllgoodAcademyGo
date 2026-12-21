@@ -1,0 +1,49 @@
+# Skill tiles walk (ST1, AA-159): the six demo personas that cover every skill-tile state (a new
+# student, Mia, Faith O., Ms. Okafor, Mr. Diaz, Ms. Rivera), on the BUILT /demo/ (sample data, no
+# emulators): a student tile's lead medal matches My badges, Historias / Estampas / sims / videos /
+# Práctica games keep their art, the pop-up says "You'll practice", Mr. Diaz sees "Not enough yet",
+# Ms. Rivera sees "Reteach first", and nothing scrolls sideways at 390 px. It saves one Home and one
+# pop-up screenshot per persona as the "skill-tiles-shots" artifact.
+name: Skill tiles walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/dashboard/**'
+      - 'public/js/skill-*.js'
+      - 'public/assets/css/skill-badge.css'
+      - 'public/mission-control/teacher.js'
+      - 'public/mission-control/derive.js'
+      - 'public/data/**'
+      - 'scripts/demo/**'
+      - 'scripts/demo-seed/**'
+      - 'scripts/build-demo.mjs'
+      - 'tests/skill-tiles-walk.test.mjs'
+      - '.github/workflows/skill-tiles-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-demo.mjs
+      - run: npm run test:tiles-walk
+        env:
+          TILE_SHOTS: ${{ runner.temp }}/skill-tiles-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skill-tiles-shots
+          path: ${{ runner.temp }}/skill-tiles-shots
+          if-no-files-found: ignore

@@ -334,9 +334,9 @@ export const ARTICLES = [
         title: 'Skills and badges',
         steps: [
             'On **Home**, press **My badges**. Skill badges come first, each with its name beside it. Milestone badges are below them.',
-            'You show a skill when you get it right the first time in two different lessons, like a Lab and its Challenge. After one, it says **On its way**.',
+            'You earn a skill badge when you get the skill right on the first try in two different lessons, like a Lab and its Challenge. After one, it says **On its way · 1 of 2 lessons**.',
             'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
-            'Shown skills stay shown. Finishing things earns milestone badges, never a skill badge. Nobody else sees your badges, and they aren\'t a grade.',
+            'A **Badge earned** stays yours for good. Finishing things earns milestone badges, never a skill badge. Nobody else sees your badges, and they aren\'t a grade.',
         ],
         words: 'skills my skills my badges badge milestone shown on its way not yet next lesson first try',
     },

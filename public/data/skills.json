@@ -2,8 +2,8 @@
   "_comment": [
     "THE SKILL CATALOG (AA-130, SK1, 2026-12-19): every skill any item in the portfolio can measure, one file.",
     "A skill is { name (the teacher's), studentName (short, student-facing), canDo (the \"I can…\" line a teacher",
-    "reads), standards (codes only from a signed-off coverage map; [] until Curriculum & Learning Science fills",
-    "it; never invent one), reteach: { module, step } (the item that teaches it best: a registry row id and the",
+    "reads), standards (codes only, checked against each framework's own documents: see _standardsSources; they",
+    "are not limited to the coverage map; never invent one), reteach: { module, step } (the item that teaches it best: a registry row id and the",
     "key of that row's `items`, a 0-based step index for a lab, an item id for an Estampa) }.",
     "Registry rows map items to skills (modules-registry.json `items`). Events carry the item (a step index or an",
     "item id), NEVER the skills: reports join at read time (docs/skills.md). Nothing new is collected.",
@@ -11,14 +11,24 @@
     "A LIVE ID IS NEVER RENAMED: old events would stop joining. Retire a skill by leaving it here, unused.",
     "scripts/check-modules.js fails a skill with no name, studentName or canDo, a bad id, a reteach that is not one",
     "of the skill's own items, and an item naming a skill that is not here. public/data/skills-es.json is a copy of",
-    "the es.* skills, for the pages that read it (check-modules holds the two equal)."
+    "the es.* skills, for the pages that read it (check-modules holds the two equal).",
+    "STANDARDS (AA-159, C&LS, 2026-12-20): every skill has at least one code; scripts/check-modules.js fails a code that is not in one of the shapes ISTE 1.x.y, CSTA, CCSS W.6-8.8, CASEL or ACTFL."
   ],
+  "_standardsSources": {
+    "ISTE": "ISTE Standards for Students (current, iste.org/standards/students; codes 1.x.y). Checked 2026-12-20.",
+    "CSTA": "2026 CSTA PK-12 Computer Science Standards (csteachers.org/pk12standards). Checked 2026-12-20.",
+    "CASEL": "CASEL 5 core competencies (casel.org). Checked 2026-12-20.",
+    "CCSS": "Common Core ELA Writing W.6.8, W.7.8, W.8.8 (Research to Build and Present Knowledge). Checked 2026-12-20.",
+    "ACTFL": "World-Readiness Standards for Learning Languages, Communication goal area (actfl.org). Checked 2026-12-20."
+  },
   "skills": {
     "es.vocab.animals.farm": {
       "name": "Farm animal words",
       "studentName": "Farm animals",
       "canDo": "I can recognize the names of farm animals when I hear them (el gallo, la vaca, los bueyes).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n1",
         "step": "heredia-n1-q1"
@@ -28,7 +38,9 @@
       "name": "Present tense, he/she/it",
       "studentName": "canta · come · camina",
       "canDo": "I can understand what one animal or person does when I hear it (canta, come, camina).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n1",
         "step": "heredia-n1-q1"
@@ -38,14 +50,18 @@
       "name": "Present tense, they",
       "studentName": "They-verbs: caminan",
       "canDo": "I can understand what several animals or people do when I hear it (comen, caminan).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": null
     },
     "es.number.1-10": {
       "name": "Numbers 1–10",
       "studentName": "Counting 1–10",
       "canDo": "I can understand a number from one to ten when I hear it, and count what I see.",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n1",
         "step": "heredia-n1-q4"
@@ -55,7 +71,9 @@
       "name": "Plurals (el → los, -s)",
       "studentName": "One or more: el / los",
       "canDo": "I can tell one from more than one by the article and the ending (el buey, los bueyes).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n1",
         "step": "heredia-n1-q4"
@@ -65,7 +83,9 @@
       "name": "Where things are (está en)",
       "studentName": "Where things are: está en",
       "canDo": "I can understand where something is when I hear está en (la garza está en la vaca).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n2",
         "step": "heredia-n2-q1"
@@ -75,7 +95,9 @@
       "name": "Colors",
       "studentName": "Colors",
       "canDo": "I can recognize colors when I hear them (rojo, amarillo, azul, café).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n3",
         "step": "heredia-n3-q1"
@@ -85,7 +107,9 @@
       "name": "Size (grande, pequeño)",
       "studentName": "Big and small: grande · pequeño",
       "canDo": "I can understand big and small when I hear them (grande, pequeño).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n3",
         "step": "heredia-n3-q2"
@@ -95,7 +119,9 @@
       "name": "Adjective agreement",
       "studentName": "Matching words: rojo / roja",
       "canDo": "I can notice that a describing word changes with what it describes (blanco / blanca, grande / grandes).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n3",
         "step": "heredia-n3-q1"
@@ -105,7 +131,9 @@
       "name": "Question words (quién, dónde, qué)",
       "studentName": "¿Quién? ¿Dónde? ¿Qué?",
       "canDo": "I can understand a short question that starts with ¿quién?, ¿dónde? or ¿qué? and answer it with a picture.",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n1",
         "step": "heredia-n1-q1"
@@ -115,7 +143,9 @@
       "name": "Costa Rican words (chancho, chompipe, café)",
       "studentName": "Costa Rica words",
       "canDo": "I can recognize a few words Costa Ricans use for everyday things (chancho, chompipe, café for brown).",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "estampas-heredia-n2",
         "step": "heredia-n2-q5"
@@ -125,7 +155,9 @@
       "name": "Choose ser or estar",
       "studentName": "Ser or estar",
       "canDo": "I can choose ser or estar to match what a sentence means.",
-      "standards": [],
+      "standards": [
+        "ACTFL Interpretive Communication"
+      ],
       "reteach": {
         "module": "ser-o-estar",
         "step": "scn:p1a"
@@ -139,8 +171,8 @@
         "CASEL Responsible Decision-Making",
         "CASEL Self-Awareness",
         "CASEL Social Awareness",
-        "ISTE 2a",
-        "ISTE 2b"
+        "ISTE 1.2.a",
+        "ISTE 1.2.b"
       ],
       "reteach": {
         "module": "social-intelligence",
@@ -153,7 +185,7 @@
       "canDo": "I can say what happened, why it matters and what I want, without a threat.",
       "standards": [
         "CASEL Relationship Skills",
-        "ISTE 2b"
+        "ISTE 1.2.b"
       ],
       "reteach": {
         "module": "social-intelligence",
@@ -167,7 +199,7 @@
       "standards": [
         "CASEL Relationship Skills",
         "CASEL Social Awareness",
-        "ISTE 2b"
+        "ISTE 1.2.b"
       ],
       "reteach": {
         "module": "social-intelligence",
@@ -181,7 +213,8 @@
       "standards": [
         "CASEL Relationship Skills",
         "CASEL Self-Management",
-        "ISTE 2b"
+        "ISTE 1.2.a",
+        "ISTE 1.2.b"
       ],
       "reteach": {
         "module": "social-intelligence",
@@ -194,6 +227,7 @@
       "canDo": "I can tell a scam from a real message by its pressure, prize or strange link.",
       "standards": [
         "CASEL Responsible Decision-Making",
+        "ISTE 1.2.d",
         "CSTA MS-SYS-SE-33"
       ],
       "reteach": {
@@ -207,7 +241,7 @@
       "canDo": "I can allow only the access an app really needs and deny the rest.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 2d",
+        "ISTE 1.2.d",
         "CSTA MS-DAT-IM-28"
       ],
       "reteach": {
@@ -221,7 +255,7 @@
       "canDo": "I can explain why a long passphrase beats a short, tricky password.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 2d",
+        "ISTE 1.2.d",
         "CSTA MS-SYS-SE-33"
       ],
       "reteach": {
@@ -235,8 +269,8 @@
       "canDo": "I can tell when a stranger is asking where I am or who's home, and block, report and tell an adult.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 2b",
-        "ISTE 2d",
+        "ISTE 1.2.c",
+        "ISTE 1.2.d",
         "CSTA MS-DAT-IM-28",
         "CSTA MS-SOC-HU-43"
       ],
@@ -251,8 +285,7 @@
       "canDo": "I can sign out of my accounts on a shared device, because closing the app isn't enough.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 2b",
-        "ISTE 2d",
+        "ISTE 1.2.d",
         "CSTA MS-SOC-HU-43",
         "CSTA MS-SYS-SE-33"
       ],
@@ -267,7 +300,7 @@
       "canDo": "I can leave a site and search its name to find out who's behind it before I use it.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 3b"
+        "ISTE 1.3.b"
       ],
       "reteach": {
         "module": "digital-citizenship",
@@ -280,7 +313,10 @@
       "canDo": "I can look up each source a chatbot gives to see if it's real and says what it claims.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "ISTE 3b"
+        "ISTE 1.3.b",
+        "CCSS W.6.8",
+        "CCSS W.7.8",
+        "CCSS W.8.8"
       ],
       "reteach": {
         "module": "digital-citizenship",
@@ -294,7 +330,11 @@
       "standards": [
         "CASEL Responsible Decision-Making",
         "CASEL Social Awareness",
-        "ISTE 2c"
+        "ISTE 1.2.a",
+        "ISTE 1.6.b",
+        "CCSS W.6.8",
+        "CCSS W.7.8",
+        "CCSS W.8.8"
       ],
       "reteach": {
         "module": "digital-citizenship",
@@ -308,8 +348,8 @@
       "standards": [
         "CASEL Responsible Decision-Making",
         "CASEL Social Awareness",
-        "ISTE 2b",
-        "ISTE 3b"
+        "ISTE 1.2.b",
+        "ISTE 1.3.b"
       ],
       "reteach": {
         "module": "digital-citizenship",
@@ -320,7 +360,10 @@
       "name": "Check a claim is accurate",
       "studentName": "Get it right",
       "canDo": "I can check whether a claim is accurate before I repeat it.",
-      "standards": [],
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.3.b"
+      ],
       "reteach": {
         "module": "the-rumor-mill",
         "step": "cat:accuracy"
@@ -333,7 +376,8 @@
       "standards": [
         "CASEL Responsible Decision-Making",
         "CASEL Social Awareness",
-        "ISTE 2b"
+        "ISTE 1.2.b",
+        "ISTE 1.2.c"
       ],
       "reteach": {
         "module": "digital-citizenship",
@@ -348,8 +392,7 @@
         "CASEL Responsible Decision-Making",
         "CASEL Self-Awareness",
         "CASEL Social Awareness",
-        "ISTE 2a",
-        "ISTE 2b"
+        "ISTE 1.2.a"
       ],
       "reteach": {
         "module": "professional-brand",
@@ -363,7 +406,7 @@
       "standards": [
         "CASEL Responsible Decision-Making",
         "CASEL Self-Awareness",
-        "ISTE 2a"
+        "ISTE 1.2.a"
       ],
       "reteach": {
         "module": "professional-brand",
@@ -375,6 +418,7 @@
       "studentName": "Hints, not answers",
       "canDo": "I can ask AI for a hint instead of the answer when doing the work myself is the point.",
       "standards": [
+        "CASEL Responsible Decision-Making",
         "ISTE 1.1.a"
       ],
       "reteach": {
@@ -387,6 +431,7 @@
       "studentName": "Know what the task is for",
       "canDo": "I can figure out what an assignment is testing before I decide whether to use AI on it.",
       "standards": [
+        "CASEL Responsible Decision-Making",
         "ISTE 1.1.a"
       ],
       "reteach": {
@@ -399,6 +444,7 @@
       "studentName": "Quiz yourself",
       "canDo": "I can study by quizzing myself instead of just rereading.",
       "standards": [
+        "CASEL Self-Management",
         "ISTE 1.1.a"
       ],
       "reteach": {
@@ -411,7 +457,8 @@
       "studentName": "Follow the class AI rule",
       "canDo": "I can read my teacher's AI rule and use AI only the way it allows.",
       "standards": [
-        "ISTE 1.1.a"
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.2.a"
       ],
       "reteach": {
         "module": "thinking-with-ai",
@@ -423,6 +470,7 @@
       "studentName": "Check what AI says",
       "canDo": "I can check a confident AI answer somewhere else before I trust it.",
       "standards": [
+        "CASEL Responsible Decision-Making",
         "ISTE 1.3.b",
         "CCSS W.6.8",
         "CCSS W.7.8",
@@ -438,6 +486,7 @@
       "studentName": "Keep, fix or drop",
       "canDo": "I can decide which parts of an AI answer to keep, fix or drop.",
       "standards": [
+        "CASEL Responsible Decision-Making",
         "ISTE 1.3.b"
       ],
       "reteach": {
@@ -450,7 +499,9 @@
       "studentName": "Agreeing isn't helping",
       "canDo": "I can tell a chatbot that just agrees with me from advice that actually helps.",
       "standards": [
-        "ISTE 1.2.c"
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.2.c",
+        "ISTE 1.3.b"
       ],
       "reteach": {
         "module": "ai-companions",
@@ -462,6 +513,7 @@
       "studentName": "Built to keep you chatting",
       "canDo": "I can spot when a chatbot is built to keep someone chatting, and choose time with real people instead.",
       "standards": [
+        "CASEL Self-Management",
         "ISTE 1.2.c"
       ],
       "reteach": {
@@ -474,6 +526,7 @@
       "studentName": "Keep details out of bots",
       "canDo": "I can keep my school, address and photos out of a chatbot.",
       "standards": [
+        "CASEL Responsible Decision-Making",
         "ISTE 1.2.d"
       ],
       "reteach": {
@@ -486,6 +539,7 @@
       "studentName": "Bring it to a person",
       "canDo": "I can take hard feelings to a trusted adult, not only to a bot.",
       "standards": [
+        "CASEL Relationship Skills",
         "ISTE 1.2.c"
       ],
       "reteach": {
@@ -513,6 +567,9 @@
       "studentName": "Ask before using someone's face",
       "canDo": "I can get a person's OK before I use their face or voice with AI.",
       "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Social Awareness",
+        "ISTE 1.2.a",
         "ISTE 1.2.b"
       ],
       "reteach": {
@@ -525,6 +582,8 @@
       "studentName": "Say how AI helped",
       "canDo": "I can follow the rules for AI in my work and say honestly when something was made with AI.",
       "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.2.a",
         "ISTE 1.6.b"
       ],
       "reteach": {
@@ -537,6 +596,7 @@
       "studentName": "Use AI to include others",
       "canDo": "I can use AI to make something work for more people, and check it before I share it.",
       "standards": [
+        "CASEL Social Awareness",
         "ISTE 1.2.b",
         "ISTE 1.6.b"
       ],
@@ -754,7 +814,11 @@
       "canDo": "I can count how many real sources are behind a claim, not how many times it's repeated.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "CASEL Social Awareness"
+        "CASEL Social Awareness",
+        "ISTE 1.3.b",
+        "CCSS W.6.8",
+        "CCSS W.7.8",
+        "CCSS W.8.8"
       ],
       "reteach": {
         "module": "rtt-challenge",
@@ -767,7 +831,11 @@
       "canDo": "I can go to the original source a post names, or someone who'd really know, before I believe it.",
       "standards": [
         "CASEL Responsible Decision-Making",
-        "CASEL Social Awareness"
+        "CASEL Social Awareness",
+        "ISTE 1.3.b",
+        "CCSS W.6.8",
+        "CCSS W.7.8",
+        "CCSS W.8.8"
       ],
       "reteach": {
         "module": "rtt-challenge",
@@ -779,7 +847,8 @@
       "studentName": "Ask a fair question",
       "canDo": "I can search, or ask, with a question that doesn't already contain the answer.",
       "standards": [
-        "CASEL Responsible Decision-Making"
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.3.a"
       ],
       "reteach": {
         "module": "rtt-challenge",
@@ -791,7 +860,9 @@
       "studentName": "Look another way",
       "canDo": "I can check whether my sources all came from looking one way, and look another way too.",
       "standards": [
-        "CASEL Responsible Decision-Making"
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.3.a",
+        "ISTE 1.3.b"
       ],
       "reteach": {
         "module": "rtt-challenge",
@@ -842,7 +913,7 @@
       "studentName": "Scene or event: cantaban · falló",
       "canDo": "I can tell what was going on from what happened once when I read a past story (cantaban, falló).",
       "standards": [
-        "ACTFL Interpretive Reading"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-mundial",
@@ -854,7 +925,7 @@
       "studentName": "Knew or met: conocía · conocí",
       "canDo": "I can understand what tener, conocer or saber means in each past tense when I read it (conocía: knew; conocí: met).",
       "standards": [
-        "ACTFL Interpretive Reading"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-mundial",
@@ -866,7 +937,7 @@
       "studentName": "Vos means tú",
       "canDo": "I can understand vos when I hear it, the tú of Argentina (¿Y vos de dónde sos?).",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-mundial",
@@ -878,7 +949,8 @@
       "studentName": "Tú or usted",
       "canDo": "I can understand whether someone is speaking to me as usted or as tú when I hear it, and answer the same way (¿Y usted?, háblame de tú).",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication",
+        "ACTFL Interpersonal Communication"
       ],
       "reteach": {
         "module": "el-viaje",
@@ -890,7 +962,8 @@
       "studentName": "Would: escucharía",
       "canDo": "I can understand a “what would you do” question when I hear it, and answer with would (¿Qué haría usted? Escucharía.).",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication",
+        "ACTFL Interpersonal Communication"
       ],
       "reteach": {
         "module": "el-viaje",
@@ -902,7 +975,7 @@
       "studentName": "One that might be: esté",
       "canDo": "I can understand the difference between something that exists and something someone is still looking for when I read it (que está, que esté).",
       "standards": [
-        "ACTFL Interpretive Reading"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-viaje",
@@ -914,7 +987,7 @@
       "studentName": "Have to: tenemos que",
       "canDo": "I can understand what we have to do when I hear tenemos que and a verb (tenemos que llevar la basura).",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-amanecer",
@@ -926,7 +999,7 @@
       "studentName": "hay · no hay",
       "canDo": "I can understand hay and no hay when I hear them (no hay luz, no hay basureros).",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-amanecer",
@@ -938,7 +1011,7 @@
       "studentName": "mañana · tarde · noche",
       "canDo": "I can understand when something happens when I hear por la mañana, por la tarde or por la noche.",
       "standards": [
-        "ACTFL Interpretive Listening"
+        "ACTFL Interpretive Communication"
       ],
       "reteach": {
         "module": "el-amanecer",

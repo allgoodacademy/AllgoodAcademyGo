@@ -3132,6 +3132,20 @@ function publishApi() {
             const it = itemOf(id);
             return { n: who.length, done: who.filter((s) => statusFor(s, id).done).length, started: who.filter((s) => statusFor(s, id).started).length, verb: it && it.type === 'game' ? 'played' : 'finished' };
         },
+        // AA-159 (ST1): one assigned lesson's skill results for the Showcase pop-up. The same join as
+        // the Skills card (derive.js skillItemsFor + skillSplits + reteachFirst), over only the
+        // students who finished this lesson. null when the lesson has no counted items.
+        classSkills(id) {
+            const row = state.registryById.get(id);
+            const items = row ? skillItemsFor([row], [id], MODULE_DATA)[id] : null;
+            if (!items || !state.skillCatalog) return null;
+            const who = state.students.filter((s) => hasItem(s, id));
+            const fin = who.filter((s) => statusFor(s, id).done);
+            const res = skillSplits(MODULE_DATA, { [id]: items }, fin);
+            const re = reteachFirst(res, state.skillCatalog);
+            return { n: who.length, finished: fin.length, reteach: re ? re.skill.id : null,
+                skills: res.skills.map((k) => ({ id: k.id, right: k.right, checks: k.checks, share: k.share, enough: k.enough })) };
+        },
         notStarted(id) { return state.students.filter((s) => !statusFor(s, id).started).map((s) => s.uid); },
         reteach(id) {
             if (id) return reteachFor(id);

@@ -8,11 +8,11 @@
 //    moment is not enough) but five "On its way" lines, each naming the Digital Decisions
 //    Challenge as the one more place to show it.
 // 2. The same student plays the Digital Decisions Challenge, the best move every time. Its
-//    results show ONE card: "You showed 5 new skills" (the five Privacy & Security skills, now
+//    results show ONE card: "5 badges earned!" (the five Privacy & Security skills, now
 //    shown in a lab and its Challenge), with See my badges and Keep going, 44 px each, axe-clean.
 //    badge_earned is recorded once per skill, carrying only the skill id.
 // 3. See my badges opens the dashboard's My badges (AA-154, BD1: one page, two sections). Skill
-//    badges: the five Earned, first, each with its name in text beside it and "You showed it in
+//    badges: the five Earned, first, each with its name in text beside it and "Earned in
 //    Privacy & Security + Digital Decisions challenge"; then On its way (shown once, in the
 //    Challenge alone), each saying how it's earned. Milestone badges: First Steps and the
 //    Challenge's badge Earned, every milestone with its "how" line, and finishing changed no skill
@@ -213,7 +213,7 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
     const slot2 = page.locator('#s-res [data-skill-finish]');
     await slot2.locator('[data-sf-card]').waitFor({ state: 'visible', timeout: 20000 });
     assert.equal(await slot2.locator('[data-sf-card]').count(), 1, 'one card, however many skills');
-    assert.equal((await slot2.locator('#sf-title').textContent()).trim(), `You showed ${PS_SKILLS.length} new skills`);
+    assert.equal((await slot2.locator('#sf-title').textContent()).trim(), `${PS_SKILLS.length} badges earned!`);
     assert.equal(await slot2.locator('.sf-list li').count(), PS_SKILLS.length);
     assert.equal((await slot2.locator('[data-sf-see]').textContent()).trim(), 'See my badges');
     assert.equal((await slot2.locator('[data-sf-keep]').textContent()).trim(), 'Keep going');
@@ -241,13 +241,13 @@ test('a student earns skill badges: Privacy & Security, then its Challenge, then
     assert.deepEqual(cards.slice(0, earned.length).map((c) => c.state), earned.map(() => 'earned'), 'Earned first');
     for (const c of earned) {
         assert.ok(c.name.trim(), `${c.id}: a text name beside the badge`);
-        assert.equal(c.where, 'You showed it in Privacy & Security + Digital Decisions Challenge', c.id);
+        assert.equal(c.where, 'Earned in Privacy & Security + Digital Decisions Challenge', c.id);
         assert.equal(c.go, null, `${c.id}: an Earned badge has no next button`);
     }
     const way = cards.filter((c) => c.state === 'on-its-way');
     assert.ok(way.length >= 1, 'the Challenge alone leaves some skills On its way');
     assert.ok(!cards.some((c) => /trusted-adult|reach-out/.test(c.id)), 'no badge for the two hard-feelings skills');
-    assert.match(await page.textContent('#sc-skills'), new RegExp(`You've shown ${PS_SKILLS.length} skills\\.`));
+    assert.match(await page.textContent('#sc-skills'), new RegExp(`${PS_SKILLS.length} of \\d+\\s+earned\\.`));
     // Every badge says how it's earned, on the badge.
     assert.deepEqual(await page.$$eval('#sc-skills .ms-card', (els) => els.filter((c) => !c.querySelector('.ms-where, .ms-how')).map((c) => c.dataset.skill)), [], 'every skill badge says how it is earned');
     const mil = await page.$$eval('#sc-milestones .bd-medal', (els) => els.map((m) => ({ id: m.dataset.badge, earned: m.dataset.earned === 'true', status: m.querySelector('.bd-status').textContent.trim(), how: m.querySelector('.bd-how').textContent.trim() })));

@@ -4,10 +4,10 @@
 // student's own answers (/js/skill-badges.js) and fills the slot:
 //
 //   - a finish that EARNS a skill: one cream card (#FBF6EE, border #E8DFCE): the badge (a gentle
-//     rise, none under reduced motion), "New skill shown · [area]", the skill's name (Gelasio),
-//     its Can-Do line, a short line from Jodi (she names what they did, never grades), "Shown in:
+//     rise, none under reduced motion), "Badge earned · [area]", the skill's name (Gelasio),
+//     its Can-Do line, a short line from Jodi (she names what they did, never grades), "Earned in:
 //     [module, step] · [module, step]", and two buttons: See my badges (the one action, orange)
-//     and Keep going (outline). Two or more earned in one finish: "You showed N new skills" with
+//     and Keep going (outline). Two or more earned in one finish: "N badges earned!" with
 //     each badge. One card per finish at most.
 //   - a finish that moves a skill to On its way: one quiet line, "On its way: [skill]. One more:
 //     [module]."
@@ -62,15 +62,15 @@ function cardHTML(news, all) {
     const badges = news.map((x) => badgeHTML(x.id, 'earned', { size: one ? 96 : 72 })).join('');
     const rise = window.AG_REDUCED_MOTION ? '' : ' sf-rise';
     const body = one
-        ? `<p class="sf-kicker" style="color:${area.shade}">New skill shown · ${esc(area.name)}</p>
-           <h3 class="sf-name" id="sf-title" tabindex="-1">${esc(k.studentName || k.name || b.id)}</h3>
+        ? `<p class="sf-kicker" style="color:${area.shade}">Badge earned · ${esc(area.name)}</p>
+           <h3 class="sf-name" id="sf-title" tabindex="-1">Badge earned: ${esc(k.studentName || k.name || b.id)}!</h3>
            <p class="sf-cando">${esc(k.canDo || '')}</p>
            <p class="sf-jodi"><span class="sr">Jodi: </span>${esc(jodiLine(b, all))}</p>
-           <p class="sf-where">Shown in: ${b.shownIn.map((s) => esc(placeName(s, all))).join(' · ')}</p>`
-        : `<p class="sf-kicker">New skills shown</p>
-           <h3 class="sf-name" id="sf-title" tabindex="-1">You showed ${news.length} new skills</h3>
+           <p class="sf-where">Earned in: ${b.shownIn.map((s) => esc(placeName(s, all))).join(' · ')}</p>`
+        : `<p class="sf-kicker">Badges earned</p>
+           <h3 class="sf-name" id="sf-title" tabindex="-1">${news.length} badges earned!</h3>
            <ul class="sf-list">${news.map((x) => { const kk = all.catalog[x.id] || {}; return `<li><b>${esc(kk.studentName || kk.name || x.id)}</b> · ${esc(areaOf(x.id).name)}: ${esc(kk.canDo || '')}</li>`; }).join('')}</ul>
-           <p class="sf-where">Shown in: ${esc(placeName(news[0].shownIn[NEED - 1], all))}, and before that in other lessons.</p>`;
+           <p class="sf-where">Earned in: ${esc(placeName(news[0].shownIn[NEED - 1], all))}, and before that in other lessons.</p>`;
     return `<section class="sf-card" aria-labelledby="sf-title" data-sf-card>
         <div class="sf-badges${rise}">${badges}</div>${body}
         <div class="sf-btns"><a class="sf-btn go" href="/dashboard/#badges" data-sf-see>See my badges</a><button type="button" class="sf-btn ghost" data-sf-keep>Keep going</button></div>
