@@ -414,6 +414,8 @@ const overflow = (page) => page.evaluate(() => {
     const tb = tabs && getComputedStyle(tabs).position !== 'fixed' ? tabs.getBoundingClientRect() : null;
     const hit = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     ids.forEach((a, i) => { ids.slice(i + 1).forEach((b) => { if (hit(box(a), box(b))) out.push(`${a} overlaps ${b}`); }); if (hit(box(a), tb)) out.push(`${a} overlaps the tabs`); });
+    // AA-160: when something is off, say how the search box fitted itself and what the bar holds.
+    if (out.length) out.push(`(search fit: ${(document.getElementById('sc-srch') || { dataset: {} }).dataset.fit}; ${[...document.querySelectorAll('.sc-brand, .sc-tabs, .sc-me > *')].filter((e) => e.getClientRects().length).map((e) => `${e.id || e.className.split(' ')[0]} ${Math.round(e.getBoundingClientRect().left)}+${Math.round(e.getBoundingClientRect().width)}`).join(', ')}; fonts ${document.fonts ? document.fonts.status : '?'})`);
     return out;
 });
 async function faces(ctx) {
