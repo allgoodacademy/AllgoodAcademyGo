@@ -478,7 +478,8 @@ const focusTarget = () => (narrow() ? btn : input);
 // ------------------------------------------------------------------ mount --------------------
 // FIT (TR1, "the top bar fits"). How crowded the bar is depends on the face, the class pill's
 // name and the pills shown, so the box measures it instead of guessing at widths: the full box,
-// then a narrower one, then the magnifying-glass button, whichever is the first that leaves
+// then a narrower one, then the magnifying-glass button, then that button with the bar's
+// words collapsed (where text renders wider, as on CI's Linux runners), whichever is the first that leaves
 // nothing in .sc-me off the screen or over the tabs. (At 420px and under, the CSS alone makes it
 // the button.) Never while the box is open across the top.
 function crowded() {
@@ -501,9 +502,13 @@ function crowded() {
 function fit() {
     // Never while the box is in use: hiding a focused box would drop the person's focus.
     if (!wrap || open || wrap.classList.contains('open') || document.activeElement === input) return;
-    for (const f of ['wide', 'mid', 'btn']) {
+    const top = wrap.closest('.sc-top');
+    for (const f of ['wide', 'mid', 'btn', 'tight']) {
         wrap.dataset.fit = f;
-        if (f === 'btn' || !crowded()) break;
+        // Last: the bar's own next collapse steps at once (the wordmark's words, the pills' words,
+        // tighter gaps: showcase.css "tight"), where text renders wider than usual.
+        if (top) top.classList.toggle('sc-srch-tight', f === 'tight');
+        if (f === 'tight' || !crowded()) break;
     }
 }
 let fitQ = 0;

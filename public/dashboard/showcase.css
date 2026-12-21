@@ -890,7 +890,7 @@ dialog.sc-detail{overflow-x:hidden}
    under the bar (position: fixed, placed by search.js), the dashboard's night card. Where the bar
    has no room for the box it is a magnifying-glass button (.sc-srch-btn) that opens the box across
    the top of the screen (.sc-srch.open): always at 420px and under, and wherever search.js's fit()
-   measures the bar too crowded for the box (data-fit: wide, mid, btn). Nothing here may push the bar
+   measures the bar too crowded for the box (data-fit: wide, mid, btn, and tight: the button with the wordmark's words hidden). Nothing here may push the bar
    past the screen (TR1, "THE TOP BAR FITS" above; tests/search-walk.test.mjs measures it).
    Contrast (WCAG 2.1 AA): text #F4F1EA and #C3CED5 on #1C2E3A and on the bar, both over 7:1; the
    marked option has a white 2px outline as well as its fill, so it never depends on color. */
@@ -948,8 +948,15 @@ dialog.sc-detail{overflow-x:hidden}
 @media (hover:none){.sc-srch-keys,.sc-srch-k{display:none}}
 /* Where the bar has no room: the button, and the box across the top once it's pressed. */
 .sc-srch[data-fit="mid"]{--srch-w:170px}
-.sc-srch[data-fit="btn"] .sc-srch-btn{display:grid}
-.sc-srch[data-fit="btn"] .sc-srch-box{display:none}
+.sc-srch:is([data-fit="btn"],[data-fit="tight"]) .sc-srch-btn{display:grid}
+.sc-srch:is([data-fit="btn"],[data-fit="tight"]) .sc-srch-box{display:none}
+/* "tight": the bar's own next collapse steps (TR1), all at once, where text renders wider (CI's
+   Linux runners: about 5%). Hidden words are clipped, so they stay the buttons' names. */
+.sc-top.sc-srch-tight :is(.sc-brand span,.sc-savepill span,.sc-clsbtn .cn,.sc-clsbtn .cc,#sc-mkclass .t){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sc-top.sc-srch-tight .sc-savepill{padding:9px 11px}
+.sc-top.sc-srch-tight .sc-clsbtn{padding:9px}
+.sc-top.sc-srch-tight #sc-mkclass{padding:9px 15px;font-size:17px}
+.sc-top.sc-srch-tight .sc-me{gap:6px;column-gap:6px}
 @media (max-width:420px){.sc-srch-btn{display:grid}.sc-srch-box{display:none}}
 .sc-srch.open .sc-srch-box{display:flex;position:fixed;z-index:46;top:8px;left:auto;right:8px;width:min(720px,calc(100vw - 16px));height:52px;background:var(--sc-card);border-color:#fff;box-shadow:0 10px 30px -10px rgba(0,0,0,.7)}
 .sc-srch.open .sc-srch-done{display:grid}
