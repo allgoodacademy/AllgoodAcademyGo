@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make the Call</title>
+<link rel="stylesheet" href="/assets/css/design-tokens.css"><link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+
+:root{--ink:#17272C;--card:#FBF6EE;--go:#CF4616;--god:#B23A0F}
+html[data-skin=dawn]{--top:#2D6473;--b0:#4A8A9A;--b1:#EBD3A2;--b2:#E9A583;--sun:#FBF6EE;--far:#B9705A;--mid:#8A4B3E;--g:#3A241C;--g2:#5A3829;--gi:#FBF6EE;--rule:#7A5C4C;--sk:#17272C;--ti:#fff}
+html[data-skin=home]{--top:#357889;--b0:#6FA9B8;--b1:#B9D8DF;--b2:#F5E6D3;--sun:#F3D489;--far:#8FAF86;--mid:#56784F;--g:#24382A;--g2:#3A5540;--gi:#FBF6EE;--rule:#587560;--sk:#17272C;--ti:#fff}
+html[data-skin=glow]{--top:#0F1923;--b0:#1B3040;--b1:#2A4A5C;--b2:#5B5468;--sun:#F5E6D3;--far:#2B3444;--mid:#1A2531;--g:#0B121A;--g2:#1C2E3A;--gi:#F8F4EE;--rule:#3E5666;--sk:#F8F4EE;--ti:#fff}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{color-scheme:light;background:var(--g)}
+body{margin:0;background:var(--g);color:var(--gi);font:18px/1.45 Atkinson Hyperlegible Next,Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Gelasio,Georgia,serif;line-height:1.15;margin:0;text-wrap:pretty}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px var(--ink)}
+.go{background:var(--go);color:#fff;border:0;border-radius:999px;font-weight:700;font-size:19px;padding:13px 30px;min-height:52px;white-space:nowrap}.go:hover{background:var(--god)}
+.txt{background:none;border:0;font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 4px}
+#sky{position:relative;overflow:hidden;background:var(--top)}
+#sky>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="home">
+<style>
+#hero{display:grid;grid-template-rows:auto 1fr;height:min(86vh,680px);min-height:500px;background:var(--top)}#hero #sky{height:auto}
+#ht{color:#fff;display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px 32px;width:100%;max-width:1180px;margin:auto;padding:26px 24px 14px}
+#ht h1{font-size:clamp(44px,6.6vw,82px);letter-spacing:-.01em}#ht p{font-size:22px;font-weight:600;margin-top:6px}
+#ht div{display:flex;flex-direction:column;align-items:center;gap:2px;grid-row:1/3;grid-column:2}
+.in{max-width:1180px;margin:auto;padding:0 24px}.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:4px 24px}html.still *{animation:none!important}html.novoice [data-snd],html.novoice .hear,html.novoice #jo button{display:none}
+#home .look{padding-top:22px;flex-wrap:wrap}#home .look>span{font-weight:700;margin-right:4px}
+#lv{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;padding-top:34px}
+#lv article{display:flex;flex-direction:column;align-items:flex-start;gap:8px;border-top:3px solid var(--rule);padding-top:16px}
+#lv h2{font-size:28px}#lv .go,#lv span{margin-top:auto}#lv span{font-weight:700;padding:12px 0}
+#map{padding-top:60px;padding-bottom:60px}#map>h2{font-size:32px}#tot{font-size:20px;font-weight:600;margin:6px 0 16px}
+.sk{display:grid;grid-template-columns:140px 1.25fr 1fr 1fr;gap:0 18px;align-items:stretch;padding:8px 0}.sk h3{align-self:center;font-size:27px;white-space:nowrap}
+.cell{display:grid;grid-template-columns:66px 1fr;gap:14px;align-items:center;border:2px dashed var(--rule);border-radius:14px;padding:15px 16px}.cell p{font-size:16.5px;line-height:1.35;margin:2px 0 7px}.cell b{font-size:15px}.medal{width:66px;display:block;overflow:visible}.dsh{stroke:var(--rule)}
+.st0{font-weight:700;font-size:16px}.cell.s2{background:var(--card);color:var(--ink);border:2px solid var(--card);box-shadow:0 7px 0 #D8CDBA}.cell.s2 .st0{display:inline-block;background:#D4AF6A;color:var(--ink);border-radius:999px;padding:3px 14px}.cell.s1{border-style:solid;border-color:#D4AF6A}.cell.sx{grid-template-columns:1fr;border-color:transparent;padding:15px 6px;opacity:.78}
+.cell.s2 .medal{animation:bob 3.2s infinite alternate ease-in-out}@keyframes bob{from{transform:translateY(3px)}to{transform:translateY(-5px)}}
+.rev{font-size:15px;margin-top:14px}
+@media(max-width:760px){#hero{height:auto;grid-template-rows:auto 400px}#ht{grid-template-columns:1fr;padding:24px 20px 12px}#ht p{font-size:19px}#ht div{grid-row:auto;grid-column:1;flex-direction:row;flex-wrap:wrap;gap:4px 20px;margin-top:10px}#ht .txt{white-space:nowrap}#ht .go{padding:13px 22px}.go{white-space:normal}#lv,.sk{grid-template-columns:1fr}.sk{gap:12px;padding:14px 0}.in{padding:0 20px}}
+</style>
+<header id="hero"><div id="ht"><h1 tabindex="-1">Make the Call</h1><p>You can’t steer a balloon. You can only choose.</p><div><button class="go" data-play>Play Level 1</button><button class="txt" data-film>Watch the opening</button><button class="txt" data-snd>Mute</button></div></div></header>
+<div class="in"><div class="bar"><div class="look" data-look="1"></div><button class="txt" data-still>Stop motion</button></div><section id="lv" aria-label="Levels"></section>
+<section id="map"><h2 id="mh" tabindex="-1">What you’ll be able to do</h2><p id="tot"></p><div id="sk"></div><p class="rev"><button class="txt" id="rv">Clear my badges</button></p></section></div>
+</main>
+
+<main id="play" hidden>
+<style>
+#play{height:100vh;height:100dvh;min-height:560px;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--g)}
+#stage{position:relative;min-height:0}#stage #sky{height:100%}
+#nav{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 16px;justify-content:space-between;align-items:center;color:#fff;font-weight:700;white-space:nowrap}
+.look{display:flex;gap:6px;align-items:center}.look button{width:44px;height:44px;border:0;background:none;padding:9px;border-radius:50%}
+.look i{display:block;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.look button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--ink),0 0 0 5px #fff}
+#home .look button{width:auto;border-radius:999px;display:flex;gap:9px;align-items:center;padding:6px 16px 6px 9px;font-weight:700;border:2px solid var(--rule)}
+#home .look button[aria-pressed=true]{background:var(--card);color:var(--ink)}#home .look i{box-shadow:none!important;border-color:currentColor}
+#cards{position:absolute;z-index:3;inset:0;pointer-events:none}
+.c{position:absolute;left:28px;transform:translateY(-50%);pointer-events:auto;width:min(560px,56%);text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:12px;box-shadow:0 5px 0 rgba(23,39,44,.28);padding:10px 18px 11px;font-size:18.5px;line-height:1.28;min-height:56px;display:flex;flex-direction:column;justify-content:center;animation:slide .35s both}
+#cards.flow{position:relative;inset:auto;display:flex;flex-direction:column;gap:10px;padding:14px 12px 40px}#cards.flow .c{position:relative;left:auto;right:auto;top:auto!important;transform:none;width:min(620px,100%)}#play:has(#cards.flow){height:auto;min-height:100dvh}.c b{font:700 20px/1.2 Gelasio,Georgia,serif}.c:hover{background:#fff;box-shadow:0 8px 0 rgba(23,39,44,.28)}
+@keyframes slide{from{opacity:0;translate:-30px 0}}
+#who{position:absolute;z-index:2;left:max(46%,600px);bottom:19.4%;width:clamp(120px,13vw,176px)}#who svg{display:block;width:100%;animation:up .45s both}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.c.st{cursor:default}.c.st:hover{background:var(--card);box-shadow:0 5px 0 rgba(23,39,44,.28)}.c .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px}.c.st i{font-style:normal;font-weight:700;font-size:16px;background:#E3EDEF;color:#17272C;border-radius:999px;padding:1px 12px}.c.st.key i{background:var(--god);color:#fff}.c.st u{font:700 14px Atkinson Hyperlegible Next,sans-serif;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
+#words{background:var(--top);color:#fff;padding:2px 28px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 36px;align-items:center;align-content:start;min-height:206px}#words>div:last-child{min-height:60px;justify-content:center}
+#msg{font-size:clamp(23px,2.15vw,30px);outline:0;max-width:34em}#msg small{display:block;font:700 19px/1.35 Atkinson Hyperlegible Next,Verdana,sans-serif;margin-top:9px}
+#jo{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;margin-top:12px}#jo svg{width:76px;height:76px;background:#F5E6D3;border-radius:50%}#jo p{font-size:19px;font-weight:600;max-width:34em}
+#act{display:flex;flex-direction:column;align-items:center;gap:4px}
+#res{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:12px}#res h2{font-size:23px}#res b{display:block}#res p{font-size:17px;line-height:1.35;border-top:2px solid rgba(255,255,255,.4);padding-top:6px;margin-top:6px}
+#play.film #msg{font-size:clamp(26px,3vw,42px)}#play.film .look,#play.film #where{visibility:hidden}
+@media(min-width:1600px){.c{font-size:26px;width:min(860px,56%);padding:14px 26px}.c b{font-size:29px}.c.st i{font-size:22px}.c.st u{font-size:19px}#msg{font-size:40px}#msg small{font-size:27px}#jo p{font-size:26px}#jo{grid-template-columns:104px 1fr}#jo svg{width:104px;height:104px}#res h2{font-size:31px}#res p,#res b,#nav,.txt,.go{font-size:23px}#who{left:52%;width:240px}}
+@media(max-width:760px){#nav .look{display:none}#sky:has(.c) #who{visibility:hidden}#who{left:auto;right:16px;width:104px;z-index:1}.c.st i{font-size:14.5px;padding:1px 10px}#play{height:auto;min-height:100dvh;grid-template-rows:auto minmax(430px,1fr)}#nav .txt{padding:8px 4px}.c{left:12px;right:12px;width:auto;font-size:16px;padding:7px 13px 8px;min-height:50px;line-height:1.24}.c b{font-size:17px}#words{grid-template-columns:1fr;padding:2px 16px 8px;min-height:0;gap:6px}#words>div:last-child{min-height:0}#msg{font-size:21px}#msg small{font-size:17px}#act{align-items:flex-start}#act .go{width:100%}#res{grid-template-columns:1fr;gap:12px}#jo{grid-template-columns:58px 1fr}#jo svg{width:58px;height:58px}#jo p{font-size:17px}}
+@media(max-height:420px) and (min-width:481px){#words{grid-template-columns:minmax(0,1fr) auto!important;min-height:0!important;padding:0 14px 4px!important;gap:0 18px!important}#nav .txt,#act .txt{min-height:32px;padding:3px 2px}#msg{font-size:19px!important}#msg small{font-size:15.5px!important;margin-top:3px!important}#act .go{width:auto!important;min-height:40px;padding:7px 18px;font-size:16px}#play{grid-template-rows:auto minmax(230px,1fr)!important;min-height:100dvh!important}}
+@media(max-height:600px) and (min-width:761px){#play{min-height:540px}#words{min-height:150px}#msg{font-size:23px}#msg small{font-size:17.5px;margin-top:5px}.c{font-size:16.5px;padding:6px 16px 7px;min-height:48px}.c b{font-size:18px}}
+</style>
+<div id="words"><div id="nav"><button class="txt" data-home>All levels</button><div class="look" data-look="0"></div><button class="txt" data-snd>Mute</button><button class="txt" data-still>Stop motion</button><span id="where"></span></div><div><h1 id="msg" tabindex="-1" aria-live="polite"></h1><div role="status"><div id="jo" hidden></div><div id="res"></div></div></div><div id="act"></div></div>
+<div id="stage"><div id="sky"><svg id="w" aria-hidden="true"></svg><div id="who" aria-hidden="true"></div><div id="cards" role="group" aria-label="Choices in the sky"></div></div></div>
+</main>
+
+<script>
+// One model for the whole level. Every number, note and result on screen comes from here.
+// Winds: +1 blows toward the school, -1 blows away from it. Minutes are for the full trip.
+const WIND = {
+  before: { high: -1, mid: 1, low: 1 },   // what is really true at 7:00
+  after:  { high: -1, mid: -1, low: 1 },  // what is really true once the middle wind turns
+  mins:   { low: 50, mid: 30 }, start: 7 * 60, due: 8 * 60, turnsAt: 0.5 };
+const clock = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+const T = { low: clock(WIND.start + WIND.mins.low), mid: clock(WIND.start + WIND.mins.mid),
+  turn: clock(WIND.start + WIND.mins.mid * WIND.turnsAt), flown: WIND.mins.mid * WIND.turnsAt,
+  land: clock(WIND.start + WIND.mins.mid * WIND.turnsAt + WIND.mins.low * (1 - WIND.turnsAt)) };
+
+const STORIES = {
+  flight: {
+    know: {
+      place: [['This is Pine Hill School. The second graders are waiting to see our balloon land.', 'They go in at 8:00.'],
+        ['And here’s our balloon, by the barn.', 'The school’s to the right, past the horses.']],
+      intro: ['Before we fly, the crew calls in what they know about the wind.'],
+      ask: 'Three of these people looked. One is only guessing.',
+      do: 'Tap the guess. We’ll check it with a test balloon.',
+      key: 'high',
+      rows: [
+        ['high', 'High wind', 'Dee: “It’ll take us right to the school. Don’t worry about it.”'],
+        ['mid', 'Middle wind', 'Eli: “My test balloon drifted toward the school. Then a cloud hid it.”'],
+        ['low', 'Low wind', 'Rosa: “I’m watching the flag. It’s blowing toward the school.”'],
+        ['field', 'The landing field', 'Ms. Bell: “I’m standing in it. It’s empty and dry.”']],
+      hit: 'The high wind blows the other way. If we’d trusted that guess, we’d be headed for the lake.',
+      miss: { mid: 'It drifted toward the school, just like Eli saw. You already knew that one.', low: 'It blew toward the school, same as the flag. You already knew that one.', field: 'Ms. Bell’s standing in it. You already know that one.' },
+      again: 'Three people tell you how they know. One doesn’t. Tap that one.' },
+    call: {
+      ask: 'It’s 7:00. Captain Ruth needs two things: land by 8:00, and don’t scare the horses next door.',
+      do: 'Tap the height you’d fly.', key: 'mid',
+      rows: [
+        ['high', 'High', 'Blows away from the school.'],
+        ['mid', 'Middle', `Faster. Lands at ${T.mid}, at the far end of the field. Stays well above the horses.`],
+        ['low', 'Low', `Slow. Lands at ${T.low}, right by the school. Passes just over the horses.`]],
+      hit: `Right. The middle wind lands at ${T.mid}, and you stay well above the horses.`,
+      miss: { high: 'You’re headed for the lake. The school’s the other way.', low: `You’d land by 8:00, but the burner’s loud, and it scared the horses.` },
+      cost: { ask: 'Every call costs something, even a good one.', do: 'Tap what this one costs.', key: 'haul',
+        rows: [['haul', '', 'The crew has to haul the balloon back across the field.'], ['horse', '', 'The horses next door get scared.'], ['late', '', 'The second graders miss seeing us land.']],
+        hit: 'Right. It’s extra work for the crew, and the horses get a quiet morning.',
+        miss: { horse: 'Not at this height. We’re well above them. The cost is the crew’s long haul back across the field.', late: `They go in at 8:00, and we’d land at ${T.mid}. The cost is the crew’s long haul back across the field.` } } },
+    change: {
+      ask: `It’s ${T.turn}. You’re halfway there, and the horses are behind you. Three messages come in.`,
+      do: 'Tap the one that should change your plan.', key: 'turn',
+      rows: [
+        ['turn', 'Eli, on the radio', '“My new test balloon turned around. The middle wind blows away from the school now.”'],
+        ['sunk', 'Theo, in the basket', `“We’ve been on this wind ${T.flown} minutes. We can’t quit on it now.”`],
+        ['food', 'Ms. Bell, on the radio', '“We’ve got hot biscuits for the crew when you land.”']],
+      hit: 'That’s the one. Look, you’re drifting back.',
+      miss: { sunk: `Those ${T.flown} minutes are spent either way. What matters is where this wind takes you next.`, food: 'Good news, but it doesn’t change where the wind’s taking you.' },
+      next: { ask: 'So what’s your new call?', do: 'Tap a height.', key: 'low',
+        rows: [['high', 'High', 'Still blows away from the school.'], ['mid', 'Middle', 'Stay here. It blows away from the school now.'], ['low', 'Low', 'Still blows toward the school. The horses are behind us.']],
+        hit: `You’re down at ${T.land}, and nobody’s gone inside yet.`,
+        miss: { high: 'That one still blows away from the school.', mid: 'This wind’s taking you backward now.' } } } },
+
+  own: {
+    short: { know: 'The guess was the bus. Jordan never said how he knew.', call: 'Sarah’s mom fit both needs. It cost Jordan a two-block walk with his amp.', change: 'The car wouldn’t start. That changed the plan, and his brother was free to drive.' },
+    know: {
+      intro: ['This is Jordan. His band plays the fall festival Sunday at 4:00.', 'He’s found three ways to get there with his amp.'],
+      ask: 'Jordan checked three of these. One is only a guess.',
+      do: 'Tap the guess. You get one try.', key: 'bus',
+      rows: [
+        ['bro', 'His brother', '“He can drive me, but he’d have to leave his game early. I asked him.”'],
+        ['bus', 'The bus', '“It’ll get me there. It stops right at the park.”'],
+        ['mom', 'Sarah’s mom', '“She texted me back: ‘Yes, there’s room for you and your amp.’”'],
+        ['show', 'The show', '“We’re on at 4:00. I’m looking at the sign-up sheet.”']],
+      how: { bro: 'He asked', bus: 'Only a guess', mom: 'She texted back', show: 'He’s looking at it' },
+      hit: 'Right. He never says how he knows about the bus.',
+      miss: { bro: 'Not that one. Jordan asked his brother, so he knows.|The guess is the bus. He never says how he knows.', mom: 'Not that one. Sarah’s mom texted him back, so he knows.|The guess is the bus. He never says how he knows.', show: 'Not that one. Jordan’s looking at the sign-up sheet, so he knows.|The guess is the bus. He never says how he knows.' },
+      reveal: ['So Jordan looks up the bus…', 'The bus doesn’t run on Sundays.', 'Good thing he checked. That leaves him two rides, or he can walk.'] },
+    call: {
+      ask: 'Jordan can’t leave until 3:00. He needs two things: be there by 4:00, and don’t make anybody else miss out.',
+      do: 'Tap the choice that fits.', key: 'mom',
+      rows: [
+        ['bro', 'His brother', 'There by 3:20. His brother has to leave his own game early.'],
+        ['walk', 'Walking', 'There by 4:15. Nobody else has to help or give anything up.'],
+        ['mom', 'Sarah’s mom', 'There by 3:30. She’s leaving from her house, two blocks away.']],
+      hit: 'Right. He’s on time, and nobody else misses out.',
+      miss: { bro: 'He’d be on time, but his brother would miss part of his own game.|Sarah’s mom fits both things he needs.', walk: 'It’s fair to everybody, but he’d miss the start of his own show.|Sarah’s mom fits both things he needs.' },
+      cost: { ask: 'Jordan’s going with Sarah’s mom.', do: 'Tap what that costs, and who pays.', key: 'amp',
+        rows: [['amp', '', 'Jordan carries his amp two blocks.'], ['game', '', 'His brother leaves his game early.'], ['late', '', 'His band starts the show without him.']],
+        hit: 'Right. Jordan pays for this one, with sore arms.',
+        miss: { game: 'That’s what the other ride costs.|This one costs Jordan a two-block walk with his amp.', late: 'He’d be there by 3:30, so he’s on time.|This one costs him a two-block walk with his amp.' } } },
+    change: {
+      ask: 'It’s 3:10. Jordan’s at Sarah’s house with his amp, and three things happen.',
+      do: 'Tap the one that should change his plan.', key: 'car',
+      rows: [
+        ['car', 'Sarah’s mom', '“The car won’t start.”'],
+        ['sunk', 'Jordan, thinking', '“I already carried this amp two blocks.”'],
+        ['seat', 'Marcus', '“Save me a spot up front.”']],
+      hit: 'That’s the one. That ride isn’t going anywhere.',
+      miss: { sunk: 'He did carry it, and that’s over either way.|What changes his plan is the car. It won’t start.', seat: 'Nice to know, but it doesn’t change how he gets there.|What changes his plan is the car. It won’t start.' },
+      next: { ask: 'So what’s Jordan’s new call?', do: 'He still has to be there by 4:00.', key: 'bro',
+        rows: [['bro', 'His brother', 'His game just ended. He can get Jordan there by 3:35.'], ['walk', 'Walking', 'It’s far. He’d get there at 4:20.'], ['mom', 'Sarah’s mom', 'Wait, and hope the car starts.']],
+        hit: 'He made it by 3:35, and his brother stayed for the show.',
+        miss: { walk: 'He’d miss the start of the show.|His brother’s game is over, so now he can drive.', mom: 'It might start, but that’s a guess.|His brother’s game is over, so now he can drive.' } } } }
+};
+
+
+</script>
+<script>
+{
+const JODI="\n<defs><filter id=\"jsh-sh-encouraging\" x=\"-30%\" y=\"-30%\" width=\"170%\" height=\"170%\"><feDropShadow dx=\"0\" dy=\"7\" stdDeviation=\"9\" flood-color=\"#4A3520\" flood-opacity=\"0.15\"><\/feDropShadow><\/filter><\/defs>\n            <g filter=\"url(#jsh-sh-encouraging)\">\n              <g transform=\"rotate(3 200 220)\">\n                <ellipse cx=\"200\" cy=\"146\" rx=\"74\" ry=\"80\" fill=\"#B69660\"><\/ellipse>\n                <circle cx=\"200\" cy=\"58\" r=\"33\" fill=\"#C2A574\"><\/circle>\n                <path d=\"M176 84 Q200 96 224 84\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"4\" stroke-linecap=\"round\"><\/path>\n              <\/g>\n              <path d=\"M182 194 L218 194 L220 240 L180 240 Z\" fill=\"#E3B48A\"><\/path>\n              <path d=\"M182 194 L218 194 L218 204 Q200 212 182 204 Z\" fill=\"#CE9A6C\" opacity=\"0.55\"><\/path>\n              <path d=\"M92 306 C92 256 138 226 200 226 C262 226 308 256 308 306 Z\" fill=\"#357889\"><\/path>\n              <path d=\"M200 226 C262 226 308 256 308 306 L296 306 C296 264 254 236 200 236 Z\" fill=\"#2C6373\" opacity=\"0.32\"><\/path>\n              <path d=\"M184 229 L200 272 L216 229 Z\" fill=\"#EFE2CE\"><\/path>\n              <path d=\"M184 229 L200 272 L216 229\" fill=\"none\" stroke=\"#2C6373\" stroke-width=\"6\" stroke-linejoin=\"round\"><\/path>\n              <path d=\"M186 230 Q200 264 214 230\" fill=\"none\" stroke=\"#C79B4E\" stroke-width=\"2.5\"><\/path>\n              <circle cx=\"200\" cy=\"268\" r=\"7\" fill=\"#3E86AE\" stroke=\"#C79B4E\" stroke-width=\"1.8\"><\/circle>\n              <path d=\"M195 265 Q197.5 262.5 200 264.5 Q202 267.5 199 268.5 Q196 267.5 195 265 Z\" fill=\"#6FA96B\"><\/path>\n              <path d=\"M202.2 270.5 Q204.8 269 205.2 271.8 Q203 273.4 202.2 270.5 Z\" fill=\"#6FA96B\"><\/path>\n              <path d=\"M193.6 268 Q200 271 206.4 268\" fill=\"none\" stroke=\"#CBE4EF\" stroke-width=\"0.7\" opacity=\"0.7\"><\/path>\n              <g transform=\"rotate(3 200 220)\">\n                <ellipse cx=\"140\" cy=\"160\" rx=\"8\" ry=\"12\" fill=\"#EBBE93\"><\/ellipse>\n                <ellipse cx=\"260\" cy=\"160\" rx=\"8\" ry=\"12\" fill=\"#EBBE93\"><\/ellipse>\n                <ellipse cx=\"200\" cy=\"152\" rx=\"62\" ry=\"70\" fill=\"#F2C9A0\"><\/ellipse>\n                <ellipse cx=\"200\" cy=\"210\" rx=\"34\" ry=\"10\" fill=\"#E0AE80\" opacity=\"0.3\"><\/ellipse>\n                <path d=\"M138 142 Q136 168 142 186 Q130 160 138 132 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M262 142 Q264 168 258 186 Q270 160 262 132 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M137 148 Q134 72 200 64 Q266 72 263 148 Q258 120 238 127 Q219 117 200 124 Q181 117 162 127 Q142 120 137 148 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M176 70 Q160 98 157 124\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0.35\"><\/path>\n                <path d=\"M224 70 Q240 98 243 124\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0.35\"><\/path>\n                <path d=\"M162 92 Q188 80 214 86\" fill=\"none\" stroke=\"#D3B98C\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\"0.75\"><\/path>\n                <circle cx=\"152\" cy=\"180\" r=\"10\" fill=\"#E08A6E\" opacity=\"0.27\"><\/circle><circle cx=\"248\" cy=\"180\" r=\"10\" fill=\"#E08A6E\" opacity=\"0.27\"><\/circle>\n                <path d=\"M160 136 Q173 128 187 132\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"5\" stroke-linecap=\"round\"><\/path><path d=\"M213 132 Q227 128 240 136\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"5\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M162 153 Q173 143 184 153 Q173 162 162 153 Z\" fill=\"#3E9AD9\"><\/path>\n                <path d=\"M216 153 Q227 143 238 153 Q227 162 216 153 Z\" fill=\"#3E9AD9\"><\/path>\n                <circle cx=\"173\" cy=\"153.5\" r=\"1.9\" fill=\"#23303A\"><\/circle>\n                <circle cx=\"227\" cy=\"153.5\" r=\"1.9\" fill=\"#23303A\"><\/circle>\n                <path d=\"M162 153 Q173 143 184 153\" fill=\"none\" stroke=\"#3A2A22\" stroke-width=\"2\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M216 153 Q227 143 238 153\" fill=\"none\" stroke=\"#3A2A22\" stroke-width=\"2\" stroke-linecap=\"round\"><\/path>\n                <circle cx=\"169.5\" cy=\"150.5\" r=\"1.9\" fill=\"#FFFFFF\" opacity=\"0.75\"><\/circle>\n                <circle cx=\"223.5\" cy=\"150.5\" r=\"1.9\" fill=\"#FFFFFF\" opacity=\"0.75\"><\/circle>\n                <path d=\"M200 168 Q206 180 198 182\" fill=\"none\" stroke=\"#DDA57C\" stroke-width=\"3.4\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M180 189 Q200 204 220 189\" fill=\"none\" stroke=\"#A65A4A\" stroke-width=\"4.5\" stroke-linecap=\"round\"><\/path>\n              <\/g>\n              <path d=\"M62 400 L72 306 Q200 292 328 306 L338 400 Z\" fill=\"#8B6A46\"><\/path>\n              <path d=\"M72 306 Q200 292 328 306 L325 320 Q200 306 75 320 Z\" fill=\"#A5825A\"><\/path>\n              <rect x=\"104\" y=\"338\" width=\"192\" height=\"54\" rx=\"6\" fill=\"#7A5C3C\" opacity=\"0.5\"><\/rect>\n              <rect x=\"178\" y=\"352\" width=\"44\" height=\"9\" rx=\"4\" fill=\"#D4AF6A\" opacity=\"0.65\"><\/rect>\n            <\/g>\n";
+const JORDAN={"ok": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#3F5E7A\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#344F67\"/><path d=\"M78 142 L100 168 L122 142 L114 140 L100 156 L86 140 Z\" fill=\"#344F67\"/><path d=\"M100 168 L100 200\" stroke=\"#D4AF6A\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#573826\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#573826\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#573826\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#6B4630\"/><circle cx=\"70\" cy=\"62\" r=\"14\" fill=\"#1B1411\"/><circle cx=\"86\" cy=\"48\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"104\" cy=\"44\" r=\"16\" fill=\"#1B1411\"/><circle cx=\"122\" cy=\"50\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"134\" cy=\"64\" r=\"13\" fill=\"#1B1411\"/><circle cx=\"64\" cy=\"78\" r=\"9\" fill=\"#1B1411\"/><circle cx=\"138\" cy=\"80\" r=\"9\" fill=\"#1B1411\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 76 L92 76\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 76\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#573826\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 113 Q100 118 110 113\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "happy": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#3F5E7A\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#344F67\"/><path d=\"M78 142 L100 168 L122 142 L114 140 L100 156 L86 140 Z\" fill=\"#344F67\"/><path d=\"M100 168 L100 200\" stroke=\"#D4AF6A\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#573826\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#573826\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#573826\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#6B4630\"/><circle cx=\"70\" cy=\"62\" r=\"14\" fill=\"#1B1411\"/><circle cx=\"86\" cy=\"48\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"104\" cy=\"44\" r=\"16\" fill=\"#1B1411\"/><circle cx=\"122\" cy=\"50\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"134\" cy=\"64\" r=\"13\" fill=\"#1B1411\"/><circle cx=\"64\" cy=\"78\" r=\"9\" fill=\"#1B1411\"/><circle cx=\"138\" cy=\"80\" r=\"9\" fill=\"#1B1411\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 75 Q84 69 92 74\" fill=\"none\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 74 Q116 69 124 75\" fill=\"none\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#573826\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M86 110 Q100 126 114 110 Z\" fill=\"#7A3B30\"/><path d=\"M89 111 H111 Q100 116.500 89 111Z\" fill=\"#fff\"/>"};
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=()=>innerWidth<761;
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const NAMES=['Know it','Call it','Change it'],K=['know','call','change'];
+const CAN=[['I can tell what I know from what I’m only guessing.','I can pick which guess to check first, because it could change my choice.','I can decide how sure I need to be, based on what happens if I’m wrong.'],
+['I can pick the choice that fits what matters, and name what it costs.','I can compare what each choice costs me and other people, and explain my pick.','I can choose when two good things conflict, and say what I gave up and why.'],
+['I can spot the new fact that should change my plan.','I can decide ahead of time what would make me change my plan.','I can change a plan other people are counting on, and tell the right person in time.']];
+const SAY=['Somebody can sound sure and still be guessing. Ask, “Did anybody look?”','Every call costs something. Know what it costs, and who pays, before you go.','What you’ve already spent is spent. Go by what’s true now.'];
+const got={know:0,call:0,change:0};let own={};const save=()=>{try{localStorage.setItem('mtc-got',JSON.stringify(got));localStorage.setItem('mtc-own',JSON.stringify(own))}catch(e){}};let run=0,G,seen=false;
+
+/* ================= the sky: one scene, drawn in code ================= */
+/* units: 600 tall. bands: high 70-210, middle 210-350, low 350-490, ground from 490 */
+const H=600,Y0=52,VH=H-Y0,GY=492,BY={high:142,mid:280,low:366},GROUND=GY-79,SCHOOL=1500,LAKE=-720,PER=420;
+const gore=(s,c)=>`<path transform="scale(${s},1)" d="M0-62C40-62 56-30 52-2C48 24 20 42 12 54H-12C-20 42-48 24-52-2C-56-30-40-62 0-62Z" fill="${c}"/>`;
+const balloon=(a,b,c,crew)=>`<g>${gore(1,a)}${gore(.72,b)}${gore(.42,c)}${gore(.15,b)}<path d="M0-62C40-62 56-30 52-2C48 24 20 42 12 54H4C22 30 34 0 30-24C27-44 16-58 0-62Z" fill="#17272C" opacity=".16"/><path d="M-51-10Q0 6 51-10L52 2Q0 18-52 2Z" fill="#D4AF6A"/><path d="M-11 54L-10 66M11 54L10 66" stroke="#4A3520" stroke-width="1.6"/><path class="fl" d="M0 47Q6 57 0 63Q-6 57 0 47Z" fill="#F3D489" opacity="0"/>${crew?'<circle cx="-6" cy="63" r="3.6" fill="#8F5B3C"/><circle cx="1" cy="62" r="3.6" fill="#F2C9A0"/><circle cx="7" cy="64" r="3.2" fill="#C68A5E"/><path d="M-9.6 62a3.6 3.6 0 0 1 7.2 0Z" fill="#CF4616"/>':''}<path d="M-12 66H12L10 82H-10Z" fill="#8B6A46"/><path d="M-12.500 65H12.500V69H-12.500Z" fill="#5A3E26"/><path d="M-11 74H11" stroke="#A5825A" stroke-width="1.500"/></g>`;
+const horse=(c,m)=>`<g class="hs"><path d="M-22-35Q-36-30-31-8Q-26-14-24-24Z" fill="${m}"/><path d="M-20-24L-22 0H-17L-13-22ZM-11-22L-12 0H-7L-5-22Z" fill="${c}"/><path d="M12-22L11 0H16L19-24ZM19-24L21 0H26L25-28Z" fill="${c}"/><path d="M-24-32Q-22-41-8-40Q8-37 18-42Q29-40 27-27Q22-20 6-21Q-14-18-22-22Q-26-26-24-32Z" fill="${c}"/><g class="nk"><path d="M12-34L27-60Q31-65 35-61L46-51Q49-46 44-45L35-49L26-28Z" fill="${c}"/><path d="M28-60L29-67L33-62Z" fill="${c}"/><path d="M27-61Q14-50 11-36L17-38Q21-50 30-59Z" fill="${m}"/><circle cx="36" cy="-56" r="1.300" fill="#17272C"/></g></g>`;
+const kid=(x,s,c,h)=>`<g class="kd" transform="translate(${x} 0)"><path d="M-6 0Q-7-17 0-17Q7-17 6 0Z" fill="${c}"/><circle cy="-22" r="6" fill="${s}"/><path d="M-6.200-22Q-6-29 0-29Q6-29 6.200-22Q0-26-6.200-22Z" fill="${h}"/><path class="arm" d="M5-14L11-24" stroke="${s}" stroke-width="3" stroke-linecap="round" opacity="0"/></g>`;
+const tree=(x,s)=>`<g transform="translate(${x} ${GY}) scale(${s})"><path d="M-3 0V-26H3V0Z" fill="#5A3E26"/><circle cy="-40" r="22" fill="#4E7050"/><circle cx="-14" cy="-28" r="14" fill="#4E7050"/><circle cx="13" cy="-29" r="15" fill="#5F8560"/></g>`;
+const house=(x,w,r,d)=>`<g transform="translate(${x} ${GY})"><path d="M-70 0V-66H70V0Z" fill="${w}"/><path d="M-84-62L0-122L84-62Z" fill="${r}"/><rect x="-14" y="-42" width="28" height="42" fill="${d}"/><rect x="-54" y="-50" width="26" height="24" fill="#F3D489"/><rect x="28" y="-50" width="26" height="24" fill="#F3D489"/></g>`;
+const fest=`<g id="amp" opacity="0" transform="translate(3246 ${GY})"><rect x="-19" y="-42" width="38" height="42" rx="4" fill="#17272C"/><circle cy="-18" r="12" fill="#5A6B70"/><path d="M-12-36H12" stroke="#D4AF6A" stroke-width="3"/><path d="M-8-42Q0-51 8-42" fill="none" stroke="#17272C" stroke-width="3"/></g><g transform="translate(3850 ${GY})"><path d="M-190 0V-190M190 0V-190" stroke="#3A2A22" stroke-width="9"/><path d="M-184-26H184V-172H-184Z" fill="#2D6473" opacity=".55"/><rect x="-206" y="-222" width="412" height="52" rx="6" fill="#CF4616"/><text y="-186" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-weight="700" font-size="34" fill="#FFF8EC">Fall Festival</text><path d="M-186-164Q-95-130 0-160T186-164" fill="none" stroke="#3A2A22" stroke-width="2"/>${[-150,-112,-74,-36,2,40,78,116,154].map((x,i)=>`<circle cx="${x}" cy="${[-150,-145,-146,-152,-159,-165,-169,-170,-167][i]+4}" r="5.500" fill="#F3D489"/>`).join('')}<rect x="-206" y="-28" width="412" height="28" rx="3" fill="#5A3E26"/><path d="M-206-20H206" stroke="#8B6A46" stroke-width="3"/><rect x="-150" y="-78" width="46" height="50" rx="4" fill="#17272C"/><circle cx="-127" cy="-50" r="15" fill="#5A6B70"/><circle cx="96" cy="-52" r="24" fill="#8A3B2E"/><circle cx="96" cy="-52" r="17" fill="#FBF6EE"/><rect x="58" y="-84" width="28" height="20" rx="3" fill="#D4AF6A"/><path d="M134-28V-98M120-98H152" stroke="#D8CDBA" stroke-width="3"/><path d="M-20-28V-92M-34-28H-6" stroke="#17272C" stroke-width="4"/><circle cx="-20" cy="-98" r="7" fill="#17272C"/><g id="crowd" opacity="0">${[[-160,'#F2C9A0','#D4AF6A','#3A2A22'],[-118,'#8F5B3C','#CF4616','#231A15'],[-70,'#C68A5E','#357889','#8B5A3A'],[-30,'#A86E4B','#5F8560','#231A15'],[14,'#F2C9A0','#8A3B2E','#C2A574'],[60,'#8F5B3C','#D4AF6A','#231A15'],[104,'#C68A5E','#CF4616','#3A2A22'],[150,'#F2C9A0','#357889','#231A15']].map(([x,...c])=>`<g transform="translate(${x} 26) scale(1.7)">${kid(0,...c).replace('class="kd" ','').replace('class="arm"','').replace('opacity="0"','')}</g>`).join('')}</g></g>`;
+const flag=(x,y,c)=>`<path d="M${x} ${GY}V${y}" stroke="#D8CDBA" stroke-width="4"/><path class="fg" data-x="${x}" data-y="${y+3}" fill="${c}"/>`;
+const hills={dawn:['M0 0V-40H70L88-92H190L212-40H330L350-66H410L424-40H560L590-120H700L726-40H860V0Z','M0 0V-24L90-30L112-62H176L196-28L420-20L450-50H540L566-22L860-24V0Z'],
+ home:['M0 0V-46Q120-104 250-60T500-72T860-46V0Z','M0 0V-26Q90-62 200-34T430-40T640-30T860-26V0Z'],glow:['M0 0V-50Q100-88 210-60T430-84T640-50T860-50V0Z','M0 0V-22Q120-54 260-28T560-34T860-22V0Z']};
+const wave=(y,a,w)=>{let d=`M0 ${H}V${y}`;for(let x=0;x<w;x+=PER)d+=`q${PER/4}-${a} ${PER/2} 0t${PER/2} 0`;return d+`V${H}Z`};
+const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-46" cy="6" r="24"/><circle cx="-14" cy="-12" r="34"/><circle cx="26" cy="-4" r="30"/><circle cx="56" cy="10" r="20"/><rect x="-68" y="2" width="146" height="28" rx="14"/></g>`;
+$('w').innerHTML=`<rect class="full" width="3000" height="${H}" fill="var(--top)"/>
+<g id="stars" fill="#F8F4EE">${Array.from({length:26},(_,i)=>`<circle cx="${(i*197)%2600}" cy="${(i*53)%200+8}" r="${i%3?1.3:2}"/>`).join('')}</g>
+<path id="r0" fill="var(--b0)" d="${wave(76,20,3400)}"/><path id="r1" fill="var(--b1)" d="${wave(212,20,3400)}"/><circle id="sun" r="62" cy="330" fill="var(--sun)"/><path id="r2" fill="var(--b2)" d="${wave(352,18,3400)}"/>
+<g id="far"></g><g id="deco">${[[180,300,.42,'#357889','#FBF6EE','#CF4616'],[520,190,.3,'#D4AF6A','#8A3B2E','#D4AF6A'],[760,330,.5,'#8A3B2E','#F5E6D3','#357889']].map(([x,y,s,...c],i)=>`<g class="dc" data-x="${x}" data-y="${y}" data-s="${s}">${balloon(...c)}</g>`).join('')}</g><g id="mids"></g>
+<g id="st"></g><g id="veil" fill="#F8F4EE" opacity="0"></g>
+<g id="world"><path d="M-2600 ${GY}H6000V${H+300}H-2600Z" fill="var(--g2)"/><path d="M-2600 ${GY+20}Q-900 ${GY+6} 400 ${GY+18}T6000 ${GY+14}V${H+300}H-2600Z" fill="var(--g)"/>
+<ellipse cx="${LAKE}" cy="${GY+13}" rx="230" ry="13" fill="#7FB0BC"/><path d="M${LAKE-130} ${GY+12}h60M${LAKE+20} ${GY+16}h80" stroke="#FBF6EE" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>
+<path d="M-250 ${GY}V-0H-250" /><g transform="translate(-205 ${GY})"><path d="M-46 0V-50L-34-76L0-92L34-76L46-50V0Z" fill="#8A3B2E"/><path d="M-50-49L-36-79L0-96L36-79L50-49" fill="none" stroke="#FBF6EE" stroke-width="5" stroke-linejoin="round"/><path d="M-17 0V-36H17V0Z" fill="#74301F"/><path d="M-17 0V-36H17V0ZL17-36M-17-36L17 0" fill="none" stroke="#FBF6EE" stroke-width="3"/><rect x="-8" y="-66" width="16" height="14" fill="#FBF6EE"/></g>${flag(-120,GY-104,'#CF4616')}<g transform="translate(84 ${GY})"><path d="M0 0V-34" stroke="#5A3E26" stroke-width="5"/><path d="M-44-54H34L46-43L34-32H-44Z" fill="#FBF6EE" stroke="#5A3E26" stroke-width="2.500"/><text x="-4" y="-37.500" text-anchor="middle" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif" font-weight="700" font-size="17" fill="#17272C">School</text></g>${tree(-320,1.1)}${tree(-372,.8)}
+<g stroke="#D8CDBA" stroke-width="4" stroke-linecap="round"><path d="M300 ${GY-22}H660M300 ${GY-10}H660"/>${[300,360,420,480,540,600,660].map(x=>`<path d="M${x} ${GY}V${GY-28}"/>`).join('')}</g>
+<g id="herd">${[[370,'#8B5A3A','#3A241C'],[480,'#C9A06C','#FBF6EE'],[585,'#5A3E2C','#17120E']].map(([x,c,m])=>`<g class="hh" data-x="${x}">${horse(c,m)}</g>`).join('')}</g>
+${tree(890,1.2)}${tree(950,.85)}${tree(1190,1)}
+<g transform="translate(1690 ${GY})"><path d="M-110 0V-62H110V0Z" fill="#A65A4A"/><path d="M-120-62L-106-80H106L120-62Z" fill="#5A3E3A"/><path d="M-34 0V-88L0-108L34-88V0Z" fill="#B96A58"/><g id="sgn" transform="translate(0 -132)"><path d="M-70 14V34M70 14V34" stroke="#5A3E3A" stroke-width="5"/><rect x="-104" y="-17" width="208" height="33" rx="5" fill="#2D6473" stroke="#FBF6EE" stroke-width="3"/><text y="7" text-anchor="middle" font-family="Gelasio,Georgia,serif" font-weight="700" font-size="21" fill="#FBF6EE">Pine Hill School</text></g><path d="M-42-86L0-112L42-86L38-80L0-104L-38-80Z" fill="#5A3E3A"/><path d="M-10 0V-28H10V0Z" fill="#2D6473"/><circle cy="-68" r="9" fill="#FBF6EE"/><path id="clk" d="M0-75V-68L-2.500-64" stroke="#17272C" stroke-width="1.800" stroke-linecap="round" fill="none"/>${[-94,-68,52,78].map(x=>`<rect x="${x}" y="-46" width="16" height="20" fill="#F3D489"/>`).join('')}</g>${flag(1850,GY-120,'#357889')}${tree(2300,1.1)}${tree(2700,.9)}${house(3050,"#D8CDBA","#8A4B3E","#2D6473")}${tree(3162,1)}${house(3300,"#C98A6E","#5A3E3A","#FBF6EE")}${tree(2930,1.1)}${fest}
+<path d="M1500 ${GY}V${GY-24}M1545 ${GY}V${GY-24}" stroke="#FBF6EE" stroke-width="4" stroke-linecap="round"/><path d="M1500 ${GY-21}Q1522 ${GY-13} 1545 ${GY-21}" stroke="#D4AF6A" stroke-width="3" fill="none"/><g transform="translate(1660 ${GY})"><path d="M-8 0Q-10-30 0-30Q10-30 8 0Z" fill="#2D6473"/><circle cy="-37" r="7.500" fill="#A86E4B"/><path d="M-8-36Q-9-46 0-46Q9-46 8-36Q0-42-8-36Z" fill="#231A15"/></g><g id="kids" transform="translate(1560 ${GY})">${[[-6,'#F2C9A0','#357889','#C2A574'],[12,'#8F5B3C','#CF4616','#231A15'],[30,'#C68A5E','#D4AF6A','#3A2A22'],[48,'#A86E4B','#8A3B2E','#231A15'],[66,'#F2C9A0','#5F8560','#8B5A3A']].map(a=>kid(...a)).join('')}</g></g>
+<g id="mini"></g><g id="tb" opacity="0"><path d="M0 14Q4 26-2 38" stroke="#FBF6EE" stroke-width="1.500" fill="none"/><ellipse rx="13" ry="15" fill="#CF4616"/><ellipse cx="-4" cy="-5" rx="3" ry="4" fill="#fff" opacity=".5"/></g>
+<g id="bal">${balloon('#CF4616','#FBF6EE','#357889',1)}</g>`;
+$('w').querySelector('#world>path[d^="M-250"]').remove();
+for(const[id,k]of[['far',0],['mids',1]])$(id).innerHTML=Object.keys(hills).map(s=>`<g class="hl" data-h="${s}" fill="var(--${k?'mid':'far'})">${[0,1,2,3,4,5].map(i=>`<path transform="translate(${i*859} ${GY+2})" d="${hills[s][k]}"/>`).join('')}</g>`).join('');
+const S={cam:0,c0:0,b:{x:0,y:GROUND,on:1,fire:0},t:{x:0,y:300,on:0},w:{high:0,mid:0,low:0},ph:[0,0,0],show:0,flag:1,veil:null,vo:0,spook:0,cheer:0,deco:1,mini:null,sun:0,z:1,zx:.5,wave:0,fest:0};
+const BANDS=['high','mid','low'],ST=[];
+BANDS.forEach((b,i)=>{for(let j=0;j<6;j++){const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('stroke','var(--sk)');e.setAttribute('fill','none');e.setAttribute('stroke-width',j%2?4:3);e.setAttribute('stroke-linecap','round');e.setAttribute('stroke-linejoin','round');$('st').append(e);ST.push({e,b,i,x:j*230+i*70,y:[108,240,384][i]+(j*37)%74,l:70+(j*41)%60})}});
+let vw=1000,k=1,last=0,zb='';
+const fit=()=>{const r=$('sky').getBoundingClientRect();if(!r.height)return;k=r.height/VH;vw=r.width/k;zb='';if(S.refit)S.refit();paint(0)};
+const tr=(e,x,y,s)=>e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})${s?` scale(${s})`:''}`);
+const mod=(a,n)=>((a%n)+n)%n;
+function paint(dt){const t=last/1000,cam=S.cam;{const W=vw/S.z,h=VH/S.z,q=`${((vw-W)*S.zx).toFixed(1)} ${(H-(H-GY-46)*Math.min(1,(S.z-1)*2)-h).toFixed(1)} ${W.toFixed(1)} ${h.toFixed(1)}`;if(q!=zb)$('w').setAttribute('viewBox',zb=q)}$('crowd').setAttribute('opacity',S.fest);$('amp').setAttribute('opacity',S.amp||0);
+ BANDS.forEach((b,i)=>{S.ph[i]+=S.w[b]*S.show*dt*.05;$('r'+i).setAttribute('transform',`translate(${(mod(S.ph[i]-cam*.12,PER)-PER).toFixed(1)} 0)`)});
+ tr($('sun'),vw*.74-cam*.02,0);tr($('far'),-mod(cam*.18,859),0);tr($('mids'),-mod(cam*.42,859),0);tr($('world'),-cam,0);
+ document.querySelectorAll('.dc').forEach((e,i)=>{e.setAttribute('opacity',S.deco);tr(e,vw*(.42+i*.21)-(S.cam-S.c0)*.1,+e.dataset.y+(calm?0:Math.sin(t*.6+i*2)*5),e.dataset.s)});
+ for(const s of ST){const v=S.w[s.b];s.x+=v*dt*(s.b=='mid'?.07:.12);const x=mod(s.x-cam*.6,vw+300)-150,o=Math.abs(v)*S.show*.62;s.e.setAttribute('opacity',o);if(o){const d=Math.sign(v);s.e.setAttribute('d',`M${x} ${s.y}h${d*s.l}m${-d*12}-8l${d*12} 8l${-d*12} 8`)}}
+ $('veil').setAttribute('opacity',S.vo);if(S.veil){const y=S.vy??BY[S.veil];if($('veil').dataset.y!=y+vw){$('veil').dataset.y=y+vw;$('veil').innerHTML=(S.mini?[vw*.8]:[vw*.12,vw*.34,vw*.56,vw*.78,vw]).map((x,i)=>cloud(x,y+(i%2?12:-6),S.mini?.95:1.35)).join('')}}
+ const f=S.b.fire;$('bal').setAttribute('opacity',S.b.on);tr($('bal'),S.b.x-cam,S.b.y+(calm||S.b.y>=GROUND-1?0:Math.sin(t*1.4)*3),.95);$('bal').querySelector('.fl').setAttribute('opacity',f);
+ $('tb').setAttribute('opacity',S.t.on);tr($('tb'),S.t.x-cam,S.t.y);
+ document.querySelectorAll('.fg').forEach(e=>{const x=+e.dataset.x,y=+e.dataset.y,d=S.flag,w=calm?3:Math.sin(t*5+x)*4;e.setAttribute('d',`M${x} ${y}q${d*18} ${-6+w} ${d*34} ${w}t${d*30} ${-w}v20q${-d*16} ${-w} ${-d*30} ${w*.6}t${-d*34} ${-w*.6}Z`)});
+ document.querySelectorAll('.hh').forEach((e,i)=>{const s=S.spook,x=+e.dataset.x+s*(150+i*40),hop=s>0&&s<1?-Math.abs(Math.sin(s*22+i))*16:0;tr(e,x,GY+4+hop);const n=e.querySelector('.nk');n.setAttribute('transform',s>0?'rotate(-8 18 -34)':`rotate(${[62,0,58][i]+(calm?0:Math.sin(t*.9+i*2)*4)} 18 -34)`)});
+ document.querySelectorAll('.kd').forEach((e,i)=>{const x=-6+i*18;tr(e,x,S.cheer&&!calm?-Math.abs(Math.sin(t*6+i))*9:0);e.querySelector('.arm').setAttribute('opacity',Math.max(S.cheer,S.wave&&(i%2?0:1)))});
+ if(S.mini)S.mini.forEach((m,i)=>{tr(m.e,vw*.8+m.dx,m.y-14+(calm?0:Math.sin(t*1.200+i*2)*4),.62);m.e.setAttribute('opacity',m.o)})}
+let real=0;function tick(n){const dt=still||hold?0:Math.min(50,n-real);real=n;last+=dt;if(!document.hidden)paint(dt);requestAnimationFrame(tick)}
+new ResizeObserver(fit).observe($('sky'));if(!calm)requestAnimationFrame(tick);
+const gone=me=>{if(me!=run)throw 0};
+const ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2;
+let hold=false;
+async function anim(ms,f,lin){const me=run;if(calm){f(1);paint(0);return}let t=0,p=performance.now();while(t<1){await new Promise(requestAnimationFrame);gone(me);const n=performance.now();if(!hold)t=Math.min(1,t+Math.min(60,n-p)/ms);p=n;f(lin?t:ease(t))}}
+const nap=ms=>anim(calm?0:ms,()=>{});
+const lerp=(a,b,t)=>a+(b-a)*t;
+const go=(o,to,ms,cb,lin)=>{const a={};for(const q in to)a[q]=o[q];return anim(ms,t=>{for(const q in to)o[q]=lerp(a[q],to[q],t);cb&&cb(t)},lin)};
+const at=(x,f)=>x-vw*f,rest=()=>small()?.5:.78;
+function mount(el){el.append($('sky'));fit()}
+const setClock=t=>{const f=(a,r)=>`${(Math.sin(a)*r).toFixed(1)} ${(-68-Math.cos(a)*r).toFixed(1)}`,q=Math.PI*2;$('clk').setAttribute('d',`M${f(t/60*q,7)}L0-68L${f(t/720*q,4.2)}`)};
+function reset(){setClock(420);$('sgn').setAttribute('opacity',1);Object.assign(S,{z:1,zx:.5,wave:0,fest:0,amp:0,refit:null,show:0,flag:1,veil:null,vo:0,spook:0,cheer:0,deco:0,vy:null,w:{high:0,mid:0,low:0}});S.b={x:0,y:GROUND,on:1,fire:0};S.t={x:0,y:300,on:0};$('mini').innerHTML='';S.mini=null;S.cam=S.c0=at(0,rest());paint(0)}
+async function rise(b,ms=1300){S.b.fire=1;await go(S.b,{y:BY[b]},ms);S.b.fire=0}
+// drift from here to x; the camera slides over to follow
+async function drift(x,ms,f=.45){const c=S.cam,x0=S.b.x;await anim(ms,t=>{S.b.x=lerp(x0,x,t);const want=at(S.b.x,f);S.cam=lerp(c+(S.b.x-x0),want,Math.min(1,t*2.500))},1)}
+async function test(band,d,ms=2600){S.t={x:S.b.x+(small()?-30:-90),y:GY-30,on:1};await go(S.t,{y:BY[band]+10},1100);if(S.veil==band)go(S,{vo:0},900).catch(()=>{});const x=S.t.x;S.w[band]=d;await anim(ms,t=>{S.t.x=x+d*t*t*(small()?170:330);S.t.on=t>.8?5-5*t:1},1);S.t.on=0}
+
+/* ================= words and choices ================= */
+const VIDS=["open.1", "open.2", "open.3", "open.4", "open.5", "open.6", "open.7", "open.8", "tip.know", "tip.call", "tip.change", "q.school", "q.barn", "q.warm", "q.flight.intro", "q.flight.know", "q.flight.know.again", "q.flight.call", "q.flight.cost", "q.flight.change", "q.flight.next", "q.own.intro.1", "q.own.intro.2", "q.own.know", "q.own.call", "q.own.cost", "q.own.change", "q.own.next", "q.yours"];
+let VOX=[];const voxReady=fetch('/assets/audio/make-the-call/manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(m)VOX=VIDS.map(i=>m[i])}).catch(()=>{}).then(()=>{if(!VOX.length)document.documentElement.classList.add('novoice')});
+// Jodi reads the opener and her three tips. One player for every line; the page works the same with it off.
+let sound=true,talking=false,line=-1,turn=0;try{sound=localStorage.getItem('aa_jodi_voice')!='read'}catch(e){}
+const vox=new Audio();vox.onended=vox.onerror=()=>{talking=false};
+const hush=()=>{talking=false;vox.pause()};
+const speak=i=>{hush();line=i;blocked=false;if(!sound||!VOX[i])return;vox.src=VOX[i];talking=true;const n=++turn,no=()=>{if(n==turn&&talking&&!hold&&!document.hidden){talking=false;blocked=true;lab()}};vox.play().catch(no);setTimeout(()=>{if(!vox.currentTime)no()},2500)};
+let blocked=false,still=false;try{still=localStorage.getItem('mtc-still')=='1'}catch(e){}
+const all=(s,f)=>document.querySelectorAll(s).forEach(f);
+const lab=()=>{all('[data-snd]',b=>b.textContent=b.closest('#ht')?(sound?'Mute the voice':'Turn the voice on'):sound?'Mute':'Unmute');$('msg').setAttribute('aria-live',sound&&!blocked&&$('play').classList.contains('film')?'off':'polite')};lab();
+all('[data-snd]',b=>b.onclick=()=>{sound=!sound;try{localStorage.setItem('aa_jodi_voice',sound?'listen':'read')}catch(e){}lab();if(!sound)hush();else if(line>=0){speak(line);if(hold)vox.pause()}});
+const labM=()=>{all('[data-still]',b=>b.textContent=still?'Start motion':'Stop motion');document.documentElement.classList.toggle('still',still)};labM();
+if(calm)all('[data-still]',b=>b.hidden=true);else all('[data-still]',b=>b.onclick=()=>{still=!still;try{localStorage.setItem('mtc-still',still?'1':'0')}catch(e){}labM()});
+document.addEventListener('visibilitychange',()=>{if(talking&&!hold)document.hidden?vox.pause():vox.play().catch(()=>{talking=false})});
+document.addEventListener('keydown',e=>{if(e.repeat&&(e.key=='Enter'||e.key==' ')&&e.target.closest('button'))e.preventDefault()});
+const say=(h,s)=>{if(!s&&h.includes('|'))[h,s]=h.split('|');$('msg').innerHTML=h+(s?`<small>${s}</small>`:'')};
+const VQ={};['school','barn','warm','fintro','fknow','fagain','fcall','fcost','fchange','fnext','own1','own2','oknow','ocall','ocost','ochange','onext','yours'].forEach((q,i)=>VQ[q]=11+i);
+// she reads the question once on her own; Hear it plays it again
+const ask=(q,quiet)=>{const i=VQ[q],b=document.createElement('button');b.className='txt hear';b.textContent='Hear it';b.onclick=()=>{const s=sound;sound=true;speak(i);sound=s};$('act').append(b);if(!quiet)speak(i)};
+const jo=i=>{$('jo').hidden=i==null;if(i!=null){$('jo').innerHTML=`<svg viewBox="0 0 400 400" aria-hidden="true">${JODI}</svg><div><p>Jodi: ${SAY[i]}</p><button class="txt">Hear it</button></div>`;$('jo').querySelector('button').onclick=()=>{const s=sound;sound=true;speak(8+i);sound=s};speak(8+i)}};
+const seen0=()=>{if($('words').getBoundingClientRect().top<-4)scrollTo(0,0);const g=$('act').querySelector('.go');if(g&&g.getBoundingClientRect().bottom>innerHeight)$('msg').focus({preventScroll:true})};
+const act=(l,f,l2,f2)=>{$('act').innerHTML=(l?`<button class="go">${l}</button>`:'')+(l2?`<button class="txt">${l2}</button>`:'');const g=$('act').querySelector('.go'),x=$('act').querySelector('.txt');if(g){const t0=performance.now();g.onclick=()=>performance.now()-t0>350&&f();g.focus({preventScroll:true})}if(x)x.onclick=f2;seen0()};
+const clear=()=>{$('cards').innerHTML='';$('res').innerHTML='';$('play').classList.remove('showres','film');lab();jo();hush();line=-1;$('act').innerHTML='';if(!$('play').hidden)$('msg').focus({preventScroll:true})};
+const PLACE={high:140,mid:280,low:420,field:536};
+function cards(rows,f){const four=rows.length>3;$('cards').innerHTML=rows.map((r,i)=>`<button class="c" data-k="${r[0]}" style="top:${(((PLACE[r[0]]??(four?[128,262,396,530]:[150,284,418])[i])-Y0)*100/VH).toFixed(2)}%;animation-delay:${i*70}ms">${r[1]?`<b>${r[1]}</b>`:''}<span>${r[2]}</span></button>`).join('');
+ flow();const t0=performance.now();$('cards').querySelectorAll('button').forEach(b=>b.onclick=()=>performance.now()-t0>600&&f(b.dataset.k));$('msg').focus({preventScroll:true});seen0();if(small())scrollTo(0,0)}
+// if the cards don't fit where the winds are (big text, zoom), stack them instead
+function flow(){const c=$('cards');c.classList.remove('flow');const s=$('stage').getBoundingClientRect(),r=[...c.children].map(e=>e.getBoundingClientRect());c.classList.toggle('flow',r.some((a,i)=>a.bottom>s.bottom+1||a.top<s.top-1||(i&&a.top<r[i-1].bottom+2)))}
+const guard=f=>(...a)=>{Promise.resolve(f(...a)).catch(e=>{if(e)throw e})};
+const step=s=>{G.open=s;$('where').textContent=(G.live?(small()?'One try · ':'One try each · '):small()?'':'Level 1 · ')+NAMES[K.indexOf(s)]};
+const mark=(s,ok,why)=>{if(!(s in G.ok)){G.ok[s]=ok;G.why[s]=why}else if(!ok&&G.ok[s]&&G.open==s){G.ok[s]=false;G.why[s]=why}if(!G.live&&G.ok[s])got[s]=Math.max(got[s],1);if(!G.live&&!G.ok[s]&&got[s]==1&&G.open==s)got[s]=0};
+const Q=()=>STORIES[G.st];
+
+/* ---------- where are we: the school first, then back past the horses to the barn ---------- */
+const place=guard(async function(){run++;clear();reset();S.wave=1;S.refit=()=>{S.z=Math.max(1,Math.min(2.2,vw/350));S.cam=S.c0=at(1668,.5)};fit();const [a,b]=STORIES.flight.know.place;
+ say(...a);act('Find our balloon',guard(async()=>{const me=run;clear();say('Back past the horses…');S.refit=null;go(S,{z:1},1100).catch(()=>{});await go(S,{cam:at(small()?-45:230,.5)},3400);gone(me);S.wave=0;say(...b);act(got.know?'Meet the crew':'Try flying it',()=>got.know?intro():warm());ask('barn')}));ask('school')});
+
+/* ---------- practice: up or down is the only choice ---------- */
+const warm=guard(async function(again){run++;clear();reset();S.show=1;S.w={high:-1,mid:0,low:1};paint(0);
+ say('You can’t steer a balloon. It goes where the wind goes, so all you pick is how high.','Tap the height that gets you to the school.');ask('warm',again===true);
+ cards([['high','High','The wind blows left.'],['low','Low','The wind blows right.']],guard(async q=>{const me=run;clear();say('Going up…');await rise(q);const d=q=='low'?1:-1;await drift(d*(small()?230:240),2000);gone(me);
+  if(q=='low'){say('That’s the big idea. You pick the height, and the wind takes you.');act('Back to the barn',()=>intro())}else{say('The high wind blows left. The school’s the other way.');act('Try again',()=>warm(true))}}))});
+
+/* ---------- 1 know it ---------- */
+const intro=guard(async function(){run++;const q=Q().know;clear();scene();step('know');G.n=0;const me=run;
+ if(!G.live){say(...q.intro);act('Read the reports',()=>know());return ask('fintro')}
+ S.mini.forEach(m=>m.o=0);who('happy');S.refit=()=>{S.cam=FEST()};fit();say(q.intro[0]);act('Next',guard(async()=>{const me=run;S.refit=null;clear();who('ok');say(q.intro[1]);await go(S,{cam:HOME()},1500);gone(me);const w=S.mini.filter(m=>m.q!='walk');if(small())w.forEach((m,i)=>Object.assign(m,{y:[170,290,410][i],dx:-vw*.8+[120,vw-110,120][i]}));else w.push(...[]);for(const m of w)await go(m,{o:1},420);gone(me);act('See his choices',()=>{if(small())S.mini.forEach(m=>{m.o=0;m.dx=0});paint(0);know()});ask('own2')}));ask('own1')});
+const know=guard(async function(again){const q=Q().know;clear();step('know');
+ say(again?q.again:q.ask,again?'':q.do);ask(G.live?'oknow':again?'fagain':'fknow',again&&G.n>1);cards(G.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('know',hit,'');
+  if(G.live){stamps(G.rows,q.how,q.key,a);say(hit?q.hit:q.miss[a]);return act('Check the bus',guard(async()=>{const me=run;clear();say(q.reveal[0]);await ownCheck();gone(me);say(q.reveal[1],q.reveal[2]);act('Next',()=>call())}))}
+  say(a=='field'?'Let’s look at the field…':'Up goes the test balloon…');
+  if(a=='field'){const c=S.cam;await go(S,{cam:at(1580,.6)},1500);await nap(700);await go(S,{cam:c},1100)}
+  else{S.show=1;if(hit){S.veil=a;S.vo=.92}await test(a,WIND.before[a])}
+  gone(me);say(hit?q.hit:q.miss[a]);
+  if(hit){for(const b of BANDS)S.w[b]=WIND.before[b];jo(0);act('Now make the call',()=>call())}else{if(++G.n>1)jo(0);act('Try another one',()=>know(true))}}))});
+// after the one try: the same cards stay put, each showing how he knows
+function stamps(rows,how,key,pick){$('cards').innerHTML=rows.map((r,i)=>`<div class="c st${r[0]==key?' key':''}" style="top:${((([128,262,396,530][i])-Y0)*100/VH).toFixed(2)}%"><div class="hd"><b>${r[1]}${r[0]==pick?' <u>Your pick</u>':''}</b><i>${r[0]==key?'':'✓ '}${how[r[0]]}</i></div><span>${r[2]}</span></div>`).join('');flow()}
+const who=k=>{$('who').innerHTML=k?`<svg viewBox="22 24 156 176">${JORDAN[k]}</svg>`:''};
+
+/* ---------- 2 call it ---------- */
+const call=guard(async function(again){const q=Q().call;clear();step('call');if(!again)G.n=0;if(!G.live){reset();S.show=1;for(const b of BANDS)S.w[b]=WIND.before[b];if(!small())S.cam=S.c0=at(0,.63);paint(0);if(small()&&!again){const me=run;say('Those are the horses next door…');await go(S,{cam:at(480,.5)},900);await nap(1100);await go(S,{cam:at(0,.5)},900);gone(me)}}
+ const R=G.live?mix(q.rows):q.rows;if(G.live)R.forEach((o,i)=>{const m=mi(o[0]);if(!small())go(m,{y:[140,272,390][i],o:1,dx:(i%2)*135},600).catch(()=>{})});say(q.ask,q.do);ask(G.live?'ocall':'fcall',again);cards(R,guard(async a=>{const me=run,hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);
+  if(G.live){if(!hit){say(q.miss[a]);await ownPick(q.key);return act('Next',cost)}await ownPick(a);say(q.hit);return act('Next',cost)}
+  if(hit){say(q.hit);S.flag=1;S.b.fire=1;await go(S.b,{y:GROUND-26},700);S.b.fire=0;gone(me);return act('What does it cost?',cost)}
+  say('Going up…');await rise(a);if(a=='high')await drift(small()?-420:-640,2800);
+  else{await drift(270,1500);say('Look at the horses…');go(S,{spook:1},1600).catch(()=>{});await drift(700,2000)}
+  gone(me);say(q.miss[a]);if(++G.n>1&&a=='low')jo(1);act('Try another height',()=>call(true))}))});
+const cost=guard(async function(){const q=Q().call.cost;clear();step('call');say(q.ask,q.do);ask(G.live?'ocost':'fcost');cards(mix(q.rows),guard(async a=>{const hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);say(hit?q.hit:q.miss[a]);if(!G.live)jo(1);act(G.live?'Next':'Launch',()=>change())}))});
+
+/* ---------- 3 change it ---------- */
+const change=guard(async function(again){const q=Q().change;clear();step('change');const me=run;
+ if(!again){G.n=0;G.m2=mix(q.rows);if(!G.live){say('Going up…');await rise('mid');await drift(800,4600,small()?.5:.72);S.w.mid=0;gone(me)}else{S.amp=1;S.mini.forEach(m=>{if(m.q!='mom'||small())m.o=0});paint(0)}}
+ say(q.ask,q.do);ask(G.live?'ochange':'fchange',again);cards(G.m2,guard(async a=>{const hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);
+  if(G.live){if(hit)await ownStop();else{say(q.miss[a]);await ownStop();return act('Next',next)}say(q.hit);return act('Next',next)}
+  if(!hit){say(q.miss[a]);if(a=='sunk')jo(2);return act('Read them again',()=>change(true))}
+  say(q.hit);S.w.mid=-1;await drift(745,2200,small()?.5:.72);act('Make a new call',next)}))});
+const next=guard(async function(){const q=Q().change.next;clear();step('change');if(G.live&&small())S.mini.forEach(m=>m.o=0);if(G.live&&!small()){mi('mom').o=.35;Object.assign(mi('bro'),{o:1,y:200,dx:-60});paint(0)}say(q.ask,q.do);ask(G.live?'onext':'fnext',G.nx);G.nx=1;cards(G.live?mix(q.rows):q.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);
+  if(G.live){if(!hit)say(q.miss[a]);await ownLast();{S.amp=0;S.mini.forEach(m=>m.o=0);if(hit)who('happy');S.fest=1;await go(S,{cam:FEST()},1500);gone(me);S.refit=()=>{S.cam=FEST()};if(hit)say(q.hit)}return act('See how you did',results)}
+  if(!hit){say('Hang on…');if(a!='mid')await rise(a,900);await drift(S.b.x-190,1700,small()?.5:.72);gone(me);say(q.miss[a]);if(++G.n>1&&a=='mid')jo(2);return act('Try another height',guard(async()=>{clear();say('Back to the middle…');const c=at(790,small()?.5:.72);S.w.mid=-1;await Promise.all([go(S.b,{x:790,y:BY.mid},1100),go(S,{cam:c},1100)]);next()}))}
+  say('Coming down…');await go(S.b,{y:BY.low},1200);await drift(SCHOOL-200,3400,small()?.24:.5);say('Easy…');await go(S.b,{y:GROUND,x:SCHOOL-(small()?90:150)},1500);S.cheer=1;setClock(460);paint(0);{const L=()=>{const z=small()?1:Math.max(1,Math.min(1.9,vw/660));return{z,cam:at(small()?1505:1545,.5)}};if(small())$('sgn').setAttribute('opacity',0);await go(S,L(),1100);S.refit=()=>Object.assign(S,L())}gone(me);say(q.hit);jo(2);act('Now you’re on your own',()=>begin('own',true))}))});
+
+/* ---------- on your own: three choices, three balloons ---------- */
+const COL={bro:['#357889','#FBF6EE','#D4AF6A'],bus:['#D4AF6A','#FBF6EE','#8A3B2E'],mom:['#8A3B2E','#F5E6D3','#357889'],walk:['#5F8560','#FBF6EE','#CF4616']};const LAB={bro:'Brother',bus:'Bus',mom:'Sarah’s mom',walk:'Walk'};
+const HOME=()=>at(3200,small()?.5:.76),FEST=()=>at(3850,small()?.44:Math.min(.83,1-222/vw));
+function scene(){reset();if(!G.live)return;S.cam=S.c0=HOME();who('ok');S.b.on=0;$('mini').innerHTML=Object.keys(COL).map(q=>`<g>${balloon(...COL[q])}<g transform="translate(0 106)"><rect x="${-LAB[q].length*8-12}" y="-19" width="${LAB[q].length*16+24}" height="38" rx="7" fill="#FBF6EE"/><text y="9" text-anchor="middle" font-family="Atkinson Hyperlegible Next,Verdana,sans-serif" font-weight="700" font-size="27" fill="#17272C">${LAB[q]}</text></g></g>`).join('');const o=G.rows.filter(r=>COL[r[0]]).map(r=>r[0]),ys=G.rows.map(r=>r[0]);
+ S.mini=Object.keys(COL).map((q,i)=>({q,e:$('mini').children[i],y:([128,262,396,530][ys.indexOf(q)]??200)-(ys.indexOf(q)==3?95:0),dx:0,o:small()||q=='walk'?0:1}));S.mini.forEach(m=>m.dx=(ys.indexOf(m.q)%2)*135);paint(0)}
+const mi=q=>S.mini.find(m=>m.q==q);
+async function ownCheck(){const m=mi('bus');S.veil='bus';S.vy=m.y;$('veil').dataset.y='';m.o=1;await go(S,{vo:.95},600);await nap(500);await go(S,{vo:0},700);await go(m,{y:GY-34,o:0},1100)}
+async function ownPick(q){S.mini.forEach(m=>{if(m.q!=q&&m.o)go(m,{o:.25},500).catch(()=>{})});const m=mi(q);m.o=1;await go(m,{y:230,dx:small()?-60:-180},1100)}
+async function ownStop(){await go(mi('mom'),{y:GY-34,o:.9},1200)}
+async function ownLast(){const m=mi('bro');go(mi('mom'),{o:.25},500).catch(()=>{});m.o=1;await go(m,{y:200,dx:small()?-40:-160},900);await go(m,{dx:vw*.4},1700)}
+
+function begin(st,live,again){run++;again=again||(live&&!!own.done);G={st,live,again,ok:{},why:{},n:0,rows:live?mix(STORIES[st].know.rows):STORIES[st].know.rows};$('home').hidden=true;$('play').hidden=false;mount($('stage'));$('where').textContent=live?'One try each':'Level 1 · Practice';scrollTo(0,0);who();live?intro():place()}
+
+/* ---------- results, then one of yours ---------- */
+function results(){clear();$('play').classList.add('showres');K.forEach(s=>{if(got[s]==2)return;if(G.ok[s]){if(G.again){own[s]='second';got[s]=1}else got[s]=2}else if(own[s]!='second')own[s]='miss'});own.done=1;save();const n=K.filter(s=>G.ok[s]).length;
+ say(G.again?'Here’s your second try.':n==3?'You did all three on your own.':'Here’s what you showed.');
+ $('res').innerHTML=K.map((s,i)=>`<div><h2>${NAMES[i]}</h2><b>${got[s]==2?'✓ Showed it':own[s]=='second'?'Got it on a second try':'Not yet'}</b><p>${G.ok[s]?CAN[i][0]:STORIES.own.short[s]}</p></div>`).join('');
+ act('Now one of yours',yours,n<3?'Practice this one again':'',()=>begin('own',true,true));if(small())scrollTo(0,0)}
+function yours(){run++;clear();who();reset();S.b.on=1;S.deco=1;say('Get a piece of paper.','Think of a choice you have to make soon. Write what you know, then what you’re only guessing. Circle the one guess that could change your mind. Check that one before you decide.');act('See your badges',()=>{home();$('map').scrollIntoView();$('mh').focus({preventScroll:true})});ask('yours')}
+
+/* ================= 30-second opener ================= */
+const film=guard(async function(){const me=++run;seen=true;$('home').hidden=true;$('play').hidden=false;mount($('stage'));clear();$('play').classList.add('film');lab();reset();S.deco=1;hold=false;scrollTo(0,0);
+ S.cam=S.c0=at(0,.5);await voxReady;gone(me);
+ const out=()=>{hold=false;begin('flight')};
+ let step;const bar=()=>{$('act').innerHTML=(calm?'<button class="go">Next</button>':'<button class="txt">Pause</button>')+'<button class="txt" data-s>Skip</button>';$('act').querySelector('[data-s]').onclick=out;const p=$('act').firstChild;p.onclick=calm?()=>step&&step():()=>{hold=!hold;if(talking)hold?vox.pause():vox.play().catch(()=>{talking=false});p.textContent=hold?'Play':'Pause'}};bar();$('msg').focus({preventScroll:true});
+ const beat=async ms=>{if(calm){await new Promise(r=>step=r);gone(me)}else{const spoke=talking;while(talking)await nap(60);await nap(spoke&&sound&&!blocked?450:ms)}};
+ speak(0);say('A hot air balloon doesn’t have a steering wheel.');await beat(2600);
+ speak(1);say('It goes wherever the wind goes.');S.show=1;S.w={high:1,mid:1,low:1};S.b.fire=1;await go(S.b,{y:BY.mid},1600);S.b.fire=0;await drift(420,2400,.5);await beat(100);
+ speak(2);say('But the wind can blow one way down low and another way up high.');S.w={high:-1,mid:0,low:1};S.flag=1;await beat(3600);
+ speak(3);say('So the crew has to make a call. How high do we fly?');await go(S.b,{y:BY.low-6},1200);await go(S.b,{y:BY.high},1800);await go(S.b,{y:BY.mid},1000);await beat(300);
+ speak(4);say('The hard part is, you never know everything.');S.w={high:0,mid:0,low:0};S.veil='high';S.vy=170;$('veil').dataset.y='';await go(S,{vo:.95},1200);await beat(2000);
+ speak(5);say('You find out what you can. You choose. And you watch for what changes.');S.w.high=-1;await Promise.all([test('high',-1,2400),beat(3600)]);
+ S.vo=0;S.vy=null;S.veil=null;speak(6);say('Three moves. <br>Know it. Call it. Change it.');await beat(3200);
+ speak(7);say('In the U.S., with an instructor’s OK, you can fly a balloon by yourself at 14. This morning, you’re on the crew.');S.deco=1;await beat(calm?0:2600);
+ act('Join the crew',out)});
+
+/* ================= series page and looks ================= */
+// the badge is a balloon: an outline, then half full, then flying
+const ENV='M60 6C98 6 114 38 108 66C104 90 78 106 72 118H48C42 106 16 90 12 66C6 38 22 6 60 6Z',BSK='<path d="M50 118L52 130M70 118L68 130" stroke="#8B6A46" stroke-width="3"/><path d="M47 129H73L70 148H50Z" fill="#8B6A46"/>';
+const medal=(s,i)=>`<svg class="medal" viewBox="0 0 120 152" aria-hidden="true" style="animation-delay:-${i*1.1}s">${s==2?`<path d="${ENV}" fill="#CF4616"/><path transform="translate(60 0) scale(.62 1) translate(-60 0)" d="${ENV}" fill="#F5E6D3"/><path transform="translate(60 0) scale(.3 1) translate(-60 0)" d="${ENV}" fill="#357889"/>${BSK}<circle cx="60" cy="58" r="31" fill="#FBF6EE" stroke="#D4AF6A" stroke-width="5"/><path d="M45 59L56 71L77 46" stroke="#CF4616" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:s==1?`<clipPath id="h${i}"><rect y="62" width="120" height="60"/></clipPath><path d="${ENV}" fill="#D4AF6A" clip-path="url(#h${i})"/><path d="${ENV}" fill="none" stroke="#D4AF6A" stroke-width="5"/>${BSK}`:`<path class="dsh" d="${ENV}" fill="none" stroke-width="5" stroke-dasharray="10 9"/><path class="dsh" d="M47 129H73L70 148H50Z" fill="none" stroke-width="4"/>`}</svg>`;
+try{const s=JSON.parse(localStorage.getItem('mtc-got'));if(s)for(const k of K)got[k]=Math.max(0,Math.min(2,Math.round(+s[k])||0));const o=JSON.parse(localStorage.getItem('mtc-own'));if(o&&typeof o=='object')own=o}catch(e){}
+$('rv').onclick=()=>{for(const k of K)got[k]=0;own={};save();home();$('map').scrollIntoView()};
+let started=false;function home(){run++;who();hold=false;$('play').hidden=true;$('home').hidden=false;$('hero').append($('sky'));clear();fit();reset();S.b.x=0;S.b.y=250;S.deco=1;S.show=.6;S.w={high:1,mid:1,low:1};S.cam=S.c0=at(0,small()?.62:.72);paint(0);
+ $('lv').innerHTML=[['First Light','Four reports, one balloon, and a school full of second graders looking up.'],['One Test Balloon','Three guesses, and you can only check one. Say what would make you turn back before you ever leave the ground.'],['Festival Morning','A hundred balloons, a crowd, and clouds coming in. People are counting on you, and you won’t know everything.']].map((l,i)=>`<article><p>Level ${i+1}</p><h2>${l[0]}</h2><p>${l[1]}</p>${i?'<span>Not open yet</span>':'<button class="go" data-play>Play</button>'}</article>`).join('');
+ try{localStorage.setItem('mtc-got',JSON.stringify(got))}catch(e){}
+ const nS=K.filter(k=>got[k]==2).length;$('tot').textContent=nS==3?'You’ve shown all three.':nS?`You’ve shown ${nS} of 3 so far.`:own.done?'Nothing yet on your own. Play it again and see what changes.':'Play Level 1, and what you show lands here.';
+ $('sk').innerHTML=NAMES.map((n,i)=>`<div class="sk"><h3>${n}</h3>${CAN[i].map((c,j)=>{const s=j?-1:got[K[i]];return `<div class="cell s${j?'x':s}">${j?'':medal(s,i)}<div><b>Level ${j+1}</b><p>${c}</p><span class="st0">${j?'Not open yet':s==2?'Showed it':own[K[i]]=='second'?'Got it on a second try':own[K[i]]=='miss'?(s?'Right in practice. Not yet on your own.':'Not yet on your own'):s?'Right on the first try. Now do it on your own.':'Not yet'}</span></div></div>`}).join('')}</div>`).join('');
+ document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>seen?begin('flight'):film());scrollTo(0,0);if(started)document.querySelector('#ht h1').focus({preventScroll:true});started=true}
+document.querySelector('[data-film]').onclick=film;document.querySelector('[data-home]').onclick=home;
+const LOOKS=[['dawn','Desert Dawn','#E9A583','#8A4B3E'],['home','Home Fields','#B9D8DF','#56784F'],['glow','Before Sunup','#1B3040','#5B5468']];
+const look=s=>{document.documentElement.dataset.skin=s;document.querySelectorAll('.hl').forEach(e=>e.style.display=e.dataset.h==s?'':'none');$('stars').style.display=s=='glow'?'':'none';try{localStorage.setItem('mtc-look',s)}catch(e){}document.querySelectorAll('.look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
+document.querySelectorAll('.look').forEach(d=>{const big=d.dataset.look=='1';d.setAttribute('role','group');d.setAttribute('aria-label','Pick a sky');d.innerHTML=(big?'<span>Pick a sky</span>':'')+LOOKS.map(([q,n,a,b])=>`<button type="button" data-s="${q}" title="${n}" ${big?'':`aria-label="${n}"`}><i style="--a:${a};--b:${b}"></i>${big?n:''}</button>`).join('');d.querySelectorAll('button').forEach(b=>b.onclick=()=>look(b.dataset.s))});
+{let s;try{s=localStorage.getItem('mtc-look')}catch(e){}look(LOOKS.some(l=>l[0]==s)?s:'dawn')}
+home();
+}
+</script></body></html>
