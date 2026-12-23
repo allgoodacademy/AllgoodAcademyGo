@@ -80,7 +80,7 @@ function decide() {
         if (st && st.state === 'done') done.push({ id, at: st.at || 0, ...nameOf(id) });
     }
     // The nudge first: if it opens, the strip waits for another visit.
-    const saveOpen = $('save-modal') && !$('save-modal').hidden;
+    const saveOpen = d.foundSave || ($('save-modal') && !$('save-modal').hidden);   // AA-170
     const nudge = !saveOpen && location.hash !== '#save' && nudgeFor({
         nudged: ls.get('ag_wl_nudged') === '1', welcomeOpen, mode: d.teacherMode, saveState: d.saveState, done,
     });

@@ -984,6 +984,7 @@ let SAVE = null;        // the loaded student-save module
 let SAVE_STATE = null;  // null (not saved) | 'code' | 'google' | 'account'
 let lastCode = '';        // the code just made, in case this browser blocks storage
 let typedSave = '';       // AA-140: a save code typed into a class code box, offered as one
+let FOUND_SAVE = false;   // AA-170: a save from before a reload is being shown or asked about
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
 
 const tickSvg = (cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`;
@@ -1052,6 +1053,11 @@ const STEPS = {
         <p class="small">You can see it again any time on your dashboard on this device.</p>`, holdSavedIt),
     gsaved: () => sheet(`${tickSvg('tick big')}<h2 id="save-title">Your progress is saved to your Google account.</h2>
         <button class="btn full done" type="button" data-a="close" style="margin-top:14px">Done</button>`),
+    // AA-170: the save from before a reload went through, but this tab is someone else now.
+    found: () => sheet(`<p class="step">Welcome back</p><h2 id="save-title">We found your saved progress. Open it?</h2>
+        <p class="small">Anything done on this device before you open your save stays with this device.</p>
+        <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
+        <div class="two"><button class="btn ghost" type="button" data-a="close">No</button><button class="btn" type="button" data-a="foundopen">Yes, open it</button></div>`),
     google: () => sheet(`<p class="step">Save your progress</p><h2 id="save-title">Save with Google</h2>
         <p>Use your school or personal Google account. Your progress comes with you.</p>
         <button class="btn goog" type="button" data-a="gsave">${GOOGLE_SVG}Continue with Google</button>
@@ -1122,6 +1128,31 @@ function printCode(code) {
     setTimeout(() => document.body.classList.remove('printing-code'), 500);
 }
 
+// AA-170: the save code screen for a save confirmed only after a reload.
+function showRecovered(code) {
+    writeFlag('ag_role', 'student');
+    lastCode = code;
+    SAVE_STATE = 'code';
+    publish();
+    STEPS.code(code, chosenName());
+    announce('Your progress is saved.');
+    agTrack('save_code_created');
+}
+// Before a session is started: did a save that was never confirmed go through? The page
+// waits about 5 seconds at most, offline or not.
+async function resumeSave() {
+    const until = Date.now() + 5000;
+    try {
+        const mod = await Promise.race([studentSave(), new Promise((ok) => setTimeout(ok, 5000, null))]);
+        if (!mod) return null;
+        SAVE = mod;
+        return await SAVE.resumePendingSave(until - Date.now());
+    } catch (e) {
+        console.warn('[Dashboard] resume save', e);
+        return null;
+    }
+}
+
 // --- Sign out (2026-11-25): the rail button and Profile's "This device" card open the same
 // sheet, worded for the account. The one that matters is an unsaved student on a shared
 // Chromebook: signing out drops this device's anonymous session, so nothing can bring that
@@ -1157,6 +1188,7 @@ async function signOutHere(btn) {
     ['ag_role', 'ag_callout_student', 'ag_callout_preview'].forEach((k) => writeFlag(k, null));
     stopClass();
     try {
+        if (SAVE && teacher) SAVE.forgetCodes();
         if (SAVE && !teacher) await SAVE.signOutDevice();
         else { window.AuthCore.clearSignedIn(); await window.AuthCore.signOut(auth); }
     } catch (err) { console.error('[Dashboard] sign out', err); }
@@ -1263,6 +1295,21 @@ document.addEventListener('click', async (e) => {
         return;
     }
     if (a === 'reload') { location.reload(); return; }
+    if (a === 'foundopen') {
+        b.disabled = true; b.textContent = 'Opening…';
+        try {
+            const r = await SAVE.openPendingSave();
+            if (r.ok) {
+                currentName = '';   // the other session's name; refresh() reads this student's
+                showRecovered(r.code);
+                refresh().catch((err) => console.error('[Dashboard] refresh after open', err));
+                return;
+            }
+            saveMsg(r.reason === 'rate' ? SAVE_ERRORS['auth/too-many-requests'] : errText(null));
+        } catch (err) { console.error('[Dashboard] open found save', err); saveMsg(errText(err)); }
+        b.disabled = false; b.textContent = 'Yes, open it';
+        return;
+    }
     if (a === 'usesave') {
         const code = typedSave;
         typedSave = '';
@@ -1381,6 +1428,7 @@ function publish() {
             get name() { return currentName; },
             get chosenName() { return chosenName(); },
             get saveState() { return SAVE_STATE; },
+            get foundSave() { return FOUND_SAVE; },
             get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
             get classInfo() { return CLASS_INFO; },
             get classes() { return CLASSES; },
@@ -1448,13 +1496,22 @@ async function refresh() {
     SETTLED = true;
     publish();
 }
+const resumed = await resumeSave();
+FOUND_SAVE = !!resumed;
 const user = await window.AuthCore.startSession();
 // No session (sign-in blocked or offline): nothing to read, so show the new-device Home.
 if (!user) { STATUS_READY = true; SETTLED = true; publish(); }
 if (user) {
     await refresh();
+    if (resumed && resumed.ask) {
+        if (window.agWelcome) window.agWelcome.hold();
+        lastOpener = null;
+        STEPS.found();
+    } else if (resumed) {
+        showRecovered(resumed.code);
+    }
     // From the one-time end-of-lesson offer (/js/save-offer.js): open the save flow.
-    if (location.hash === '#save' && SAVE && !SAVE_STATE && PROFILE.role !== 'teacher') openSave('save');
+    else if (location.hash === '#save' && SAVE && !SAVE_STATE && PROFILE.role !== 'teacher') openSave('save');
     else returningStudent();
 }
 
