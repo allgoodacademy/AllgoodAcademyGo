@@ -120,13 +120,21 @@ Say these plainly when you confirm a deletion:
   remove a student's membership (`firestore.rules` #6b).
 - **A teacher's own "Delete this class" (AA-75)** runs the same class-level deletes on the
   server, in `teacherDeleteClass`: only the class's own teacher (`classrooms/{code}.teacherUid`)
-  may call it, `includeStudents` is always false, it refuses the teacher's only class and their
-  free class, and the real run needs the class code typed in. Each call writes an
+  may call it, for any class they own (AA-181), `includeStudents` is always false, and the real run needs the class code typed in. Each call writes an
   `admin_audit` row (action `teacherDeleteClass`, `by` the teacher's email), a refused other
   teacher's included. The audit row is the only thing that still names the code afterwards:
   both delete paths take the code out of the stored Insider summaries and daily history
   (`insider_summary/*`, `insider_daily/*`, old days included), and the next hourly rollup
   rebuilds from memberships and profiles that no longer name it (tested).
+- **The free-class marker (AA-181), both deletes.** When `teacher_free_class/{uid}` names the
+  deleted class, it moves to another class that teacher owns: the one they have open, or their
+  oldest if that is the one being deleted. With no class left it is deleted, so a free teacher can
+  make a new class, and still only one. The class document, the marker and the teacher's own
+  profile change last, in one transaction: a run that stops half way leaves the class in place,
+  and deleting it again finishes the job. The preview returns the class that becomes free
+  (`nextFreeClass`).
+- A teacher with no class left keeps their account and consent. `classCodeEmailSentAt` is cleared,
+  so their next class sends its own code email once; the Friday report skips them until then.
 - A profile whose `classroomCode` named the deleted class is pointed at another class the
   person is in or teaches, or has the field removed.
 - **Insider People rows (ON1, AA-100).** Every user delete (`purgeUser`, so also the monthly

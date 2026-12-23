@@ -1161,6 +1161,20 @@ await it('a teacher CANNOT delete their free class (the one the marker names), P
   await assertFails(deleteDoc(CLASS(proT, 'PRO001')));
   await assertFails(deleteDoc(CLASS(freeT, 'FREE01')));
 });
+// AA-181 (DL1): teacherDeleteClass (Admin SDK) removes the class and its marker together.
+await it('a free teacher whose class was deleted CAN create a new one; a second is still DENIED', async () => {
+  const again = env.authenticatedContext('free_dl1', gIdent('2181', 'dl1@school.org')).firestore();
+  await assertSucceeds(createClass(again, 'free_dl1', 'DLONE1', { teacherName: 'Ms Again' }));
+  await assertFails(createClass(again, 'free_dl1', 'DLONE2', { teacherName: 'Ms Again' }));
+  await env.withSecurityRulesDisabled(async (c) => {
+    const b = writeBatch(c.firestore());
+    b.delete(CLASS(c.firestore(), 'DLONE1')); b.delete(MARKER(c.firestore(), 'free_dl1'));
+    await b.commit();
+  });
+  await assertSucceeds(createClass(again, 'free_dl1', 'DLONE2', { teacherName: 'Ms Again' }));
+  await assertFails(createClass(again, 'free_dl1', 'DLONE3', { teacherName: 'Ms Again' }));
+  await assertFails(createClass(again, 'free_dl1', 'DLONE4', { teacherName: 'Ms Again' }, { withMarker: false }));
+});
 await it('a teacher CANNOT delete somebody else\'s class', async () => {
   await assertFails(deleteDoc(CLASS(proT, 'KM7QPD')));
   await assertFails(deleteDoc(CLASS(freeT, 'PRO003')));

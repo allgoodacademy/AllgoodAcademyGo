@@ -410,7 +410,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     //   class level   classrooms/{code}, its presented_sessions, rubric_scores and video_tallies (AA-129), every
     //                 classroom_members and classroom_assignments doc for the code,
     //                 class_summary/{code}, teacher_free_class/{uid} only where it names this
-    //                 code, and classroomCode cleared on every profile that points at it (moved
+    //                 code (moved to another class that teacher owns, where there is one: AA-181),
+    //                 and classroomCode cleared on every profile that points at it (moved
     //                 to another class the person is in or teaches, where there is one).
     //   includeStudents  also purgeUser() for each member in no other class. A member in
     //                 another class, a teacher and an admin are skipped and counted.
@@ -431,9 +432,10 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // includeStudents always false. A teacher never deletes a student's own records; those go
     // through the 2-year cleanup or a request to William. Students keep their accounts; their
     // profiles stop pointing at the class.
-    // Refused, as the dialog already refuses: the teacher's only class, and the class their
-    // free-class marker names (the marker can't move, so a free teacher could never make
-    // another). A preview unless dryRun === false AND confirm is the class code, typed.
+    // Any class they own (AA-181, DL1), the only one and the free one included: removeClass moves
+    // the free-class marker to another class of theirs, or removes it with their last class, so
+    // the free plan still has exactly one class and a teacher can always make a new one.
+    // A preview unless dryRun === false AND confirm is the class code, typed.
     // Every call that names a class writes an audit row, a refused other teacher's too.
     async function teacherDeleteClass(request) {
         const uid = request.auth && request.auth.uid;
@@ -451,12 +453,61 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             await audit(request, 'teacherDeleteClass', [uid], ['class:' + code], { code, dryRun, failed: 'not-the-teacher' });
             throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
         }
-        const marker = await root.collection('teacher_free_class').doc(uid).get();
-        if (marker.exists && marker.data().firstClassCode === code) throw new AdminError('failed-precondition', 'This is your first class, the one that stays free if Pro ever ends, so it can\'t be deleted. You can rename it instead.');
-        const taught = (await root.collection('classrooms').where('teacherUid', '==', uid).get()).size;
-        if (taught < 2) throw new AdminError('failed-precondition', 'This is your only class. You can rename it instead.');
         if (!dryRun && String(d.confirm || '').trim().toUpperCase() !== code) throw new AdminError('failed-precondition', `Type the class code ${code} to delete it.`);
         return removeClass(request, { code, includeStudents: false, dryRun, action: 'teacherDeleteClass' });
+    }
+
+    // A teacher's classes other than `code`, oldest first. `get` is a plain read or a transaction's.
+    async function classesBut(uid, code, get = (q) => q.get()) {
+        const at = (x) => { const c = x.data().createdAt; return !c ? 0 : typeof c === 'number' ? c : typeof c.toMillis === 'function' ? c.toMillis() : c instanceof Date ? c.getTime() : 0; };
+        return (await get(root.collection('classrooms').where('teacherUid', '==', uid))).docs
+            .filter((x) => x.id !== code).sort((a, b) => at(a) - at(b) || a.id.localeCompare(b.id));
+    }
+    // THE MARKER RULE (AA-181): when the free class goes, the class the teacher has open becomes
+    // the free one; if that is the class being deleted (or not theirs), their oldest does.
+    const nextFree = (classes, open) => classes.find((x) => x.id === open) || classes[0] || null;
+    const classLabel = (x) => (x ? { code: x.id, name: x.data().name || (x.data().teacherName ? `${x.data().teacherName}'s class` : 'Your class') } : null);
+
+    // The last step of a delete, all or nothing: the class document, its teacher's free-class
+    // marker and what their own profile says about the class. In one transaction, so a run that
+    // stops half way leaves the class and its marker as they were (delete it again to finish),
+    // never a free teacher with two editable classes or with a marker that blocks a new one.
+    async function removeClassDoc(code, teacherUid) {
+        const classRef = root.collection('classrooms').doc(code);
+        const free = root.collection('teacher_free_class');
+        return db.runTransaction(async (tx) => {
+            const get = (q) => tx.get(q);
+            const cls = await get(classRef);
+            const markers = (await get(free.where('firstClassCode', '==', code))).docs;
+            const named = new Set(markers.map((x) => x.id));
+            const owner = (cls.exists && cls.data().teacherUid) || teacherUid;
+            const plans = [];
+            for (const uid of new Set([...(owner ? [owner] : []), ...named])) {
+                const [prof, marker, classes] = [await get(users.doc(uid)), await get(free.doc(uid)), await classesBut(uid, code, get)];
+                plans.push({ uid, prof, marker, classes });
+            }
+            // Every read is done; now the writes.
+            let nextFreeClass = null, nextClass = null;
+            for (const { uid, prof, marker, classes } of plans) {
+                const me = prof.exists ? prof.data() : {};
+                let freeNow = marker.exists ? classes.find((x) => x.id === marker.data().firstClassCode) : null;
+                if (named.has(uid)) {
+                    freeNow = nextFree(classes, me.classroomCode);
+                    if (freeNow) tx.update(marker.ref, { firstClassCode: freeNow.id });
+                    else tx.delete(marker.ref);
+                }
+                const change = {};
+                const open = me.classroomCode === code ? (freeNow || classes[0] || null) : null;
+                if (me.classroomCode === code) change.classroomCode = open ? open.id : FieldValue.delete();
+                if (me.teaching && me.teaching[code]) change.teaching = { [code]: FieldValue.delete() };
+                // No class left: the class code email (teacher-emails.js) may go once more, for the next one.
+                if (!classes.length && me.classCodeEmailSentAt) change.classCodeEmailSentAt = FieldValue.delete();
+                if (prof.exists && Object.keys(change).length) tx.set(prof.ref, change, { merge: true });
+                if (uid === owner) { nextFreeClass = named.has(uid) ? classLabel(freeNow) : null; nextClass = classLabel(open); }
+            }
+            if (cls.exists) tx.delete(classRef);
+            return { nextFreeClass, nextClass };
+        });
     }
 
     // The shared body of both deletes. The caller has already checked who may run it.
@@ -469,6 +520,15 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             byCode('teacher_free_class', 'firstClassCode'), byCode('users'),
         ]);
         const teacherUid = classSnap.exists ? (classSnap.data().teacherUid || null) : null;
+
+        // Each marker naming this class: which class it moves to, or null when it goes too.
+        const markerNext = new Map();
+        for (const m of freeMarkers) {
+            const prof = await users.doc(m.id).get();
+            markerNext.set(m.id, nextFree(await classesBut(m.id, code), prof.exists ? prof.data().classroomCode : null));
+        }
+        // Their profiles change with the class document, in removeClassDoc's transaction.
+        const owners = new Set([...(teacherUid ? [teacherUid] : []), ...markerNext.keys()]);
 
         // Who is in the class: memberships, plus legacy students whose profile names the code.
         const memberUids = new Set(members.map((x) => x.data().uid).filter((u) => typeof u === 'string' && UID_RE.test(u)));
@@ -483,7 +543,9 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             const taught = (await root.collection('classrooms').where('teacherUid', '==', uid).get()).docs.map((x) => x.id).filter((c) => c !== code);
             const prof = await users.doc(uid).get();
             const legacy = prof.exists && typeof prof.data().classroomCode === 'string' && prof.data().classroomCode !== code ? [prof.data().classroomCode] : [];
-            otherClasses.set(uid, [...new Set([...elsewhere, ...taught, ...legacy])]);
+            // A teacher's classroomCode means "the class I teach", so never one they only joined.
+            const teaches = prof.exists && prof.data().role === 'teacher';
+            otherClasses.set(uid, teaches ? taught : [...new Set([...elsewhere, ...taught, ...legacy])]);
         }
 
         // Which members' own data goes too (includeStudents).
@@ -509,7 +571,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             classroom_members: members.map((x) => x.ref),
             classroom_assignments: extras.map((x) => x.ref),
             class_summary: summary.exists ? [summary.ref] : [],
-            teacher_free_class: freeMarkers.map((x) => x.ref),
+            teacher_free_class: freeMarkers.filter((x) => !markerNext.get(x.id)).map((x) => x.ref),
         };
         const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));
         const profilesToClear = pointing.filter((x) => !purged.has(x.id));
@@ -533,24 +595,32 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         const students = { purged: purge.length, accounts: purge.filter((p) => p.account).length, documents: studentRefs.length, skippedOtherClass: skipped.otherClass, skippedTeacher: skipped.teacher };
         const documents = Object.values(classRefs).reduce((a, v) => a + v.length, 0) + studentRefs.length;
-        const found = documents > 0 || profilesToClear.length > 0 || scrubbed.length > 0;
+        const found = documents > 0 || freeMarkers.length > 0 || profilesToClear.length > 0 || scrubbed.length > 0;
 
+        let after = { nextFreeClass: teacherUid ? classLabel(markerNext.get(teacherUid)) : null, nextClass: null };
         if (!dryRun && found) {
+            // Everything around the class first, the class itself last (removeClassDoc): while the
+            // class is still there, a run that failed can simply be run again.
+            const { classrooms: _class, teacher_free_class: _marker, ...around } = classRefs;
             const writer = db.bulkWriter();
-            [...Object.values(classRefs).flat(), ...studentRefs].forEach((r) => writer.delete(r));
+            const writes = [...Object.values(around).flat(), ...studentRefs].map((r) => writer.delete(r));
             for (const x of profilesToClear) {
+                if (owners.has(x.id)) continue;
                 const next = (otherClasses.get(x.id) || [])[0];
-                writer.update(x.ref, { classroomCode: next || FieldValue.delete() });
+                writes.push(writer.update(x.ref, { classroomCode: next || FieldValue.delete() }));
             }
-            for (const x of scrubbed) writer.set(x.ref, x.data);
-            await writer.close();
+            for (const x of scrubbed) writes.push(writer.set(x.ref, x.data));
+            const [results] = await Promise.all([Promise.allSettled(writes), writer.close()]);
+            const failed = results.find((x) => x.status === 'rejected');
+            if (failed) throw failed.reason;
+            after = await removeClassDoc(code, teacherUid);
             for (const p of purge) if (p.account) await auth.deleteUser(p.uid).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; });
             await dropPeopleRows([...purged]);
         }
         await audit(request, action, [...purged], ['class:' + code, ...(includeStudents ? ['includeStudents'] : [])],
-            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size, ...(action === 'teacherDeleteClass' ? { teacherUid } : {}) });
+            { dryRun, code, documents, accounts: students.accounts, members: memberUids.size, ...(after.nextFreeClass ? { freeClassNow: after.nextFreeClass.code } : {}), ...(action === 'teacherDeleteClass' ? { teacherUid } : {}) });
         if (!dryRun) log.info(`${action}: ${code}, ${documents} document(s), ${students.purged} student(s) purged`);
-        return { dryRun, code, found, classExists: classSnap.exists, teacherUid, includeStudents, members: memberUids.size, counts, students, documents, freeClassMarker: freeMarkers.length > 0 };
+        return { dryRun, code, found, classExists: classSnap.exists, teacherUid, includeStudents, members: memberUids.size, counts, students, documents, freeClassMarker: freeMarkers.length > 0, ...after };
     }
 
     // Writes one audit row for an admin action that lives outside this file.

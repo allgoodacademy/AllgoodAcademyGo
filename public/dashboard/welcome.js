@@ -82,7 +82,7 @@ function decide() {
     // The nudge first: if it opens, the strip waits for another visit.
     const saveOpen = d.foundSave || ($('save-modal') && !$('save-modal').hidden);   // AA-170
     const nudge = !saveOpen && location.hash !== '#save' && nudgeFor({
-        nudged: ls.get('ag_wl_nudged') === '1', welcomeOpen, mode: d.teacherMode, saveState: d.saveState, done,
+        nudged: ls.get('ag_wl_nudged') === '1', welcomeOpen, mode: d.noClass ? 'signed-in' : d.teacherMode, saveState: d.saveState, done,
     });
     if (nudge) {
         ls.set('ag_wl_nudged', '1');
@@ -92,7 +92,7 @@ function decide() {
     }
     const s = stripFor({
         firstSession: ss.get('ag_wl_first') === '1', shownThisSession: ss.get('ag_wl_strip') === '1', welcomeOpen,
-        mode: d.teacherMode, saveState: d.saveState, doneCount: done.length, name: d.chosenName,
+        mode: d.noClass ? 'signed-in' : d.teacherMode, saveState: d.saveState, doneCount: done.length, name: d.chosenName,
     });
     if (s) showStrip(s);
 }

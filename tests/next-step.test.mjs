@@ -17,6 +17,12 @@ test('the preview: try a lesson, then make your free class', () => {
     assert.deepEqual(r.steps.map((x) => x.n), [1, 2, 3, 4], 'four dots');
 });
 
+test('DL1: signed in with no class: make one, whatever the card remembers; Not now still works', () => {
+    for (const s of [{}, { tried: 1 }, { hidden: 1, codeShown: 1, reportsSeen: 1 }]) assert.equal(cur(nextStep({ mode: 'preview', noClass: true, s })), '2:class');
+    assert.ok(!/sign in/i.test(nextStep({ mode: 'preview', noClass: true }).cur.why), 'she is signed in already');
+    assert.equal(nextStep({ mode: 'preview', noClass: true, later: true }), null);
+});
+
 test('signed in: code, then one lesson, then waiting, then results, then ✓', () => {
     const go = (t, s = {}, o = {}) => cur(nextStep({ mode: 'signed-in', t: T(t), s, now: NOW, ...o }));
     assert.equal(go({}), '2:code');

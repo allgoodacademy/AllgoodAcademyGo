@@ -231,6 +231,8 @@ export function suggestions(f = {}) {
     const add = (x) => { if (x && out.length < 4 && !out.some((y) => y.id === x.id)) out.push(x); };
     if (f.face === 'teacher') {
         if (f.mode === 'preview') {
+            // Signed in, last class deleted (AA-181): the class comes first.
+            if (f.noClass) add({ id: 'make-class', title: 'Make your free class', line: 'Name it and you get a new code for your students.', act: { kind: 'signup' } });
             add({ id: 'try-lesson', title: 'See what your students get', line: 'Try the first few minutes of a lesson the way a student would.', act: { kind: 'point', ptr: 'try' } });
             add({ id: 'make-class', title: 'Make your free class', line: 'About a minute: sign in, name your class, get a code.', act: { kind: 'signup' } });
             add({ id: 'teacher-tour', title: 'Take the 3-step teacher tour', line: 'Where Labs, Class and your class code live.', act: { kind: 'tour', tour: 'teacher-welcome' } });

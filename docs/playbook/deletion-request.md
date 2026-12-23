@@ -18,7 +18,7 @@ If a parent, teacher or student asks us to delete data, find it in Insider and d
 1. A student: open **People**, search by the name, email, uid or class code they gave you (save codes are never stored, so they can't be searched). Choose the name to open their drawer and check the match. Then tick them and press **Delete…** (or **Delete** in the drawer). Read the preview, type the confirmation and press **Delete for good**.
 2. If the request has to wait (you need one more detail), tick them and use More actions → **Log a deletion request**. Today's **Needs you** counts it down until it's answered.
 3. A whole class: in **People**, filter to **Classes**, tick the one class and press **Delete class…**. Tick **Also delete these students' data** only if the teacher or school asked for the students' data to go too. The same tool is in **Ops** → **Tools** → **Delete a class**.
-4. A teacher can delete their own class themselves in Mission Control (the class pill, **Delete this class**). That removes the class, its roster, rubric marks and class reports; their students keep their own accounts and work. Their only class and their free class can't be deleted.
+4. A teacher can delete their own class themselves in Mission Control (the class pill, **Delete this class**). That removes the class, its roster, rubric marks and class reports; their students keep their own accounts and work. They can delete any class, even their only one, and make a new one right away. If it was their free class and they have others, one of those becomes the free class.
 5. Messages: **Ops** → **Inbox**, tick the messages and press **Delete…** (at most 100 at a time).
 6. Reply to let them know it's done, and note the date in the Decisions & Context Log (no student details).
 

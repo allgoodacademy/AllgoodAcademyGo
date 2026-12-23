@@ -1,0 +1,40 @@
+# DELETE A CLASS WALK (AA-181, DL1): a free teacher deletes her only class, makes a new one and a
+# student joins it, at 1366x650 and 390x780; a teacher with several classes switches, deletes the
+# free one and another becomes free. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Delete class walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/js/classroom-join.js'
+      - 'public/join/**'
+      - 'functions/admin-users.js'
+      - 'firestore.rules'
+      - 'public/mission-control/**'
+      - 'tests/delete-class-walk.test.mjs'
+      - '.github/workflows/delete-class-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:delete-class

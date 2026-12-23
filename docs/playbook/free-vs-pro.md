@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-Everything students learn with is free, forever. That's a promise, not a promo. Free teachers get one class, and Mission Control (the teacher dashboard: the **Class** tab and the class pill) shows its first 30 students (more can still join and play, and everyone's progress is saved). Pro is a plan for teachers that adds unlimited classes and students, every facilitator guide, and a CSV export of every choice. Teachers on the free plan can also buy guides one at a time on Teachers Pay Teachers.
+Everything students learn with is free, forever. That's a promise, not a promo. Free teachers get one class at a time (they can delete it and make a new one whenever they like), and Mission Control (the teacher dashboard: the **Class** tab and the class pill) shows its first 30 students (more can still join and play, and everyone's progress is saved). Pro is a plan for teachers that adds unlimited classes and students, every facilitator guide, and a CSV export of every choice. Teachers on the free plan can also buy guides one at a time on Teachers Pay Teachers.
 
 ## Reply to a customer
 

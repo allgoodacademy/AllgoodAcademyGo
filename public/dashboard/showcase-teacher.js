@@ -121,7 +121,8 @@ function clsMenuHTML() {
     return `<div class="sc-acct-h"><div><b id="sc-clsmenu-h">Your classes</b><small>Switching changes what you see here</small></div></div>
         ${rows}
         <button class="sc-ai" type="button" data-t="newclass">${ICON.plus}New class${t.pro ? '' : '<em class="sc-pro">Pro</em>'}</button>
-        ${t.readOnly ? '' : '<button class="sc-ai" type="button" data-t="rename"><span class="sc-ico" aria-hidden="true"></span>Rename this class</button><button class="sc-ai" type="button" data-t="delete"><span class="sc-ico" aria-hidden="true"></span>Delete this class</button>'}
+        ${t.readOnly ? '' : '<button class="sc-ai" type="button" data-t="rename"><span class="sc-ico" aria-hidden="true"></span>Rename this class</button>'}
+        <button class="sc-ai" type="button" data-t="delete"><span class="sc-ico" aria-hidden="true"></span>Delete this class</button>
         <div class="sc-aset sc-cmcode"><span>Class code <b>${esc(t.code)}</b></span><button class="sc-mini" type="button" data-t="copy">Copy<span class="sr"> the class code</span></button></div>
         <button class="sc-ai" type="button" data-t="wall">${ICON.screen}Show the code on screen</button>
         <button class="sc-ai" type="button" data-t="print">${ICON.print}Print the join poster</button>`;
@@ -149,7 +150,7 @@ export function acctHTML(seg, motion) {
     const t = T();
     const d = C.D();
     const name = (t && t.teacherName) || d.name || (isPreview() ? 'Teacher preview' : 'Teacher');
-    const sub = t ? `${t.className} · ${t.pro ? 'Pro' : 'Free plan'}` : (isPreview() ? 'Not signed in' : 'Loading your class…');
+    const sub = t ? `${t.className} · ${t.pro ? 'Pro' : 'Free plan'}` : (isPreview() ? (d.noClass ? 'No class yet' : 'Not signed in') : 'Loading your class…');
     const initial = esc(name.charAt(0).toUpperCase());
     const plan = isPreview()
         ? `<a class="sc-ai" href="${SIGN_UP}">${ICON.plus}Make my free class</a>`
@@ -160,7 +161,7 @@ export function acctHTML(seg, motion) {
         ${isPreview() ? '' : `<button class="sc-ai" type="button" data-t="guides">${ICON.book}Teacher guides</button>`}
         ${plan}
         <a class="sc-ai" href="/help/">${ICON.help}Help Center</a>
-        ${isPreview() ? `<button class="sc-ai" type="button" data-acct="switch">${C.UI.user}I'm a student, switch</button>` : ''}
+        ${isPreview() && !d.noClass ? `<button class="sc-ai" type="button" data-acct="switch">${C.UI.user}I'm a student, switch</button>` : ''}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
         <button class="sc-ai out" type="button" data-acct="signout">${C.UI.out}Sign out on this device</button>`;
 }
@@ -275,7 +276,7 @@ export function classPlaceholder() {
     if (isPreview()) {
         return `<div class="sc-tempty sc-tcenter"><h2>Make a free class to see this</h2><p>Your class code, what you've assigned, and who's quiet or needs support. It takes about a minute.</p>
             <a class="sc-btn go" href="${SIGN_UP}">Make my free class</a>
-            <p class="sc-tsign">Already have one? <a href="${SIGN_IN}">Sign in</a></p></div>`;
+            ${C.D().noClass ? '' : `<p class="sc-tsign">Already have one? <a href="${SIGN_IN}">Sign in</a></p>`}</div>`;
     }
     return '<p class="sc-tempty" role="status">Loading your class…</p>';
 }

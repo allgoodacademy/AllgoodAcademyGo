@@ -187,7 +187,7 @@ to sign in.
 | `classrooms/{code}.assignedSims` | the Assign tab, class scope (simulations) |
 | `classrooms/{code}.name` | the class switcher's create and rename |
 | `users/{uid}.classroomCode` (the teacher's own) | the class switcher (rule `teacherCodeOk`) |
-| `teacher_free_class/{uid}` | once, with the first class (or backfilled on first load for a class that predates the plan) |
+| `teacher_free_class/{uid}` | once, with the first class (or backfilled on first load for a class that predates the plan). Moved or removed only by the server, when the class it names is deleted (AA-181) |
 | `classroom_assignments/{code}_{uid}` | the Assign tab, per-student scope (rule #6c) |
 | `teacher_checkins/{code}_{moduleId}`, a `messages` doc (`kind: 'checkin'`) and `classrooms/{code}.checkins` / `checkinLog` | the teacher check-in card, in one batch (rules #7c and #7); "Not now" writes only `checkins` and `checkinLog` |
 | `classrooms/{code}.checkinLog`, `.assignedNewAt` | the check-in's first showing; assigning something new (MH1, AA-138) |
