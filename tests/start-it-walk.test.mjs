@@ -239,7 +239,7 @@ async function dashboard(page) {
     await page.waitForFunction(() => window.agDash && window.agDash.settled && document.querySelector('#sc-home-rows [data-id="start-it"]'), null, { timeout: 20000 });
 }
 
-// Four separate browsers, so they run side by side.
+// Separate browsers, so they run side by side.
 describe('Start It, Plan It, Finish It', { concurrency: 4 }, () => {
 test('SL2: tile, Level 1, back at 6 of 12, reload, another device, Level 2, Done, the teacher\'s report', { skip, timeout: 240000 }, async () => {
     const sctx = await context();
@@ -391,6 +391,29 @@ test('SL2: a phone, Level 2 then Level 1 in one visit: nothing scrolls, the rati
     assert.equal((await record(await uidOf(page))).completed, true);
     assert.deepEqual(errors, []);
     await ctx.close();
+});
+
+test('SL2: Level 2 on small phones, in our font and in a wide fallback font: no question screen scrolls', { skip, timeout: 60000 }, async () => {
+    // Not covered: 360px in the wide font, where the two time screens still scroll until our font loads.
+    for (const [width, wide] of [[390, false], [390, true], [360, false]]) {
+        const ctx = await context({ width, height: 780 });
+        const page = await ctx.newPage();
+        await page.goto(`${base}${LAB}`);
+        await page.waitForFunction(() => document.querySelector('[data-lv="2"]'));
+        // Before our font loads (or if it can't), Linux and CI draw DejaVu Sans, which is much wider.
+        if (wide) await page.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif!important}' });
+        for (const [st, live] of [['trip', false], ['song', true]]) for (const screen of ['start2', 'when2', 'book2', 'room2', 'slip2']) {
+            await page.evaluate(([a, b, c]) => {
+                begin2(a, b); ({ start2, when2, book2, room2, slip2 })[c]();
+                // The fix screen is tallest once every job has an answer: Check it appears.
+                if (c === 'slip2') for (const i of [0, 1, 2]) document.querySelector(`#pile [data-i="${i}"][data-q="0"]`).click();
+            }, [st, live, screen]);
+            await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+            const by = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+            assert.ok(by <= 0, `${width}px, ${wide ? 'wide font' : 'our font'}, ${st} ${screen}: scrolls by ${by}px`);
+        }
+        await ctx.close();
+    }
 });
 
 test('SL2: Present mode records nothing', { skip, timeout: 120000 }, async () => {
