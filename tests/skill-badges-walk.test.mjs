@@ -168,8 +168,8 @@ async function playPrivacySecurity(page) {
 // The Digital Decisions Challenge, the best move every time, to the results.
 async function playDigitalDecisions(page) {
     await page.goto(base + '/educational-games/digital-decisions/');
-    await page.waitForSelector('#startbtn', { state: 'visible', timeout: 20000 });
-    await page.click('#startbtn');
+    await page.waitForSelector('#fullbtn', { state: 'visible', timeout: 20000 });
+    await page.click('#fullbtn');
     for (let guard = 0; guard < 80; guard++) {
         const where = await page.evaluate(() => (['s-scen', 's-check', 's-res'].find((id) => { const el = document.getElementById(id); return el && !el.hidden && el.offsetParent !== null; }) || ''));
         if (where === 's-res') return;

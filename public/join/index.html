@@ -240,7 +240,7 @@ function renderItems(result) {
         <li><a class="item" href="${esc(it.url)}" data-id="${esc(it.id)}">
             <span class="n" aria-hidden="true">${i + 1}</span>
             <span class="t"><span class="name">${esc(it.name)}</span>
-                <span class="meta">${esc(it.typeLabel)}${it.minutes ? ` · about ${it.minutes} min` : ''}${it.extra ? ' · just for you' : ''}</span></span>
+                <span class="meta">${esc(it.typeLabel)}${it.minutesText ? ` · ${esc(it.minutesText.toLowerCase())}` : it.minutes ? ` · about ${it.minutes} min` : ''}${it.extra ? ' · just for you' : ''}</span></span>
             <span class="go" aria-hidden="true">Start →</span>
         </a></li>`).join('')}</ol>`;
 }

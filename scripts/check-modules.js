@@ -820,6 +820,16 @@ for (const m of docStories) {
 }
 for (const r of rows) if (!courses.find(c => c.name === r.name) && !docStories.find(m => m.name === r.name)) fail(`docs/insider-analytics.md: row "${r.name}" has no Insider COURSES entry`);
 
+// --- A Challenge played by topic (AA-176): the registry's `topics` are what the dashboard's pop-up
+// links (?topic=<id>) and Mission Control names, so they must be the page's own TOPICS, in order.
+for (const m of REGISTRY.filter((x) => x.topics)) {
+  const src = read(`public${m.url}index.html`);
+  const block = (src.match(/const TOPICS = \{([\s\S]*?)\n\};/) || [])[1] || '';
+  const page = [...block.matchAll(/^  (\w+):\{ title:'([^']+)'/gm)].map((x) => `${x[1].replace(/_/g, '-')}|${x[2]}`);
+  const reg = m.topics.map((t) => `${t.id}|${t.name}`);
+  if (!page.length || page.join() !== reg.join()) fail(`registry '${m.id}': topics [${reg}] are not the page's TOPICS [${page}]`);
+}
+
 // --- Challenge teacher sheets: an answer key is only useful while it is still true
 // Each sheet reproduces every option of every scenario in its Challenge. If somebody edits
 // a scenario's wording or rescores an option, the printed key a substitute is holding goes

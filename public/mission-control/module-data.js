@@ -9,7 +9,29 @@
 export const MODULE_DATA = {
   "ddc": {
     "id": "ddc",
-    "name": "Digital Decisions",
+    "name": "Digital Decisions Challenge",
+    "topics": [
+      {
+        "id": "social-intelligence",
+        "key": "social_intelligence",
+        "name": "Social Intelligence"
+      },
+      {
+        "id": "privacy-security",
+        "key": "privacy_security",
+        "name": "Privacy & Security"
+      },
+      {
+        "id": "digital-citizenship",
+        "key": "digital_citizenship",
+        "name": "Digital Citizenship"
+      },
+      {
+        "id": "professional-brand",
+        "key": "professional_brand",
+        "name": "Professional Brand"
+      }
+    ],
     "slug": "digital-decisions",
     "gameNames": [
       "Digital Decisions Challenge"

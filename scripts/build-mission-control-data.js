@@ -94,7 +94,10 @@ const scenarios = evalArray(extractArrayLiteral(ddcSrc, 'SCENARIO_DATA', DDC_FIL
 
 const ddc = {
   id: 'ddc',
-  name: 'Digital Decisions',
+  name: 'Digital Decisions Challenge',
+  // AA-176: played one topic at a time, in any order. `key` is a step's category.
+  topics: JSON.parse(read('public/data/modules-registry.json')).modules.find((m) => m.id === 'ddc').topics
+    .map((t) => ({ id: t.id, key: t.id.replace(/-/g, '_'), name: t.name })),
   slug: moduleSlugOf(ddcSrc, DDC_FILE),
   gameNames: [gameNameOf(ddcSrc, DDC_FILE)],
   kind: 'challenge',
@@ -106,6 +109,9 @@ const ddc = {
     choices: s.choices.map((c) => ({ text: c.text, score: c.score, effectiveness: c.effectiveness })),
   })),
 };
+for (const s of ddc.steps) {
+  if (!ddc.topics.some((t) => t.key === s.category)) throw new Error(`${DDC_FILE}: no registry topic for category '${s.category}'`);
+}
 if (ddc.steps.length !== ddc.stepsTotal) {
   throw new Error(`${DDC_FILE}: SCENARIO_DATA has ${ddc.steps.length} scenarios but Telemetry.init says stepsTotal ${ddc.stepsTotal}`);
 }

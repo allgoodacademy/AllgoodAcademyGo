@@ -1,0 +1,41 @@
+# The Digital Decisions Challenge (AA-176, DC1), one topic at a time: from the tile on Home to a first
+# situation in two taps, stop after a topic, come back, all 28, and what the teacher's report says.
+# Laptop and phone, keyboard only, 200% zoom. Headless Chromium against the LOCAL emulators.
+name: Digital Decisions Challenge walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/classroom-join.js'
+      - 'public/educational-games/digital-decisions/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'firestore.rules'
+      - 'tests/ddc-walk.test.mjs'
+      - '.github/workflows/ddc-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ddc-walk

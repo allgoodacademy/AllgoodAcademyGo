@@ -1594,7 +1594,7 @@ function workRow(id, justFor) {
     const due = w && w.due ? ` · ${dueLabel(w.due).toLowerCase()}` : '';
     return `<button class="wi" type="button" data-drill="${esc(id)}">
         <span class="ic t-${it.type}" aria-hidden="true">${ICONS[shownType(it)] || ICONS.lab}</span>
-        <span><b>${esc(it.name)}</b><span class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'} · ${it.minutes} min${justFor ? ` · just for ${plural(who.length, 'student')}` : ' · whole class'}${due} · ${hint}</span></span>
+        <span><b>${esc(it.name)}</b><span class="meta">${TYPE_LABEL[shownType(it)] || 'Lesson'} · ${esc(minutesText(it))}${justFor ? ` · just for ${plural(who.length, 'student')}` : ' · whole class'}${due} · ${hint}</span></span>
         <span class="prog">${done} of ${who.length} ${verb}<span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span></span>
         <span class="chev" aria-hidden="true">›</span></button>`;
 }
@@ -1890,7 +1890,7 @@ function drillLessonHtml(meta, who, it = null) {
 
 function drillChallengeHtml(meta, who, it = null) {
     const d = drillChallenge(meta, who);
-    const groups = d.groups.map((g) => funnelRow(`Scenarios ${g.start}–${g.end}`, g.through, d.n, 'f-ch')).join('');
+    const groups = d.groups.map((g) => funnelRow(g.topic ? esc(g.topic) : `Scenarios ${g.start}–${g.end}`, g.through, d.n, 'f-ch')).join('');
     const split = d.hardest.length ? d.hardest.map((x) => `<div class="scn">
         <div class="eyebrow" style="color:var(--faint)">Scenario ${x.number}</div>
         <p class="q">${esc(x.title)}</p>
@@ -1899,10 +1899,13 @@ function drillChallengeHtml(meta, who, it = null) {
         ${x.riskyNames.length ? `<p class="note names" style="margin-top:6px">Picked the risky answer: ${nameLinks(x.riskyNames)} ${assignThese(x.riskyNames)}</p>` : ''}</div>`).join('')
         : `<p class="empty">${d.answeredAny ? 'Nobody picked a risky answer yet.' : 'No answers recorded yet.'}</p>`;
     return reteachHtml(it, worthFiveMinutes(d))
-      + `<div class="box"><h3>How far the class got</h3><p class="sub">${meta.stepsTotal} scenarios, in groups of seven. ${d.finished} of ${d.n} finished.</p><div class="fun">${groups}</div></div>
+      + `<div class="box"><h3>How far the class got</h3><p class="sub">${meta.topics ? `How many students finished each topic. ${d.finished} of ${d.n} finished all ${meta.stepsTotal} scenarios.` : `${meta.stepsTotal} scenarios, in groups of seven. ${d.finished} of ${d.n} finished.`}</p><div class="fun">${groups}</div></div>
       <div class="box"><h3>Where the class split</h3><p class="sub">The scenarios where the most students picked the risky answer, hardest first. These are judgment calls, not grades.</p>${split}
       ${eventsNote()}</div>` + (it ? studentsHtml(it, who) : '');
 }
+
+// An item's time as a teacher reads it: "15 min", or the registry's own words ("About 10 min a topic").
+const minutesText = (it) => it.minutesText || `${it.minutes} min`;
 
 function lessonForGame(it) {
     const dest = [...state.registryById.values()].find((m) => m.type === 'lab' && m.url && m.url === it.defaultDestination);
@@ -2597,9 +2600,10 @@ function panelItemBody(s, id) {
     if (!meta || !m) return `<div class="pick">${esc(statusFor(s, id).label)}. Step-by-step detail for this one isn't available yet.</div>`;
     const choices = choicesFor(s, meta);
     const timing = state.sessionsReadable ? perStepTiming(m) : {};
-    return meta.steps.map((st, i) => {
+    const topics = m.topics;   // AA-176: a Challenge played by topic, in any order
+    const stepRow = (st, i) => {
         const at = choices.filter((c) => c.step === i);
-        const reached = i < m.maxStep;
+        const reached = topics ? m.completed || at.length > 0 || topics.some((t) => t.answered.includes(i)) : i < m.maxStep;
         const last = at[at.length - 1];
         const was = stepOf(meta, last);
         // A class-only Case (AI Companions Case 5, AID1) never shows this student's pick.
@@ -2607,13 +2611,16 @@ function panelItemBody(s, id) {
         const text = hidden ? '' : last && last.choiceIndex != null && was.choices && was.choices[last.choiceIndex]
             ? was.choices[last.choiceIndex].text + (was.old ? ' (earlier version of this lesson)' : '') : '';
         const tag = hidden ? null : choiceTag(last ? last.score : null);
-        const cur = !m.completed && i === m.maxStep - 1;
+        const cur = !topics && !m.completed && i === m.maxStep - 1;
         const t = timing[i];
         return `<div class="stepl"><span class="s${reached ? (cur ? ' h' : ' d') : ''}">${i + 1}</span>
           <div>${esc(meta.kind === 'challenge' ? `Scenario ${i + 1}` : st.title)}${cur ? ' <span class="meta">· where they are</span>' : ''}
             ${text ? `<div class="pick">${tagHtml(tag)}${esc(text)}${at.length > 1 ? ` · ${at.length} tries` : ''}</div>` : ''}${hidden && at.length ? '<div class="pick">Shown as class totals only.</div>' : ''}</div>
           <span class="meta">${typeof t === 'number' ? `${Math.max(1, Math.round(t / 60000))} min` : ''}</span></div>`;
-    }).join('');
+    };
+    if (!topics) return meta.steps.map(stepRow).join('');
+    return topics.map((t) => `<div class="ptopic"><b>${esc(t.name)}</b><span class="meta">${t.done ? 'Finished' : t.n ? `${t.n} of ${t.total}` : 'Not started'}</span></div>
+      ${t.steps.map((i) => stepRow(meta.steps[i], i)).join('')}`).join('');
 }
 
 // Quiet / Struggling at the top of the student panel: the same labels and detail line as the
@@ -2754,7 +2761,7 @@ function renderAssign() {
         const type = item.kind === 'story' || item.kind === 'video' ? item.kind : (item.type === 'challenge' ? 'challenge' : item.type);
         return `<button class="ac${isClass ? ' cls' : ''}" type="button" data-item="${esc(item.id)}" data-kind="${k}" aria-pressed="${on}"${isClass || state.readOnly ? ' disabled' : ''}>
             <span class="ic t-${type}" aria-hidden="true">${ICONS[type] || ICONS.lab}</span>
-            <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${TYPE_LABEL[type] || 'Lesson'} · ${item.minutes} min</span></span>
+            <span class="grow"><b>${esc(item.name)}${isClass ? '<span class="wc">Whole class</span>' : ''}</b><span class="meta">${TYPE_LABEL[type] || 'Lesson'} · ${esc(minutesText(item))}</span></span>
             <span class="tick" aria-hidden="true">${on ? '✓' : ''}</span></button>`;
     };
     // ONE CARD PER ESTAMPA (AA-118): a series place's niveles are one card that ticks all of them
