@@ -484,3 +484,43 @@ test('BI1: every Insider tab and the new pages open with no console error', { sk
     assert.match(await text(page, '#class-grid'), /The Dig[\s\S]*La Habana/);
     await ctx.close();
 });
+
+test('AA-169: a test account is not in People or New users until Show test data or the Test filter', { skip, timeout: 120000 }, async () => {
+    const { getFirestore } = require('firebase-admin/firestore');
+    const { getAuth } = require('firebase-admin/auth');
+    const { getApp } = require('firebase-admin/app');
+    const db = getFirestore(getApp('pp1-walk'));
+    const auth = getAuth(getApp('pp1-walk'));
+    const uid = 'uat_walk_student';
+    await auth.deleteUser(uid).catch(() => {});
+    await auth.createUser({ uid, email: 'uat-test-walk@example.com', password: 'walk-password-1' });
+    await db.collection('artifacts').doc(APP).collection('users').doc(uid).set({ role: 'student', displayName: 'UAT-TEST Walker', isGuest: true, isTest: true, lastLogin: new Date() });
+    try {
+        const { ctx, page, errors } = await insider('#/users');
+        const listed = () => page.evaluate(() => document.querySelector('.ptable').innerText.includes('UAT-TEST Walker'));
+        assert.equal(await listed(), false, 'hidden under All');
+        await shot(page, 'aa169-people-all');
+        await page.click('[data-pfilter="students"]'); await settle(page);
+        assert.equal(await listed(), false, 'hidden under Students');
+        await page.click('[data-pfilter="test"]'); await settle(page);
+        assert.equal(await listed(), true, 'listed under Test');
+        await shot(page, 'aa169-people-test');
+        await page.click('[data-pfilter="all"]'); await settle(page);
+        await page.check('#show-test'); await settle(page);
+        assert.equal(await listed(), true, 'listed with Show test data on');
+        if (fnUp) {
+            await page.evaluate(() => { location.hash = '#/today'; });
+            // An email account with a student profile reads as a guest here: list guests too.
+            await page.waitForSelector('#nu-guests');
+            await page.check('#nu-guests'); await settle(page);
+            assert.match(await text(page, '[aria-labelledby="nu-h"]'), /UAT-TEST Walker/);
+            await page.uncheck('#show-test'); await settle(page);
+            assert.doesNotMatch(await text(page, '[aria-labelledby="nu-h"]'), /UAT-TEST Walker/);
+        }
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    } finally {
+        await auth.deleteUser(uid).catch(() => {});
+        await db.collection('artifacts').doc(APP).collection('users').doc(uid).delete();
+    }
+});

@@ -737,8 +737,14 @@ admin allowlist **and** verified, the same test `firestore.rules` uses.
   `telemetry.js` copies it onto that account's sessions and events as `isTest: true` (the rules
   allow the field, as a boolean, fixed once written). Insider drops test accounts, their rows
   and every `?src=test` visit in one place (`derive()`), so every figure on every page leaves
-  them out; **Show test data** in the header puts them back. The Users list always shows test
-  accounts, with a Test badge, because that is where they are managed.
+  them out; **Show test data** in the header puts them back.
+- **Test accounts mark themselves** (AA-169). The `users/{uid}` trigger (`teacherWelcomeEmail`,
+  logic in `functions/test-mark.js`) sets `isTest: true` when `displayName`, `nickname` or
+  `email` starts with `UAT-TEST`, `UAT TEST` or `UATTEST`, any case. It never removes a mark, so
+  unmarking a labelled account does not stick until it is renamed. A student who takes such a
+  name is left out of the figures, and, like every test account, out of the retention clean-up.
+- **People and New users hide test accounts** (and a test teacher's classes) unless **Show test
+  data** is on or People's **Test** filter is picked.
 - **Clean up guests** (Manage users) selects anonymous guests with no email, not in a class,
   idle for 90+ days. It only selects; deleting still goes through the preview. Guests in a
   class are left alone because they are on a teacher's roster.

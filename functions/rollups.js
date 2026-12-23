@@ -343,7 +343,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     }
     const overview = {
         users: { total: people.length, realNames: people.filter((u) => u.displayName && !GENERIC_NAMES.includes(u.displayName)).length, byType, active24: learners.filter((u) => M.isActive(u.rec, now, 1)).length, active7: learners.filter((u) => M.isActive(u.rec, now, 7)).length },
-        classrooms: raw.classrooms.length, ranges, courses,
+        classrooms: raw.classrooms.filter((cl) => !testUids.has(cl.teacherUid)).length, ranges, courses,
         daily: Array.from({ length: 30 }, (_, i) => { const d = dayKey(now - (29 - i) * DAY); return { d, n: dailyVisits[d] || 0 }; }),
     };
 
@@ -496,8 +496,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const tot = (p, k) => p.checks[k].reduce((a, v) => a + right(v), 0);
         const perClass = new Map();
         rows.forEach((p) => { const code = classOf.get(p.uid); if (!code) return; if (!perClass.has(code)) perClass.set(code, []); perClass.get(code).push(p); });
-        const presented = raw.presented.filter((p) => p.story === story.module);
-        const rub = raw.rubrics.filter((x) => x.story === story.module && x.levels && typeof x.levels === 'object');
+        const presented = raw.presented.filter((p) => p.story === story.module && !testUids.has(p.teacherUid));
+        const rub = raw.rubrics.filter((x) => x.story === story.module && !testUids.has(x.uid) && x.levels && typeof x.levels === 'object');
         const dist = { 0: 0, 1: 0, 2: 0 };
         rub.forEach((x) => Object.values(x.levels).forEach((v) => { if (v === 0 || v === 1 || v === 2) dist[v]++; }));
         stories[story.module] = {
