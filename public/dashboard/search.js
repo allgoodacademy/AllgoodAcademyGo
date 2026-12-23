@@ -272,7 +272,7 @@ function facts() {
             onItsWay = { id: b.id, name: k.studentName || k.name || b.id, go };
         }
     }
-    const sh = C.byId(d.start && d.start.game);
+    const sh = C.byId(d.start && d.start.lead);
     return { face: 'student', inClass: studentClasses().length > 0, next, going: g && !(next && g.id === next.id) ? { id: g.id, name: g.name } : null, onItsWay, startHere: sh ? { id: sh.id, name: sh.name } : null };
 }
 let SUGG = [];

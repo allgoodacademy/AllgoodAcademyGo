@@ -8,8 +8,8 @@
 //      the Next step card shows step 1, "See what your students get". Its Show me rings the
 //      hero's Try it with the words below it; once a lesson is tried, step 2 "Make your free
 //      class" rings Make my free class. The Welcome tour (still in Help) has the TS1 words.
-//   2. "See it as a student": no Assign button anywhere, the hero reads "Play
-//      Read the Signal", and the pill reads "Back to teacher view".
+//   2. "See it as a student": no Assign button anywhere, the hero reads "Play"
+//      and this device's landing lead (AA-174; both leads are walked in lead-walk), and the pill reads "Back to teacher view".
 //   3. A reload stays in the student view. "Back to teacher view" brings back the Assign buttons
 //      and "＋ Make my free class"; a reload stays in the teacher preview.
 //   4. "Assign to a class" opens the sign-up in the dashboard look (the header back to the
@@ -215,7 +215,8 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     s = await dash(page);
     assert.equal(s.assign, 0, 'no Assign button anywhere in the student view');
     assert.equal(s.mkclass, false);
-    assert.equal(s.hero, 'Play Read the Signal');
+    const lead = s.hero;
+    assert.ok(['Play The Dig', 'Play Start It, Plan It, Finish It'].includes(lead), lead);
     assert.equal(s.pill, 'Back to teacher view');
     assert.equal(s.live, 'Showing exactly what a student sees.');
     assert.deepEqual([s.role, s.flag], ['student', '1']);
@@ -227,7 +228,7 @@ test('TS1: the teacher preview, "See it as a student" and back, and the sign-up 
     s = await dash(page);
     assert.equal(s.pill, 'Back to teacher view', 'still the student view after a reload');
     assert.equal(s.assign, 0);
-    assert.equal(s.hero, 'Play Read the Signal');
+    assert.equal(s.hero, lead, 'the same lead after a reload');
     await page.click(PILL);
     await page.waitForFunction(() => { const m = document.getElementById('sc-mkclass'); return m && !m.hidden; }, null, { timeout: 10000 });
     s = await dash(page);

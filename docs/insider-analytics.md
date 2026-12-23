@@ -116,7 +116,7 @@ All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of 
 | Path | Written by | What it holds |
 |---|---|---|
 | `users/{uid}` | auth-core.js | displayName (a student's nickname), email (teachers only), role, isGuest, classroomCode, lastLogin. Pre-2026-11 rows may also carry ageTier, recruitCode, avatar |
-| `users/{uid}/launches/{id}` | dashboard launch button | courseName, targetUrl, timestamp. Only dashboard launches. Lab Pack hub launches are not written here. |
+| `users/{uid}/launches/{id}` | dashboard launch button | courseName, targetUrl, timestamp, and `place: 'lead'` from the landing lead's button (AA-174). Only dashboard launches. Lab Pack hub launches are not written here. |
 | `users/{uid}/game_scores/{sessionId}` | both Challenges, Jolene's, every lab | gameName, finalScore / percentage / rank (games), completed flag (labs), lastUpdated. Real World Ready labs also write `narrativeStyle` (`'second-person'` for Money as a Skill, `'character'` for Conflict Has a Winner and Reading the Room) — the tag for the Lab Pack's narrative-style A/B test. Compare per-category Real World Ready Challenge scores (Judgment ← money, Composure ← conflict, Perspective ← reading_room) against it. |
 | `users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}` | DDC, Jolene's | scenarioIndex, choiceIndex, score (0 to 3), effectiveness, question |
 | `users/{uid}/module_progress/{slug}` | every module | resume state: answered scenarios (games) or highestUnlocked case (labs) |
@@ -511,7 +511,9 @@ and since WL1 (AA-89, 2026-12-10) `/welcome/join/` (class code on the card),
 `/welcome/tour/1/`, `/2/`, `/3/` and `/welcome/tour/skip/` (the `teacher-welcome` tour),
 `/welcome/remind/<teacher|student>/` (the return-visit strip shown) and
 `/welcome/remind/<teacher|student>/<signup|signin|save|later>/` (its buttons), and
-`/welcome/switch/<student|teacher>/` (the account menu's switch). Read them as a funnel:
+`/welcome/switch/<student|teacher>/` (the account menu's switch). AA-174 adds
+`/welcome/lead/<the-dig|start-it>/` (that landing lead was on screen) and `…/play/` (its button),
+each once per visit; Sources shows them in the Landing lead table. Read them as a funnel:
 `/welcome/teacher/` → `/welcome/tour/3/` → `/welcome/remind/teacher/signup/`, beside the
 teachers who accepted the terms. Each path counts at most once per page load, so two switches
 in one visit count as one. The full list is in `docs/data-dictionary.md` §8.
@@ -669,7 +671,7 @@ memberships, plans, presented sessions, rubric taps, page views, article counter
 | `insider_summary/overview` | accounts by type, active learners 24h / 7d, and per range: visits, completions, time on screen, new learners (AA-77; `newUsers` before), students who played a game / used a simulation / started a lesson; per course: learners, finished, mastered (Challenges; `null` = not measured yet), average score, median time, funnel, entry and device mix, visits per week |
 | `insider_summary/games`, `/simulations`, `/espanol` | each game, simulation and story, per range (a Challenge row also: players who finished, players who mastered) |
 | `insider_summary/test_<name>` | the same documents (and `test_meta`) **with test data in**, from the same run (AA-77). "Show test data" reads these |
-| `insider_summary/sources` | sessions and finishes per source and campaign, per range |
+| `insider_summary/sources` | sessions and finishes per source and campaign, per range; the landing lead's figures (AA-174): `ranges[r].leads` and `leadsSince.rows` `[{id, name, shown, pressed, started, finished}]`, `leadsSince` counting from Jan 5, 2027. Started: students with a `place: 'lead'` launch (no `preview`) in the window and a session on that lead after it. Finished: of those, who finished it since. Computed from what the run already reads |
 | `insider_summary/teachers` | the teacher funnel and where each teacher stopped (still written; People reads `insider_people` since ON1) |
 | `insider_people/{chunk}` | (ON1, AA-100) one row per non-test person for People: when they joined, last active, visits and days active, and the date of each getting-started step (below). Chunks `c000`, `c001`… of at most 400 rows. Counts only: no list of visits or sign-ins |
 | `insider_summary/blog` | per How I build article and range: views, reads, read rate, 👍/👎 and reason counts, try clicks, sessions and finishes from `src=blog` with that slug's campaign, teacher sign-ups by `signupSource`; hub views (AA-41); `byDay`, `bySource` (facebook, tpt, blog, direct, other) and `byDevice` (phone, tablet, laptop) views (BL1, AA-103); `sources` lists the source keys in order |

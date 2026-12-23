@@ -231,7 +231,7 @@ export function suggestions(f = {}) {
     const add = (x) => { if (x && out.length < 4 && !out.some((y) => y.id === x.id)) out.push(x); };
     if (f.face === 'teacher') {
         if (f.mode === 'preview') {
-            add({ id: 'try-lesson', title: 'See what your students get', line: 'Try one lesson the way a student would. About 2 minutes.', act: { kind: 'point', ptr: 'try' } });
+            add({ id: 'try-lesson', title: 'See what your students get', line: 'Try the first few minutes of a lesson the way a student would.', act: { kind: 'point', ptr: 'try' } });
             add({ id: 'make-class', title: 'Make your free class', line: 'About a minute: sign in, name your class, get a code.', act: { kind: 'signup' } });
             add({ id: 'teacher-tour', title: 'Take the 3-step teacher tour', line: 'Where Labs, Class and your class code live.', act: { kind: 'tour', tour: 'teacher-welcome' } });
             add({ id: 'privacy', title: 'What you can see about your students', line: 'And what you can\u2019t. A 30-second read.', act: { kind: 'article', article: 'privacy' } });
@@ -265,7 +265,7 @@ export function suggestions(f = {}) {
             act: go ? { kind: 'open', id: go.id } : { kind: 'view', view: 'badges' } });
     }
     if (!f.inClass) add({ id: 'join-class', title: 'Join your class', line: 'Type the code your teacher gives you.', act: { kind: 'article', article: 'join' } });
-    if (f.startHere && !f.going) add({ id: 'start-here', title: `Start here: ${f.startHere.name}`, line: 'Safe or not safe? It points you to the lesson you need.', act: { kind: 'open', id: f.startHere.id } });
+    if (f.startHere && !f.going) add({ id: 'start-here', title: `Start here: ${f.startHere.name}`, line: 'A good one to try first.', act: { kind: 'open', id: f.startHere.id } });
     add({ id: 'my-badges', title: 'My badges', line: 'See the skills you\u2019ve shown.', act: { kind: 'view', view: 'badges' } });
     add({ id: 'save', title: 'Save your progress', line: 'So it\u2019s there on another computer too.', act: { kind: 'article', article: 'save' } });
     return out;

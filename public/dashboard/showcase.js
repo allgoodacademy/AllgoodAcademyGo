@@ -61,7 +61,9 @@
 import { ICONS, JODI } from '/dashboard/showcase-art.js';
 import * as ST from '/dashboard/skill-tiles.js';
 import { dueLabel } from '/js/due-date.js';
-import { count as wlCount, SIGN_UP } from '/dashboard/welcome-core.js';
+import { count as wlCount, preload as wlPreload, SIGN_UP } from '/dashboard/welcome-core.js';
+import { LEADS, firstThisVisit } from '/dashboard/lead-core.js';
+import { KEY as NS_KEY } from '/dashboard/nextstep-core.js';
 import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-core.js';
 
 const html = document.documentElement;
@@ -498,12 +500,14 @@ function pickHero() {
     const d = D();
     const slides = [];
     const used = new Set();
-    // 1. Keep going: the most recent thing in progress (or, on a new device, the first step).
+    // 1. Keep going: the most recent thing in progress. With nothing in progress, this device's
+    // landing lead (AA-174). The other lead is on no slide, so the two groups stay clean.
+    LEADS.forEach((id) => { if (id !== d.start.lead) used.add(id); });
     const going = keepGoing()[0];
     if (going) slides.push({ i: going, eyebrow: 'Keep going', cta: going.type === 'estampa' ? estCta(going) : going.type === 'story' ? 'Continuar' : 'Resume' });
     else {
-        const first = BY.get(d.start.game);
-        if (first) slides.push({ i: first, eyebrow: 'Start here', cta: `Play ${first.name}`, line: 'Safe or not safe? It points you to the lesson you need.' });
+        const first = BY.get(d.start.lead);
+        if (first) slides.push({ i: first, eyebrow: 'Start here', cta: `Play ${first.name}`, lead: true });
     }
     slides.forEach((s) => used.add(s.i.id));
     // 2. The newest: anything added in the last 14 days, else the newest Lab.
@@ -532,9 +536,46 @@ function startLink(i, label, cls = 'sc-btn go', attrs = '') {
     const name = i.type === 'estampa' ? i.startName : i.name;
     return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(name)}"${attrs ? ` ${attrs}` : ''}>${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
 }
-// A teacher preview (WL1) sees the students' own hero: what students see, with the main button
-// reading Assign to a class (the sign-up path) and Try it beside it.
+// A teacher preview (WL1) sees the students' own hero with Try it and Assign to a class (the
+// sign-up path). Until she has tried a lesson, Try it is the main button and comes first (AA-174);
+// after that, Assign is. "Tried" is the Next step card's own memory (/dashboard/nextstep.js).
 const previewing = () => isT() && D().teacherMode === 'preview';
+const hasTried = () => { try { return !!(JSON.parse(localStorage.getItem(NS_KEY)) || {}).tried; } catch (e) { return false; } };
+function previewBtns(i, attrs) {
+    const tried = hasTried();
+    const assign = `<a class="sc-btn ${tried ? 'go' : 'ghost'}" href="${SIGN_UP}">Assign to a class<span class="sr">: ${esc(i.name)}. Make a free class first</span></a>`;
+    const tryIt = startLink(i, 'Try it', `sc-btn ${tried ? 'ghost' : 'go'}`, `data-ns-try${attrs ? ` ${attrs}` : ''}`);
+    return tried ? assign + tryIt : tryIt + assign;
+}
+// THE LEAD'S TWO COUNTS (AA-174): shown and pressed, each once per visit, never for a ?lead= test.
+// Shown means a person could see it: its title is in the window with nothing over it (the welcome
+// card, a sheet, another view), so it is looked for until it is, not counted when it is drawn.
+let leadTimer = 0;
+const leadUp = () => { const h = HERO[0]; return !!(h && h.lead) && !D().start.forced; };
+function countLead(what) {
+    const id = D().start.lead;
+    if (firstThisVisit(what)) wlCount('lead', id, what === 'play' ? 'play' : '');
+}
+function leadOnScreen() {
+    const t = $('sc-hero-title');
+    if (heroAt !== 0 || !t || document.visibilityState !== 'visible' || html.classList.contains('ag-welcome')) return false;
+    const r = t.getBoundingClientRect();
+    if (!r.width) return false;
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!at && !!at.closest('#sc-hero-in');
+}
+function watchLead() {
+    if (!leadUp() || leadTimer) return;
+    wlPreload();
+    leadTimer = setInterval(() => {
+        // A signed-in teacher's Home has her class hero in its place.
+        const mine = leadUp() && !(isT() && !previewing());
+        if (mine && !(D().settled && leadOnScreen())) return;
+        clearInterval(leadTimer);
+        leadTimer = mine ? -1 : 0;   // -1: counted, nothing left to look for
+        if (mine) countLead('shown');
+    }, 500);
+}
 function renderHero() {
     const inEl = $('sc-hero-in');
     const nav = $('sc-hero-nav');
@@ -547,7 +588,8 @@ function renderHero() {
         const p = progressOf(i);
         const es = i.type === 'story' || i.type === 'estampa' ? ' lang="es"' : '';
         const meta = [KIND[i.type], i.type === 'game' ? (i.minutes || 'about 10 min') : sub(i), i.type === 'lab' ? 'Jodi teaches it' : ''].filter(Boolean);
-        const line = h.eyebrow === 'Keep going' && p ? p.line : (h.line || '');
+        const line = h.eyebrow === 'Keep going' && p ? p.line : '';
+        const place = h.lead && !D().start.forced ? 'data-place="lead"' : '';   // the launch log records it
         return `<div class="sc-slide" role="group" aria-roledescription="slide" aria-label="${k + 1} of ${HERO.length}"${k === heroAt ? '' : ' hidden'}>
             <div class="sc-hero-txt">
                 <p class="sc-eyebrow"><i aria-hidden="true"></i>${esc(h.eyebrow)}${k === 0 && name ? `<span class="sr">, ${esc(name)}</span>` : ''}</p>
@@ -555,9 +597,7 @@ function renderHero() {
                 <p class="sc-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
                 <p class="sc-blurb">${esc(i.blurb)}</p>
                 ${p && p.state === 'go' ? `<div class="sc-hprog">${p.pct != null ? `<span class="sc-bar" aria-hidden="true"><i style="width:${Math.max(4, p.pct)}%"></i></span>` : ''}<span>${esc(line)}</span></div>` : (line ? `<p class="sc-hline">${esc(line)}</p>` : '')}
-                <div class="sc-btns">${previewing()
-                    ? `<a class="sc-btn go" href="${SIGN_UP}">Assign to a class<span class="sr">: ${esc(i.name)}. Make a free class first</span></a>${startLink(i, 'Try it', 'sc-btn ghost', 'data-ns-try')}`
-                    : startLink(i, h.cta)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
+                <div class="sc-btns">${previewing() ? previewBtns(i, place) : startLink(i, h.cta, 'sc-btn go', place)}<button class="sc-btn ghost" type="button" data-open="${esc(i.id)}">Details<span class="sr"> about ${esc(i.name)}</span></button></div>
             </div>
             <div class="sc-hero-art sc-art" aria-hidden="true">${artHTML(i)}</div>
         </div>`;
@@ -565,6 +605,7 @@ function renderHero() {
     nav.innerHTML = HERO.length > 1 ? `<div class="sc-dots">${HERO.map((h, k) => `<button class="sc-dot" type="button" data-dot="${k}" aria-label="Featured ${k + 1} of ${HERO.length}: ${esc(h.i.name)}"${k === heroAt ? ' aria-current="true"' : ''}></button>`).join('')}</div>
         <button class="sc-round" type="button" data-hero="-1" aria-label="Previous featured item">${UI.left}</button>
         <button class="sc-round" type="button" data-hero="1" aria-label="Next featured item">${UI.right}</button>` : '';
+    watchLead();
 }
 function goHero(k, focusSel) {
     heroAt = (k + HERO.length) % HERO.length;
@@ -1261,6 +1302,9 @@ function wire() {
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('ag:dash', render);
+    // Back from a lesson to a page the browser kept: the preview's buttons may have swapped.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && D()) render(); });
+    root.addEventListener('click', (e) => { if (e.target.closest('a[data-place="lead"]')) countLead('play'); });
     // A teacher picked on the welcome screen: the Showcase's teacher face (a preview).
     window.addEventListener('ag:role', (e) => {
         const teacher = (e.detail || {}).role === 'teacher';

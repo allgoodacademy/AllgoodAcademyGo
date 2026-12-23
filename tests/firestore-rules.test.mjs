@@ -1755,7 +1755,8 @@ console.log('\nPostcard rubric taps:');
   // (/welcome/remind/teacher/signup/). No rules change: they fit #18's path pattern.
   await it('the WL1 welcome paths (join, tour, remind, switch) CAN be counted', async () => {
     for (const path of ['/welcome/join/', '/welcome/tour/1/', '/welcome/tour/skip/', '/welcome/remind/teacher/',
-      '/welcome/remind/teacher/signup/', '/welcome/remind/student/save/', '/welcome/switch/student/']) {
+      '/welcome/remind/teacher/signup/', '/welcome/remind/student/save/', '/welcome/switch/student/',
+      '/welcome/lead/the-dig/', '/welcome/lead/start-it/play/']) {
       const r = row({ path, src: '', utmCampaign: '', device: 'mobile' });
       await assertSucceeds(setDoc(PV(anonymous, idOf(r)), r));
       await assertSucceeds(setDoc(PV(anonymous, idOf(r)), { ...r, count: 2 }));

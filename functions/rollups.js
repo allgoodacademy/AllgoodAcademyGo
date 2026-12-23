@@ -8,7 +8,7 @@
 //   insider_summary/games        every game, per range
 //   insider_summary/simulations  every simulation, per range
 //   insider_summary/espanol      every Español story, per range
-//   insider_summary/sources      where visits came from, per range
+//   insider_summary/sources      where visits came from, per range; the landing lead's figures (AA-174)
 //   insider_summary/teachers     the teacher funnel, and where each teacher stopped
 //   insider_summary/learning     Embarque -> Aduana growth, Presentar, rubric taps (aggregates)
 //   insider_summary/blog         How I build articles: views, reads, votes, try clicks, the
@@ -410,7 +410,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // AA-45: the welcome screen's role picks are counted as virtual paths (/welcome/student/,
     // /welcome/teacher/); they are clicks, not page views, so they stay out of the views column
     // (Sources shows them apart). /welcome/ itself, the screen being shown, is a page view.
-    const isPick = (p) => /^\/welcome\/(student|teacher)\/$/.test(String(p.path || ''));
+    // AA-174: the landing lead's shown and pressed counts are not page views either.
+    const isPick = (p) => /^\/welcome\/((student|teacher)\/$|lead\/)/.test(String(p.path || ''));
     for (const r of RANGES) {
         const a = since(r), groups = new Map(), views = new Map(), fromDay = r ? dayKey(a) : '';
         sessionsAll.filter((s) => s.startMs >= a).forEach((s) => { const k = sourceKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
@@ -423,6 +424,38 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
                 return { key, views: views.get(key) || 0, sessions: list.length, finished: list.filter((s) => M.isFinished(s)).length, top: [...top.entries()].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, n]) => ({ name, n })), campaigns: [...camp.entries()].sort((x, y) => y[1].sessions - x[1].sessions).slice(0, 20).map(([name, v]) => ({ name, ...v })) };
             }),
         };
+    }
+
+    // ---- THE LANDING LEAD (AA-174): per lead, shown, pressed, students started and finished ----
+    // Shown and pressed are the page counter's virtual paths (anyone, teachers in preview too).
+    // STARTED: students who opened the lead with its own button (a launch with place 'lead', not a
+    // teacher looking around: `preview`) in the window and then have a session on it. FINISHED: of
+    // those, who finished it since. Test data and teachers are already out. `since` is the same
+    // four from COUNT_FROM, the figures the decision is made on. No extra document is read.
+    const lead = catalog.lead;
+    if (lead) {
+        const LAG = 60e3;   // the launch and the session are stamped by two requests
+        const sessOf = new Map();   // lead id -> uid -> sessions
+        lead.LEADS.forEach((id) => {
+            const sim = SIMS.find((x) => x.id === id), by = new Map();
+            if (sim) sessionsAll.forEach((s) => { if (s.uid && s.stream === sim.stream) by.set(s.uid, [...(by.get(s.uid) || []), s]); });
+            sessOf.set(id, { sim, by });
+        });
+        const leadRows = (a) => lead.LEADS.map((id) => {
+            const { sim, by } = sessOf.get(id), fromDay = a ? dayKey(a) : '';
+            const views = (path) => pageviews.filter((p) => p.day >= fromDay && p.path === path).reduce((n, p) => n + p.count, 0);
+            const first = new Map();   // uid -> their first launch from the lead in the window
+            launches.forEach((l) => { if (sim && l.place === 'lead' && !l.preview && l.uid && l.ms && l.ms >= a && l.targetUrl === sim.url) first.set(l.uid, Math.min(l.ms, first.get(l.uid) || Infinity)); });
+            let started = 0, finished = 0;
+            first.forEach((ms, uid) => {
+                const after = (by.get(uid) || []).filter((s) => s.startMs >= ms - LAG);
+                if (after.length) started++;
+                if (M.isFinished(after)) finished++;
+            });
+            return { id, name: sim ? sim.name : id, shown: views(`/welcome/lead/${id}/`), pressed: views(`/welcome/lead/${id}/play/`), started, finished };
+        });
+        for (const r of RANGES) sources.ranges[r].leads = leadRows(since(r));
+        sources.leadsSince = { from: lead.COUNT_FROM, decideAt: lead.DECIDE_AT, rows: leadRows(Date.parse(`${lead.COUNT_FROM}T00:00:00Z`)) };
     }
 
     // ---- CLASSES (class_summary) and TEACHERS ----
@@ -576,7 +609,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     });
     launches.forEach((l) => { if (l.ms) day(l.ms).launches++; });
     // Welcome-screen picks (/welcome/student/, /welcome/teacher/, AA-45) are clicks, not page views.
-    pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day) && !/^\/welcome\/(student|teacher)\/$/.test(String(p.path || ''))) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
+    pageviews.forEach((p) => { if (/^\d{4}-\d\d-\d\d$/.test(p.day) && !isPick(p)) { const d = day(Date.parse(`${p.day}T12:00:00Z`)); d.views = (d.views || 0) + p.count; } });
     // New learners by the day of their first learning action ever (AA-77; was newUsers by lastLogin).
     learners.forEach((u) => { const first = M.firstActionMs(u.rec); if (first) day(first).newLearners++; });
     const daily = Object.values(days).map((d) => { const { uids, ...rest } = d; return { ...rest, learners: uids.size }; });
@@ -1427,6 +1460,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         // Mission Control's question code and step words (AA-73), from functions/shared/.
         if (!catalog.moduleData) catalog.moduleData = (await import('./shared/module-data.mjs')).MODULE_DATA;
         if (!catalog.questionSplits) ({ questionSplits: catalog.questionSplits, attemptsByStep: catalog.attemptsByStep } = await import('./shared/mc-derive.mjs'));
+        if (!catalog.lead) catalog.lead = await import('./shared/lead-core.mjs');   // AA-174
         const raw = await read();
         raw.events = [...raw.events, ...await readSimEvents(catalog)];
         const docsRead = Object.values(raw).reduce((a, l) => a + l.length, 0);

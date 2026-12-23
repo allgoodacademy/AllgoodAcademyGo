@@ -3192,7 +3192,7 @@
             const pick = arg ? decodeURIComponent(arg) : '', hit = rows.find(r => r.key === pick);
             if (hit) detail = card(`${esc(pick)} · by campaign`, `<table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Campaign</th><th class="${th}">Sessions</th><th class="${th}">Finished</th></tr></thead><tbody>${(hit.campaigns || []).map(c => `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono">${esc(c.name)}</td><td class="text-right px-2">${c.sessions}</td><td class="text-right px-2">${c.finished}</td></tr>`).join('')}</tbody></table>`);
             const how = `<p class="text-[10px] text-slate-400 mt-2">Tag links so they show up here: <span class="font-mono">?src=email&amp;utm_campaign=outreach-2026-11</span>, <span class="font-mono">?src=facebook</span>, <span class="font-mono">?src=tpt</span>. A page view is one load of a hub or module page (a cookie-free counter with no user id, counted since 2026-11-28, on allgoodacademy.com only). A session opens at a learner's first interaction, so sessions ÷ views is how many loads turned into someone actually starting. Finished = reached the last step. Only the tag and the referring site's name are kept.</p>`;
-            return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}${welcomeCard()}${detail}</div>`;
+            return `${errorStrip()}${rollupStrip('sources')}<div class="space-y-4">${card(`Where visits come from · ${rangeLabel()}`, table + how)}<div class="grid lg:grid-cols-2 gap-4">${welcomeCard()}${leadCard(roll)}</div>${detail}</div>`;
         }
         // AA-45: allgoodacademy.com opens to the dashboard, with a welcome screen (student /
         // teacher) on a new device. Its page loads are the virtual path /welcome/ (key 'welcome'),
@@ -3210,6 +3210,20 @@
             const ofShown = (v) => (n.welcome ? `${Math.round((v / n.welcome) * 100)}%` : '');
             return card(`${WELCOME_LABEL} · ${rangeLabel()}`, `<div class="grid grid-cols-3 gap-3">${tile('Welcome screen shown', n.welcome, ofShown(picks) ? `${ofShown(picks)} answered` : '')}${tile("I'm a student", n.student, share(n.student))}${tile("I'm a teacher", n.teacher, share(n.teacher))}</div>
                 <p class="text-[10px] text-slate-400 mt-2">"Shown" counts each page load of allgoodacademy.com that showed the welcome screen (a new device; a device with a remembered role goes straight to its dashboard and is not counted). Cookie-free counters, no user id; counted since AA-45. The homepage itself is now /home/ (its own GA4 property).</p>`);
+        }
+
+        // AA-174: the landing lead ("Start here"), 50/50 by device. Every figure is the rollup's
+        // (functions/rollups.js, insider_summary/sources), so this card reads nothing of its own.
+        function leadCard(roll) {
+            const since = (sumDoc('sources') || {}).leadsSince, rows = roll.leads;
+            const title = `Landing lead · ${rangeLabel()}`;
+            if (!rows || !since) return card(title, emptyMsg('Not counted yet. The next rollup fills this in.'));
+            const th = 'text-right font-bold py-1 px-2', td = 'text-right px-2';
+            const table = `<table class="w-full text-xs" id="lead-table"><thead class="text-slate-500 uppercase tracking-wide text-[10px]"><tr><th scope="col" class="text-left font-bold py-1">Lead</th><th scope="col" class="${th}">Shown</th><th scope="col" class="${th}">Pressed</th><th scope="col" class="${th}">Students started</th><th scope="col" class="${th}">Students finished</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-50"><th scope="row" class="text-left py-1.5 font-bold text-slate-700">${esc(r.name)}</th><td class="${td}">${r.shown.toLocaleString()}</td><td class="${td}">${r.pressed.toLocaleString()}</td><td class="${td}">${r.started}</td><td class="${td}">${r.finished}</td></tr>`).join('')}</tbody></table>`;
+            const day = new Date(`${since.from}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+            return card(title, `${table}
+                <p class="text-xs text-slate-700 mt-3"><strong>Decide at ${since.decideAt} started each, counting from ${day}.</strong> So far: ${since.rows.map(r => `${esc(r.name)} ${r.started} started, ${r.finished} finished`).join('; ')}.</p>
+                <p class="text-[10px] text-slate-500 mt-2">Shown and pressed count once per visit, teachers looking around included. Started: students who opened it with the lead's own button and began. Finished: how many of those reached the end.</p>`);
         }
 
         // ------------------------------------------------------------------

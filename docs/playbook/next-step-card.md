@@ -3,7 +3,7 @@ id: next-step-card
 title: The Next step card (a new teacher's first four steps)
 type: how
 summary: The card at the top of a teacher's Home: try a lesson, make a class, share the code, assign one, see results.
-verified: 2026-12-19
+verified: 2026-12-23
 help: teacher-tour
 draft: false
 public: false
@@ -13,7 +13,7 @@ public: false
 
 A new teacher sees one card at the top of Home, one step at a time ("Next step · 2 of 4"), with **Show me** and **Not now**. **Show me** rings the real button and puts its words right beside it. The four steps, and what marks each one done:
 
-1. **See what your students get** (teacher preview): done when they press **Try it** or **See it as a student**.
+1. **See what your students get** (teacher preview): "Try the first few minutes of a lesson the way a student would." Done when they press **Try it** or **See it as a student**. Until then **Try it** is the main (white) button on the lesson at the top of Home; after that, **Assign to a class** is. That lesson is The Dig or Start It, Plan It, Finish It: each device gets one and keeps it (AA-174).
 2. **Make your free class** (teacher preview): **Show me** points at **Make my free class**. Once signed in, step 2 is **Get your students in**: done when a student joins, or when they open **Show the code on screen**.
 3. **What should they work on?** with **Pick skills** (AA-134): it opens a sheet where they pick up to 3 skills (or a topic, or "Not sure yet"), and it suggests the Lab that teaches them. Once saved, the step reads **Give them one lesson** ("You picked what they'll work on. <Lab> teaches it best.") with **See the lesson**, which opens those suggestions with the real **Assign** button. Done once anything is assigned. Whole class works even before anyone has joined.
 4. **Waiting on your students** until a student starts something assigned, then **See your first results**: done when they open **Reports**.

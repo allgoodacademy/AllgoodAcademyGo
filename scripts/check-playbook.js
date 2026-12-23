@@ -42,6 +42,8 @@ const OTHER_SURFACES = {
     TPT: 'public/insider/index.html',
     Blog: 'public/insider/index.html',
     Classes: 'public/insider/index.html',
+    // Sources' landing lead table (AA-174).
+    'Landing lead': 'public/insider/index.html',
     // MH1 (AA-138): Growth's Happy path tab.
     'Happy path': 'public/insider/index.html',
     Joined: 'public/insider/index.html',

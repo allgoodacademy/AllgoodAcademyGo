@@ -13,10 +13,14 @@
 //        /welcome/remind/<teacher|student>/ the return-visit strip was shown
 //        /welcome/remind/<who>/<signup|signin|save|later>/   a strip button was pressed
 //        /welcome/switch/<student|teacher>/ the account menu's role switch
+//        /welcome/lead/<the-dig|start-it>/  that landing lead was on screen (AA-174)
+//        /welcome/lead/<id>/play/           its Play (or Try it) was pressed
 //      See docs/data-dictionary.md and docs/insider-analytics.md.
 //   2. WHAT TO SHOW. stripFor() picks the return-visit strip, nudgeFor() decides the one-time
 //      "You finished …" save sheet.
 // tests/welcome-wl1.test.mjs runs both with the counter stubbed.
+
+import { LEADS } from './lead-core.js';
 
 const ROLES = ['student', 'teacher'];
 const STEPS = ['1', '2', '3'];
@@ -35,6 +39,7 @@ export function pathFor(action, a, b) {
     case 'remind': return ROLES.includes(a) ? `/welcome/remind/${a}/` : null;
     case 'remind-act': return ROLES.includes(a) && ACTS[a].includes(b) ? `/welcome/remind/${a}/${b}/` : null;
     case 'switch': return ROLES.includes(a) ? `/welcome/switch/${a}/` : null;
+    case 'lead': return LEADS.includes(a) && (b === '' || b === 'play') ? `/welcome/lead/${a}/${b ? `${b}/` : ''}` : null;
     default: return null;
     }
 }

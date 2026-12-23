@@ -1,6 +1,6 @@
 # Teacher preview walk (TS1, AA-122): a new visitor picks "I'm a teacher"; the tour's first step
 # no longer claims the preview is exactly what students see; "See it as a student" shows the
-# student view (no Assign buttons, "Play Read the Signal") and "Back to teacher view" returns,
+# student view (no Assign buttons, "Play" and the device's landing lead) and "Back to teacher view" returns,
 # each surviving a reload; "Assign to a class" opens the sign-up in the dashboard look and
 # Google, consent and a class name still land on /#class with a new code; signed-in teachers
 # (free and Pro) and students never get the pill. Headless Chromium against the LOCAL auth +
@@ -18,6 +18,7 @@ on:
       - 'public/data/modules-registry.json'
       - 'firestore.rules'
       - 'tests/teacher-preview-walk.test.mjs'
+      - 'tests/lead-walk.test.mjs'
       - '.github/workflows/teacher-preview-walk.yml'
 
 permissions:
