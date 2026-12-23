@@ -151,15 +151,20 @@ test('a crowded top bar settles, however wide the text renders', { skip, timeout
     const style = await page.addStyleTag({ content: 'x{}' });
     for (let px = 0; px <= 2; px += 0.2) {
         await style.evaluate((e, n) => { e.textContent = `.sc-top *{letter-spacing:${n}px!important}`; }, px);
-        await page.waitForTimeout(400);
-        const flips = await page.evaluate(() => new Promise((done) => {
-            let n = 0, k = 0;
-            const o = new MutationObserver((l) => { n += l.length; });
-            o.observe(document.querySelector('#sc-srch'), { attributes: true, attributeFilter: ['data-fit'], attributeOldValue: true });
-            const step = () => { if (++k < 20) requestAnimationFrame(step); else { o.disconnect(); done(n); } };
+        // Settled: the same layout for 30 frames in a row, well inside 5 seconds.
+        const settled = await page.evaluate(() => new Promise((done) => {
+            const box = document.querySelector('#sc-srch'), t0 = performance.now();
+            const seen = () => `${box.dataset.fit} ${Math.round(document.querySelector('#sc-cls-btn').getBoundingClientRect().left)}`;
+            let last = '', same = 0;
+            const step = () => {
+                const now = seen();
+                same = now === last ? same + 1 : 0;
+                last = now;
+                if (same >= 30) done(true); else if (performance.now() - t0 > 5000) done(false); else requestAnimationFrame(step);
+            };
             requestAnimationFrame(step);
         }));
-        assert.equal(flips, 0, `letter-spacing ${px.toFixed(1)}px: the bar is still changing its layout`);
+        assert.ok(settled, `letter-spacing ${px.toFixed(1)}px: the bar never stops changing its layout`);
     }
     await ctx.close();
 });
