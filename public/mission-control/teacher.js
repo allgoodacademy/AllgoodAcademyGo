@@ -97,7 +97,8 @@ function mountShowcase() {
           <div id="pane-assign" hidden></div>
           <div class="box sc-emails"><h2>Emails from us</h2>
             <p class="emailpref"><label><input type="checkbox" id="updates-toggle"> Email me occasional updates about new simulations and features</label><span id="updates-saved" role="status" aria-live="polite"></span></p>
-            <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p></div>
+            <p class="emailpref"><label><input type="checkbox" id="weekly-toggle"> Email me a Friday report on my class's week (only when students played)</label><span id="weekly-saved" role="status" aria-live="polite"></span></p>
+            <p class="emailpref"><label><input type="checkbox" id="help-notes-toggle"> Send me a note when a new class has no students yet</label><span id="help-notes-saved" role="status" aria-live="polite"></span></p></div>
         </section>
         <section class="sc-cpane" data-pane="students" aria-labelledby="stu-title" hidden>
           <h2 class="sr" id="stu-title" tabindex="-1">Students</h2>
@@ -577,6 +578,23 @@ async function load() {
             } catch (e) {
                 console.warn('[Mission Control] could not save the weekly report choice', e && e.code);
                 wk.checked = !wk.checked;
+                said.textContent = " Couldn't save that. Try again.";
+            }
+        };
+    }
+    // The rescue note (AA-182). On unless turned off, here or with the link in the note.
+    const hn = $('help-notes-toggle');
+    if (hn && user) {
+        hn.checked = me.helpNotes !== false;
+        hn.onchange = async () => {
+            const said = $('help-notes-saved');
+            try {
+                await window.AuthCore.setHelpNotes(user.uid, hn.checked);
+                track('help_notes_toggled', { on: hn.checked });
+                said.textContent = hn.checked ? ' Saved — one note if a new class stays empty.' : ' Saved — no notes about empty classes.';
+            } catch (e) {
+                console.warn('[Mission Control] could not save the help notes choice', e && e.code);
+                hn.checked = !hn.checked;
                 said.textContent = " Couldn't save that. Try again.";
             }
         };
@@ -1276,6 +1294,19 @@ function showWall(on) {
     else { if (lastFocus) lastFocus.focus(); if (was) overlayClosed(); }
 }
 $('btn-hide-wall').addEventListener('click', () => showWall(false));
+/* "Show my code on screen" in a rescue note (AA-182): /js/code-link.js kept the class and where the
+   link was. Opens that class's code, switching to it first; a class that isn't hers is ignored. With a lesson ("Open a lesson"), that
+   lesson's page opens instead, where Share to Google Classroom carries that class's code. */
+async function openLinkedCode() {
+    let link = null;
+    try { link = JSON.parse(sessionStorage.getItem('ag_wall')); sessionStorage.removeItem('ag_wall'); } catch (e) { /* storage blocked */ }
+    if (!link || !state.loaded || !state.classes.some((c) => c.code === link.code)) return;
+    if (state.code !== link.code) await switchClass(link.code);
+    if (state.code !== link.code || !state.loaded) return;
+    track('rescue_open', { via: link.via, ...(link.lesson ? { itemId: link.lesson } : {}) });
+    if (link.lesson) api.openDetail(link.lesson);
+    else showWall(true);
+}
 
 /* ═════════════════════════════════════════════════════════════════════════════
    VIEWS. Mission Control's tabs are dashboard views now, reached from the rail and kept in
@@ -3438,4 +3469,5 @@ export async function start(dashboard) {
         return;
     }
     welcomePro().catch((e) => console.warn('[Mission Control] Pro welcome', e));
+    openLinkedCode().catch((e) => console.warn('[Mission Control] the code link', e));
 }

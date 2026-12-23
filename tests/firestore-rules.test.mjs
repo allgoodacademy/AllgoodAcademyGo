@@ -1269,6 +1269,31 @@ await it('a stamp the function wrote CANNOT be changed or cleared by the teacher
   await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { weeklyReport: false }, { merge: true }));
 });
 
+// RESCUE NOTES (RN1, AA-182). helpNotes: the teacher's own choice. rescueNoteAt and rescue_notes:
+// written only by functions/rescue-notes.js; clearing either would bring a second note.
+await it('a teacher CAN turn their own helpNotes off and on (true/false only); nobody else CAN', async () => {
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { helpNotes: false }, { merge: true }));
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { helpNotes: true }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { helpNotes: 'off' }, { merge: true }));
+  await assertFails(setDoc(U(env.authenticatedContext('student_1').firestore(), 'teacher_1'), { helpNotes: false }, { merge: true }));
+});
+await it('rescueNoteAt CANNOT be set, moved or cleared by the teacher; the rest of the profile still saves', async () => {
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { rescueNoteAt: 1 }, { merge: true }));
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(U(ctx.firestore(), 'teacher_1'), { rescueNoteAt: 111 }, { merge: true }); });
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { rescueNoteAt: 999 }, { merge: true }));
+  await assertFails(setDoc(U(teacher, 'teacher_1'), { rescueNoteAt: deleteField() }, { merge: true }));
+  await assertSucceeds(setDoc(U(teacher, 'teacher_1'), { helpNotes: true, lastLogin: 6 }, { merge: true }));
+});
+await it('rescue_notes: no browser CAN read or write the log, the class\'s teacher and the admin included', async () => {
+  const R = (d) => doc(d, 'artifacts', APP, 'rescue_notes', 'KM7QPD');
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(R(ctx.firestore()), { uid: 'teacher_1', code: 'KM7QPD', sentAt: 1 }); });
+  for (const who of [teacher, student, guest, admin]) {
+    await assertFails(getDoc(R(who)));
+    await assertFails(setDoc(R(who), { uid: 'teacher_1' }));
+    await assertFails(deleteDoc(R(who)));
+  }
+});
+
 // DELETION REQUESTS (AA-75, 2026-12-09). users/{uid}.deletionRequestedAt is set and cleared
 // only by the adminUpdateUser callable (Admin SDK; functions/test/admin-users.test.js covers
 // it). The owner can neither set nor clear it; the rest of their profile still saves.

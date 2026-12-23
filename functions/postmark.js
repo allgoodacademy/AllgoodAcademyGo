@@ -26,6 +26,9 @@ const oneLine = (s) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').tri
 const fromHeader = (name) => (name ? `"${oneLine(name).replace(/["\\]/g, '')}" <${MAILBOX}>` : MAILBOX);
 
 class NotConfigured extends Error {}
+// Postmark answered and said no: the email certainly did not go. Any other error (a dropped
+// connection, say) leaves that unknown.
+class Refused extends Error {}
 
 // getToken: () => string. fetchImpl: the global fetch (Node 22) unless a test passes its own.
 function createPostmarkSender({ getToken, fetchImpl = (...a) => fetch(...a), log = console }) {
@@ -53,11 +56,11 @@ function createPostmarkSender({ getToken, fetchImpl = (...a) => fetch(...a), log
         let out = {};
         try { out = await res.json(); } catch (e) { /* an empty or non-JSON reply is reported below */ }
         if (!res.ok || (out && out.ErrorCode)) {
-            throw new Error(`Postmark refused the email: HTTP ${res.status} ${oneLine(out && out.Message).slice(0, 200)} (code ${out && out.ErrorCode})`);
+            throw new Refused(`Postmark refused the email: HTTP ${res.status} ${oneLine(out && out.Message).slice(0, 200)} (code ${out && out.ErrorCode})`);
         }
         log.info(`postmark: sent "${body.Subject}" (${out.MessageID || 'no id'})`);
         return out;
     };
 }
 
-module.exports = { createPostmarkSender, NotConfigured, MAILBOX, fromHeader, BROADCAST };
+module.exports = { createPostmarkSender, NotConfigured, Refused, MAILBOX, fromHeader, BROADCAST };

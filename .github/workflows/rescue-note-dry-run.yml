@@ -1,0 +1,30 @@
+# Read-only: how many classes would get a rescue note today, and why each of the others would not
+# (scripts/rescue-note-dry-run.js; RN1, AA-182). Sends nothing, writes nothing, and prints counts
+# and ages only, never a name, email, uid or class code, so the log is safe to read and share.
+# Actions → "Rescue note dry run" → Run workflow.
+name: Rescue note dry run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix functions --no-audit --no-fund
+      - name: Write the credential to a file
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+        run: printf '%s' "$SA" > "${RUNNER_TEMP}/sa.json"
+      - name: Dry run
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: node scripts/rescue-note-dry-run.js | tee -a "$GITHUB_STEP_SUMMARY"

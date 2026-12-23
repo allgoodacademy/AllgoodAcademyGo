@@ -72,6 +72,7 @@ export const ARTICLES = [
             'Students go to allgoodacademy.com/join and type the code. They don\'t need accounts or email.',
             'Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press the button at the bottom (**Assign to the whole class**, or **Save to the whole class** if it\'s already assigned).',
             'Open **Class** to see who joined, who is done and who could use a check-in.',
+            'No one joined after three school days? We send you one short note with your code. Turn these notes off in **Class**, under **Emails from us**.',
         ],
         tip: 'the **?** at the top of every page shows help for that page. Mission Control (your teacher dashboard: the **Class** tab and your class pill) is where your class lives.',
         tour: 'first5', shortcuts: ['copy-code', 'show-code'], success: 'assign',
