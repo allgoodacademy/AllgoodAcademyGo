@@ -14,7 +14,10 @@
 //     away, don't replay when redrawn, and don't move at all with less motion;
 //   - the top bar's controls stay on screen without overlapping, and nothing scrolls sideways
 //     (also at 1280, 1180, 1090, 920 and 900);
-//   - the account menu and Comms open and close by mouse and by keyboard.
+//   - the account menu and Comms open and close by mouse and by keyboard;
+//   - (AA-172) search's Clear and Close are at least 44px each way, stay inside the box and don't
+//     overlap each other or the typed text;
+//   - (AA-172) the Free teacher's "Pro" badge in the class menu is at least 4.5:1.
 // Skips (does not fail) without Playwright or without a built demo.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -236,6 +239,39 @@ test('less motion: the menus do not animate at all, chosen or from the device', 
         await page.locator('#sc-av').click();
         await page.locator('#sc-acct [data-set="motion"][data-val="full"]').click();
         assert.equal(await running(page, '#sc-acct'), 0, 'switching Motion replayed the menu');
+        await ctx.close();
+    }
+});
+
+// AA-172: Clear and Close in the search box. Close shows only where the box opens from its button.
+for (const id of ['s-return', 't-pro']) {
+    for (const [width, height] of SIZES) {
+        test(`${id} at ${width}x${height}: search's Clear and Close are 44px and clear of each other`, { skip }, async () => {
+            const { ctx, page } = await start(id, width, height);
+            const fromButton = await page.locator('#sc-srch-btn').isVisible();
+            await page.locator(fromButton ? '#sc-srch-btn' : '#sc-srch-q').click();
+            await page.locator('#sc-srch-q').fill('badges');
+            await atLeast44(page, '#sc-srch-x', `${id} ${width}`, { wide: true });
+            if (fromButton) await atLeast44(page, '#sc-srch-done', `${id} ${width}`, { wide: true });
+            const r = await page.evaluate(() => {
+                const at = (s) => document.querySelector(s).getBoundingClientRect();
+                const q = at('#sc-srch-q'), x = at('#sc-srch-x'), done = at('#sc-srch-done'), box = at('#sc-srch-box');
+                return { textToClear: x.left - q.right, clearToClose: done.width ? done.left - x.right : 0, past: Math.max(x.right, done.right) - box.right };
+            });
+            assert.ok(r.textToClear >= 0, `Clear covers the typed text by ${-r.textToClear}px`);
+            assert.ok(r.clearToClose >= 0, `Clear and Close overlap by ${-r.clearToClose}px`);
+            assert.ok(r.past <= 0, `past the box by ${r.past}px`);
+            await ctx.close();
+        });
+    }
+}
+
+test('the Pro badge in the Free teacher\'s class menu is at least 4.5:1', { skip }, async () => {
+    for (const [width, height] of SIZES) {
+        const { ctx, page } = await start('t-free', width, height);
+        await page.locator('#sc-cls-btn').click();
+        const pro = await paint(page, '#sc-clsmenu em.sc-pro');
+        assert.ok(pro.ratio >= 4.5, `${width}: ${pro.color} is ${pro.ratio.toFixed(2)}:1`);
         await ctx.close();
     }
 });

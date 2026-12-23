@@ -395,7 +395,7 @@ html.ag-sc-teacher .sc-sonly{display:none!important}
 .sc-clsmenu .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .sc-clsmenu .grow small{font-weight:400;color:var(--sc-faint)}
 .sc-clsmenu .sc-ai em{color:var(--sc-faint);font-family:'Courier New',monospace;letter-spacing:.06em}
-.sc-clsmenu .sc-ai em.sc-pro,.sc-ai em.sc-pro{font-family:var(--font-ui);letter-spacing:0}
+.sc-clsmenu .sc-ai em.sc-pro,.sc-ai em.sc-pro{font-family:var(--font-ui);letter-spacing:0;color:#fff}   /* AA-172: white on orange, 4.62:1 */
 .sc-clsmenu .sc-ai[aria-current="true"]{background:rgba(255,255,255,.08)}
 .sc-ico{width:19px;flex:none}
 .sc-cmcode{border-top:1px solid var(--sc-line);margin-top:6px;padding-top:12px}
@@ -922,10 +922,11 @@ dialog.sc-detail{overflow-x:hidden}
 .sc-srch-box:focus-within .sc-srch-k,.sc-srch.on .sc-srch-k{display:none}
 .sc-srch-box input:not(:placeholder-shown) ~ .sc-srch-k{display:none}
 .sc-srch-x,.sc-srch-done{flex:none;display:grid;place-items:center;border:0;background:transparent;color:var(--sc-text);cursor:pointer;border-radius:999px}
-.sc-srch-x{width:32px;height:32px}
+/* AA-172: a 44px tap area; the side margins keep its 32px place, so the typed text keeps its room. */
+.sc-srch-x{width:44px;height:44px;margin:0 -6px}
 .sc-srch-x svg{width:15px;height:15px}
 .sc-srch-x:hover{background:rgba(255,255,255,.12)}
-.sc-srch-done{display:none;height:36px;padding:0 12px;font-weight:700;font-size:14px}
+.sc-srch-done{display:none;height:44px;padding:0 12px;font-weight:700;font-size:14px}
 .sc-srch-pop{position:fixed;z-index:45;overflow-y:auto;overscroll-behavior:contain;background:var(--sc-card);color:var(--sc-text);border:1px solid rgba(255,255,255,.16);
   border-radius:16px;box-shadow:0 24px 60px -18px rgba(0,0,0,.75);padding:8px 0 0;text-align:left}
 .sc-srch-pop[hidden]{display:none}
