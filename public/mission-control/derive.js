@@ -2110,6 +2110,21 @@ export function itemStatus(s, it) {
     const scores = ((s.raw && s.raw.scores) || []).filter((x) => (it.gameNames || []).includes(x.gameName));
     return { ...st, mastered: isMastered(it, scores) };
 }
+/* When a student who has finished this item finished it (ms): their first finished play, or, for
+   an item whose plays carry no finish (a game: played is done), the last time they were on it. */
+export function finishedAt(s, it) {
+    const raw = (s && s.raw) || {};
+    const names = it.gameNames || [];
+    const when = (x) => toMillis(x.lastUpdated) || toMillis(x.lastSeenAt) || toMillis(x.timestamp) || toMillis(x.startedAt) || 0;
+    const plays = [
+        ...(it.type === 'sim' ? simSessionsOf(s, it) : (raw.sessions || []).filter((x) => x && x.module === (it.module || it.id))),
+        ...(raw.scores || []).filter((x) => x && names.includes(x.gameName)),
+    ];
+    const p = it.kind === 'video' && raw.progress && raw.progress[it.id];
+    if (p) plays.push(p);
+    const fin = plays.filter((x) => isFinished([x])).map(when).filter(Boolean);
+    return fin.length ? Math.min(...fin) : Math.max(0, ...plays.map(when));
+}
 function itemStatusOnly(s, it) {
     if (it.kind === 'video') {
         const v = videoProgress(s, it);

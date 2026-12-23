@@ -209,6 +209,18 @@ export const ARTICLES = [
         words: 'kick out wrong student take off roster list left moved unenroll drop duplicate twice extra name',
     },
     {
+        // AA-186 (IC1): the sheet is /dashboard/invite.js.
+        id: 'invite-colleague', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Share a lesson with another teacher',
+        steps: [
+            'Open your profile menu at the top right and press **Invite a colleague**.',
+            'Your message is ready, with a lesson to try. Change anything you like.',
+            'Press **Copy message**, then paste it into an email or a message. On a phone you can also press **Share…**.',
+        ],
+        tip: 'you send it yourself. We never ask for your colleague\'s email, and the message says nothing about your class or students.',
+        words: 'invite colleague friend coworker another teacher share send recommend tell refer link email message',
+    },
+    {
         id: 'new-semester', who: 'teacher', group: 'Your class', read: '1-minute read',
         title: 'Start a new semester',
         steps: [
