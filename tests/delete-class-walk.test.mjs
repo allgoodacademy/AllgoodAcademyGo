@@ -109,6 +109,9 @@ function watchErrors(page) {
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
 async function axe(page, selector, label) {
     if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ content: AXE });
+    // With reduced motion every change is a 0.01 ms transition (design-tokens.css), so for one frame a
+    // button just enabled still reads as faded. Scan what is on screen once they have finished.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().endTime !== Infinity).map((x) => x.finished)));
     const v = await page.evaluate(async (sel) => (await window.axe.run(sel, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`), selector);
     assert.deepEqual(v, [], `axe on ${label}`);
 }

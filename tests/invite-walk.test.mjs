@@ -139,6 +139,9 @@ async function targets(page, sels, width) {
 }
 async function axe(page, sel) {
     await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+    // With reduced motion every change is a 0.01 ms transition (design-tokens.css), so for one frame a
+    // button just enabled still reads as faded. Scan what is on screen once they have finished.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((x) => x.effect && x.effect.getComputedTiming().endTime !== Infinity).map((x) => x.finished)));
     const v = await page.evaluate(async (s) => (await window.axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(' ')}`), sel);
     assert.deepEqual(v, [], `axe on ${sel}`);
 }
