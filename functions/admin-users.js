@@ -322,6 +322,9 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         refs.push(...await where('teacher_notices', 'toUid'));
         // The log of rescue notes about their classes (RN1, AA-182).
         refs.push(...await where('rescue_notes', 'uid'));
+        // What the team logged about contacting them (CH1, AA-184, teacher_contacts), and which
+        // Friday reports they were sent (weekly_report_log), which Contact history shows.
+        refs.push(...await where('teacher_contacts', 'uid'), ...await where('weekly_report_log', 'uid'));
         // A teacher's check-ins on modules (TF1, AA-123, teacher_checkins) and their Inbox copies
         // (messages, by senderUid below) go with the account too.
         refs.push(...await where('teacher_checkins', 'teacherUid'));

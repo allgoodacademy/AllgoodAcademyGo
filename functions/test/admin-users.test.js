@@ -575,6 +575,23 @@ test("deleting a teacher's account deletes their notices from Allgood Academy (M
     assert.equal((await N.where('toUid', '==', t.uid).get()).size, 0, 'no notice names the deleted teacher');
 });
 
+test("deleting a teacher's account deletes the contacts logged about them and their Friday report log (CH1, AA-184), and no one else's", async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CON01' });
+    const other = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CON02' });
+    const C = root.collection('teacher_contacts'), W = root.collection('weekly_report_log');
+    const row = (uid) => ({ uid, at: FieldValue.serverTimestamp(), channel: 'email', subject: 'Hello', note: 'A note', replied: false, repliedAt: null, by: 'team@example.com', createdAt: FieldValue.serverTimestamp() });
+    await Promise.all([C.doc('ct1').set(row(t.uid)), C.doc('ct2').set(row(t.uid)), C.doc('ct3').set(row(other.uid)),
+        W.doc(`2026-12-18_${t.uid}`).set({ uid: t.uid, week: '2026-12-18' }), W.doc(`2026-12-18_${other.uid}`).set({ uid: other.uid, week: '2026-12-18' })]);
+    const preview = await call('deleteUsers', { uids: [t.uid], dryRun: true });
+    assert.equal((await C.where('uid', '==', t.uid).get()).size, 2, 'the preview deletes nothing');
+    const done = await call('deleteUsers', { uids: [t.uid] });
+    assert.equal(done.documents, preview.documents);
+    assert.equal((await C.where('uid', '==', t.uid).get()).size, 0, 'no contact names the deleted teacher');
+    assert.equal((await W.where('uid', '==', t.uid).get()).size, 0);
+    assert.ok((await C.doc('ct3').get()).exists, "another teacher's contact stays");
+    assert.equal((await W.where('uid', '==', other.uid).get()).size, 1);
+});
+
 test("deleting a teacher's account deletes their module check-ins (TF1, AA-123), and no one else's", async () => {
     const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CKD01' });
     const other = await call('createUser', { type: 'teacher', email: mail(), classCode: 'CKD02' });

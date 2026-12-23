@@ -191,12 +191,20 @@
         .wk-bar { width: 100%; max-width: 2rem; background: var(--color-teal); border-radius: 4px 4px 0 0; }
         .wk-lab { font-size: 11px; color: var(--color-ink-soft); margin-top: .2rem; white-space: nowrap; }
         @media (max-width: 1279px) { .col-visits { display: none; } }
+        /* CH1 (AA-184): Contact history on a teacher's profile. */
+        .ct-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; gap: .25rem 1rem; padding: .75rem 0; border-top: 1px solid var(--color-hairline); font-size: 14px; color: var(--color-ink); }
+        .ct-row:first-child { border-top: 0; }
+        .ct-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .ct-acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+        .ct-input { width: 100%; min-height: 44px; border: 1px solid var(--color-ink-soft); border-radius: 8px; padding: .5rem .75rem; font-size: 16px; color: var(--color-ink); background: var(--color-surface); }
+        @media (max-width: 640px) { .ct-row { grid-template-columns: minmax(0, 1fr) auto; } .ct-row > .ct-main { grid-column: 1 / -1; grid-row: 2; } .ct-acts { grid-column: 1 / -1; } }
         /* 390 px: each row stacks into a card; the labels come back from data-label. */
         @media (max-width: 640px) {
             .ptable thead { display: none; }
             .ptable tr.prow { display: grid; grid-template-columns: 44px 1fr; padding: .5rem 0; }
             .ptable tr.prow td { display: block; padding: .15rem .75rem; }
             .ptable tr.prow td.tick-cell { grid-row: span 7; padding: 0; }
+            .ptable.with-contact tr.prow td.tick-cell { grid-row: span 8; }
             .ptable tr.prow td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; color: var(--color-ink-soft); font-size: 12px; }
             .ptable tr.prow td.col-visits { display: block; }
         }
@@ -317,7 +325,7 @@
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { tourFunnel, tourAlarms, nsFunnel, nxFunnel } from './help-funnel.js';
         import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, deleteDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
         import { forkPath } from './registry.js';
@@ -345,6 +353,8 @@
         import * as RG from './range.js';
         import * as TD from './teacher-demand.js';
         import * as INS from './insights.js';
+        // CH1 (AA-184): a teacher's Contact history, joined when read. Pure, tested in Node.
+        import * as CH from './contacts.js';
         // TF1 (AA-123): the Teacher pulse and rule 8 over teacher_checkins.
         import * as PULSE from './pulse.js';
         import { TEACHER_PATH, STUDENT_PATH, pathFold, PATH_FEW } from '/js/metrics.js';
@@ -854,7 +864,7 @@
                 // AA-127: plus the Help events, for "a tour's Finished is higher than its last step".
                 case 'health': return [M, S('today'), S('modules'), S('path'), 'channel_config', 'retention_config', ...ALLTIME_KEYS, evOf('module', 'help')];
                 case 'audit': return ['users', 'admin_audit'];
-                case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people'];
+                case 'users': return [M, ...CORE, 'messages', 'teacher_plans', 'stripe_unmatched', 'stripe_events', 'teacher_pro_use', 'classrooms', 'insider_people', ...(peopleView.filter === 'teachers' ? CONTACT_KEYS : [])];
                 case 'courses': return arg ? CORE : [M, S('overview'), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // TP1: one class reads what People reads, plus that class's own sessions by uid.
                 case 'classrooms': return [...CORE, 'classrooms', 'insider_people', ...(arg ? [M, S('modules'), S('learners')] : []), ...classSessionKeys(arg ? [arg] : [])];
@@ -863,7 +873,7 @@
                 // PP1: plus their own sessions by uid (previews, Present mode) for the Activity timeline,
                 // and the Inbox's messages (what they sent). TA1 (AA-117): plus their Help events and
                 // their teacher-stream events (views, actions, previews), each one query by uid.
-                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', 'messages', ...personKeys(arg, true), ...teacherActivityKeys(arg), ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
+                case 'teacher': return [M, ...CORE, 'classrooms', 'insider_people', 'teacher_plans', 'teacher_pro_use', 'stripe_events', 'stripe_unmatched', 'messages', ...personKeys(arg, true), ...teacherActivityKeys(arg), ...contactKeys(arg), ...classSessionKeys(store.rows('classrooms').filter(cl => cl.teacherUid === arg).map(cl => cl.code))];
                 // PP1: one student's profile: People's sources (cached when opened from People) plus
                 // that student's own sessions and Help events, each one query by uid.
                 case 'student': return [M, ...CORE, 'classrooms', 'insider_people', 'messages', ...personKeys(arg, true)];
@@ -893,6 +903,10 @@
                 default: return CORE;
             }
         }
+        // CH1 (AA-184): what People's Last contact column reads (only with Teachers selected), and
+        // one teacher's contact history by uid (only on their profile).
+        const CONTACT_KEYS = ['teacher_contacts', 'teacher_notices'];
+        const contactKeys = (uid) => (/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || '')) ? ['contacts', 'notices', 'weekly', 'sends'].map((k) => `${k}@uid=${uid}`) : []);
         // One person's own records by uid (store.js 'sessions@uid=', 'help@uid='); Help only for a student.
         const personKeys = (uid, help) => (/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || '')) ? [`sessions@uid=${uid}`, ...(help ? [`help@uid=${uid}`] : [])] : []);
         // "12 teacher visits left out" (AA-68): teacher previews and presentations, never learners.
@@ -1472,13 +1486,13 @@
             if (OLD_LIST[first[0]] !== undefined && !first[1]) { learnView.type = OLD_LIST[first[0]]; history.replaceState(null, '', '#/modules'); }
             // ON1: the Teachers page is People with Teachers selected; #/teachers/<next> also
             // filters to a "Where they are now" step (Today's "See them" uses #/teachers/stuck).
-            if (first[0] === 'teachers' && !(first[1] && !isTeacherFilter(safeDecode(first[1])))) { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
+            if (first[0] === 'teachers' && !(first[1] && !isTeacherFilter(safeDecode(first[1])))) { Object.assign(peopleView, { filter: 'teachers', next: first[1] ? decodeURIComponent(first[1]) : null, newOn: false, never: false, search: '' }); history.replaceState(null, '', '#/people'); }
             // PP1: #/students is People with Students selected.
-            if (first[0] === 'students' && !first[1]) { Object.assign(peopleView, { filter: 'students', next: null, newOn: false, search: '' }); history.replaceState(null, '', '#/people'); }
+            if (first[0] === 'students' && !first[1]) { leaveTeachers(); Object.assign(peopleView, { filter: 'students', newOn: false, never: false, search: '' }); history.replaceState(null, '', '#/people'); }
             const { page, arg } = currentRoute();
             syncRange(page);
             const seq = ++routeSeq;
-            if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) peopleView.filter = 'classes';
+            if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'classrooms' && !arg) { peopleView.filter = 'classes'; leaveTeachers(); }
             markNav(page); drawSubnav(page);
             $('page-title').textContent = TITLES[page];
             let needs = pageNeeds(page, arg);
@@ -1818,7 +1832,7 @@
             try {
                 if (act === 'preview') {
                     const r = await callFn('adminRetention', { action: 'preview' });
-                    out.textContent = `PREVIEW, nothing deleted · no learning action since ${r.cutoff}\n  ${n(r.expired)} student record(s) would be removed (${n(r.documents)} document(s))\n    ${n(r.inactive)} whose last learning action was more than 2 years ago\n    ${n(r.neverActed)} with no learning action and an account older than 2 years\n  never touched: ${n(r.keptTeachers)} teacher(s), ${n(r.keptTest)} test account(s), ${n(r.keptAdmins)} admin(s)\n\n${r.emailed ? 'The summary was emailed.' : 'The summary email did not send (see the function log).'}`;
+                    out.textContent = `PREVIEW, nothing deleted · no learning action since ${r.cutoff}\n  ${n(r.expired)} student record(s) would be removed (${n(r.documents)} document(s))\n    ${n(r.inactive)} whose last learning action was more than 2 years ago\n    ${n(r.neverActed)} with no learning action and an account older than 2 years\n  ${n(r.contacts)} teacher contact record(s) (Contact history) from more than 2 years ago would be removed\n  never touched: ${n(r.keptTeachers)} teacher(s), ${n(r.keptTest)} test account(s), ${n(r.keptAdmins)} admin(s)\n\n${r.emailed ? 'The summary was emailed.' : 'The summary email did not send (see the function log).'}`;
                 } else {
                     const r = await callFn('adminRetention', { action: 'backfill', live: act === 'backfill-live', confirm: confirmText });
                     const a = r.allTime;
@@ -3368,7 +3382,9 @@
         const PEOPLE_PAGE = 200, DELETE_AT_ONCE = 100;
         // keys 'u:<uid>' | 'c:<code>'. ON1: sort (Joined, Last active, Visits, Name), the New
         // filter (joined in the last 7 or 30 days) and, with Teachers, a "Where they are now" step.
-        let peopleView = { filter: 'all', search: '', selected: new Set(), sort: 'joined', dir: 'desc', newOn: false, next: null, returnTo: null };
+        let peopleView = { filter: 'all', search: '', selected: new Set(), sort: 'joined', dir: 'desc', newOn: false, next: null, never: false, returnTo: null };
+        // Leaving Teachers leaves what only Teachers has: the next step, Not contacted yet, the Last contact sort.
+        function leaveTeachers() { Object.assign(peopleView, { next: null, never: false }); if (peopleView.sort === 'contact') Object.assign(peopleView, { sort: 'joined', dir: 'desc' }); }
         const P_CHIP = {
             test: ['Test', 'bg-fuchsia-100 text-fuchsia-800', 'A test account: left out of every figure'],
             deletion: ['Deletion requested', 'bg-red-100 text-red-800', 'A deletion request is logged'],
@@ -3490,18 +3506,39 @@
                 const stuck = peopleView.next === 'stuck' ? new Set(stuckNewTeachers(now).map(p => p.uid)) : null;
                 list = list.filter(r => stuck ? stuck.has(r.u.uid) : r.ob && r.ob.nextKey === peopleView.next);
             }
+            // CH1: only a teacher both sources answered for can be called "not contacted".
+            const lastC = f === 'teachers' ? contactIndex() : new Map();
+            if (f === 'teachers' && peopleView.never) list = list.filter(r => lastC.has(r.u.uid) && !lastC.get(r.u.uid));
             const term = peopleView.search.trim().toLowerCase();
             if (term) list = list.filter(r => r.find.includes(term));
             const k = peopleView.sort, dir = peopleView.dir === 'asc' ? 1 : -1;
-            const val = (r) => (k === 'name' ? r.name.toLowerCase() : k === 'last' ? r.last || 0 : k === 'visits' ? r.visits : r.joined || 0);
+            const val = (r) => (k === 'name' ? r.name.toLowerCase() : k === 'last' ? r.last || 0 : k === 'visits' ? r.visits : k === 'contact' ? (lastC.get(r.u.uid) || { ms: 0 }).ms : r.joined || 0);
             return list.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.name.localeCompare(b.name); });
+        }
+        /* CH1 (AA-184): uid -> the teacher's last contact (contacts.js), or null when there has been
+           none. Empty while either source is missing or failed, so the column never says "Never"
+           about something it could not read. Rebuilt when the store or Show test data changes. */
+        let contactIdxFor = '', contactIdx = new Map();
+        const contactsRead = () => CONTACT_KEYS.every(k => store.has(k) && !store.error(k));
+        function contactIndex() {
+            const tag = `${store.version()}|${showTest}`;
+            if (contactIdxFor === tag) return contactIdx;
+            contactIdxFor = tag;
+            contactIdx = contactsRead() ? CH.lastContacts(Object.values(userIndex).filter(u => !u.orphan), store.rows('teacher_notices'), store.rows('teacher_contacts')) : new Map();
+            return contactIdx;
+        }
+        function contactCell(uid) {
+            const m = contactIndex();
+            if (!m.has(uid)) return '<span class="v2-soft">Not loaded</span>';
+            const c = m.get(uid);
+            return c ? `<span title="${esc(c.what)}">${CH.shortDay(c.ms)} · ${esc(c.channel)}</span><span class="block text-xs v2-soft">${c.replied ? 'Replied' : 'No reply'}</span>` : '<span class="v2-soft">Never</span>';
         }
         function selectedRows() {
             const all = new Map(); const now = peopleRowsAll(); now.forEach(r => all.set(r.key, r));
             return [...peopleView.selected].map(k => all.get(k)).filter(Boolean);
         }
         // Every row whatever the filter, test accounts too ('every'), so a selection survives changing the filter.
-        function peopleRowsAll() { const keep = { ...peopleView }; Object.assign(peopleView, { filter: 'every', search: '', newOn: false, next: null }); const all = peopleRows(); Object.assign(peopleView, keep); return all; }
+        function peopleRowsAll() { const keep = { ...peopleView }; Object.assign(peopleView, { filter: 'every', search: '', newOn: false, next: null, never: false }); const all = peopleRows(); Object.assign(peopleView, keep); return all; }
         function peopleRow(r) {
             const checked = peopleView.selected.has(r.key);
             const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -3521,6 +3558,7 @@
                 <td class="px-3 py-2 v2-ink" data-label="Class">${r.kind === 'user' && r.clDoc ? `<a class="tlink" href="#/classrooms/${encodeURIComponent(r.clDoc.code)}" data-class-cell="${esc(r.clDoc.code)}">${classLabelHtml(r.clDoc)}</a>${r.moreClasses ? ` <span class="text-xs v2-soft">+${r.moreClasses} more</span>` : ''}` : r.cls ? `<span class="font-mono">${esc(r.cls)}</span>` : '<span class="v2-soft">—</span>'}</td>
                 <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="${r.kind === 'class' ? 'Created' : 'Joined'}">${when(r.joined)}</td>
                 <td class="px-3 py-2 v2-ink whitespace-nowrap" data-label="Last active">${lastCell}</td>
+                ${peopleView.filter === 'teachers' ? `<td class="px-3 py-2 v2-ink" data-label="Last contact" data-contact="${esc(r.u.uid)}">${contactCell(r.u.uid)}</td>` : ''}
                 <td class="px-3 py-2 v2-ink whitespace-nowrap col-visits" data-label="Visits · 30d">${visits}</td>
                 <td class="px-3 py-2" data-label="Onboarding">${onb}</td>
             </tr>`;
@@ -3767,6 +3805,7 @@
                     $('mb-out').textContent = `${sent ? `${plural(sent, 'notice', 'notices')} sent, then it stopped` : 'Not sent'}: ${fnError(e)}`;
                     if (!sent) { $('mb-send').disabled = false; $('mb-edit').disabled = false; return; }
                 }
+                noticesSent();
                 demandMsg = `Marked built as ${moduleNameById[moduleId] || moduleId}. ${plural(sent, 'notice', 'notices')} sent: “${TD.NOTICE_SUBJECT}”`;
                 closeModal();
                 await store.load(['users'], { force: true });
@@ -3809,27 +3848,28 @@
                             ${newCmp.text ? `<span class="text-sm font-bold v2-ink flex items-center gap-1" id="p-new-cmp" data-compare="${newCmp.kind}"><i data-lucide="${newCmp.icon}" class="w-4 h-4 shrink-0" aria-hidden="true"></i>${newCmp.text}</span>` : ''}
                         </div>
                     </div>
+                    ${peopleView.filter === 'teachers' ? `<div><button type="button" class="fchip" id="p-never" aria-pressed="${peopleView.never}">Not contacted yet</button></div>` : ''}
                     ${note}
                 </div>
                 ${peopleView.filter === 'teachers' ? `<p class="mb-3"><a class="pill pill-quiet" id="link-teacher-demand" href="#/teachers/demand">Teacher demand →</a></p>${teacherFunnelCards()}` : ''}
                 ${batchBar(sel)}
                 <div class="v2-card overflow-x-auto">
-                    <table class="w-full text-sm ptable">
-                        <caption class="sr-only">People and classes. Tick rows for batch actions; open a name for the profile. Sorted by ${{ joined: 'Joined', last: 'Last active', visits: 'Visits', name: 'Name' }[peopleView.sort]}, ${peopleView.dir === 'asc' ? 'ascending' : 'descending'}.</caption>
+                    <table class="w-full text-sm ptable${peopleView.filter === 'teachers' ? ' with-contact' : ''}">
+                        <caption class="sr-only">People and classes. Tick rows for batch actions; open a name for the profile. Sorted by ${{ joined: 'Joined', last: 'Last active', visits: 'Visits', name: 'Name', contact: 'Last contact' }[peopleView.sort]}, ${peopleView.dir === 'asc' ? 'ascending' : 'descending'}.</caption>
                         <thead class="text-left text-xs v2-soft"><tr>
                             <th scope="col" class="tick-cell pl-2"><label for="pk-all"><input type="checkbox" id="pk-all" ${allShown ? 'checked' : ''} aria-label="Select all ${shown.length} shown"></label></th>
                             ${peopleTh('name', 'Name')}<th scope="col" class="px-3 py-2 font-bold">Role</th><th scope="col" class="px-3 py-2 font-bold">Class</th>
-                            ${peopleTh('joined', 'Joined')}${peopleTh('last', 'Last active')}${peopleTh('visits', 'Visits · 30d', 'col-visits')}<th scope="col" class="px-3 py-2 font-bold">Onboarding</th></tr></thead>
-                        <tbody>${shown.map(peopleRow).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>'}</tbody>
+                            ${peopleTh('joined', 'Joined')}${peopleTh('last', 'Last active')}${peopleView.filter === 'teachers' ? peopleTh('contact', 'Last contact') : ''}${peopleTh('visits', 'Visits · 30d', 'col-visits')}<th scope="col" class="px-3 py-2 font-bold">Onboarding</th></tr></thead>
+                        <tbody>${shown.map(peopleRow).join('') || `<tr><td colspan="${peopleView.filter === 'teachers' ? 9 : 8}" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>`}</tbody>
                     </table>
-                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Last active: a student's last learning action; a teacher's last sign-in or visit. Visits · 30d: visits started in the last 30 days · days with a learning action. Onboarding: a dot per step done, then the next step; amber when the last step was ${OB_STUCK_DAYS}+ days ago.${!showTest && D.testHidden && D.testHidden.users && peopleView.filter !== 'test' ? ` Test accounts are hidden: pick Test, or turn on Show test data.` : ''}${isCapped('sessions') ? ` Last active:${cap('sessions')}` : ''}</p>
+                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Last active: a student's last learning action; a teacher's last sign-in or visit. Visits · 30d: visits started in the last 30 days · days with a learning action. Onboarding: a dot per step done, then the next step; amber when the last step was ${OB_STUCK_DAYS}+ days ago.${peopleView.filter === 'teachers' ? ` Last contact: the newest email, message or logged contact, the automatic welcome and class code emails included; not the Friday report.${cap(CONTACT_KEYS)}` : ''}${!showTest && D.testHidden && D.testHidden.users && peopleView.filter !== 'test' ? ` Test accounts are hidden: pick Test, or turn on Show test data.` : ''}${isCapped('sessions') ? ` Last active:${cap('sessions')}` : ''}</p>
                 </div>`;
         }
         function announceSelection() { const n = peopleView.selected.size; $('sr-live').textContent = n ? `${n} selected` : 'Selection cleared'; }
         function bindPeople() {
             const p = $('page');
             const refocus = (sel) => { const el = $('page').querySelector(sel); if (el) el.focus(); };
-            p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; if (peopleView.filter !== 'teachers') peopleView.next = null; route(); setTimeout(() => refocus(`[data-pfilter="${b.dataset.pfilter}"]`), 0); });
+            p.querySelectorAll('[data-pfilter]').forEach(b => b.onclick = () => { peopleView.filter = b.dataset.pfilter; if (peopleView.filter !== 'teachers') leaveTeachers(); wantFocus = { sel: `[data-pfilter="${b.dataset.pfilter}"]`, at: Date.now() }; route(); setTimeout(() => refocus(`[data-pfilter="${b.dataset.pfilter}"]`), 0); });
             // ON1: sort by a header; the New filter (DR1: joined in the range control's range); "Where they are now".
             p.querySelectorAll('[data-psort]').forEach(b => b.onclick = () => {
                 const k = b.dataset.psort;
@@ -3837,6 +3877,7 @@
                 peopleView.sort = k; paint('users'); refocus(`[data-psort="${k}"]`);
             });
             $('p-new').onclick = () => { peopleView.newOn = !peopleView.newOn; paint('users'); refocus('#p-new'); };
+            if ($('p-never')) $('p-never').onclick = () => { peopleView.never = !peopleView.never; paint('users'); refocus('#p-never'); };
             const tvw = $('btn-teacher-views');
             if (tvw) tvw.onclick = async () => { tvw.disabled = true; tvw.textContent = 'Counting…'; await store.load([TEACHER_VIEWS_KEY]); paint('users'); refocus('#tvw-h'); };
             p.querySelectorAll('[data-tnext]').forEach(b => b.onclick = () => { const k = b.dataset.tnext || null; peopleView.next = peopleView.next === k ? null : k; paint('users'); refocus(k ? `[data-tnext="${k}"]` : '#tn-h'); });
@@ -3852,7 +3893,7 @@
             $('btn-guests').onclick = () => {
                 const g = staleGuests();
                 if (!g.length) { tell('Nothing to clean up', `No anonymous guests have been idle for ${GUEST_IDLE_DAYS}+ days.`); return; }
-                peopleView.selected = new Set(g.map(u => 'u:' + u.uid)); peopleView.filter = 'students'; peopleView.search = ''; announceSelection(); route();
+                peopleView.selected = new Set(g.map(u => 'u:' + u.uid)); peopleView.filter = 'students'; leaveTeachers(); peopleView.search = ''; announceSelection(); route();
                 if (isCapped('sessions')) tell('Check before deleting', 'The sessions list is capped, so "last active" may be older than the truth for some guests. The delete preview still shows exactly what would go.');
             };
             const sel = selectedRows(), uids = sel.filter(r => r.kind === 'user').map(r => r.u.uid);
@@ -4108,10 +4149,131 @@
             const msg = $('btn-msg-teacher');
             if (msg) msg.onclick = () => { composer = { ...composer, kind: 'teacher', uid: msg.dataset.uid }; openMessageTeachers(); };
             if (u) bindAccountCard(u);
+            if ($('ct-h')) bindContacts(uid);
             const planSave = $('plan-save'); if (planSave) planSave.onclick = () => savePlan(planSave.dataset.uid);
             // Monthly / Yearly: the end date follows the choice (one month or one year from today).
             const planLen = $('plan-interval'); if (planLen) planLen.onchange = () => { $('plan-until').value = localDay(planEndFrom(Date.now(), planLen.value)); if ($('plan-plan').value !== 'pro') $('plan-plan').value = 'pro'; };
         }
+
+        /* CONTACT HISTORY (CH1, AA-184): every time the team was in touch with this teacher, and
+           whether they answered. What the site sent is read where it already lives and joined here
+           (contacts.js); only what the team logs by hand is stored, in teacher_contacts
+           (firestore.rules #7d: the admin allowlist only). A half-typed form lives in
+           contactForm, so a background refresh redraws the page without losing it. */
+        let contactForm = null;   // { uid, id: '' | contact id, day, channel, subject, note, error, field, busy }
+        let contactFull = '';     // the uid whose whole list is shown; otherwise the first CT_FIRST rows
+        const CT_FIRST = 10;
+        const contactRead = (uid) => contactKeys(uid).slice(0, 2).every(k => store.has(k) && !store.error(k));
+        const contactRows = (u) => CH.history({ u, notices: store.rows(`notices@uid=${u.uid}`), audits: store.rows(`sends@uid=${u.uid}`), contacts: store.rows(`contacts@uid=${u.uid}`), inbox: u.messages });
+        function contactFormHtml(f) {
+            const err = (k) => (f.field === k ? ' aria-invalid="true" aria-describedby="ct-error"' : '');
+            const lab = (id, text) => `<label for="${id}" class="block text-sm font-bold v2-ink mb-1">${text}</label>`;
+            return `<form id="ct-form" class="border border-[var(--color-hairline)] rounded-lg p-4 mb-4 space-y-3" aria-labelledby="ct-form-h" novalidate>
+                <h3 id="ct-form-h" class="text-base font-bold v2-ink">${f.id ? 'Edit this contact' : 'Log a contact'}</h3>
+                <p class="text-sm font-bold v2-ink" id="ct-warn">Don't write about students here.</p>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>${lab('ct-date', 'Date')}<input id="ct-date" type="date" class="ct-input" data-ct="day" value="${esc(f.day)}" max="${localDay(Date.now())}" required${err('date')}></div>
+                    <div>${lab('ct-channel', 'How')}<select id="ct-channel" class="ct-input" data-ct="channel"${err('channel')}>${CH.CHANNELS.map(([k, l]) => `<option value="${k}"${f.channel === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+                </div>
+                <div>${lab('ct-subject', 'Subject')}<input id="ct-subject" type="text" class="ct-input" data-ct="subject" maxlength="${CH.SUBJECT_MAX}" value="${esc(f.subject)}" autocomplete="off" required${err('subject')}></div>
+                <div>${lab('ct-note', 'Note (optional)')}<textarea id="ct-note" class="ct-input" rows="3" data-ct="note" maxlength="${CH.NOTE_MAX}" aria-describedby="ct-warn ct-left">${esc(f.note)}</textarea><p class="text-xs v2-soft" id="ct-left">${f.note.length} of ${CH.NOTE_MAX} characters</p></div>
+                <p class="text-sm font-bold text-red-700" id="ct-error" role="alert">${esc(f.error || '')}</p>
+                <div class="flex flex-wrap gap-2"><button type="submit" class="pill pill-primary" id="ct-save"${f.busy ? ' disabled' : ''}>${f.busy ? 'Saving…' : 'Save'}</button><button type="button" class="pill pill-quiet" id="ct-cancel">Cancel</button></div>
+            </form>`;
+        }
+        function contactRow(r) {
+            const reply = r.replied ? `Replied${r.inboxMs ? ` ${CH.shortDay(r.inboxMs)}` : r.repliedMs ? ` · marked ${CH.shortDay(r.repliedMs)}` : ''}` : 'No reply';
+            const b = (act, label, say) => `<button type="button" class="pill pill-quiet" id="ct-${act}-${esc(r.id)}" data-ct-act="${act}" data-id="${esc(r.id)}">${label}<span class="sr-only">: ${esc(say)}</span></button>`;
+            const say = `${r.what}, ${CH.shortDay(r.ms)}`;
+            return `<li class="ct-row" data-contact-row="${esc(r.id)}">
+                <span class="font-bold"${r.kind === 'auto' ? ` title="${esc(fmtDateTime(r.ms))}"` : ''}>${fmtDate(r.ms)}</span>
+                <div class="ct-main min-w-0"><p class="font-bold break-words">${esc(r.what)}${r.subject ? `<span class="font-normal">: ${esc(r.subject)}</span>` : ''}</p>
+                    <p class="text-xs v2-soft break-words">${esc(r.channel)} · ${r.by === 'Automatic' ? 'sent automatically' : r.by === 'Insider' ? 'sent from Insider' : `by ${esc(r.by)}`}</p>
+                    ${r.note ? `<p class="ct-note mt-1">${esc(r.note)}</p>` : ''}</div>
+                <span><span class="pchip ${r.replied ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-800'}" data-reply>${reply}</span></span>
+                ${r.kind === 'hand' ? `<div class="ct-acts">${r.marked ? b('unreply', 'Mark no reply', say) : r.inboxMs ? '' : b('reply', 'Mark replied', say)}${b('edit', 'Edit', say)}${b('delete', 'Delete', say)}</div>` : ''}
+            </li>`;
+        }
+        function contactSection(u) {
+            const uid = u.uid, ok = contactRead(uid), rows = ok ? contactRows(u) : [];
+            const f = contactForm && contactForm.uid === uid ? contactForm : null;
+            const friday = CH.fridayMs(store.rows(`weekly@uid=${uid}`)), full = contactFull === uid;
+            const shown = full ? rows : rows.slice(0, CT_FIRST);
+            const list = !ok ? '<p class="text-sm v2-ink" id="ct-list">The contact history did not load. Press Refresh to try again before you write to this teacher.</p>'
+                : rows.length ? `<ul id="ct-list" aria-label="Contacts, newest first">${shown.map(contactRow).join('')}</ul>${rows.length > CT_FIRST ? `<p><button type="button" class="pill pill-quiet" id="ct-more" aria-expanded="${full}">${full ? 'Show fewer' : `Show all ${rows.length}`}</button></p>` : ''}`
+                    : '<p class="text-sm v2-ink" id="ct-list">Never contacted.</p>';
+            return `<section class="v2-card p-5 mb-4" aria-labelledby="ct-h">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 id="ct-h" tabindex="-1" class="text-base font-bold v2-ink">Contact history${rows.length ? ` (${rows.length})` : ''}</h2>
+                    ${CH.canLog(u) && !f ? '<button type="button" class="pill pill-primary" id="ct-new">Log a contact</button>' : ''}</div>
+                ${CH.canLog(u) ? '' : '<p class="text-sm v2-ink mb-3" id="ct-nolog">Contacts can be logged once this person has accepted the teacher terms.</p>'}
+                ${f ? contactFormHtml(f) : ''}
+                ${list}
+                ${friday ? `<p class="text-sm v2-ink mt-3" id="ct-friday"><strong>Friday report:</strong> last sent ${fmtDate(friday)}. It is not counted as a contact.</p>` : ''}
+                <p class="text-xs v2-soft mt-3">A message this teacher sends to the Inbox within ${CH.REPLY_DAYS} days counts as a reply to the contact before it. Insider can't see email replies: log those and mark them replied.${cap(contactKeys(uid))}</p>
+            </section>`;
+        }
+        function bindContacts(uid) {
+            const redraw = (focus) => { paint('teacher', uid); const el = focus && $(focus); if (el) el.focus(); };
+            const key = `contacts@uid=${uid}`;
+            const find = (id) => store.rows(key).find(c => c.id === id);
+            const ref = (id) => doc(db, 'artifacts', appId, 'teacher_contacts', id);
+            // What was just written shows at once, here and in People's column, without a re-read.
+            const patch = (id, row) => [key, ...(store.has('teacher_contacts') ? ['teacher_contacts'] : [])].forEach(k => store.set(k, [...store.rows(k).filter(c => c.id !== id), ...(row ? [row] : [])]));
+            const open = (f) => { contactForm = { uid, id: '', day: localDay(Date.now()), channel: 'email', subject: '', note: '', error: '', field: '', busy: false, ...f }; redraw('ct-subject'); };
+            if ($('ct-new')) $('ct-new').onclick = () => open({});
+            if ($('ct-more')) $('ct-more').onclick = () => { contactFull = contactFull === uid ? '' : uid; redraw('ct-more'); };
+            const form = $('ct-form');
+            if (form) {
+                const f = contactForm;
+                form.querySelectorAll('[data-ct]').forEach(el => el.oninput = () => { f[el.dataset.ct] = el.value; if (f.error) { Object.assign(f, { error: '', field: '' }); $('ct-error').textContent = ''; form.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); } if (el.id === 'ct-note') $('ct-left').textContent = `${el.value.length} of ${CH.NOTE_MAX} characters`; });
+                const close = (focus) => { contactForm = null; redraw(focus); };
+                $('ct-cancel').onclick = () => close(f.id ? `ct-edit-${f.id}` : 'ct-new');
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    if (f.busy) return;
+                    const got = CH.readForm(f, localDay(Date.now()));
+                    if (got.error) { Object.assign(f, { error: got.error, field: got.field }); redraw(`ct-${got.field}`); return; }
+                    const { atMs, ...rest } = got.value;
+                    Object.assign(f, { error: '', field: '', busy: true }); redraw();
+                    const old = f.id ? find(f.id) : null, id = f.id || crypto.randomUUID();
+                    const at = Timestamp.fromMillis(atMs);
+                    try {
+                        if (old) { await setDoc(ref(id), { ...rest, at }, { merge: true }); patch(id, { ...old, ...rest, at }); }
+                        else {
+                            const row = { uid, at, ...rest, replied: false, repliedAt: null, by: auth.currentUser.email };
+                            await setDoc(ref(id), { ...row, createdAt: serverTimestamp() });
+                            patch(id, { id, ...row, createdAt: Timestamp.fromMillis(Date.now()) });
+                        }
+                    } catch (x) { Object.assign(f, { busy: false, error: `Not saved: ${fnError(x)}`, field: '' }); if (contactForm === f && currentRoute().arg === uid) redraw('ct-save'); return; }
+                    if (contactForm === f) contactForm = null;
+                    if (currentRoute().arg === uid) redraw('ct-h');
+                    $('sr-live').textContent = old ? 'Contact saved' : 'Contact logged';
+                };
+            }
+            const mark = async (id, on) => {
+                const c = find(id); if (!c) return;
+                try { await setDoc(ref(id), { replied: on, repliedAt: on ? serverTimestamp() : null }, { merge: true }); } catch (e) { await tell('Not saved', fnError(e)); return; }
+                patch(id, { ...c, replied: on, repliedAt: on ? Timestamp.fromMillis(Date.now()) : null });
+                if (currentRoute().arg === uid) redraw(`ct-${on ? 'unreply' : 'reply'}-${id}`);
+                $('sr-live').textContent = on ? 'Marked replied' : 'Marked no reply';
+            };
+            const acts = {
+                reply: (id) => mark(id, true), unreply: (id) => mark(id, false),
+                edit: (id) => { const c = find(id); if (c) open({ id, day: localDay(CH.msOf(c.at)), channel: c.channel, subject: c.subject || '', note: c.note || '' }); },
+                delete: async (id) => {
+                    const c = find(id); if (!c) return;
+                    if (!await askConfirm({ title: 'Delete this contact?', body: `${c.subject}, ${fmtDate(CH.msOf(c.at))}. This can't be undone.`, confirmLabel: 'Delete', danger: true })) { const b = $(`ct-delete-${id}`); if (b) b.focus(); return; }
+                    try { await deleteDoc(ref(id)); } catch (e) { await tell('Not deleted', fnError(e)); return; }
+                    patch(id, null);
+                    if (contactForm && contactForm.id === id) contactForm = null;
+                    if (currentRoute().arg === uid) redraw('ct-h');
+                    $('sr-live').textContent = 'Contact deleted';
+                },
+            };
+            $('page').querySelectorAll('[data-ct-act]').forEach(b => b.onclick = () => acts[b.dataset.ctAct](b.dataset.id));
+        }
+        // A send writes notices: they are read again the next time a page asks for them (CH1).
+        const noticesSent = () => store.expire(k => k === 'teacher_notices' || /^(notices|sends)@uid=/.test(k));
 
         // PAGE: ONE STUDENT (PP1): #/students/<uid>
         function renderStudent(uid) {
@@ -5176,7 +5338,8 @@
             const header = `<section class="v2-card p-5 mb-4" aria-labelledby="tp-name">
                 <div class="min-w-0"><h2 id="tp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
                     <p class="text-sm v2-ink break-all" id="tp-email">${esc(u.emailLine)}</p>
-                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Teacher</span>${u.isTest ? testBadge() : ''}${planWord(planOf(uid))}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
+                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Teacher</span>${u.isTest ? testBadge() : ''}${planWord(planOf(uid))}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div>
+                    <p class="text-sm font-bold v2-ink mt-3" id="tp-contact-line">${esc(contactRead(uid) ? CH.contactLine(contactRows(u)) : 'Last contact: not loaded')}</p></div>
                 <dl class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
                     ${factHtml(`Class${classes.length === 1 ? '' : 'es'}`, classLinks, classes.length ? nStudents(sums.reduce((a, x) => a + x.sum.joined, 0)) + ' in all · live' : '')}
                     ${factHtml('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
@@ -5196,7 +5359,7 @@
                     ${classFacts(sum, `tc-${cl.code}`)}
                 </article>`).join('') : '<p class="v2-card p-4 text-sm v2-ink" id="tp-noclass">No class yet.</p>';
             const classesSec = `<section class="mb-4" aria-labelledby="tp-classes-h"><h2 id="tp-classes-h" class="text-base font-bold v2-ink mb-2">Their work: their classes${sums.length ? ` (${sums.length})` : ''}</h2><div class="space-y-3">${classCards}</div>${sums.length ? `<p class="text-xs v2-soft mt-2">Started and finished are Mission Control's own rule (a simulation's own stream; finished as metrics.js isFinished). Join dates ${ROLLUP_WORD()}.</p>` : ''}</section>`;
-            return errorStrip() + trail + header + whereCard + classesSec + activitySection(u, true, rec, 'tp') + accountSection(u, true, rec, 'tp');
+            return errorStrip() + trail + header + whereCard + contactSection(u) + classesSec + activitySection(u, true, rec, 'tp') + accountSection(u, true, rec, 'tp');
         }
         // The plan as a readable chip (planChip's 9px slate-on-slate fails WCAG AA contrast).
         const planWord = (p) => (!p || p.plan !== 'pro' ? '<span class="pchip bg-slate-100 text-slate-800">Free plan</span>'
@@ -5493,6 +5656,7 @@
                 $('mt-send').disabled = true; $('mt-edit').disabled = true; $('mt-out').textContent = 'Sending…';
                 try {
                     const d = await callFn('adminMessageTeachers', { ...req, dryRun: false });
+                    noticesSent(); if (currentRoute().page === 'teacher' || currentRoute().page === 'users') route();
                     $('mt-out').innerHTML = `<strong>Sent.</strong> ${d.inApp} notice${d.inApp === 1 ? '' : 's'} in Comms; ${d.emailed} email${d.emailed === 1 ? '' : 's'} sent${d.emailFailed ? `, ${d.emailFailed} failed` : ''}${d.emailSkipped ? `, ${d.emailSkipped} not sent (${esc(d.skippedWhy)})` : ''}. Written to the audit log.`;
                     composer = { kind: 'all', code: '', uid: '', includeTest: false, subject: '', body: '' };
                     $('mt-edit').textContent = 'Close'; $('mt-edit').disabled = false; $('mt-edit').onclick = closeModal; $('mt-edit').focus();
