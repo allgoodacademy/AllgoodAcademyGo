@@ -35,6 +35,11 @@ async function seed() {
     for (let i = 0; i < 6; i++) user(`s${i}`, { role: 'student', isGuest: true, displayName: `Kid ${i}`, classroomCode: 'CLASS1' });
     w.set(root.collection('classrooms').doc('CLASS1'), { teacherUid: 't1', assignedModules: ['social-intelligence', 'ddc'], assignedSims: ['water-cycle', 'el-viaje'] });
     w.set(root.collection('classrooms').doc('CLASS2'), { teacherUid: 't3' });
+    // AA-169: a marked teacher's class, its presented session and a marked student's rubric.
+    user('tteach', { role: 'teacher', displayName: 'UAT-TEST Teacher', isTest: true });
+    w.set(root.collection('classrooms').doc('CLASSQA'), { teacherUid: 'tteach' });
+    w.set(root.collection('classrooms').doc('CLASSQA').collection('presented_sessions').doc('pqa'), { story: 'el-viaje', classroomCode: 'CLASSQA', teacherUid: 'tteach' });
+    w.set(root.collection('classrooms').doc('CLASSQA').collection('rubric_scores').doc('tester_el-viaje'), { uid: 'tester', story: 'el-viaje', levels: { 0: 0, 1: 0, 2: 0, 3: 0 } });
     for (let i = 0; i < 6; i++) w.set(root.collection('classroom_members').doc(`CLASS1_s${i}`), { classroomCode: 'CLASS1', uid: `s${i}` });
     w.set(root.collection('teacher_plans').doc('t1'), { plan: 'pro', proUntil: ts(NOW + 30 * DAY) });
     // Lots of core sessions spread over 100 days, on one lab, by anonymous visitors.
@@ -132,7 +137,7 @@ test('the with-test-data variant (AA-77): insider_summary/test_*, test data in, 
     assert.equal(withTest.asOf, plain.asOf, 'both variants come from the same run');
     assert.equal(metaTest.asOf, meta.asOf);
     assert.equal(plain.users.total, 9);
-    assert.equal(withTest.users.total, 10, 'the test account is an account in this variant');
+    assert.equal(withTest.users.total, 11, 'the two test accounts are accounts in this variant');
     assert.equal(withTest.ranges['0'].sessions, plain.ranges['0'].sessions + 2, 'the test account\'s session and the isTest row count; the ?src=test visit is Español, off the core funnel');
     for (const k of ['games', 'simulations', 'espanol', 'sources', 'teachers', 'learning', 'blog']) assert.ok((await S.doc(`test_${k}`).get()).exists, `test_${k}`);
     const src = (await S.doc('test_sources').get()).data().ranges['0'].rows;
@@ -166,6 +171,11 @@ test('the teacher funnel says where each teacher stopped', async () => {
     assert.equal(row('t2').stopped, 'consent');
     assert.equal(row('t3').stopped, 'first_student');
     assert.equal(row('t1').stopped, 'done');
+});
+
+test("AA-169: a marked teacher's class is in no figure", async () => {
+    const o = (await root.collection('insider_summary').doc('overview').get()).data();
+    assert.equal(o.classrooms, 2, 'CLASS1 and CLASS2, not CLASSQA');
 });
 
 test('learning: Embarque -> Aduana growth is aggregate, and a class under 5 students is hidden', async () => {

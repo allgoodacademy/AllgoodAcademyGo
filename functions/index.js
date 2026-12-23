@@ -64,6 +64,9 @@
 //   Deploy functions workflow generates it once). Students never get email. Behaviour lives in
 //   teacher-emails.js, weekly-report.js, email-templates.js and postmark.js.
 //
+// Test accounts (AA-169): teacherWelcomeEmail's trigger also sets isTest on a profile whose
+//   name or email starts with UAT-TEST / UAT TEST / UATTEST. Behaviour lives in test-mark.js.
+//
 // HOW A BROWSER (OR STRIPE) REACHES A FUNCTION. Granting allUsers the Cloud Run Invoker role
 //   is blocked by the Workspace organisation policy, so nothing here relies on it. After each
 //   deploy scripts/ci/cloud-run-access.js turns on "Allow public access" (the invoker IAM
@@ -95,6 +98,7 @@ const { createUpkeep } = require('./upkeep');
 const { createRetention } = require('./retention');
 const { createChannelPulls } = require('./channel-pulls');
 const { createRollups } = require('./rollups');
+const { markTestAccount } = require('./test-mark');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 
 initializeApp();
@@ -411,10 +415,14 @@ function teacherEmails() {
     return teacherMail;
 }
 const EMAIL_TRIGGER_OPTS = { region: 'us-central1', memory: '256MiB', maxInstances: 5, secrets: [POSTMARK_SERVER_TOKEN] };
-// Every profile write lands here (students' too); anything that is not a teacher exits at once.
+// Every profile write lands here (students' too). First the test mark (AA-169, test-mark.js:
+// a UAT-TEST name or email sets isTest); then anything that is not a teacher exits at once.
+// The name is the welcome email's for history: renaming would delete and recreate the function.
 exports.teacherWelcomeEmail = onDocumentWritten({ ...EMAIL_TRIGGER_OPTS, document: `artifacts/${APP_ID}/users/{uid}` }, async (event) => {
     const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
-    if (!after || after.role !== 'teacher') return;
+    if (!after) return;
+    await markTestAccount(event.data.after.ref, after, logger);
+    if (after.role !== 'teacher') return;
     const before = event.data.before && event.data.before.exists ? event.data.before.data() : null;
     await teacherEmails().onUserWritten(event.params.uid, before, after);
 });

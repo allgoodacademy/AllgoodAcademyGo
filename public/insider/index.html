@@ -330,7 +330,7 @@
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
         import { classSummary, whereSentence, teacherSource, isTeacherFilter, isTeacherPage, missionStudent, itemMaker, calendarDays } from './teacher-profile.js';
-        import { displayNameOf, realNameOf, secondLineOf, isGeneratedNickname, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail, possibleDuplicates } from './people.js';
+        import { displayNameOf, realNameOf, secondLineOf, isGeneratedNickname, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail, possibleDuplicates, shownPeople, withoutTestAccounts } from './people.js';
         import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity, renderVisits } from './activity.js';
         import { viewFunnel, teacherEntries, groupVisits, markStopped, durationWords } from './teacher-activity.js';
         import { dueLabel } from '/js/due-date.js';
@@ -1626,7 +1626,7 @@
         const ROLE_WORD = { teacher: 'Teacher', student: 'Student', guest: 'Guest' };
         const VIA_WORD = { google: 'Google', email: 'Email', code: 'Save code', guest: 'Not signed in (guest)' };
         function newUsersCard() {
-            const d = newUsers.data;
+            const d = newUsers.data && withoutTestAccounts(newUsers.data, { showTest });
             let body;
             if (!d && newUsers.error) body = `<p class="text-sm text-red-700">Could not list new accounts: ${esc(newUsers.error)}</p>`;
             else if (!d) body = '<p class="text-sm v2-soft">Checking for new accounts…</p>';
@@ -3430,6 +3430,7 @@
         // New teachers (joined in 30 days) with a class and no student, OB_STUCK_DAYS+ days on (Today).
         function stuckNewTeachers(now = Date.now()) {
             return [...peopleIndex().values()].filter(p => {
+                if (!showTest && userIndex[p.uid] && userIndex[p.uid].isTest) return false; // marked after the last rollup
                 if (p.role !== 'teacher' || !(p.createdMs > 0) || now - p.createdMs > 30 * DAY) return false;
                 const ob = onboarding(p, now);
                 return ob && ob.nextKey === 'student' && ob.days !== null && ob.days >= OB_STUCK_DAYS;
@@ -3468,6 +3469,8 @@
             const f = peopleView.filter;
             let list = f === 'classes' ? classes : f === 'students' ? users.filter(r => r.role === 'Student') : f === 'teachers' ? users.filter(r => r.role === 'Teacher')
                 : f === 'test' ? [...users, ...classes].filter(r => r.test) : [...users, ...classes];
+            // AA-169: test accounts (and their classes) are listed only with Show test data on or Test picked.
+            list = shownPeople(list, { showTest, filter: f });
             if (peopleView.newOn) { const sp = peopleSpan(); list = list.filter(r => joinedIn(r, sp.a, sp.z)); }
             if (f === 'teachers' && peopleView.next) {
                 const stuck = peopleView.next === 'stuck' ? new Set(stuckNewTeachers(now).map(p => p.uid)) : null;
@@ -3483,8 +3486,8 @@
             const all = new Map(); const now = peopleRowsAll(); now.forEach(r => all.set(r.key, r));
             return [...peopleView.selected].map(k => all.get(k)).filter(Boolean);
         }
-        // Every row whatever the filter (a selection survives changing the filter).
-        function peopleRowsAll() { const keep = { ...peopleView }; Object.assign(peopleView, { filter: 'all', search: '', newOn: false, next: null }); const all = peopleRows(); Object.assign(peopleView, keep); return all; }
+        // Every row whatever the filter, test accounts too ('every'), so a selection survives changing the filter.
+        function peopleRowsAll() { const keep = { ...peopleView }; Object.assign(peopleView, { filter: 'every', search: '', newOn: false, next: null }); const all = peopleRows(); Object.assign(peopleView, keep); return all; }
         function peopleRow(r) {
             const checked = peopleView.selected.has(r.key);
             const id = `pk-${r.key.replace(/[^A-Za-z0-9_-]/g, '_')}`;
@@ -3765,7 +3768,7 @@
             const shown = list.slice(0, PEOPLE_PAGE);
             const allShown = shown.length > 0 && shown.every(r => peopleView.selected.has(r.key));
             const now = Date.now();
-            const sp = peopleSpan(), everyone = peopleRowsAll();
+            const sp = peopleSpan(), everyone = shownPeople(peopleRowsAll(), { showTest });
             const newCount = everyone.filter(r => joinedIn(r, sp.a, sp.z)).length;
             const newCmp = sp.b ? RG.compareLine(newCount, everyone.filter(r => joinedIn(r, sp.pa, sp.pz)).length, sp.b.prevLabel) : { text: '' };
             const newWords = sp.b ? `joined ${rangeChoice.people.kind === 'week' ? 'this week' : RG.spanLabel(sp.b.from, sp.b.to)}` : 'everyone who joined';
@@ -3805,7 +3808,7 @@
                             ${peopleTh('joined', 'Joined')}${peopleTh('last', 'Last active')}${peopleTh('visits', 'Visits · 30d', 'col-visits')}<th scope="col" class="px-3 py-2 font-bold">Onboarding</th></tr></thead>
                         <tbody>${shown.map(peopleRow).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center v2-soft">Nobody matches.</td></tr>'}</tbody>
                     </table>
-                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Last active: a student's last learning action; a teacher's last sign-in or visit. Visits · 30d: visits started in the last 30 days · days with a learning action. Onboarding: a dot per step done, then the next step; amber when the last step was ${OB_STUCK_DAYS}+ days ago.${!showTest && D.testHidden && D.testHidden.users ? ` Test accounts are listed here but left out of every figure.` : ''}${isCapped('sessions') ? ` Last active:${cap('sessions')}` : ''}</p>
+                    <p class="p-3 text-xs v2-soft">Showing ${shown.length} of ${list.length}${list.length > PEOPLE_PAGE ? ': search to narrow it down' : ''}. Last active: a student's last learning action; a teacher's last sign-in or visit. Visits · 30d: visits started in the last 30 days · days with a learning action. Onboarding: a dot per step done, then the next step; amber when the last step was ${OB_STUCK_DAYS}+ days ago.${!showTest && D.testHidden && D.testHidden.users && peopleView.filter !== 'test' ? ` Test accounts are hidden: pick Test, or turn on Show test data.` : ''}${isCapped('sessions') ? ` Last active:${cap('sessions')}` : ''}</p>
                 </div>`;
         }
         function announceSelection() { const n = peopleView.selected.size; $('sr-live').textContent = n ? `${n} selected` : 'Selection cleared'; }
@@ -6025,7 +6028,7 @@
         const GUEST_IDLE_DAYS = 90;
         function staleGuests() {
             const cut = Date.now() - GUEST_IDLE_DAYS * DAY;
-            return Object.values(userIndex).filter(u => !u.orphan && u.type === 'Guest' && !u.email && !u.classroomCode && u.role !== 'teacher' && (u.lastActiveMs || 0) < cut);
+            return Object.values(userIndex).filter(u => !u.orphan && (showTest || !u.isTest) && u.type === 'Guest' && !u.email && !u.classroomCode && u.role !== 'teacher' && (u.lastActiveMs || 0) < cut);
         }
 
         // ---- Tools: the audit log ---------------------------------------------------------------
