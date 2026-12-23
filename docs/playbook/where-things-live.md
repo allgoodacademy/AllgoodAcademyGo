@@ -28,7 +28,8 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 - /join/: join a class with a code.
 - /help/: teacher and student help articles and tours.
 - /how-i-build/: articles on how we build, including AI and human review (the **Articles** link at the top of the site).
-- /privacy.html and /terms.html: the legal pages. A plain-English /policies/ page is coming.
+- /privacy.html and /terms.html: the legal pages. /policies/ is the plain-English version.
+- /for-schools/: one page for principals and IT (what it is, cost, student data, web addresses to allow).
 - TPT store (teacherspayteachers.com/store/the-allgood-academy): facilitator guides one at a time.
 
 ## Reply to a customer
