@@ -8,7 +8,7 @@
 // It never shows to a student, or in a teacher's student view (aa_asstu). It replaces the
 // Welcome tour's auto-start (that tour stays in Help).
 //
-// Storage: localStorage aa_ns_v1 only (tried / codeShown / reportsSeen / hidden; device-only,
+// Storage: localStorage aa_ns_v1 only (tried / codeShown / reportsSeen / hidden / seenAt / inviteAsked; device-only,
 // never sent). "Not now" hides it until the next visit (a page load), in memory.
 // Step 3 (AA-134): "What should they work on?" opens the focus sheet (window.AAFocus,
 // /dashboard/focus.js) instead of a pointer; once a focus is saved, "See the lesson" opens its
@@ -24,7 +24,12 @@
 // deploy time (scripts/ci/build-assign-ranking.mjs); the repo's copy is empty, so elsewhere rule 3 never picks.
 // Telemetry: nx_card { event: show | assign | other | later, rule, itemId } as a t_action on
 // the teacher stream (window.agTeacher.trackNx), a signed-in teacher's only.
+//
+// THE INVITE ASK (AA-186, IC1): under the What's next card's buttons, once ever on this device,
+// "Know another teacher who'd like this?" with Copy a message to send (the sheet, invite.js) and
+// its own Not now. aa_ns_v1.inviteAsked is stamped the first time it shows on Home.
 import { KEY, PTR, nextStep, startHidden, nxCard } from '/dashboard/nextstep-core.js';
+import { ASK, askNow } from '/dashboard/invite-core.js';
 
 const html = document.documentElement;
 const $ = (id) => document.getElementById(id);
@@ -161,12 +166,26 @@ function draw() {
 // The What's next card. Assign carries the Showcase's own data-t="assign" (its Assign sheet,
 // Whole class picked) and See other options its data-sc-view="labs": this card only records.
 let nxLive = null;
+let askShown = false, askAnswered = false;   // the invite ask, on this visit
+function inviteAsk(onHome) {
+    if (!window.AAInvite || !askNow({ asked: read().inviteAsked, shownThisVisit: askShown, answered: askAnswered })) return false;
+    if (askShown) return true;
+    if (!onHome) return false;
+    const s = read();
+    s.inviteAsked = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage blocked */ }
+    // "Once only" can't be kept without storage, so then it isn't asked at all.
+    askShown = !!read().inviteAsked;
+    askAnswered = !askShown;
+    return askShown;
+}
 function drawNx(c, n) {
     const p = n.pick;
     const onHome = !!document.querySelector('.sc-view[data-v="home"]:not([hidden])');
     const fresh = !nxSeen.has(p.id);
     if (onHome && fresh) { nxSeen.add(p.id); nx('show', n); }
-    const key = JSON.stringify(['nx', p.id, p.why, n.kicker, n.go]);
+    const ask = inviteAsk(onHome);
+    const key = JSON.stringify(['nx', p.id, p.why, n.kicker, n.go, ask]);
     // Drawn already (say, while she was on Reports): still say it the first time Home shows it.
     if (key === lastKey) { if (onHome && fresh) sayNx(c, n); return; }
     lastKey = key;
@@ -175,7 +194,8 @@ function drawNx(c, n) {
     c.innerHTML = `<div class="ns-k"><span>${esc(n.kicker)}</span></div>
         <h2 class="ns-t" id="ns-t">${esc(p.name)}</h2>
         <p class="ns-w">${esc(p.why)}.</p>${builds}
-        <div class="ns-b"><button type="button" class="ns-go" data-ns="nx-assign" data-t="assign" data-tid="${esc(p.id)}">${esc(n.go)}</button><button type="button" class="ns-ghost" data-ns="nx-other" data-sc-view="labs">See other options</button><button type="button" class="ns-ghost" data-ns="later">Not now</button></div>`;
+        <div class="ns-b"><button type="button" class="ns-go" data-ns="nx-assign" data-t="assign" data-tid="${esc(p.id)}">${esc(n.go)}</button><button type="button" class="ns-ghost" data-ns="nx-other" data-sc-view="labs">See other options</button><button type="button" class="ns-ghost" data-ns="later">Not now</button></div>
+        ${ask ? `<div class="ns-inv" role="group" aria-labelledby="ns-inv-t"><p id="ns-inv-t">${ASK}</p><div class="ns-b"><button type="button" class="ns-ghost" data-ns="inv-go">Copy a message to send</button><button type="button" class="ns-ghost" data-ns="inv-later">Not now<span class="sr">, don\u2019t invite another teacher</span></button></div></div>` : ''}`;
     if (fresh && onHome) sayNx(c, n);
     if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
 }
@@ -194,6 +214,8 @@ function onClick(e) {
         nx(b.dataset.ns === 'nx-assign' ? 'assign' : 'other', decideNxNow());
         return;
     }
+    if (b.dataset.ns === 'inv-go') { window.AAInvite.open('next', b, () => { askAnswered = true; draw(); }); return; }
+    if (b.dataset.ns === 'inv-later') { askAnswered = true; draw(); return; }
     const r = decide();
     const cur = r && r.cur;
     if (b.dataset.ns === 'go' && cur && cur.act && window.AAFocus) {

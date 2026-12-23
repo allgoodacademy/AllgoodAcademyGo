@@ -166,7 +166,8 @@ test('NX1: Mr. Bell sees What\'s next (rule 1), Not now, See other options, Assi
     await waitCard(page, /What.s next Privacy & Security Next in Digital Decisions\./, 20000);
     const t = await cardText(page);
     assert.match(t, /Builds: /, 'it names the skills the lesson builds');
-    assert.match(t, /Assign to 3rd period\s*See other options\s*Not now$/);
+    // Under the buttons, the one-time invite ask (AA-186; its own walk is invite-walk).
+    assert.match(t, /Assign to 3rd period\s*See other options\s*Not now\s*(Know another teacher who.d like this\?.*)?$/);
     for (const sel of ['[data-ns="nx-assign"]', '[data-ns="nx-other"]', '[data-ns="later"]']) {
         const b = await box(page, `#ns-card ${sel}`);
         assert.ok(b && b.h >= 44 && b.w >= 44, `${sel} is at least 44 px`);

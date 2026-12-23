@@ -353,6 +353,8 @@ anything typed (there is no text field on these pages).
    on that profile, `finishTeacherSignIn` in `/js/auth-core.js`), `signupSource:
    "article:<slug>"` is written once to the teacher's own profile. The rule allows that field
    only in that exact form, only when it is not there yet, and never changes or removes it.
+   (AA-186: a visit by a teacher's invite link writes `invite:<lesson id>` instead; see
+   "Where a visit came from".)
 
 **Admin browsers aren't counted (BL1, AA-103, from 2026-12-12).** When an admin signs in to
 Insider, that browser gets `localStorage ag_internal = '1'` (`/js/internal-browser.js`); while it
@@ -1000,6 +1002,15 @@ Insider → **Sources** groups sessions (core and off-funnel) by `src`, else `ut
 | Facebook post | `?src=facebook` |
 | TPT facilitator guide | `?src=tpt` (already on the simulation links) |
 | LinkedIn | `?src=linkedin` |
+
+**Teacher invite (IC1, AA-186, 2026-12-23).** Invite a colleague (`/dashboard/invite-core.js`)
+copies a lesson link tagged `utm_source=teacher&utm_medium=invite&utm_campaign=<lesson id>`.
+Both of those with no `src` make one source key, `teacher-invite`, in Sources, and one group,
+**Teacher invite**, in Growth's "Where they come from" and on a teacher's profile (`sourceKey`
+and `teacherGroup` in `functions/rollups.js`, mirrored in `public/insider/teacher-profile.js`).
+A teacher is in the group when `signupSource` starts `invite:` (the account was created in the
+visit the link opened) or, failing that, when their first tracked session carries the tags.
+Nothing says who sent the link. Don't use these two tags for anything else.
 
 
 ## People: joined, visits and getting started (ON1, AA-100)

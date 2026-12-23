@@ -168,10 +168,13 @@ function userType(u) {
     return 'Guest';
 }
 const GENERIC_NAMES = ['Agent Learner', 'Guest', 'Learner', 'Agent', 'Anonymous'];
+// AA-186 (IC1): a link one teacher sent another (/dashboard/invite-core.js linkFor) is a source of
+// its own, "teacher-invite". A visit that also says ?src= is that source (?src=test stays a test).
+const inviteKey = (o) => (!o.src && o.utmSource === 'teacher' && o.utmMedium === 'invite' ? 'teacher-invite' : '');
 function sourceKey(s) {
     const o = s.source;
     if (!o || typeof o !== 'object') return 'not recorded';
-    return o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
+    return inviteKey(o) || o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
 }
 // The school term a date falls in: August to December, or January to July.
 function termStart(ms) {
@@ -406,7 +409,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // Page views (pageviews_daily: cookie-free counters, no uid) by the same source key, so the
     // table reads views -> sessions -> finishes. A ?src=test view is left out like a test visit.
     const pageviews = (raw.pageviews || []).filter((p) => typeof p.count === 'number' && !String(p.src || '').startsWith('test'));
-    const pvKey = (p) => p.src || p.utmSource || (p.refHost ? `site: ${p.refHost}` : 'direct');
+    const pvKey = (p) => inviteKey(p) || p.src || p.utmSource || (p.refHost ? `site: ${p.refHost}` : 'direct');
     // AA-45: the welcome screen's role picks are counted as virtual paths (/welcome/student/,
     // /welcome/teacher/); they are clicks, not page views, so they stay out of the views column
     // (Sources shows them apart). /welcome/ itself, the screen being shown, is a page view.
@@ -547,10 +550,10 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     const learning = { minClass: MIN_CLASS, stories, simPresent: Object.fromEntries(SIMS.map((sim) => [sim.stream, simulations.ranges[0].items[sim.stream].classN])) };
 
     // Source groups (Growth's "Where they come from", and each article's sources on Blog).
-    const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
+    const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', 'teacher-invite': 'invite', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
     const CHANNEL_KEYS = new Set(['instagram', 'youtube', 'linkedin', 'tiktok', 'pinterest']);
     const groupOf = (key) => { const k = String(key || '').toLowerCase(); if (GROUP_OF[k]) return GROUP_OF[k]; if (CHANNEL_KEYS.has(k)) return 'channels'; if (k.startsWith('site: ')) return /facebook\.com$|fb\.com$/.test(k) ? 'facebook' : /teacherspayteachers/.test(k) ? 'tpt' : 'sites'; return 'other'; };
-    const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
+    const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', invite: 'Teacher invite', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
 
     // ---- BLOG (How I build articles, AA-41) ----
     // Per article and range: views (pageviews_daily on its own path), reads and votes
@@ -921,12 +924,13 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     // stands for one Pro school). Revenue is added on the page from Channels' own data.
     // SOURCES: grouped into TPT, Facebook, Blog, Direct / email and the other channels (the
     // Channels page's platforms), with page views, sessions, teacher sign-ups and classes.
-    // A teacher is credited to the source of their How I Build article (signupSource), else
+    // A teacher is credited to the source of their How I Build article or to Teacher invite
+    // (signupSource "article:" / "invite:"), else
     // of their earliest tracked visit (a session of theirs, teacher rows included), else
     // "not recorded".
     const firstVisit = new Map();   // uid -> earliest session (any role)
     raw.sessions.filter(real).forEach((s) => { const ms = toMs(s.startedAt); const f = firstVisit.get(s.uid); if (s.uid && ms && (!f || ms < f.ms)) firstVisit.set(s.uid, { ms, key: sourceKey(s) }); });
-    const teacherGroup = (u) => (u && String(u.signupSource || '').startsWith('article:') ? 'blog' : firstVisit.has(u && u.uid) ? groupOf(firstVisit.get(u.uid).key) : 'unknown');
+    const teacherGroup = (u) => (u && String(u.signupSource || '').startsWith('article:') ? 'blog' : String((u && u.signupSource) || '').startsWith('invite:') ? 'invite' : firstVisit.has(u && u.uid) ? groupOf(firstVisit.get(u.uid).key) : 'unknown');
     const userBy = new Map(users.map((u) => [u.uid, u]));
     const realClasses = raw.classrooms.filter((cl) => !testUids.has(cl.teacherUid));
     const growth = { groups: GROUP_LABEL, ranges: {} };

@@ -41,6 +41,7 @@ const ICON = {
     card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>',
     chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>',
 };
 
@@ -144,7 +145,7 @@ export function closeClsMenu(focusBtn) {
     return true;
 }
 
-// The avatar menu: Teacher guides, Plan & billing, Help Center, Motion, Sign out. Comms and
+// The avatar menu: Teacher guides, Plan & billing, Invite a colleague (AA-186), Help Center, Motion, Sign out. Comms and
 // the ? (Help on this page) are buttons in the top bar (showcase.js).
 export function acctHTML(seg, motion) {
     const t = T();
@@ -160,6 +161,7 @@ export function acctHTML(seg, motion) {
     return `<div class="sc-acct-h"><span class="sc-av big" aria-hidden="true">${initial}</span><div><b id="sc-acct-name">${esc(name)}</b><small>${esc(sub)}</small></div></div>
         ${isPreview() ? '' : `<button class="sc-ai" type="button" data-t="guides">${ICON.book}Teacher guides</button>`}
         ${plan}
+        <button class="sc-ai" type="button" data-t="invite">${ICON.send}Invite a colleague</button>
         <a class="sc-ai" href="/help/">${ICON.help}Help Center</a>
         ${isPreview() && !d.noClass ? `<button class="sc-ai" type="button" data-acct="switch">${C.UI.user}I'm a student, switch</button>` : ''}
         ${seg('motion', 'Motion', [['full', 'Full'], ['less', 'Less']], motion)}
@@ -575,6 +577,7 @@ export function onClick(e) {
     const a = t.dataset.t;
     if (!a) return false;
     const api = T();
+    if (a === 'invite') { C.closeAcct(false); if (window.AAInvite) window.AAInvite.open('menu', $('sc-av')); return true; }
     if (a === 'plan') { C.closeAcct(false); if (api) api.openPro('upgrade'); return true; }
     if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
     if (a === 'class') { if (api) api.setTab('overview'); return true; }

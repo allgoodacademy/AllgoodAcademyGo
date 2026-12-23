@@ -200,11 +200,12 @@ service cloud.firestore {
 
     // SIGN-UP ATTRIBUTION (AA-41, 2026-11-30). signupSource is "article:<slug>": the How I build
     // article read in the same browser session before this teacher account was created
-    // (/js/auth-core.js finishTeacherSignIn). It may be written once, in that exact form, and
-    // never changed or removed afterwards. No other source value exists.
+    // (/js/auth-core.js finishTeacherSignIn), or "invite:<lesson id>" (AA-186): the visit came in
+    // by another teacher's invite link. The lesson only, never who sent it. It may be written once,
+    // in one of those exact forms, and never changed or removed afterwards.
     function signupSourceValueOk() {
       return request.resource.data.signupSource is string
-        && request.resource.data.signupSource.matches('^article:[a-z0-9]+(-[a-z0-9]+)*$')
+        && request.resource.data.signupSource.matches('^(article|invite):[a-z0-9]+(-[a-z0-9]+)*$')
         && request.resource.data.signupSource.size() <= 68;
     }
     function signupSourceCreateOk() {

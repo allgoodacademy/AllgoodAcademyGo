@@ -150,15 +150,18 @@ export function whereSentence(ob, classes = [], now = Date.now()) {
 }
 
 /* WHERE THEY CAME FROM (Growth's "Where they come from" rule, functions/rollups.js
-   teacherGroup): the How I Build article they signed up from, else the source of their
+   teacherGroup): the How I Build article or teacher's invite they signed up from, else the source of their
    earliest visit Insider holds, else "Not recorded". `sessions` are the teacher's own. */
-const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
-const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
+const GROUP_LABEL = { tpt: 'TPT', facebook: 'Facebook', blog: 'Blog', invite: 'Teacher invite', direct: 'Direct / email', channels: 'Other channels', sites: 'Other websites', other: 'Other tags', unknown: 'Not recorded' };
+const GROUP_OF = { tpt: 'tpt', facebook: 'facebook', fb: 'facebook', blog: 'blog', 'teacher-invite': 'invite', email: 'direct', direct: 'direct', 'not recorded': 'unknown' };
 const CHANNEL_KEYS = new Set(['instagram', 'youtube', 'linkedin', 'tiktok', 'pinterest']);
+// AA-186 (IC1): a link one teacher sent another (/dashboard/invite-core.js linkFor) is a source of
+// its own, "teacher-invite". A visit that also says ?src= is that source (?src=test stays a test).
+const inviteKey = (o) => (!o.src && o.utmSource === 'teacher' && o.utmMedium === 'invite' ? 'teacher-invite' : '');
 export function sourceKey(s) {
     const o = s && s.source;
     if (!o || typeof o !== 'object') return 'not recorded';
-    return o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
+    return inviteKey(o) || o.src || o.utmSource || (o.refHost ? `site: ${o.refHost}` : 'direct');
 }
 export function groupOf(key) {
     const k = String(key || '').toLowerCase();
@@ -170,6 +173,7 @@ export function groupOf(key) {
 export function teacherSource(user = {}, sessions = []) {
     const sig = String(user.signupSource || '');
     if (sig.startsWith('article:')) return { group: 'blog', label: GROUP_LABEL.blog, detail: `How I Build: ${sig.slice(8)}` };
+    if (sig.startsWith('invite:')) return { group: 'invite', label: GROUP_LABEL.invite, detail: `Lesson: ${sig.slice(7)}` };
     const first = sessions.filter((s) => toMillis(s.startedAt)).sort((a, b) => toMillis(a.startedAt) - toMillis(b.startedAt))[0];
     if (!first) return { group: 'unknown', label: GROUP_LABEL.unknown, detail: '' };
     const key = sourceKey(first), g = groupOf(key);
