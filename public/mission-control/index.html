@@ -329,7 +329,7 @@ body.present .nav-shell.activity{display:none}
 <!-- Defines window.Telemetry.teacher only (AA-117): no session, no page view. -->
 <script type="module" src="/js/telemetry.js"></script>
 <script type="module">
-import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { createClass as createClassShared } from './classes.js';
 import { recordAction } from './track.js';
 
@@ -513,7 +513,15 @@ async function showSetup(user) {
             // A first class always writes the free-class marker, whatever the plan, so the
             // free class is known if Pro ever lapses.
             const marker = await getDoc(doc(db, 'artifacts', appId, 'teacher_free_class', user.uid)).catch(() => null);
-            await createClass(user, $('setup-class-name').value.trim(), { needMarker: !(marker && marker.exists()) });
+            // A class of hers that her profile never got to open (AA-185: a create that was cut off
+            // between its two writes): open that one. The rules would refuse her a second.
+            const held = marker && marker.exists() && marker.data().firstClassCode;
+            const old = held ? await getDoc(doc(db, 'artifacts', appId, 'classrooms', held)).catch(() => null) : null;
+            const name = $('setup-class-name').value.trim();
+            if (old && old.exists() && old.data().teacherUid === user.uid) {
+                if (name) await setDoc(old.ref, { name }, { merge: true });
+                await setDoc(doc(db, 'artifacts', appId, 'users', user.uid), { role: 'teacher', classroomCode: held }, { merge: true });
+            } else await createClass(user, name, { needMarker: !(marker && marker.exists()) });
             // Recorded once the profile says role: 'teacher' (createClass wrote it), the only
             // moment a teacher-stream event can be written. GA never had this one.
             if (!accepted) firstParty('terms_accepted');

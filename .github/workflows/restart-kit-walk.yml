@@ -1,0 +1,41 @@
+# START A NEW SEMESTER WALK (AA-185, RK1): a free teacher saves her results, replaces her class,
+# assigns a first lesson and a student joins with the new code; a Pro teacher keeps both classes; the
+# failures; Keep my class. At 1366x650 and 390x780, the clock set inside the January window.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Restart kit walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/js/classroom-join.js'
+      - 'public/join/**'
+      - 'functions/admin-users.js'
+      - 'firestore.rules'
+      - 'public/mission-control/**'
+      - 'tests/restart-kit-walk.test.mjs'
+      - '.github/workflows/restart-kit-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:restart-kit
