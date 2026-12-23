@@ -351,6 +351,12 @@ async function setWeeklyReport(uid, on) {
     await setDoc(userRef(uid), { weeklyReport: !!on }, { merge: true });
 }
 
+// The note about a class with no students yet (AA-182): on unless helpNotes is false. The same
+// field its off link sets (functions/rescue-notes.js). Own profile only.
+async function setHelpNotes(uid, on) {
+    await setDoc(userRef(uid), { helpNotes: !!on }, { merge: true });
+}
+
 // --- MESSAGE HQ: flat top-level collection, tagged by portal ---
 // replyTo (optional): an address the sender typed so the founder can answer, e.g. a teacher
 // on the Español hub's "¿A dónde vamos después?" box. Unverified, so it is kept apart from
@@ -700,7 +706,7 @@ window.AuthCore = {
     whenEngaged: () => engaged,
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,
-    hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport,
+    hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport, setHelpNotes,
     sendMessage, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,

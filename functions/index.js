@@ -67,6 +67,10 @@
 //   Deploy functions workflow generates it once). Students never get email. Behaviour lives in
 //   teacher-emails.js, weekly-report.js, email-templates.js and postmark.js.
 //
+// rescueNotes (AA-182; Tuesday to Thursday 7:30 AM New York) — one note, by email and in Comms, to
+//   a teacher whose class has had no students for three weekdays. Sends nothing before the date in
+//   rescue-notes.js STARTS_ON. Its off link is weeklyReportOff with k=help. Same two secrets.
+//
 // Test accounts (AA-169): teacherWelcomeEmail's trigger also sets isTest on a profile whose
 //   name or email starts with UAT-TEST / UAT TEST / UATTEST. Behaviour lives in test-mark.js.
 //
@@ -489,6 +493,17 @@ exports.weeklyClassReport = onSchedule({
     schedule: '0 15 * * 5', timeZone: 'America/New_York', secrets: [POSTMARK_SERVER_TOKEN, EMAIL_LINK_KEY],
 }, async () => {
     await weeklyReport().run({ by: 'friday schedule' });
+});
+let rescue = null;
+exports.rescueNotes = onSchedule({
+    region: 'us-central1', memory: '256MiB', timeoutSeconds: 300, maxInstances: 1, retryCount: 0,
+    schedule: '30 7 * * 2-4', timeZone: 'America/New_York', secrets: [POSTMARK_SERVER_TOKEN, EMAIL_LINK_KEY],
+}, async () => {
+    if (!rescue) {
+        const { createRescueNotes } = require('./rescue-notes');
+        rescue = createRescueNotes({ db: getFirestore(), auth: getAuth(), appId: APP_ID, send: sendEmail, FieldValue, log: logger, offUrl: WEEKLY_OFF_URL, getLinkKey: () => secretOr(EMAIL_LINK_KEY) });
+    }
+    await rescue.run({ by: 'schedule' });
 });
 let weeklyOff = null;
 exports.weeklyReportOff = onRequest({ region: 'us-central1', memory: '256MiB', maxInstances: 2, secrets: [EMAIL_LINK_KEY], ...BROWSER_CALLED }, (req, res) => {

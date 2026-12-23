@@ -1224,6 +1224,10 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
                           badges in the last 30 days, for stage 5 "Own my growth": badge_earned
                           events, the students who earned one, badge_next_click and myskills_open.
                           Counts only, never which skill or who.
+     rescue               { sent, opened, gotStudent } (RN1, AA-182): rescue notes ever sent, the
+                          classes whose note's button was pressed (t_action rescue_open), and the
+                          classes a student joined within 14 days of the note. Classes since deleted
+                          are not in it.
    againByModule (on class_summary, not here): module id -> teacher check-ins that answered Again?. */
 const PATH_GAPS_MAX = 200;
 const BADGE_EVENTS = ['badge_earned', 'badge_next_click', 'myskills_open'];
@@ -1316,6 +1320,17 @@ function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher
         else if (e.event === 'myskills_open') badges.opens++;
     });
     badges.students = earners.size;
+    // ---- rescue notes (RN1, AA-182) ----
+    const noted = (raw.rescueNotes || []).filter((n) => n && n.code && toMs(n.sentAt) && !testUids.has(n.uid));
+    const openedCodes = new Set(tActions.filter((e) => e.meta.action === 'rescue_open').map((e) => e.meta.classCode));
+    const rescue = {
+        sent: noted.length,
+        opened: noted.filter((n) => openedCodes.has(n.code)).length,
+        gotStudent: noted.filter((n) => {
+            const at = toMs(n.sentAt);
+            return (raw.members || []).some((m) => m.classroomCode === n.code && m.uid !== n.uid && !testUids.has(m.uid) && toMs(m.joinedAt) > at && toMs(m.joinedAt) <= at + 14 * DAY);
+        }).length,
+    };
     const againByModule = {};
     (raw.checkins || []).forEach((c) => {
         if (!c || !c.moduleId || testUids.has(c.teacherUid) || c.again === undefined) return;
@@ -1324,7 +1339,7 @@ function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher
     return {
         teachers: JSON.stringify(thinGaps(M.pathDays(M.TEACHER_PATH, teachers))),
         students: JSON.stringify(thinGaps(M.pathDays(M.STUDENT_PATH, students))),
-        checkins, againByModule, badges,
+        checkins, againByModule, badges, rescue,
     };
 }
 
@@ -1381,7 +1396,7 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
     const group = async (name, map) => (await all(db.collectionGroup(name), (d) => (d.ref.path.startsWith(prefix) ? map(d) : null))).filter(Boolean);
     async function read() {
         const col = (n) => root.collection(n);
-        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily, attempts, checkins, tActions, badgeEvents] = await Promise.all([
+        const [users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, levelEnds, pageviews, articleDaily, attempts, checkins, tActions, badgeEvents, rescueNotes] = await Promise.all([
             all(col('users'), (d) => ({ uid: d.id, ...d.data() })),
             all(col('sessions'), (d) => ({ id: d.id, ...d.data() })),
             group('game_scores', (d) => ({ ...sub(d), sessionId: d.id })),
@@ -1407,8 +1422,10 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
             all(col('events').where('event', '==', 't_action'), (d) => d.data()),
             // SB1 (AA-141): the skill badges' three events, counted for the student path's stage 5.
             Promise.all(BADGE_EVENTS.map((ev) => all(col('events').where('event', '==', ev), (d) => d.data()))).then((l) => l.flat()),
+            // RN1 (AA-182): one row per rescue note sent, a small collection.
+            all(col('rescue_notes'), (d) => d.data()),
         ]);
-        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts, checkins, tActions, badgeEvents };
+        return { users, sessions, scores, launches, progress, feedback, classrooms, members, assignments, plans, presented, rubrics, events: levelEnds, pageviews, articleDaily, attempts, checkins, tActions, badgeEvents, rescueNotes };
     }
     // Firebase Auth's account dates (ON1): created, last sign-in, and how the account signs in.
     // 1,000 per page, every page. Without Auth (tests, or a permission error) People falls

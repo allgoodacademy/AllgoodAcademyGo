@@ -255,6 +255,7 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
 .sc-drawer [data-comms-item].border-gray-300{border-left-color:rgba(255,255,255,.18)!important}
 .sc-drawer .bg-allgood-primary.rounded-full{background:var(--color-orange-light)!important}
 .sc-drawer .text-allgood-dark{color:#fff!important}
+.sc-drawer .text-gray-700{color:var(--sc-text)!important}   /* a note's body (AA-182): was dark on dark */
 .sc-drawer .text-gray-500,.sc-drawer .text-ink-soft,.sc-drawer .text-gray-600{color:var(--sc-soft)!important}
 .sc-drawer .text-sm{font-size:15px!important}
 .sc-drawer .text-xs{font-size:14px!important;line-height:1.5!important}
@@ -264,7 +265,7 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
 .sc-drawer .border-gray-300{border-color:rgba(255,255,255,.28)!important}
 .sc-drawer [data-comms-topic]{color:#fff!important;font-size:13.5px!important;padding:8px 14px!important}
 .sc-drawer [data-comms-topic]:hover{background:rgba(255,255,255,.12)}
-.sc-drawer #comms-compose-btn,.sc-drawer #btn-send-message,.sc-drawer [data-comms-go],.sc-drawer [data-comms-badges]{background:#fff!important;color:var(--color-ink)!important;border-radius:12px!important;font-size:14px!important;text-transform:none!important;letter-spacing:0!important;padding:13px!important}
+.sc-drawer #comms-compose-btn,.sc-drawer #btn-send-message,.sc-drawer [data-comms-go],.sc-drawer [data-comms-badges],.sc-drawer [data-notice-open]{background:#fff!important;color:var(--color-ink)!important;border-radius:12px!important;font-size:14px!important;text-transform:none!important;letter-spacing:0!important;padding:13px!important}
 .sc-drawer #btn-send-message.bg-emerald-600{background:#2E7D52!important;color:#fff!important}
 .sc-drawer textarea{background:rgba(255,255,255,.06)!important;color:var(--sc-text)!important;border-color:var(--sc-line)!important;border-radius:12px!important}
 .sc-drawer button.underline{color:var(--sc-soft)!important;font-size:13px!important}
