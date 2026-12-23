@@ -756,6 +756,47 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 7d. TEACHER CONTACTS (CH1, AA-184, 2026-12-23) — Insider's Contact history: what the team
+    //     logs by hand when it emails, phones or meets a teacher. Adult free text about a named
+    //     TEACHER, so only the admin allowlist reads or writes it: never the teacher it names,
+    //     never a student, never a signed-out visitor. Exactly these fields, and uid must be a
+    //     teacher's profile (role 'teacher', or the teacher terms accepted), so a note can never
+    //     hang on a student. Who logged it and when are the server's to say (by, createdAt) and
+    //     never change. Deleting the teacher deletes these (functions/admin-users.js), and
+    //     retention removes them 2 years after the contact (functions/retention.js).
+    function isTeacherProfile(appId, uid) {
+      let p = /databases/$(database)/documents/artifacts/$(appId)/users/$(uid);
+      return exists(p) && (get(p).data.get('role', NONE()) == 'teacher' || get(p).data.get('teacherConsent', null) != null);
+    }
+    function validTeacherContact(d) {
+      return d.keys().hasOnly(['uid', 'at', 'channel', 'subject', 'note', 'replied', 'repliedAt', 'by', 'createdAt'])
+        && d.keys().hasAll(['uid', 'at', 'channel', 'subject', 'note', 'replied', 'repliedAt', 'by', 'createdAt'])
+        && d.at is timestamp && d.at < request.time + duration.value(1, 'd')
+        && d.channel in ['email', 'phone', 'in_person', 'social', 'other']
+        && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 120
+        && d.note is string && d.note.size() <= 500
+        && d.replied is bool
+        && (d.replied ? d.repliedAt is timestamp : d.repliedAt == null);
+    }
+    match /artifacts/{appId}/teacher_contacts/{contactId} {
+      allow read, delete: if isAllowlistedAdmin();
+      allow create: if isAllowlistedAdmin() && validTeacherContact(request.resource.data)
+        && request.resource.data.uid is string && request.resource.data.uid.size() > 0
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && isTeacherProfile(appId, request.resource.data.uid);
+      allow update: if isAllowlistedAdmin() && validTeacherContact(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'by', 'createdAt']);
+    }
+
+    // 7e. THE FRIDAY REPORT'S LOG (CH1, AA-184). weekly_report_log/{week}_{uid} is written only by
+    //     functions/weekly-report.js: which teacher was sent which week's report, no student
+    //     data. Contact history shows the latest date; nobody but the admin reads it.
+    match /artifacts/{appId}/weekly_report_log/{logId} {
+      allow read: if isAllowlistedAdmin();
+      allow write: if false;
+    }
+
     // 8. NEW — Course feedback (end-of-module rating + comment), also flat and top-level,
     //    kept separate from game_scores so that collection stays focused on progress/completion.
     //

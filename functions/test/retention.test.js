@@ -183,6 +183,26 @@ test('delete mode: the 3-year student goes, totals rise by exactly their contrib
     assert.match(sent[0].subject, /1 student record\(s\) removed/);
 });
 
+test('contact records (CH1, AA-184): over 2 years old are counted in preview and removed in delete mode; the teacher and newer ones stay', async () => {
+    const now = Date.now();
+    const { root, sent, retention } = await setup('contacts', { now });
+    const uids = await seedScenario(root, now);
+    retention.read = onlyMine(retention, uids);
+    const C = root.collection('teacher_contacts');
+    const row = (at) => ({ uid: uids.teacher, at: ts(at), channel: 'phone', subject: 'A private subject', note: 'A private note', replied: false, repliedAt: null, by: 'team@example.com', createdAt: ts(at) });
+    await Promise.all([C.doc('old1').set(row(now - 731 * DAY)), C.doc('old2').set(row(now - 900 * DAY)), C.doc('new1').set(row(now - 729 * DAY))]);
+    const preview = await retention.monthly({ mode: 'preview' });
+    assert.deepEqual([preview.contacts, preview.contactsDeleted], [2, 0]);
+    assert.equal((await C.get()).size, 3, 'preview deletes nothing');
+    assert.match(sent[0].text, /2 teacher contact record\(s\).*would be removed/);
+    assert.ok(!/private/.test(sent[0].text), 'counts only');
+    const out = await retention.monthly({ mode: 'delete' });
+    assert.deepEqual([out.contacts, out.contactsDeleted, out.expired], [2, 2, 1]);
+    assert.deepEqual((await C.get()).docs.map((d) => d.id), ['new1']);
+    assert.ok((await root.collection('users').doc(uids.teacher).get()).exists, 'the teacher stays');
+    assert.equal((await root.collection('config').doc('retention').get()).get('lastRun').contactsDeleted, 2);
+});
+
 test('backfill twice gives the same totals; backfill + delete + backfill does not double-count', async () => {
     const now = Date.now();
     const { root, retention } = await setup('backfill', { now });
