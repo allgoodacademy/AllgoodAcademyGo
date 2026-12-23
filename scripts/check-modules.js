@@ -972,6 +972,7 @@ try {
     if (!row) fail(`registry: sim "${m.id}" names simulationId "${m.simulationId}", which is not in public/data/simulations.json`);
     else {
       if (row.url !== m.url) fail(`registry: sim "${m.id}" url "${m.url}" != simulations.json url "${row.url}"`);
+      if ((row.shelf || '') !== (m.shelf || '')) fail(`registry: sim "${m.id}" shelf "${m.shelf || ''}" != simulations.json shelf "${row.shelf || ''}"`);
       if (row.name !== m.name) fail(`registry: sim "${m.id}" name "${m.name}" != simulations.json name "${row.name}"`);
     }
     const ins = insiderSims.find((x) => x.stream === m.stream);
@@ -989,6 +990,12 @@ try {
       if (st !== m.stream) fail(`public${m.url}index.html: Telemetry stream "${st}" != registry sim stream "${m.stream}"`);
       if (steps !== Number(m.stepsTotal)) fail(`public${m.url}index.html: Telemetry stepsTotal ${steps} != registry sim stepsTotal ${m.stepsTotal}`);
     }
+  }
+  // `shelf` (AA-166): a sim that shows on a shelf of its own instead of the Simulations surfaces.
+  for (const m of REGISTRY.filter((x) => x.shelf !== undefined)) {
+    if (m.shelf !== 'skills-labs') fail(`registry: "${m.id}" shelf ${JSON.stringify(m.shelf)} is not a shelf (only "skills-labs")`);
+    if (m.type !== 'sim') fail(`registry: "${m.id}" has a \`shelf\` but is type "${m.type}"; only a sim may carry one`);
+    if (m.url && !m.retired && !read('public/jsh/index.html').includes(`href="${m.url}"`)) fail(`public/jsh/index.html: the Skills Labs section has no card for "${m.id}" (${m.url})`);
   }
   // Every simulation the site lists must be assignable.
   for (const row of simsList) {
@@ -1232,12 +1239,20 @@ const STANDARD_CODE = [
   // for shape only, and every key must be an item the page can send.
   for (const m of REGISTRY.filter((x) => x.items && x.type === 'sim' && !x.retired)) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
+    const LAB_ITEM = /^l[1-9]-(start|plan|finish)$/;   // a Skills Lab (AA-166): { skills: [catalog ids], level }
     const SIM_ITEM = /^(day-[1-9]|check-[1-9]|stand-(price|taste|sugar|juicer))$/;
     const SKILL_ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
     let page = '';
     try { page = read(path.join('public', m.url || '', 'index.html')); } catch (e) { fail(`${where}: no page at ${m.url}`); }
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: a sim's \`items\` must map an item id to { skill, level }`); continue; }
     for (const [key, it] of Object.entries(m.items)) {
+      if (m.shelf) {
+        if (!LAB_ITEM.test(key)) fail(`${where}: Skills Lab item "${key}" must be l<level>-start, -plan or -finish`);
+        if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: Skills Lab item "${key}" names no skills`); continue; }
+        for (const k of it.skills) if (!SK[k]) fail(`${where}: Skills Lab item "${key}" names skill "${k}", which is not in ${FILE}`);
+        if (it.level !== Number(key[1])) fail(`${where}: Skills Lab item "${key}" needs level ${key[1]} (got ${JSON.stringify(it.level)})`);
+        continue;
+      }
       if (!SIM_ITEM.test(key)) fail(`${where}: sim item "${key}" must be day-<n>, check-<n> or stand-<dial>`);
       if (!it || !SKILL_ID.test(String(it.skill))) fail(`${where}: sim item "${key}" needs a skill id (got ${JSON.stringify(it && it.skill)})`);
       if (!it || !Number.isInteger(it.level) || it.level < 1 || it.level > 3) fail(`${where}: sim item "${key}" needs level 1, 2 or 3 (got ${JSON.stringify(it && it.level)})`);

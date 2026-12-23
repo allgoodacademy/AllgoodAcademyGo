@@ -329,7 +329,7 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
             id: m.id,
             name: m.name,
             type: m.type,
-            typeLabel: TYPE_LABEL[m.type] || 'Activity',
+            typeLabel: m.shelf === 'skills-labs' ? 'Skills Lab' : TYPE_LABEL[m.type] || 'Activity',
             url: m.url,
             // A row's own durationMinutes wins (¿Ser o estar? is 5); else the type's default.
             minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes)

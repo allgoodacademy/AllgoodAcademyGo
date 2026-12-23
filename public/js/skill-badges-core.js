@@ -28,6 +28,8 @@
 //                     is right only when all five are. A later play, a restart (replay: true) and
 //                     an answer from an older lab version never count. Present mode answers
 //                     (mode 'class') are the class's, not the student's, and never count.
+//   Skills Lab        the first go at an on-your-own story (sims with no `skills` on their items
+//                     feed no badge).
 //   Estampa           the answer the player marked firstTry (attempt 1), right when correct.
 
 export const NEED = 2;                       // moments (different modules) to earn a badge
@@ -134,6 +136,16 @@ export function firstTriesFromEvents(events = [], now = Date.now()) {
         if (!had || t < had.ms) best.set(k, { module: e.module, key: String(e.meta.itemId), right: e.meta.correct === true, ms: t });
     }
     return [...best.values()];
+}
+
+/* A Skills Lab's first tries (AA-166), from the student's own module_progress/{id}: its `state` is a
+   JSON string whose `first` maps an item id to [right 1|0, ms], written once per item. */
+export function firstTriesFromRecord(module, data) {
+    let first = null;
+    try { first = JSON.parse((data && data.state) || 'null').first; } catch (e) { /* no record, or not JSON */ }
+    if (!first || typeof first !== 'object') return [];
+    return Object.entries(first).filter(([, v]) => Array.isArray(v) && (v[0] === 1 || v[0] === 0))
+        .map(([key, v]) => ({ module, key, right: v[0] === 1, ms: Number(v[1]) || 0 }));
 }
 
 /* EVERY BADGE'S STATE. firstTries: [{ module, key, right, ms }] (both kinds above, together).

@@ -66,6 +66,7 @@
     "audio:start-it": "node scripts/render-start-it-audio.mjs",
     "check:links": "node scripts/check-external-links.mjs",
     "test:metrics": "node --test tests/metrics.test.mjs",
+    "test:start-it": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/start-it-walk.test.mjs\"",
     "test:live-assignments": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/live-assignments-walk.test.mjs\"",
     "test:teacher-preview": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teacher-preview-walk.test.mjs\"",
     "test:tours": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/tours-walk.test.mjs\"",

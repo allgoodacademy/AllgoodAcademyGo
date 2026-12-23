@@ -17,7 +17,8 @@
     "topic (optional, AA-63): a short subtitle under the subject (\"Fossils and rock layers\"). The hub",
     "card shows it as a tag, the dashboard card's line and product page use it; subject stays the",
     "filter chip, so a Science sim with a topic still files under Science.",
-    "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days."
+    "added (optional, YYYY-MM-DD): the day it went live; the dashboard marks it New for 14 days.",
+    "shelf (optional, AA-166): 'skills-labs' puts the row on the Skills Labs shelf (dashboard and /jsh/) and off the hub; same value as its registry row."
   ],
   "simulations": [
     {
@@ -126,6 +127,38 @@
       "hub": {
         "icon": "piggy-bank"
       }
+    },
+    {
+      "id": "start-it",
+      "name": "Start It, Plan It, Finish It",
+      "url": "/jsh/skills-labs/start-it-plan-it-finish-it/",
+      "shelf": "skills-labs",
+      "present": true,
+      "steps": [
+        "1 step done",
+        "2 steps done",
+        "3 steps done",
+        "4 steps done",
+        "5 steps done",
+        "6 steps done (halfway)",
+        "7 steps done",
+        "8 steps done",
+        "9 steps done",
+        "10 steps done",
+        "11 steps done",
+        "12 steps done (both levels)"
+      ],
+      "subject": "Life skills: getting things done",
+      "grades": "Grades 6–8",
+      "minutes": "About 10 min a level",
+      "added": "2026-12-23",
+      "standard": "CASEL Self-Management",
+      "blurb": "Every job's a domino. Find the one to push.",
+      "learn": [
+        "Which small step to start with",
+        "What has to happen first, and how long it takes",
+        "What to keep when time runs short"
+      ]
     }
   ]
 }

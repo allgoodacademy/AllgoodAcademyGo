@@ -660,6 +660,9 @@ const MODULES = (registryData.modules || []).filter((m) => m.url && !m.retired &
 const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...s, type: 'simulation' }));
 // Español stories: the card text from espanol.json, joined to the registry entry (same id) for
 // gameNames, so a finished story (game_scores) reads Done like everything else.
+// Skills Labs (AA-166): the registry rows on a shelf. Unlike the simulations, their progress shows
+// on the tile, from the student's own module_progress (step of stepsTotal), so loadStatus reads them.
+const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired && !m.hidden);
 const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
 const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
 // AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
@@ -785,17 +788,17 @@ async function loadStatus(uid) {
         getDocs(collection(db, 'artifacts', appId, 'users', uid, 'module_progress')).catch(() => ({ docs: [] })),
         getDocs(collection(db, 'artifacts', appId, 'users', uid, 'game_scores')).catch(() => ({ docs: [] })),
     ]);
-    const TRACKED = [...MODULES, ...STORIES];
+    const TRACKED = [...MODULES, ...STORIES, ...SHELF];
     for (const d of progress.docs) {
         const m = TRACKED.find((x) => x.id === d.id);
         if (!m) continue;
         const data = d.data();
         // A finished game writes { completed: true } here (/js/game-finish.js), and so does a
         // finished video (/js/watch-answer.js, AA-129), with `pct` watched so far.
-        const gameDone = (m.type === 'game' || m.type === 'video') && data.completed === true;
+        const gameDone = (m.type === 'game' || m.type === 'video' || m.shelf) && data.completed === true;
         const frac = m.type === 'video' && Number.isFinite(data.pct) ? Math.min(1, Math.max(0, data.pct / 100)) : fractionOf(data);
         // A story's furthest step (/js/story-tracking.js, AA-23); old saves have none.
-        const steps = m.type === 'story' && Number.isFinite(data.step) && Number.isFinite(data.stepsTotal) && data.stepsTotal > 0 && data.step > 0
+        const steps = (m.type === 'story' || m.shelf) && Number.isFinite(data.step) && Number.isFinite(data.stepsTotal) && data.stepsTotal > 0 && data.step > 0
             ? { n: Math.min(Math.floor(data.step), data.stepsTotal), of: data.stepsTotal } : null;
         bump(d.id, { at: Math.max(ms(data.lastUpdated), (status.get(d.id) || {}).at || 0), frac, ...(steps ? { steps } : {}), ...(gameDone ? { state: 'done' } : {}) });
     }

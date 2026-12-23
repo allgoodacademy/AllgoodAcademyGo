@@ -385,7 +385,7 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
   const PRESENT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>';
   const grid=document.getElementById("simGrid");
   fetch("/data/simulations.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(d=>{
-    const sims=(d.simulations||[]).filter(s=>s.url);
+    const sims=(d.simulations||[]).filter(s=>s.url&&!s.shelf);   // a shelf row (Skills Labs, AA-166) shows on /jsh/
     if(!sims.length) throw new Error("empty");
     document.getElementById("simCount").textContent=sims.length+" live";
     grid.innerHTML=sims.map((s,i)=>{
