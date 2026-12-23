@@ -923,8 +923,9 @@ async function renderClass(uid, profile) {
                 // The Profile card and the account menu still talk about "your class": the one
                 // the profile names (most recent join) if it's live, else the newest one.
                 CLASS_INFO = live.find((c) => c.code === legacyCode) || live[live.length - 1] || null;
-                // A class in the profile that's gone, and nothing else: the join form again.
-                CLASS_GONE = !live.length && !!legacyCode && classes.some((c) => c.code === legacyCode && !c.assigned);
+                // The class in the profile is gone (deleted, or its teacher removed this student,
+                // AA-187), and there's nothing else: the join form again.
+                CLASS_GONE = !live.length && !!legacyCode;
                 // LA1: "New from your teacher: …"; with several classes, each teacher by name.
                 const many = live.length > 1;
                 CLASS_NEW = lines.map(([items, teacher]) => newFromTeacherLine(items, many ? teacher : '')).filter(Boolean).join(' ');
@@ -944,8 +945,10 @@ async function leaveClass(uid, code) {
     stopClass();
     try {
         await deleteDoc(doc(db, 'artifacts', appId, 'classroom_members', `${code}_${uid}`));
-        if (!PROFILE.classroomCode || PROFILE.classroomCode === code) {
-            const rest = CLASSES.filter((c) => c.code !== code);
+        const rest = CLASSES.filter((c) => c.code !== code);
+        // Unless the profile already names a class they stay in (it can name one a teacher has since
+        // removed them from, AA-187).
+        if (!rest.some((c) => c.code === PROFILE.classroomCode)) {
             const next = rest.length ? rest[rest.length - 1].code : null;
             await setDoc(doc(db, 'artifacts', appId, 'users', uid), { classroomCode: next || deleteField() }, { merge: true });
         }

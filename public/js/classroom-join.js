@@ -443,7 +443,9 @@ export function watchAssignedItems(rawCode, uid, onChange, onError) {
  *
  * Listens to the student's memberships (classroom_members where uid == me, rule #6b) and runs
  * one watchAssignedItems per class. `legacyCode` (the profile's classroomCode) is added when no
- * membership names it, for students from before the join table. onChange(classes) is called
+ * membership names it, for students from before the join table, but never once a membership has
+ * named it: when that one goes (AA-187: their teacher removed them), the class goes too, live.
+ * onChange(classes) is called
  * once every class has answered, then on every change, with
  *   [{ code, nickname, joinedAt, assigned }]   assigned: what watchAssignedItems gives, or null
  *                                                once that class no longer exists
@@ -455,7 +457,7 @@ export function watchAssignedItems(rawCode, uid, onChange, onError) {
  */
 export function watchMyClasses(uid, onChange, { legacyCode = null, onError } = {}) {
     let stopped = false;
-    const legacy = normalizeClassCode(legacyCode);
+    let legacy = normalizeClassCode(legacyCode);
     const per = new Map();          // code -> { stop, assigned (undefined until heard) }
     let rows = null;                // membership rows; null until the listener answers
     const stopAll = () => { per.forEach((p) => { try { p.stop(); } catch (e) { /* gone */ } }); per.clear(); };
@@ -488,6 +490,7 @@ export function watchMyClasses(uid, onChange, { legacyCode = null, onError } = {
     };
     const stopMembers = onSnapshot(membershipsQuery(uid), (snap) => {
         rows = membershipRowsOf(snap.docs.map((d) => d.data()));
+        if (rows.some((r) => r.code === legacy)) legacy = '';   // a real membership: from here on it alone decides
         sync();
     }, (e) => {
         if (stopped) return;
