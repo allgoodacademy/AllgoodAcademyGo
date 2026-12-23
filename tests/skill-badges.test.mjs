@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    badgeStates, firstTriesFromAttempts, firstTriesFromEvents, finishNews, mySkillsList, modulesBySkill,
+    badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, finishNews, mySkillsList, modulesBySkill,
     areaOf, badgeable, AREAS, NO_BADGE, NEED, NOT_YET_MAX,
 } from '../public/js/skill-badges-core.js';
 import { nextForSkill, skillProveItems } from '../public/mission-control/derive.js';
@@ -203,3 +203,15 @@ test('My badges: skill badges never read finishing; milestones never feed a skil
     for (const n of ['Five Historias', 'Every Nivel', 'A Video to the End']) assert.match(body, new RegExp(n), `BD1 milestone ${n}`);
 });
 
+
+test('a Skills Lab (AA-166): first tries come from its own progress record, and feed its three skills', () => {
+    const rec = { step: 6, state: JSON.stringify({ first: { 'l1-start': [1, 10], 'l1-plan': [0, 20], junk: 'x' } }) };
+    assert.deepEqual(firstTriesFromRecord('start-it', rec), [
+        { module: 'start-it', key: 'l1-start', right: true, ms: 10 }, { module: 'start-it', key: 'l1-plan', right: false, ms: 20 }]);
+    for (const bad of [null, {}, { state: 'nope' }, { state: '{}' }]) assert.deepEqual(firstTriesFromRecord('start-it', bad), []);
+    const reg = JSON.parse(readFileSync(new URL('../public/data/modules-registry.json', import.meta.url), 'utf8')).modules;
+    const catalog = JSON.parse(readFileSync(new URL('../public/data/skills.json', import.meta.url), 'utf8')).skills;
+    const st = badgeStates({ firstTries: firstTriesFromRecord('start-it', rec), registry: reg, catalog });
+    assert.equal(st.find((b) => b.id === 'sel.self.first-step').state, 'on-its-way');
+    assert.equal(st.find((b) => b.id === 'sel.self.order-and-time').state, 'not-yet');
+});

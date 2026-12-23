@@ -87,7 +87,7 @@ function presentHref(i) {
         const t = T();
         return (t && t.presentUrl(nv.id)) || `${nv.url}?mode=presentar`;
     }
-    if (i.type === 'sim') return i.src && i.src.present ? `${i.url}#present` : '';
+    if (i.type === 'sim' || i.type === 'skill-lab') return i.src && i.src.present ? `${i.url}#present` : '';
     // A practice game with `present: true` (¿Ser o estar?, AA-66) opens with Present mode on
     // (#present, as on the sims; AA-60 VS2). The page turns it on for a teacher account only.
     if (i.type === 'game') return i.src && i.src.present ? `${i.url}#present` : '';
@@ -255,6 +255,7 @@ export function homeRows() {
     }
     out += C.row('Ready to project', C.ITEMS().filter(presentable), { note: 'Present mode for the whole class', wide: true });
     for (const p of d.packs) out += C.row(p.name, C.packItems(p.id), { note: 'Lab Pack', all: 'labs' });
+    out += C.skillLabsRow({ all: 'labs' });
     out += C.row('Quick games', C.of('game'), { note: '10 minutes or less', all: 'games' });
     out += C.row('Simulations', C.of('sim'), { all: 'sims', wide: true });
     out += C.row('Estampas', C.of('estampa'), { all: 'espanol', wide: true, lang: 'es' });

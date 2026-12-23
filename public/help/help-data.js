@@ -172,6 +172,18 @@ export const ARTICLES = [
         words: 'check in check-in survey feedback question how did it go level too hard easy assign again length too long opinion',
     },
     {
+        id: 'skills-labs', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'What a Skills Lab is, and how to use one',
+        steps: [
+            'A Skills Lab is a short lesson with Jodi on getting things done. Each one has levels, about 10 minutes a level.',
+            'Find them on **Home**, in the **Skills Labs** row, or in **Labs**. Press **Assign…** like anything else.',
+            'Students practice in one story, then try a new story on their own. Finished levels and badges are there when they come back.',
+            'To see results, open **Class**, then **Reports**, then **Skills Labs**. It shows how many got each part right on the first try, on their own.',
+        ],
+        tip: 'to teach one to the whole class, open it and press **Present mode**. Nothing you do there is saved.',
+        words: 'skills lab start it plan it finish it dominoes levels executive function getting things done organize',
+    },
+    {
         id: 'more-classes', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Run more than one class (switch, rename or delete)',
         steps: [

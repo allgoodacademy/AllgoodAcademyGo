@@ -31,6 +31,14 @@ A round in no key (its scenario untagged and its category untagged) counts nowhe
 - **Not yet:** skill badges (a student's My badges) count no game or video yet (`BADGE_TYPES_SKIPPED` in `skill-badges-core.js`); Insider's teacher demand reads `scenario_attempts` only, so it shows labs and Challenges.
 - **check-modules** holds every key to something real: a `cat:` to a category in the game's own bank (`const scenarios = [` in its page), a `scn:` to a scenario id there (¿Ser o estar?: an id in `items.json`; Take the Bait: `cat:real-or-bait` only), a `stop:` to a `check` stop in the video's `watch.json`. And it fails Pattern Lab with any `items` (an aptitude-style skill score would read as a test-prep claim).
 
+## Skills Labs (AA-166)
+
+A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page's item ids and give each its skills and level: `"l1-start": { "skills": ["sel.self.first-step"], "level": 1 }`. Start It, Plan It, Finish It feeds three: `sel.self.first-step`, `sel.self.order-and-time`, `sel.self.finish-check`, at Levels 1 and 2.
+
+- **What counts:** the student's first try at an **on-your-own** story (`sim_check`, `firstTry: true`), right or not. Practice answers (`sim_predict`) and replays never count.
+- **Badges read the progress record** (`skill-badges-core.js` `firstTriesFromRecord()`), not events, so they follow the student to another device.
+- **A badge needs two different lessons.** Only this lab feeds these three skills today, so they can reach "On its way", not Earned, until a second lesson does.
+
 ## Historias (AA-145)
 
 The five Español stories answer in shapes no lab or game uses, so their `items` use four more key forms, the ones their answers already carry:

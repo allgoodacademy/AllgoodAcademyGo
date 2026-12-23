@@ -36,7 +36,7 @@ import {
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming,
     unionAssigned, extrasFromDoc,
-    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, simProgress, drillVideo, videoProgress,
+    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
     skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
@@ -257,12 +257,13 @@ const ICONS = {
     challenge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg>',
     game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8"/><circle cx="18" cy="13" r=".8"/></svg>',
     sim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    'skill-lab': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="4.5" height="12" rx="1"/><rect x="9.75" y="6" width="4.5" height="14" rx="1"/><rect x="16.5" y="4" width="4.5" height="16" rx="1"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>',
 };
-const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Español story', video: 'Video' };
+const TYPE_LABEL = { lab: 'Lesson', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', story: 'Español story', video: 'Video' };
 // What a teacher is shown: an Español story or a video is tracked as a sim (itemOf) but
 // labelled as what it is.
-const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video') ? it.kind : it.type);
+const shownType = (it) => (it && (it.kind === 'story' || it.kind === 'video' || it.kind === 'skill-lab') ? it.kind : it.type);
 const AVATAR_COLORS = ['#357889', '#CF4616', '#2E7D52', '#5B4B8A', '#8F5E0E', '#204B55'];
 function colorForUid(uid) {
     let h = 0;
@@ -1523,6 +1524,7 @@ const REPORT_TABS = [
     { id: 'challenges', label: 'Challenges', none: 'No Challenges assigned yet.', from: 'Lab Packs', href: '#packs' },
     { id: 'games', label: 'Games', none: 'No games assigned yet.', from: 'Games', href: '#games' },
     { id: 'sims', label: 'Simulations', none: 'No simulations assigned yet.', from: 'Simulations', href: '#sims' },
+    { id: 'skilllabs', label: 'Skills Labs', none: 'No Skills Labs assigned yet.', from: 'Skills Labs', href: '#labs' },
     { id: 'espanol', label: 'Español', none: 'No Español stories assigned or played yet.', from: 'Español', href: '#espanol' },
     { id: 'videos', label: 'Videos', none: 'No videos assigned yet.', from: 'Videos', href: '#videos' },
 ];
@@ -1530,6 +1532,7 @@ function reportKindOf(id) {
     const it = itemOf(id);
     if (it.kind === 'story') return 'espanol';
     if (it.kind === 'video') return 'videos';
+    if (it.kind === 'skill-lab') return 'skilllabs';
     if (it.type === 'sim') return 'sims';
     if (it.type === 'game') return 'games';
     return it.type === 'challenge' ? 'challenges' : 'lessons';
@@ -1601,6 +1604,7 @@ function skillItems() {
 function skillWhere(row, step) {
     const key = String(step);
     if (ROUND_KEY.test(key)) {
+        if (/^l\d-/.test(key)) return { where: skillLabItem(key), title: '' };
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         if (kind === 'stop') {
             const n = Number(String(id).replace(/\D+/g, ''));
@@ -1622,10 +1626,11 @@ const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');
 function itemWords(mods) {
     const types = new Set(mods.map((id) => (state.registryById.get(id) || {}).type));
     const words = [];
-    if (types.has('lab') || (!types.has('challenge') && !types.has('game') && !types.has('video') && !types.has('story'))) words.push('Case');
+    if (types.has('lab') || (!types.has('challenge') && !types.has('game') && !types.has('video') && !types.has('story') && !types.has('sim'))) words.push('Case');
     if (types.has('challenge')) words.push('scenario');
     if (types.has('game')) words.push('game round');
     if (types.has('video')) words.push('video check');
+    if (types.has('sim')) words.push('Skills Lab answer');   // AA-166
     if (types.has('story')) words.push('story question');   // a historia's Puerta, stop or check (AA-145)
     return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0];
 }
@@ -1851,9 +1856,14 @@ function drillSimHtml(it, who) {
     const preds = d.predictions.length
         ? d.predictions.map((p) => rateRow(`<b>${esc(simStepName(it, p.step))}</b> — guess matched what the model then showed <span class="muted">(${p.revealed} answered)</span>`, p.rate)).join('')
         : `<p class="empty">${d.eventsKnown ? 'No predictions recorded yet.' : 'Prediction detail appears once the teacher read grant for activity events is live.'}</p>`;
+    // A Skills Lab (AA-166): the on-your-own answers stand where a simulation's guesses do. Its steps
+    // count in any order, so a step is a number done, never a place.
+    const own = d.skillLab ? `<div class="box"><h3>On their own, first try</h3><p class="sub">After a practice story with help, students do the same three jobs alone. Later tries don't count here.</p>${
+        d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(skillLabItem(c.key))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
+            : '<p class="empty">No answers yet.</p>'}</div>` : '';
     return reteachHtml(it, worthFiveMinutes(d))
       + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
-      <div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>` + studentsHtml(it, who);
+      ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + studentsHtml(it, who);
 }
 
 /* REPORTS, IN THE ORDER A TEACHER READS THEM (AA-58): what to reteach first (with a
@@ -2537,7 +2547,8 @@ function renderAssign() {
     const group = (title, sub, items) => `<div class="cat"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p><div class="grid">${items.map((x) => (x.estampa ? estCard(x) : card(x))).join('')}</div></div>`;
     const packs = state.catalog.packs.map((p) => group(p.name, p.slug ? 'Lab Pack' : 'Lessons', p.items)).join('');
     const games = state.catalog.gamePacks.flatMap((p) => p.items);
-    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story');
+    const sims = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind !== 'story' && it.kind !== 'skill-lab');
+    const skillLabs = (state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'skill-lab');
     const stories = groupEstampas((state.catalog.simPacks || []).flatMap((p) => p.items).filter((it) => it.kind === 'story'));
     const intro = scoped
         ? `<div class="scope"><span><strong>Assigning just for ${esc(scopeNames())}.</strong> This adds to what the whole class has — it doesn't replace it, and nobody else's list changes. Whole-class work is shown greyed.</span>
@@ -2549,6 +2560,7 @@ function renderAssign() {
     const n = changeCount();
     const summary = assignmentSummary({ modules: [...state.draft.modules], games: [...state.draft.games], sims: [...state.draft.sims], catalog: state.catalog });
     pane.innerHTML = ro + intro + packs
+        + (skillLabs.length ? group('Skills Labs', 'Short lessons with Jodi on getting things done. Each one has levels', skillLabs) : '')
         + (games.length ? group('Games', `${GAME_MINUTES}–10 minutes · warm-ups and quick checks`, games) : '')
         + (sims.length ? group('Simulations', 'Project with Present mode, or students play on their own', sims) : '')
         + (stories.length ? group('Español stories', 'Spanish stories students play on their own, about 30–35 minutes each', stories) : '')

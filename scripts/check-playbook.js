@@ -28,6 +28,8 @@ const fail = (msg) => { failures += 1; console.error('✗ ' + msg); };
 // file that must still contain it, or to null for a surface outside this repo (TPT, Stripe).
 // Keep this short: anything a teacher or student clicks belongs in the main source.
 const OTHER_SURFACES = {
+    // The Skills Lab's own levels screen (AA-166).
+    'Clear my badges': 'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html',
     // Insider's own screens (the Insider entries and the deletion procedure). The five sections
     // since AA-72; the pages under Ops; and the buttons the entries name.
     Today: 'public/insider/index.html',

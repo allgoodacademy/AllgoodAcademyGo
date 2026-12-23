@@ -129,6 +129,7 @@ const LEARNER_SURFACES = [
   'public/simulations/snowball/index.html',
   'public/simulations/the-dig/index.html',
   'public/educational-games/jolenes-lemonade-challenge/index.html',
+  'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html',
   // The Español hub and stories (2026-11-27). Tracked on their own first-party stream
   // ('espanol'); no Google Analytics, no cookies, no third-party script.
   'public/espanol/index.html',

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start It, Plan It, Finish It · Allgood Academy</title>
+<meta name="description" content="A Skills Lab with Jodi for grades 6 to 8. Every job's a domino. Find the one to push, line up the rest, and finish when time runs short.">
+<meta name="standards" content="CASEL Self-Management; CASEL Responsible Decision-Making">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/present-mode.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<style>
+:root{--table:#F2B93B;--ink:#17191A;--dom:#1E2224;--side:#0C0E0F;--top:#3A4144;--cta:var(--color-orange-deep)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{color-scheme:light;background:var(--table)}
+body{margin:0;background:var(--table);color:var(--ink);font:18px/1.45 var(--font-ui);overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);line-height:1.12;margin:0;text-wrap:pretty}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px var(--ink)}
+.go{background:var(--cta);color:#fff;border:0;border-radius:999px;font-weight:700;font-size:19px;padding:13px 30px;min-height:52px}
+.go:hover{background:#8F2D0A}
+.txt{background:none;border:0;font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+<main id="home">
+<div class="homebar"><div class="look" data-look="1"></div><button class="txt" id="present" type="button" aria-pressed="false" hidden>Present mode</button></div>
+<style>
+#home{max-width:1180px;margin:auto;padding:0 24px 64px}
+.hero{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;min-height:440px;gap:16px}
+.hero h1{font-size:clamp(40px,5.4vw,64px)}.hero p{font-size:21px;margin:18px 0 26px;max-width:24em}
+.hero .view{height:440px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lv article{background:var(--dom);color:#fff;border-radius:14px;padding:22px 22px 24px;box-shadow:0 10px 0 var(--side);display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.lv h3{font-size:27px}.lv p{font-size:17px}.lv .go{margin-top:auto}.lv .soon{margin-top:auto;padding:12px 0;font-weight:700;color:var(--table)}
+.map{margin-top:56px}.map h2{font-size:32px;margin-bottom:18px}
+.sk{display:grid;grid-template-columns:150px repeat(3,1fr);gap:0 24px;padding:18px 0;border-top:3px solid var(--ink)}
+.sk h3{font-size:24px}.sk p{font-size:17px}.sk b{display:block;font-size:15px}.sk .ok{font-weight:700;margin-top:6px}
+@media(max-width:760px){#home{padding:0 18px 48px}.hero{grid-template-columns:1fr;gap:0;padding-top:28px}.hero .view{height:360px;margin-top:20px}.lv,.sk{grid-template-columns:1fr}.sk{gap:10px}}
+</style>
+<header class="hero"><div><h1 tabindex="-1">Start&nbsp;It, Plan&nbsp;It, Finish&nbsp;It</h1><p>Every job’s a domino. Find the one to push.</p><div class="row2"><button class="go" data-play>Play Level 1</button><button class="txt" data-film>Watch the opening</button></div></div><div class="view" id="hv" aria-hidden="true"></div></header>
+<h2 class="sr">Levels</h2><section class="lv" id="lv" aria-label="Levels"></section>
+<section class="map"><h2>What you’ll be able to do</h2><p id="tot"></p><div id="sk"></div><p class="rev"><button class="txt" id="rv">Clear my badges</button></p></section>
+</main>
+<main id="film" hidden><div id="fv" class="view"></div><div id="fc"><p id="ft" aria-live="polite" tabindex="-1"></p><div><button class="go" id="fgo"></button><button class="txt" id="fp">Pause</button><button class="txt snd" hidden></button><button class="txt" id="fs">Skip</button></div></div></main>
+<main id="play" hidden>
+<style>
+#play{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,44%) 1fr;grid-template-rows:auto 1fr;padding:0 32px 20px}
+#nav{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:600}
+#left{align-self:start;padding-top:10px}
+#msg{font-size:clamp(24px,2.5vw,34px);outline:0;min-height:3.4em}
+#msg small{display:block;font-family:var(--font-ui);font-weight:500;font-size:19px;line-height:1.4;margin-top:12px}
+#pile{display:flex;flex-wrap:wrap;gap:14px 16px;margin-top:20px}
+.tile{background:var(--dom);color:#fff;border:0;border-radius:9px;box-shadow:0 6px 0 var(--side);font-weight:700;font-size:18px;line-height:1.2;padding:12px 16px;min-height:60px;text-align:left;transition:transform .15s}
+.tile:nth-child(3n+1){transform:rotate(-1.6deg)}.tile:nth-child(3n){transform:rotate(1.3deg)}.tile:hover{transform:translateY(-4px)}
+.tile[aria-pressed=true]{background:#fff;color:var(--ink)}
+.tile.s{font-size:16.5px;min-height:50px;padding:9px 13px}.tile.l{font-size:21px;min-height:76px;padding:16px 22px}
+.tile i{font-style:normal;font-weight:500;display:block;font-size:15.5px}
+#act{display:flex;gap:18px;align-items:center;margin-top:22px;min-height:52px}
+.view{position:relative;perspective:1250px;overflow:visible}
+#v{min-height:480px}
+.floor{position:absolute;left:50%;bottom:56px;width:0;height:0;transform-style:preserve-3d}
+.dom{position:absolute;left:0;bottom:0;width:0;height:0;transform-style:preserve-3d;border:0;padding:0;background:none}
+.bd{position:absolute;bottom:0;transform-style:preserve-3d;transform-origin:50% 100% -26px;transition:transform .42s cubic-bezier(.5,0,.9,.6)}
+.bd>*{position:absolute;backface-visibility:hidden}
+.f{inset:0;background:var(--dom);color:#fff;border-radius:7px;display:grid;align-content:start;padding:13px 12px;font-weight:700;line-height:1.15;text-align:center}
+.f::after{content:"";height:3px;background:#5A6468;margin:9px 0 0;border-radius:2px}
+.t{left:3px;right:3px;top:0;height:26px;background:var(--top);transform-origin:50% 0;transform:rotateX(90deg) translateY(-26px)}
+.r{top:3px;bottom:0;right:0;width:26px;background:var(--side);transform-origin:100% 50%;transform:rotateY(90deg) translateX(26px)}
+.l_{top:3px;bottom:0;left:0;width:26px;background:var(--side);transform-origin:0 50%;transform:rotateY(-90deg) translateX(-26px)}
+.sh{position:absolute;background:#6B4500;opacity:.28;filter:blur(5px);transform-origin:50% 100%;bottom:0;transform:rotateX(90deg)}
+.spot{position:absolute;bottom:0;border:3px dashed #8A5F08;border-radius:8px;height:44px;width:130px;left:-65px;transform-origin:50% 100%;transform:rotateX(90deg)}
+.end .f{background:#fff;color:var(--ink)}.end .t{background:#E8E2D4}.end .r,.end .l_{background:#CFC6B2}
+button.dom:focus-visible{outline:0;box-shadow:none}button.dom:focus-visible .f{outline:4px solid #fff;outline-offset:-4px}
+.dn .f{background:#7A5608}.dn .f::after{background:#C79A3A}.dn .t{background:#93700F}.dn .r,.dn .l_{background:#5C4006}.dn.end .f{background:#fff}
+.tag{display:inline-block;justify-self:center;background:#fff;color:var(--ink);border-radius:5px;padding:1px 8px;font-size:15px;margin:0 0 5px}
+.stop .f{background:var(--cta)}.stop .f::after{background:#fff}
+@keyframes rock{0%,100%{transform:rotateX(0)}30%{transform:rotateX(13deg)}60%{transform:rotateX(-5deg)}}
+.rock .bd{animation:rock .6s ease-out}
+.res{display:grid;gap:14px;margin-top:4px}.res div{border-top:3px solid var(--ink);padding-top:10px}.res b{font-family:var(--font-display);font-size:23px;margin-right:12px}.res p{font-size:18px}
+.spot{display:grid;place-items:center;font-weight:700;font-size:26px;color:#6B4500}.spot.nx{border:4px solid var(--ink);background:#fff;color:var(--ink)}
+.miss .f{background:#fff;color:var(--ink)}.miss .tag{background:var(--ink);color:#fff}
+.row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;border-top:2px solid var(--ink);padding:7px 0}.row b{display:block;line-height:1.2}.row p{font-size:16.5px;line-height:1.3}
+.row div:last-child{display:flex;gap:8px}.row button{border:2px solid var(--ink);background:none;border-radius:8px;font-weight:700;font-size:16px;min-height:44px;padding:4px 12px}.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.row.bad{border-top-color:var(--cta)}.row.bad p{font-weight:700}#play.rows #msg{min-height:0;font-size:clamp(22px,2vw,27px)}#play.rows #pile{display:block;margin-top:12px}#play.rows #act{margin-top:10px}
+#jo{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center;margin-top:18px}#jo svg{width:84px;height:84px;background:#F5E6D3;border-radius:50%}#jo p{font-size:20px;font-weight:600}
+@media(max-width:760px){#play{display:flex;flex-direction:column;padding:0 16px 18px}#left{display:contents}#nav{order:0}#msg{order:1;font-size:23px;min-height:0}#msg small{font-size:17px;margin-top:8px}#jo{order:2;grid-template-columns:60px 1fr;margin-top:10px}#jo svg{width:60px;height:60px}#jo p{font-size:18px}#v{order:3;min-height:270px;flex:1 0 270px}#act{order:4;margin-top:6px;justify-content:center}#pile{order:5;gap:11px;margin-top:12px;justify-content:center}.tile{font-size:16.5px;padding:9px 12px;min-height:48px}.tile.l{font-size:18px;min-height:54px;padding:11px 15px}.tile.s{font-size:15.5px;min-height:46px}#res{order:2}#play.showres #v,#play.rows #v{display:none}#play.rows #msg{font-size:21px}#play.rows #act{order:6}#act{flex-wrap:wrap}#act:empty,#pile:empty,#res:empty{display:none}.floor{bottom:22px}}
+</style>
+<div id="nav"><button class="txt" data-home>All levels</button><a class="txt" href="/">Dashboard</a><button class="txt snd" hidden></button><div class="look" data-look="0"></div><span id="where"></span></div>
+<div id="left"><h1 id="msg" tabindex="-1"></h1><p id="live" class="sr" aria-live="polite"></p><div id="jo" hidden></div><div id="res"></div><div id="pile"></div><div id="act"></div><nav id="ends" aria-label="Where to next" hidden></nav><div id="won"></div></div>
+<div class="view" id="v" role="group" aria-label="The line of dominoes"></div>
+</main>
+<!-- BEGIN GENERATED FOOTER -->
+<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/">Allgood<em>Academy</em></a>
+        <p>Life skills, taught properly. Free for learners, forever.</p>
+        <div class="social">
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--color-teal-deep)"/></svg></a>
+          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
+        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
+        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
+        <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/jsh/ai-decisions-lab/">AI Decisions</a>
+        <a href="/espanol/">Español</a>
+        <a href="/educational-games/">Games</a>
+        <a href="/simulations/">Simulations</a>
+      </div>
+      <div>
+        <h4>Teach</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/mission-control/">Teacher sign in</a>
+        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/home/">About Allgood Academy</a>
+        <a href="/about/">About us</a>
+        <a href="/how-i-build/">Articles</a>
+        <a href="/about/#contact">Contact</a>
+        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
+        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Allgood Academy</span>
+      <span><a href="/policies/">Policies</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+    </div>
+  </div>
+</footer>
+<style>
+footer.site-footer{display:block;background:var(--color-surface);color:var(--color-ink);padding:0 0 44px;margin:0;border:0;font-family:var(--font-ui);font-size:16px;line-height:1.6;text-align:left;letter-spacing:normal}
+.site-footer,.site-footer *{box-sizing:border-box;min-width:0}
+.site-footer .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.site-footer .foot{border:0;border-top:1px solid var(--color-hairline);padding:34px 0 0;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;align-items:stretch;justify-content:normal}
+.site-footer h4{font-family:var(--font-ui);font-size:11px;line-height:1.6;color:var(--color-ink-soft);margin:0 0 14px;padding:0;font-weight:700;letter-spacing:normal;text-transform:none}
+.site-footer p{font-family:var(--font-ui);font-size:12.5px;color:var(--color-ink-soft);margin:0;padding:0;line-height:1.7}
+.site-footer .foot a{color:var(--color-ink-soft);text-decoration:none;display:block;font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:2;margin:0;padding:0;background:none}
+.site-footer .foot a:hover{color:var(--color-teal-deep);text-decoration:underline}
+.site-footer .foot a.brand{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:2;color:var(--color-teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block;text-decoration:none}
+.site-footer .foot a.brand em{font-style:normal;color:var(--color-orange)}
+.site-footer .social{display:flex;gap:10px;margin-top:14px}
+.site-footer .social a{width:32px;height:32px;border-radius:50%;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;line-height:1}
+.site-footer .social a:hover{background:var(--color-teal-wash)}
+.site-footer .social svg{display:block;width:15px;height:15px;fill:var(--color-teal-deep)}
+.site-footer .legal{border-top:1px solid var(--color-hairline);margin:32px 0 0;padding:20px 0 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--font-ui);font-size:11.5px;line-height:1.6;color:var(--color-ink-soft)}
+.site-footer .legal a{display:inline;margin:0 0 0 20px;padding:0;font-size:11.5px;color:var(--color-ink-soft);text-decoration:underline;background:none}
+.site-footer .legal a:hover{color:var(--color-teal-deep)}
+.site-footer :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
+</style>
+<!-- END GENERATED FOOTER -->
+
+<style>
+/* ===== skins: brand locker colors only ===== */
+html{--done:var(--color-teal);--donei:#fff;--dones:#1F4955;--donet:#4A9AAD;--goal:#D4AF6A;--goali:var(--color-ink);--goals:#A5825A;--goalt:#EBD3A2;--stop:var(--color-orange-deep);--go:var(--color-orange);--gof:#fff;--on:var(--color-cream);--oni:var(--color-ink);--shade:#4A3520;--spot:#2A1C0E;--nx:#fff}
+html[data-skin=desk]{--bg:var(--color-teal-deep);--ink:#fff;--rule:#6FA0AC;--tile:var(--color-cream);--ti:var(--color-ink);--ts:var(--color-cream-scroll);--tt:#fff;--bar:#C9BBA2}
+html[data-skin=night]{--bg:var(--color-dark);--ink:var(--color-warm-white);--rule:#3E5666;--tile:var(--color-cream);--ti:var(--color-ink);--ts:#C8BCA8;--tt:#fff;--bar:#C9BBA2;--shade:#05090D;--spot:#C9D6DC}
+html[data-skin=gym]{--bg:var(--color-cream);--ink:var(--color-ink);--rule:var(--color-cream-scroll);--tile:var(--color-teal-deep);--ti:#fff;--ts:#1D4450;--tt:#4A8A9A;--bar:#7FB0BC;--done:var(--color-teal-wash);--donei:var(--color-ink);--dones:#A9C2C8;--donet:#fff;--on:var(--color-ink);--oni:#fff}
+html,body{background:var(--bg);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--bg)}
+.go{background:var(--go);color:#fff}.go:hover{background:var(--color-orange-deep)}
+.tile,.lv article{background:var(--tile);color:var(--ti);box-shadow:0 6px 0 var(--ts)}
+.lv article{box-shadow:0 8px 0 var(--ts)}.lv .soon{color:var(--ti)}
+.map .sk,.res div,.row{border-color:var(--rule)}
+.pip{display:inline-flex;gap:4px;vertical-align:middle;margin-top:7px}.pip u{width:7px;height:7px;border-radius:50%;background:var(--ti);opacity:.75}
+.tile .pip{display:flex;margin-top:6px}.f .pip{justify-content:center;margin-top:8px}.f .pip u{background:currentColor}
+.f{background:var(--tile);color:var(--ti)}.f::after{background:var(--bar);order:1}.f .pip{order:2}.t{background:var(--tt)}.r,.l_{background:var(--ts)}
+.sh{background:var(--shade)}
+.end .f{background:var(--goal);color:var(--goali)}.end .f::after{background:#8B6A46}.end .t{background:var(--goalt)}.end .r,.end .l_{background:var(--goals)}
+.dn .f,.dn.end .f{background:var(--done);color:var(--donei)}.dn .f::after{background:currentColor;opacity:.45}.dn .t{background:var(--donet)}.dn .r,.dn .l_{background:var(--dones)}
+.dn.end .f{background:var(--goal);color:var(--goali)}.dn.end .t{background:var(--goalt)}.dn.end .r,.dn.end .l_{background:var(--goals)}
+.stop .f{background:var(--stop);color:#fff}.stop .f::after{background:#fff}
+.miss .f{background:#fff;color:var(--color-ink)}.tag{background:#fff;color:var(--color-ink)}.miss .tag{background:var(--color-ink);color:#fff}
+.dn .tag{background:#fff;color:var(--color-ink)}
+.spot{border-color:var(--spot);color:var(--spot)}.spot.nx{background:#fff;border-color:var(--color-ink);color:var(--color-ink)}
+.row button{border-color:var(--ink)}.row button[aria-pressed=true]{background:var(--on);color:var(--oni);border-color:var(--on)}.row.bad{border-top-color:var(--color-orange-light)}
+/* ===== the place ===== */
+.bgsc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bgsc g{display:none}html[data-skin=desk] .bgsc .desk,html[data-skin=night] .bgsc .night,html[data-skin=gym] .bgsc .gym{display:inline}.bgsc g g{display:inline}
+.view{overflow:hidden;isolation:isolate}
+#fv .bgsc{height:auto;min-height:100%;aspect-ratio:800/650}#lv{margin-top:32px}#hv{border-radius:16px;box-shadow:0 10px 30px rgba(74,53,32,.22)}
+#play{grid-template-columns:minmax(400px,42%) 1fr;grid-template-rows:auto 1fr;padding:0}
+#nav{grid-column:1;padding:4px 32px 0;gap:10px}#left{padding:10px 32px 16px}#v{grid-column:2;grid-row:1/-1;min-height:0}
+#jo svg{background:#F5E6D3}
+.look{display:flex;gap:6px;align-items:center}.look button{width:44px;height:44px;border:0;background:none;padding:9px;border-radius:50%}
+.look i{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.look button[aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+#home .look{padding-top:14px;flex-wrap:wrap;gap:8px}#home .look>span{font-weight:700;margin-right:6px}
+#home .look button{width:auto;border-radius:999px;display:flex;gap:9px;align-items:center;padding:6px 16px 6px 9px;font-weight:700;border:2px solid var(--rule)}
+#home .look button[aria-pressed=true]{background:var(--on);color:var(--oni);border-color:var(--on)}#home .look button i{border-color:currentColor;box-shadow:none!important}
+.hero .row2{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+/* ===== opener ===== */
+#film{position:fixed;inset:0;overflow:hidden;background:var(--bg);display:grid;grid-template-rows:1fr auto}
+#fv{position:relative;perspective:1250px}
+#fm{position:absolute;left:5%;bottom:0;width:min(34%,330px);transition:transform .7s,opacity .5s}#fm svg{display:block;width:100%}
+#fd{position:absolute;left:50%;top:8%;transform:translateX(-50%);background:var(--color-cream);color:var(--color-ink);border-radius:999px;font:700 clamp(22px,2.6vw,34px) var(--font-display);padding:8px 28px;box-shadow:0 4px 0 rgba(74,53,32,.35);transition:opacity .3s;white-space:nowrap}
+#fw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;align-content:center}
+#fw b{background:var(--color-cream);color:var(--color-ink);border-radius:14px;box-shadow:0 8px 0 var(--color-cream-scroll);font:700 clamp(28px,4vw,54px) var(--font-display);padding:20px 34px;animation:up .5s both}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+#fdim{position:absolute;inset:0;background:var(--color-dark);opacity:0;transition:opacity 1s}
+#fc{background:var(--bg);color:var(--ink);padding:16px 32px 20px;display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center;min-height:128px}
+#fc p{font:700 clamp(22px,2.4vw,32px)/1.25 var(--font-display);text-wrap:balance}#fc div{display:flex;gap:14px;align-items:center}
+.lift{transition:transform .5s,opacity .5s}
+@media(max-width:760px){#play{padding:0}#nav{padding:0 16px;width:100%}#msg,#jo,#res,#act,#pile{margin-left:16px;margin-right:16px}#v{width:100%;min-height:270px;margin-top:12px}#act{margin-bottom:2px}#pile{padding-bottom:16px}#jo{margin-top:8px}
+#play:not(.showres):not(.rows) #act:not(:empty){margin-top:10px;padding-bottom:12px}.tile{padding:7px 12px}.tile .pip{margin-top:4px}
+#fc{grid-template-columns:1fr;min-height:200px;align-content:start;padding:16px 18px}#fm{width:46%;left:2%}#fw{flex-direction:column;gap:18px}#home .look button{padding-right:12px}}
+
+/* ===== level 2 ===== */
+.strip{position:absolute;bottom:0;left:-115px;width:230px;transform-origin:50% 100%;border-radius:5px}
+.strip.day{left:-190px;width:380px;background:rgba(255,255,255,.2);border-radius:0}.strip.day.odd{background:rgba(255,255,255,.06)}
+.strip.day span{position:absolute;left:9px;bottom:5px;font-weight:700;font-size:23px;color:var(--spot)}
+.strip.giv{background:rgba(255,255,255,.6);border:3px solid var(--spot)}html[data-skin=night] .strip.giv{background:rgba(255,255,255,.22)}
+.strip.took{left:-96px;width:192px;background:var(--dones)}html[data-skin=gym] .strip.took{background:var(--color-teal)}html .strip.took.long.long{background:var(--stop)}#where,#nav .txt,.tag{white-space:nowrap}@media(max-width:760px){#v{min-height:252px;flex-basis:252px}#pile{padding-bottom:10px}}
+.strip.free{border:4px dashed var(--spot)}.strip.free span{position:absolute;right:12px;top:6px;font-weight:700;font-size:23px;color:var(--spot)}.strip em{font-style:normal}
+.tile.wide{min-height:56px}
+.paper{background:var(--color-cream);color:var(--color-ink);border-radius:12px;padding:10px 20px 8px;box-shadow:0 6px 0 var(--color-cream-scroll);margin-top:8px;max-width:560px}html[data-skin=gym] .paper{background:#fff}.paper b{font:700 21px var(--font-display)}.paper p{border-top:2px solid var(--color-cream-scroll);padding:4px 0;margin-top:3px;font-size:17px;line-height:1.35}#play.noview #msg{min-height:0;font-size:clamp(22px,2vw,28px)}#play.noview #pile{margin-top:16px;gap:12px}
+#play.setting #msg,#play.fixing #msg{min-height:0;font-size:clamp(21px,1.9vw,26px)}#play.setting #msg small,#play.fixing #msg small{font-size:17px;margin-top:7px}
+#play.setting #pile,#play.fixing #pile{display:block;margin-top:10px}#play.setting #act,#play.fixing #act{margin-top:10px}
+.step{display:flex;gap:6px;align-items:center}.row .step button{width:46px;height:46px;padding:0;font-size:24px;line-height:1;border-radius:50%}.step output{min-width:98px;text-align:center;font-weight:700}.step button:disabled{opacity:.4;cursor:default}
+.sum{font-weight:700;border-top:2px solid var(--rule);padding-top:9px}
+.opt{border-top:2px solid var(--rule);padding:5px 0 7px}.opt>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}.opt button{border:2px solid var(--ink);background:none;border-radius:9px;font-weight:700;font-size:16.5px;line-height:1.2;padding:4px 14px;min-height:46px;text-align:left}.opt button span{display:block;font-weight:500;font-size:15px}.opt button[aria-pressed=true]{background:var(--on);color:var(--oni);border-color:var(--on)}
+@media(max-width:760px){#play.lv2 #pile{order:5}#play.lv2 #res{order:2}#play.noview #v,#play.fixing #v{display:none}#play.setting #v{min-height:215px;flex-basis:215px;margin-top:8px}#play.setting #msg,#play.fixing #msg{font-size:19.5px}#play.setting #msg small,#play.fixing #msg small{font-size:16px;margin-top:5px}#play.setting .row{padding:4px 0}#play.setting .row p{font-size:15.5px}.step output{min-width:80px;font-size:16px}#play.setting #act,#play.fixing #act{order:6;margin-top:6px}#play.setting #pile,#play.fixing #pile{padding-bottom:4px;margin-top:6px}.tile.wide{width:100%}#play.noview #pile{margin-top:18px}.opt button{padding:5px 10px;font-size:15.5px}}
+
+/* ===== v3.1 ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.whoc{position:absolute;left:4%;bottom:6%;width:172px;background:var(--color-cream);color:var(--color-ink);border-radius:14px;overflow:hidden;box-shadow:0 7px 0 rgba(74,53,32,.35);transform:rotate(-2deg);animation:up .5s both}.whoc svg{display:block;width:100%;height:112px}.whoc div{padding:9px 13px 12px}.whoc b{display:block;font:700 19px/1.15 var(--font-display)}.whoc p{font-size:16px;line-height:1.25;margin-top:4px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.aside .f{outline:3px dashed var(--spot);outline-offset:-3px}
+#fx{position:absolute;inset:0;overflow:hidden;pointer-events:none}.pr{position:absolute;bottom:0}.pr svg{display:block;width:100%}
+#fm.in{animation:slin .6s cubic-bezier(.2,.9,.3,1.15) both}#fm.out{animation:slout .45s ease-in both}
+@keyframes slin{from{transform:translateX(-130%)}}@keyframes slout{to{transform:translateX(-130%)}}
+.den{right:7%;width:min(38%,420px);animation:slr .6s ease-out both}@keyframes slr{from{transform:translateX(130%)}}
+.den .pile2{position:relative}.den .pop{position:absolute;left:24%;width:58%;bottom:34%;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,1.5,.4,1)}.den.up .pop{transform:none}
+.den.wig .pile2{animation:wig .28s 3}@keyframes wig{25%{transform:rotate(-1.6deg) translateY(-3px)}75%{transform:rotate(1.6deg)}}.den.up .pile2{animation:none}
+.tail{transform-box:fill-box;transform-origin:100% 100%;animation:wag .32s infinite alternate ease-in-out}@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+.hd{transform-box:fill-box;transform-origin:30% 90%;transition:transform .5s}.den.tilt .hd{transform:rotate(-16deg)}
+.pn{right:10%;width:min(42%,440px);animation:slr .6s ease-out both}.pn .notes{position:absolute;left:18%;top:-30%;width:62%}
+.nt{animation:flo 1.8s infinite ease-in-out}@keyframes flo{0%{transform:translateY(16px);opacity:0}30%,70%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+.pn.shaky .piano{animation:shk .12s infinite alternate}.pn.shaky .nt{animation:shk2 .16s infinite alternate}@keyframes shk{from{transform:translateX(-2px)}to{transform:translateX(2px)}}@keyframes shk2{from{transform:translate(-4px,2px) rotate(-7deg)}to{transform:translate(4px,-2px) rotate(7deg)}}
+.zz{left:36%;width:min(24%,230px);animation:up .4s both}.br{transform-box:fill-box;transform-origin:50% 100%;animation:bre 1.6s infinite alternate ease-in-out}@keyframes bre{to{transform:scaleY(1.07)}}
+.z{position:absolute;right:4%;top:-6px;font:700 26px var(--font-display);color:var(--color-cream);animation:zed 2.4s infinite both}.z2{animation-delay:.8s;font-size:34px}.z3{animation-delay:1.6s;font-size:42px}@keyframes zed{0%{transform:none;opacity:0}25%{opacity:1}100%{transform:translate(38px,-74px);opacity:0}}
+.cd{left:0;right:0}#ft{outline:0}.crowd{height:min(92px,15vh);overflow:visible}.cr{animation:rise .5s both cubic-bezier(.2,1.3,.4,1)}@keyframes rise{from{transform:translateY(170px)}}
+#tot{font-size:20px;font-weight:600;margin:-8px 0 18px}
+.sk{border-top:0!important;padding:8px 0;grid-template-columns:130px repeat(3,1fr);gap:0 18px;align-items:stretch}.sk h3{align-self:center;font-size:26px}
+.cell{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:center;border:2px dashed var(--rule);border-radius:14px;padding:15px 16px}.cell p{font-size:16.5px;line-height:1.35;margin:2px 0 7px}.cell b{font-size:15px}.medal{width:62px;height:62px;display:block}.dsh,.trk{stroke:var(--rule)}
+.st{font-weight:700;font-size:16px}.cell.s2{background:var(--tile);color:var(--ti);border:2px solid var(--tile);box-shadow:0 7px 0 var(--ts)}.cell.s2 .st{display:inline-block;background:#D4AF6A;color:var(--color-ink);border-radius:999px;padding:3px 14px}.cell.s1{border-style:solid;border-color:#D4AF6A}.cell.sx{opacity:.72}
+.rev{margin-top:18px;font-size:15px}
+@media(max-width:760px){.whoc{left:8px;top:10px;bottom:auto;width:118px}.whoc svg{height:70px}.whoc div{padding:6px 9px 8px}.whoc b{font-size:16px}.whoc p{font-size:14px}
+.sk{grid-template-columns:1fr;gap:12px;padding:12px 0}.den{width:56%;right:2%}.pn{width:54%;right:2%;bottom:0}.zz{left:30%;width:38%}}
+/* ===== v3.2: steady shadows ===== */
+.sh{filter:none;opacity:1;border-radius:10px;background:radial-gradient(closest-side,rgba(42,28,14,.38) 55%,rgba(42,28,14,0));transform:translateY(var(--up)) rotateX(90deg) scaleY(var(--g));transition:transform .42s cubic-bezier(.5,0,.9,.6)}
+html[data-skin=night] .sh{background:radial-gradient(closest-side,rgba(5,9,13,.6) 55%,rgba(5,9,13,0))}
+.bd,.sh,.strip.took{will-change:transform}.strip.took{transition:transform .8s ease-in-out}.f,.t,.r,.l_{transition:background-color .13s linear .3s,color .13s linear .3s}
+/* ===== v3.3 ===== */
+#msg:focus{outline:0}#home h1:focus{outline:0}
+button.dom:focus-visible .f{outline:4px solid var(--color-ink);outline-offset:-7px;box-shadow:inset 0 0 0 3px #fff}html[data-skin=gym] button.dom:focus-visible .f{outline-color:#fff;box-shadow:inset 0 0 0 3px var(--color-ink)}
+#film.still *{animation-play-state:paused!important}
+.cell.sx{opacity:1}.cell.sx .medal{opacity:.6}
+html[data-skin=night] .strip.day{background:rgba(255,255,255,.07)}html[data-skin=night] .strip.day.odd{background:rgba(5,9,13,.28)}html[data-skin=night] .strip span{color:#fff}
+.step button[aria-disabled=true]{opacity:.45;cursor:default}
+@media(max-width:760px){.strip.day span,.strip.free span{font-size:28px}.zz{left:auto;right:9%;width:34%;bottom:calc(54vw*.77)}.pn .notes{left:-6%;width:46%}}
+@media(max-height:420px){#fc{min-height:0;padding:8px 20px}#fc p{font-size:19px}#fd{font-size:17px;padding:3px 16px;top:2%}#fm{width:min(20%,150px)}.den,.pn{width:26%}.zz{width:15%}}
+@media(min-width:1600px){#left,#nav{zoom:1.35}#fc p{font-size:44px}}
+/* ===== v3.4 ===== */
+@media(max-width:480px){#where{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.snd[hidden]{display:none}#jo .hr{grid-column:2;justify-self:start;margin-top:-14px;font-size:17px;color:inherit}
+/* ===== site chrome, finish links, Present mode (AA-166) ===== */
+body.playing .nav-shell,body.playing .site-footer{display:none}
+.homebar{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between}
+.homebar #present{padding-top:14px}#present[aria-pressed=true]{background:var(--on);color:var(--oni);border-radius:999px;padding:8px 18px;text-decoration:none}
+.site-footer{margin-top:24px}
+a.txt{display:inline-flex;align-items:center;color:inherit}
+#ends{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:8px}#won .sf-line{margin-top:8px}
+.lvs{font-weight:700}
+@media(max-width:760px){#ends{order:7;margin:0 16px 8px;justify-content:center}#won{order:8;margin:0 16px}}
+/* The top links stay on one line, down to 360px and in the wider fallback font: a second line made Level 2 scroll. */
+@media(max-width:480px){#nav{gap:2px;padding:0 8px;flex-wrap:wrap}#nav #where{position:absolute}#nav .txt{font-size:clamp(13px,3.8vw,15.5px);padding-left:2px;padding-right:2px}#nav .look{gap:0}#nav .look button{width:33px;padding:4px}#ends{font-size:16px;gap:0 16px}}
+@media(min-width:1280px) and (min-height:800px){html.present #left,html.present #nav{zoom:1.2}}
+/* The tiles are dealt in a random order, and some orders wrap onto one more row: leave room for it, so no playing screen scrolls (AA-166). */
+/* On a phone the picture gives up height when the words need it (long text, or the fallback font before ours loads). */
+@media(max-width:760px){#play{height:100vh;height:100dvh}#play>*,#left>*{flex-shrink:0}#play #v,#play.setting #v{flex-shrink:1;min-height:120px}#play.setting #msg small,#play.fixing #msg small{line-height:1.3}#play.fixing .opt{padding:3px 0 5px}#play.fixing .opt>div{margin-top:3px;gap:6px 8px}#play.fixing .opt button{min-height:44px;padding:3px 10px}#play #pile{gap:9px 11px}}
+@media(min-width:761px) and (max-height:700px){#play #pile{gap:9px 14px;margin-top:10px}#play #msg{min-height:2.6em}#play #act{margin-top:12px}#play #left{padding-top:4px;padding-bottom:8px}#play .tile.s{min-height:46px;padding:7px 13px}}
+</style>
+<script>
+// One model for the whole level. A job falls only when everything it needs is already down.
+const STORIES = {
+  poster: {
+    who: 'Marcus', he: 'he', endName: 'Friday', lead: 'ask', extra: ['font'],
+    jobs: {
+      ask:   { t: 'Write 3 owl questions', z: 's', need: {} },
+      find:  { t: 'Find the answers', z: 'm', need: { ask: 'He has to write his questions first.' } },
+      board: { t: 'Get poster board', z: 'm', need: {} },
+      make:  { t: 'Make the poster', z: 'l', need: { find: 'He has to find the answers first. Right now he has nothing to put on it.', board: 'He has to get poster board first.' } },
+      prac:  { t: 'Practice out loud', z: 'm', need: { make: 'He has to make the poster first, so he has something to practice with.' } },
+      font:  { t: 'Pick a cool font', z: 's', need: {} } },
+    end: { t: 'Friday: show the class', z: 'l', need: { make: 'There’s no poster.', prac: 'He hasn’t practiced.' } },
+    startAsk: 'Marcus has an owl poster due Friday. It’s Monday, and supper’s in 15 minutes. The store’s a 20-minute drive.',
+    startDo: 'Tap the one job he should do first.',
+    start: { ask: 'It fell, and it tipped the next one. Now he knows what to look up.', find: 'Not yet. The answers to what? He hasn’t written any questions.', board: 'He needs it, but not right now. It’s a 20-minute drive, and he has 15.', make: 'That’s way too big for 15 minutes.', prac: 'Not yet. There’s no poster to practice with.', font: 'It fell, but nothing else moved. The poster’s no closer.' },
+    planAsk: 'Now put Marcus’s other four jobs in order.',
+    skip: 'Skip to Wednesday',
+    slip: 'It’s Wednesday night, and basketball ran late. Here’s how far Marcus got.', left: ['make', 'prac'], half: 'make',
+    facts: { ask: 'All three are in his notebook.', find: 'He wrote down all three answers.', board: 'It’s on the kitchen table.', make: 'He drew the owl’s head. No wings, no words yet.', prac: 'He hasn’t started.' },
+    leftWhy: { make: 'He started the poster, but it isn’t finished. The owl still needs wings, and there are no words.', prac: 'He hasn’t practiced yet.' },
+    done: 'He finished the poster Thursday and practiced twice. Friday’s a good day.' },
+  movie: {
+    who: 'Sarah', he: 'she', endName: 'movie night', lead: 'mom', extra: ['list'],
+    jobs: {
+      mom:   { t: 'Ask Mom if it’s OK', z: 's', need: {} },
+      text:  { t: 'Text friends and get a count', z: 'm', need: { mom: 'She has to ask Mom first.' } },
+      pizza: { t: 'Get pizza for everybody', z: 'm', need: { text: 'She has to get a count first, so she knows how much to buy.' } },
+      den:   { t: 'Clean the den', z: 'l', need: {} },
+      set:   { t: 'Set up the chairs', z: 'm', need: { den: 'She has to clean the den first. There’s laundry all over it.', text: 'She has to get a count first, so she knows how many chairs.' } },
+      list:  { t: 'Make a playlist', z: 's', need: {} } },
+    end: { t: 'Movie night', z: 'l', need: { text: 'Nobody knows about it.', pizza: 'There’s nothing to eat.', set: 'There’s nowhere to sit.' } },
+    startAsk: 'Sarah wants friends over for a movie Saturday. There’s laundry all over the den. Soccer practice starts in 5 minutes.',
+    startDo: 'Tap the one job she should do first.',
+    start: { mom: 'It fell, and it tipped the next one. Mom said yes, so now she can invite people.', text: 'Not yet. Mom hasn’t said yes.', pizza: 'Not yet. She doesn’t know how many people are coming.', den: 'That’s way too big for 5 minutes.', set: 'Not yet. There’s laundry all over the den.', list: 'It fell, but nothing else moved. Movie night’s no closer.' },
+    planAsk: 'Now put Sarah’s other four jobs in order.',
+    skip: 'Skip to Saturday',
+    slip: 'It’s Saturday at 5:30, and the dog’s been busy. Here’s how far Sarah got.', left: ['pizza', 'set'], half: 'set',
+    facts: { mom: 'Mom said yes.', text: 'Six friends are coming.', den: 'The laundry’s gone and the floor’s clear.', pizza: 'The dog ate the pizza she bought. There’s none left.', set: 'Four chairs are up. Seven people need one.' },
+    leftWhy: { pizza: 'She bought pizza, but it’s gone. Everybody still needs to eat.', set: 'She started the chairs, but she’s three short.' },
+    done: 'New pizza, seven chairs, one guilty dog. Movie night’s on.' }
+};
+// Push a line. Returns how many fell, where it stopped, which job was missing, and why (nulls if it reached the end).
+function push(st, line) {
+  const S = STORIES[st], down = [];
+  for (const k of line) {
+    const miss = Object.keys(S.jobs[k].need).find(n => !down.includes(n));
+    if (miss) return { fell: down.length, at: k, miss, why: S.jobs[k].need[miss] };
+    down.push(k);
+  }
+  const miss = Object.keys(S.end.need).find(n => !down.includes(n));
+  return miss ? { fell: down.length, at: 'end', miss, why: S.end.need[miss] } : { fell: down.length, at: null, miss: null, why: null };
+}
+// marks: {job: true if the student said done}. Returns the jobs marked wrong, worst first.
+function leftCheck(st, marks) {
+  const S = STORIES[st];
+  return Object.keys(S.facts).filter(k => marks[k] === S.left.includes(k)).sort((a, b) => S.left.includes(b) - S.left.includes(a));
+}
+if (typeof module !== 'undefined') module.exports = { STORIES, push, leftCheck };
+
+
+// Level 2: The Gap. Space between dominoes = time. Hours in half-hour steps.
+const L2 = {
+  trip: {
+    who: 'Jordan', He: 'He', goal: 'Show the plan', hours: 8, night: 2, days: ['Tue', 'Wed', 'Thu', 'Fri'], spare: 2,
+    card: ['Jordan’s beach trip', 'He shows the plan Saturday.'], startAsk: 'Which job makes the others easier?', startDo: 'Tap the one Jordan should do first.',
+    pick: 'who', first: {
+      who: { t: 'Ask who’s going, and when', z: 's', say: 'It fell, and now the rest can go. He can’t pick a place or a ride until he knows how many people, and which weekend.' },
+      stay: { t: 'Find a place to stay', z: 'l', say: 'Not yet. A place for how many people? And which weekend?' },
+      ride: { t: 'Plan the ride', z: 'm', say: 'Not yet. Four people fit in most cars. Eight don’t.' },
+      towel: { t: 'Pick a beach towel', z: 's', falls: 1, say: 'It fell, but nothing else moved. Great towel. Still no trip.' } },
+    whenAsk: 'When and where will Jordan ask everybody? They all get home by 6.', when: [
+      ['Tuesday at 6:30, at supper', 1, 'Everybody’s there, and it’s a real time. Now it’s hard to skip.'],
+      ['Tuesday at 4, in the kitchen', 0, 'That’s a real time and place, but nobody’s home until 6.'],
+      ['Sometime this week', 0, '“Sometime” is easy to skip. He needs a time and a place.'],
+      ['Friday at 6:30, at supper', 0, 'Everybody’s there, but the plan’s due the next day. He’d have no time for the rest.']],
+    bookAsk: 'Jordan tried this last summer, and he kept notes. What job did he leave out?', book: ['Who’s going: asked 4 people, took 30 minutes', 'A place to stay: took 2 hours', 'The ride: took 1 hour', 'Showing the plan: Dad asked what it would cost. I just stood there.'],
+    add: [['Add up the cost', 1, 'Right. Dad asked for a number, and Jordan didn’t have one. He’s never added up a trip, so he asks Mom. She says it takes about 1 hour.'], ['Find a nicer place', 0, 'The place was fine. Look at what Dad asked.'], ['Practice what to say', 0, 'He knew what to say about the trip. He was missing an answer. Look at what Dad asked.']],
+    planAsk: 'How much time should each job get? This time, he’s asking 8 people.', planDo: 'These are his guesses. He’s got 2 hours a night, Tuesday to Friday. Leave at least 2 hours empty at the end.',
+    jobs: [
+      { k: 'who', t: 'Ask who’s going', s: 'Who', from: .5, need: 1, note: 'Last time: 4 people, 30 minutes.', short: 'Asking 4 people took 30 minutes. This time it’s 8, so plan on about 1 hour.' },
+      { k: 'stay', t: 'Find a place', s: 'Place', from: 1, need: 2, note: 'Last time: 2 hours.', short: 'Finding a place took 2 hours last time.' },
+      { k: 'ride', t: 'Plan the ride', s: 'Ride', from: .5, need: 1, note: 'Last time: 1 hour.', short: 'The ride took 1 hour last time.' },
+      { k: 'cost', x: 1, t: 'Add up the cost', s: 'Cost', from: 1, need: 1, note: 'New. Mom says 1 hour.', short: 'Mom said adding up the cost takes about 1 hour.' }],
+    skip: 'Skip to Friday', slip: 'It’s Friday, and Jordan’s got 2 hours. His place filled up, but he saved a list of others. He watched his sister Thursday, so the cost isn’t done.', slipDo: 'His parents want a place, a cost and something to do each day. Pick what to do with each job.', have: 2, day: 'Fri',
+    fix: [
+      { t: 'A place to stay', s: 'Place', o: [['Find a new one', 1, 1], ['Leave it', 0, 0]], why: 'That place is full. They can’t go if there’s nowhere to sleep.' },
+      { t: 'What it costs', s: 'Cost', o: [['Every single price', 1, 1], ['Just the big things', .5, 1], ['Skip it', 0, 0]], why: 'Dad’s going to ask what it costs again. Jordan needs a number.' },
+      { t: 'What they’ll do there', s: 'Fun', o: [['Plan every hour', 1, 1], ['One thing a day', .5, 1], ['Skip it', 0, 0]], why: 'His parents want something to do each day.' }],
+    fits: 'It fits, and his parents get everything they asked for.', fit2: 'The gap gave him time to fix it. Shrinking two jobs did the rest.',
+    done: 'Saturday, Dad asks what it’ll cost. This time, Jordan’s got a number. They’re going to the beach.' },
+  song: {
+    who: 'Sarah', He: 'She', goal: 'Show night', hours: 7.5, night: 1.5, days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], spare: 2,
+    card: ['Sarah’s spring show', 'The show’s Saturday. She hasn’t started.'], startAsk: 'Which job makes the others easier?', startDo: 'Tap the one Sarah should do first.',
+    pick: 'song', first: {
+      song: { t: 'Pick the song', z: 's', say: 'It fell, and now the rest can go. She can’t learn a song she hasn’t picked.' },
+      notes: { t: 'Learn the notes', z: 'l', say: 'Not yet. The notes to what? She hasn’t picked a song.' },
+      heart: { t: 'Learn it by heart', z: 'm', say: 'Not yet. She hasn’t picked a song.' },
+      fit: { t: 'Pick an outfit', z: 's', falls: 1, say: 'It fell, but nothing else moved. She still can’t play anything.' } },
+    whenAsk: 'It’s Sunday. When and where will Sarah pick the song? Her brother’s on the piano until 3.', when: [
+      ['Today at 4, at the piano', 1, 'The piano’s free, and she can try each song. That’s a plan she can keep.'],
+      ['When she feels like it', 0, 'That’s not a time. She might not feel like it all week.'],
+      ['Today at 2, at the piano', 0, 'That’s a real time and place, but her brother’s on the piano until 3.'],
+      ['Friday at 4, at the piano', 0, 'That’s a real time and place, but the show’s the next day.']],
+    bookAsk: 'Here’s what Sarah wrote after her last show. What job did she leave out?', book: ['Learn the notes: took 2 hours', 'Learn it by heart: took 1 hour', 'Show night: it was perfect at home by myself. Then I saw all those faces, and my hands shook.'],
+    add: [['Play it for somebody', 1, 'Right. The show shouldn’t be the first time anybody hears it. She’s never planned time for that, so she asks Dad. He says about 30 minutes.'], ['Practice more by herself', 0, 'She already had it perfect by herself. What was different on show night?'], ['Pick an easier song', 0, 'The song was perfect at home. What was different on show night?']],
+    planAsk: 'How much time should each job get? Her last song was 2 pages. This one’s 3.', planDo: 'These are her guesses. She’s got 1½ hours a day, Monday to Friday. Leave at least 2 hours empty at the end.',
+    jobs: [
+      { k: 'notes', t: 'Learn the notes', s: 'Notes', from: 1, need: 3, note: 'Last song: 2 pages took 2 hours.', short: '2 pages took 2 hours. This song’s 3 pages, so plan on about 3 hours.' },
+      { k: 'heart', t: 'Learn it by heart', s: 'By heart', from: .5, need: 1.5, note: 'Last song: 2 pages took 1 hour.', short: '2 pages took 1 hour. This song’s 3 pages, so plan on about 1½ hours.' },
+      { k: 'play', x: 1, t: 'Play it for somebody', s: 'Play it', from: .5, need: .5, note: 'New. Dad says 30 minutes.', short: 'Dad said playing it for somebody takes about 30 minutes.' }],
+    skip: 'Skip to Friday', slip: 'It’s Friday, and Sarah’s got 1½ hours. Wednesday, she left her music at school. Thursday, her game ran late.', slipDo: 'She has to play the whole song, and play it for somebody before the show. Sheet music’s allowed. Pick what to do with each job.', have: 1.5, day: 'Fri',
+    fix: [
+      { t: 'The middle part she keeps missing', s: 'Middle', o: [['Practice it', .5, 1], ['Leave it', 0, 0]], why: 'She has to play the whole song, and the middle’s part of it.' },
+      { t: 'Learning it by heart', s: 'By heart', o: [['All of it', 1.5, 1], ['Just the ending', .5, 1], ['Use sheet music', 0, 1]], why: '' },
+      { t: 'Playing it for somebody', s: 'Play it', o: [['Play it for Dad', .5, 1], ['Skip it', 0, 0]], why: 'She has to play it for somebody before the show. That’s what went wrong last time.' }],
+    fits: 'It fits, and everything the show needs gets done.', none: 'She can use her sheet music, so learning it by heart didn’t need any time.',
+    done: 'Saturday, Sarah’s hands shake a little. She plays the whole song anyway. Dad’s hands are sore from clapping.' }
+};
+const hr = h => h === 0 ? 'no time' : h === .5 ? '30 minutes' : h === 1 ? '1 hour' : (h | 0) + (h % 1 ? '½' : '') + ' hours';
+// give = hours for each job. Returns the first job that runs long, or how much room is left.
+function run2(st, give) {
+  const S = L2[st], total = give.reduce((a, b) => a + b, 0), left = S.hours - total, i = S.jobs.findIndex((j, n) => give[n] < j.need);
+  if (i >= 0) return { ok: false, at: i, left, why: `${S.jobs[i].short} You gave it ${hr(give[i])}.` };
+  return left < S.spare ? { ok: false, at: -1, left, why: `There’s ${left > 0 ? 'only ' : ''}${hr(left)} left at the end. ${S.who} needs at least ${hr(S.spare)}, in case something goes wrong.` } : { ok: true, at: null, left, why: null };
+}
+// pick = option number for each job. Must-dos first, then whether it fits.
+function fix2(st, pick) {
+  const S = L2[st], t = pick.reduce((a, o, i) => a + S.fix[i].o[o][1], 0), bad = pick.findIndex((o, i) => !S.fix[i].o[o][2]);
+  return bad >= 0 ? { ok: false, t, why: S.fix[bad].why } : t > S.have ? { ok: false, t, why: `That’s ${hr(t)}, and ${S.He.toLowerCase()}’s got ${hr(S.have)}. Which job can be smaller?` } : { ok: true, t, why: null };
+}
+if (typeof module !== 'undefined') module.exports = { L2, run2, fix2, hr };
+
+</script>
+<script>
+{
+const JODI="\n<defs><filter id=\"jsh-sh-encouraging\" x=\"-30%\" y=\"-30%\" width=\"170%\" height=\"170%\"><feDropShadow dx=\"0\" dy=\"7\" stdDeviation=\"9\" flood-color=\"#4A3520\" flood-opacity=\"0.15\"><\/feDropShadow><\/filter><\/defs>\n            <g filter=\"url(#jsh-sh-encouraging)\">\n              <g transform=\"rotate(3 200 220)\">\n                <ellipse cx=\"200\" cy=\"146\" rx=\"74\" ry=\"80\" fill=\"#B69660\"><\/ellipse>\n                <circle cx=\"200\" cy=\"58\" r=\"33\" fill=\"#C2A574\"><\/circle>\n                <path d=\"M176 84 Q200 96 224 84\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"4\" stroke-linecap=\"round\"><\/path>\n              <\/g>\n              <path d=\"M182 194 L218 194 L220 240 L180 240 Z\" fill=\"#E3B48A\"><\/path>\n              <path d=\"M182 194 L218 194 L218 204 Q200 212 182 204 Z\" fill=\"#CE9A6C\" opacity=\"0.55\"><\/path>\n              <path d=\"M92 306 C92 256 138 226 200 226 C262 226 308 256 308 306 Z\" fill=\"#357889\"><\/path>\n              <path d=\"M200 226 C262 226 308 256 308 306 L296 306 C296 264 254 236 200 236 Z\" fill=\"#2C6373\" opacity=\"0.32\"><\/path>\n              <path d=\"M184 229 L200 272 L216 229 Z\" fill=\"#EFE2CE\"><\/path>\n              <path d=\"M184 229 L200 272 L216 229\" fill=\"none\" stroke=\"#2C6373\" stroke-width=\"6\" stroke-linejoin=\"round\"><\/path>\n              <path d=\"M186 230 Q200 264 214 230\" fill=\"none\" stroke=\"#C79B4E\" stroke-width=\"2.5\"><\/path>\n              <circle cx=\"200\" cy=\"268\" r=\"7\" fill=\"#3E86AE\" stroke=\"#C79B4E\" stroke-width=\"1.8\"><\/circle>\n              <path d=\"M195 265 Q197.5 262.5 200 264.5 Q202 267.5 199 268.5 Q196 267.5 195 265 Z\" fill=\"#6FA96B\"><\/path>\n              <path d=\"M202.2 270.5 Q204.8 269 205.2 271.8 Q203 273.4 202.2 270.5 Z\" fill=\"#6FA96B\"><\/path>\n              <path d=\"M193.6 268 Q200 271 206.4 268\" fill=\"none\" stroke=\"#CBE4EF\" stroke-width=\"0.7\" opacity=\"0.7\"><\/path>\n              <g transform=\"rotate(3 200 220)\">\n                <ellipse cx=\"140\" cy=\"160\" rx=\"8\" ry=\"12\" fill=\"#EBBE93\"><\/ellipse>\n                <ellipse cx=\"260\" cy=\"160\" rx=\"8\" ry=\"12\" fill=\"#EBBE93\"><\/ellipse>\n                <ellipse cx=\"200\" cy=\"152\" rx=\"62\" ry=\"70\" fill=\"#F2C9A0\"><\/ellipse>\n                <ellipse cx=\"200\" cy=\"210\" rx=\"34\" ry=\"10\" fill=\"#E0AE80\" opacity=\"0.3\"><\/ellipse>\n                <path d=\"M138 142 Q136 168 142 186 Q130 160 138 132 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M262 142 Q264 168 258 186 Q270 160 262 132 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M137 148 Q134 72 200 64 Q266 72 263 148 Q258 120 238 127 Q219 117 200 124 Q181 117 162 127 Q142 120 137 148 Z\" fill=\"#C2A574\"><\/path>\n                <path d=\"M176 70 Q160 98 157 124\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0.35\"><\/path>\n                <path d=\"M224 70 Q240 98 243 124\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0.35\"><\/path>\n                <path d=\"M162 92 Q188 80 214 86\" fill=\"none\" stroke=\"#D3B98C\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\"0.75\"><\/path>\n                <circle cx=\"152\" cy=\"180\" r=\"10\" fill=\"#E08A6E\" opacity=\"0.27\"><\/circle><circle cx=\"248\" cy=\"180\" r=\"10\" fill=\"#E08A6E\" opacity=\"0.27\"><\/circle>\n                <path d=\"M160 136 Q173 128 187 132\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"5\" stroke-linecap=\"round\"><\/path><path d=\"M213 132 Q227 128 240 136\" fill=\"none\" stroke=\"#A9884F\" stroke-width=\"5\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M162 153 Q173 143 184 153 Q173 162 162 153 Z\" fill=\"#3E9AD9\"><\/path>\n                <path d=\"M216 153 Q227 143 238 153 Q227 162 216 153 Z\" fill=\"#3E9AD9\"><\/path>\n                <circle cx=\"173\" cy=\"153.5\" r=\"1.9\" fill=\"#23303A\"><\/circle>\n                <circle cx=\"227\" cy=\"153.5\" r=\"1.9\" fill=\"#23303A\"><\/circle>\n                <path d=\"M162 153 Q173 143 184 153\" fill=\"none\" stroke=\"#3A2A22\" stroke-width=\"2\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M216 153 Q227 143 238 153\" fill=\"none\" stroke=\"#3A2A22\" stroke-width=\"2\" stroke-linecap=\"round\"><\/path>\n                <circle cx=\"169.5\" cy=\"150.5\" r=\"1.9\" fill=\"#FFFFFF\" opacity=\"0.75\"><\/circle>\n                <circle cx=\"223.5\" cy=\"150.5\" r=\"1.9\" fill=\"#FFFFFF\" opacity=\"0.75\"><\/circle>\n                <path d=\"M200 168 Q206 180 198 182\" fill=\"none\" stroke=\"#DDA57C\" stroke-width=\"3.4\" stroke-linecap=\"round\"><\/path>\n                <path d=\"M180 189 Q200 204 220 189\" fill=\"none\" stroke=\"#A65A4A\" stroke-width=\"4.5\" stroke-linecap=\"round\"><\/path>\n              <\/g>\n              <path d=\"M62 400 L72 306 Q200 292 328 306 L338 400 Z\" fill=\"#8B6A46\"><\/path>\n              <path d=\"M72 306 Q200 292 328 306 L325 320 Q200 306 75 320 Z\" fill=\"#A5825A\"><\/path>\n              <rect x=\"104\" y=\"338\" width=\"192\" height=\"54\" rx=\"6\" fill=\"#7A5C3C\" opacity=\"0.5\"><\/rect>\n              <rect x=\"178\" y=\"352\" width=\"44\" height=\"9\" rx=\"4\" fill=\"#D4AF6A\" opacity=\"0.65\"><\/rect>\n            <\/g>\n";
+const $=i=>document.getElementById(i),calm=typeof window.AG_REDUCED_MOTION=='boolean'?window.AG_REDUCED_MOTION:matchMedia('(prefers-reduced-motion:reduce)').matches,wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pip=z=>`<span class="pip" aria-hidden="true">${'<u></u>'.repeat({s:1,m:2,l:3}[z])}</span>`;
+const SZ={t:[128,92,21],g:[142,100,19],xl:[290,230,31],s:[122,92,15],m:[146,118,17],l:[172,132,20]},GAP=130;
+const NAMES=['Start it','Plan it','Finish it'],K=['start','plan','fix'];
+const CAN=[['I can pick a first step that’s small enough to do now and makes the next one possible.','I can pick the one job that makes the others easier, and decide when and where I’ll start it.','I can decide what to start first when several things are due, and say why.'],
+['I can put the steps of a job in an order that works.','I can spot a step that’s missing, and use how long jobs took last time to leave enough room.','I can plan around other people’s time and explain what I gave up to make it fit.'],
+['I can tell what’s finished and what’s left when a plan slips.','I can fix a plan that slipped without dropping what has to get done.','I can decide what to cut, what to keep and who to tell while there’s still time.']];
+const SAY=['Small enough to do now, and it makes the next one possible. That’s your first step.','Before you do a job, ask what has to be done first.','Go by what’s really finished, not by what you planned.'];
+const got={start:0,plan:0,fix:0},got2={start:0,plan:0,fix:0},tried={};
+/* ---------- progress (AA-166) ----------
+   steps: 12 of them, 6 a level: each move in the practice story, then on your own. A step counts
+   once, in any order; how many are done is the number sent.
+   Two copies. The VIEW (got, got2, tried, steps; localStorage spf-got) is what this device shows,
+   and "Clear my badges" clears only that. The RECORD (REC; spf-rec, and the student's own
+   module_progress/start-it, in the fields the Español stories use: v, step, stepsTotal, state)
+   only ever grows: it brings badges and finished levels back on another device, and clearing never
+   touches it. REC.first is each on-your-own story's first try: [right, when]. Later tries never
+   change it. /js/skill-badges-core.js reads it. */
+const TOTAL=12,MOVE={start:'start',plan:'plan',fix:'finish'},steps={};
+const itemOf=(lv,k,live)=>`l${lv}-${MOVE[k]}${live?'':'-practice'}`;
+const newRec=()=>({uid:'',got:{start:0,plan:0,fix:0},got2:{start:0,plan:0,fix:0},steps:{},first:{},p:{},fin:0,cleared:0});
+const REC=newRec();
+const count=()=>Math.min(TOTAL,Object.keys(REC.steps).length);
+// Which of the three screens shows. The site nav and footer belong to the levels screen only.
+const go=id=>{for(const m of['home','film','play'])$(m).hidden=m!=id;document.body.classList.toggle('playing',id!='home')};
+const wipe=o=>{for(const k in o)delete o[k]};
+const grow2=(a,b)=>{for(const k of K)a[k]=Math.max(a[k]||0,(b&&b[k])||0)};
+function mergeRec(a,b){if(!b||typeof b!='object')return;grow2(a.got,b.got);grow2(a.got2,b.got2);Object.assign(a.steps,b.steps);Object.assign(a.p,b.p);a.fin=a.fin||b.fin||0;
+ for(const[k,v]of Object.entries(b.first||{}))if(!a.first[k]||v[1]<a.first[k][1])a.first[k]=v}
+// Put the record's badges and finished steps on this device's view, unless they were cleared here.
+function showRec(){if(REC.cleared)return;grow2(got,REC.got);grow2(got2,REC.got2);Object.assign(steps,REC.steps);for(const lv of[1,2])for(const k of K)if(REC.first[itemOf(lv,k,1)])tried[lv+k]=1}
+let PRESENT=false,TEACHER=null,touched=false,loaded=false,sent=0,t0=Date.now();
+const keepGot=()=>{if(PRESENT)return;try{localStorage.setItem('spf-got',JSON.stringify([got,got2,tried,steps]));localStorage.setItem('spf-rec',JSON.stringify(REC))}catch(e){}};
+
+/* First-party telemetry, stream 'start-it', the sims' sim_* events (docs/data-dictionary.md). No
+   typed text exists here and none may be added. Nothing is sent or saved in Present mode. */
+const TEL={ready:false,queue:[]};
+function dispatch(e){const T=window.Telemetry;try{if(e.kind=='track')T.track(e.name,e.meta);else if(e.kind=='step')T.step(e.meta.step);else if(e.kind=='complete')T.complete(e.meta)}catch(x){}}
+function send(kind,name,meta){const e={kind,name,meta:meta||{}};if(TEL.ready)dispatch(e);else TEL.queue.push(e)}
+function ev(name,data){if(PRESENT)return;data=data||{};data.sim='start-it';data.v='1';send('track',name,data)}
+
+// One answer: an on-your-own story's (sim_check) or the practice story's first (sim_predict).
+function log(k,ok,ans){if(PRESENT)return;const lv=G.lv||1,B=G.lv?REC.got2:REC.got,pi=itemOf(lv,k,0),it=itemOf(lv,k,1);touched=true;
+ if(G.live){const one=!REC.first[it];if(one)REC.first[it]=[ok?1:0,Date.now()];B[k]=Math.max(B[k],ok?(one?2:1.5):0);
+  ev('sim_check',{item:it,match:ok?1:0,firstTry:one,paired_item:pi,first_try_match:pi in REC.p?REC.p[pi]:null})}
+ else{const one=!(pi in REC.p);if(one)REC.p[pi]=ok?1:0;if(ok)B[k]=Math.max(B[k],1);ev('sim_predict',{item:pi,prediction:String(ans),match:ok?1:0,firstTry:one})}}
+// One step done: the practice move came out right, or the on-your-own one was answered.
+function did(k){const id=itemOf(G.lv||1,k,G.live);if(steps[id]&&(PRESENT||REC.steps[id]))return;steps[id]=1;if(PRESENT)return;touched=true;REC.steps[id]=1;keepGot();sync();push12()}
+function sync(){const n=count();if(touched&&n>sent){sent=n;send('step',null,{step:n})}}
+// All 12: the finish line for tracking. /js/telemetry.js then loads the shared rating card, the save offer and the badge line.
+function finish(){if(PRESENT||count()<TOTAL||REC.fin)return;REC.fin=1;keepGot();push12();ev('sim_finish',{minutes:Math.round((Date.now()-t0)/60000)});send('complete',null,{})}
+// Save the record. Never before it has been read once: a failed read must not overwrite what's there.
+let saving=0;function push12(){if(PRESENT||!loaded||!touched)return;clearTimeout(saving);saving=setTimeout(pushNow,400)}
+function pushNow(){clearTimeout(saving);saving=0;if(PRESENT||!loaded)return;const n=count(),{uid,cleared,...rec}=REC;window.AuthCore.saveModuleProgress('start-it',{v:'1',step:n,stepsTotal:TOTAL,state:JSON.stringify(rec),...(n==TOTAL?{completed:true}:{})})}
+addEventListener('pagehide',()=>{if(saving)pushNow()});
+async function attach(){const c=window.AuthCore;try{await c.anonymousSessionOnly()}catch(e){}const u=c.auth.currentUser;if(!u)return;
+ // Someone else's progress on a shared device: this student starts from their own record.
+ if(REC.uid&&REC.uid!=u.uid){wipe(tried);wipe(steps);for(const k of K)got[k]=got2[k]=0;const n=newRec();for(const k in n)REC[k]=n[k]}
+ REC.uid=u.uid;keepGot();
+ try{const fs=await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');const d=await fs.getDoc(fs.doc(c.db,'artifacts',c.appId,'users',u.uid,'module_progress','start-it'));
+  let b=null;if(d.exists()&&d.data().state)b=JSON.parse(d.data().state);mergeRec(REC,b)}catch(e){console.warn('[start-it] saved progress not read',e&&e.code);return}
+ loaded=true;if(PRESENT)return;showRec();keepGot();if(!$('home').hidden){const a=document.activeElement,lv=a&&a.dataset.lv;board();if(lv)document.querySelector(`[data-lv="${lv}"]`).focus()}sync();push12()}
+(function boot(n){if(window.Telemetry&&window.AuthCore){try{window.Telemetry.init({ module:'start-it', gameName:'Start It, Plan It, Finish It', stepsTotal:12, stream:'start-it' })}catch(e){}TEL.ready=true;TEL.queue.splice(0).forEach(dispatch);attach();return}if(n<400)setTimeout(boot,50,n+1)})(0);
+['/js/auth-core.js','/js/telemetry.js'].forEach(u=>{const x=document.createElement('script');x.type='module';x.src=u;x.async=false;document.head.appendChild(x)});
+
+// 1 = right on the first practice try, 1.5 = got it on a second try, 2 = showed it. Only the first go at a story can show it.
+const mark=(k,ok,ans)=>{const B=G.lv?got2:got,id=(G.lv||1)+k;if(!G.live){if(ok)B[k]=Math.max(B[k],1)}else if(!tried[id]){tried[id]=1;if(ok)B[k]=2}else if(ok)B[k]=Math.max(B[k],1.5);log(k,ok,ans);if(G.live||ok)did(k);keepGot()};let G,run=0;
+
+const SCENE=`<svg class="bgsc" viewBox="0 0 800 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="desk"><rect width="800" height="650" fill="#357889"/><path d="M0 0H250L130 96H0Z" fill="#4A8A9A" opacity=".55"/><path d="M-200 96H-28L-221 650H-470Z" fill="#A5825A"/><path d="M-29 96H143L28 650H-221Z" fill="#9E7B53"/><path d="M143 96H315L276 650H27Z" fill="#A9875F"/><path d="M314 96H486L525 650H276Z" fill="#A5825A"/><path d="M486 96H658L773 650H524Z" fill="#9E7B53"/><path d="M657 96H829L1022 650H773Z" fill="#A9875F"/><path d="M829 96H1001L1271 650H1021Z" fill="#A5825A"/><rect y="92" width="800" height="9" fill="#8B6A46"/><ellipse cx="96" cy="222" rx="60" ry="13" fill="#4A3520" opacity=".18"/><path d="M66 60L78 150" stroke="#CF4616" stroke-width="11" stroke-linecap="round"/><path d="M96 44L95 150" stroke="#D4AF6A" stroke-width="11" stroke-linecap="round"/><path d="M127 62L113 150" stroke="#FBF6EE" stroke-width="11" stroke-linecap="round"/><path d="M50 124H140L132 218Q95 230 58 218Z" fill="#2D6473"/><path d="M106 124H140L132 218Q120 224 106 225Z" fill="#1F4955"/><g transform="rotate(-9 700 330)"><rect x="628" y="262" width="150" height="190" rx="8" fill="#4A3520" opacity=".2" transform="translate(5 9)"/><rect x="628" y="262" width="150" height="190" rx="8" fill="#FBF6EE"/><path d="M628 270Q628 262 636 262H652V452H636Q628 452 628 444Z" fill="#CF4616"/><path d="M670 300H756M670 326H756M670 352H738M670 378H756M670 404H716" stroke="#D8CDBA" stroke-width="6" stroke-linecap="round"/></g><g transform="rotate(24 90 470)"><rect x="8" y="462" width="170" height="17" rx="4" fill="#4A3520" opacity=".2" transform="translate(3 9)"/><path d="M20 460H156L182 469L156 478H20Z" fill="#D4AF6A"/><path d="M156 460L182 469L156 478Z" fill="#F5E6D3"/><path d="M174 466L182 469L174 472Z" fill="#17272C"/><rect x="6" y="460" width="18" height="18" rx="5" fill="#E08A6E"/></g></g><g class="night"><rect width="800" height="650" fill="#152230"/><rect x="528" y="-10" width="250" height="102" rx="6" fill="#0A1119"/><circle cx="560" cy="24" r="2" fill="#F8F4EE"/><circle cx="604" cy="52" r="1.6" fill="#F8F4EE"/><circle cx="640" cy="20" r="1.6" fill="#F8F4EE"/><circle cx="752" cy="60" r="2" fill="#F8F4EE"/><circle cx="720" cy="78" r="1.5" fill="#F8F4EE"/><circle cx="585" cy="74" r="1.6" fill="#F8F4EE"/><path d="M706 22a20 20 0 1 0 16 32a24 24 0 0 1-16-32Z" fill="#F5E6D3"/><path d="M653 -10V92" stroke="#2A3E4E" stroke-width="7"/><rect x="528" y="-10" width="250" height="102" rx="6" fill="none" stroke="#2A3E4E" stroke-width="8"/><rect y="96" width="800" height="554" fill="#1C2E3A"/><rect y="92" width="800" height="9" fill="#2A3E4E"/><ellipse cx="400" cy="395" rx="375" ry="285" fill="#27404F"/><ellipse cx="400" cy="400" rx="290" ry="228" fill="#33515F"/><ellipse cx="92" cy="238" rx="66" ry="14" fill="#05090D" opacity=".45"/><path d="M92 230L66 130L150 58" stroke="#357889" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><ellipse cx="92" cy="230" rx="52" ry="13" fill="#2D6473"/><path d="M128 34L200 84L160 128Q120 100 128 34Z" fill="#CF4616"/><path d="M200 84L160 128Q152 122 147 114Z" fill="#B23A0F"/><ellipse cx="184" cy="109" rx="12" ry="27" transform="rotate(43 184 109)" fill="#F8E7B8"/><g transform="rotate(11 706 400)"><rect x="662" y="316" width="92" height="168" rx="15" fill="#05090D" opacity=".45" transform="translate(4 9)"/><rect x="662" y="316" width="92" height="168" rx="15" fill="#0F1923"/><rect x="674" y="330" width="26" height="40" rx="9" fill="#1C2E3A"/><circle cx="687" cy="342" r="6" fill="#4A9AAD"/><circle cx="687" cy="358" r="6" fill="#4A9AAD"/></g></g><g class="gym"><rect width="800" height="650" fill="#357889"/><rect x="-4" y="-6" width="126" height="92" rx="7" fill="#316C7C"/><rect x="130" y="-6" width="126" height="92" rx="7" fill="#2D6473"/><rect x="264" y="-6" width="126" height="92" rx="7" fill="#316C7C"/><rect x="398" y="-6" width="126" height="92" rx="7" fill="#2D6473"/><rect x="532" y="-6" width="126" height="92" rx="7" fill="#316C7C"/><rect x="666" y="-6" width="126" height="92" rx="7" fill="#2D6473"/><path d="M-200 96H-114L-345 650H-470Z" fill="#C99A63"/><path d="M-114 96H-28L-221 650H-346Z" fill="#C2925B"/><path d="M-29 96H58L-97 650H-221Z" fill="#CD9F69"/><path d="M57 96H143L28 650H-97Z" fill="#BF8F58"/><path d="M143 96H229L152 650H27Z" fill="#C99A63"/><path d="M229 96H315L276 650H151Z" fill="#C2925B"/><path d="M314 96H401L401 650H276Z" fill="#CD9F69"/><path d="M400 96H486L525 650H400Z" fill="#BF8F58"/><path d="M486 96H572L649 650H524Z" fill="#C99A63"/><path d="M571 96H658L773 650H649Z" fill="#C2925B"/><path d="M657 96H743L898 650H773Z" fill="#CD9F69"/><path d="M743 96H829L1022 650H897Z" fill="#BF8F58"/><path d="M829 96H915L1146 650H1021Z" fill="#C99A63"/><path d="M914 96H1001L1271 650H1146Z" fill="#C2925B"/><rect y="88" width="800" height="13" fill="#FBF6EE"/><path d="M232 101L120 650M568 101L680 650" stroke="#FBF6EE" stroke-width="10"/><path d="M214 190H586" stroke="#FBF6EE" stroke-width="8"/><path d="M214 190Q400 60 586 190" stroke="#FBF6EE" stroke-width="7" fill="none" stroke-dasharray="22 16"/><ellipse cx="84" cy="432" rx="62" ry="13" fill="#4A3520" opacity=".24"/><circle cx="82" cy="374" r="59" fill="#CF4616"/><path d="M82 433A59 59 0 0 0 126 335Q120 410 60 429Q70 433 82 433Z" fill="#B23A0F"/><path d="M24 366Q82 392 140 362M82 315Q68 374 88 433M40 333Q84 366 44 418M126 335Q88 372 122 417" stroke="#4A2A18" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="722" cy="330" rx="78" ry="13" fill="#4A3520" opacity=".24"/><path d="M646 262Q646 236 672 236H782Q806 236 806 262V318Q806 328 796 328H656Q646 328 646 318Z" fill="#17272C"/><path d="M646 296H806V318Q806 328 796 328H656Q646 328 646 318Z" fill="#0F1923"/><path d="M690 238Q692 196 728 196Q764 196 766 238" stroke="#CF4616" stroke-width="9" fill="none"/><path d="M690 236V328M766 236V328" stroke="#CF4616" stroke-width="9"/></g></svg>`;
+/* ---------- dominoes ---------- */
+function dom(o,i,tap){const[w,h,fs]=SZ[o.z],d=document.createElement(tap?'button':'div');d.className='dom'+(o.end?' end':'');d.style.transform=`translateZ(${-i*GAP}px)`;
+ if(tap){d.type='button';d.setAttribute('aria-label','Take '+o.t+' out of the line');d.onclick=tap}
+ d.innerHTML=`<span class="sh" style="width:${w+22}px;left:${-w/2-11}px;height:${h+26}px;--up:${-6-(shN=(shN+1)%12)*.8}px;--g:.34"></span><span class="bd" style="width:${w}px;height:${h}px;left:${-w/2}px"><span class="f" style="font-size:${fs}px">${o.t}${o.end||o.np?'':pip(o.z)}</span><span class="t"></span><span class="r"></span><span class="l_"></span></span>`;return d}
+const tip=(d,a)=>{d.querySelector('.bd').style.transform=`rotateX(${a}deg)`;d.querySelector('.sh').style.setProperty('--g',a>30?1:.34);d.classList.toggle('dn',a>30)};
+const tag=(d,s)=>{const e=document.createElement('span');e.className='tag';e.textContent=s;d.querySelector('.f').prepend(e)};
+const tell=()=>{$('v').setAttribute('aria-label','The line, front to back: '+G.d.map((d,i)=>{const n=i==5?S().end.t:G.line[i]?S().jobs[G.line[i]].t:'empty spot';return n+(d.classList.contains('dn')?', done':d.classList.contains('stop')?', stopped here':'')}).join('; '))};
+function floor(el,tilt=37,deep=500){const f=document.createElement('div');f.className='floor';el.innerHTML=SCENE;el.append(f);const fit=()=>{const s=Math.min(el.clientWidth/330,(innerWidth<761?(el.clientHeight-(tilt>40?16:44))/(deep-40):el.clientHeight/deep),1.5);f.style.transform=`scale3d(${s},${s},${s}) rotateX(${-tilt}deg)`};fit();new ResizeObserver(fit).observe(el);return f}
+let F;
+const S=()=>STORIES[G.st];
+const spot=(i,on,n)=>{const s=document.createElement('div');s.className='dom';s.style.transform=`translateZ(${-i*GAP}px)`;s.innerHTML=`<span class="spot${on?' nx':''}">${n?i+1:''}</span>`;return s};
+function draw(edit,first){F.replaceChildren();G.d=[];
+ for(let i=0;i<5;i++){const k=G.line[i];if(k){const e=dom(S().jobs[k],i,edit&&i>=G.keep?()=>{G.line[i]=null;plan(true);const b=document.querySelector(`[data-k=${k}]`);b&&b.focus()}:null);F.append(e);G.d.push(e)}
+  else{const s=spot(i,(edit||first)&&i==G.line.indexOf(null),edit||first);F.append(s);G.d.push(s)}}
+ const e=dom({...S().end,end:1},5);F.append(e);G.d.push(e)}
+const say=(h,sm)=>{$('msg').innerHTML=h+(sm?`<small>${sm}</small>`:'')};
+const jo=i=>{$('jo').hidden=i==null;if(i!=null)$('jo').innerHTML=`<svg viewBox="0 0 400 400" aria-hidden="true">${JODI}</svg><p>${SAY[i]}</p>${V.hear()}`;V.tip(i==null?'':SAY[i])};
+const act=(l,f,l2,f2)=>{$('act').innerHTML=(l?`<button class="go">${l}</button>`:'')+(l2?`<button class="txt">${l2}</button>`:'');if(l){$('act').querySelector('.go').onclick=f;if(l2)$('act').querySelector('.txt').onclick=f2}};
+const clear=()=>{$('play').classList.remove('showres','rows');$('pile').innerHTML='';$('res').innerHTML='';$('ends').hidden=true;$('ends').innerHTML=$('won').innerHTML='';jo();act()};
+const toLevel=n=>n==2?(seen.jordan?begin2('trip'):film('jordan')):(seen.marcus?begin('poster'):film('marcus'));
+// The finish screens' ways on: the next level, all levels, the dashboard.
+const ends=()=>{$('ends').hidden=false;$('ends').innerHTML=(G.lv?'':'<button class="txt" data-next>Play Level 2</button>')+'<button class="txt" data-all>All levels</button><a class="txt" href="/">Back to my dashboard</a>';const n=$('ends').querySelector('[data-next]');if(n)n.onclick=()=>toLevel(2);$('ends').querySelector('[data-all]').onclick=()=>home(1)};
+const ask=()=>{$('live').textContent='';$('msg').focus({preventScroll:true})};
+const see=b=>{b.focus({preventScroll:true});const q=b.getBoundingClientRect();if(q.bottom>innerHeight||q.top<0)b.scrollIntoView({block:'nearest'});$('live').textContent=$('msg').innerText+($('jo').hidden?'':' '+$('jo').innerText)};
+const focus=()=>{G.lv||tell();const b=$('act').querySelector('.go');b?see(b):ask()};
+const top_=()=>innerWidth<761&&scrollTo({top:0,behavior:calm?'auto':'smooth'});
+const tiles=(ks,f)=>{$('pile').innerHTML=ks.map(k=>`<button class="tile ${S().jobs[k].z}" data-k="${k}">${S().jobs[k].t}${pip(S().jobs[k].z)}</button>`).join('');$('pile').querySelectorAll('button').forEach(b=>b.onclick=()=>f(b.dataset.k))};
+
+/* ---------- 0 how it works ---------- */
+function warm(){const W={socks:{t:'Put on socks',z:'m',np:1},shoes:{t:'Put on shoes',z:'m',np:1}};clear();F.replaceChildren(spot(0,1,1),spot(1,0,1));$('v').setAttribute('aria-label','Two empty spots');
+ say('Here’s how it works. A domino only falls if it’s ready.','Try it with getting dressed. Tap the one that goes first.');
+ $('pile').innerHTML=['shoes','socks'].map(k=>`<button class="tile m" data-k="${k}">${W[k].t}</button>`).join('');
+ $('pile').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const me=run,k=b.dataset.k,ok=k=='socks';clear();const a=dom(W[k],0),z=dom(W[ok?'shoes':'socks'],1);F.replaceChildren(a,z);top_();say('Push…');await wait(550);if(me!=run)return;
+  if(ok){tip(a,64);await wait(260);tip(z,86);await wait(500)}else{a.classList.add('rock','stop');tag(a,'Not ready');z.classList.add('miss');tag(z,'Needed first');await wait(650)}if(me!=run)return;
+  $('v').setAttribute('aria-label',ok?'Socks fell, then shoes fell':'Shoes stopped. Socks are needed first');
+  say(ok?'Socks, then shoes. They both fell.':'Shoes aren’t ready. Socks have to go on first.',ok?'That’s all there is to it. Now try it with Marcus.':'');act(ok?'Meet Marcus':'Try again',ok?start:warm);see($('act').querySelector('.go'))});ask()}
+
+/* ---------- 1 start ---------- */
+const again=lv=>K.some(k=>tried[lv+k]);
+function begin(st,live){$('film').hidden=true;$('play').classList.remove('lv2');run++;G={st,live,line:[],ok:{},why:{},order:mix(Object.keys(STORIES[st].jobs)),n:0,keep:1,again:live&&again(1)};go('play');$('where').textContent=live?'On your own':'Level 1';live||ev('sim_start',{level:1,skill_level:1,mode:'solo'});scrollTo(0,0);F=floor($('v'));live||got.start?start():warm()}
+function start(){clear();G.line=Array(5).fill(null);draw(0,1);tell();say(S().startAsk,S().startDo);tiles(G.order,lead);ask()}
+async function lead(k){const me=run;clear();const o=S().jobs[k],good=k==S().lead,fell=/It fell/.test(S().start[k]);G.line=[k,good?(G.st=='poster'?'find':'text'):null];draw();const a=G.d[0],b=G.d[1];
+ top_();say('Push…');await wait(550);if(me!=run)return;
+ if(fell){tip(a,good?62:86);if(good){await wait(300);tip(b,86)}await wait(500)}else{a.classList.add('rock','stop');await wait(650)}
+ if(me!=run)return;if(!('start' in G.ok)){G.ok.start=good;G.why.start=`You pushed “${o.t}.” ${S().start[k]}`;mark('start',good,k)}
+ say(S().start[k]);
+ if(good){did('start');if(!G.live)jo(0);act('Line up the rest',()=>plan())}
+ else if(G.live)act('Keep going',()=>plan(),null);
+ else{if(++G.n>1)jo(0);act('Try another one',start)}
+ focus()}
+
+/* ---------- 2 plan ---------- */
+function plan(keep){if(!keep){clear();G.n=0;G.keep=1;G.line=[S().lead,null,null,null,null]}
+ act();draw(true);tell();const full=G.line.every(Boolean),nx=G.line.indexOf(null)+1,live1=G.live&&!G.ok.start?`${S().who} starts with “${S().jobs[S().lead].t}.” `:'';
+ say(G.keep>1?`The first ${G.keep} work. What comes next?`:live1+S().planAsk,full?'All five are up. Press Push to see if they fall. To change one, tap it.':`Tap the job that goes ${['','first','second','third','fourth','fifth'][nx]}.${G.live&&nx==2?' You get one push.':''}`);
+ tiles(full?[]:G.order.filter(k=>!G.line.includes(k)&&!S().extra.includes(k)),k=>{G.line[G.line.indexOf(null)]=k;plan(true);const b=$('act').querySelector('.go')||$('pile').querySelector('button');b&&b.focus({preventScroll:true})});
+ if(full)act('Push',fall);if(!keep)ask()}
+async function chain(n,rest){for(let i=0;i<n;i++){tip(G.d[i],i==n-1&&rest?rest:64);await wait(230)}}
+async function fall(){const me=run;top_();clear();draw();say('Push…');await wait(500);if(me!=run)return;const r=push(G.st,G.line);await chain(r.fell);if(me!=run)return;
+ if(!('plan' in G.ok)){G.ok.plan=!r.at;G.why.plan=r.at?`“${S().jobs[r.at].t}” wasn’t ready. ${r.why}`:'';mark('plan',!r.at,G.line.join(','))}
+ if(!r.at){did('plan');tip(G.d[5],86);await wait(500);if(me!=run)return;say(`It made it all the way to ${S().endName}.`);if(!G.live)jo(1);act(S().skip,slip);return focus()}
+ const e=G.d[r.fell],m=G.d[G.line.indexOf(r.miss)];e.classList.add('stop','rock');tag(e,'Not ready');m.classList.add('miss');tag(m,'Needed first');await wait(650);if(me!=run)return;
+ say(`“${S().jobs[r.at].t}” isn’t ready.`,r.why);
+ if(G.live)act('Keep going',slip);else{if(++G.n>1)jo(1);act('Fix the rest',()=>{jo();G.keep=r.fell;G.line=G.line.map((k,i)=>i<r.fell?k:null);plan(true)})}focus()}
+
+/* ---------- 3 finish ---------- */
+const GOOD={poster:['ask','find','board','make','prac'],movie:['mom','text','den','pizza','set']};
+function slip(){top_();clear();G.n=0;const bad=push(G.st,G.line).at;if(bad)G.line=GOOD[G.st];
+ draw();
+ if(bad){say('Here’s a line that works.','We’ll use this one for the rest of the week.');act(S().skip,()=>left());return focus()}left()}
+function left(bad=[]){clear();$('play').classList.add('rows');G.m=G.m||{};bad.forEach(k=>delete G.m[k]);draw();tell();
+ say(S().slip,'Read each note. Is that job done, or is there still work to do?');
+ $('pile').innerHTML=G.line.map(k=>`<div class="row${bad.includes(k)?' bad':''}" role="group" aria-label="${S().jobs[k].t}"><div><b>${S().jobs[k].t}</b><p>${S().facts[k]}</p></div><div><button data-k="${k}" data-d="1">Done</button><button data-k="${k}" data-d="">Not done</button></div></div>`).join('');
+ ask();const paint=()=>{G.line.forEach((k,i)=>tip(G.d[i],G.m[k]?64:0));$('pile').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',G.m[b.dataset.k]===!!b.dataset.d));const all=G.line.every(k=>k in G.m);if(all!=!!$('act').innerHTML)act(all?'Check it':'',check);tell()};
+ $('pile').querySelectorAll('button').forEach(b=>b.onclick=()=>{G.m[b.dataset.k]=!!b.dataset.d;paint()});paint()}
+async function check(){const me=run,x=leftCheck(G.st,G.m),k0=x[0],why=k0?S().left.includes(k0)?S().leftWhy[k0]:`“${S().jobs[k0].t}” is done. ${S().facts[k0]}`:null;top_();clear();draw();
+ for(let i=0;i<5;i++){const k=G.line[i];if(k==S().half){tip(G.d[i],20);tag(G.d[i],'Half done')}else if(!S().left.includes(k))tip(G.d[i],64);else tag(G.d[i],'Not done')}
+ say('Let’s see…');await wait(600);if(me!=run)return;
+ if(!('fix' in G.ok)){G.ok.fix=!why;G.why.fix=why||'';mark('fix',!why,G.line.filter(k=>G.m[k]).join(','))}
+ if(why){say(why);if(!G.live){if(++G.n>1)jo(2);act('Look again',()=>left(x));return focus()}act('See how you did',results);return focus()}
+ did('fix');say('Right. Two jobs left.');if(!G.live)jo(2);act(`Help ${S().who} finish`,async()=>{const me=run;clear();say('Push…');for(const k of S().left){const d=G.d[G.line.indexOf(k)];d.querySelector('.tag').remove();tip(d,64);await wait(300)}tip(G.d[5],86);await wait(500);if(me!=run)return;
+  say(S().done);act(G.live?'See how you did':'Now you’re on your own',G.live?results:()=>film('sarah'));focus()});focus()}
+
+/* ---------- results and one of yours ---------- */
+function results(){clear();$('play').classList.add('showres');const B=G.lv?got2:got,n=K.filter(k=>G.ok[k]).length;say(n==3&&K.every(k=>B[k]==2)?'You did all three on your own.':G.again?'Here’s your second try.':n==3?'You did all three on your own.':'Here’s what you showed.');
+ $('res').innerHTML=`<div class="res">${K.map((k,i)=>`<div><b>${NAMES[i]}</b>${G.ok[k]?(B[k]==2?'✓ Showed it':'Got it on a second try'):B[k]==2?'✓ Showed it before':'Not yet'}<p>${G.ok[k]?CAN[i][G.lv?1:0]:G.why[k]}</p></div>`).join('')}</div>`;
+ act('Now one of yours',yours,n<3?'Try this one again':'',()=>{const two=G.lv;two?begin2('song',true):begin('movie',true)});ends();if(count()==TOTAL&&!REC.fin&&!PRESENT){$('won').innerHTML='<div data-skill-finish hidden></div>';finish()}top_();focus()}
+function yours(){clear();run++;F.replaceChildren();['s','m','l'].forEach((z,i)=>F.append(dom({z,np:1,t:['The one to push','Next','Then this'][i]},i)));
+ G.lv?say('Get a piece of paper.','Plan a trip you’d really take, or something else you want to do, like a party or a project. Free counts. Write down who’s in, when, and what it costs. Guess how long each step will take to plan, then add extra. Pick when you’ll start. When it’s done, show it to the grown-up who has to say yes.'):say('Get a piece of paper.','Think of one job that’s been on your mind. Write down everything you’d have to do for it. Circle the one that’s small enough to do today and makes the next one easier. Then do that one, and only that one.');
+ $('v').setAttribute('aria-label','Three dominoes: the one to push, next, then this');act('Done',()=>home(1));ends();top_();$('jo').hidden=true;see($('act').querySelector('.go'))}
+
+
+/* ---------- looks ---------- */
+const LOOKS=[['desk','After School','#2D6473','#A5825A'],['night','Late Night','#0F1923','#FBF6EE'],['gym','Game Day','#FBF6EE','#C18A52']];
+const look=k=>{document.documentElement.dataset.skin=k;try{localStorage.setItem('spf-look',k)}catch(e){}document.querySelectorAll('.look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==k))};
+document.querySelectorAll('.look').forEach(d=>{const big=d.dataset.look=='1';d.setAttribute('role','group');d.setAttribute('aria-label','Pick a look');d.innerHTML=(big?'<span>Pick a look</span>':'')+LOOKS.map(([k,n,a,b])=>`<button type="button" data-s="${k}" title="${n}" ${big?'':`aria-label="${n}"`}><i style="--a:${a};--b:${b}"></i>${big?n:''}</button>`).join('');d.querySelectorAll('button').forEach(b=>b.onclick=()=>look(b.dataset.s))});
+{let k;try{k=localStorage.getItem('spf-look')}catch(e){}look(LOOKS.some(l=>l[0]==k)?k:'desk')}
+
+/* ---------- Jodi's voice ----------
+   Pre-rendered clips, looked up by line id in the manifest. The lines live in
+   scripts/start-it-jodi-lines.json, word for word. One choice per device, shared with the
+   Labs and the sims (aa_jodi_voice). No manifest: silent, and nothing about sound shows. */
+const VLINES={"Marcus has an owl poster due Friday.": "l1.open.1", "He thinks about it Monday.": "l1.open.2", "He thinks about it Tuesday.": "l1.open.3", "Now it’s Thursday night, and there’s still no poster.": "l1.open.4", "It’s not that he doesn’t care. Look at what he’s trying to push.": "l1.open.5", "One giant job is really a line of small ones. More dots means a bigger job.": "l1.open.6", "Push the right one first, and it makes the next one possible.": "l1.open.7", "You’ll learn three moves: start it, plan it, finish it.": "l1.open.8", "Let’s go back to Monday and help him out.": "l1.open.9", "That’s Marcus taken care of.": "l1.sarah.1", "This is Sarah. She wants friends over for a movie on Saturday.": "l1.sarah.2", "So far, one guest has shown up.": "l1.sarah.3", "Nobody else even knows about it.": "l1.sarah.4", "You know how this works now. This time, you’re on your own.": "l1.sarah.5", "Jordan’s all ready for the beach.": "l2.open.1", "There’s just one problem. He hasn’t planned any of it.": "l2.open.2", "His parents said yes, as long as he does the planning.": "l2.open.3", "He guessed that would take 2 hours. It took 3½.": "l2.open.4", "So in this level, the space between dominoes is time. A bigger job needs a bigger space.": "l2.open.5", "He shows them the plan on Saturday. Let’s get him ready.": "l2.open.6", "Jordan’s going to the beach.": "l2.sarah.1", "Sarah’s playing piano in the spring show on Saturday.": "l2.sarah.2", "At home, her last song was perfect.": "l2.sarah.3", "The crowd loved it.": "l2.sarah.4", "Then came the show, and a much bigger crowd.": "l2.sarah.5", "New song, new show. This one’s all you.": "l2.sarah.6", "Small enough to do now, and it makes the next one possible. That’s your first step.": "l1.tip.start", "Before you do a job, ask what has to be done first.": "l1.tip.plan", "Go by what’s really finished, not by what you planned.": "l1.tip.finish", "Pick the job that helps the most. Then give it a time and a place.": "l2.tip.start", "Don’t ask how long you hope it’ll take. Ask how long it took last time. Never done it? Ask somebody who has.": "l2.tip.plan", "When time runs short, keep what has to happen and shrink the rest.": "l2.tip.finish"};
+const V={on:false,has:false,map:{},el:new Audio(),done:null,cur:'',
+ stop(){V.el.pause();const d=V.done;V.done=null;V.cur='';if(d)d()},
+ play(s,force){V.stop();const u=V.has&&(V.on||force)&&V.map[VLINES[s]];if(!u)return null;V.cur=s;V.el.src=u;return new Promise(r=>{const end=()=>{if(V.done!==r)return;V.done=null;V.cur='';r()};V.done=r;V.el.onended=V.el.onerror=end;V.el.play().catch(end);setTimeout(()=>{if(V.done===r&&V.el.currentTime==0&&!V.el.paused)end()},5000)})},
+ hold(p){if(!V.cur)return;p?V.el.pause():V.el.play().catch(()=>V.stop())},
+ hear(){return V.has?'<button class="txt hr">Hear Jodi</button>':''},
+ tip(s){if(!s){V.stop();return}const b=$('jo').querySelector('.hr');if(b)b.onclick=()=>V.play(s,1);V.play(s)},
+ paint(){document.querySelectorAll('.snd').forEach(b=>{b.hidden=!V.has;b.textContent=V.on?'Sound on':'Sound off';b.setAttribute('aria-label',"Jodi's voice: "+(V.on?'on':'off'))});$('ft').setAttribute('aria-live',V.on&&V.has?'off':'polite')},
+ set(on){V.on=on;try{localStorage.setItem('aa_jodi_voice',on?'listen':'read')}catch(e){}if(!on)V.stop();V.paint()}};
+document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>V.set(!V.on));
+{let k;try{k=localStorage.getItem('aa_jodi_voice')}catch(e){}V.on=k!='read'}
+fetch('/assets/audio/start-it/manifest.json').then(r=>r.ok?r.json():0).then(m=>{if(m&&Object.keys(m).length){V.map=m;V.has=true;V.paint()}}).catch(()=>{});
+
+/* ---------- 30-second opener ---------- */
+const CAST={"marcus": {"ok": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#8A3B2E\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#74301F\"/><path d=\"M70 146 Q100 166 130 146\" stroke=\"#74301F\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M92 158 L90 182 M108 158 L110 182\" stroke=\"#EFE2CE\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#8F5B3C\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#A86E4B\"/><path d=\"M62 80 Q60 42 100 40 Q140 42 138 80 Q134 62 118 58 Q100 64 82 58 Q66 62 62 80 Z\" fill=\"#231A15\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 76 L92 76\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 76\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#8F5B3C\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 113 Q100 118 110 113\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "worried": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#8A3B2E\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#74301F\"/><path d=\"M70 146 Q100 166 130 146\" stroke=\"#74301F\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M92 158 L90 182 M108 158 L110 182\" stroke=\"#EFE2CE\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#8F5B3C\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#A86E4B\"/><path d=\"M62 80 Q60 42 100 40 Q140 42 138 80 Q134 62 118 58 Q100 64 82 58 Q66 62 62 80 Z\" fill=\"#231A15\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 79 L92 74\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 74 L124 79\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#8F5B3C\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 116 Q95 112 100 116 Q105 120 110 116\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "happy": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#8A3B2E\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#74301F\"/><path d=\"M70 146 Q100 166 130 146\" stroke=\"#74301F\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M92 158 L90 182 M108 158 L110 182\" stroke=\"#EFE2CE\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#8F5B3C\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#8F5B3C\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#A86E4B\"/><path d=\"M62 80 Q60 42 100 40 Q140 42 138 80 Q134 62 118 58 Q100 64 82 58 Q66 62 62 80 Z\" fill=\"#231A15\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 74 L92 76\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 74\" stroke=\"#231A15\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#8F5B3C\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M86 110 Q100 126 114 110 Z\" fill=\"#7A3B30\"/><path d=\"M90 111 L110 111\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"}, "sarah": {"ok": "<path d=\"M58 84 Q54 40 100 38 Q146 40 142 84 L148 158 Q100 172 52 158 Z\" fill=\"#6B3E26\"/><ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#D9A441\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#BF8D33\"/><path d=\"M82 142 L100 176 L118 142 Z\" fill=\"#FBF6EE\"/><circle cx=\"100\" cy=\"186\" r=\"2.6\" fill=\"#BF8D33\"/><circle cx=\"100\" cy=\"196\" r=\"2.6\" fill=\"#BF8D33\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#D9AE85\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#EDC7A1\"/><path d=\"M62 84 Q60 42 102 42 Q142 44 140 86 Q128 62 108 56 Q90 70 62 84 Z\" fill=\"#6B3E26\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 76 L92 76\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 76\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#D9AE85\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 113 Q100 118 110 113\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "worried": "<path d=\"M58 84 Q54 40 100 38 Q146 40 142 84 L148 158 Q100 172 52 158 Z\" fill=\"#6B3E26\"/><ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#D9A441\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#BF8D33\"/><path d=\"M82 142 L100 176 L118 142 Z\" fill=\"#FBF6EE\"/><circle cx=\"100\" cy=\"186\" r=\"2.6\" fill=\"#BF8D33\"/><circle cx=\"100\" cy=\"196\" r=\"2.6\" fill=\"#BF8D33\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#D9AE85\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#EDC7A1\"/><path d=\"M62 84 Q60 42 102 42 Q142 44 140 86 Q128 62 108 56 Q90 70 62 84 Z\" fill=\"#6B3E26\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 79 L92 74\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 74 L124 79\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#D9AE85\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 116 Q95 112 100 116 Q105 120 110 116\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "happy": "<path d=\"M58 84 Q54 40 100 38 Q146 40 142 84 L148 158 Q100 172 52 158 Z\" fill=\"#6B3E26\"/><ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#D9A441\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#BF8D33\"/><path d=\"M82 142 L100 176 L118 142 Z\" fill=\"#FBF6EE\"/><circle cx=\"100\" cy=\"186\" r=\"2.6\" fill=\"#BF8D33\"/><circle cx=\"100\" cy=\"196\" r=\"2.6\" fill=\"#BF8D33\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#D9AE85\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#D9AE85\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#EDC7A1\"/><path d=\"M62 84 Q60 42 102 42 Q142 44 140 86 Q128 62 108 56 Q90 70 62 84 Z\" fill=\"#6B3E26\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 74 L92 76\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 74\" stroke=\"#4E2C1A\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#D9AE85\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M86 110 Q100 126 114 110 Z\" fill=\"#7A3B30\"/><path d=\"M90 111 L110 111\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"}, "jordan": {"ok": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#3F5E7A\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#344F67\"/><path d=\"M78 142 L100 168 L122 142 L114 140 L100 156 L86 140 Z\" fill=\"#344F67\"/><path d=\"M100 168 L100 200\" stroke=\"#D4AF6A\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#573826\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#573826\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#573826\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#6B4630\"/><circle cx=\"70\" cy=\"62\" r=\"14\" fill=\"#1B1411\"/><circle cx=\"86\" cy=\"48\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"104\" cy=\"44\" r=\"16\" fill=\"#1B1411\"/><circle cx=\"122\" cy=\"50\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"134\" cy=\"64\" r=\"13\" fill=\"#1B1411\"/><circle cx=\"64\" cy=\"78\" r=\"9\" fill=\"#1B1411\"/><circle cx=\"138\" cy=\"80\" r=\"9\" fill=\"#1B1411\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 76 L92 76\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 76\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#573826\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 113 Q100 118 110 113\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "worried": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#3F5E7A\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#344F67\"/><path d=\"M78 142 L100 168 L122 142 L114 140 L100 156 L86 140 Z\" fill=\"#344F67\"/><path d=\"M100 168 L100 200\" stroke=\"#D4AF6A\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#573826\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#573826\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#573826\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#6B4630\"/><circle cx=\"70\" cy=\"62\" r=\"14\" fill=\"#1B1411\"/><circle cx=\"86\" cy=\"48\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"104\" cy=\"44\" r=\"16\" fill=\"#1B1411\"/><circle cx=\"122\" cy=\"50\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"134\" cy=\"64\" r=\"13\" fill=\"#1B1411\"/><circle cx=\"64\" cy=\"78\" r=\"9\" fill=\"#1B1411\"/><circle cx=\"138\" cy=\"80\" r=\"9\" fill=\"#1B1411\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 79 L92 74\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 74 L124 79\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#573826\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M90 116 Q95 112 100 116 Q105 120 110 116\" stroke=\"#7A3B30\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>", "happy": "<ellipse cx=\"102\" cy=\"198\" rx=\"72\" ry=\"10\" fill=\"#4A3520\" opacity=\".15\"/><path d=\"M30 200 Q32 146 100 140 Q168 146 170 200 Z\" fill=\"#3F5E7A\"/><path d=\"M112 141 Q166 148 170 200 L128 200 Q132 160 112 141 Z\" fill=\"#344F67\"/><path d=\"M78 142 L100 168 L122 142 L114 140 L100 156 L86 140 Z\" fill=\"#344F67\"/><path d=\"M100 168 L100 200\" stroke=\"#D4AF6A\" stroke-width=\"3\" stroke-linecap=\"round\"/><rect x=\"88\" y=\"118\" width=\"24\" height=\"28\" rx=\"10\" fill=\"#573826\"/><circle cx=\"61\" cy=\"92\" r=\"8\" fill=\"#573826\"/><circle cx=\"139\" cy=\"92\" r=\"8\" fill=\"#573826\"/><ellipse cx=\"100\" cy=\"88\" rx=\"38\" ry=\"42\" fill=\"#6B4630\"/><circle cx=\"70\" cy=\"62\" r=\"14\" fill=\"#1B1411\"/><circle cx=\"86\" cy=\"48\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"104\" cy=\"44\" r=\"16\" fill=\"#1B1411\"/><circle cx=\"122\" cy=\"50\" r=\"15\" fill=\"#1B1411\"/><circle cx=\"134\" cy=\"64\" r=\"13\" fill=\"#1B1411\"/><circle cx=\"64\" cy=\"78\" r=\"9\" fill=\"#1B1411\"/><circle cx=\"138\" cy=\"80\" r=\"9\" fill=\"#1B1411\"/><ellipse cx=\"84\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"85.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M76 74 L92 76\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"116\" cy=\"90\" rx=\"5\" ry=\"6.5\" fill=\"#23303A\"/><circle cx=\"117.8\" cy=\"87.5\" r=\"1.7\" fill=\"#fff\"/><path d=\"M108 76 L124 74\" stroke=\"#1B1411\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><path d=\"M99 96 Q96 104 101 105\" stroke=\"#573826\" stroke-width=\"2.6\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"76\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><circle cx=\"124\" cy=\"104\" r=\"6\" fill=\"#E08A6E\" opacity=\".22\"/><path d=\"M86 110 Q100 126 114 110 Z\" fill=\"#7A3B30\"/><path d=\"M90 111 L110 111\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>"}};const seen={};
+
+const ART={"dog": "<svg class=\"dog\" viewBox=\"-58 -84 132 88\" aria-hidden=\"true\"><path class=\"tail\" d=\"M-33,-42 q-9,-9 -12,-20\" stroke=\"#6B3A2A\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"-24\" y=\"-26\" width=\"8\" height=\"26\" rx=\"4\" fill=\"#E6DED2\"/><rect x=\"22\" y=\"-26\" width=\"8\" height=\"26\" rx=\"4\" fill=\"#E6DED2\"/><ellipse cx=\"0\" cy=\"-34\" rx=\"36\" ry=\"15\" fill=\"#FBF8F2\"/><path d=\"M-31,-40 C-22,-51 8,-53 24,-45 C20,-36 -8,-32 -31,-35 Z\" fill=\"#6B3A2A\"/><rect x=\"-31\" y=\"-28\" width=\"9\" height=\"28\" rx=\"4\" fill=\"#FBF8F2\"/><rect x=\"15\" y=\"-28\" width=\"9\" height=\"28\" rx=\"4\" fill=\"#FBF8F2\"/><path d=\"M20,-46 L35,-66 L48,-58 L33,-30 Z\" fill=\"#FBF8F2\"/><g class=\"hd\"><circle cx=\"41\" cy=\"-62\" r=\"12\" fill=\"#6B3A2A\"/><ellipse cx=\"52\" cy=\"-56\" rx=\"10\" ry=\"7\" fill=\"#FBF8F2\"/><path d=\"M44,-74 Q47,-66 46,-59\" stroke=\"#FBF8F2\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"61\" cy=\"-58\" r=\"3\" fill=\"#2B1D16\"/><circle cx=\"41\" cy=\"-64\" r=\"2.1\" fill=\"#2B1D16\"/><path d=\"M35,-68 C24,-64 23,-45 29,-38 C37,-35 41,-48 40,-63 Z\" fill=\"#5A2F22\"/><\/g><\/svg>", "sockdog": "<svg class=\"dog\" viewBox=\"-58 -84 132 88\" aria-hidden=\"true\"><path class=\"tail\" d=\"M-33,-42 q-9,-9 -12,-20\" stroke=\"#6B3A2A\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"-24\" y=\"-26\" width=\"8\" height=\"26\" rx=\"4\" fill=\"#E6DED2\"/><rect x=\"22\" y=\"-26\" width=\"8\" height=\"26\" rx=\"4\" fill=\"#E6DED2\"/><ellipse cx=\"0\" cy=\"-34\" rx=\"36\" ry=\"15\" fill=\"#FBF8F2\"/><path d=\"M-31,-40 C-22,-51 8,-53 24,-45 C20,-36 -8,-32 -31,-35 Z\" fill=\"#6B3A2A\"/><rect x=\"-31\" y=\"-28\" width=\"9\" height=\"28\" rx=\"4\" fill=\"#FBF8F2\"/><rect x=\"15\" y=\"-28\" width=\"9\" height=\"28\" rx=\"4\" fill=\"#FBF8F2\"/><path d=\"M20,-46 L35,-66 L48,-58 L33,-30 Z\" fill=\"#FBF8F2\"/><g class=\"hd\"><circle cx=\"41\" cy=\"-62\" r=\"12\" fill=\"#6B3A2A\"/><ellipse cx=\"52\" cy=\"-56\" rx=\"10\" ry=\"7\" fill=\"#FBF8F2\"/><path d=\"M44,-74 Q47,-66 46,-59\" stroke=\"#FBF8F2\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/><circle cx=\"61\" cy=\"-58\" r=\"3\" fill=\"#2B1D16\"/><circle cx=\"41\" cy=\"-64\" r=\"2.1\" fill=\"#2B1D16\"/><path d=\"M35,-68 C24,-64 23,-45 29,-38 C37,-35 41,-48 40,-63 Z\" fill=\"#5A2F22\"/><path d=\"M30,-73 Q38,-84 50,-79 L63,-72 Q69,-67 63,-63 Q58,-61 53,-66 L46,-71 Q38,-68 32,-68 Z\" fill=\"#CF4616\"/><path d=\"M30,-73 L36,-78 L39,-70 L32,-68 Z\" fill=\"#FBF6EE\"/><\/g><\/svg>", "pile": "<svg class=\"pile2\" viewBox=\"0 0 300 120\" aria-hidden=\"true\"><path d=\"M8 120Q14 66 66 68Q92 26 146 40Q206 22 228 66Q286 66 294 120Z\" fill=\"#357889\"/><path d=\"M40 120Q58 78 112 88Q150 60 190 92Q240 84 256 120Z\" fill=\"#D4AF6A\"/><path d=\"M66 68Q92 26 146 40Q132 66 100 74Z\" fill=\"#CF4616\"/><path d=\"M190 44Q222 42 228 66Q212 78 188 70Z\" fill=\"#FBF6EE\"/><path d=\"M196 52l24 10M192 61l20 8\" stroke=\"#4A9AAD\" stroke-width=\"4\"/><path d=\"M118 94Q150 78 176 98Q168 112 128 110Z\" fill=\"#9B3B5A\"/><\/svg>", "piano": "<svg class=\"piano\" viewBox=\"0 0 320 250\" aria-hidden=\"true\"><rect x=\"12\" y=\"10\" width=\"296\" height=\"15\" rx=\"5\" fill=\"#8B6A46\"/><rect x=\"20\" y=\"24\" width=\"280\" height=\"104\" fill=\"#6B4E31\"/><rect x=\"40\" y=\"38\" width=\"240\" height=\"68\" rx=\"5\" fill=\"#7A5C3C\"/><rect x=\"112\" y=\"30\" width=\"96\" height=\"68\" rx=\"3\" fill=\"#FBF6EE\"/><path d=\"M124 48H196M124 62H196M124 76H182\" stroke=\"#D8CDBA\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"8\" y=\"126\" width=\"304\" height=\"13\" rx=\"4\" fill=\"#8B6A46\"/><rect x=\"18\" y=\"138\" width=\"284\" height=\"20\" fill=\"#FBF6EE\"/><path d=\"M38 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M59 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M79 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M99 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M120 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M140 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M160 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M180 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M201 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M221 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M241 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M262 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><path d=\"M282 138V158\" stroke=\"#D8CDBA\" stroke-width=\"2\"/><rect x=\"33\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"53\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"94\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"114\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"134\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"175\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"195\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"236\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"256\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"277\" y=\"138\" width=\"10\" height=\"12\" fill=\"#17272C\"/><rect x=\"20\" y=\"158\" width=\"280\" height=\"80\" fill=\"#6B4E31\"/><rect x=\"24\" y=\"236\" width=\"24\" height=\"14\" fill=\"#4A3520\"/><rect x=\"272\" y=\"236\" width=\"24\" height=\"14\" fill=\"#4A3520\"/><\/svg>", "sleep": "<svg class=\"sleep\" viewBox=\"0 0 170 66\" aria-hidden=\"true\"><ellipse cx=\"86\" cy=\"60\" rx=\"76\" ry=\"6\" fill=\"#4A3520\" opacity=\".2\"/><path d=\"M20 46Q4 40 8 28\" stroke=\"#6B3A2A\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/><g class=\"br\"><path d=\"M16 60Q12 24 66 24Q112 24 118 60Z\" fill=\"#FBF8F2\"/><path d=\"M26 34Q56 18 100 34Q92 50 60 48Q34 48 26 34Z\" fill=\"#6B3A2A\"/><\/g><rect x=\"96\" y=\"51\" width=\"42\" height=\"9\" rx=\"4.5\" fill=\"#FBF8F2\"/><circle cx=\"126\" cy=\"42\" r=\"15\" fill=\"#6B3A2A\"/><ellipse cx=\"142\" cy=\"49\" rx=\"14\" ry=\"9\" fill=\"#FBF8F2\"/><circle cx=\"155\" cy=\"46\" r=\"3.6\" fill=\"#2B1D16\"/><path d=\"M127 40Q131 44 136 41\" stroke=\"#2B1D16\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M120 32Q106 36 106 56Q116 62 122 50Z\" fill=\"#5A2F22\"/><\/svg><i class=\"z z1\">z<\/i><i class=\"z z2\">z<\/i><i class=\"z z3\">z<\/i>", "crowd": "<svg class=\"crowd\" viewBox=\"0 0 1020 160\" preserveAspectRatio=\"xMidYMax slice\" aria-hidden=\"true\"><g class=\"cr\" style=\"animation-delay:0ms\"><path d=\"M-10 170Q-8 96 30 92Q68 96 70 170Z\" fill=\"#17272C\"/><circle cx=\"30\" cy=\"62\" r=\"27\" fill=\"#17272C\"/><\/g><g class=\"cr\" style=\"animation-delay:240ms\"><path d=\"M70 170Q72 111 110 107Q148 111 150 170Z\" fill=\"#1C2E3A\"/><circle cx=\"110\" cy=\"77\" r=\"27\" fill=\"#1C2E3A\"/><\/g><g class=\"cr\" style=\"animation-delay:60ms\"><path d=\"M150 170Q152 104 190 100Q228 104 230 170Z\" fill=\"#22343F\"/><circle cx=\"190\" cy=\"70\" r=\"27\" fill=\"#22343F\"/><\/g><g class=\"cr\" style=\"animation-delay:300ms\"><path d=\"M230 170Q232 97 270 93Q308 97 310 170Z\" fill=\"#17272C\"/><circle cx=\"270\" cy=\"63\" r=\"27\" fill=\"#17272C\"/><\/g><g class=\"cr\" style=\"animation-delay:120ms\"><path d=\"M310 170Q312 112 350 108Q388 112 390 170Z\" fill=\"#1C2E3A\"/><circle cx=\"350\" cy=\"78\" r=\"27\" fill=\"#1C2E3A\"/><\/g><g class=\"cr\" style=\"animation-delay:360ms\"><path d=\"M390 170Q392 105 430 101Q468 105 470 170Z\" fill=\"#22343F\"/><circle cx=\"430\" cy=\"71\" r=\"27\" fill=\"#22343F\"/><\/g><g class=\"cr\" style=\"animation-delay:180ms\"><path d=\"M470 170Q472 98 510 94Q548 98 550 170Z\" fill=\"#17272C\"/><circle cx=\"510\" cy=\"64\" r=\"27\" fill=\"#17272C\"/><\/g><g class=\"cr\" style=\"animation-delay:0ms\"><path d=\"M550 170Q552 113 590 109Q628 113 630 170Z\" fill=\"#1C2E3A\"/><circle cx=\"590\" cy=\"79\" r=\"27\" fill=\"#1C2E3A\"/><\/g><g class=\"cr\" style=\"animation-delay:240ms\"><path d=\"M630 170Q632 106 670 102Q708 106 710 170Z\" fill=\"#22343F\"/><circle cx=\"670\" cy=\"72\" r=\"27\" fill=\"#22343F\"/><\/g><g class=\"cr\" style=\"animation-delay:60ms\"><path d=\"M710 170Q712 99 750 95Q788 99 790 170Z\" fill=\"#17272C\"/><circle cx=\"750\" cy=\"65\" r=\"27\" fill=\"#17272C\"/><\/g><g class=\"cr\" style=\"animation-delay:300ms\"><path d=\"M790 170Q792 114 830 110Q868 114 870 170Z\" fill=\"#1C2E3A\"/><circle cx=\"830\" cy=\"80\" r=\"27\" fill=\"#1C2E3A\"/><\/g><g class=\"cr\" style=\"animation-delay:120ms\"><path d=\"M870 170Q872 107 910 103Q948 107 950 170Z\" fill=\"#22343F\"/><circle cx=\"910\" cy=\"73\" r=\"27\" fill=\"#22343F\"/><\/g><g class=\"cr\" style=\"animation-delay:360ms\"><path d=\"M950 170Q952 100 990 96Q1028 100 1030 170Z\" fill=\"#17272C\"/><circle cx=\"990\" cy=\"66\" r=\"27\" fill=\"#17272C\"/><\/g><\/svg>", "notes": "<svg class=\"notes\" viewBox=\"0 0 200 90\" aria-hidden=\"true\"><g class=\"nt\" style=\"animation-delay:0ms\"><ellipse cx=\"26\" cy=\"74\" rx=\"9\" ry=\"7\" fill=\"#FBF6EE\"/><path d=\"M34 74V40q12 3 14 14\" stroke=\"#FBF6EE\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/g><g class=\"nt\" style=\"animation-delay:350ms\"><ellipse cx=\"84\" cy=\"58\" rx=\"9\" ry=\"7\" fill=\"#FBF6EE\"/><path d=\"M92 58V24q12 3 14 14\" stroke=\"#FBF6EE\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/g><g class=\"nt\" style=\"animation-delay:700ms\"><ellipse cx=\"142\" cy=\"72\" rx=\"9\" ry=\"7\" fill=\"#FBF6EE\"/><path d=\"M150 72V38q12 3 14 14\" stroke=\"#FBF6EE\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><\/g><\/svg>", "snork": "<path d=\"M62 88H138\" stroke=\"#2D6473\" stroke-width=\"7\"/><rect x=\"67\" y=\"73\" width=\"66\" height=\"34\" rx=\"14\" fill=\"#9FC3CF\" opacity=\".5\"/><rect x=\"67\" y=\"73\" width=\"66\" height=\"34\" rx=\"14\" fill=\"none\" stroke=\"#CF4616\" stroke-width=\"6\"/><path d=\"M78 82l10-3\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M128 124Q152 124 151 98V38\" stroke=\"#CF4616\" stroke-width=\"9\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M151 52V38\" stroke=\"#FBF6EE\" stroke-width=\"9\" stroke-linecap=\"round\"/>"};
+const read=s=>s.split(' ').length*360+1500;
+const FILMS={
+marcus:{go:'Help Marcus',end:()=>begin('poster'),async run(f){const big=f.big('Owl poster<br>due Friday');f.face('ok');f.day('Monday');
+  await f.line('Marcus has an owl poster due Friday.',2900);await f.beat();
+  await f.line('He thinks about it Monday.',1700,1);f.day('Tuesday');await f.line('He thinks about it Tuesday.',1900,1);
+  f.day('Thursday night');f.face('worried');f.dim(.5);await f.line('Now it’s Thursday night, and there’s still no poster.',3300);await f.beat();
+  f.rock(big);await f.line('It’s not that he doesn’t care. Look at what he’s trying to push.',2300);f.rock(big);await f.nap(1900);await f.beat();
+  f.dim(0);f.day();await f.gone(big);f.text('One giant job is really a line of small ones.');f.face('ok');
+  const D=await f.row([['s',''],['m',''],['m',''],['l',''],['m','']],'Friday: show the class');
+  await f.line('One giant job is really a line of small ones. More dots means a bigger job.',5200);await f.beat();
+  tip(D[0],64);await f.line('Push the right one first, and it makes the next one possible.',900);for(let i=1;i<5;i++){tip(D[i],64);await f.nap(330)}tip(D[5],86);f.face('happy');await f.nap(1900);await f.beat();
+  D.forEach(d=>d.remove());f.text('You’ll learn three moves.');await f.cards(['Start it','Plan it','Finish it']);await f.line('You’ll learn three moves: start it, plan it, finish it.',1500);await f.beat();
+  f.cards0();f.face('ok');f.day('Monday');await f.line('Let’s go back to Monday and help him out.',300)}},
+sarah:{who:'sarah',go:'Help Sarah',end:()=>begin('movie',true),async run(f){
+  f.face('happy','marcus');f.down(['Questions','Answers','Poster','Practice'],'Friday');await f.tell('That’s Marcus taken care of.');await f.off();f.wipe();
+  f.on('happy');await f.tell('This is Sarah. She wants friends over for a movie on Saturday.');
+  f.prop('den',`<div class="pop">${ART.sockdog}</div>${ART.pile}`);await f.nap(700);f.cls('den','wig');await f.nap(900);f.cls('den','up');await f.tell('So far, one guest has shown up.');
+  f.face('worried');await f.tell('Nobody else even knows about it.');
+  f.face('ok');f.cls('den','tilt');await f.tell('You know how this works now. This time, you’re on your own.',600)}},
+jordan:{who:'jordan',go:'Help Jordan',end:()=>begin2('trip'),async run(f){
+  f.on('happy',null,1);f.day('Beach trip');await f.tell('Jordan’s all ready for the beach.');
+  f.face('ok',null,1);await f.tell('There’s just one problem. He hasn’t planned any of it.');
+  await f.tell('His parents said yes, as long as he does the planning.');
+  f.dim(.5);f.day('Last summer');await f.cards(['Guess: 2 hours','Real: 3½ hours']);await f.tell('He guessed that would take 2 hours. It took 3½.');
+  f.cards0();f.dim(0);f.day();f.face('ok');f.text('So in this level, the space between dominoes is time.');const D=await f.gap();await f.tell('So in this level, the space between dominoes is time. A bigger job needs a bigger space.',5200);
+  D.forEach(d=>d.remove());f.on('happy',null,1);await f.tell('He shows them the plan on Saturday. Let’s get him ready.',500)}},
+sarah2:{who:'sarah',go:'Help Sarah',end:()=>begin2('song',true),async run(f){
+  f.face('happy','jordan',1);f.down(['Who','Place','Ride','Cost'],'Beach');await f.tell('Jordan’s going to the beach.');await f.off();f.wipe();
+  f.on('happy');f.prop('pn',ART.piano+ART.notes);await f.tell('Sarah’s playing piano in the spring show on Saturday.');
+  await f.tell('At home, her last song was perfect.');f.prop('zz',ART.sleep);await f.tell('The crowd loved it.',3300);
+  f.kill('zz');f.dim(.45);f.prop('cd',ART.crowd);f.face('worried');f.cls('pn','shaky');await f.tell('Then came the show, and a much bigger crowd.');
+  f.kill('cd');f.dim(0);f.face('ok');f.uncls('pn','shaky');await f.tell('New song, new show. This one’s all you.',600)}}};
+function film(key){V.stop();const X=FILMS[key],who=X.who||'marcus',me=++run;let paused=false,P;seen[key]=true;scrollTo(0,0);go('film');
+ const v=$('fv');P=floor(v);v.insertAdjacentHTML('beforeend','<div id="fdim"></div><div id="fm"></div><div id="fx"></div><div id="fd" hidden></div><div id="fw"></div>');v.insertBefore($('fdim'),P);$('fm').style.opacity=1;
+ const f={text:s=>$('ft').textContent=s,face:(k,w,s)=>{$('fm').style.opacity=1;$('fm').innerHTML=`<svg viewBox="0 0 200 200" aria-hidden="true">${CAST[w||who][k]}${s?ART.snork:''}</svg>`},
+  on:(k,w,s)=>{f.face(k,w,s);$('fm').className='';void $('fm').offsetWidth;$('fm').className='in'},off:async()=>{$('fm').className='out';await f.nap(450);$('fm').className=''},
+  tell:async(s,ms)=>{await f.line(s,ms||read(s));await f.beat()},prop:(id,h)=>$('fx').insertAdjacentHTML('beforeend',`<div class="pr ${id}" id="p-${id}">${h}</div>`),cls:(i,c)=>$('p-'+i).classList.add(c),uncls:(i,c)=>$('p-'+i).classList.remove(c),kill:i=>$('p-'+i).remove(),hide:()=>$('fm').style.opacity=0,day:s=>{$('fd').hidden=!s;$('fd').textContent=s||''},dim:o=>$('fdim').style.opacity=o,
+  nap:async ms=>{if(calm){if(me!=run)throw 0;return}for(let t=0;t<ms;t+=50){await new Promise(r=>setTimeout(r,50));while(paused&&me==run)await new Promise(r=>setTimeout(r,80));if(me!=run)throw 0}},
+  line:async(s,ms,q)=>{f.text(s);if(calm&&!q){$('fgo').hidden=false;$('fgo').textContent='Next'}const c=V.play(s);if(!c){await f.nap(ms);return}if(calm){if(q){await c;if(me!=run)throw 0}return}await Promise.all([c,f.nap(Math.min(ms,900))]);if(me!=run)throw 0;await f.nap(450)},
+  beat:()=>calm?new Promise(r=>$('fgo').onclick=r).then(()=>{V.stop();if(me!=run)throw 0}):Promise.resolve(),
+  wait:()=>new Promise(r=>{$('fgo').hidden=false;$('fgo').textContent='Next';$('fp').hidden=true;$('fgo').onclick=r;$('fgo').focus({preventScroll:true})}).then(()=>{if(me!=run)throw 0;if(!calm)$('fgo').hidden=true}),down:(L,end)=>{const D=L.map((t,i)=>dom({z:'m',t,np:1},i));const e=dom({z:'m',t:end,end:1},L.length);P.append(...D,e);D.forEach(d=>tip(d,64));tip(e,86)},wipe:()=>P.replaceChildren(),
+  big:t=>{const d=dom({z:'xl',t,np:1},1);d.classList.add('lift');P.append(d);return d},rock:d=>{d.classList.remove('rock');void d.offsetWidth;d.classList.add('rock')},
+  gone:async d=>{d.style.opacity=0;await f.nap(450);d.remove()},
+  row:async(L,end)=>{const D=L.map(([z,t],i)=>dom({z,t},i));D.push(dom({z:'l',t:end,end:1},L.length));for(const d of D){P.append(d);await f.nap(330)}return D},
+  gap:async()=>{const S=[['Small job',0,1.3],['Big job',1.3,2.9]],D=[];for(const[t,z,g]of S){const b=strip(z*GAP,g*GAP,'giv');P.append(b);const d=dom({z:'m',t,np:1},z);P.append(d);D.push(b,d);await f.nap(700)}const e=dom({z:'m',t:'Next',end:1},4.2);P.append(e);D.push(e);return D},
+  cards:async W=>{f.hide();await f.nap(600);for(const w of W){$('fw').insertAdjacentHTML('beforeend',`<b>${w}</b>`);await f.nap(850)}},cards0:()=>$('fw').innerHTML=''};
+ $('fgo').hidden=true;$('fp').hidden=calm;$('fp').textContent='Pause';$('fs').hidden=false;$('fs').textContent='Skip';$('film').classList.remove('still');$('fp').onclick=()=>{paused=!paused;V.hold(paused);$('film').classList.toggle('still',paused);$('fp').textContent=paused?'Play':'Pause'};
+ const out=()=>{V.stop();$('film').hidden=true;X.end()};$('fs').onclick=out;$('ft').textContent='';$('ft').focus({preventScroll:true});
+ (async()=>{try{await X.run(f);$('fp').hidden=true;$('fs').hidden=false;$('fs').textContent='Watch again';$('fs').onclick=()=>film(key);$('fgo').hidden=false;$('fgo').textContent=X.go;setTimeout(()=>{if(me==run)$('film').classList.add('still')},1500);$('fgo').onclick=out;$('fgo').focus({preventScroll:true})}catch(e){if(e)throw e}})()}
+document.querySelector('[data-film]').onclick=()=>film('marcus');
+
+
+/* ================= LEVEL 2: THE GAP ================= */
+const SAY2=['Pick the job that helps the most. Then give it a time and a place.','Don’t ask how long you hope it’ll take. Ask how long it took last time. Never done it? Ask somebody who has.','When time runs short, keep what has to happen and shrink the rest.'];
+const DEEP=560;
+const LIFT={day:0,free:1,giv:2,took:4};let shN=0;
+const grow=(s,px)=>{s.style.height=px+'px';void s.offsetWidth;s.style.setProperty('--k',1)};
+function strip(z,len,cls,txt){const up=LIFT[cls.split(' ')[0]]||0;const s=document.createElement('div');s.className='strip '+cls;s.style.cssText=`height:${Math.max(0,len)}px;transform:translate3d(0,${-up}px,${-z}px) rotateX(90deg)${cls=='took'?' scaleY(var(--k,0))':''}`;if(txt)s.innerHTML=`<span>${txt}</span>`;return s}
+const at=(d,z)=>{d.style.transform=`translateZ(${-z}px)`;return d};
+const jo2=i=>{$('jo').hidden=false;$('jo').innerHTML=`<svg viewBox="0 0 400 400" aria-hidden="true">${JODI}</svg><p>${SAY2[i]}</p>${V.hear()}`;V.tip(SAY2[i])};
+const Q=()=>L2[G.st],note2=(k,ok,why,ans)=>{if(!(k in G.ok)){G.ok[k]=ok;G.why[k]=ok?'':why;mark(k,ok,ans)}};
+const btns=(L,f)=>{$('pile').innerHTML=L.map((o,i)=>`<button class="tile wide" data-i="${i}">${o}</button>`).join('');$('pile').querySelectorAll('button').forEach(b=>b.onclick=()=>f(+b.dataset.i))};
+const lbl=s=>$('v').setAttribute('aria-label',s);
+const show=()=>{const b=$('act').querySelector('.go');b?see(b):ask()};
+function clear2(m){clear();$('play').classList.remove('fixing','setting','noview');if(m)$('play').classList.add(m)}
+function begin2(st,live){run++;G={lv:2,again:live&&again(2),st,live,ok:{},why:{},n:0,ord:mix(Object.keys(L2[st].first)),wo:mix([0,1,2,3]),ao:mix([0,1,2])};go('play');live||ev('sim_start',{level:2,skill_level:2,mode:'solo'});$('play').classList.add('lv2');$('where').textContent=live?'On your own':'Level 2';scrollTo(0,0);live||got2.start?start2():warm2()}
+
+/* how it works: toast */
+function warm2(){clear2();F=floor($('v'),50,590);const base=()=>{F.replaceChildren(at(dom({z:'m',t:'Make toast',np:1},0),0))};base();lbl('A domino that says Make toast');
+ say('Here’s the new part. The space between dominoes is time.','Toast takes 3 minutes. How much time should you leave before you butter it?');
+ btns(['1 minute','3 minutes'],async i=>{const me=run,g=i?3:1,u=110;clear2();const a=at(dom({z:'m',t:'Make toast',np:1},0),0),b=at(dom({z:'m',t:'Butter it',np:1},0),g*u),s=strip(0,0,'took',''),p=strip(0,g*u,'giv');F.replaceChildren(p,s,a,b);top_();say('Push…');await wait(450);if(me!=run)return;
+  tip(a,64);grow(s,3*u);await wait(900);if(me!=run)return;if(i)tip(b,86);else{b.classList.add('stop','rock');tag(b,'Not ready')}await wait(450);if(me!=run)return;
+  lbl(i?'Make toast fell, then Butter it fell':'Make toast ran past Butter it');say(i?'The toast had time to finish.':'That’s bread. The toast wasn’t done yet.',i?'That’s all there is to it. Now try it with Jordan.':'It took 3 minutes, and you left 1.');act(i?'Meet Jordan':'Try again',i?start2:warm2);show()});ask()}
+
+/* start: which one, then when and where */
+function start2(){clear2();const S=Q();G.n=0;F=floor($('v'),37,500);const D=[...Array(4)].map((_,i)=>spot(i,i==0,i==0));D.push(dom({z:'l',t:S.goal,end:1},4));F.append(...D);lbl(S.card.join('. '));$('v').insertAdjacentHTML('beforeend',`<div class="whoc"><svg viewBox="15 32 170 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="200" fill="#F5E6D3"/>${CAST[S.who.toLowerCase()].ok}</svg><div><b>${S.card[0]}</b><p>${S.card[1]}</p></div></div>`);
+ say(S.startAsk,S.startDo);$('msg').insertAdjacentHTML('beforeend',`<span class="sr"> ${S.card.join('. ')}</span>`);$('pile').innerHTML=G.ord.map(k=>`<button class="tile ${S.first[k].z}" data-k="${k}">${S.first[k].t}${pip(S.first[k].z)}</button>`).join('');$('pile').querySelectorAll('button').forEach(b=>b.onclick=()=>lead2(b.dataset.k));ask()}
+async function lead2(k){const S=Q(),o=S.first[k],good=k==S.pick,me=run;clear2();const D=[dom(o,0)];if(good)S.jobs.filter(j=>j.k!=S.pick&&!j.x).forEach((j,i)=>D.push(dom({z:'m',t:j.t,np:1},i+1)));F.replaceChildren(...D,dom({z:'l',t:S.goal,end:1},4));top_();say('Push…');await wait(500);if(me!=run)return;
+ if(good){for(const[i,d]of D.entries()){if(i)d.classList.add('rock');else tip(d,64);await wait(260)}}else if(o.falls){tip(D[0],86);await wait(400)}else{D[0].classList.add('stop','rock');tag(D[0],'Not yet');await wait(600)}if(me!=run)return;
+ if(G.s1==null){G.s1=good;G.f1=k;if(!good)G.sw=`You pushed “${o.t}.” ${o.say}`}lbl(o.t+(good?' fell, and the others are ready':' didn’t help'));say(o.say);
+ if(good)act('Pick a time',when2);else if(G.live)act('Keep going',when2);else{if(++G.n>1)jo2(0);act('Try another one',start2)}show()}
+function when2(){const S=Q();clear2();G.n=0;{const D=[dom(S.first[S.pick],0)];S.jobs.filter(j=>j.k!=S.pick&&!j.x).forEach((j,i)=>D.push(dom({z:'m',t:j.t,np:1},i+1)));F.replaceChildren(...D,dom({z:'l',t:S.goal,end:1},4));tip(D[0],64);lbl(S.first[S.pick].t+' is first in line')}say((G.live&&!G.s1?`${S.who} starts with “${S.first[S.pick].t}.” `:'')+S.whenAsk);btns(G.wo.map(i=>S.when[i][0]),j=>{const w=S.when[G.wo[j]];clear2();top_();
+  note2('start',!!(G.s1&&w[1]),G.s1===false?G.sw:`You picked “${w[0]}.” ${w[2]}`,G.f1+','+G.wo[j]);say(w[2],w[1]?`${S.first[S.pick].t}: ${w[0][0].toLowerCase()==w[0][0]?w[0]:w[0].replace(/^Today/,'today')}.`:'');
+  if(w[1]){did('start');if(!G.live)jo2(0);act('Next: plan the rest',book2)}else if(G.live)act('Keep going',book2);else{if(++G.n>1)jo2(0);act('Try another time',when2)}show()});ask()}
+
+/* plan: the missing job, then the room each one needs */
+function book2(){const S=Q();clear2('noview');say(S.bookAsk,'Read the notes. Then tap the job that’s missing.');$('res').innerHTML=`<div class="paper"><b>${S.who}’s notes</b>${S.book.map(x=>`<p>${x}</p>`).join('')}</div>`;
+ btns(G.ao.map(i=>S.add[i][0]),j=>{const w=S.add[G.ao[j]];$('pile').innerHTML='';if(G.p1==null){G.p1=!!w[1];if(!w[1])G.pw=`You picked “${w[0]}.” The missing job was “${S.add.find(x=>x[1])[0]}.”`}top_();say(w[2]);
+  if(w[1])act('Set the time',()=>room2());else if(G.live)act('Keep going',()=>room2());else act('Look again',book2);show()});ask()}
+const nights=(S,H,days)=>{const o=[],n=H/days.length,u=DEEP/H;days.forEach((d,i)=>o.push(strip(i*n*u,n*u,'day'+(i%2?' odd':''),d)));return o};
+function table2(S,jobs,H,days,goal,aside){G.side=[];const u=DEEP/H;F.replaceChildren(...nights(S,H,days));G.d=[];G.tk=[];let z=0;for(const j of jobs){F.append(strip(z,j.h*u,'giv'));G.tk.push(strip(z,0,'took'));const d=at(dom({z:'t',t:j.s,np:1},0),z);G.d.push(d);z+=j.h*u}
+ const left=DEEP-z;if(left>20)F.append(strip(z,left,'free','<em>empty</em>'));F.append(...G.tk,...G.d);const e=at(dom({z:'g',t:goal,end:1},0),Math.max(DEEP,z));F.append(e);G.d.push(e);G.z=u;
+ (aside||[]).forEach((j,i)=>{const d=dom({z:'t',t:j.s,np:1},0);d.style.transform=`translate3d(${innerWidth<761?128:196}px,0,${-(110+i*150)}px)`;tag(d,j.ok?'No time':'Skipped');d.classList.add('aside');F.append(d);if(j.ok)G.side.push(d)})}
+function room2(){const S=Q();G.v=G.v||S.jobs.map(j=>j.from);clear2('setting');F=floor($('v'),50,590);const add=S.add.find(x=>x[1])[0];
+ say(S.planAsk,(G.live&&!G.p1&&G.n==0&&!('plan' in G.ok)?`The missing job was “${add}.” `:'')+S.planDo);
+ $('pile').innerHTML=S.jobs.map((j,i)=>`<div class="row"><div><b>${j.t}</b><p>${j.note}</p></div><div class="step" role="group" aria-label="Time for ${j.t}"><button data-i="${i}" data-d="-.5" aria-label="Less time for ${j.t}">−</button><output aria-live="polite"></output><button data-i="${i}" data-d=".5" aria-label="More time for ${j.t}">+</button></div></div>`).join('')+'<p class="sum"></p>';
+ const paint=()=>{const T=G.v.reduce((a,b)=>a+b),L=S.hours-T;$('pile').querySelectorAll('output').forEach((o,i)=>{const n=hr(G.v[i]);if(o.textContent!=n)o.textContent=n});$('pile').querySelectorAll('.step button').forEach(b=>{const d=+b.dataset.d;b.setAttribute('aria-disabled',d<0?G.v[b.dataset.i]<=.5:L<=0)});
+  $('pile').querySelector('.sum').textContent=`${hr(T)} planned. ${L?hr(L)+' empty.':'Nothing empty.'}`.replace(/^./,c=>c.toUpperCase());table2(S,S.jobs.map((j,i)=>({...j,h:G.v[i]})),S.hours,S.days,S.goal);lbl(S.jobs.map((j,i)=>j.t+', '+hr(G.v[i])).join('; ')+'; '+hr(L)+' empty; '+S.goal)};
+ $('pile').querySelectorAll('.step button').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')=='true')return;G.v[b.dataset.i]+=+b.dataset.d;paint()});paint();act('Push',push2);ask()}
+async function push2(){const S=Q(),me=run,x=run2(G.st,G.v),n=S.jobs.length;clear2();top_();say('Push…');await wait(400);if(me!=run)return;
+ for(let i=0;i<n;i++){const long=x.at===i;tip(G.d[i],long?14:64);if(long)tag(G.d[i],'Still going');grow(G.tk[i],S.jobs[i].need*G.z);if(long)G.tk[i].classList.add('long');await wait(520);if(me!=run)return;if(long){const e=G.d[i+1];e.classList.add('stop','rock');tag(e,'Not ready');if(G.v[i]*G.z<60)e.style.transform+=' translateY(-34px)';await wait(600);if(me!=run)return;break}}
+ if(x.at===null){tip(G.d[n],86);await wait(400)}else if(x.at<0){G.d[n].classList.add('rock');await wait(500)}if(me!=run)return;
+ note2('plan',!!(G.p1&&x.ok),x.ok?G.pw:x.why,G.v.join(','));lbl(x.ok?'Every job fell, and there was room left':x.why);
+ if(x.ok){did('plan');say(`Every job had enough time, with ${hr(x.left)} to spare.`,G.live&&!G.p1?'Your times all worked. The only miss was the job she left out.':'That empty space is the gap. It’s there for whatever goes wrong.');if(!G.live)jo2(1);act(S.skip,()=>slip2());return show()}
+ say(x.at<0?'It fits, but that’s not enough room for a surprise.':`“${x.at+1<n?S.jobs[x.at+1].t:S.goal}” isn’t ready.`,x.why);if(G.live)act(S.skip,()=>slip2());else{if(++G.n>1)jo2(1);act('Change the times',room2)}show()}
+
+/* finish: Friday, with less time than planned */
+function slip2(){const S=Q();G.n2=G.n2||0;clear2('fixing');F=floor($('v'),50,590);G.x=G.x||S.fix.map(()=>null);
+ say((G.live&&G.ok.plan===false?'Say Sarah fixed her plan. ':'')+S.slip,S.slipDo);$('pile').innerHTML=S.fix.map((j,i)=>`<div class="opt" role="group" aria-label="${j.t}"><b>${j.t}</b><div>${j.o.map((o,q)=>`<button data-i="${i}" data-q="${q}">${o[0]}<span>${o[1]?hr(o[1]):'no time'}</span></button>`).join('')}</div></div>`).join('')+'<p class="sum"></p>';
+ const paint=()=>{$('pile').querySelectorAll('.opt button').forEach(b=>b.setAttribute('aria-pressed',G.x[b.dataset.i]==b.dataset.q&&G.x[b.dataset.i]!=null));const T=G.x.reduce((a,q,i)=>a+(q==null?0:S.fix[i].o[q][1]),0);$('pile').querySelector('.sum').textContent=G.live?`${S.He}’s got ${hr(S.have)}. Does it fit?`:G.x.every(q=>q==null)?`${S.He}’s got ${hr(S.have)}. Nothing’s picked yet.`:`You’ve picked ${hr(T)}. ${S.He}’s got ${hr(S.have)}.`;
+  const J=S.fix.map((j,i)=>({s:j.s,h:G.x[i]==null?0:j.o[G.x[i]][1]})).filter(j=>j.h);table2(S,J,Math.max(S.have,T),[S.day],S.goal,S.fix.map((j,i)=>({s:j.s,q:G.x[i],o:j.o[G.x[i]||0]})).filter(j=>j.q!=null&&!j.o[1]).map(j=>({s:j.s,ok:j.o[2]})));if(T>S.have&&!G.live)G.d[J.length].classList.add('stop');lbl(`${S.day}: `+(J.map(j=>j.s+', '+hr(j.h)).join('; ')||'nothing picked yet'));const all=G.x.every(q=>q!=null);if(all!=!!$('act').innerHTML)act(all?'Check it':'',check2)};
+ $('pile').querySelectorAll('.opt button').forEach(b=>b.onclick=()=>{G.x[b.dataset.i]=+b.dataset.q;paint()});paint();ask()}
+async function check2(){const S=Q(),me=run,x=fix2(G.st,G.x);clear2();top_();say('Let’s see…');await wait(400);if(me!=run)return;if(x.ok){for(const d of [...G.d.slice(0,-1),...G.side]){tip(d,64);await wait(260)}tip(G.d[G.d.length-1],86);await wait(400)}if(me!=run)return;note2('fix',x.ok,x.why,G.x.join(','));
+ if(!x.ok){say(x.why);if(G.live)act('See how you did',results);else{if(++G.n2>1)jo2(2);act('Change the plan',slip2)}return show()}
+ did('fix');say(S.fits,G.side.length&&S.none?S.none:G.live?'':S.fit2);if(!G.live)jo2(2);act('See Saturday',()=>{clear2();top_();say(S.done);act(G.live?'See how you did':'Now you’re on your own',G.live?results:()=>film('sarah2'));show()});show()}
+
+/* ---------- series page ---------- */
+const medal=s=>`<svg class="medal" viewBox="0 0 120 120" aria-hidden="true">${s==2?'<circle cx="60" cy="60" r="54" fill="#D4AF6A"/><path d="M60 6A54 54 0 0 1 60 114Z" fill="#A5825A" opacity=".5"/><circle cx="60" cy="60" r="40" fill="#FBF6EE"/><path d="M40 61L54 76L82 44" stroke="#CF4616" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':s==1.5?'<circle cx="60" cy="60" r="48" fill="none" stroke="#D4AF6A" stroke-width="11"/><path d="M41 61L55 75L81 45" stroke="#D4AF6A" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':s==1?'<circle class="trk" cx="60" cy="60" r="48" fill="none" stroke-width="11"/><path d="M60 12A48 48 0 0 1 60 108" fill="none" stroke="#D4AF6A" stroke-width="11" stroke-linecap="round"/>':'<circle class="dsh" cx="60" cy="60" r="49" fill="none" stroke-width="5" stroke-dasharray="10 9"/>'}</svg>`;
+try{const s=JSON.parse(localStorage.getItem('spf-got'));if(s){Object.assign(got,s[0]);Object.assign(got2,s[1]);Object.assign(tried,s[2]||{});Object.assign(steps,s[3]||{})}const q=JSON.parse(localStorage.getItem('spf-rec'));if(q){mergeRec(REC,q);REC.uid=q.uid||'';REC.cleared=q.cleared||0}}catch(e){}
+function home(back){V.stop();run++;go('home');finish();board();scrollTo(0,0);if(back)document.querySelector('#home h1').focus({preventScroll:true})}
+const doneIn=lv=>Object.keys(steps).filter(k=>k.startsWith('l'+lv+'-')).length;
+function board(){
+ $('lv').innerHTML=[['The Line','One job, one line. Marcus has an owl poster due Friday.'],['The Gap','Jordan wants a beach trip. His parents said yes, if he plans it.'],['Two Lines','Two things due the same week, and other people who have to say yes.']].map((l,i)=>`<article><p>Level ${i+1}${i<2&&doneIn(i+1)?` · <span class="lvs">${doneIn(i+1)==6?'✓ Finished':doneIn(i+1)+' of 6 steps done'}</span>`:''}</p><h3>${l[0]}</h3><p>${l[1]}</p>${i>1?'<span class="soon">Coming soon</span>':`<button class="go" data-lv="${i+1}" aria-label="Play Level ${i+1}">Play</button>`}</article>`).join('');
+ const st=(i,j)=>j>1?-1:(j?got2:got)[K[i]],ALL=[0,1,2].flatMap(i=>[0,1].map(j=>st(i,j)));const nS=ALL.filter(x=>x==2).length;
+
+ $('tot').textContent=nS?`You’ve shown ${nS} of 6 so far.`:'Play a level, and what you show lands here.';
+ $('sk').innerHTML=NAMES.map((n,i)=>`<div class="sk"><h3>${n}</h3>${CAN[i].map((c,j)=>{const s=st(i,j);return `<div class="cell s${s<0?'x':s==1.5?'1':s}">${medal(s)}<div><b>Level ${j+1}</b><p>${c}</p><span class="st">${s==2?'Showed it':s==1.5?'Got it on a second try':s==1?'Right on the first try. Now do it on your own.':s==0?'Not yet':'Coming soon'}</span></div></div>`}).join('')}</div>`).join('');
+ document.querySelectorAll('[data-play],[data-lv="1"]').forEach(b=>b.onclick=()=>toLevel(1));document.querySelector('[data-lv="2"]').onclick=()=>toLevel(2)}
+document.querySelector('[data-home]').onclick=()=>home(1);
+{let arm;$('rv').onclick=()=>{if(!arm){arm=1;$('rv').textContent='Tap again to clear every badge on this device';setTimeout(()=>{arm=0;$('rv').textContent='Clear my badges'},4000);return}arm=0;for(const k of K)got[k]=got2[k]=0;wipe(tried);wipe(steps);REC.cleared=1;keepGot();$('rv').textContent='Clear my badges';const y=scrollY;home();scrollTo(0,y)}}
+{const f=floor($('hv'));[['s','Start it',64],['m','Plan it',64],['m','Finish it',22],['l','Done',0]].forEach(([z,t,a],i)=>{const d=dom({z,t,end:i==3},i);f.append(d);tip(d,a)})}
+home();
+/* Present mode (AA-166), as on the sims: teacher accounts only, asked for by #present, else this
+   teacher's last choice. The class starts from a clean board; the teacher's own comes back after. */
+let kept=null;
+function setPresent(on,quiet){if(on&&!TEACHER||PRESENT===on)return;
+ if(on){kept=JSON.stringify([got,got2,tried,steps]);for(const k of K)got[k]=got2[k]=0;wipe(tried);wipe(steps);PRESENT=true}
+ else{PRESENT=false;const s=JSON.parse(kept);Object.assign(got,s[0]);Object.assign(got2,s[1]);wipe(tried);Object.assign(tried,s[2]);wipe(steps);Object.assign(steps,s[3])}
+ for(const e of[document.documentElement,document.body])e.classList.toggle('present',on);$('present').setAttribute('aria-pressed',String(on));if(!$('home').hidden)board();if(!quiet)send('track','present_mode',{on:on})}
+$('present').onclick=()=>{setPresent(!PRESENT);window.AgPresent.remember(TEACHER.uid,PRESENT)};
+if(window.AgPresent)window.AgPresent.whenTeacher(t=>{TEACHER=t;$('present').hidden=false;if(window.AgPresent.decide(t.uid))setPresent(true)});
+{let last=0,el=null;const guard=e=>{const b=e.target.closest('button');if(!b||!e.detail)return;const n=performance.now();if(n-last<420&&b!==el){e.preventDefault();e.stopImmediatePropagation();return}last=n;el=b};
+for(const i of['play','film'])$(i).addEventListener('click',guard,true);addEventListener('keydown',e=>{if(e.repeat&&(e.key=='Enter'||e.key==' ')&&e.target.closest('button'))e.preventDefault()},true)}
+}
+</script></body></html>

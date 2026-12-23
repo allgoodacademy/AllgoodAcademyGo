@@ -908,6 +908,43 @@
         "step": 21
       }
     },
+    "sel.self.first-step": {
+      "name": "Pick a first step",
+      "studentName": "Start it",
+      "canDo": "I can pick a small first step that makes the next one possible.",
+      "standards": [
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-start"
+      }
+    },
+    "sel.self.order-and-time": {
+      "name": "Put jobs in order and leave time",
+      "studentName": "Plan it",
+      "canDo": "I can put jobs in order and leave enough time for each one.",
+      "standards": [
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-plan"
+      }
+    },
+    "sel.self.finish-check": {
+      "name": "Tell what's really finished",
+      "studentName": "Finish it",
+      "canDo": "I can tell what's done, what's left, and what to do about it.",
+      "standards": [
+        "CASEL Self-Management",
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-finish"
+      }
+    },
     "es.grammar.past.background-event": {
       "name": "Scene or event (imperfect or preterite)",
       "studentName": "Scene or event: cantaban · falló",
