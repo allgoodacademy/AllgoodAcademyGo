@@ -9,6 +9,7 @@
 //   3. The logo and the menu keep clear space between them, and the bulb keeps its shape.
 //   4. The four AI Decisions Labs show four different pictures, each with its lead medal.
 //   5. An option marked with the arrow keys stays marked when the badges load late.
+//   6. A crowded top bar settles on one layout, however wide the text renders.
 // Skips (does not fail) without Playwright or without a built demo.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -143,4 +144,22 @@ test('AA-173: the marked search result stays marked when badges load late', { sk
         assert.equal((await marked()).what, null, 'opened again, nothing marked');
         await ctx.close();
     }
+});
+
+test('a crowded top bar settles, however wide the text renders', { skip, timeout: 180000 }, async () => {
+    const { ctx, page } = await start('t-just', 1024, 768);
+    const style = await page.addStyleTag({ content: 'x{}' });
+    for (let px = 0; px <= 2; px += 0.2) {
+        await style.evaluate((e, n) => { e.textContent = `.sc-top *{letter-spacing:${n}px!important}`; }, px);
+        await page.waitForTimeout(400);
+        const flips = await page.evaluate(() => new Promise((done) => {
+            let n = 0, k = 0;
+            const o = new MutationObserver((l) => { n += l.length; });
+            o.observe(document.querySelector('#sc-srch'), { attributes: true, attributeFilter: ['data-fit'], attributeOldValue: true });
+            const step = () => { if (++k < 20) requestAnimationFrame(step); else { o.disconnect(); done(n); } };
+            requestAnimationFrame(step);
+        }));
+        assert.equal(flips, 0, `letter-spacing ${px.toFixed(1)}px: the bar is still changing its layout`);
+    }
+    await ctx.close();
 });

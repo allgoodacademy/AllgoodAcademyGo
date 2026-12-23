@@ -521,11 +521,25 @@ function crowded() {
     }
     return false;
 }
+const FITS = ['wide', 'mid', 'btn', 'word', 'tight'], FIT_TRIES = 4;
+let fitKey = null, fitTries = 0, fontsN = 0;
+// What decides how much room the bar needs: the window, the face, the fonts, and what .sc-me holds.
+function barKey() {
+    const me = wrap.closest('.sc-me');
+    return [innerWidth, face(), fontsN, ...[...(me ? me.children : [])].filter((el) => !el.contains(wrap))
+        .map((el) => `${el.hidden}${el.querySelectorAll('[hidden]').length}${el.textContent}`)].join('|');
+}
 function fit() {
     // Never while the box is in use: hiding a focused box would drop the person's focus.
     if (!wrap || open || wrap.classList.contains('open') || document.activeElement === input) return;
     const top = wrap.closest('.sc-top');
-    for (const f of ['wide', 'mid', 'btn', 'word', 'tight']) {
+    // Each try starts from the widest layout, and changing the layout can move the bar a frame
+    // late, which asks for another fit: with text a little wider than usual that never ended
+    // (CI caught it, AA-177). So the same bar gets FIT_TRIES fresh tries, then only tightens.
+    const key = barKey();
+    if (key !== fitKey) { fitKey = key; fitTries = 0; }
+    const from = ++fitTries > FIT_TRIES ? Math.max(0, FITS.indexOf(wrap.dataset.fit)) : 0;
+    for (const f of FITS.slice(from)) {
         wrap.dataset.fit = f;
         // Last: the bar's own next collapse steps at once (the wordmark's words, the pills' words,
         // tighter gaps: showcase.css "tight"), where text renders wider than usual.
@@ -579,13 +593,13 @@ export function mount(host, hooks) {
         new MutationObserver(refit).observe(html, { attributes: true, attributeFilter: ['class'] });
     }
     // Chromium can apply the bar's own :has() rules a frame late (showcase.css, AA-140), which
-    // moves things after a fit: watch the bar's size too. fit() leaves the same layout each time
-    // it runs on the same bar, so this settles.
+    // moves things after a fit: watch the bar's size too. fit() only tightens
+    // after a few tries on the same bar, so this settles.
     // Web fonts arriving late widen the tabs and push the buttons right without resizing .sc-me,
     // so every part of the bar is watched, and the fonts too (CI caught it, AA-160).
     const bar = me && me.closest('.sc-top');
     if (bar && window.ResizeObserver) { const ro = new ResizeObserver(refit); [bar, ...bar.children, ...me.children].forEach((el) => ro.observe(el)); }
-    if (document.fonts) { document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone', refit); }
+    if (document.fonts) { document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone', () => { fontsN++; refit(); }); }
     refit();
     window.addEventListener('scroll', () => { if (open) place(); }, { passive: true });
     ['ag:dash', 'ag:teacher', 'ag:role'].forEach((ev) => window.addEventListener(ev, () => { label(); if (open) draw(); }));
