@@ -1,0 +1,39 @@
+# For schools walk (PI1, AA-183): the one page for principals and IT at 1366 and 390 px, by
+# keyboard, with axe (WCAG 2.2 AA), and printed. No emulators: the page is static.
+name: For schools walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/for-schools/**'
+      - 'nav/**'
+      - 'public/assets/css/design-tokens.css'
+      - 'public/assets/css/fonts.css'
+      - 'tests/for-schools-walk.test.mjs'
+      - '.github/workflows/for-schools-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:for-schools-walk
+        env:
+          SCHOOLS_SHOTS: ${{ runner.temp }}/for-schools-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: for-schools-shots
+          path: ${{ runner.temp }}/for-schools-shots
+          if-no-files-found: ignore
