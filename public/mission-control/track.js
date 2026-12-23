@@ -45,6 +45,10 @@ export const T_ACTION_META = {
     // options) | 'later' (Not now); rule: 1 (next in the pack), 2 (weakest skill), 3 (most
     // assigned); itemId: the lesson it suggested.
     nx_card: ['event', 'rule', 'itemId'],
+    // AA-185 (RK1): Start a new semester. event: the card ('show' | 'start' | 'keep'), the class
+    // menu ('menu'), then the sheet ('saved' | 'skip_save' | 'fresh' | 'assign' | 'wall'); itemId:
+    // the first lesson whose Assign was pressed ('assign' only).
+    restart_kit: ['event', 'itemId'],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule', 'method', 'classCode'];
 
