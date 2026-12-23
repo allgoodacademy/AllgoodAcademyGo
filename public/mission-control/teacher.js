@@ -1858,7 +1858,7 @@ function drillSimHtml(it, who) {
         : `<p class="empty">${d.eventsKnown ? 'No predictions recorded yet.' : 'Prediction detail appears once the teacher read grant for activity events is live.'}</p>`;
     // A Skills Lab (AA-166): the on-your-own answers stand where a simulation's guesses do. Its steps
     // count in any order, so a step is a number done, never a place.
-    const own = d.skillLab ? `<div class="box"><h3>On their own, first try</h3><p class="sub">After a practice story with help, students do the same three jobs alone. Later tries don't count here.</p>${
+    const own = d.skillLab ? `<div class="box"><h3>On their own, first try</h3><p class="sub">After a practice story with help, students do the same three moves alone. Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(skillLabItem(c.key))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
     return reteachHtml(it, worthFiveMinutes(d))
@@ -2560,7 +2560,7 @@ function renderAssign() {
     const n = changeCount();
     const summary = assignmentSummary({ modules: [...state.draft.modules], games: [...state.draft.games], sims: [...state.draft.sims], catalog: state.catalog });
     pane.innerHTML = ro + intro + packs
-        + (skillLabs.length ? group('Skills Labs', 'Short lessons with Jodi on getting things done. Each one has levels', skillLabs) : '')
+        + (skillLabs.length ? group('Skills Labs', 'Short lessons with Jodi: getting things done and making decisions', skillLabs) : '')
         + (games.length ? group('Games', `${GAME_MINUTES}–10 minutes · warm-ups and quick checks`, games) : '')
         + (sims.length ? group('Simulations', 'Project with Present mode, or students play on their own', sims) : '')
         + (stories.length ? group('Español stories', 'Spanish stories students play on their own, about 30–35 minutes each', stories) : '')

@@ -664,7 +664,7 @@ function focusShelf(ci, k = 0) {
     </section>`;
 }
 // Skills Labs (AA-166): right after the Lab Packs, on Home (both faces) and the Labs tab.
-const skillLabsRow = (o = {}) => row('Skills Labs', of('skill-lab'), { note: 'Getting things done, one level at a time', ...o });
+const skillLabsRow = (o = {}) => row('Skills Labs', of('skill-lab'), { note: 'Getting things done and making decisions', ...o });
 function packItems(id) {
     const items = ITEMS.filter((i) => i.pack === id && (i.type === 'lab' || i.type === 'challenge'));
     return items.sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
