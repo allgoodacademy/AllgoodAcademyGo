@@ -105,10 +105,19 @@ async function context(viewport = { width: 1366, height: 650 }) {
     });
     return ctx;
 }
+const FIRESTORE_CHANNEL = /\/google\.firestore\.v1\.Firestore\/(Listen|Write)\/channel\?/;
 function watchErrors(page) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e}`));
-    page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(`console.error: ${m.text()}`); });
+    page.on('console', (m) => {
+        if (m.type() !== 'error' || /net::ERR_FAILED/.test(m.text())) return;
+        const at = (m.location() || {}).url || '';
+        // Firestore's own WebChannel: a connection the SDK dropped right after a page loads answers
+        // its first long-poll with a 400 (PR #261; live-assignments-walk has the full story). Every
+        // other failed request still counts, and names its URL.
+        if (/status of 400\b/.test(m.text()) && FIRESTORE_CHANNEL.test(at)) return;
+        errors.push(`console.error: ${m.text()}${at ? ` [${at}]` : ''}`);
+    });
     return errors;
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
