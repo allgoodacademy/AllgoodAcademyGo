@@ -209,6 +209,19 @@ export const ARTICLES = [
         words: 'kick out wrong student take off roster list left moved unenroll drop duplicate twice extra name',
     },
     {
+        id: 'new-semester', who: 'teacher', group: 'Your class', read: '1-minute read',
+        title: 'Start a new semester',
+        steps: [
+            'Open the class pill at the top right and choose **Start a new semester**. In January and in August and September, Home also asks: press **Start fresh**.',
+            'Press **Download my results**. You get one file with each student, each lesson you assigned, whether they finished, and how many they got right on the first try. It opens in Excel and Google Sheets.',
+            'Name the new class. On Pro, press **Make the new class**: your old class stays. On the free plan, type the old class code and press **Replace my class**.',
+            'Press **Assign** on a first lesson, then **Show the code on screen**. Students join with the new code.',
+        ],
+        tip: 'On the free plan the old class goes, with its reports, and its code stops working, so save your results first. Students keep their own work. If you shared lessons in Google Classroom, those posts have the old code: share them again. Happy with the class you have? Press **Keep my class** and we won\'t ask again until next semester.',
+        success: 'class',
+        words: 'new semester term year january august fresh start over reset class archive export download results csv spreadsheet excel google sheets grades save new code keep my class replace',
+    },
+    {
         id: 'pro', who: 'teacher', group: 'Pro and guides', read: '30-second read',
         title: 'Pro: what you get and how to pay',
         steps: [
@@ -397,7 +410,7 @@ export const ARTICLES = [
 export const ON_VIEW = {
     teacher: {
         home: ['first-5-minutes', 'assign-whole-class', 'see-where-stuck'],
-        class: ['see-where-stuck', 'assign-group', 'more-classes'],
+        class: ['see-where-stuck', 'assign-group', 'more-classes', 'new-semester'],
         students: ['assign-group', 'remove-student', 'lost-progress', 'privacy'],
         reports: ['see-where-stuck', 'assign-group', 'privacy'],
         guides: ['guides', 'pro'],

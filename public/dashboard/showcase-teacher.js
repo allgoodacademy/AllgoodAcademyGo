@@ -122,6 +122,7 @@ function clsMenuHTML() {
         ${rows}
         <button class="sc-ai" type="button" data-t="newclass">${ICON.plus}New class${t.pro ? '' : '<em class="sc-pro">Pro</em>'}</button>
         ${t.readOnly ? '' : '<button class="sc-ai" type="button" data-t="rename"><span class="sc-ico" aria-hidden="true"></span>Rename this class</button>'}
+        ${t.readOnly || !window.AARestart ? '' : '<button class="sc-ai" type="button" data-t="restart"><span class="sc-ico" aria-hidden="true"></span>Start a new semester</button>'}
         <button class="sc-ai" type="button" data-t="delete"><span class="sc-ico" aria-hidden="true"></span>Delete this class</button>
         <div class="sc-aset sc-cmcode"><span>Class code <b>${esc(t.code)}</b></span><button class="sc-mini" type="button" data-t="copy">Copy<span class="sr"> the class code</span></button></div>
         <button class="sc-ai" type="button" data-t="wall">${ICON.screen}Show the code on screen</button>
@@ -449,7 +450,7 @@ function drawSaved(dlg, i, focusSel) {
 // shows only when Google's window didn't open (the browser blocked it).
 // /js/gc-share.js opens Google's share page directly: no Google script (AA-148).
 // Text only, no logo: Google's branding rules allow only its official Classroom icon, unaltered.
-function gcHTML(i, where) {
+export function gcHTML(i, where) {
     gcLoadSkills();
     const id = firstId(i);
     const label = where === 'sheet' ? 'Also post it in Google Classroom' : 'Share to Google Classroom';
@@ -580,11 +581,12 @@ export function onClick(e) {
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
     if (a === 'plan-copy') { copyPlan(t); return true; }
     if (!api) return true;
-    if (['switch', 'newclass', 'rename', 'delete', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
+    if (['switch', 'newclass', 'rename', 'delete', 'restart', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
     if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }
     if (a === 'newclass') { api.newClass(); return true; }
     if (a === 'rename') { api.rename(); return true; }
     if (a === 'delete') { api.remove(); return true; }
+    if (a === 'restart') { if (window.AARestart) window.AARestart.open('menu', $('sc-cls-btn')); return true; }
     if (a === 'copy') { api.copyCode(); return true; }
     if (a === 'wall') { api.showWall(true); return true; }
     if (a === 'print') { api.print(); return true; }

@@ -848,6 +848,31 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-stu .fx-pill{background:rgba(207,70,22,.24);border-color:rgba(235,141,105,.6)}
 @media (max-width:640px){.fx-skills{grid-template-columns:1fr}.fx-strip{margin:14px 16px 0}.fx-stu-p{padding:0 16px}.fx-sheet .sc-sheet-h h2{font-size:22px}}
 
+/* START A NEW SEMESTER (AA-185, RK1): the three-step sheet (/dashboard/restart.js), built on the
+   sheet and focus styles above. */
+.rk-k{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-soft)}
+.rk-small{margin:10px 0;font-size:14px;line-height:1.5;color:var(--sc-soft);max-width:62ch}
+.rk-sheet .sc-sheet-f .rk-small{margin:0}
+.rk-sheet .sc-sheet-f .sc-btn,.rk-sheet .sc-sheet-b>.sc-btn{min-height:44px}
+.rk-say{margin:10px 0 0;font-size:14.5px;font-weight:700}
+.rk-say:empty{display:none}
+.rk-c{letter-spacing:.08em;color:var(--sc-text)}
+.rk-warn{margin:14px 0 6px;padding:14px 16px;border:1px solid rgba(235,141,105,.7);border-radius:14px;background:rgba(207,70,22,.16);font-size:14.5px;line-height:1.5}
+.rk-warn p{margin:0 0 6px}
+.rk-warn ul{margin:0 0 10px;padding-left:20px;list-style:disc}
+.rk-prev{margin:0 0 12px;font-size:13.5px;color:var(--sc-soft)}
+.rk-check{display:flex;gap:12px;align-items:flex-start;min-height:44px;margin:14px 0 4px;font-size:15px;font-weight:700;cursor:pointer}
+.rk-check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--color-teal)}
+.rk-check small{display:block;font-weight:400;font-size:13.5px;color:var(--sc-soft)}
+.rk-code{display:grid;gap:4px;justify-items:center;text-align:center;padding:20px 14px;margin:4px 0 14px;border-radius:16px;background:#fff;color:var(--color-ink)}
+.rk-code span{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--color-ink-soft)}
+.rk-code b{font-size:clamp(38px,11vw,60px);line-height:1.1;letter-spacing:.12em;margin-right:-.12em}
+.rk-as{padding:12px 0;border-top:1px solid var(--sc-line)}
+.rk-as p{margin:0 0 8px}
+.rk-as .sc-gc p{margin:8px 0 0}
+.rk-code small{font-size:14px;color:var(--color-ink-soft)}
+@media (max-width:640px){dialog.rk-sheet{width:100vw}}
+
 
 /* AA-141, AA-154: My badges. The Home and Profile link, under the hero; the page's own styles are /assets/css/skill-badge.css. */
 .sc-mslink{margin:4px 0 0;padding:0 var(--sc-pad,24px)}
