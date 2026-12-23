@@ -24,7 +24,13 @@
 // deploy time (scripts/ci/build-assign-ranking.mjs); the repo's copy is empty, so elsewhere rule 3 never picks.
 // Telemetry: nx_card { event: show | assign | other | later, rule, itemId } as a t_action on
 // the teacher stream (window.agTeacher.trackNx), a signed-in teacher's only.
+//
+// START A NEW SEMESTER (AA-185, RK1): last in line for the same place. In its two windows, when
+// neither card above is up (or she pressed Not now on it), a teacher whose class is from before the
+// window sees "Starting a new semester?". When is restartCard() in restart-core.js; Start fresh
+// opens the sheet (/dashboard/restart.js); Keep my class is saved on her profile for the window.
 import { KEY, PTR, nextStep, startHidden, nxCard } from '/dashboard/nextstep-core.js';
+import { restartCard } from '/dashboard/restart-core.js';
 
 const html = document.documentElement;
 const $ = (id) => document.getElementById(id);
@@ -49,7 +55,10 @@ let lastCur = null;      // the step on screen, to record its 'done' when it mov
 const LAST_SEEN = read().seenAt || 0;   // when this device last opened a teacher's Home
 let seenStamped = false;
 let whatsNext = null;    // derive.js whatsNext(), loaded once a signed-in teacher is here
+let nxFailed = false;    // it couldn't load: no What's next card on this visit
 let ranking = null;      // /data/assign-ranking.json ids, most teachers first ([] without it)
+let kept = false;        // Keep my class pressed on this visit (its save may still be on its way)
+let rkSeen = false;      // the new semester card's 'show' was recorded on this visit
 const nxSeen = new Set(); // suggestions whose 'show' was recorded on this visit
 
 function teacherFacts() {
@@ -71,7 +80,7 @@ function teacherFacts() {
 function loadNx() {
     if (whatsNext !== null) return;
     whatsNext = false;
-    import('/mission-control/derive.js').then((m) => { whatsNext = m.whatsNext; draw(); }).catch(() => { /* no card */ });
+    import('/mission-control/derive.js').then((m) => { whatsNext = m.whatsNext; draw(); }).catch(() => { nxFailed = true; draw(); /* no card */ });
     fetch('/data/assign-ranking.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null))
         .then((j) => { ranking = (j && Array.isArray(j.items) ? j.items : []).filter((x) => typeof x === 'string'); draw(); })
         .catch(() => { ranking = []; draw(); });
@@ -85,6 +94,13 @@ function decideNx(t) {
     } catch (e) { return null; }
     return nxCard({ mode: d.teacherMode, asStudent: asStudent(), s: read(), later, t, pick, lastSeen: LAST_SEEN });
 }
+function decideRestart(t) {
+    const api = window.agTeacher;
+    if (!api || !window.AARestart) return null;
+    return restartCard({ t: { students: t.students, createdAt: api.createdAt, readOnly: t.readOnly, pro: api.pro, classes: api.classes.length },
+        record: api.restart, asStudent: asStudent(), busy: kept || !(nxFailed || (whatsNext && ranking !== null)) });
+}
+const rk = (event) => { const api = window.agTeacher; if (api && api.track) api.track('restart_kit', { event }); };
 const nx = (event, card) => { const api = window.agTeacher; if (api && api.trackNx && card) api.trackNx(event, card.pick.rule, card.pick.id); };
 function decide() {
     const d = window.agDash;
@@ -106,6 +122,8 @@ function decide() {
     if (t && (!r || !r.cur)) {
         const n = decideNx(t);
         if (n) return { nx: n, steps: [], cur: null };
+        const rs = r ? null : decideRestart(t);
+        if (rs) return { rs, steps: [], cur: null };
     }
     return r;
 }
@@ -132,11 +150,12 @@ function draw() {
     if (!c) return;
     c.hidden = !r;
     // The step that was on screen is done when the card moves past it.
-    const curId = r ? (r.nx ? 'nx' : r.cur ? r.cur.id : 'all') : null;
+    const curId = r ? (r.nx ? 'nx' : r.rs ? 'rs' : r.cur ? r.cur.id : 'all') : null;
     if (lastCur && curId && lastCur !== curId && r.steps.some((x) => x.id === lastCur && x.done)) ns(lastCur, 'done');
     if (curId) lastCur = curId;
     if (!r) { lastKey = ''; return; }
     if (r.nx) { drawNx(c, r.nx); return; }
+    if (r.rs) { drawRestart(c); return; }
     const cur = r.cur;
     const onHome = !!document.querySelector('.sc-view[data-v="home"]:not([hidden])');
     if (cur && onHome && !seen.has(cur.id + (cur.waiting ? '-w' : ''))) { seen.add(cur.id + (cur.waiting ? '-w' : '')); ns(cur.id, 'show'); }
@@ -179,6 +198,28 @@ function drawNx(c, n) {
     if (fresh && onHome) sayNx(c, n);
     if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
 }
+function drawRestart(c) {
+    const onHome = !!document.querySelector('.sc-view[data-v="home"]:not([hidden])');
+    if (onHome && !rkSeen) { rkSeen = true; rk('show'); }
+    if (lastKey === 'rs') return;
+    lastKey = 'rs';
+    const hadFocus = c.contains(document.activeElement);
+    c.innerHTML = `<div class="ns-k"><span>New semester</span></div>
+        <h2 class="ns-t" id="ns-t">Starting a new semester?</h2>
+        <p class="ns-w">Save your results, get a fresh class and code, and pick a first lesson.</p>
+        <div class="ns-b"><button type="button" class="ns-go" data-ns="rk-start">Start fresh</button><button type="button" class="ns-ghost" data-ns="rk-keep">Keep my class</button></div>`;
+    if (hadFocus) { const b = c.querySelector('[data-ns]'); if (b) b.focus(); }
+}
+async function keepClass(windowId) {
+    const api = window.agTeacher;
+    rk('keep');
+    kept = true;
+    draw();
+    const h = $('sc-hero-title');
+    if (h) h.focus({ preventScroll: true });
+    try { await api.saveRestart(windowId, 'keep'); }
+    catch (e) { console.warn('[Next step] Keep my class', e && e.code); api.toast('That did not save, so the card may come back. Nothing changed in your class.', true); }
+}
 // Said once when it first shows on Home (a polite live region that already exists, so it is heard).
 function sayNx(c, n) {
     if (!nxLive) { nxLive = document.createElement('p'); nxLive.className = 'sr'; nxLive.id = 'ns-live'; nxLive.setAttribute('aria-live', 'polite'); }
@@ -196,6 +237,8 @@ function onClick(e) {
     }
     const r = decide();
     const cur = r && r.cur;
+    if (b.dataset.ns === 'rk-start') { rk('start'); window.AARestart.open('card', b); return; }
+    if (b.dataset.ns === 'rk-keep') { if (r && r.rs) keepClass(r.rs.window); return; }
     if (b.dataset.ns === 'go' && cur && cur.act && window.AAFocus) {
         ns(cur.id, 'go');
         window.AAFocus.open(cur.act, 'nextstep', b);
