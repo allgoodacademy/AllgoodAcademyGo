@@ -238,11 +238,17 @@ async function finishTeacherSignIn(user) {
     // How I build article (/js/article.js keeps its slug in sessionStorage ag_article) is
     // marked signupSource "article:<slug>", once. "Created" = this profile has never finished
     // a teacher sign-in before. firestore.rules allows the field once, in that exact form.
+    // AA-186 (IC1): a visit that came in by another teacher's invite link (the nav keeps its tags
+    // in sessionStorage ag_src) is "invite:<lesson id>" instead, and wins over an article read later.
+    // It says which lesson was shared, never who shared it.
     let signupSource = null;
     if (!data.signupSource && !(data.isGuest === false && data.email)) {
         try {
+            const isSlug = (v) => typeof v === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 60;
+            const from = JSON.parse(sessionStorage.getItem('ag_src') || 'null') || {};
             const slug = sessionStorage.getItem('ag_article');
-            if (slug && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) && slug.length <= 60) signupSource = `article:${slug}`;
+            if (!from.src && from.utmSource === 'teacher' && from.utmMedium === 'invite' && isSlug(from.utmCampaign)) signupSource = `invite:${from.utmCampaign}`;
+            else if (isSlug(slug)) signupSource = `article:${slug}`;
         } catch (e) { /* storage blocked: no attribution */ }
     }
     await setDoc(ref, {

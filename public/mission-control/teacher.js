@@ -38,7 +38,7 @@ import {
     unionAssigned, extrasFromDoc,
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
-    itemFromRegistry, itemStatus, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
+    itemFromRegistry, itemStatus, finishedAt, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
     skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
 } from './derive.js';
 import {
@@ -3377,6 +3377,11 @@ function publishApi() {
             const who = state.students.filter((s) => hasItem(s, id));
             const it = itemOf(id);
             return { n: who.length, done: who.filter((s) => statusFor(s, id).done).length, started: who.filter((s) => statusFor(s, id).started).length, verb: it && it.type === 'game' ? 'played' : 'finished' };
+        },
+        // AA-186 (IC1): when the latest of the students who finished this lesson finished it (ms, 0 if none).
+        finishedAt(id) {
+            const it = itemOf(id);
+            return Math.max(0, ...state.students.filter((s) => hasItem(s, id) && statusFor(s, id).done).map((s) => finishedAt(s, it)));
         },
         // AA-159 (ST1): one assigned lesson's skill results for the Showcase pop-up. The same join as
         // the Skills card (derive.js skillItemsFor + skillSplits + reteachFirst), over only the

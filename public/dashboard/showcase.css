@@ -781,6 +781,18 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
    and drops its own "Put the code on the board" line and buttons. */
 .ns-code .sc-tslide .sc-blurb,.ns-code .sc-tslide .sc-btns{display:none}
 @media (max-width:640px){.ns-card{margin:4px 12px 14px;padding:16px}.ns-t{font-size:24px}}
+/* INVITE A COLLEAGUE (AA-186, IC1): the one-time ask on the What's next card, and its sheet. */
+.ns-inv{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--color-hairline)}
+.ns-inv p{margin:0;font-size:16px;font-weight:700;line-height:1.4;color:var(--color-ink)}
+.inv-sheet .sc-round{width:44px;height:44px;flex:none;font-size:22px;line-height:1;color:#fff}
+.inv-sheet .sc-sheet-h h2:focus{outline:none}
+.inv-l{display:block;font-weight:700;font-size:15px;margin-bottom:2px}
+.inv-note{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--sc-soft)}
+.inv-sheet textarea{display:block;width:100%;min-height:150px;resize:vertical;font:400 16px/1.55 var(--font-ui);color:var(--color-ink);background:var(--color-surface);border:1px solid var(--sc-line);border-radius:12px;padding:12px 14px}
+.inv-sheet .sc-btn{min-height:44px}
+.inv-stat{flex:1 1 220px;margin:0;font-size:14.5px;font-weight:700;line-height:1.45}
+.inv-b{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+@media (max-width:640px){.inv-sheet textarea{min-height:260px}}
 
 /* CLASS FOCUS SKILLS (AA-134, FS1): the focus sheet, the teacher's Home strip and the students'
    "<Teacher> wants you to work on" shelf (/dashboard/focus.js, showcase.js). Built on the sheet,

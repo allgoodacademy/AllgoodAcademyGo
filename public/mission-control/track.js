@@ -45,6 +45,11 @@ export const T_ACTION_META = {
     // options) | 'later' (Not now); rule: 1 (next in the pack), 2 (weakest skill), 3 (most
     // assigned); itemId: the lesson it suggested.
     nx_card: ['event', 'rule', 'itemId'],
+    // AA-186 (IC1): Invite a colleague (/dashboard/invite.js). source: 'menu' (the avatar menu) |
+    // 'next' (the one-time ask on the What's next card); itemId: the lesson in the message.
+    // Never the message, and never who it goes to (we don't know).
+    invite_open: ['source', 'itemId'],
+    invite_copied: ['source', 'itemId'],
     // AA-185 (RK1): Start a new semester. event: the card ('show' | 'start' | 'keep'), the class
     // menu ('menu'), then the sheet ('saved' | 'skip_save' | 'fresh' | 'assign' | 'wall'); itemId:
     // the first lesson whose Assign was pressed ('assign' only).

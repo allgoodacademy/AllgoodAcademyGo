@@ -79,6 +79,8 @@ export function actionLabel(action, meta = {}, nameOf = () => '') {
         case 'student_removed': return 'Removed a student';
         case 'guide_download': return `Downloaded a guide${meta.guide ? ` (${meta.guide})` : ''}`;
         case 'pro_panel_open': return `Opened the Pro panel${meta.reason ? ` (${meta.reason})` : ''}`;
+        case 'invite_open': return `Opened Invite a colleague${meta.itemId ? ` (${nameOf(meta.itemId) || meta.itemId})` : ''}`;
+        case 'invite_copied': return `Copied a message to a colleague${meta.itemId ? ` about ${nameOf(meta.itemId) || meta.itemId}` : ''}`;
         case 'get_pro_click': return 'Clicked Get Pro';
         case 'terms_accepted': return 'Accepted the teacher terms';
         case 'weekly_report_toggled': return `Turned the Friday report ${meta.on === false ? 'off' : 'on'}`;

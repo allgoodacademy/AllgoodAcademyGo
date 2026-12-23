@@ -3,7 +3,7 @@ id: whats-next-card
 title: The What's next card (one suggested lesson after first results)
 type: how
 summary: After a teacher's first results, one suggested lesson with Assign, a why line, See other options and Not now; four rules, in order.
-verified: 2026-12-20
+verified: 2026-12-23
 help: assign-whole-class
 draft: false
 public: false
@@ -24,6 +24,7 @@ Once a teacher has seen her first results and nothing she assigned is still unde
 - It never suggests something already assigned to her class, hidden or retired.
 - "Underway" means fewer than 3 in 4 of the students it reaches have finished it. Once she assigns the suggestion, the card goes away until that lesson is mostly done.
 - **Not now** hides it until the next visit. It never shows to students or in **See it as a student**.
+- Once, under the buttons, it also asks "Know another teacher who'd like this?" with **Copy a message to send** and its own **Not now** (AA-186; see "Invite a colleague"). It never comes back after the visit it first shows on.
 
 ## Reply to a customer
 

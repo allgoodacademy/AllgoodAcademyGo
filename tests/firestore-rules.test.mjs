@@ -1920,7 +1920,7 @@ console.log('\nPostcard rubric taps:');
       await assertFails(getDoc(AD(db, adId('teaching-ser-vs-estar'))));
     }
   });
-  await it('signupSource: written once as "article:<slug>" on your own profile, never changed, removed or forged', async () => {
+  await it('signupSource: written once as "article:<slug>" or "invite:<lesson id>" on your own profile, never changed, removed or forged', async () => {
     const t = env.authenticatedContext('signup_t1', { email: 's1@school.org', firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['2001'] } } }).firestore();
     const ref = (db, uid) => doc(db, 'artifacts', APP, 'users', uid);
     await assertSucceeds(setDoc(ref(t, 'signup_t1'), { displayName: 'Ms. S', email: 's1@school.org', isGuest: false, role: 'student', signupSource: 'article:mistakes-that-teach' }));
@@ -1933,6 +1933,14 @@ console.log('\nPostcard rubric taps:');
     await assertFails(setDoc(ref(t2, 'signup_t2'), { signupSource: 7 }, { merge: true }));
     await assertSucceeds(setDoc(ref(t2, 'signup_t2'), { signupSource: 'article:digital-citizenship-lessons' }, { merge: true }));
     await assertFails(setDoc(ref(t, 'signup_t2'), { signupSource: 'article:mistakes-that-teach' }, { merge: true }));
+    // AA-186 (IC1): "invite:<lesson id>", under the same rule: that form only, once.
+    const t3 = env.authenticatedContext('signup_t3', { email: 's3@school.org' }).firestore();
+    await assertSucceeds(setDoc(ref(t3, 'signup_t3'), { displayName: 'T3', role: 'student' }));
+    for (const bad of ['invite:', 'invite:The Dig', 'invite:the-dig:ms-rivera', 'invite:s@school.org', 'teacher:the-dig', 'xinvite:the-dig', 'invite:' + 'x'.repeat(62)]) await assertFails(setDoc(ref(t3, 'signup_t3'), { signupSource: bad }, { merge: true }));
+    await assertFails(setDoc(ref(t, 'signup_t3'), { signupSource: 'invite:the-dig' }, { merge: true }));
+    await assertSucceeds(setDoc(ref(t3, 'signup_t3'), { signupSource: 'invite:the-dig' }, { merge: true }));
+    await assertFails(setDoc(ref(t3, 'signup_t3'), { signupSource: 'invite:start-it' }, { merge: true }));
+    await assertFails(setDoc(ref(t3, 'signup_t3'), { signupSource: deleteField() }, { merge: true }));
   });
 
   console.log('\nREACH AND REVENUE (19) — typed in by the admin; numbers only');
