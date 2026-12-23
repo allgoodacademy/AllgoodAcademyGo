@@ -28,6 +28,7 @@ const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.upd
 // AA-75: Mission Control's teacher delete, and Insider's Inbox actions and Message teachers.
 // Email is not sent locally: each one is logged and kept in `sent`.
 HANDLERS.teacherDeleteClass = admin.teacherDeleteClass;
+HANDLERS.teacherRemoveStudent = admin.teacherRemoveStudent;
 const { createTeacherMessages } = require(path.join(fnDir, 'teacher-messages.js'));
 const msgs = createTeacherMessages({ ...deps, send: async (m) => { sent.push(m); console.log('[email not sent, local]', m.to, m.subject, m.stream); }, offUrl: 'https://us-central1-allgood-academy.cloudfunctions.net/weeklyReportOff', getLinkKey: () => 'local-uat-key' });
 Object.assign(HANDLERS, { adminUpdateMessages: msgs.updateMessages, adminMessageTeachers: msgs.messageTeachers });

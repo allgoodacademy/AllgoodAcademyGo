@@ -30,7 +30,7 @@ test('plain words, synonyms and typos find the right thing', () => {
     assert.ok(ids('read the signl').includes('lesson:read-the-signal'), 'a typo');
     assert.equal(ids('save my progress')[0], 'help:save');
     assert.ok(ids('ser o estar').includes('lesson:ser-o-estar'), 'Spanish, without the ¿?');
-    assert.ok(ids('kick out', 'teacher').includes('help:more-classes'), 'kick out ~ remove student');
+    for (const q of ['kick out', 'delete a student', 'wrong student', 'remove a student']) assert.equal(ids(q, 'teacher')[0], 'help:remove-student', q);   // AA-187
     assert.equal(ids('add students to my class', 'teacher')[0], 'help:first-5-minutes');
     assert.deepEqual(ids('zzzz'), [], 'nonsense finds nothing');
     assert.deepEqual(ids(''), []);
