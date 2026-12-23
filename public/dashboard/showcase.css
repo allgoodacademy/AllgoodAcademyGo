@@ -26,6 +26,9 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc *{box-sizing:border-box}
 .sc a{color:inherit}
 .sc button{font:inherit;color:inherit}
+/* AA-161: that reset (0,1,1) beats a button's one class, so a button with its own color needs
+   .sc button.<class> to keep it (white on --color-orange is 4.62:1; inherited ink was not). */
+.sc button.sc-av{color:#fff}
 .sc .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:-1px;padding:0;border:0}
 .sc :focus{outline:none}
 .sc :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:10px}
@@ -41,8 +44,10 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc-brand{display:flex;align-items:center;gap:10px;text-decoration:none;justify-self:start;border-radius:10px}
 .sc-brand img{width:26px;height:26px}
 .sc-brand span{font-family:var(--font-display);font-size:19px;letter-spacing:-.01em;white-space:nowrap}
-.sc-tabs{display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--sc-line)}
-.sc-tab{display:flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;font-weight:700;font-size:14.5px;color:var(--sc-soft);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+/* AA-161: 44px is the floor for tabs, chips, switches and top-bar buttons (tests/dashboard-buttons-walk.test.mjs).
+   The pill's inset is 2px so 44px tabs leave the bar as tall as it was. */
+.sc-tabs{display:flex;gap:4px;padding:2px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--sc-line)}
+.sc-tab{display:flex;align-items:center;justify-content:center;min-height:44px;gap:8px;padding:8px 18px;border-radius:999px;font-weight:700;font-size:14.5px;color:var(--sc-soft);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
 .sc-tab svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sc-tab .ls{display:none}
 .sc-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
@@ -51,11 +56,11 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc-savepill{display:flex;align-items:center;gap:8px;border:1px solid rgba(235,141,105,.6);background:rgba(207,70,22,.16);color:#FFE1D5;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
 .sc-savepill svg{width:15px;height:15px}
 .sc-savepill:hover{background:rgba(207,70,22,.3)}
-.sc-iconbtn{position:relative;width:42px;height:42px;border-radius:50%;border:1px solid var(--sc-line);background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer;padding:0}
+.sc-iconbtn{position:relative;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--sc-line);background:rgba(255,255,255,.08);display:grid;place-items:center;cursor:pointer;padding:0}
 .sc-iconbtn:hover{background:rgba(255,255,255,.16)}
 .sc-iconbtn svg{width:19px;height:19px}
 .sc-ndot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--color-orange);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;padding:0 5px;border:2px solid var(--sc-night)}
-.sc-av{width:42px;height:42px;border-radius:50%;background:var(--color-orange);color:#fff;border:0;font-family:var(--font-display);font-size:19px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.sc-av{width:44px;height:44px;border-radius:50%;background:var(--color-orange);color:#fff;border:0;font-family:var(--font-display);font-size:19px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
 .sc-av.big{width:46px;height:46px;font-size:21px;cursor:default}
 .sc-av.huge{width:76px;height:76px;font-size:34px;cursor:default}
 .sc-noname{display:grid;place-items:center;width:55%;height:55%}
@@ -175,7 +180,7 @@ html.ag-motion-less .sc-btn:hover{transform:none}
 .sc-page-h p{margin:0;color:var(--sc-soft);max-width:66ch}
 .sc-page-h p a{color:#fff;font-weight:700}
 .sc-chips{display:flex;gap:8px;flex-wrap:wrap;padding:16px var(--sc-pad) 0}
-.sc-chip{border:1px solid var(--sc-line);background:rgba(255,255,255,.06);border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:700;color:var(--sc-soft);cursor:pointer}
+.sc-chip{min-height:44px;border:1px solid var(--sc-line);background:rgba(255,255,255,.06);border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:700;color:var(--sc-soft);cursor:pointer}
 .sc-chip:hover{color:#fff}
 .sc-chip[aria-pressed="true"]{background:#fff;color:var(--color-ink);border-color:#fff}
 .sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sc-card-w),1fr));gap:30px 22px;padding:20px var(--sc-pad)}
@@ -220,7 +225,7 @@ dialog.sc-detail::backdrop{background:rgba(3,7,12,.74);backdrop-filter:blur(10px
 .sc-ai.out{color:var(--sc-soft);border-top:1px solid var(--sc-line);border-radius:0 0 10px 10px;margin-top:6px}
 .sc-aset{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:8px 10px;font-size:14px;color:var(--sc-soft)}
 .sc-seg{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
-.sc-seg button{border:0;background:none;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--sc-soft);cursor:pointer}
+.sc-seg button{min-height:44px;border:0;background:none;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--sc-soft);cursor:pointer}
 .sc-seg button[aria-pressed="true"]{background:#fff;color:var(--color-ink)}
 
 /* ---------- Comms, in a drawer (/js/message-hq.js renders into it) ---------- */
@@ -759,6 +764,7 @@ html.wl-strip-on .sc-page-h,html.wl-strip-on .sc-prof-h{padding-top:36px}
 .ns-sk{margin:-6px 0 12px;font-size:14px;line-height:1.45;color:var(--color-ink-soft);max-width:62ch}
 .ns-go,.ns-ghost{min-height:44px;min-width:44px;border-radius:999px;padding:0 20px;font:700 15px/1 var(--font-ui);cursor:pointer}
 .ns-go{background:var(--color-orange);color:#fff;border:0}
+.sc button.ns-go{font:700 15px/1 var(--font-ui);color:#fff}   /* AA-161: see .sc button.sc-av */
 .ns-go:hover{background:var(--color-orange-deep)}
 .ns-ghost{background:var(--color-surface);color:var(--color-teal-deep);border:1.5px solid var(--color-teal)}
 .ns-go:focus-visible,.ns-ghost:focus-visible{outline:3px solid var(--color-teal-deep);outline-offset:3px}
