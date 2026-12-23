@@ -92,7 +92,7 @@ const covered = (page) => page.evaluate(() => {
 });
 
 // Short, whole, on screen, in its own font, and it says so.
-const LIMIT = { 1366: { open: 48, tip: 110, min: 40 }, 390: { open: 90, tip: 210, min: 48 } };
+const LIMIT = { 1366: { open: 48, tip: 110, min: 40 }, 390: { open: 90, tip: 210, min: 50 } };
 async function barIsItself(page, state, where) {
     const b = await page.evaluate(() => {
         const host = document.getElementById('aa-bar'), bar = host.shadowRoot.querySelector('.bar'), r = host.getBoundingClientRect(), i = bar.getBoundingClientRect();

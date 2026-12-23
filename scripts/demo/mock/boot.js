@@ -168,6 +168,8 @@
         + 'button.l{background:transparent;color:#3B2A12;text-decoration:underline;padding:6px}'
         + 'button:focus-visible{outline:3px solid #17272C;outline-offset:-1px}'
         + '.tip{flex:1 0 100%;margin:0 0 4px;max-height:30vh;overflow:auto;display:none}.open .tip{display:block}'
+        // Minimized, a long name stays on one line (it wrapped on a phone, a line taller): it shows in full when open.
+        + '.min .w b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
         + '.min{padding-block:0}.min .tip,.min [data-a="tip"],.min [data-a="switch"],.min [data-a="reset"]{display:none}'
         + '@media (max-width:640px){.bar:not(.min) .w{flex-basis:100%}.bar:not(.min) .btns{flex:1;justify-content:space-between}}';
     function addCss() { if (!document.getElementById('aa-pp-css')) { var st = document.createElement('style'); st.id = 'aa-pp-css'; st.textContent = CSS; document.head.appendChild(st); } }
