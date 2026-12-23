@@ -759,7 +759,7 @@ body.present .nav-shell.activity{display:none}
     <span class="pill pill-danger">NOT SAFE</span>
   </div>
   <h1>Read the <span>Signal.</span></h1>
-  <p>45 real scenarios, 10 a round. Can you spot what's really going on?</p>
+  <p>Real scenarios, 10 a round. Can you spot what's really going on?</p>
   <button class="start-btn" onclick="startGame()">Start</button>
   <p class="wordmark" style="margin-top:24px">Allgood Academy</p>
 </div>
@@ -1271,9 +1271,11 @@ const scenarios = [
     context: "From: security@facebookmail.com",
     body: "We noticed a login to your account from a new device in Austin, TX. If this was you, no action needed. If not, secure your account now.",
     detail: null,
-    answer: "safe",
+    // Not safe: it asks you to act on your account through the message. The FTC says to contact the company
+    // using a number or website you know is real: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams
+    answer: "not-safe",
     category: "phishing",
-    feedback: "facebookmail.com is Facebook's legitimate email domain for notifications. No credential request, no fake urgency, clear instruction to ignore if it was you. This is what a real security notification looks like."
+    feedback: "It may be real, but it pushes you to act right now, and a sender name can be faked. Don't use anything in the email. Open Facebook yourself and check your logins there."
   },
   {
     id: "dev-tools-pro-job-scam",

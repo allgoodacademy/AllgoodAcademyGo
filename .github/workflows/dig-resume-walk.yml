@@ -1,0 +1,40 @@
+# The Dig keeps her place (LD2, AA-180): leave after Case 2, Keep going on Home, Resume at Case 3,
+# finish, Done, on a laptop and a phone; and nothing saved for a teacher or in Present mode.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: The Dig resume walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/simulations/the-dig/**'
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/present-mode.js'
+      - 'public/dashboard/**'
+      - 'public/data/simulations.json'
+      - 'firestore.rules'
+      - 'tests/dig-resume-walk.test.mjs'
+      - '.github/workflows/dig-resume-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:dig-walk

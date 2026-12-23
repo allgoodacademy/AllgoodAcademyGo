@@ -219,6 +219,10 @@ table.rng tr.hi th{color:var(--orange-deep);font-weight:700}
 .digwrap .wide{grid-column:span 2}
 .digwrap figure{margin:0 0 .5rem}
 
+/* Welcome back (AA-180): one line over the Case a returning student picks up at. */
+.pickup{display:flex;align-items:center;justify-content:space-between;gap:.5rem .8rem;flex-wrap:wrap;background:var(--teal-wash);border-radius:12px;padding:.3rem .4rem .3rem .75rem;margin:0 0 .6rem;font-size:.9rem;font-weight:600}
+.pickup .step{min-height:44px}
+
 /* Jodi's voice (AA-83): Listen / Read, the Labs' pattern. */
 .vicon{width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.3rem}
 .vicon .off{display:none}
@@ -449,6 +453,7 @@ function telInit(tries){
     if(TEL.ready)return;TEL.ready=true;
     try{window.Telemetry.init({ module:'the-dig', gameName:'The Dig', stepsTotal:7, stream:'dig' });
       var c=window.AuthCore;if(c.anonymousSessionOnly)c.anonymousSessionOnly().catch(function(){})}catch(e){}
+    attach();
     var q=TEL.queue;TEL.queue=[];q.forEach(dispatch);return}
   if((tries||0)>200)return;setTimeout(function(){telInit((tries||0)+1)},50)}
 ['/js/auth-core.js','/js/telemetry.js'].forEach(function(u){var sc=document.createElement('script');sc.type='module';sc.src=u;sc.async=false;document.head.appendChild(sc)});telInit(0);
@@ -459,7 +464,52 @@ function send(kind,name,meta){var e={kind:kind,name:name,meta:meta||{}};if(TEL.r
 function log(ev,d){var m={v:VERSION};for(var k in (d||{}))m[k]=d[k];S.events.push({ev:'dig_'+ev,meta:m});send('track','dig_'+ev,m)}
 /* The step the learner is on, as telStep counts it: Case n is its place in CASES, Red Mesa is 7, before Case 1 is 0. */
 function curStep(){var m=root.dataset.mode;return m==='case'?CASES.indexOf(list()[S.i])+1:(m==='check'||m==='wrap')?7:0}
-function telStep(n){send('step',null,{step:n})}
+function telStep(n){if(!P.quiet)send('step',null,{step:n})}
+
+/* ---------- her place (AA-180) ----------
+   A student who leaves partway comes back to the next Case she hasn't done, on this device or on
+   another with her save code. Kept in her own module_progress/the-dig, in the fields Start It uses:
+   v, step (Cases done, then Red Mesa) of stepsTotal, state (a JSON string: { level, picks, sat },
+   option ids only, sat = the Challenge skipped) and completed once her dig report is ready. The
+   dashboard reads step and completed (loadStatus). Nothing is read or saved for a teacher, signed in
+   or looking around (the dashboard's preview), or in Present mode. A finished dig is never written
+   over: a later one starts at the beginning and isn't kept. No event says any of this.
+   tests/dig-resume-walk.test.mjs. */
+var SPOT_V='1',P={ready:false,done:false,fin:false,quiet:false};
+function handled(c){return !!S.picks[c.id]||!!(c.challenge&&S.sat)}
+function doneCount(){return list().filter(handled).length}
+function save(fin){if(fin)P.fin=true;if(PRESENT||!P.ready||P.done)return;var n=doneCount(),of=list().length+1;if(!n)return;
+  var d={v:SPOT_V,step:P.fin?of:n,stepsTotal:of,state:JSON.stringify({level:S.level,picks:S.picks,sat:S.sat?1:0})};if(P.fin){d.completed=true;P.done=true}
+  window.AuthCore.saveModuleProgress('the-dig',d)}
+/* A saved spot, or null when it can't be read or is from another version (then she starts at the beginning). */
+function readSpot(d){try{if(!d||d.v!==SPOT_V)return null;var s=JSON.parse(d.state),picks={},ids=Object.keys(s.picks);
+    if(['explorer','builder','mixed'].indexOf(s.level)<0||!ids.length)return null;
+    for(var k=0;k<ids.length;k++){var c=CASES.filter(function(x){return x.id===ids[k]})[0];if(!c||!c.opts.some(function(o){return o[0]===s.picks[ids[k]]}))return null;picks[ids[k]]=s.picks[ids[k]]}
+    return {level:s.level,picks:picks,sat:s.sat===1}}catch(e){return null}}
+function previewing(){try{return localStorage.getItem('ag_role')==='teacher'&&localStorage.getItem('ag_account')!=='1'}catch(e){return false}}
+function attach(){var c=window.AuthCore,u=null;
+  Promise.resolve().then(function(){return c.anonymousSessionOnly()}).then(function(){u=c.auth.currentUser;return u&&!u.isAnonymous?c.getAccount(u.uid):null}).then(function(a){
+    if(!u||previewing()||(a&&a.role==='teacher'))return;
+    /* Read here, not with loadModuleProgress: a failed read must not look like "nothing saved" and be written over. */
+    return import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js').then(function(fs){return fs.getDoc(fs.doc(c.db,'artifacts',c.appId,'users',u.uid,'module_progress','the-dig'))}).then(function(snap){
+      /* The Case is drawn with its Hear button, so her voice list comes first (2 s at most). */
+      return Promise.race([V.loaded,new Promise(function(r){setTimeout(r,2000)})]).then(function(){found(snap.exists()?snap.data():null)})})
+  }).catch(function(e){console.warn('[the-dig] saved place not read',e&&e.code)})}
+function found(d){if(PRESENT)return;P.ready=true;if(d&&d.completed===true){P.done=true;return}
+  var r=readSpot(d);
+  if(r&&!Object.keys(S.picks).length){S.level=r.level;S.picks=r.picks;S.sat=r.sat;pickUp();return}
+  /* She was already digging when it arrived: keep what she did before, too. */
+  if(r&&r.level===S.level){for(var k in r.picks)if(!S.picks[k])S.picks[k]=r.picks[k];S.sat=S.sat||r.sat}
+  save()}
+function pickUp(){var L=list(),n=doneCount(),k=0;while(k<L.length&&handled(L[k]))k++;clearTimeout(F.t);
+  /* The step counts once she does something here, not because the page opened. */
+  P.quiet=true;if(k<L.length)show(k);else check();
+  pbody.insertAdjacentHTML('afterbegin','<div class="pickup"><span>Welcome back. '+(k<L.length?'You finished '+n+' of '+L.length+' cases.':'You finished the cases.')+'</span><button class="step" id="over" type="button">Start over</button></div>');
+  $('#over').onclick=function(){again();pbody.focus({preventScroll:true})};
+  $('#live').textContent='Welcome back. You are on '+(k<L.length?'Case '+(k+1)+' of '+L.length:'Red Mesa')+'.'}
+/* Back to the first screen with nothing picked. Her saved place stays until she locks in a new guess. */
+function again(){P.quiet=false;S.picks={};S.sat=false;S.i=0;deal();root.classList.remove('numbered');start()}
+['pointerdown','keydown'].forEach(function(t){document.addEventListener(t,function(e){if(!P.quiet||(e.target.closest&&e.target.closest('#over')))return;P.quiet=false;telStep(curStep())},true)});
 
 /* ---------- Present mode: the optional A–D class vote tally (counts only, like the other sims) ---------- */
 function voteBlock(n){if(!PRESENT)return '';var v=S.votes||{};
@@ -651,7 +701,7 @@ $('#voice').onclick=function(){vSet(!V.on,'toggle');var film=root.dataset.mode==
   if(V.on){if(film){if(!F.paused)filmLine(SHOTS[F.k].line)}else if(S.vline&&vAuto(S.vline))vPlay(S.vline)}
   else if(film)filmTimer()};
 function vLoad(){if(!window.fetch)return;
-  fetch(MANIFEST_URL,{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(m){
+  V.loaded=fetch(MANIFEST_URL,{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(m){
     var clips={};if(m&&typeof m==='object'&&!Array.isArray(m))voiceIds().forEach(function(id){if(typeof m[id]==='string'&&m[id])clips[id]=m[id]});
     if(!Object.keys(clips).length)return;
     V.manifest=clips;V.available=true;$('#voice').hidden=false;$('#fhear').hidden=false;
@@ -702,8 +752,8 @@ function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');v
     pbody.innerHTML='<div class="trow">'+tag+hearBtn(vk+'.setup','Hear Jodi read this case')+'</div><h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
     pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+(c.challenge&&S.level==='mixed'?'<button class="ghost" id="sit" type="button">Skip the Challenge</button>':'')+'<button class="cta" id="lock" type="button" disabled>Lock in my guess</button>';
     $$('input[name=g]').forEach(function(r){r.onchange=function(){$('#lock').disabled=false}});
-    $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var st=CASES.indexOf(c)+1,pm={step:st,choiceId:v,mode:PRESENT?'class':'solo',case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)]},vc=voteCounts();if(vc)pm.votes=vc;log('prediction',pm);log('reveal',{step:st,prediction:v,matched:ok,case:c.id});show(i,true)};
-    if($('#sit'))$('#sit').onclick=function(){log('skip_challenge');check()};
+    $('#lock').onclick=function(){var v=($('input[name=g]:checked')||{}).value;if(!v)return;S.picks[c.id]=v;save();var ok=c.opts.filter(function(x){return x[2]})[0][0]===v;var st=CASES.indexOf(c)+1,pm={step:st,choiceId:v,mode:PRESENT?'class':'solo',case:c.id,pick:v,match:ok,pos:'ABCD'[S.order[c.id].map(function(x){return x[0]}).indexOf(v)]},vc=voteCounts();if(vc)pm.votes=vc;log('prediction',pm);log('reveal',{step:st,prediction:v,matched:ok,case:c.id});show(i,true)};
+    if($('#sit'))$('#sit').onclick=function(){log('skip_challenge');S.sat=true;save();check()};
     vScreen(vk+'.setup');
   }else{
     var ok=c.opts.filter(function(x){return x[2]})[0],mine=c.opts.filter(function(x){return x[0]===pick})[0],hit=ok[0]===pick;
@@ -755,7 +805,7 @@ function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter
   var cm={order:c.order.join(''),order_match:o1,env:envN,meet:c.meet,meet_match:o3,pass:all,case1_first:S.picks.meet||null,case1_match:S.picks.meet?S.picks.meet==='no':null,mode:PRESENT?'class':'solo'},vc=voteCounts();if(vc)cm.votes=vc;log('check_done',cm);
   /* The dig report is the finish line for tracking (a teacher's report says Completed); Finish the dig only moves on to the wrap. */
   var L=list(),hits=L.filter(function(x){var r=x.opts.filter(function(o){return o[2]})[0];return S.picks[x.id]===r[0]}).length;
-  send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});
+  send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});save(true);
   S.check.order=[1,2,3,4];mesaNums();
   var envTxt=[1,2,3].map(function(n){return 'The '+ML[n][2]+' layer: '+(ML[n][3]==='water'?'under water':'dry land')}).join('. ')+'.';
   pbody.innerHTML='<span class="tag">Your dig report</span><h2>Red Mesa, read</h2><div class="rep">'+
@@ -778,7 +828,7 @@ function wrap(){mode('wrap');log('finish',{level:S.level});
   '<section class="wide"><h3>Level up: three levels for your class</h3><div class="lvl"><div><b>Explorer · about grades 3 to 5</b>Color a four-layer wall and number the layers, oldest first. Finish the sentence: "I know layer 1 is the oldest because..." Then decide: was the seashell layer under water or dry land?</div><div class="b"><b>Builder · grades 6 to 8</b>A new cliff with five layers and one dark stripe. Put six events in order, find the first layer where the spiral shells are gone, and explain in two sentences how you placed the stripe.</div><div class="x"><b>Expert · a stretch for any grade (optional)</b>Two cliffs fifty miles apart share some layers. Match them up, tell the whole story oldest to youngest, then argue which cliff holds the longer record and what evidence would change your mind.</div></div><p class="hint" style="margin-top:.6rem">The <a href="https://www.teacherspayteachers.com/Product/The-Dig-Rock-Layers-and-Fossils-Simulation-Lesson-Free-Earth-Science-5-8-18705976" target="_blank" rel="noopener">free teacher guide</a> has all three sheets, answer keys and a three-week check.</p></section>'+
   '<section><h3>Come back in 3 weeks</h3><p>Three quick questions bring the big ideas back, so they stick. Nothing is graded and nothing is saved.</p><p class="src">Grounded in guidance from the U.S. Geological Survey, the National Park Service and the Smithsonian Institution. Standards: NGSS 3-LS4-1, 4-ESS1-1, MS-LS4-1, MS-ESS1-4.</p></section></div>';
   pfoot.innerHTML='<button class="ghost" id="rv" type="button">Back to the wall</button><button class="cta" id="re" type="button">Dig again</button>';
-  $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');S.picks={};S.i=0;deal();root.classList.remove('numbered');start()};pbody.scrollTop=0;vScreen('wrap.send')}
+  $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');again()};pbody.scrollTop=0;vScreen('wrap.send')}
 
 start();vLoad();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 if(window.AgPresent)window.AgPresent.whenTeacher(function(t){TEACHER=t;$('#present').hidden=false;if(window.AgPresent.decide(t.uid))setPresent(true)});

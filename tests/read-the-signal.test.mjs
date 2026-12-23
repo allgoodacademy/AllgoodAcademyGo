@@ -20,3 +20,10 @@ test('a round can still be drawn half safe, half not safe', () => {
         assert.ok(scenarios.filter((s) => s.answer === answer).length >= 5, answer);
     }
 });
+
+// AA-180: an alert that asks you to act on your account through the message, and an intro with no total to go stale.
+test('the Facebook login alert is not safe, and the intro names no total', () => {
+    assert.equal(scenarios.find((s) => s.id === 'facebook-new-device-login').answer, 'not-safe');
+    assert.doesNotMatch(page, /\d+ real scenarios/);
+    assert.ok(page.includes("<p>Real scenarios, 10 a round. Can you spot what's really going on?</p>"));
+});
