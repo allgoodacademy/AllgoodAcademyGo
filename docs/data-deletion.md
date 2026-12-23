@@ -135,6 +135,7 @@ Say these plainly when you confirm a deletion:
 - **A teacher's own "Remove from class" (AA-187) is not a data deletion.** `teacherRemoveStudent`
   (same caller check as `teacherDeleteClass`) deletes three things for that one class: the
   membership, the student's `classroom_assignments` doc and the teacher's `rubric_scores` on them.
+  If the class is being taught live, their `live_ballots` doc goes too (AA-188).
   A profile whose `classroomCode` named the class moves to the class they joined most recently of
   those they're still in, or has the field (and `joinSource`) removed. Their sessions, events,
   scores, progress, feedback, messages and account stay, and the class code brings them back as
