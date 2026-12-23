@@ -119,26 +119,77 @@ export function saveState(user) {
 }
 
 // --- save -------------------------------------------------------------------------------
-// Under 13 (or by choice): a first name or nickname, then a code linked onto this session.
-export async function saveWithCode(name) {
+// AA-167: NEVER LOSE A CODE. The link is the real save; the name that follows is not, so it
+// may never hide the code. And a reply lost on the way back (the server linked the code, this
+// browser never heard) leaves the code only here, in memory: the next press checks that same
+// code before anything else. Nothing more is stored on the device, so a reload forgets it.
+const NAME_WAIT_MS = 3000;
+let attempt = null; // { uid, code }: a link was asked for and no success has come back
+let made = null;    // { uid, code }: saved by this page (also covers blocked storage)
+
+function forgetCodes() { attempt = null; made = null; }
+
+// The code this session is already saved under, if this page or this device has it.
+async function codeInHand(user) {
+    if (!user) return '';
+    if (made && made.uid === user.uid) return made.code;
+    const code = shownCode();
+    if (!code || saveState(user) !== 'code') return '';
+    const email = await saveEmail(code);
+    return user.providerData.some((p) => p.email === email) ? code : '';
+}
+
+// Did the link whose reply never came go through? Signing in with that same code answers it,
+// and opens the same student. It has to be a sign-in: the server ends the old session when it
+// links, so the next call on it signs the student out.
+async function wentThrough({ uid, code }) {
+    try {
+        const { user } = await signInWithEmailAndPassword(core().auth, await saveEmail(code), code);
+        return user.uid === uid;
+    } catch (e) {
+        if (/invalid-credential|user-not-found|wrong-password|invalid-login-credentials/.test(e.code || '')) return false;
+        throw e;
+    }
+}
+
+// Links a new code onto this anonymous session and returns it.
+async function linkNewCode() {
     const user = core().auth.currentUser;
     if (!user || !user.isAnonymous) throw Object.assign(new Error('not an anonymous session'), { code: 'save/not-anonymous' });
-    let code;
+    // A retry after a failure keeps the code it already asked for.
+    let code = attempt && attempt.uid === user.uid ? attempt.code : generateSaveCode();
     for (let tries = 0; ; tries++) {
-        code = generateSaveCode();
+        attempt = { uid: user.uid, code };
         try {
             await linkWithCredential(user, EmailAuthProvider.credential(await saveEmail(code), code));
-            break;
+            return code;
         } catch (e) {
             // A code someone already has (vanishingly rare): draw another.
-            if (tries < 3 && /email-already-in-use|credential-already-in-use/.test(e.code || '')) continue;
+            if (tries < 3 && /email-already-in-use|credential-already-in-use/.test(e.code || '')) { code = generateSaveCode(); continue; }
             throw e;
         }
     }
+}
+
+// The name only; the code is never passed to Firestore. Waits a few seconds at most, then
+// lets the write finish on its own. A name that fails can be set again in the profile.
+async function saveName(user, name) {
+    const write = core().writeStudentProfile(user, { displayName: name })
+        .catch((e) => console.warn('[StudentSave] name not saved', e));
+    await Promise.race([write, new Promise((ok) => setTimeout(ok, NAME_WAIT_MS))]);
+}
+
+// Under 13 (or by choice): a first name or nickname, then a code linked onto this session.
+export async function saveWithCode(name) {
+    let code = await codeInHand(core().auth.currentUser);
+    if (!code && attempt && await wentThrough(attempt)) code = attempt.code;
+    if (!code) code = await linkNewCode();
+    const user = core().auth.currentUser;
+    made = { uid: user.uid, code };
+    attempt = null;
     store(CODE_KEY, code);
     markStudentSession();
-    // The name only. The code is never passed to Firestore.
-    if (name) await core().writeStudentProfile(user, { displayName: name });
+    if (name) await saveName(user, name);
     return { code };
 }
 
@@ -167,6 +218,7 @@ export async function saveWithGoogle() {
         await signInWithPopup(auth, provider);
         existing = true;
     }
+    forgetCodes();
     markStudentSession();
     return { existing };
 }
@@ -182,6 +234,7 @@ export async function openWithCode(raw) {
         if (/too-many-requests/.test(e.code || '')) return { ok: false, reason: 'rate' };
         throw e;
     }
+    forgetCodes();
     store(CODE_KEY, code);
     markStudentSession();
     return { ok: true };
@@ -203,6 +256,7 @@ export async function openWithGoogle() {
         if (before) { try { await updateCurrentUser(auth, before); } catch (e) { /* a fresh session starts on reload */ } }
         return { ok: false, reason: 'not_found' };
     }
+    forgetCodes();
     markStudentSession();
     return { ok: true };
 }
@@ -210,6 +264,7 @@ export async function openWithGoogle() {
 // Shared Chromebooks: leave this device. The save itself is untouched.
 export async function signOutDevice() {
     await signOut(core().auth);
+    forgetCodes();
     store(CODE_KEY, null);
     core().clearSignedIn();
 }
