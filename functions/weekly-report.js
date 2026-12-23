@@ -33,9 +33,10 @@ const termStart = (ms) => { const d = new Date(ms); return Date.UTC(d.getUTCFull
 // ---- the one-click off link ---------------------------------------------------------------
 // ?u=<uid>&s=<HMAC-SHA256(key, "<kind>-off:" + uid), base64url, 32 chars>. No sign-in: the
 // signature is the proof. It can only ever turn ONE email kind off for that one teacher.
-// Two kinds share this endpoint (weeklyReportOff), so no new public function is needed:
+// Three kinds share this endpoint (weeklyReportOff), so no new public function is needed:
 //   weekly   (default, no k=) the Friday report          → users.weeklyReport = false
 //   updates  (k=updates, AA-75) Insider's Message teachers  → users.productUpdates.optedIn = false
+//   help     (k=help, AA-182) the rescue note (rescue-notes.js)   → users.helpNotes = false
 // A link signed for one kind never verifies as the other.
 const OFF_KINDS = {
     weekly: {
@@ -48,8 +49,13 @@ const OFF_KINDS = {
         done: '<h1 style="font-size:22px;">You\'re unsubscribed.</h1><p>You won\'t get product update emails from Allgood Academy any more. Your class, Mission Control and any notes in Comms are unchanged.</p><p>Changed your mind? Turn product updates back on in <a href="https://allgoodacademy.com/dashboard/#profile">Mission Control</a>, under your profile.</p>',
         patch: () => ({ productUpdates: { optedIn: false, source: 'unsubscribe', updatedAt: new Date() } }),
     },
+    help: {
+        title: 'class help notes',
+        done: '<h1 style="font-size:22px;">Class help notes are off.</h1><p>You won\'t get a note when a new class has no students yet. Your class, your other emails and Mission Control are unchanged.</p><p>Changed your mind? Turn them back on in <a href="https://allgoodacademy.com/dashboard/#class">Mission Control</a>, under Emails from us.</p>',
+        patch: () => ({ helpNotes: false, helpNotesOffAt: new Date() }),
+    },
 };
-const kindOf = (k) => (k === 'updates' ? 'updates' : 'weekly');
+const kindOf = (k) => (k === 'updates' || k === 'help' ? k : 'weekly');
 const sign = (key, uid, kind = 'weekly') => crypto.createHmac('sha256', String(key)).update(`${kindOf(kind)}-off:${uid}`).digest('base64url').slice(0, 32);
 function offLink(base, key, uid, kind = 'weekly') {
     return `${base}?${kindOf(kind) === 'weekly' ? '' : `k=${kindOf(kind)}&`}u=${encodeURIComponent(uid)}&s=${sign(key, uid, kind)}`;

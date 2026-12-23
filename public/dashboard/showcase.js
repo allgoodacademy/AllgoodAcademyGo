@@ -1483,6 +1483,7 @@ function teacherHooks() {
             show(view, { focus });
         },
         renderCatalog() { render(); },
+        openDetail(id) { openDetail(id); },   // a rescue note's "Open a lesson" (AA-182)
         startAssignFor(uids) { loadTeacher().then(() => TCH && TCH.startAssignFor(uids)); },
     };
 }

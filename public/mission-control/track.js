@@ -19,6 +19,10 @@ export const T_ACTION_META = {
     guide_download: ['guide', 'via'],
     pro_panel_open: ['reason'],
     weekly_report_toggled: ['on'],
+    // AA-182 (RN1): the rescue note's switch, and its links (via: 'email' | 'comms';
+    // itemId: the lesson "Open a lesson" opened, absent for "Show my code on screen").
+    help_notes_toggled: ['on'],
+    rescue_open: ['via', 'classCode', 'itemId'],
     // AA-130 (SK1): the Skills card's "Open that report" (which lab's report) and "Who needs it".
     skills_open_report: ['itemId'],
     skills_who_needs_it: [],

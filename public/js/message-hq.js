@@ -35,6 +35,12 @@
 //                      `open` path; the panel shows it as an Open link only when it is a plain
 //                      same-site path.
 //
+//                      (AA-182) A note about a class with no students yet (kind 'no_students',
+//                      functions/rescue-notes.js) is fixed wording too: its button shows that
+//                      class's code on screen, "Open a lesson" opens The Dig's page in the
+//                      dashboard (Share to Google Classroom is there), and its two lesson names
+//                      are links.
+//
 //   focus ask       — (AA-134) TEACHERS ONLY. One templated ask, "What is <class> working on this
 //                      term?", for a teacher whose class has no focus skills and who skipped the
 //                      Next step card's question. The host page (the dashboard's /dashboard/focus.js)
@@ -167,6 +173,7 @@
         // Teacher notices (AA-75), newest first. state.notices is only ever filled for a
         // signed-in teacher (loadTeacherNotices), so for a student this adds nothing.
         state.notices.forEach(function (n) {
+            var rescue = n.kind === 'no_students' && /^[A-Za-z0-9_-]{1,64}$/.test(String(n.code || ''));
             items.push({
                 id: 'notice-' + n.id,
                 type: 'notice',
@@ -176,7 +183,8 @@
                 sentAt: n.sentAt,
                 // "You asked. We built it." (FS2, AA-135): the module's own page, set by the
                 // server from the registry, never typed. Only a path on this site is linked.
-                open: typeof n.open === 'string' && /^\/[A-Za-z0-9\/_-]*$/.test(n.open) ? n.open : '',
+                rescue: rescue,
+                open: rescue ? '/?wall=' + encodeURIComponent(n.code) + '&via=comms#class' : typeof n.open === 'string' && /^\/[A-Za-z0-9\/_-]*$/.test(n.open) ? n.open : '',
                 openName: typeof n.moduleName === 'string' ? n.moduleName : '',
                 icon: 'mail',
             });
@@ -354,8 +362,8 @@
             showPanel(
                 '<p class="text-xs text-ink-soft uppercase tracking-widest font-bold mb-2">' + esc(it.title) + '</p>' +
                 '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">' + esc(it.body) + '</p>' +
-                '<p class="text-sm text-gray-700 leading-relaxed break-words" style="white-space:pre-wrap">' + esc(it.text) + '</p>' +
-                (it.open ? '<p class="mt-3"><a href="' + esc(it.open) + '" data-notice-open class="block w-full text-center bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide">Open' + (it.openName ? ' ' + esc(it.openName) : '') + '</a></p>' : '') +
+                '<p class="text-sm text-gray-700 leading-relaxed break-words" style="white-space:pre-wrap">' + (it.rescue ? rescueText(it.text, it.open) : esc(it.text)) + '</p>' +
+                (it.open ? '<p class="mt-3"><a href="' + esc(it.open) + '" data-notice-open class="block w-full text-center bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide">' + (it.rescue ? 'Show my code on screen' : 'Open' + (it.openName ? ' ' + esc(it.openName) : '')) + '</a></p>' : '') +
                 '<p class="text-xs text-gray-500 mt-3">' + (when ? 'Sent ' + esc(when) + '. ' : '') + 'To answer, use Write to the team below, or reply to the email if you got one.</p>',
                 footHtml()
             );
@@ -366,6 +374,19 @@
             '<p class="text-xs text-gray-500 leading-relaxed">' + esc(it.body) + '</p>' +
             (it.excerpt ? '<p class="text-xs text-ink-soft mt-3 italic break-words">“' + esc(it.excerpt) + '”</p>' : '')
         );
+    }
+
+    // The rescue note's links and bold. Only in its fixed sentences, so a class named after a lesson
+    // stays plain text.
+    function rescueText(text, open) {
+        var link = function (href, name) { return '<a href="' + href + '" class="underline font-bold">' + name + '</a>'; };
+        return esc(text)
+            .replace(/^Your class (.*) is set up, and/, function (m, name) { return 'Your class <b>' + name + '</b> is set up, and'; })
+            .replace(/^Your class code: .*$/m, function (m) { return '<b>' + m + '</b>'; })
+            .replace('Use Google Classroom? Open a lesson and press Share to Google Classroom.',
+                '<b>Use Google Classroom?</b> ' + link(esc(open.replace('&via=', '&lesson=the-dig&via=')), 'Open a lesson') + ' and press <b>Share to Google Classroom</b>.')
+            .replace('start with? The Dig and Start It, Plan It, Finish It are both',
+            'start with? ' + link('/simulations/the-dig/', 'The Dig') + ' and ' + link('/jsh/skills-labs/start-it-plan-it-finish-it/', 'Start It, Plan It, Finish It') + ' are both');
     }
 
     function noticeDate(ts) {

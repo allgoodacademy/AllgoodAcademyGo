@@ -1,0 +1,43 @@
+# Rescue note walk (RN1, AA-182): the note functions/rescue-notes.js writes, opened the way a teacher
+# would: the email's button through sign-in to the class code full screen, the same from Comms, the
+# off switch, and the line on Insider's Happy path. Headless Chromium against the LOCAL auth +
+# Firestore emulators; the sender is a fake.
+name: Rescue note walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/js/code-link.js'
+      - 'public/js/message-hq.js'
+      - 'public/insider/index.html'
+      - 'functions/rescue-notes.js'
+      - 'functions/email-templates.js'
+      - 'functions/rollups.js'
+      - 'public/mission-control/**'
+      - 'tests/rescue-note-walk.test.mjs'
+      - '.github/workflows/rescue-note-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:rescue-note

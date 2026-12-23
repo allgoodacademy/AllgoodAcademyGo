@@ -193,9 +193,12 @@ service cloud.firestore {
     // deletionRequestedAt, the date a deletion request was logged (Insider > People, through
     // the adminUpdateUser callable, Admin SDK). It starts the 30-day countdown, so the owner
     // may neither set it nor clear it: a student's own profile write used to be able to.
-    function SERVER_ONLY_KEYS() { return EMAIL_STAMPS().concat(['deletionRequestedAt']); }
+    function SERVER_ONLY_KEYS() { return EMAIL_STAMPS().concat(['deletionRequestedAt', 'rescueNoteAt']); }
+    // helpNotes (AA-182) is the same kind of choice, for the rescue note. rescueNoteAt, when she
+    // last got one (functions/rescue-notes.js), is server-only: clearing it would bring another early.
     function weeklyReportOk() {
-      return !('weeklyReport' in request.resource.data) || request.resource.data.weeklyReport is bool;
+      return (!('weeklyReport' in request.resource.data) || request.resource.data.weeklyReport is bool)
+        && (!('helpNotes' in request.resource.data) || request.resource.data.helpNotes is bool);
     }
 
     // SIGN-UP ATTRIBUTION (AA-41, 2026-11-30). signupSource is "article:<slug>": the How I build
