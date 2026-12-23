@@ -177,6 +177,8 @@
 .mcx details.as summary::-webkit-details-marker{display:none}
 .mcx details.as[open] summary{border-bottom:1px solid var(--line)}
 .mcx details.as .body{padding:10px 12px 12px;font-size:12.5px}
+.mcx .ptopic{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:12px 0 4px}
+.mcx .ptopic:first-child{padding-top:2px}
 .mcx .stepl{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:5px 0}
 .mcx .stepl .s{width:20px;height:20px;border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--line);color:var(--soft)}
 .mcx .stepl .s.d{background:var(--sage);color:#fff}

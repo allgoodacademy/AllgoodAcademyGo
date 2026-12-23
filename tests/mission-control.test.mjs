@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import {
     DAY, toMillis, relativeTime, initialsOf, stepFromProgress, bestScore,
-    attemptsByStep, buildStudent, studentFlags, firstTriesOf, flagCounts, flagLabels, FLAG_WORDS, classAverage, countActiveThisWeek, choiceTextFor,
+    attemptsByStep, buildStudent, topicProgress, topicsLabel, studentFlags, firstTriesOf, flagCounts, flagLabels, FLAG_WORDS, classAverage, countActiveThisWeek, choiceTextFor,
     gameSessionsFromTelemetry, summarizeGameSessions,
     buildCatalog, assignmentSummary, packLabel, packForGame, routingTargetsFor, formatList,
     classGameStats, WEAK_SKILL_MIN_PLAYERS,
@@ -1383,7 +1383,7 @@ test('AA-142: "Bring it to a person" (sel.self.trusted-adult) is class totals on
 // Every dd-v3 attempt carries labVersion: 3 (the page's MC_VERSION, AA-47).
 const V3 = { labVersion: MODULE_DATA.ddc.labVersion };
 
-test('drillChallenge: groups of seven, and the riskiest scenarios with their real text, hardest first', () => {
+test('drillChallenge: by topic, and the riskiest scenarios with their real text, hardest first', () => {
     const meta = MODULE_DATA.ddc;
     const slug = meta.slug;
     // Scenario 1 (index 1, 1-based): option scores are 3/1/0 in module-data order.
@@ -1394,10 +1394,15 @@ test('drillChallenge: groups of seven, and the riskiest scenarios with their rea
         events: [choiceEv(slug, 1, i < 3 ? riskyIdx : bestIdx, i < 3 ? 0 : 3, 1, V3),
                  choiceEv(slug, 2, meta.steps[1].choices.findIndex((c) => c.score === 3), 3, 2, V3)],
     }));
+    // AA-176: played by topic, in any order. Two students finished Privacy & Security first.
+    const ps = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i + 8, 3]));
+    students.forEach((st, i) => { st.modules.ddc.topics = topicProgress(meta, { progress: i < 2 ? { answeredScenarioScores: ps } : null }); });
     const d = drillChallenge(meta, students);
-    assert.equal(d.groups.length, Math.ceil(meta.stepsTotal / 7));
-    assert.deepEqual(d.groups[0], { start: 1, end: 7, through: 4 });
-    assert.equal(d.groups[1].through, 2);
+    assert.deepEqual(d.groups, [{ topic: 'Social Intelligence', through: 0 }, { topic: 'Privacy & Security', through: 2 }, { topic: 'Digital Citizenship', through: 0 }, { topic: 'Professional Brand', through: 0 }]);
+    // A Challenge with no topics keeps its groups of seven.
+    const plain = drillChallenge({ ...meta, topics: undefined }, students);
+    assert.deepEqual(plain.groups[0], { start: 1, end: 7, through: 4 });
+    assert.equal(plain.groups[1].through, 2);
     assert.equal(d.hardest.length, 1, 'scenario 2 had no risky picks, so only scenario 1 splits');
     const h = d.hardest[0];
     assert.equal(h.number, 1);
@@ -1407,6 +1412,26 @@ test('drillChallenge: groups of seven, and the riskiest scenarios with their rea
     assert.deepEqual(h.options.map((o) => o.tag), ['BEST', 'OK', 'RISKY']);
     assert.deepEqual(h.options.map((o) => o.text).sort(), meta.steps[0].choices.map((c) => c.text).sort());
     assert.match(worthFiveMinutes(d), /^75% picked the risky answer in Scenario 1\./);
+});
+
+test('topicProgress: which topics a student finished, from any record that proves it, and done still means 28 (AA-176)', () => {
+    const meta = MODULE_DATA.ddc;
+    const saved = { answeredScenarioScores: { ...Object.fromEntries([8, 9, 10, 11, 12, 13, 14].map((n) => [n, 0])), 1: 3, 2: 1, 3: 0 } };
+    assert.equal(topicsLabel(topicProgress(meta, { progress: saved })), 'Finished Privacy & Security · 3 of 7 in Social Intelligence');
+    // After a restart the saved place is empty; the earlier attempt's own counts still say it.
+    const cat = { privacy_security: { answered: 7, total: 7 }, professional_brand: { answered: 2, total: 7 } };
+    assert.equal(topicsLabel(topicProgress(meta, { scores: [{ categoryScores: cat }], progress: { answeredScenarioScores: {} } })), 'Finished Privacy & Security · 2 of 7 in Professional Brand');
+    assert.ok(topicProgress(meta, { completed: true }).every((t) => t.done && t.answered.length === 7));
+    assert.equal(topicProgress(MODULE_DATA['privacy-security'], {}), null, 'a lab has no topics');
+
+    const student = (extra) => buildStudent({ row: { uid: 'a', displayName: 'Ava' }, assigned: ['ddc'], moduleData: MODULE_DATA, ...extra });
+    const it = itemFromRegistry(REGISTRY.modules.find((m) => m.id === 'ddc'), 'ddc', MODULE_DATA);
+    assert.equal(it.minutesText, 'About 10 min a topic');
+    const one = itemStatus(student({ progress: { 'digital-decisions': saved } }), it);
+    assert.deepEqual([one.done, one.started, one.label], [false, true, 'Finished Privacy & Security · 3 of 7 in Social Intelligence']);
+    const all = itemStatus(student({ scores: [{ gameName: 'Digital Decisions Challenge', completed: true }] }), it);
+    assert.deepEqual([all.done, all.label], [true, 'Finished']);
+    assert.equal(itemStatus(student({}), it).label, 'Not started');
 });
 
 test('drillGame: score spread and the low scorers', () => {

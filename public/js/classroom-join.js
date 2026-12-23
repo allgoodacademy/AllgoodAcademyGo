@@ -334,6 +334,8 @@ function buildAssigned(code, classroom, extrasData, registry, series = []) {
             // A row's own durationMinutes wins (¿Ser o estar? is 5); else the type's default.
             minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes)
                 : (m.type === 'game' ? GAME_MINUTES : (m.type === 'sim' ? SIM_MINUTES : (m.type === 'video' ? VIDEO_MINUTES : null))),
+            // A Challenge played by topic says its own time ("About 10 min a topic", AA-176).
+            ...(m.type === 'challenge' && m.minutes ? { minutesText: m.minutes } : {}),
             extra: extraIds.has(m.id),
             // Optional due date (AA-58), 'YYYY-MM-DD': the student's own one, else the class's.
             due: (extraIds.has(m.id) ? extraDue[m.id] : classDue[m.id]) || '',
