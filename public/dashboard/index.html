@@ -80,20 +80,16 @@
       below (no gtag exists without it) AND users/{uid}.role === 'teacher' (startTeacher()).
       No page view is sent to it from here, and never a uid, email, class code or student
       data. A student never loads GA4 at all.
+  Both go through /js/visit-counts.js (CK1, AA-190), which loads nothing when visit counts are
+  turned off or the browser sends Global Privacy Control, and keeps ad features off.
 -->
+<script src="/js/visit-counts.js"></script>
 <script>
   (function(){
     try {
       if (localStorage.getItem('ag_account') !== '1') return; // not a signed-in account (students never are) — skip GA4 entirely
     } catch (e) { return; } // storage blocked — fail closed, no GA4
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=G-EN4M7T3BLQ';
-    document.head.appendChild(s);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function(){ dataLayer.push(arguments); };
-    gtag('js', new Date());
-    gtag('config', 'G-EN4M7T3BLQ');
+    if (window.AG_ANALYTICS) window.AG_ANALYTICS.load('G-EN4M7T3BLQ'); // nothing if visit counts are off or the browser sends Global Privacy Control
   })();
 </script>
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -1404,7 +1400,7 @@ function enableTeacherFunnelGA() {
     try { if (localStorage.getItem('ag_account') !== '1') return; } catch (e) { return; }
     if (typeof window.gtag !== 'function' || window.agTeacherFunnelGA) return;
     // In its own group, so an event sent without send_to (the product property's) never reaches it.
-    window.gtag('config', MARKETING_GA, { send_page_view: false, groups: 'teacher_funnel' });
+    window.AG_ANALYTICS.config(MARKETING_GA, { send_page_view: false, groups: 'teacher_funnel' });
     window.agTeacherFunnelGA = MARKETING_GA;
 }
 // The Showcase publishes window.agShowcase once its frame is drawn (showcase.js start()).

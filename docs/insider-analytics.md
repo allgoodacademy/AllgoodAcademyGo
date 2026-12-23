@@ -890,13 +890,17 @@ Three options, in order of effort:
    alone answers time-on-task, drop-off and completion trend questions with plain SQL.
    Backfill of existing docs is a one-time script the extension provides.
 
-3. **Google Analytics 4.** Two properties, kept on strictly separate surfaces:
+3. **Google Analytics 4.** Two properties, kept on strictly separate surfaces, both loaded by
+   `public/js/visit-counts.js` and nothing else (CK1, AA-190, 2026-12-23). It loads nothing when
+   the visitor pressed "Turn off visit counts" on `/privacy.html#cookies` or the browser sends
+   Global Privacy Control, and it keeps Google signals and ad personalization off. So GA4 counts
+   slightly fewer visits than happened; `pageviews_daily` still counts every page open.
 
    | Property | Loads on | Gate |
    |---|---|---|
    | `G-EN4M7T3BLQ` (product) | `/dashboard/` only | `ag_account === '1'` (a signed-in teacher; students never are) |
-   | `G-P6DZJ685W6` (public marketing) | `/`, `/for-teachers/`, `/about/` | none needed — signed-out pages |
-   | `G-P6DZJ685W6` (public marketing) | `/how-i-build/`, `/how-i-build/ai/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | none needed — signed-out pages |
+   | `G-P6DZJ685W6` (public marketing) | `/home/`, `/for-teachers/`, `/about/` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
+   | `G-P6DZJ685W6` (public marketing) | `/how-i-build/`, `/how-i-build/ai/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
    | `G-P6DZJ685W6` (public marketing) | `/mission-control/` (since 2026-11-25) | `ag_account === '1'` AND load() confirmed `role: 'teacher'`; fails closed |
    | `G-P6DZJ685W6` (public marketing) | `/dashboard/`, a signed-in teacher's six Mission Control events only (since 2026-11-28) | `ag_account === '1'` (no gtag exists without it) AND `users/{uid}.role === 'teacher'` (`startTeacher()` → `enableTeacherFunnelGA()`); fails closed |
 
