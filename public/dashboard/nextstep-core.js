@@ -13,7 +13,8 @@
 //
 // The card's memory is one localStorage key, aa_ns_v1 (device-only, never sent):
 //   { tried, codeShown, reportsSeen, hidden }: each a time (ms) when it happened, and
-//   seenAt (AA-139): when this device last opened a teacher's Home (for "Pick up where you left off").
+//   seenAt (AA-139): when this device last opened a teacher's Home (for "Pick up where you left off"),
+//   and inviteAsked (AA-186): when the one-time invite ask first showed (invite-core.js askNow).
 export const KEY = 'aa_ns_v1';
 export const OLD_MS = 7 * 864e5;
 export const BACK_MS = 14 * 864e5;
