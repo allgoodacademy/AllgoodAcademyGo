@@ -64,7 +64,10 @@ Pure functions in `derive.js` (`drillLesson`, `drillChallenge`, `drillGame`, `dr
 
 - **Lessons:** the furthest step each student reached, with who stopped where (real step titles
   from `module-data.js`), and the first-try rate per scored step.
-- **The Challenge:** progress in groups of seven; **where the class split** — the scenarios
+- **The Challenge:** progress in groups of seven, or, for a Challenge with registry `topics`
+  (Digital Decisions, AA-176), how many students finished each topic, since topics are taken in
+  any order (`topicProgress`; each student's row and panel name theirs; finished is still all 28);
+  **where the class split** — the scenarios
   with the highest share of risky picks, hardest first, the real scenario text, each option
   tagged BEST / OK / RISKY by its score (3 / 1 / 0), the share who picked it, and who picked the
   risky one. "Risky", never "wrong".

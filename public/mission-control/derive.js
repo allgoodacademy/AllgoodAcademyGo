@@ -59,6 +59,29 @@ export function stepFromProgress(progressDoc) {
     return 0;
 }
 
+/* A CHALLENGE PLAYED BY TOPIC (AA-176): one row per topic, in the page's order, or null for a
+   module with no topics. `n` is the most any one record proves was answered: the saved place
+   (module_progress) or an attempt's own per-topic counts (game_scores.categoryScores, which
+   survive a restart). `steps` are the topic's 0-based step indexes, `answered` the ones the saved
+   place holds. A whole finish is every topic. Nothing here changes what "finished" means. */
+export function topicProgress(meta, { scores = [], progress = null, completed = false } = {}) {
+    if (!meta || !Array.isArray(meta.topics)) return null;
+    const saved = (progress && progress.answeredScenarioScores) || {};
+    return meta.topics.map((t) => {
+        const steps = meta.steps.map((st, i) => (st.category === t.key ? i : -1)).filter((i) => i >= 0);
+        const answered = completed ? steps : steps.filter((i) => saved[i + meta.indexBase] !== undefined);
+        const counted = scores.map((s) => Number(s.categoryScores && s.categoryScores[t.key] && s.categoryScores[t.key].answered) || 0);
+        const n = Math.min(steps.length, Math.max(answered.length, ...counted));
+        return { id: t.id, name: t.name, steps, answered, n, total: steps.length, done: n >= steps.length };
+    });
+}
+/* The same, in words: "Finished Privacy & Security · 3 of 7 in Social Intelligence". */
+export function topicsLabel(topics) {
+    const done = (topics || []).filter((t) => t.done).map((t) => t.name);
+    const part = (topics || []).filter((t) => !t.done && t.n > 0).map((t) => `${t.n} of ${t.total} in ${t.name}`);
+    return [...(done.length ? [`Finished ${done.join(', ')}`] : []), ...part].join(' · ');
+}
+
 /* Labs deliberately write no numeric score — they are not graded quizzes — so this returns
    null for them and the card shows no "best score" line rather than a misleading 0%.
    percentage is preferred over finalScore because finalScore is out of a per-module maximum
@@ -242,6 +265,7 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
             activeMs,
             lastSeen: seen,
             score: bestScore(mScores),
+            topics: topicProgress(meta, { scores: mScores, progress: mProgress, completed }),
             attempts: attemptsByStep(meta, attempts.filter((a) => meta.gameNames.includes(a.gameName))),
             pct: meta.stepsTotal ? Math.round((maxStep / meta.stepsTotal) * 100) : 0,
             // How many separate visits this student made. "Opened it three times and never
@@ -670,6 +694,7 @@ export function buildCatalog(registryModules = []) {
             url: m.url || null,
             blurb: m.blurb || (m.type === 'challenge' ? 'Capstone — pulls from the whole pack' : ''),
             minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : MODULE_MINUTES,
+            ...(m.type === 'challenge' && m.minutes ? { minutesText: m.minutes } : {}),   // "About 10 min a topic"
             isCapstone: m.type === 'challenge',
         });
     }
@@ -1674,13 +1699,15 @@ export function whatsNext({ registry = [], assigned = [], focus = [], weakSkills
     return null;
 }
 
-/* THE CHALLENGE: progress in groups of seven scenarios, and where the class split — the
-   scenarios with the highest share of risky picks, hardest first. */
+/* THE CHALLENGE: progress in groups of seven scenarios, or by topic where the Challenge is played
+   by topic (AA-176: students take them in any order, so "scenarios 1–7" would be wrong), and
+   where the class split — the scenarios with the highest share of risky picks, hardest first. */
 export const SCENARIO_GROUP = 7;
 export function drillChallenge(meta, students = [], { top = 3 } = {}) {
     const n = students.length;
-    const groups = [];
-    for (let start = 1; start <= meta.stepsTotal; start += SCENARIO_GROUP) {
+    const topicsOf = (s) => (s.modules[meta.id] && s.modules[meta.id].topics) || [];
+    const groups = (meta.topics || []).map((t) => ({ topic: t.name, through: students.filter((s) => topicsOf(s).some((x) => x.id === t.id && x.done)).length }));
+    for (let start = 1; !meta.topics && start <= meta.stepsTotal; start += SCENARIO_GROUP) {
         const end = Math.min(meta.stepsTotal, start + SCENARIO_GROUP - 1);
         const through = students.filter((s) => (s.modules[meta.id] ? s.modules[meta.id].maxStep : 0) >= end).length;
         groups.push({ start, end, through });
@@ -2062,6 +2089,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         // The telemetry module its sessions and events carry (registry telemetryModule, else id).
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
+        // The time as people read it: "About 10 min a topic" (registry `minutes`), else "15 min".
+        ...(entry.type === 'challenge' && entry.minutes ? { minutesText: entry.minutes } : {}),
         stream: story || video ? null : entry.stream, eventPrefix: entry.eventPrefix, stepsTotal: Number(entry.stepsTotal) || 0,
         gameNames: entry.gameNames || [], defaultDestination: entry.defaultDestination || null,
         // The registry's mastery rule (metrics.js), or null: "not measured yet".
@@ -2111,6 +2140,7 @@ function itemStatusOnly(s, it) {
         return { done: !!g, started: !!g, label: g ? (g.bestPct != null ? `Best ${g.bestPct}%` : 'Played') : 'Not played' };
     }
     const m = s.modules && s.modules[it.id];
+    if (m && m.topics && !m.completed && topicsLabel(m.topics)) return { done: false, started: true, label: topicsLabel(m.topics), topics: m.topics };
     if (m) return { done: m.completed, started: m.maxStep > 0, label: m.completed ? 'Finished' : (m.maxStep ? `Step ${m.maxStep} of ${m.meta.stepsTotal}` : 'Not started') };
     // A lesson Mission Control has no step data for: completion comes from game_scores, or,
     // for a module that reports only through telemetry (the contract, AA-80: init, step,

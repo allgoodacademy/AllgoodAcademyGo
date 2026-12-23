@@ -543,6 +543,14 @@ function startLink(i, label, cls = 'sc-btn go', attrs = '') {
     const name = i.type === 'estampa' ? i.startName : i.name;
     return `<a class="${cls}" href="${esc(i.url)}" data-name="${esc(name)}"${attrs ? ` ${attrs}` : ''}>${UI.play}<span${es}>${esc(label)}</span><span class="sr"> ${esc(i.name)}</span></a>`;
 }
+// A Challenge played by topic (registry `topics`, AA-176): each topic's own link, so a student is in
+// its first situation in two taps from Home. Students only; a teacher's buttons are detailButtons.
+function topicLinks(i) {
+    const topics = (i.src && i.src.topics) || [];
+    if (isT() || !topics.length) return '';
+    return `<p id="sc-topics-h">Or go straight to a topic:</p>
+        <ul class="sc-topics" aria-labelledby="sc-topics-h">${topics.map((t) => `<li><a class="sc-btn ghost" href="${esc(i.url)}?topic=${esc(t.id)}" data-name="${esc(i.name)}">${esc(t.name)}</a></li>`).join('')}</ul>`;
+}
 // A teacher preview (WL1) sees the students' own hero with Try it and Assign to a class (the
 // sign-up path). Until she has tried a lesson, Try it is the main button and comes first (AA-174);
 // after that, Assign is. "Tried" is the Next step card's own memory (/dashboard/nextstep.js).
@@ -832,6 +840,7 @@ function openDetail(id, opener, keepFocus = false) {
                 ${tt ? teacherTile(i, tt) : `<p>${esc(i.blurb)}</p>`}
                 ${practiceLine(i)}
                 <div class="sc-btns">${TCH && isT() ? TCH.detailButtons(i) : startLink(i, ctaFor(i))}</div>
+                ${topicLinks(i)}
                 ${TCH && isT() ? TCH.detailAfter(i) : ''}
                 ${i.type === 'lab' ? `<p class="sc-jodi"><img alt="" src="${JODI}" width="36" height="36"><span>${i.src && i.src.audio ? 'Jodi teaches this one. Listen or read: your choice.' : 'Jodi teaches this one.'}</span></p>` : ''}
             </div>

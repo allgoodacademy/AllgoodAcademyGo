@@ -37,7 +37,7 @@ async function play(page, count) {
   for (let done = 0, g = 0; done < count && g < 80; g++) {
     const scr = await page.evaluate(() => document.querySelector('.screen.on').id);
     if (scr === 's-res') break;
-    if (scr === 's-start') { await page.click('#startbtn'); continue; }
+    if (scr === 's-start') { await page.click('#startbtn:visible, #fullbtn:visible'); continue; }
     if (scr === 's-check') { await page.click('#keepbtn'); continue; }
     const ci = await page.evaluate((d) => scen(viewing).choices.findIndex((c) => c.score === (d % 2 ? 1 : 3)), done);
     await page.click(`#choices button.choice[data-ci="${ci}"]`);
@@ -83,10 +83,10 @@ async function play(page, count) {
   check('reload resumes the same answers, order and shuffle', before === after);
   check('Start screen offers to continue', /Continue|Keep going|Pick up/i.test(await page.textContent('#s-start')));
 
-  // 4. Take a break mid-topic and come back through a topic chip.
+  // 4. Take a break mid-topic and come back through a topic card.
   const sid2 = await page.evaluate(() => window.sessionId);
   check('reload got a new session id', sid2 !== sid1);
-  await page.click('#chips .chip[data-k="professional_brand"]'); await sleep(200);
+  await page.click('#tcards .tcard[data-k="professional_brand"]'); await sleep(200);
   for (let i = 0; i < 7; i++) {
     const ci = await page.evaluate(() => scen(viewing).choices.findIndex((c) => c.score === 3));
     await page.click(`#choices button.choice[data-ci="${ci}"]`); await page.waitForSelector('#nextbtn:not([hidden])');
@@ -94,7 +94,7 @@ async function play(page, count) {
   }
   check('finishing a topic shows the check-in', await page.isVisible('#s-check'));
   await page.click('#breakbtn'); await sleep(200);
-  check('Take a break returns to Start with the topic marked done', await page.isVisible('#s-start') && /done/.test(await page.textContent('#chips .chip[data-k="professional_brand"]')));
+  check('See all four topics returns to Start with the topic marked done', await page.isVisible('#s-start') && /Done/.test(await page.textContent('#tcards .tcard[data-k="professional_brand"]')));
   await play(page, 11); await sleep(2500);
   check('all 28 answered', (await page.evaluate(() => total())) === 28);
   check('Results screen shows', await page.isVisible('#s-res'));
