@@ -236,6 +236,15 @@ html.ag-welcome .overlay{z-index:80}
 .btn.goog:hover{border-color:var(--teal-deep)}
 .btn.goog svg{width:18px;height:18px}
 .sheet .full{width:100%}
+/* IW1 (AA-162): "saved", said on screen. The checkmark alone may fade in: never a button, and
+   no motion when Motion is Less or the device asks for reduced motion. */
+.sheet .saved{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--teal-deep);margin:0 34px 6px 0}
+.tick{width:18px;height:18px;flex:none;animation:tick-in .15s ease-out both}
+.tick.big{display:block;width:44px;height:44px;margin:0 0 10px;color:var(--teal-deep)}
+@keyframes tick-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tick{animation:none}}
+.ag-motion-less .tick{animation:none}
+#save-sheet .btn.goog,#save-sheet [data-a="mkcode"],#save-sheet .btn.done{min-height:44px}
 /* Print just the save code card. */
 #print-card{display:none}
 @media print{
@@ -605,6 +614,8 @@ body.present .nav-shell.activity{display:none}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="save-title">
     <button class="x" type="button" aria-label="Close" data-a="close">&times;</button>
     <div id="save-sheet"></div>
+    <!-- IW1: outside #save-sheet, so it is already there when a step changes: screen readers hear it. -->
+    <p class="sr" id="save-live" role="status" aria-live="polite"></p>
   </div>
 </div>
 <div id="print-card" aria-hidden="true"></div>
@@ -972,10 +983,30 @@ let lastCode = '';        // the code just made, in case this browser blocks sto
 let typedSave = '';       // AA-140: a save code typed into a class code box, offered as one
 const GOOGLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3c.9-2.7 3.4-5.2 6.4-5.2z"/></svg>';
 
+const tickSvg = (cls) => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`;
+
+// What a screen reader hears. Set a moment later, so it follows the focus moving to the new step.
+let announcing = 0;
+function announce(text) {
+    clearTimeout(announcing);
+    const el = $('save-live');
+    el.textContent = '';
+    if (text) announcing = setTimeout(() => { el.textContent = text; }, 150);
+}
+// IW1: a save still running after 8 seconds says so, in the step's own message line. Returns
+// the call that ends the wait.
+const STILL = 'Still working. Keep this window open.';
+function slowNote() {
+    const el = $('save-msg');
+    const timer = setTimeout(() => { if (el) { el.className = 'msg'; el.textContent = STILL; } }, 8000);
+    return () => { clearTimeout(timer); if (el && el.textContent === STILL) el.textContent = ''; };
+}
+
 // The save sheet: one step at a time.
 let lastOpener = null;
 let pendingJoin = null;
 function sheet(html, after) {
+    announce('');
     $('save-sheet').innerHTML = html;
     $('save-modal').hidden = false;
     const first = $('save-sheet').querySelector('input, .btn:not([disabled])');
@@ -1011,11 +1042,13 @@ const STEPS = {
         <input class="inp" id="save-name" maxlength="24" autocomplete="off" placeholder="First name or nickname" aria-label="First name or nickname" value="${esc(chosenName())}">
         <p class="msg bad" id="save-msg" role="status" aria-live="polite"></p>
         <div class="row" style="margin-top:12px"><button class="btn" type="button" data-a="mkcode">Get my save code</button></div>`),
-    code: (code, name) => sheet(`<p class="step">Save with a code · 2 of 2</p><h2 id="save-title">Here's your save code${name ? `, ${esc(name)}` : ''}</h2>
+    code: (code, name) => sheet(`<p class="step">Save with a code · 2 of 2</p><p class="saved">${tickSvg('tick')}Your progress is saved.</p><h2 id="save-title">Here's your save code${name ? `, ${esc(name)}` : ''}</h2>
         <div class="bigcode" id="big-code">${esc(code)}</div>
         <p><b>📸 Take a screenshot or write this down.</b> It's the only way to get your progress back on a different device. We can't email it to you.</p>
         <div class="row"><button class="btn ghost" type="button" data-a="copy">Copy</button><button class="btn ghost" type="button" data-a="print">Print</button><button class="btn" type="button" data-a="done" id="saved-it" disabled style="margin-left:auto">I saved it (3)</button></div>
         <p class="small">You can see it again any time on your dashboard on this device.</p>`, holdSavedIt),
+    gsaved: () => sheet(`${tickSvg('tick big')}<h2 id="save-title">Your progress is saved to your Google account.</h2>
+        <button class="btn full done" type="button" data-a="close" style="margin-top:14px">Done</button>`),
     google: () => sheet(`<p class="step">Save your progress</p><h2 id="save-title">Save with Google</h2>
         <p>Use your school or personal Google account. Your progress comes with you.</p>
         <button class="btn goog" type="button" data-a="gsave">${GOOGLE_SVG}Continue with Google</button>
@@ -1145,16 +1178,21 @@ document.addEventListener('click', async (e) => {
         const name = firstWord($('save-name').value);
         if (!name) { saveMsg('Type a first name or nickname.'); return; }
         b.disabled = true; b.textContent = 'Saving…';
+        saveMsg('');
+        const done = slowNote();
         try {
             const { code } = await SAVE.saveWithCode(name);
+            done();
             writeFlag('ag_role', 'student');
             lastCode = code;
             currentName = name;
             SAVE_STATE = 'code';
             publish();
             STEPS.code(code, name);
+            announce('Your progress is saved.');
             agTrack('save_code_created');
         } catch (err) {
+            done();
             console.error('[Dashboard] save with code', err);
             saveMsg(errText(err));
             b.disabled = false; b.textContent = 'Get my save code';
@@ -1167,22 +1205,35 @@ document.addEventListener('click', async (e) => {
     if (a === 'gsave') {
         // The popup has to open on this click, before anything else is awaited.
         const pending = SAVE.saveWithGoogle();
-        b.disabled = true;
+        const label = b.innerHTML;
+        b.disabled = true; b.textContent = 'Waiting for Google…';
+        saveMsg('');
+        announce('Waiting for Google…');
+        const done = slowNote();
         try {
             const { existing } = await pending;
+            done();
             writeFlag('ag_role', 'student');
             if (existing) {
                 sheet(`<p class="step">Saved with Google</p><h2 id="save-title">Welcome back</h2>
                     <p>That Google account already had saved progress, so we opened it. Anything done on this device before stays with this device.</p>
-                    <button class="btn" type="button" data-a="reload">Open my dashboard</button>`);
+                    <button class="btn done" type="button" data-a="reload">Open my dashboard</button>`);
+                announce('That Google account already had saved progress, so we opened it.');
                 return;
             }
-            closeSave();
+            // Said only here, after Google and the link both succeeded.
+            SAVE_STATE = 'google';
+            publish();
+            STEPS.gsaved();
+            announce('Your progress is saved to your Google account.');
             agTrack('save_google');
-            await refresh();
+            refresh().catch((err) => console.error('[Dashboard] refresh after save', err));
         } catch (err) {
+            done();
+            b.disabled = false; b.innerHTML = label;
+            announce('');
             if (!/popup-closed-by-user|cancelled-popup-request/.test(err.code || '')) { console.error('[Dashboard] save with Google', err); saveMsg(errText(err)); }
-        } finally { b.disabled = false; }
+        }
         return;
     }
     if (a === 'open') {

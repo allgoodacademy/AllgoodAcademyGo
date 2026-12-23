@@ -44,8 +44,8 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | S-03 | Opens a 2nd Classroom link from the same teacher (goes straight in) | S1 | ✅ | `tests/gc-share-walk.test.mjs` | `help:join` | — | AA-136 |
 | S-04 | Joins a 2nd teacher's class (math + advisory) | S1 | ✅ | `tests/multi-class-walk.test.mjs` | `help:join`, `help:find-assigned`; `docs/playbook/class-codes.md` | s-two-classes | AA-151 (MC1): a nickname per class, Home grouped by teacher, each roster and report its own. A lesson both teachers assign counts for both (telemetry carries no class) |
 | S-05 | Finishes a module and rates it | S2 | ✅ | `tests/rating-walk.test.mjs` | `docs/ratings.md` (no Help article) | s-return | |
-| S-06 | Saves progress with a save code | S3 | 🟡 | `tests/save-offer.test.mjs` | `help:save`; `docs/playbook/save-progress.md` | s-saved | Covers when the offer shows; the Save progress tour is walked in `tests/tours-walk.test.mjs`; no walk saves with a code and comes back |
-| S-07 | Signs in with Google (13+ only, after the neutral age screen) | S3 | 🟡 | — | `help:save` | s-device | Never under 13. No walk test |
+| S-06 | Saves progress with a save code | S3 | ✅ | `tests/save-walk.test.mjs`, `tests/save-offer.test.mjs` | `help:save`; `docs/playbook/save-progress.md` | s-saved | AA-162 (IW1): saves at 390, 1024 and 1366, reads "Your progress is saved.", and the code opens the same student on a new device; a failed save never says saved; a slow one says Still working. When the offer shows is `save-offer`; the Save progress tour is walked in `tests/tours-walk.test.mjs` |
+| S-07 | Signs in with Google (13+ only, after the neutral age screen) | S3 | ✅ | `tests/save-walk.test.mjs` | `help:save`; `docs/playbook/save-progress.md` | s-device | Never under 13. AA-162 (IW1): walked with a stand-in for the Google window (Google's own screens can't be walked): waiting, closed, blocked, slow, the first save's confirmation, an account that already has a save. Opening a Google save from "I have a save code" is not walked |
 | S-08 | Returns on a new device / Chromebook | S4 | ✅ | `tests/demo-personas.test.mjs` | `help:other-device` | s-device | AA-140: a fresh device asks "Have you used Allgood Academy before?"; Yes restores the save code, then the class code joins as the same student (one roster row). A save code typed in a class box is caught. Insider flags possible duplicates |
 | S-09 | Sees "your teacher wants you to work on" shelf | S4 | ✅ | `tests/focus-skills-walk.test.mjs` | — | s-return | AA-134 |
 | S-10 | Spanish story with audio on iPhone/Safari (no robot voice) | S2 | 🟡 | `tests/espanol-audio.test.mjs` | `docs/espanol-audio.md` | — | Real-iPhone check owed; no browser walk on Safari |
@@ -68,7 +68,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 
 For Customer Success & Implementation unless a row names someone else.
 
-1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-07, S-11, S-14 (Jolene's Lemonade, AA-155: walked headless in its PR, no committed walk), P-01, P-02. T-11 and S-06 have partial coverage only (see their Notes).
+1. **Paths with no walk test** (left 🟡, not written in UP1): T-10, T-12, S-11, S-14 (Jolene's Lemonade, AA-155: walked headless in its PR, no committed walk), P-01, P-02. T-11 has partial coverage only (see its Notes).
 2. **Walks that exist but are shared or partial:** S-01 (no walk of /join/ on its own), T-03 (printed poster), S-10 (real iPhone / Safari).
 3. **Help or Playbook gaps:** T-09 (Present mode outside videos), S-02/S-03/S-09 (no Help text of their own), S-05 (ratings are in `docs/ratings.md` only).
 4. Add any path a real teacher or student takes that isn't here.
