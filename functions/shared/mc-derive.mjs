@@ -695,16 +695,20 @@ export function buildCatalog(registryModules = []) {
     // belongs to no Lab Pack and routes nowhere. Carries its stream, event prefix and
     // stepsTotal, because Mission Control reads a simulation's progress from its own
     // telemetry stream rather than from the core modules.
-    const sims = live.filter((m) => m.type === 'sim').map((m) => ({
+    // A sim on the shelf 'skills-labs' (AA-166) is the same thing with its own group and label.
+    const allSims = live.filter((m) => m.type === 'sim').map((m) => ({
         id: m.id,
         name: m.name,
         type: 'sim',
+        ...(m.shelf === 'skills-labs' ? { kind: 'skill-lab' } : {}),
         url: m.url || null,
         minutes: Number(m.durationMinutes) > 0 ? Number(m.durationMinutes) : SIM_MINUTES,
         stream: m.stream || null,
         eventPrefix: m.eventPrefix || null,
         stepsTotal: Number(m.stepsTotal) || 0,
     }));
+    const sims = allSims.filter((m) => !m.kind);
+    const skillLabs = allSims.filter((m) => m.kind);
     // Español stories (registry type 'story', 2026-11-27). Tracked and assigned exactly like a
     // simulation (assignedSims, the sim drill-down, progress from their sessions), so they ride
     // as type 'sim' with kind 'story'. Both stories share the 'espanol' stream, so stream is
@@ -753,13 +757,14 @@ export function buildCatalog(registryModules = []) {
             items: gamesByPack.get(slug),
         })),
         simPacks: [
+            ...(skillLabs.length ? [{ slug: 'skills-labs', name: 'Skills Labs', items: skillLabs }] : []),
             ...(sims.length ? [{ slug: 'simulations', name: 'Simulations', items: sims }] : []),
             ...(stories.length ? [{ slug: 'espanol', name: 'Español stories', items: stories }] : []),
             ...(videos.length ? [{ slug: 'videos', name: 'Videos', items: videos }] : []),
         ],
         moduleIds: live.filter((m) => m.type === 'lab' || m.type === 'challenge').map((m) => m.id),
         gameIds: live.filter((m) => m.type === 'game').map((m) => m.id),
-        simIds: [...sims, ...stories, ...videos].map((m) => m.id),
+        simIds: [...allSims, ...stories, ...videos].map((m) => m.id),
         byId: new Map(live.map((m) => [m.id, m])),
     };
 }
@@ -777,6 +782,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     const mods = picked.filter((it) => it.type !== 'game' && it.type !== 'sim');
     const gms = picked.filter((it) => it.type === 'game');
     const sms = picked.filter((it) => it.type === 'sim' && !it.kind);
+    const sls = picked.filter((it) => it.type === 'sim' && it.kind === 'skill-lab');
     const sts = picked.filter((it) => it.type === 'sim' && it.kind === 'story');
     const vds = picked.filter((it) => it.type === 'sim' && it.kind === 'video');
     const minutes = picked.reduce((n, it) => n + it.minutes, 0);
@@ -785,6 +791,7 @@ export function assignmentSummary({ modules = [], games = [], sims = [], catalog
     if (mods.length) parts.push(`${mods.length} module${mods.length === 1 ? '' : 's'}`);
     if (gms.length) parts.push(`${gms.length} game${gms.length === 1 ? '' : 's'}`);
     if (sms.length) parts.push(`${sms.length} simulation${sms.length === 1 ? '' : 's'}`);
+    if (sls.length) parts.push(`${sls.length} Skills Lab${sls.length === 1 ? '' : 's'}`);
     if (sts.length) parts.push(`${sts.length} Español stor${sts.length === 1 ? 'y' : 'ies'}`);
     if (vds.length) parts.push(`${vds.length} video${vds.length === 1 ? '' : 's'}`);
     return {
@@ -1388,7 +1395,8 @@ export const SKILL_RETEACH_BELOW = 0.7;
                       them. The two phases are two items of the same skill, so El Mundial's
                       Embarque → Aduana reads as growth per skill.
    Estampas niveles are keyed by item id and keep their own report (skillItemsFor). */
-export const ROUND_KEY = /^(cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*$/i;
+/*   l<level>-<move>  one on-your-own answer of a Skills Lab (AA-166): sim_check's item. */
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+)$/i;
 export const STORY_KEY = /^(puerta|part|emb|adu):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
@@ -1410,6 +1418,10 @@ function roundOf(e) {
     }
     if (e.event === 'video_stop_answer' && m.stop != null && typeof m.correct === 'boolean') {
         return { id: `stop:${m.stop}`, stop: String(m.stop), cat: '', correct: m.correct };
+    }
+    // AA-166: a Skills Lab's on-your-own story. Only its first go is evidence.
+    if (e.event === 'sim_check' && m.item != null && m.firstTry !== false && (m.match === 1 || m.match === 0)) {
+        return { id: String(m.item), key: String(m.item), cat: '', correct: m.match === 1 };
     }
     // AA-145: a historia's Puerta and an El amanecer pause question. Forks are never scored.
     if (e.event === 'choice' && m.category === 'gate' && m.scenarioId == null && Number.isInteger(Number(m.scenarioIndex)) && m.score != null) {
@@ -1470,7 +1482,7 @@ export function skillItemsFor(registry = [], assigned = [], metaById = {}) {
     for (const m of registry || []) {
         if (!m || !m.items || m.retired || !have.has(m.id)) continue;
         if (metaById[m.id] && !m.series) out[m.id] = m.items;
-        else if ((m.type === 'game' || m.type === 'video' || (m.type === 'story' && !m.series)) && isRoundItems(m.items)) out[m.id] = m.items;
+        else if ((m.type === 'game' || m.type === 'video' || m.type === 'sim' || (m.type === 'story' && !m.series)) && isRoundItems(m.items)) out[m.id] = m.items;
     }
     return out;
 }
@@ -1826,8 +1838,17 @@ export function drillSim(sim, students = []) {
     }
     const predictions = [...byStep.values()].sort((a, b) => a.step - b.step)
         .map((r) => ({ ...r, rate: Math.round((r.matched / r.revealed) * 100) }));
-    return { kind: 'sim', n, played, finished, steps, predictions, eventsKnown, presentSessions: presentSessions.size };
+    // A Skills Lab (AA-166): each on-your-own answer, first tries only.
+    const checks = Object.entries((isRoundItems(sim.items) && sim.items) || {}).map(([key]) => {
+        const rs = students.map((s) => firstRounds(s, sim.id).find((r) => r.key === key)).filter(Boolean);
+        const right = rs.filter((r) => r.correct).length;
+        return { key, answered: rs.length, right, rate: rs.length ? Math.round((right / rs.length) * 100) : null };
+    });
+    return { kind: 'sim', skillLab: sim.kind === 'skill-lab', checks, n, played, finished, steps, predictions, eventsKnown, presentSessions: presentSessions.size };
 }
+
+/* A Skills Lab item in a teacher's words: 'l2-plan' -> "Level 2, Plan it". */
+export const skillLabItem = (key) => String(key).replace(/^l(\d)-([a-z])([a-z]*)$/i, (x, n, a, b) => `Level ${n}, ${a.toUpperCase()}${b} it`);
 
 /* "Worth five minutes tomorrow": ONE sentence, built from a template and real labels,
    naming the step or scenario with the weakest result. No AI. Null when nothing has been
@@ -1853,6 +1874,10 @@ export function worthFiveMinutes(drill, { name = '', lessonName = '' } = {}) {
     if (drill.kind === 'game') {
         if (!drill.low.length) return null;
         return `${drill.low.length} student${drill.low.length === 1 ? '' : 's'} scored under ${GAME_LOW_PCT}% in ${name || 'this game'}.${lessonName ? ` ${lessonName} teaches what it checks.` : ''}`;
+    }
+    if (drill.kind === 'sim' && drill.skillLab) {
+        const w = drill.checks.filter((c) => c.answered).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0];
+        return w && w.rate < 100 ? `Only ${w.rate}% got "${skillLabItem(w.key)}" right on the first try. Open it in Present mode and do that part together.` : null;
     }
     if (drill.kind === 'sim') {
         const weakest = drill.predictions.slice().sort((a, b) => a.rate - b.rate || b.revealed - a.revealed)[0];
@@ -2034,7 +2059,7 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
     const story = entry.type === 'story';
     const video = entry.type === 'video';
     return {
-        id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : entry.type, url: entry.url,
+        id, name: entry.name, type: story || video ? 'sim' : entry.type, kind: story ? 'story' : entry.shelf === 'skills-labs' ? 'skill-lab' : entry.type, url: entry.url,
         // The telemetry module its sessions and events carry (registry telemetryModule, else id).
         module: entry.telemetryModule || id,
         minutes: entry.type === 'game' ? GAME_MINUTES : (Number(entry.durationMinutes) || 15),
@@ -2043,6 +2068,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         // The registry's mastery rule (metrics.js), or null: "not measured yet".
         mastery: masteryRule(entry),
         ...(video ? { series: entry.series || null } : {}),
+        // A Skills Lab (AA-166): its report counts each on-your-own item.
+        ...(entry.shelf ? { items: entry.items || null, present: entry.present === true } : {}),
     };
 }
 

@@ -153,7 +153,7 @@ const UI = {
 
 // ---------------------------------------------------------------- the catalog --------------
 // One list of everything, in one shape, from the dashboard's own data.
-const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', story: 'Historia', estampa: 'Estampa', video: 'Video' };
+const KIND = { lab: 'Lab', challenge: 'Challenge', game: 'Game', sim: 'Simulation', 'skill-lab': 'Skills Lab', story: 'Historia', estampa: 'Estampa', video: 'Video' };
 let ITEMS = [];
 let BY = new Map();
 let LAUNCHED = new Set();   // names this student opened from the dashboard (users/{uid}/launches)
@@ -173,7 +173,9 @@ function buildItems() {
     }));
     const sims = d.sims.map((s) => {
         const r = regSim(s);
-        return { id: r.id || s.id, statusId: r.id || s.id, type: 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
+        // SKILLS LABS (AA-166): a sim on the shelf 'skills-labs' is its own kind here, so it has its own
+        // row and is in no Simulations row, tab or filter.
+        return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
     });
     const stories = d.stories.map((s) => ({
@@ -274,6 +276,7 @@ function progressOf(i) {
     let pct = null;
     let line = 'In progress';
     if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
+    else if (i.type === 'skill-lab' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `${s.steps.n} of ${s.steps.of} steps done`; }
     else if (s.frac != null) { pct = Math.round(s.frac * 100); line = i.type === 'video' ? `${pct}% watched` : `${pct}% done`; }
     else if (s.best != null && i.maxScore) { pct = Math.round((s.best / i.maxScore) * 100); line = `Best so far: ${s.best} of ${i.maxScore}`; }
     if (s.state === 'done') return { state: 'done', pct: 100, line: i.type === 'challenge' && s.best != null ? `Done · ${s.best}/${i.maxScore}` : 'Done' };
@@ -285,6 +288,7 @@ function sub(i) {
     if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
     if (i.type === 'estampa') return [i.place, i.level, i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'sim') return [i.topic || i.subject, i.minutes].filter(Boolean).join(' · ');
+    if (i.type === 'skill-lab') { const p = isT() ? null : progressOf(i); return p && p.state === 'go' && p.pct != null ? p.line : i.minutes; }
     if (i.type === 'video') return [i.series ? `Episode ${i.series.episode}` : '', i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
@@ -619,6 +623,7 @@ function renderHome() {
         const done = labs.filter((i) => d.isDone(i.src)).length;
         out += row(p.name, items, { note: `Lab Pack · ${done} of ${labs.length} Labs done`, all: 'labs' });
     }
+    out += skillLabsRow({ all: 'labs' });
     out += row('Quick games', of('game'), { note: '10 minutes or less', all: 'games' });
     out += row('Simulations', of('sim'), { all: 'sims', wide: true });
     out += row('Estampas', of('estampa'), { all: 'espanol', wide: true, lang: 'es' });
@@ -658,6 +663,8 @@ function focusShelf(ci, k = 0) {
         <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>` : ''}
     </section>`;
 }
+// Skills Labs (AA-166): right after the Lab Packs, on Home (both faces) and the Labs tab.
+const skillLabsRow = (o = {}) => row('Skills Labs', of('skill-lab'), { note: 'Getting things done and making decisions', ...o });
 function packItems(id) {
     const items = ITEMS.filter((i) => i.pack === id && (i.type === 'lab' || i.type === 'challenge'));
     return items.sort((a, b) => (a.type === 'challenge') - (b.type === 'challenge'));
@@ -682,6 +689,7 @@ function renderLabs() {
             ${row(p.name, items, { hid: h }).replace(/<div class="sc-shelf-h">[\s\S]*?<\/div>/, '')}
         </div>`;
     }).join('');
+    $('sc-labs-rows').insertAdjacentHTML('beforeend', skillLabsRow());
     // Challenges that belong to no pack, if one is ever added.
     const loose = of('challenge').filter((i) => !d.packs.some((p) => p.id === i.pack));
     if (loose.length) $('sc-labs-rows').insertAdjacentHTML('beforeend', row('More Challenges', loose));
@@ -748,7 +756,8 @@ function openDetail(id, opener, keepFocus = false) {
     const moreTitle = inPack ? `More in ${packName(i.pack)}` : es ? 'Más historias' : vid && i.series ? `More from ${i.series.name}` : `More ${KIND[i.type].toLowerCase()}s`;
     const facts = [['Type', KIND[i.type]], ['Time', i.minutes || '']];
     if (inPack) facts.push(['Lab Pack', packName(i.pack)]);
-    if (i.type === 'sim') facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
+    const simLike = i.type === 'sim' || i.type === 'skill-lab';
+    if (simLike) facts.push(['Subject', i.subject], ...(i.topic ? [['Topic', i.topic]] : []), ['Grades', i.grades], ['Standard', i.standard]);
     if (es) facts.push(['Place', i.place], ['Level', i.level], ['Focus', i.focus]);
     if (vid && i.series) facts.push(['Series', i.series.name], ['Episode', String(i.series.episode)], ['Captions', 'On, and a transcript']);
     if (i.type === 'challenge' && i.src.badgeThreshold) facts.push(['Badge', `Score ${i.src.badgeThreshold}+ of ${i.maxScore}`]);
@@ -765,8 +774,8 @@ function openDetail(id, opener, keepFocus = false) {
     const stStd = stMedal && isT() ? ST.standardsFact(i) : null;
     if (stStd) facts.push(stStd);
     if (tt && tt.standards && tt.standards.length) facts.push([stStd ? 'Lesson standards' : 'Standards', standardsLine(i)]);
-    const learn = i.type === 'sim' ? i.learn : (i.topic ? [i.topic] : []);
-    const learnH = i.type === 'sim' ? "You'll figure out" : 'The topic';
+    const learn = simLike ? i.learn : (i.topic ? [i.topic] : []);
+    const learnH = simLike ? "You'll figure out" : 'The topic';
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head">
             <div class="sc-d-txt">
@@ -1387,7 +1396,7 @@ let teacherLoading = null;
 function loadTeacher() {
     if (!teacherLoading) {
         teacherLoading = import('/dashboard/showcase-teacher.js').then((m) => {
-            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, KIND, UI, show, render, closeAcct, dedupe,
+            m.init({ D, BY: () => BY, ITEMS: () => ITEMS, of, row, card, artHTML, ST, packItems, skillLabsRow, KIND, UI, show, render, closeAcct, dedupe,
                 live: (msg) => { const l = $('sc-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 30); } } });
             m.wire();
             TCH = m;

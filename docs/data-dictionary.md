@@ -251,6 +251,28 @@ Four sims share one vocabulary, each under its own prefix (`wc_` Water Cycle, `r
 
 Jodi's voice sends the shared `audio_mode` unprefixed, as The Dig does. New meta keys on the allowlist: `skill_level`, `try`, `setting`, `toward_goal`, `run`, `total`, `dials` (map), `paired_item`, `first_try_match`, `minutes`, `sim`, `how`.
 
+**Start It, Plan It, Finish It** (`sim_*`, stream `start-it`, AA-166, SL2, 2026-12-23): the first Skills Lab, on the shared sim kit. Every event carries `sim: "start-it"` and `v: "1"`; no new event or meta key. Items are `l1-start`, `l1-plan`, `l1-finish`, `l2-start`, `l2-plan`, `l2-finish` (the registry maps each to its skill). Nothing on the page can be typed. Admin · Teacher. 2 years.
+
+| Event | When, and its meta | Decision it serves |
+|---|---|---|
+| `sim_start` | A level was opened (`level`, `skill_level` 1 or 2, `mode` solo). | Which levels students open. |
+| `sim_predict` | An answer in the practice story (`item` ending `-practice`, `prediction`, `match`, `firstTry`). Practice, never evidence. | Which ideas need the practice. |
+| `sim_check` | An answer in the on-your-own story (`item`, `match`, `firstTry`, `paired_item`: the practice item, `first_try_match`: its first answer). Only `firstTry: true` counts toward a skill. | Transfer from practice to on your own, per skill. |
+| `sim_finish` | All 12 steps are done, once (`minutes` since the page opened). | Finish rate and time on task. |
+
+Its first tries are also kept in `module_progress/start-it` (`state`), the shared progress record, so a student's badges come back on another device.
+
+**Make the Call** (`sim_*`, stream `make-the-call`, AA-168, SL3, 2026-12-23): the second Skills Lab, same kit. Every event carries `sim: "make-the-call"` and `v: "1"`; no new event or meta key. Items are `l1-know`, `l1-call`, `l1-change`. Nothing on the page can be typed. Admin · Teacher. 2 years.
+
+| Event | When, and its meta | Decision it serves |
+|---|---|---|
+| `sim_start` | Level 1 was opened (`level`, `skill_level` 1, `intro` watched / skipped, `mode` solo). | How many students have started Level 1: Levels 2 and 3 wait for 30. |
+| `sim_predict` | An answer in the balloon story (`item` ending `-practice`, `part` 1 or 2 of that skill, `prediction`, `match`, `firstTry`, `try`). Practice, never evidence. | Which ideas need the practice. |
+| `sim_check` | A skill was settled in Jordan's story (`item`, `match`: 1 only when both parts of `l1-call` or `l1-change` are right, `pick`: the choices made, `firstTry`, `paired_item`: the balloon item, `first_try_match`: its first answer). Only `firstTry: true` counts toward a skill. | Transfer from practice to on your own, per skill. |
+| `sim_finish` | Jordan's story is over, every time (`rounds`, `correct` of 3, `minutes`, `replay`). | Finish rate and time on task. |
+
+Its first tries are also kept in `module_progress/make-the-call` (`state`), as above.
+
 ### Help Center (`help_*`, stream `help`)
 
 Every help event carries `mode` (`panel` / `page`), `view` and `role` (`teacher` / `student` / `unknown`). The dashboard search's four events (`search_*`, `suggest_click`, AA-160) ride this stream (`window.AgHelp.searchEvent`); their meta is made in one place, `public/js/search-core.js` `eventMeta()`, which drops a student's query whatever the caller passes. Matching runs on the device: nothing else about a search leaves it.

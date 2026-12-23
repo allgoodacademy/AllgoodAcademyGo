@@ -908,6 +908,80 @@
         "step": 21
       }
     },
+    "sel.self.first-step": {
+      "name": "Pick a first step",
+      "studentName": "Start it",
+      "canDo": "I can pick a small first step that makes the next one possible.",
+      "standards": [
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-start"
+      }
+    },
+    "sel.self.order-and-time": {
+      "name": "Put jobs in order and leave time",
+      "studentName": "Plan it",
+      "canDo": "I can put jobs in order and leave enough time for each one.",
+      "standards": [
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-plan"
+      }
+    },
+    "sel.self.finish-check": {
+      "name": "Tell what's really finished",
+      "studentName": "Finish it",
+      "canDo": "I can tell what's done, what's left, and what to do about it.",
+      "standards": [
+        "CASEL Self-Management",
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "start-it",
+        "step": "l1-finish"
+      }
+    },
+    "sel.decide.know-or-guess": {
+      "name": "Tell what's known from a guess",
+      "studentName": "Know it",
+      "canDo": "I can tell what I know from what I'm only guessing.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "make-the-call",
+        "step": "l1-know"
+      }
+    },
+    "sel.decide.name-the-cost": {
+      "name": "Pick what fits and name the cost",
+      "studentName": "Call it",
+      "canDo": "I can pick the choice that fits what matters, and name what it costs.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "make-the-call",
+        "step": "l1-call"
+      }
+    },
+    "sel.decide.change-course": {
+      "name": "Change a plan when the facts change",
+      "studentName": "Change it",
+      "canDo": "I can spot the new fact that should change my plan.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "CASEL Self-Management"
+      ],
+      "reteach": {
+        "module": "make-the-call",
+        "step": "l1-change"
+      }
+    },
     "es.grammar.past.background-event": {
       "name": "Scene or event (imperfect or preterite)",
       "studentName": "Scene or event: cantaban · falló",

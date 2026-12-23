@@ -32,6 +32,10 @@
     "              Control matches a story's sessions by module id), stepsTotal (matches its",
     "              Telemetry.init) and gameNames (the gameName its game_scores record carries).",
     "              scripts/check-modules.js checks it against the page, espanol.json and Insider.",
+    "  shelf       OPTIONAL, sims only (AA-166). 'skills-labs': the sim shows in the Skills Labs row",
+    "              of the dashboard and the Skills Labs section of /jsh/, labelled Skills Lab, and",
+    "              NOT in the Simulations row, tab or /simulations/ hub. Its simulations.json row",
+    "              carries the same value. Its items are { skills: [catalog ids], level }.",
     "  pack        pack id for labs/challenges. ALWAYS null for a game: a game routes across",
     "              packs depending on which skill a student is weak in, so it belongs to none.",
     "  url         site-relative, trailing-slash. null for a retired module with no live page.",
@@ -1561,6 +1565,88 @@
         "stand-taste": {"skill": "rwr.business.read-feedback", "level": 2},
         "stand-sugar": {"skill": "rwr.money.compare-cost", "level": 3},
         "stand-juicer": {"skill": "rwr.business.invest-to-grow", "level": 2}
+      },
+      "status": "reviewed"
+    },
+    {
+      "id": "start-it",
+      "name": "Start It, Plan It, Finish It",
+      "shareCopy": {"what": "you'll help Marcus, Jordan and Sarah turn a big job into small ones.", "lookFor": "the one small job that makes the next one possible.", "shareQuestion": "What's one big thing you have to do, and what's the first domino?", "reviewedFor": "sha256:3a2c2d58c885"},
+      "type": "sim",
+      "shelf": "skills-labs",
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/start-it-v1.svg",
+      "pack": null,
+      "url": "/jsh/skills-labs/start-it-plan-it-finish-it/",
+      "simulationId": "start-it",
+      "present": true,
+      "stream": "start-it",
+      "eventPrefix": "sim",
+      "stepsTotal": 12,
+      "durationMinutes": 20,
+      "gameNames": [
+        "Start It, Plan It, Finish It"
+      ],
+      "events": [
+        "module_complete",
+        "module_open",
+        "present_mode",
+        "sim_check",
+        "sim_finish",
+        "sim_predict",
+        "sim_start",
+        "step"
+      ],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "items": {
+        "l1-start": { "skills": ["sel.self.first-step"], "level": 1 },
+        "l1-plan": { "skills": ["sel.self.order-and-time"], "level": 1 },
+        "l1-finish": { "skills": ["sel.self.finish-check"], "level": 1 },
+        "l2-start": { "skills": ["sel.self.first-step"], "level": 2 },
+        "l2-plan": { "skills": ["sel.self.order-and-time"], "level": 2 },
+        "l2-finish": { "skills": ["sel.self.finish-check"], "level": 2 }
+      },
+      "status": "reviewed"
+    },
+    {
+      "id": "make-the-call",
+      "name": "Make the Call",
+      "shareCopy": {"what": "you'll join a hot air balloon crew and decide how high to fly.", "lookFor": "who checked, and who is only guessing.", "shareQuestion": "When did a new fact make you change a plan?", "reviewedFor": "sha256:d8b6b48896ad"},
+      "type": "sim",
+      "shelf": "skills-labs",
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/make-the-call-v1.svg",
+      "pack": null,
+      "url": "/jsh/skills-labs/make-the-call/",
+      "simulationId": "make-the-call",
+      "present": true,
+      "stream": "make-the-call",
+      "eventPrefix": "sim",
+      "stepsTotal": 6,
+      "durationMinutes": 10,
+      "gameNames": [
+        "Make the Call"
+      ],
+      "events": [
+        "audio_mode",
+        "module_complete",
+        "module_open",
+        "present_mode",
+        "sim_check",
+        "sim_finish",
+        "sim_predict",
+        "sim_start",
+        "step"
+      ],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "items": {
+        "l1-know": { "skills": ["sel.decide.know-or-guess"], "level": 1 },
+        "l1-call": { "skills": ["sel.decide.name-the-cost"], "level": 1 },
+        "l1-change": { "skills": ["sel.decide.change-course"], "level": 1 }
       },
       "status": "reviewed"
     },

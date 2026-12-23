@@ -67,10 +67,12 @@ test('voice: one shared aa_jodi_voice key, one audio player, no ElevenLabs at ru
   assert.equal((PAGE.match(/new Audio\(|<audio[\s>]/g) || []).length, 1, 'one audio element plays everything');
 });
 
-test('preview: the page is noindex and sends nothing to any server', () => {
-  assert.match(PAGE, /<meta name="robots" content="noindex">/);
-  // Its one request reads the clip list (window.VTEST is the test override for that URL).
-  assert.deepEqual(PAGE.match(/\bfetch\([^)]*\)/g), ["fetch(window.VTEST||'/assets/audio/start-it/manifest.json')"]);
-  assert.doesNotMatch(PAGE, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|\bimport\(|<form\b|<script[^>]+src=|<img[^>]+src=["']?http|<link\b|<iframe\b/i);
-  assert.doesNotMatch(PAGE, /gtag\(|firebase|telemetry|analytics/i);
+test('live (AA-166): indexable, no test hooks, no third party, nothing typed', () => {
+  assert.doesNotMatch(PAGE, /name="robots"|VTEST/);
+  // Its one fetch reads the clip list. Progress and events go through the shared scripts.
+  assert.deepEqual(PAGE.match(/\bfetch\([^)]*\)/g), ["fetch('/assets/audio/start-it/manifest.json')"]);
+  assert.doesNotMatch(PAGE, /sendBeacon|XMLHttpRequest|WebSocket|EventSource|<iframe\b|<form\b|<textarea\b|<input\b|contenteditable/i);
+  assert.doesNotMatch(PAGE, /gtag\(|googletagmanager|google-analytics/i);
+  const src = [...PAGE.matchAll(/<(?:script|img|link)\b[^>]*?(?:src|href)="(https?:[^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(src.filter((u) => !u.startsWith('https://www.allgoodacademy.com') && !u.startsWith('https://allgoodacademy.com')), []);
 });

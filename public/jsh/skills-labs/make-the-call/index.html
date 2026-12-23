@@ -28,6 +28,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 body.playing .nav-shell,body.playing .site-footer,body.present .nav-shell{display:none}
 .nav-shell.activity{padding-bottom:16px}
 a.txt{color:inherit;display:inline-flex;align-items:center}
+#res>[data-skill-finish]{grid-column:1/-1}#res .sf-line{border:0;padding:0;margin:0}#res .sf-line b{display:inline}
 </style></head><body>
 <!-- BEGIN GENERATED NAV -->
 <!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
@@ -39,7 +40,7 @@ a.txt{color:inherit;display:inline-flex;align-items:center}
       <a class="wordmark" href="/">Allgood<em>Academy</em></a>
       <div class="nav-right">
         <div class="nav-links" id="site-nav-links">
-          <a class="nav-link here" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/jsh/">Labs</a>
           <a class="nav-link" href="/espanol/">Español</a>
           <a class="nav-link" href="/educational-games/">Games</a>
           <a class="nav-link" href="/simulations/">Simulations</a>
@@ -377,7 +378,7 @@ const got={know:0,call:0,change:0};let own={};const save=()=>{if(PRESENT)return;
 /* ---------- saving and tracking (AA-168) ----------
    Nothing is typed here, so nothing typed is ever sent. Events are the Sim Standard's sim_* kit on an
    anonymous session, stream 'make-the-call' (docs/data-dictionary.md, Simulations):
-     sim_predict  each answer in the balloon story (practice): item flight-know / -call / -change
+     sim_predict  each answer in the balloon story (practice): item l1-know-practice / -call- / -change-
      sim_check    each skill in Jordan's story, once it is settled: item l1-know / l1-call / l1-change,
                   paired with the first answer to the same skill in the balloon story
    THE EVIDENCE RULE: only the first time through Jordan's story counts (try 1). FIRST keeps that first
@@ -385,44 +386,44 @@ const got={know:0,call:0,change:0};let own={};const save=()=>{if(PRESENT)return;
    "Clear my badges" can never turn a miss into a first try.
    Six steps, each once: know, call, change in the balloon story (0-2), then in Jordan's (3-5).
    Saved in the student's own module_progress/make-the-call, in fields other modules already use:
-   pageCompletion (the six steps), completed, checks (the first results) and state (this page's badges).
+   step (how many are done), stepsTotal, completed and state (badges, steps, first tries), the Skills Labs
+   shape (docs/skills.md): state.first maps an item id to [right 1|0, ms], which My badges reads.
    REC is that record; `got` and `own` are only what this screen shows. */
 const MOD='make-the-call';let PRESENT=false,TEACHER=null,intro_='skipped',t0=0;
 const blank=()=>({got:{know:0,call:0,change:0},own:{},steps:{},first:{},pre:{}});let REC=blank(),CLEARED=false,UID=null;
-const bit=v=>v===1||v===true?1:v===0||v===false?0:null;
-function clean(o){const c=blank();if(!o||typeof o!='object')return c;for(const k of K){c.got[k]=Math.max(0,Math.min(2,Math.round(+(o.got||{})[k])||0));const w=(o.own||{})[k];if(w=='miss'||w=='second')c.own[k]=w;for(const f of ['first','pre']){const b=bit((o[f]||{})[k]);if(b!==null)c[f][k]=b}}if((o.own||{}).done)c.own.done=1;for(let i=0;i<6;i++)if((o.steps||{})[i]===true)c.steps[i]=true;return c}
+const N=()=>Object.keys(REC.steps).length;
+function clean(o){const c=blank();if(!o||typeof o!='object')return c;for(const k of K){c.got[k]=Math.max(0,Math.min(2,Math.round(+(o.got||{})[k])||0));const w=(o.own||{})[k];if(w=='miss'||w=='second')c.own[k]=w;const f=(o.first||{})['l1-'+k],p=(o.pre||{})[k];if(Array.isArray(f)&&(f[0]===1||f[0]===0))c.first['l1-'+k]=[f[0],+f[1]||0];if(p===1||p===0)c.pre[k]=p}if((o.own||{}).done)c.own.done=1;for(let i=0;i<6;i++)if((o.steps||{})[i]===true)c.steps[i]=true;return c}
 // Two copies of one student's record: nothing earned is lost, and the older first try stands (a wins).
-function join(a,b){const c=clean(a);for(const k of K){c.got[k]=Math.max(c.got[k],b.got[k]);if(b.own[k]=='second'||!c.own[k]&&b.own[k])c.own[k]=b.own[k];if(c.got[k]==2)delete c.own[k];for(const f of ['first','pre'])if(!(k in c[f])&&k in b[f])c[f][k]=b[f][k]}if(b.own.done)c.own.done=1;Object.assign(c.steps,b.steps);return c}
+function join(a,b){const c=clean(a);for(const k of K){c.got[k]=Math.max(c.got[k],b.got[k]);if(b.own[k]=='second'||!c.own[k]&&b.own[k])c.own[k]=b.own[k];if(c.got[k]==2)delete c.own[k];if(!(k in c.pre)&&k in b.pre)c.pre[k]=b.pre[k];const i='l1-'+k;if(!(i in c.first)&&i in b.first)c.first[i]=b.first[i]}if(b.own.done)c.own.done=1;Object.assign(c.steps,b.steps);return c}
 function keep(){if(PRESENT)return;try{localStorage.setItem('mtc-rec',JSON.stringify({uid:UID,...REC}));localStorage.setItem('mtc-cleared',CLEARED?'1':'0')}catch(e){}}
-function push(){if(PRESENT||!UID)return;const C=window.AuthCore,n=Object.keys(REC.steps).length,pageCompletion={};if(!n)return;for(let i=0;i<6;i++)pageCompletion[i]=REC.steps[i]===true;
- C.saveModuleProgress(MOD,{pageCompletion,checks:REC.first,state:JSON.stringify({got:REC.got,own:REC.own,pre:REC.pre}),...(n==6&&REC.own.done?{completed:true}:{})})}
+function push(){if(PRESENT||!UID)return;const n=N();if(n)window.AuthCore.saveModuleProgress(MOD,{v:'1',step:n,stepsTotal:6,state:JSON.stringify(REC),...(n==6?{completed:true}:{})})}
 const show=()=>{for(const k of K)got[k]=REC.got[k];own={...REC.own}};
 async function pull(){const C=window.AuthCore,u=await C.anonymousSessionOnly().catch(()=>null);if(!u)return;
  let from=null;try{from=JSON.parse(localStorage.getItem('mtc-rec')||'{}').uid}catch(e){}
  // A shared device: what is here belongs to the last student. It is never saved to the next one.
  if(from&&from!=u.uid&&!UID){REC=blank();CLEARED=false;if(!PRESENT){show();save()}}
  const d=await C.loadModuleProgress(MOD);UID=u.uid;
- if(d){let st={};try{st=JSON.parse(d.state||'{}')||{}}catch(e){}REC=join(clean({...st,first:d.checks,steps:d.pageCompletion}),REC);if(!CLEARED&&!PRESENT&&$('play').hidden)show()}
+ if(d){let st={};try{st=JSON.parse(d.state||'{}')||{}}catch(e){}REC=join(st,REC);if(!CLEARED&&!PRESENT&&$('play').hidden)show()}
  keep();push();if(!PRESENT&&$('play').hidden)badges()}
 const TEL={ready:false,q:[]};
-function send(kind,name,meta){if(PRESENT&&name!='present_mode'&&name!='sim_present'&&name!='audio_mode')return;const e={kind,name,meta:meta||{}};(window.__events=window.__events||[]).push({ev:name||kind,meta:e.meta});TEL.ready?dispatch(e):TEL.q.push(e)}
+function send(kind,name,meta){if(PRESENT&&name!='present_mode'&&name!='audio_mode')return;const e={kind,name,meta:meta||{}};(window.__events=window.__events||[]).push({ev:name||kind,meta:e.meta});TEL.ready?dispatch(e):TEL.q.push(e)}
 function dispatch(e){const T=window.Telemetry;try{e.kind=='track'?T.track(e.name,e.meta):e.kind=='step'?T.step(e.meta.step):T.complete(e.meta)}catch(err){}}
-const ev=(name,meta)=>send('track',name,{sim:MOD,v:'1.0',...meta});
-(function wait(n){if(window.Telemetry&&window.AuthCore){TEL.ready=true;try{Telemetry.init({module:MOD,gameName:'Make the Call',stepsTotal:6,stream:MOD})}catch(e){}TEL.q.splice(0).forEach(dispatch);pull();return}if(n<300)setTimeout(()=>wait(n+1),50)})(0);
+const ev=(name,meta)=>send('track',name,{sim:MOD,v:'1',...meta});
+(function wait(n){if(window.Telemetry&&window.AuthCore){TEL.ready=true;try{window.Telemetry.init({ module:'make-the-call', gameName:'Make the Call', stepsTotal:6, stream:'make-the-call' })}catch(e){}TEL.q.splice(0).forEach(dispatch);pull();return}if(n<300)setTimeout(()=>wait(n+1),50)})(0);
 ['/js/auth-core.js','/js/telemetry.js'].forEach(u=>{const e=document.createElement('script');e.type='module';e.src=u;e.async=false;document.head.appendChild(e)});
 function begun(){G.picks={};G.tries={};G.sent={};if(!G.live){t0=Date.now();ev('sim_start',{level:1,skill_level:1,intro:intro_,mode:PRESENT?'present':'solo'})}}
 // one tap on an answer; `two` is the second half of Call it (the cost) and Change it (the new plan)
 function answered(k,pick,hit,two){(G.picks[k]=G.picks[k]||[]).push(pick);if(G.live)return;const id=k+(two?2:1);G.tries[id]=(G.tries[id]||0)+1;
- ev('sim_predict',{item:'flight-'+k,part:two?2:1,prediction:pick,match:hit,try:G.tries[id],replay:!!REC.steps[K.indexOf(k)]})}
+ ev('sim_predict',{item:`l1-${k}-practice`,part:two?2:1,prediction:pick,match:hit?1:0,firstTry:G.tries[id]==1&&!(k in REC.pre),try:G.tries[id]})}
 // a skill is settled in this story: count the step once, and in Jordan's story send the result
 function done(k){const i=K.indexOf(k)+(G.live?3:0),ok=!!G.ok[k];if(G.sent[k])return;G.sent[k]=1;if(PRESENT)return;
  if(!G.live){if(!(k in REC.pre))REC.pre[k]=ok?1:0}
- else{const one=!(k in REC.first);if(one)REC.first[k]=ok?1:0;ev('sim_check',{item:'l1-'+k,match:ok,pick:G.picks[k].join('+'),paired_item:'flight-'+k,...(k in REC.pre?{first_try_match:!!REC.pre[k]}:{}),try:one?1:2})}
- if(!REC.steps[i]){REC.steps[i]=true;send('step',null,{step:Object.keys(REC.steps).length})}keep();push()}
+ else{const it='l1-'+k,one=!(it in REC.first);if(one)REC.first[it]=[ok?1:0,Date.now()];ev('sim_check',{item:it,match:ok?1:0,firstTry:one,pick:G.picks[k].join('+'),paired_item:it+'-practice',first_try_match:k in REC.pre?REC.pre[k]:null})}
+ if(!REC.steps[i]){REC.steps[i]=true;send('step',null,{step:N()})}keep();push()}
 // Jordan's story is over. The site's own finish (rating card, save offer) runs from complete().
 function finished(){if(PRESENT)return;CLEARED=false;REC=join(REC,clean({got,own}));keep();push();const right=K.filter(k=>G.ok[k]).length;
  ev('sim_finish',{rounds:3,correct:right,minutes:Math.max(0,Math.round((Date.now()-(t0||Date.now()))/60000)),replay:!!G.again});
- if(Object.keys(REC.steps).length==6)send('complete',null,{summary:{checksRight:K.filter(k=>REC.first[k]===1).length,checksTotal:3}})}
+ if(N()==6)send('complete',null,{})}
 
 /* ================= the sky: one scene, drawn in code ================= */
 /* units: 600 tall. bands: high 70-210, middle 210-350, low 350-490, ground from 490 */
@@ -589,9 +590,9 @@ async function ownLast(){const m=mi('bro');go(mi('mom'),{o:.25},500).catch(()=>{
 function begin(st,live,again){run++;again=again||(live&&!!own.done);G={st,live,again,ok:{},why:{},n:0,rows:live?mix(STORIES[st].know.rows):STORIES[st].know.rows};$('home').hidden=true;$('play').hidden=false;mount($('stage'));$('where').textContent=live?'One try each':'Level 1 · Practice';document.body.classList.add('playing');scrollTo(0,0);who();begun();live?intro():place()}
 
 /* ---------- results, then one of yours ---------- */
-function results(){clear();$('play').classList.add('showres');K.forEach(s=>{if(got[s]==2)return;if(!PRESENT&&REC.first[s]===1){got[s]=2;delete own[s];return}if(G.ok[s]){if(G.again||(!PRESENT&&REC.first[s]===0)){own[s]='second';got[s]=1}else got[s]=2}else if(own[s]!='second')own[s]='miss'});own.done=1;save();finished();const n=K.filter(s=>G.ok[s]).length;
+function results(){clear();$('play').classList.add('showres');K.forEach(s=>{if(got[s]==2)return;if(!PRESENT&&(REC.first['l1-'+s]||[])[0]===1){got[s]=2;delete own[s];return}if(G.ok[s]){if(G.again||(!PRESENT&&(REC.first['l1-'+s]||[])[0]===0)){own[s]='second';got[s]=1}else got[s]=2}else if(own[s]!='second')own[s]='miss'});own.done=1;save();const n=K.filter(s=>G.ok[s]).length;
  say(G.again?'Here’s your second try.':n==3?'You did all three on your own.':'Here’s what you showed.');
- $('res').innerHTML=K.map((s,i)=>`<div><h2>${NAMES[i]}</h2><b>${got[s]==2?'✓ Showed it':own[s]=='second'?'Got it on a second try':'Not yet'}</b><p>${G.ok[s]?CAN[i][0]:STORIES.own.short[s]}</p></div>`).join('');
+ $('res').innerHTML=K.map((s,i)=>`<div><h2>${NAMES[i]}</h2><b>${got[s]==2?'✓ Showed it':own[s]=='second'?'Got it on a second try':'Not yet'}</b><p>${G.ok[s]?CAN[i][0]:STORIES.own.short[s]}</p></div>`).join('')+(PRESENT?'':'<div data-skill-finish hidden></div>');finished();
  act('Now one of yours',yours,n<3?'Practice this one again':'',()=>begin('own',true,true));if(small())scrollTo(0,0)}
 function yours(){run++;clear();who();reset();S.b.on=1;S.deco=1;say('Get a piece of paper.','Think of a choice you have to make soon. Write what you know, then what you’re only guessing. Circle the one guess that could change your mind. Check that one before you decide.');act('See your badges',()=>{home();$('map').scrollIntoView();$('mh').focus({preventScroll:true})},'Back to my dashboard',()=>{location.href='/'});ask('yours')}
 
@@ -626,7 +627,7 @@ let started=false;function home(){run++;who();hold=false;$('play').hidden=true;$
  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{if(seen){intro_='skipped';begin('flight')}else film()});scrollTo(0,0);if(started)document.querySelector('#ht h1').focus({preventScroll:true});started=true}
 /* Present mode, as every activity has it: a signed-in teacher's button (or #present). A class plays on the
    board, so nothing is recorded or saved, the badges start empty and the teacher's own come back after. */
-function setPresent(on){if(PRESENT==on)return;PRESENT=on;send('track','present_mode',{on});ev('sim_present',{on});
+function setPresent(on){if(PRESENT==on)return;PRESENT=on;send('track','present_mode',{on});
  document.body.classList.toggle('present',on);document.documentElement.classList.toggle('present',on);$('present').setAttribute('aria-pressed',on);if(on){for(const k of K)got[k]=0;own={}}else local();if($('play').hidden){badges();fit()}}
 $('present').onclick=()=>{setPresent(!PRESENT);if(TEACHER)AgPresent.remember(TEACHER.uid,PRESENT)};
 if(window.AgPresent)AgPresent.whenTeacher(t=>{TEACHER=t;$('present').hidden=false;if(AgPresent.decide(t.uid))setPresent(true)});

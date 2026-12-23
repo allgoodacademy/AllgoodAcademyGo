@@ -3,7 +3,7 @@ id: save-progress
 title: How students save their progress
 type: how
 summary: A save code (under 13) or Google (13+). Optional, never required.
-verified: 2026-12-09
+verified: 2026-12-23
 help: save
 draft: false
 public: false
@@ -12,6 +12,8 @@ public: false
 ## In plain English
 
 Nobody has to sign in to play. If a student wants to keep their work across devices, they press their initial at the top right of the dashboard, then **Save my progress** (on a laptop there's also a **Save my progress** button in the top bar), and answer one question about their age. Under 13, they type a first name or nickname and press **Get my save code**: they get a code of three words and four numbers. 13 or older, they can press **Continue with Google** instead. On another computer, they choose **I have a save code** and type it.
+
+They're told it worked. With a code, the code screen says "Your progress is saved." above the code. With Google, a first save ends on "Your progress is saved to your Google account." and a **Done** button. If saving is still going after 8 seconds, they see "Still working. Keep this window open." If they never saw the word "saved", it didn't save: have them try again.
 
 ## Reply to a customer
 

@@ -7,13 +7,14 @@
 //   - users/{uid}/game_scores, and under each one of a tagged lab or Challenge its
 //     scenario_attempts: the owner may read everything under their own users/{uid}
 //     (firestore.rules #2b). Mission Control reads the same documents for a class.
+//   - their own module_progress of a tagged Skills Lab (AA-166), under the same rule.
 //   - their own `choice` events of a tagged Estampa nivel (firestore.rules #11c, AA-141: a
 //     signed-in student reads their own Español `choice` events, nothing else). One query, pinned
 //     to their uid, event 'choice' and stream 'espanol', as the rule requires.
 // An unsaved student is an anonymous account like every other (auth-core.js), so their badges
 // come from the same documents and live on that account, as their progress does. With no account
 // at all (sign-in blocked), every badge is Not yet.
-import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, answeredSet, modulesBySkill, skipsBadges } from '/js/skill-badges-core.js';
+import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, answeredSet, modulesBySkill, skipsBadges } from '/js/skill-badges-core.js';
 
 const FS = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 let staticP = null;
@@ -63,6 +64,13 @@ export async function loadFirstTries(st) {
     } catch (e) { console.warn('[SkillBadges] answers unavailable', e && e.code); }
     let firstTries = [];
     for (const meta of metas) firstTries = firstTries.concat(firstTriesFromAttempts(meta, attempts, now));
+    // Skills Labs (AA-166): a sim whose items name `skills` keeps its first tries in module_progress.
+    for (const m of tagged.filter((x) => x.type === 'sim' && Object.values(x.items).some((it) => it && it.skills))) {
+        try {
+            const d = await fs.getDoc(fs.doc(c.db, 'artifacts', c.appId, 'users', user.uid, 'module_progress', m.id));
+            if (d.exists()) firstTries = firstTries.concat(firstTriesFromRecord(m.id, d.data()));
+        } catch (e) { console.warn('[SkillBadges] Skills Lab answers unavailable', e && e.code); }
+    }
     // Estampas: items keyed by id, answered in `choice` events (their own: rule #11c).
     const estampas = tagged.filter((m) => m.series && !st.moduleData[m.id]).map((m) => m.id).slice(0, 30);
     if (estampas.length) {

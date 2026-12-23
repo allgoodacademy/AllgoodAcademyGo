@@ -311,8 +311,9 @@ const PAGES = [
     { file: 'public/jsh/real-world-ready-lab/index.html',  slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/room-to-think-lab/index.html',     slug: 'lab-hub', skin: 'light', activity: true, footer: true },
     { file: 'public/jsh/ai-decisions-lab/index.html',      slug: 'lab-hub', skin: 'light', activity: true, footer: true },
-    // Skills Labs (AA-168): the bar and footer belong to the levels screen; the page hides both while a level plays.
-    { file: 'public/jsh/skills-labs/make-the-call/index.html', slug: 'lab-hub', skin: 'light', activity: true, footer: true },
+    // Skills Labs (AA-166): the bar and footer show on the levels screen only; play is full screen.
+    { file: 'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html', slug: 'activity', skin: 'light', activity: true, footer: true },
+    { file: 'public/jsh/skills-labs/make-the-call/index.html', slug: 'activity', skin: 'light', activity: true, footer: true },
     // Activities: same bar, scrolls away, hidden in Present mode. Each keeps its own
     // row underneath for what belongs to the activity (its name, Present, Comms,
     // progress, the jump-to menu).

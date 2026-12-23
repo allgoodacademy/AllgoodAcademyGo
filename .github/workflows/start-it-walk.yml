@@ -1,0 +1,45 @@
+# Start It, Plan It, Finish It (AA-166, SL2), the first Skills Lab: from the dashboard tile through
+# both levels to Done and the teacher's report, on a laptop and a phone, once by keyboard only, and
+# Present mode. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Start It walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/present-mode.js'
+      - 'public/js/skill-badges*.js'
+      - 'public/js/skill-finish.js'
+      - 'public/js/rating-prompt.js'
+      - 'public/jsh/skills-labs/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'public/data/simulations.json'
+      - 'firestore.rules'
+      - 'tests/start-it-walk.test.mjs'
+      - '.github/workflows/start-it-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:start-it
