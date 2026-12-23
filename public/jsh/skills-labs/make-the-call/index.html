@@ -1,17 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Make the Call</title>
-<link rel="stylesheet" href="/assets/css/design-tokens.css"><link rel="stylesheet" href="/assets/css/fonts.css">
+<title>Make the Call · Allgood Academy</title>
+<meta name="description" content="A Skills Lab for grades 6 to 8. Join a hot air balloon crew and decide how high to fly: tell what you know from a guess, name what a choice costs, and change your plan when the facts change.">
+<meta name="standards" content="CASEL Responsible Decision-Making; CASEL Self-Management">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/present-mode.js"></script>
+<link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
 
-:root{--ink:#17272C;--card:#FBF6EE;--go:#CF4616;--god:#B23A0F}
-html[data-skin=dawn]{--top:#2D6473;--b0:#4A8A9A;--b1:#EBD3A2;--b2:#E9A583;--sun:#FBF6EE;--far:#B9705A;--mid:#8A4B3E;--g:#3A241C;--g2:#5A3829;--gi:#FBF6EE;--rule:#7A5C4C;--sk:#17272C;--ti:#fff}
-html[data-skin=home]{--top:#357889;--b0:#6FA9B8;--b1:#B9D8DF;--b2:#F5E6D3;--sun:#F3D489;--far:#8FAF86;--mid:#56784F;--g:#24382A;--g2:#3A5540;--gi:#FBF6EE;--rule:#587560;--sk:#17272C;--ti:#fff}
-html[data-skin=glow]{--top:#0F1923;--b0:#1B3040;--b1:#2A4A5C;--b2:#5B5468;--sun:#F5E6D3;--far:#2B3444;--mid:#1A2531;--g:#0B121A;--g2:#1C2E3A;--gi:#F8F4EE;--rule:#3E5666;--sk:#F8F4EE;--ti:#fff}
+:root{--ink:var(--color-ink);--card:var(--color-cream);--go:var(--color-orange);--god:var(--color-orange-deep)}
+html[data-skin=dawn]{--top:var(--color-teal-deep);--b0:#4A8A9A;--b1:#EBD3A2;--b2:#E9A583;--sun:var(--color-cream);--far:#B9705A;--mid:#8A4B3E;--g:#3A241C;--g2:#5A3829;--gi:var(--color-cream);--rule:#7A5C4C;--sk:var(--color-ink);--ti:#fff}
+html[data-skin=home]{--top:var(--color-teal);--b0:#6FA9B8;--b1:#B9D8DF;--b2:#F5E6D3;--sun:#F3D489;--far:#8FAF86;--mid:#56784F;--g:#24382A;--g2:#3A5540;--gi:var(--color-cream);--rule:#587560;--sk:var(--color-ink);--ti:#fff}
+html[data-skin=glow]{--top:var(--color-dark);--b0:#1B3040;--b1:#2A4A5C;--b2:#5B5468;--sun:#F5E6D3;--far:#2B3444;--mid:#1A2531;--g:#0B121A;--g2:var(--color-dark-card);--gi:var(--color-warm-white);--rule:#3E5666;--sk:var(--color-warm-white);--ti:#fff}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{color-scheme:light;background:var(--g)}
-body{margin:0;background:var(--g);color:var(--gi);font:18px/1.45 Atkinson Hyperlegible Next,Verdana,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Gelasio,Georgia,serif;line-height:1.15;margin:0;text-wrap:pretty}p{margin:0}
+body{margin:0;background:var(--g);color:var(--gi);font:18px/1.45 var(--font-ui);overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;margin:0;text-wrap:pretty}p{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px var(--ink)}
 .go{background:var(--go);color:#fff;border:0;border-radius:999px;font-weight:700;font-size:19px;padding:13px 30px;min-height:52px;white-space:nowrap}.go:hover{background:var(--god)}
@@ -19,7 +24,114 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #sky{position:relative;overflow:hidden;background:var(--top)}
 #sky>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Playing is full screen: the site nav and footer belong to the levels screen (AA-168). */
+body.playing .nav-shell,body.playing .site-footer,body.present .nav-shell{display:none}
+.nav-shell.activity{padding-bottom:16px}
+a.txt{color:inherit;display:inline-flex;align-items:center}
 </style></head><body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link here" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
 
 <main id="home">
 <style>
@@ -35,12 +147,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #map{padding-top:60px;padding-bottom:60px}#map>h2{font-size:32px}#tot{font-size:20px;font-weight:600;margin:6px 0 16px}
 .sk{display:grid;grid-template-columns:140px 1.25fr 1fr 1fr;gap:0 18px;align-items:stretch;padding:8px 0}.sk h3{align-self:center;font-size:27px;white-space:nowrap}
 .cell{display:grid;grid-template-columns:66px 1fr;gap:14px;align-items:center;border:2px dashed var(--rule);border-radius:14px;padding:15px 16px}.cell p{font-size:16.5px;line-height:1.35;margin:2px 0 7px}.cell b{font-size:15px}.medal{width:66px;display:block;overflow:visible}.dsh{stroke:var(--rule)}
-.st0{font-weight:700;font-size:16px}.cell.s2{background:var(--card);color:var(--ink);border:2px solid var(--card);box-shadow:0 7px 0 #D8CDBA}.cell.s2 .st0{display:inline-block;background:#D4AF6A;color:var(--ink);border-radius:999px;padding:3px 14px}.cell.s1{border-style:solid;border-color:#D4AF6A}.cell.sx{grid-template-columns:1fr;border-color:transparent;padding:15px 6px;opacity:.78}
+.st0{font-weight:700;font-size:16px}.cell.s2{background:var(--card);color:var(--ink);border:2px solid var(--card);box-shadow:0 7px 0 var(--color-cream-scroll)}.cell.s2 .st0{display:inline-block;background:#D4AF6A;color:var(--ink);border-radius:999px;padding:3px 14px}.cell.s1{border-style:solid;border-color:#D4AF6A}.cell.sx{grid-template-columns:1fr;border-color:transparent;padding:15px 6px;opacity:.78}
 .cell.s2 .medal{animation:bob 3.2s infinite alternate ease-in-out}@keyframes bob{from{transform:translateY(3px)}to{transform:translateY(-5px)}}
 .rev{font-size:15px;margin-top:14px}
 @media(max-width:760px){#hero{height:auto;grid-template-rows:auto 400px}#ht{grid-template-columns:1fr;padding:24px 20px 12px}#ht p{font-size:19px}#ht div{grid-row:auto;grid-column:1;flex-direction:row;flex-wrap:wrap;gap:4px 20px;margin-top:10px}#ht .txt{white-space:nowrap}#ht .go{padding:13px 22px}.go{white-space:normal}#lv,.sk{grid-template-columns:1fr}.sk{gap:12px;padding:14px 0}.in{padding:0 20px}}
 </style>
-<header id="hero"><div id="ht"><h1 tabindex="-1">Make the Call</h1><p>You can’t steer a balloon. You can only choose.</p><div><button class="go" data-play>Play Level 1</button><button class="txt" data-film>Watch the opening</button><button class="txt" data-snd>Mute</button></div></div></header>
+<header id="hero"><div id="ht"><h1 tabindex="-1">Make the Call</h1><p>You can’t steer a balloon. You can only choose.</p><div><button class="go" data-play>Play Level 1</button><button class="txt" data-film>Watch the opening</button><button class="txt" data-snd>Mute</button><button class="txt" id="present" aria-pressed="false" hidden>Present mode</button></div></div></header>
 <div class="in"><div class="bar"><div class="look" data-look="1"></div><button class="txt" data-still>Stop motion</button></div><section id="lv" aria-label="Levels"></section>
 <section id="map"><h2 id="mh" tabindex="-1">What you’ll be able to do</h2><p id="tot"></p><div id="sk"></div><p class="rev"><button class="txt" id="rv">Clear my badges</button></p></section></div>
 </main>
@@ -57,24 +169,96 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #home .look button[aria-pressed=true]{background:var(--card);color:var(--ink)}#home .look i{box-shadow:none!important;border-color:currentColor}
 #cards{position:absolute;z-index:3;inset:0;pointer-events:none}
 .c{position:absolute;left:28px;transform:translateY(-50%);pointer-events:auto;width:min(560px,56%);text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:12px;box-shadow:0 5px 0 rgba(23,39,44,.28);padding:10px 18px 11px;font-size:18.5px;line-height:1.28;min-height:56px;display:flex;flex-direction:column;justify-content:center;animation:slide .35s both}
-#cards.flow{position:relative;inset:auto;display:flex;flex-direction:column;gap:10px;padding:14px 12px 40px}#cards.flow .c{position:relative;left:auto;right:auto;top:auto!important;transform:none;width:min(620px,100%)}#play:has(#cards.flow){height:auto;min-height:100dvh}.c b{font:700 20px/1.2 Gelasio,Georgia,serif}.c:hover{background:#fff;box-shadow:0 8px 0 rgba(23,39,44,.28)}
+#cards.flow{position:relative;inset:auto;display:flex;flex-direction:column;gap:10px;padding:14px 12px 40px}#cards.flow .c{position:relative;left:auto;right:auto;top:auto!important;transform:none;width:min(620px,100%)}#play:has(#cards.flow){height:auto;min-height:100dvh}.c b{font:700 20px/1.2 var(--font-display)}.c:hover{background:#fff;box-shadow:0 8px 0 rgba(23,39,44,.28)}
 @keyframes slide{from{opacity:0;translate:-30px 0}}
 #who{position:absolute;z-index:2;left:max(46%,600px);bottom:19.4%;width:clamp(120px,13vw,176px)}#who svg{display:block;width:100%;animation:up .45s both}@keyframes up{from{transform:translateY(60px);opacity:0}}
-.c.st{cursor:default}.c.st:hover{background:var(--card);box-shadow:0 5px 0 rgba(23,39,44,.28)}.c .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px}.c.st i{font-style:normal;font-weight:700;font-size:16px;background:#E3EDEF;color:#17272C;border-radius:999px;padding:1px 12px}.c.st.key i{background:var(--god);color:#fff}.c.st u{font:700 14px Atkinson Hyperlegible Next,sans-serif;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
+.c.st{cursor:default}.c.st:hover{background:var(--card);box-shadow:0 5px 0 rgba(23,39,44,.28)}.c .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px}.c.st i{font-style:normal;font-weight:700;font-size:16px;background:var(--color-teal-wash);color:var(--color-ink);border-radius:999px;padding:1px 12px}.c.st.key i{background:var(--god);color:#fff}.c.st u{font:700 14px var(--font-ui);text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px}
 #words{background:var(--top);color:#fff;padding:2px 28px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 36px;align-items:center;align-content:start;min-height:206px}#words>div:last-child{min-height:60px;justify-content:center}
-#msg{font-size:clamp(23px,2.15vw,30px);outline:0;max-width:34em}#msg small{display:block;font:700 19px/1.35 Atkinson Hyperlegible Next,Verdana,sans-serif;margin-top:9px}
+#msg{font-size:clamp(23px,2.15vw,30px);outline:0;max-width:34em}#msg small{display:block;font:700 19px/1.35 var(--font-ui);margin-top:9px}
 #jo{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;margin-top:12px}#jo svg{width:76px;height:76px;background:#F5E6D3;border-radius:50%}#jo p{font-size:19px;font-weight:600;max-width:34em}
 #act{display:flex;flex-direction:column;align-items:center;gap:4px}
 #res{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:12px}#res h2{font-size:23px}#res b{display:block}#res p{font-size:17px;line-height:1.35;border-top:2px solid rgba(255,255,255,.4);padding-top:6px;margin-top:6px}
 #play.film #msg{font-size:clamp(26px,3vw,42px)}#play.film .look,#play.film #where{visibility:hidden}
 @media(min-width:1600px){.c{font-size:26px;width:min(860px,56%);padding:14px 26px}.c b{font-size:29px}.c.st i{font-size:22px}.c.st u{font-size:19px}#msg{font-size:40px}#msg small{font-size:27px}#jo p{font-size:26px}#jo{grid-template-columns:104px 1fr}#jo svg{width:104px;height:104px}#res h2{font-size:31px}#res p,#res b,#nav,.txt,.go{font-size:23px}#who{left:52%;width:240px}}
-@media(max-width:760px){#nav .look{display:none}#sky:has(.c) #who{visibility:hidden}#who{left:auto;right:16px;width:104px;z-index:1}.c.st i{font-size:14.5px;padding:1px 10px}#play{height:auto;min-height:100dvh;grid-template-rows:auto minmax(430px,1fr)}#nav .txt{padding:8px 4px}.c{left:12px;right:12px;width:auto;font-size:16px;padding:7px 13px 8px;min-height:50px;line-height:1.24}.c b{font-size:17px}#words{grid-template-columns:1fr;padding:2px 16px 8px;min-height:0;gap:6px}#words>div:last-child{min-height:0}#msg{font-size:21px}#msg small{font-size:17px}#act{align-items:flex-start}#act .go{width:100%}#res{grid-template-columns:1fr;gap:12px}#jo{grid-template-columns:58px 1fr}#jo svg{width:58px;height:58px}#jo p{font-size:17px}}
+@media(max-width:760px){#nav .look{display:none}#sky:has(.c) #who{visibility:hidden}#who{left:auto;right:16px;width:104px;z-index:1}.c.st i{font-size:14.5px;padding:1px 10px}#play{height:auto;min-height:100dvh;grid-template-rows:auto minmax(424px,1fr)}#nav{gap:0 4px}#nav .txt{padding:8px 4px;font-size:16px}#where{font-size:15px;line-height:1.2;margin-left:4px}#act{flex-flow:row wrap!important;gap:4px 20px!important}.c{left:12px;right:12px;width:auto;font-size:16px;padding:7px 13px 8px;min-height:50px;line-height:1.24}.c b{font-size:17px}#words{grid-template-columns:1fr;padding:2px 16px 8px;min-height:0;gap:6px}#words>div:last-child{min-height:0}#msg{font-size:21px}#msg small{font-size:17px}#act{align-items:flex-start}#act .go{width:100%}#res{grid-template-columns:1fr;gap:12px}#jo{grid-template-columns:58px 1fr}#jo svg{width:58px;height:58px}#jo p{font-size:17px}}
 @media(max-height:420px) and (min-width:481px){#words{grid-template-columns:minmax(0,1fr) auto!important;min-height:0!important;padding:0 14px 4px!important;gap:0 18px!important}#nav .txt,#act .txt{min-height:32px;padding:3px 2px}#msg{font-size:19px!important}#msg small{font-size:15.5px!important;margin-top:3px!important}#act .go{width:auto!important;min-height:40px;padding:7px 18px;font-size:16px}#play{grid-template-rows:auto minmax(230px,1fr)!important;min-height:100dvh!important}}
 @media(max-height:600px) and (min-width:761px){#play{min-height:540px}#words{min-height:150px}#msg{font-size:23px}#msg small{font-size:17.5px;margin-top:5px}.c{font-size:16.5px;padding:6px 16px 7px;min-height:48px}.c b{font-size:18px}}
 </style>
-<div id="words"><div id="nav"><button class="txt" data-home>All levels</button><div class="look" data-look="0"></div><button class="txt" data-snd>Mute</button><button class="txt" data-still>Stop motion</button><span id="where"></span></div><div><h1 id="msg" tabindex="-1" aria-live="polite"></h1><div role="status"><div id="jo" hidden></div><div id="res"></div></div></div><div id="act"></div></div>
+<div id="words"><div id="nav"><button class="txt" data-home>All levels</button><a class="txt" href="/">Dashboard</a><div class="look" data-look="0"></div><button class="txt" data-snd>Mute</button><button class="txt" data-still>Stop motion</button><span id="where"></span></div><div><h1 id="msg" tabindex="-1" aria-live="polite"></h1><div role="status"><div id="jo" hidden></div><div id="res"></div></div></div><div id="act"></div></div>
 <div id="stage"><div id="sky"><svg id="w" aria-hidden="true"></svg><div id="who" aria-hidden="true"></div><div id="cards" role="group" aria-label="Choices in the sky"></div></div></div>
 </main>
+<!-- BEGIN GENERATED FOOTER -->
+<!-- Generated from nav/footer.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/">Allgood<em>Academy</em></a>
+        <p>Life skills, taught properly. Free for learners, forever.</p>
+        <div class="social">
+          <a href="https://www.linkedin.com/company/the-allgood-academy" aria-label="Allgood Academy on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 21h4V9H3v12zM10 21h4v-6.5c0-1.7 2-1.9 2 0V21h4v-7.8c0-4.6-4.8-4.4-6-2.2V9h-4v12z"/></svg></a>
+          <a href="https://www.facebook.com/TheAllgoodAcademy" aria-label="Allgood Academy on Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 10-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0022 12z"/></svg></a>
+          <a href="https://www.instagram.com/allgoodacademy/" aria-label="Allgood Academy on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:var(--color-teal-deep);stroke-width:2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" style="fill:var(--color-teal-deep)"/></svg></a>
+          <a href="https://www.youtube.com/@allgoodacademy" aria-label="Allgood Academy on YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg></a>
+        </div>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="/jsh/" data-labs-label>Jodi's Schoolhouse Labs</a>
+        <a href="/jsh/digital-decisions-lab/">Digital Decisions</a>
+        <a href="/jsh/real-world-ready-lab/">Real World Ready</a>
+        <a href="/jsh/room-to-think-lab/">Room to Think</a>
+        <a href="/jsh/ai-decisions-lab/">AI Decisions</a>
+        <a href="/espanol/">Español</a>
+        <a href="/educational-games/">Games</a>
+        <a href="/simulations/">Simulations</a>
+      </div>
+      <div>
+        <h4>Teach</h4>
+        <a href="/for-teachers/">For teachers</a>
+        <a href="/help/">Help Center</a>
+        <a href="/mission-control/">Teacher sign in</a>
+        <a href="https://www.teacherspayteachers.com/store/the-allgood-academy">Teachers Pay Teachers</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <a href="/home/">About Allgood Academy</a>
+        <a href="/about/">About us</a>
+        <a href="/how-i-build/">Articles</a>
+        <a href="/about/#contact">Contact</a>
+        <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>
+        <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">Founder on LinkedIn</a>
+      </div>
+    </div>
+    <div class="legal">
+      <span>© 2026 Allgood Academy</span>
+      <span><a href="/policies/">Policies</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></span>
+    </div>
+  </div>
+</footer>
+<style>
+footer.site-footer{display:block;background:var(--color-surface);color:var(--color-ink);padding:0 0 44px;margin:0;border:0;font-family:var(--font-ui);font-size:16px;line-height:1.6;text-align:left;letter-spacing:normal}
+.site-footer,.site-footer *{box-sizing:border-box;min-width:0}
+.site-footer .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.site-footer .foot{border:0;border-top:1px solid var(--color-hairline);padding:34px 0 0;margin:0;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;align-items:stretch;justify-content:normal}
+.site-footer h4{font-family:var(--font-ui);font-size:11px;line-height:1.6;color:var(--color-ink-soft);margin:0 0 14px;padding:0;font-weight:700;letter-spacing:normal;text-transform:none}
+.site-footer p{font-family:var(--font-ui);font-size:12.5px;color:var(--color-ink-soft);margin:0;padding:0;line-height:1.7}
+.site-footer .foot a{color:var(--color-ink-soft);text-decoration:none;display:block;font-family:var(--font-ui);font-size:12.5px;font-weight:400;line-height:2;margin:0;padding:0;background:none}
+.site-footer .foot a:hover{color:var(--color-teal-deep);text-decoration:underline}
+.site-footer .foot a.brand{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:2;color:var(--color-teal-deep);letter-spacing:-.03em;margin-bottom:10px;display:block;text-decoration:none}
+.site-footer .foot a.brand em{font-style:normal;color:var(--color-orange)}
+.site-footer .social{display:flex;gap:10px;margin-top:14px}
+.site-footer .social a{width:32px;height:32px;border-radius:50%;background:var(--color-canvas);display:flex;align-items:center;justify-content:center;line-height:1}
+.site-footer .social a:hover{background:var(--color-teal-wash)}
+.site-footer .social svg{display:block;width:15px;height:15px;fill:var(--color-teal-deep)}
+.site-footer .legal{border-top:1px solid var(--color-hairline);margin:32px 0 0;padding:20px 0 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--font-ui);font-size:11.5px;line-height:1.6;color:var(--color-ink-soft)}
+.site-footer .legal a{display:inline;margin:0 0 0 20px;padding:0;font-size:11.5px;color:var(--color-ink-soft);text-decoration:underline;background:none}
+.site-footer .legal a:hover{color:var(--color-teal-deep)}
+.site-footer :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
+</style>
+<!-- END GENERATED FOOTER -->
 
 <script>
 // One model for the whole level. Every number, note and result on screen comes from here.
@@ -188,7 +372,57 @@ const CAN=[['I can tell what I know from what I’m only guessing.','I can pick 
 ['I can pick the choice that fits what matters, and name what it costs.','I can compare what each choice costs me and other people, and explain my pick.','I can choose when two good things conflict, and say what I gave up and why.'],
 ['I can spot the new fact that should change my plan.','I can decide ahead of time what would make me change my plan.','I can change a plan other people are counting on, and tell the right person in time.']];
 const SAY=['Somebody can sound sure and still be guessing. Ask, “Did anybody look?”','Every call costs something. Know what it costs, and who pays, before you go.','What you’ve already spent is spent. Go by what’s true now.'];
-const got={know:0,call:0,change:0};let own={};const save=()=>{try{localStorage.setItem('mtc-got',JSON.stringify(got));localStorage.setItem('mtc-own',JSON.stringify(own))}catch(e){}};let run=0,G,seen=false;
+const got={know:0,call:0,change:0};let own={};const save=()=>{if(PRESENT)return;try{localStorage.setItem('mtc-got',JSON.stringify(got));localStorage.setItem('mtc-own',JSON.stringify(own))}catch(e){}};let run=0,G,seen=false;
+
+/* ---------- saving and tracking (AA-168) ----------
+   Nothing is typed here, so nothing typed is ever sent. Events are the Sim Standard's sim_* kit on an
+   anonymous session, stream 'make-the-call' (docs/data-dictionary.md, Simulations):
+     sim_predict  each answer in the balloon story (practice): item flight-know / -call / -change
+     sim_check    each skill in Jordan's story, once it is settled: item l1-know / l1-call / l1-change,
+                  paired with the first answer to the same skill in the balloon story
+   THE EVIDENCE RULE: only the first time through Jordan's story counts (try 1). FIRST keeps that first
+   result for good, on this device and in the student's record, so leaving halfway, playing again or
+   "Clear my badges" can never turn a miss into a first try.
+   Six steps, each once: know, call, change in the balloon story (0-2), then in Jordan's (3-5).
+   Saved in the student's own module_progress/make-the-call, in fields other modules already use:
+   pageCompletion (the six steps), completed, checks (the first results) and state (this page's badges).
+   REC is that record; `got` and `own` are only what this screen shows. */
+const MOD='make-the-call';let PRESENT=false,TEACHER=null,intro_='skipped',t0=0;
+const blank=()=>({got:{know:0,call:0,change:0},own:{},steps:{},first:{},pre:{}});let REC=blank(),CLEARED=false,UID=null;
+const bit=v=>v===1||v===true?1:v===0||v===false?0:null;
+function clean(o){const c=blank();if(!o||typeof o!='object')return c;for(const k of K){c.got[k]=Math.max(0,Math.min(2,Math.round(+(o.got||{})[k])||0));const w=(o.own||{})[k];if(w=='miss'||w=='second')c.own[k]=w;for(const f of ['first','pre']){const b=bit((o[f]||{})[k]);if(b!==null)c[f][k]=b}}if((o.own||{}).done)c.own.done=1;for(let i=0;i<6;i++)if((o.steps||{})[i]===true)c.steps[i]=true;return c}
+// Two copies of one student's record: nothing earned is lost, and the older first try stands (a wins).
+function join(a,b){const c=clean(a);for(const k of K){c.got[k]=Math.max(c.got[k],b.got[k]);if(b.own[k]=='second'||!c.own[k]&&b.own[k])c.own[k]=b.own[k];if(c.got[k]==2)delete c.own[k];for(const f of ['first','pre'])if(!(k in c[f])&&k in b[f])c[f][k]=b[f][k]}if(b.own.done)c.own.done=1;Object.assign(c.steps,b.steps);return c}
+function keep(){if(PRESENT)return;try{localStorage.setItem('mtc-rec',JSON.stringify({uid:UID,...REC}));localStorage.setItem('mtc-cleared',CLEARED?'1':'0')}catch(e){}}
+function push(){if(PRESENT||!UID)return;const C=window.AuthCore,n=Object.keys(REC.steps).length,pageCompletion={};if(!n)return;for(let i=0;i<6;i++)pageCompletion[i]=REC.steps[i]===true;
+ C.saveModuleProgress(MOD,{pageCompletion,checks:REC.first,state:JSON.stringify({got:REC.got,own:REC.own,pre:REC.pre}),...(n==6&&REC.own.done?{completed:true}:{})})}
+const show=()=>{for(const k of K)got[k]=REC.got[k];own={...REC.own}};
+async function pull(){const C=window.AuthCore,u=await C.anonymousSessionOnly().catch(()=>null);if(!u)return;
+ let from=null;try{from=JSON.parse(localStorage.getItem('mtc-rec')||'{}').uid}catch(e){}
+ // A shared device: what is here belongs to the last student. It is never saved to the next one.
+ if(from&&from!=u.uid&&!UID){REC=blank();CLEARED=false;if(!PRESENT){show();save()}}
+ const d=await C.loadModuleProgress(MOD);UID=u.uid;
+ if(d){let st={};try{st=JSON.parse(d.state||'{}')||{}}catch(e){}REC=join(clean({...st,first:d.checks,steps:d.pageCompletion}),REC);if(!CLEARED&&!PRESENT&&$('play').hidden)show()}
+ keep();push();if(!PRESENT&&$('play').hidden)badges()}
+const TEL={ready:false,q:[]};
+function send(kind,name,meta){if(PRESENT&&name!='present_mode'&&name!='sim_present'&&name!='audio_mode')return;const e={kind,name,meta:meta||{}};(window.__events=window.__events||[]).push({ev:name||kind,meta:e.meta});TEL.ready?dispatch(e):TEL.q.push(e)}
+function dispatch(e){const T=window.Telemetry;try{e.kind=='track'?T.track(e.name,e.meta):e.kind=='step'?T.step(e.meta.step):T.complete(e.meta)}catch(err){}}
+const ev=(name,meta)=>send('track',name,{sim:MOD,v:'1.0',...meta});
+(function wait(n){if(window.Telemetry&&window.AuthCore){TEL.ready=true;try{Telemetry.init({module:MOD,gameName:'Make the Call',stepsTotal:6,stream:MOD})}catch(e){}TEL.q.splice(0).forEach(dispatch);pull();return}if(n<300)setTimeout(()=>wait(n+1),50)})(0);
+['/js/auth-core.js','/js/telemetry.js'].forEach(u=>{const e=document.createElement('script');e.type='module';e.src=u;e.async=false;document.head.appendChild(e)});
+function begun(){G.picks={};G.tries={};G.sent={};if(!G.live){t0=Date.now();ev('sim_start',{level:1,skill_level:1,intro:intro_,mode:PRESENT?'present':'solo'})}}
+// one tap on an answer; `two` is the second half of Call it (the cost) and Change it (the new plan)
+function answered(k,pick,hit,two){(G.picks[k]=G.picks[k]||[]).push(pick);if(G.live)return;const id=k+(two?2:1);G.tries[id]=(G.tries[id]||0)+1;
+ ev('sim_predict',{item:'flight-'+k,part:two?2:1,prediction:pick,match:hit,try:G.tries[id],replay:!!REC.steps[K.indexOf(k)]})}
+// a skill is settled in this story: count the step once, and in Jordan's story send the result
+function done(k){const i=K.indexOf(k)+(G.live?3:0),ok=!!G.ok[k];if(G.sent[k])return;G.sent[k]=1;if(PRESENT)return;
+ if(!G.live){if(!(k in REC.pre))REC.pre[k]=ok?1:0}
+ else{const one=!(k in REC.first);if(one)REC.first[k]=ok?1:0;ev('sim_check',{item:'l1-'+k,match:ok,pick:G.picks[k].join('+'),paired_item:'flight-'+k,...(k in REC.pre?{first_try_match:!!REC.pre[k]}:{}),try:one?1:2})}
+ if(!REC.steps[i]){REC.steps[i]=true;send('step',null,{step:Object.keys(REC.steps).length})}keep();push()}
+// Jordan's story is over. The site's own finish (rating card, save offer) runs from complete().
+function finished(){if(PRESENT)return;CLEARED=false;REC=join(REC,clean({got,own}));keep();push();const right=K.filter(k=>G.ok[k]).length;
+ ev('sim_finish',{rounds:3,correct:right,minutes:Math.max(0,Math.round((Date.now()-(t0||Date.now()))/60000)),replay:!!G.again});
+ if(Object.keys(REC.steps).length==6)send('complete',null,{summary:{checksRight:K.filter(k=>REC.first[k]===1).length,checksTotal:3}})}
 
 /* ================= the sky: one scene, drawn in code ================= */
 /* units: 600 tall. bands: high 70-210, middle 210-350, low 350-490, ground from 490 */
@@ -270,7 +504,7 @@ const speak=i=>{hush();line=i;blocked=false;if(!sound||!VOX[i])return;vox.src=VO
 let blocked=false,still=false;try{still=localStorage.getItem('mtc-still')=='1'}catch(e){}
 const all=(s,f)=>document.querySelectorAll(s).forEach(f);
 const lab=()=>{all('[data-snd]',b=>b.textContent=b.closest('#ht')?(sound?'Mute the voice':'Turn the voice on'):sound?'Mute':'Unmute');$('msg').setAttribute('aria-live',sound&&!blocked&&$('play').classList.contains('film')?'off':'polite')};lab();
-all('[data-snd]',b=>b.onclick=()=>{sound=!sound;try{localStorage.setItem('aa_jodi_voice',sound?'listen':'read')}catch(e){}lab();if(!sound)hush();else if(line>=0){speak(line);if(hold)vox.pause()}});
+all('[data-snd]',b=>b.onclick=()=>{sound=!sound;try{localStorage.setItem('aa_jodi_voice',sound?'listen':'read')}catch(e){}lab();send('track','audio_mode',{mode:sound?'listen':'read'});if(!sound)hush();else if(line>=0){speak(line);if(hold)vox.pause()}});
 const labM=()=>{all('[data-still]',b=>b.textContent=still?'Start motion':'Stop motion');document.documentElement.classList.toggle('still',still)};labM();
 if(calm)all('[data-still]',b=>b.hidden=true);else all('[data-still]',b=>b.onclick=()=>{still=!still;try{localStorage.setItem('mtc-still',still?'1':'0')}catch(e){}labM()});
 document.addEventListener('visibilitychange',()=>{if(talking&&!hold)document.hidden?vox.pause():vox.play().catch(()=>{talking=false})});
@@ -308,35 +542,35 @@ const intro=guard(async function(){run++;const q=Q().know;clear();scene();step('
  if(!G.live){say(...q.intro);act('Read the reports',()=>know());return ask('fintro')}
  S.mini.forEach(m=>m.o=0);who('happy');S.refit=()=>{S.cam=FEST()};fit();say(q.intro[0]);act('Next',guard(async()=>{const me=run;S.refit=null;clear();who('ok');say(q.intro[1]);await go(S,{cam:HOME()},1500);gone(me);const w=S.mini.filter(m=>m.q!='walk');if(small())w.forEach((m,i)=>Object.assign(m,{y:[170,290,410][i],dx:-vw*.8+[120,vw-110,120][i]}));else w.push(...[]);for(const m of w)await go(m,{o:1},420);gone(me);act('See his choices',()=>{if(small())S.mini.forEach(m=>{m.o=0;m.dx=0});paint(0);know()});ask('own2')}));ask('own1')});
 const know=guard(async function(again){const q=Q().know;clear();step('know');
- say(again?q.again:q.ask,again?'':q.do);ask(G.live?'oknow':again?'fagain':'fknow',again&&G.n>1);cards(G.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('know',hit,'');
+ say(again?q.again:q.ask,again?'':q.do);ask(G.live?'oknow':again?'fagain':'fknow',again&&G.n>1);cards(G.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('know',hit,'');answered('know',a,hit);if(G.live)done('know');
   if(G.live){stamps(G.rows,q.how,q.key,a);say(hit?q.hit:q.miss[a]);return act('Check the bus',guard(async()=>{const me=run;clear();say(q.reveal[0]);await ownCheck();gone(me);say(q.reveal[1],q.reveal[2]);act('Next',()=>call())}))}
   say(a=='field'?'Let’s look at the field…':'Up goes the test balloon…');
   if(a=='field'){const c=S.cam;await go(S,{cam:at(1580,.6)},1500);await nap(700);await go(S,{cam:c},1100)}
   else{S.show=1;if(hit){S.veil=a;S.vo=.92}await test(a,WIND.before[a])}
   gone(me);say(hit?q.hit:q.miss[a]);
-  if(hit){for(const b of BANDS)S.w[b]=WIND.before[b];jo(0);act('Now make the call',()=>call())}else{if(++G.n>1)jo(0);act('Try another one',()=>know(true))}}))});
+  if(hit){done('know');for(const b of BANDS)S.w[b]=WIND.before[b];jo(0);act('Now make the call',()=>call())}else{if(++G.n>1)jo(0);act('Try another one',()=>know(true))}}))});
 // after the one try: the same cards stay put, each showing how he knows
 function stamps(rows,how,key,pick){$('cards').innerHTML=rows.map((r,i)=>`<div class="c st${r[0]==key?' key':''}" style="top:${((([128,262,396,530][i])-Y0)*100/VH).toFixed(2)}%"><div class="hd"><b>${r[1]}${r[0]==pick?' <u>Your pick</u>':''}</b><i>${r[0]==key?'':'✓ '}${how[r[0]]}</i></div><span>${r[2]}</span></div>`).join('');flow()}
 const who=k=>{$('who').innerHTML=k?`<svg viewBox="22 24 156 176">${JORDAN[k]}</svg>`:''};
 
 /* ---------- 2 call it ---------- */
 const call=guard(async function(again){const q=Q().call;clear();step('call');if(!again)G.n=0;if(!G.live){reset();S.show=1;for(const b of BANDS)S.w[b]=WIND.before[b];if(!small())S.cam=S.c0=at(0,.63);paint(0);if(small()&&!again){const me=run;say('Those are the horses next door…');await go(S,{cam:at(480,.5)},900);await nap(1100);await go(S,{cam:at(0,.5)},900);gone(me)}}
- const R=G.live?mix(q.rows):q.rows;if(G.live)R.forEach((o,i)=>{const m=mi(o[0]);if(!small())go(m,{y:[140,272,390][i],o:1,dx:(i%2)*135},600).catch(()=>{})});say(q.ask,q.do);ask(G.live?'ocall':'fcall',again);cards(R,guard(async a=>{const me=run,hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);
+ const R=G.live?mix(q.rows):q.rows;if(G.live)R.forEach((o,i)=>{const m=mi(o[0]);if(!small())go(m,{y:[140,272,390][i],o:1,dx:(i%2)*135},600).catch(()=>{})});say(q.ask,q.do);ask(G.live?'ocall':'fcall',again);cards(R,guard(async a=>{const me=run,hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);answered('call',a,hit);
   if(G.live){if(!hit){say(q.miss[a]);await ownPick(q.key);return act('Next',cost)}await ownPick(a);say(q.hit);return act('Next',cost)}
   if(hit){say(q.hit);S.flag=1;S.b.fire=1;await go(S.b,{y:GROUND-26},700);S.b.fire=0;gone(me);return act('What does it cost?',cost)}
   say('Going up…');await rise(a);if(a=='high')await drift(small()?-420:-640,2800);
   else{await drift(270,1500);say('Look at the horses…');go(S,{spook:1},1600).catch(()=>{});await drift(700,2000)}
   gone(me);say(q.miss[a]);if(++G.n>1&&a=='low')jo(1);act('Try another height',()=>call(true))}))});
-const cost=guard(async function(){const q=Q().call.cost;clear();step('call');say(q.ask,q.do);ask(G.live?'ocost':'fcost');cards(mix(q.rows),guard(async a=>{const hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);say(hit?q.hit:q.miss[a]);if(!G.live)jo(1);act(G.live?'Next':'Launch',()=>change())}))});
+const cost=guard(async function(){const q=Q().call.cost;clear();step('call');say(q.ask,q.do);ask(G.live?'ocost':'fcost');cards(mix(q.rows),guard(async a=>{const hit=a==q.key;clear();mark('call',hit,hit?'':q.miss[a]);answered('call',a,hit,true);done('call');say(hit?q.hit:q.miss[a]);if(!G.live)jo(1);act(G.live?'Next':'Launch',()=>change())}))});
 
 /* ---------- 3 change it ---------- */
 const change=guard(async function(again){const q=Q().change;clear();step('change');const me=run;
  if(!again){G.n=0;G.m2=mix(q.rows);if(!G.live){say('Going up…');await rise('mid');await drift(800,4600,small()?.5:.72);S.w.mid=0;gone(me)}else{S.amp=1;S.mini.forEach(m=>{if(m.q!='mom'||small())m.o=0});paint(0)}}
- say(q.ask,q.do);ask(G.live?'ochange':'fchange',again);cards(G.m2,guard(async a=>{const hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);
+ say(q.ask,q.do);ask(G.live?'ochange':'fchange',again);cards(G.m2,guard(async a=>{const hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);answered('change',a,hit);
   if(G.live){if(hit)await ownStop();else{say(q.miss[a]);await ownStop();return act('Next',next)}say(q.hit);return act('Next',next)}
   if(!hit){say(q.miss[a]);if(a=='sunk')jo(2);return act('Read them again',()=>change(true))}
   say(q.hit);S.w.mid=-1;await drift(745,2200,small()?.5:.72);act('Make a new call',next)}))});
-const next=guard(async function(){const q=Q().change.next;clear();step('change');if(G.live&&small())S.mini.forEach(m=>m.o=0);if(G.live&&!small()){mi('mom').o=.35;Object.assign(mi('bro'),{o:1,y:200,dx:-60});paint(0)}say(q.ask,q.do);ask(G.live?'onext':'fnext',G.nx);G.nx=1;cards(G.live?mix(q.rows):q.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);
+const next=guard(async function(){const q=Q().change.next;clear();step('change');if(G.live&&small())S.mini.forEach(m=>m.o=0);if(G.live&&!small()){mi('mom').o=.35;Object.assign(mi('bro'),{o:1,y:200,dx:-60});paint(0)}say(q.ask,q.do);ask(G.live?'onext':'fnext',G.nx);G.nx=1;cards(G.live?mix(q.rows):q.rows,guard(async a=>{const me=run,hit=a==q.key;clear();mark('change',hit,hit?'':q.miss[a]);answered('change',a,hit,true);if(G.live||hit)done('change');
   if(G.live){if(!hit)say(q.miss[a]);await ownLast();{S.amp=0;S.mini.forEach(m=>m.o=0);if(hit)who('happy');S.fest=1;await go(S,{cam:FEST()},1500);gone(me);S.refit=()=>{S.cam=FEST()};if(hit)say(q.hit)}return act('See how you did',results)}
   if(!hit){say('Hang on…');if(a!='mid')await rise(a,900);await drift(S.b.x-190,1700,small()?.5:.72);gone(me);say(q.miss[a]);if(++G.n>1&&a=='mid')jo(2);return act('Try another height',guard(async()=>{clear();say('Back to the middle…');const c=at(790,small()?.5:.72);S.w.mid=-1;await Promise.all([go(S.b,{x:790,y:BY.mid},1100),go(S,{cam:c},1100)]);next()}))}
   say('Coming down…');await go(S.b,{y:BY.low},1200);await drift(SCHOOL-200,3400,small()?.24:.5);say('Easy…');await go(S.b,{y:GROUND,x:SCHOOL-(small()?90:150)},1500);S.cheer=1;setClock(460);paint(0);{const L=()=>{const z=small()?1:Math.max(1,Math.min(1.9,vw/660));return{z,cam:at(small()?1505:1545,.5)}};if(small())$('sgn').setAttribute('opacity',0);await go(S,L(),1100);S.refit=()=>Object.assign(S,L())}gone(me);say(q.hit);jo(2);act('Now you’re on your own',()=>begin('own',true))}))});
@@ -352,20 +586,20 @@ async function ownPick(q){S.mini.forEach(m=>{if(m.q!=q&&m.o)go(m,{o:.25},500).ca
 async function ownStop(){await go(mi('mom'),{y:GY-34,o:.9},1200)}
 async function ownLast(){const m=mi('bro');go(mi('mom'),{o:.25},500).catch(()=>{});m.o=1;await go(m,{y:200,dx:small()?-40:-160},900);await go(m,{dx:vw*.4},1700)}
 
-function begin(st,live,again){run++;again=again||(live&&!!own.done);G={st,live,again,ok:{},why:{},n:0,rows:live?mix(STORIES[st].know.rows):STORIES[st].know.rows};$('home').hidden=true;$('play').hidden=false;mount($('stage'));$('where').textContent=live?'One try each':'Level 1 · Practice';scrollTo(0,0);who();live?intro():place()}
+function begin(st,live,again){run++;again=again||(live&&!!own.done);G={st,live,again,ok:{},why:{},n:0,rows:live?mix(STORIES[st].know.rows):STORIES[st].know.rows};$('home').hidden=true;$('play').hidden=false;mount($('stage'));$('where').textContent=live?'One try each':'Level 1 · Practice';document.body.classList.add('playing');scrollTo(0,0);who();begun();live?intro():place()}
 
 /* ---------- results, then one of yours ---------- */
-function results(){clear();$('play').classList.add('showres');K.forEach(s=>{if(got[s]==2)return;if(G.ok[s]){if(G.again){own[s]='second';got[s]=1}else got[s]=2}else if(own[s]!='second')own[s]='miss'});own.done=1;save();const n=K.filter(s=>G.ok[s]).length;
+function results(){clear();$('play').classList.add('showres');K.forEach(s=>{if(got[s]==2)return;if(!PRESENT&&REC.first[s]===1){got[s]=2;delete own[s];return}if(G.ok[s]){if(G.again||(!PRESENT&&REC.first[s]===0)){own[s]='second';got[s]=1}else got[s]=2}else if(own[s]!='second')own[s]='miss'});own.done=1;save();finished();const n=K.filter(s=>G.ok[s]).length;
  say(G.again?'Here’s your second try.':n==3?'You did all three on your own.':'Here’s what you showed.');
  $('res').innerHTML=K.map((s,i)=>`<div><h2>${NAMES[i]}</h2><b>${got[s]==2?'✓ Showed it':own[s]=='second'?'Got it on a second try':'Not yet'}</b><p>${G.ok[s]?CAN[i][0]:STORIES.own.short[s]}</p></div>`).join('');
  act('Now one of yours',yours,n<3?'Practice this one again':'',()=>begin('own',true,true));if(small())scrollTo(0,0)}
-function yours(){run++;clear();who();reset();S.b.on=1;S.deco=1;say('Get a piece of paper.','Think of a choice you have to make soon. Write what you know, then what you’re only guessing. Circle the one guess that could change your mind. Check that one before you decide.');act('See your badges',()=>{home();$('map').scrollIntoView();$('mh').focus({preventScroll:true})});ask('yours')}
+function yours(){run++;clear();who();reset();S.b.on=1;S.deco=1;say('Get a piece of paper.','Think of a choice you have to make soon. Write what you know, then what you’re only guessing. Circle the one guess that could change your mind. Check that one before you decide.');act('See your badges',()=>{home();$('map').scrollIntoView();$('mh').focus({preventScroll:true})},'Back to my dashboard',()=>{location.href='/'});ask('yours')}
 
 /* ================= 30-second opener ================= */
-const film=guard(async function(){const me=++run;seen=true;$('home').hidden=true;$('play').hidden=false;mount($('stage'));clear();$('play').classList.add('film');lab();reset();S.deco=1;hold=false;scrollTo(0,0);
+const film=guard(async function(){const me=++run;seen=true;intro_='watched';$('home').hidden=true;$('play').hidden=false;document.body.classList.add('playing');mount($('stage'));clear();$('play').classList.add('film');lab();reset();S.deco=1;hold=false;scrollTo(0,0);
  S.cam=S.c0=at(0,.5);await voxReady;gone(me);
  const out=()=>{hold=false;begin('flight')};
- let step;const bar=()=>{$('act').innerHTML=(calm?'<button class="go">Next</button>':'<button class="txt">Pause</button>')+'<button class="txt" data-s>Skip</button>';$('act').querySelector('[data-s]').onclick=out;const p=$('act').firstChild;p.onclick=calm?()=>step&&step():()=>{hold=!hold;if(talking)hold?vox.pause():vox.play().catch(()=>{talking=false});p.textContent=hold?'Play':'Pause'}};bar();$('msg').focus({preventScroll:true});
+ let step;const bar=()=>{$('act').innerHTML=(calm?'<button class="go">Next</button>':'<button class="txt">Pause</button>')+'<button class="txt" data-s>Skip</button>';$('act').querySelector('[data-s]').onclick=()=>{intro_='skipped';out()};const p=$('act').firstChild;p.onclick=calm?()=>step&&step():()=>{hold=!hold;if(talking)hold?vox.pause():vox.play().catch(()=>{talking=false});p.textContent=hold?'Play':'Pause'}};bar();$('msg').focus({preventScroll:true});
  const beat=async ms=>{if(calm){await new Promise(r=>step=r);gone(me)}else{const spoke=talking;while(talking)await nap(60);await nap(spoke&&sound&&!blocked?450:ms)}};
  speak(0);say('A hot air balloon doesn’t have a steering wheel.');await beat(2600);
  speak(1);say('It goes wherever the wind goes.');S.show=1;S.w={high:1,mid:1,low:1};S.b.fire=1;await go(S.b,{y:BY.mid},1600);S.b.fire=0;await drift(420,2400,.5);await beat(100);
@@ -381,14 +615,21 @@ const film=guard(async function(){const me=++run;seen=true;$('home').hidden=true
 // the badge is a balloon: an outline, then half full, then flying
 const ENV='M60 6C98 6 114 38 108 66C104 90 78 106 72 118H48C42 106 16 90 12 66C6 38 22 6 60 6Z',BSK='<path d="M50 118L52 130M70 118L68 130" stroke="#8B6A46" stroke-width="3"/><path d="M47 129H73L70 148H50Z" fill="#8B6A46"/>';
 const medal=(s,i)=>`<svg class="medal" viewBox="0 0 120 152" aria-hidden="true" style="animation-delay:-${i*1.1}s">${s==2?`<path d="${ENV}" fill="#CF4616"/><path transform="translate(60 0) scale(.62 1) translate(-60 0)" d="${ENV}" fill="#F5E6D3"/><path transform="translate(60 0) scale(.3 1) translate(-60 0)" d="${ENV}" fill="#357889"/>${BSK}<circle cx="60" cy="58" r="31" fill="#FBF6EE" stroke="#D4AF6A" stroke-width="5"/><path d="M45 59L56 71L77 46" stroke="#CF4616" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:s==1?`<clipPath id="h${i}"><rect y="62" width="120" height="60"/></clipPath><path d="${ENV}" fill="#D4AF6A" clip-path="url(#h${i})"/><path d="${ENV}" fill="none" stroke="#D4AF6A" stroke-width="5"/>${BSK}`:`<path class="dsh" d="${ENV}" fill="none" stroke-width="5" stroke-dasharray="10 9"/><path class="dsh" d="M47 129H73L70 148H50Z" fill="none" stroke-width="4"/>`}</svg>`;
-try{const s=JSON.parse(localStorage.getItem('mtc-got'));if(s)for(const k of K)got[k]=Math.max(0,Math.min(2,Math.round(+s[k])||0));const o=JSON.parse(localStorage.getItem('mtc-own'));if(o&&typeof o=='object')own=o}catch(e){}
-$('rv').onclick=()=>{for(const k of K)got[k]=0;own={};save();home();$('map').scrollIntoView()};
-let started=false;function home(){run++;who();hold=false;$('play').hidden=true;$('home').hidden=false;$('hero').append($('sky'));clear();fit();reset();S.b.x=0;S.b.y=250;S.deco=1;S.show=.6;S.w={high:1,mid:1,low:1};S.cam=S.c0=at(0,small()?.62:.72);paint(0);
+const local=()=>{REC=blank();for(const k of K)got[k]=0;own={};try{REC=clean(JSON.parse(localStorage.getItem('mtc-rec')));CLEARED=localStorage.getItem('mtc-cleared')=='1';const v=clean({got:JSON.parse(localStorage.getItem('mtc-got')),own:JSON.parse(localStorage.getItem('mtc-own'))});for(const k of K)got[k]=v.got[k];own=v.own}catch(e){}};local();
+// This screen's badges only: the student's record, and what a class report shows, stay as they are.
+$('rv').onclick=()=>{CLEARED=true;for(const k of K)got[k]=0;own={};keep();save();home();$('map').scrollIntoView()};
+function badges(){const nS=K.filter(k=>got[k]==2).length;$('tot').textContent=nS==3?'You’ve shown all three.':nS?`You’ve shown ${nS} of 3 so far.`:own.done?'Nothing yet on your own. Play it again and see what changes.':'Play Level 1, and what you show lands here.';
+ $('sk').innerHTML=NAMES.map((n,i)=>`<div class="sk"><h3>${n}</h3>${CAN[i].map((c,j)=>{const s=j?-1:got[K[i]];return `<div class="cell s${j?'x':s}">${j?'':medal(s,i)}<div><b>Level ${j+1}</b><p>${c}</p><span class="st0">${j?'Not open yet':s==2?'Showed it':own[K[i]]=='second'?'Got it on a second try':own[K[i]]=='miss'?(s?'Right in practice. Not yet on your own.':'Not yet on your own'):s?'Right on the first try. Now do it on your own.':'Not yet'}</span></div></div>`}).join('')}</div>`).join('');}
+let started=false;function home(){run++;who();hold=false;$('play').hidden=true;$('home').hidden=false;document.body.classList.remove('playing');$('hero').append($('sky'));clear();fit();reset();S.b.x=0;S.b.y=250;S.deco=1;S.show=.6;S.w={high:1,mid:1,low:1};S.cam=S.c0=at(0,small()?.62:.72);paint(0);
  $('lv').innerHTML=[['First Light','Four reports, one balloon, and a school full of second graders looking up.'],['One Test Balloon','Three guesses, and you can only check one. Say what would make you turn back before you ever leave the ground.'],['Festival Morning','A hundred balloons, a crowd, and clouds coming in. People are counting on you, and you won’t know everything.']].map((l,i)=>`<article><p>Level ${i+1}</p><h2>${l[0]}</h2><p>${l[1]}</p>${i?'<span>Not open yet</span>':'<button class="go" data-play>Play</button>'}</article>`).join('');
- try{localStorage.setItem('mtc-got',JSON.stringify(got))}catch(e){}
- const nS=K.filter(k=>got[k]==2).length;$('tot').textContent=nS==3?'You’ve shown all three.':nS?`You’ve shown ${nS} of 3 so far.`:own.done?'Nothing yet on your own. Play it again and see what changes.':'Play Level 1, and what you show lands here.';
- $('sk').innerHTML=NAMES.map((n,i)=>`<div class="sk"><h3>${n}</h3>${CAN[i].map((c,j)=>{const s=j?-1:got[K[i]];return `<div class="cell s${j?'x':s}">${j?'':medal(s,i)}<div><b>Level ${j+1}</b><p>${c}</p><span class="st0">${j?'Not open yet':s==2?'Showed it':own[K[i]]=='second'?'Got it on a second try':own[K[i]]=='miss'?(s?'Right in practice. Not yet on your own.':'Not yet on your own'):s?'Right on the first try. Now do it on your own.':'Not yet'}</span></div></div>`}).join('')}</div>`).join('');
- document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>seen?begin('flight'):film());scrollTo(0,0);if(started)document.querySelector('#ht h1').focus({preventScroll:true});started=true}
+ save();badges();
+ document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{if(seen){intro_='skipped';begin('flight')}else film()});scrollTo(0,0);if(started)document.querySelector('#ht h1').focus({preventScroll:true});started=true}
+/* Present mode, as every activity has it: a signed-in teacher's button (or #present). A class plays on the
+   board, so nothing is recorded or saved, the badges start empty and the teacher's own come back after. */
+function setPresent(on){if(PRESENT==on)return;PRESENT=on;send('track','present_mode',{on});ev('sim_present',{on});
+ document.body.classList.toggle('present',on);document.documentElement.classList.toggle('present',on);$('present').setAttribute('aria-pressed',on);if(on){for(const k of K)got[k]=0;own={}}else local();if($('play').hidden){badges();fit()}}
+$('present').onclick=()=>{setPresent(!PRESENT);if(TEACHER)AgPresent.remember(TEACHER.uid,PRESENT)};
+if(window.AgPresent)AgPresent.whenTeacher(t=>{TEACHER=t;$('present').hidden=false;if(AgPresent.decide(t.uid))setPresent(true)});
 document.querySelector('[data-film]').onclick=film;document.querySelector('[data-home]').onclick=home;
 const LOOKS=[['dawn','Desert Dawn','#E9A583','#8A4B3E'],['home','Home Fields','#B9D8DF','#56784F'],['glow','Before Sunup','#1B3040','#5B5468']];
 const look=s=>{document.documentElement.dataset.skin=s;document.querySelectorAll('.hl').forEach(e=>e.style.display=e.dataset.h==s?'':'none');$('stars').style.display=s=='glow'?'':'none';try{localStorage.setItem('mtc-look',s)}catch(e){}document.querySelectorAll('.look button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==s))};
