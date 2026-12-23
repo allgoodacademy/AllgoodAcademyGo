@@ -46,6 +46,10 @@ export const T_ACTION_META = {
     // Never the message, and never who it goes to (we don't know).
     invite_open: ['source', 'itemId'],
     invite_copied: ['source', 'itemId'],
+    // AA-185 (RK1): Start a new semester. event: the card ('show' | 'start' | 'keep'), the class
+    // menu ('menu'), then the sheet ('saved' | 'skip_save' | 'fresh' | 'assign' | 'wall'); itemId:
+    // the first lesson whose Assign was pressed ('assign' only).
+    restart_kit: ['event', 'itemId'],
 };
 export const FIRST_PARTY_ONLY = ['count', 'itemId', 'items', 'outcome', 'event', 'rule', 'method', 'classCode'];
 

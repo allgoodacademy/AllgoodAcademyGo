@@ -23,6 +23,8 @@ const SOURCES = [
     'public/dashboard/focus-core.js',
     'public/dashboard/invite.js',
     'public/dashboard/invite-core.js',
+    'public/dashboard/restart.js',
+    'public/dashboard/restart-core.js',
     'public/mission-control/index.html',
     ...fs.readdirSync(path.join(root, 'public/mission-control')).filter((f) => f.endsWith('.js')).map((f) => 'public/mission-control/' + f),
     ...fs.readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js')).map((f) => 'public/js/' + f),

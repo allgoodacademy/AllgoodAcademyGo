@@ -1483,6 +1483,9 @@ function teacherHooks() {
             show(view, { focus });
         },
         renderCatalog() { render(); },
+        // Also post it in Google Classroom, for one assigned lesson (AA-185, the last screen of
+        // Start a new semester): the Assign sheet's own control, its clicks handled as there.
+        gcControl(id) { return TCH && BY.get(id) ? TCH.gcHTML(BY.get(id), 'sheet') : ''; },
         startAssignFor(uids) { loadTeacher().then(() => TCH && TCH.startAssignFor(uids)); },
     };
 }

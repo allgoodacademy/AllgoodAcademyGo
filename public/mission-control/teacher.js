@@ -24,7 +24,7 @@
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
    gate set up, and does nothing when there is none. */
 import {
-    doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp, writeBatch,
+    doc, getDoc, getDocFromServer, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 import { isDueDay, dueLabel } from '/js/due-date.js';
@@ -56,6 +56,8 @@ import '/js/telemetry.js';
 import { recordAction, gaParams } from './track.js';
 // The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
 import * as CK from './checkin.js';
+// Start a new semester (AA-185, RK1): the results file.
+import { resultsCsv, resultsFileName } from './results-file.js';
 
 // Embarque → Aduana (the growth view and the postcard rubric) is behind a flag, and the flag
 // is ON everywhere, production included, since the item bank's review on 2026-11-27
@@ -365,7 +367,8 @@ function showGate(title, body, linkText, linkHref) {
 // they leave it). Names: dashboard, dashboard:<tab>, settings, mc:class:<code> (Class
 // overview), mc:assign, mc:students, mc:reports, mc:guides, mc:student (the student panel),
 // mc:billing (the Pro panel), mc:classes (new / rename / delete class), mc:poster (Show on
-// screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js).
+// screen), mc:focus (the class focus sheet, AA-134; drawn by /dashboard/focus.js), mc:restart (Start
+// a new semester, AA-185; /dashboard/restart.js).
 let tabView = null;          // the Class tab's own view, to go back to when an overlay closes
 function teacherView(name) {
     try { if (window.Telemetry && window.Telemetry.teacher) window.Telemetry.teacher.view(name, { module: 'mission-control' }); } catch (e) { /* never break the page */ }
@@ -756,11 +759,12 @@ document.addEventListener('click', (e) => {
     load();
 });
 
-async function readPerStudent(coll, uid, flag) {
+// `all` (AA-185): every answer whatever the term, and a failure that isn't a denial is thrown.
+async function readPerStudent(coll, uid, flag, all = false) {
     if (!state[flag]) return null;
     try {
         const base = collection(db, 'artifacts', appId, coll);
-        if (coll === 'events' && !allHistory()) {
+        if (coll === 'events' && !all && !allHistory()) {
             const since = Timestamp.fromMillis(termStart());
             try {
                 const snap = await getDocs(query(base, where('uid', '==', uid), where('ts', '>=', since)));
@@ -779,20 +783,24 @@ async function readPerStudent(coll, uid, flag) {
         // does not latch — it would blind the whole page for no reason.
         if (e && e.code === 'permission-denied') state[flag] = false;
         console.warn(`[Mission Control] ${coll} unavailable for one student`, e && e.code);
+        if (all && !(e && e.code === 'permission-denied')) throw e;
         return null;
     }
 }
 
-async function loadStudent(row) {
+// `all` (AA-185): for the results file. All-time answers, and a read that fails throws instead of
+// leaving a gap that would look like "Not started".
+async function loadStudent(row, all = false) {
+    const gap = (e) => { if (all) throw e; return null; };
     const scoresCol = collection(db, 'artifacts', appId, 'users', row.uid, 'game_scores');
     const [scoreSnap, progressSnap, sessions, events] = await Promise.all([
-        getDocs(scoresCol).catch(() => null),
-        getDocs(collection(db, 'artifacts', appId, 'users', row.uid, 'module_progress')).catch(() => null),
-        readPerStudent('sessions', row.uid, 'sessionsReadable'),
+        getDocs(scoresCol).catch(gap),
+        getDocs(collection(db, 'artifacts', appId, 'users', row.uid, 'module_progress')).catch(gap),
+        readPerStudent('sessions', row.uid, 'sessionsReadable', all),
         // A teacher account on the roster (one who joined this class as a member) has no
         // student answers to show, and firestore.rules 11b refuses their events (AA-117): asking
         // would latch eventsReadable off for the whole class.
-        row.role === 'teacher' ? Promise.resolve(null) : readPerStudent('events', row.uid, 'eventsReadable'),
+        row.role === 'teacher' ? Promise.resolve(null) : readPerStudent('events', row.uid, 'eventsReadable', all),
     ]);
     const sess = sessions || [];
     const scores = scoreSnap ? scoreSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
@@ -971,17 +979,105 @@ $('del-actions').addEventListener('click', async (e) => {
 });
 /* Her last class is gone: a fresh Home with no class on it (/dashboard/index.html noClass). The
    Next step card's memory of the old class goes too, so the next class starts at its code. */
-async function goHomeWithNoClass() {
+function forgetOldClassSteps() {
     try {
         const s = JSON.parse(localStorage.getItem('aa_ns_v1')) || {};
         delete s.codeShown; delete s.reportsSeen;
         localStorage.setItem('aa_ns_v1', JSON.stringify(s));
     } catch (e) { /* storage blocked */ }
+}
+async function goHomeWithNoClass() {
+    forgetOldClassSteps();
     if (window.Telemetry && window.Telemetry.teacher) await window.Telemetry.teacher.settle(1500);
     window.history.replaceState(null, '', '/#home');
     window.location.reload();
 }
 $('btn-del-close').addEventListener('click', () => closeModal('del-dlg'));
+
+/* ── START A NEW SEMESTER (AA-185, RK1) ───────────────────────────────────────
+   The sheet is /dashboard/restart.js; the rules (the dates, who sees the card) are
+   /dashboard/restart-core.js. Here: its reads and writes, all of them existing ones. A free
+   teacher's class is replaced (teacherDeleteClass with the typed code, then createClass); a Pro
+   teacher's stays and a new one is made. */
+// "Keep my class" or a finished restart: on her profile, so it holds on every device.
+async function saveRestart(windowId, choice) {
+    if (!state.user || !windowId) return;
+    const had = state.me && state.me.restartKit;
+    state.me = { ...state.me, restartKit: { window: windowId, choice, at: Timestamp.now() } };
+    try {
+        await setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), { restartKit: { window: windowId, choice, at: serverTimestamp() } }, { merge: true });
+    } catch (e) { state.me = { ...state.me, restartKit: had || null }; throw e; }
+}
+/* Her results, one file, only the students her plan shows, read again now. A class view reads this
+   term's answers (termStart), and in January that is nothing yet, so this reads all of them. A read
+   that fails stops it: she may be about to delete the class, so never a file with a gap. */
+async function saveResults() {
+    const full = [];
+    for (let i = 0; i < state.students.length; i += 8) {
+        full.push(...await Promise.all(state.students.slice(i, i + 8).map((s) => loadStudent(s.raw.row, true))));
+    }
+    if (!state.sessionsReadable) throw new Error('session times could not be read');
+    download(resultsFileName(className(state.classroom)), resultsCsv({
+        students: full, itemOf, rowOf: (id) => state.registryById.get(id), moduleData: MODULE_DATA, catalog: state.skillCatalog,
+    }));
+    return full.length;
+}
+// A Firestore write made offline waits for ever instead of failing, so a step she is watching has
+// an end: past `ms` it counts as failed ('slow'; it may still land later).
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(Object.assign(new Error('no answer'), { code: 'slow' })), ms); })]);
+/* The fresh class. `replace` (free): `typed` is the old class's code, typed. Resolves to
+   { code, carried } or throws with `stage`: 'delete' (her class is still there) or 'create' (Pro:
+   the old class is as it was; `code` 'slow' when the new one may still appear). A free teacher whose create failed after the delete is already on her way to Home with
+   no class, the normal "Make my free class" step: { gone: true }. */
+async function freshClass({ name, replace, typed = '', carry = false, windowId = '' }) {
+    const fail = (stage, err) => { console.warn(`[Mission Control] new semester: ${stage} failed`, err); return Object.assign(new Error((err && err.message) || stage), { stage, code: err && err.code }); };
+    if (state.readOnly || (!replace && !state.plan.pro)) throw fail('create', new Error('not on this plan'));
+    const oldCode = state.code;
+    // Read before the delete, which takes the class out of `teaching`.
+    const f = (state.classroom && state.classroom.focus) || null;
+    const ty = (state.me.teaching && state.me.teaching[oldCode]) || null;
+    if (replace) {
+        try {
+            const { data: done } = await deleteClassFn({ code: oldCode, dryRun: false, confirm: typed.trim() });
+            track('class_deleted');
+            // Another class of hers took its place (made in another tab): Free holds one, so stop there.
+            if (done.nextClass) { await load(); return { other: className(state.classroom) }; }
+        } catch (e) {
+            // Gone already (an earlier try whose reply was lost): carry on and make the new one.
+            // Any other failure may have lost only the reply, so ask whether the class is still there.
+            if (!e || e.code !== 'functions/not-found') {
+                const gone = await within(getDocFromServer(doc(db, 'artifacts', appId, 'classrooms', oldCode)), 10000).then((x) => !x.exists(), () => false);
+                if (!gone) throw fail('delete', e);
+            }
+        }
+    }
+    let code = '';
+    try {
+        code = await within(createClass(state.user, name, { needMarker: replace || state.marker === null }), 20000);
+    } catch (e) {
+        const err = fail('create', e);
+        // The class may exist with only the profile write lost: open it rather than strand her.
+        const known = new Set(state.classes.map((c) => c.code));
+        const made = (await within(readClasses(state.user.uid, '', null), 10000).catch(() => [])).find((c) => !known.has(c.code));
+        const opened = made && await within(setDoc(doc(db, 'artifacts', appId, 'users', state.user.uid), { role: 'teacher', classroomCode: made.code }, { merge: true }), 10000).then(() => true, () => false);
+        if (opened) code = made.code;
+        else if (replace) { await goHomeWithNoClass(); return { gone: true }; }
+        else throw err;
+    }
+    forgetOldClassSteps();
+    await saveRestart(windowId, 'done').catch((e) => console.warn('[Mission Control] could not note the restart', e && e.code));
+    await load();
+    let carried = null;
+    if (carry && (f || ty)) {
+        try {
+            // The "something that isn't here" line stays behind: it was already sent once.
+            await saveFocus({ skills: (f && f.skills) || [], packs: (f && f.packs) || [], notSure: !!(f && f.notSure) }, { subject: (ty && ty.subject) || '', grades: (ty && ty.grades) || [], gap: '' });
+            carried = true;
+            renderAll();
+        } catch (e) { console.warn('[Mission Control] the class type did not carry over', e && e.code); carried = false; }
+    }
+    return { code, carried };
+}
 
 /* Switching writes the new code to users/{uid}.classroomCode — the ACTIVE class. The rules
    only accept a class whose teacherUid is this teacher (teacherCodeOk), and every teacher
@@ -3209,6 +3305,14 @@ function publishApi() {
                 .map((k) => ({ id: k.id, share: k.share }));
         },
         trackNx: (event, rule, itemId) => track('nx_card', { event, rule, itemId }),
+        // AA-185 (RK1): Start a new semester (/dashboard/restart.js, and its card in nextstep.js).
+        get createdAt() { return toMillis(state.classroom && state.classroom.createdAt); },
+        get restart() { return (state.me && state.me.restartKit) || null; },
+        saveRestart,
+        saveResults,
+        freshClass,
+        // What the delete would remove, counted by the server (a dry run), as the Delete dialog says it.
+        async deletePreview() { const { data } = await deleteClassFn({ code: state.code }); return { html: delPreviewHtml(data), other: !!data.nextFreeClass }; },
     };
     window.agTeacher = T;
     try { window.dispatchEvent(new CustomEvent('ag:teacher')); } catch (e) { /* old browser */ }
