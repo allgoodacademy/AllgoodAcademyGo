@@ -157,6 +157,11 @@ export function buildSeed(NOW = SEED_NOW) {
     checkin('pp1_gteacher', 'Swift Owl 10', 'krivera@example.com', 'RIV3RA', 'the-dig', 'The Dig', 'Period 7', { time: 'right', level: 'right', again: 'yes' }, '', 6);
     checkin('cv_teacher4', 'Bright Elk 7', 'ms.boateng@example.com', 'MAPLE7', 'water-cycle', 'Where rain comes from', 'Science 6B', { time: 'right', level: 'easy', again: 'yes' }, 'Quick and clear. A good warm-up.', 2);
     checkin('pp1_gteacher', 'Swift Owl 10', 'krivera@example.com', 'RIV3RA', 'ddc', 'Digital Decisions', 'Period 7', { time: 'short', level: 'right', again: 'maybe' }, '', 4);
+    // Contact history (CH1, AA-184): a welcome email, a notice, a phone call and an answered email.
+    put('teacher_notices/ch_n1', { toUid: 'cv_teacher4', sendId: 'ch_s1', subject: 'New: Where rain comes from', body: 'A new simulation is ready.', sentAt: T(NOW - 9 * DAY) });
+    const contact = (id, uid, daysAgo, channel, subject, note, replied) => put(`teacher_contacts/${id}`, { uid, at: T(NOW - daysAgo * DAY), channel, subject, note, replied, repliedAt: replied ? T(NOW - (daysAgo - 1) * DAY) : null, by: 'learning@allgoodacademy.com', createdAt: T(NOW - daysAgo * DAY) });
+    contact('ch_c1', 'cv_teacher4', 2, 'phone', 'Asked about the first step', 'Left a voicemail.', false);
+    contact('ch_c2', 'pp1_teacher', 4, 'email', 'Is The Dig ready for Friday?', 'Said yes and sent the lesson plan.', true);
     put('events/pp1_help1', { uid: 'pp1_s0', module: 'help', stream: 'help', event: 'help_open', meta: { from: 'dashboard' }, ts: T(NOW - DAY + 3600e3) });
     // Page views for Growth (counts only).
     for (let k = 0; k < 28; k++) { const day = new Date(NOW - k * DAY).toISOString().slice(0, 10); put(`pageviews_daily/${day}_dashboard`, { day, path: '/', count: 30 + ((k * 13) % 25), src: k % 3 ? 'direct' : 'google' }); }

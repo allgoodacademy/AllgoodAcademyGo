@@ -1,0 +1,40 @@
+# Insider Contact history walk (CH1, AA-184): what the site sent a teacher is joined, newest first;
+# log a contact, mark it replied, edit and delete it by keyboard, at 1366 and 390, through the real
+# firestore.rules; People's Last contact column and Not contacted yet filter; axe on each page.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Contact history walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/insider/**'
+      - 'firestore.rules'
+      - 'tests/insider-contacts-walk.test.mjs'
+      - '.github/workflows/contacts-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm ci
+        working-directory: functions
+      - run: npm run test:contacts
+        env:
+          TP_AXE: node_modules/axe-core/axe.min.js

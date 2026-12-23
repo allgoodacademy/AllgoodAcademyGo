@@ -264,6 +264,19 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
     /* SWEEP: find the expired students; unless a dry run, purge each one (the audited
        purgeUser of admin-users.js) and then add its contribution to insider_alltime/folded.
        Afterwards insider_alltime/live is recomputed, if a backfill has written it. */
+    /* CONTACT RECORDS (CH1, AA-184). teacher_contacts is what the team logged about contacting a
+       teacher. Teachers' accounts never expire, but these notes follow the same 2 years, counted
+       from the contact itself. Only counted in preview, like everything else here. */
+    async function oldContacts(cutoffMs, { dryRun }) {
+        const old = await root.collection('teacher_contacts').where('at', '<', new Date(cutoffMs)).get();
+        if (dryRun || old.empty) return { contacts: old.size, contactsDeleted: 0 };
+        let contactsDeleted = 0;
+        const writer = db.bulkWriter();
+        old.docs.forEach((d) => { writer.delete(d.ref).then(() => { contactsDeleted++; }, (e) => { log.error('retention: a contact record was not deleted', e); }); });
+        await writer.close();
+        return { contacts: old.size, contactsDeleted };
+    }
+
     async function sweep({ dryRun = true, by = 'schedule' } = {}) {
         const S = await shared();
         const { records } = await read();
@@ -279,6 +292,7 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
             await A.doc('folded').set({ ...asIncrements(contrib, FieldValue), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
             foldedStudents += contrib.students;
         }
+        const contacts = await oldContacts(c.cutoff, { dryRun });
         let liveRefreshed = false;
         if (!dryRun && (await A.doc('live').get()).exists) {
             const again = await read();
@@ -288,7 +302,7 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
         return {
             dryRun, cutoff: isoDay(c.cutoff), scanned: c.scanned, expired: c.expired.length,
             inactive: c.inactive, neverActed: c.neverActed, documents, deleted, failed, foldedStudents,
-            keptTeachers: c.keptTeachers, keptTest: c.keptTest, keptAdmins: c.keptAdmins, unknownAge: c.unknownAge, liveRefreshed,
+            keptTeachers: c.keptTeachers, keptTest: c.keptTest, keptAdmins: c.keptAdmins, unknownAge: c.unknownAge, liveRefreshed, ...contacts,
         };
     }
 
@@ -308,6 +322,7 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
         lines.push(`  ${r.inactive.toLocaleString('en-US')} whose last learning action was more than 2 years ago`);
         lines.push(`  ${r.neverActed.toLocaleString('en-US')} with no learning action and an account older than 2 years`);
         if (r.failed) lines.push(`  ${r.failed} could not be removed (see the retentionMonthly function log); they are tried again next month.`);
+        lines.push(mode === 'delete' ? `Also removed: ${r.contactsDeleted.toLocaleString('en-US')} teacher contact record(s) (Insider's Contact history) from more than 2 years ago.` : `Also: ${r.contacts.toLocaleString('en-US')} teacher contact record(s) (Insider's Contact history) from more than 2 years ago would be removed.`);
         lines.push('');
         lines.push(`Never touched: ${r.keptTeachers} teacher(s), ${r.keptTest} test account(s), ${r.keptAdmins} admin(s). Records scanned: ${r.scanned.toLocaleString('en-US')}.`);
         if (allTime) lines.push(`Anonymous all-time totals kept: ${allTime.students.toLocaleString('en-US')} student(s) served${liveAsOf ? ` (as of ${isoDay(liveAsOf)})` : ''}.`);
@@ -336,7 +351,7 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
                 emailed = true;
             } catch (e) { log.error('retention: the summary email failed', e); }
         }
-        const counts = { expired: r.expired, inactive: r.inactive, neverActed: r.neverActed, deleted: r.deleted, documents: r.documents, failed: r.failed, keptTeachers: r.keptTeachers, keptTest: r.keptTest, keptAdmins: r.keptAdmins, scanned: r.scanned };
+        const counts = { expired: r.expired, inactive: r.inactive, neverActed: r.neverActed, deleted: r.deleted, documents: r.documents, failed: r.failed, keptTeachers: r.keptTeachers, keptTest: r.keptTest, keptAdmins: r.keptAdmins, scanned: r.scanned, contacts: r.contacts, contactsDeleted: r.contactsDeleted };
         // One audit row per run: counts only (targetUids stays empty on purpose).
         await root.collection('admin_audit').add({ action: 'retentionMonthly', targetUids: [], fieldsChanged: [], by, at: FieldValue.serverTimestamp(), mode, dryRun: mode !== 'delete', ...counts, emailed });
         await configRef.set({ lastRun: { at: FieldValue.serverTimestamp(), atMs: now(), by, mode, cutoff: r.cutoff, ...counts, emailed } }, { merge: true });
