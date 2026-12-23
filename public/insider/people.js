@@ -220,3 +220,17 @@ export function possibleDuplicates(students = []) {
     }
     return out;
 }
+
+/* TEST ACCOUNTS (AA-169). They are listed only with "Show test data" on, or the Test filter
+   picked. 'every' is the page's own view of all rows, used to keep a selection. */
+export function shownPeople(rows, { showTest = false, filter = 'all' } = {}) {
+    return showTest || filter === 'test' || filter === 'every' ? rows : rows.filter((r) => !r.test);
+}
+
+/* The New users panel's data (adminNewUsers) without test accounts: rows, total and counts. */
+export function withoutTestAccounts(data, { showTest = false } = {}) {
+    if (showTest || !data || !Array.isArray(data.rows)) return data;
+    const counts = { ...data.counts };
+    const rows = data.rows.filter((r) => { if (!r.isTest) return true; counts[r.role] = (counts[r.role] || 0) - 1; return false; });
+    return { ...data, rows, counts, total: data.total - (data.rows.length - rows.length) };
+}

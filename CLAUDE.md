@@ -35,6 +35,13 @@ If a PR changes how the pieces fit together (a new data file, a new shared scrip
 ### 6. After you merge
 Confirm the deploys succeed, walk the live site for what changed (and `/demo/` for the personas it touches), fix forward or revert if anything broke, then report in one line.
 
+## Test accounts on the live site (AA-169)
+
+- Prefer the emulators or `/demo/` when they can prove the same thing.
+- Any account, message or form made on the live site uses the **UAT-TEST** name and a `UAT-TEST-<date>@example.com` email.
+- Visits use `?src=test`.
+- Confirm the mark before the session finishes: a profile named or emailed UAT-TEST marks itself (`isTest`, `functions/test-mark.js`); a message does not, so check Insider or mark it in the Inbox.
+
 ## Definition of done
 
 The full list is in `CONTRIBUTING.md` (Help and Playbook, thumbnails, and the rest). One line is easy to miss:

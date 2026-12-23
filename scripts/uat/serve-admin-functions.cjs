@@ -31,6 +31,9 @@ HANDLERS.teacherDeleteClass = admin.teacherDeleteClass;
 const { createTeacherMessages } = require(path.join(fnDir, 'teacher-messages.js'));
 const msgs = createTeacherMessages({ ...deps, send: async (m) => { sent.push(m); console.log('[email not sent, local]', m.to, m.subject, m.stream); }, offUrl: 'https://us-central1-allgood-academy.cloudfunctions.net/weeklyReportOff', getLinkKey: () => 'local-uat-key' });
 Object.assign(HANDLERS, { adminUpdateMessages: msgs.updateMessages, adminMessageTeachers: msgs.messageTeachers });
+// AA-112: Insider's New users panel (the real reader; the admin check lives in index.js).
+const newUsers = require(path.join(fnDir, 'new-users.js')).createNewUsers(deps);
+HANDLERS.adminNewUsers = () => newUsers.list();
 try { Object.assign(HANDLERS, require('./serve-more-functions.cjs')(deps, req)); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
 const STATUS = { 'invalid-argument': 400, 'failed-precondition': 400, 'permission-denied': 403, 'not-found': 404, 'already-exists': 409, unauthenticated: 401, internal: 500 };
 

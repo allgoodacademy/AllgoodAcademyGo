@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     isGeneratedNickname, NICK_ADJECTIVES, NICK_ANIMALS, displayNameOf, realNameOf, secondLineOf, signInLineOf, autoNicknameOf,
-    classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail,
+    classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail, shownPeople, withoutTestAccounts,
 } from '../public/insider/people.js';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 
@@ -151,4 +151,23 @@ test('index.html: no person name opens the drawer any more', () => {
     assert.match(html, /student: \(\) => renderStudent\(arg\)/);
     // Old links redirect by role.
     assert.match(html, /if \(\(page === 'users' && arg\) \|\| wrongRole\) \{ history\.replaceState\(null, '', personHref\(arg\)\)/);
+});
+
+test('AA-169: test accounts are listed only with Show test data on or the Test filter', () => {
+    const rows = [{ name: 'Daniel', test: false }, { name: 'UAT-TEST', test: true }];
+    const names = (o) => shownPeople(rows, o).map((r) => r.name);
+    for (const filter of ['all', 'students', 'teachers', 'classes']) assert.deepEqual(names({ filter }), ['Daniel'], filter);
+    assert.deepEqual(names({ filter: 'test' }), ['Daniel', 'UAT-TEST'], 'the Test filter has already narrowed to test rows');
+    assert.deepEqual(names({ filter: 'every' }), ['Daniel', 'UAT-TEST']);
+    assert.deepEqual(names({ filter: 'all', showTest: true }), ['Daniel', 'UAT-TEST']);
+});
+
+test('AA-169: New users leaves test accounts out of its rows and counts', () => {
+    const data = { total: 4, counts: { teacher: 1, student: 2, guest: 1 }, rows: [{ uid: 'a', role: 'student', isTest: true }, { uid: 'b', role: 'student' }, { uid: 'c', role: 'teacher', isTest: true }] };
+    const out = withoutTestAccounts(data);
+    assert.deepEqual(out.rows.map((r) => r.uid), ['b']);
+    assert.equal(out.total, 2);
+    assert.deepEqual(out.counts, { teacher: 0, student: 1, guest: 1 });
+    assert.equal(data.counts.student, 2, 'the loaded data is not changed');
+    assert.equal(withoutTestAccounts(data, { showTest: true }), data);
 });
