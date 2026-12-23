@@ -199,6 +199,9 @@ Accessibility comes first in this locker. Every design is checked against these 
 - Nothing flashes more than three times a second.
 - **Timers must be adjustable.** "Lock in your guess · 3 · 2 · 1" countdowns need a way to pause, extend or turn off (the teacher control in Present mode counts). Never auto-advance a student past content on a timer.
 - Anything that moves on its own for more than 5 seconds (reels, animated backgrounds) gets a pause control.
+- **Less motion on things people use a lot.** Anything used many times a day, like tabs and search, stays instant. Motion elsewhere stays under 200ms and never blocks a click.
+- **Point at the one thing that matters.** When a lesson or sim teaches one part of the screen, dim the rest. No decorative motion while a student is reading or answering.
+- **Fewer choices, faster decisions.** On a first visit or a new screen, show the next step first and keep the number of choices small.
 
 ## Jodi and other art
 
