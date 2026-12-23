@@ -137,9 +137,10 @@ function step3(t) {
     const on = t.assignedIds();
     const list = picks(t).map(({ id, why }) => {
         const m = row(id), name = m.name || id, mins = Number(m.durationMinutes);
+        const time = m.type === 'challenge' && m.minutes ? ` ${m.minutes}.` : mins ? ` ${mins} minutes.` : '';
         const btn = on.includes(id) ? '<span class="fx-on">\u2713 Assigned</span>'
             : `<button type="button" class="sc-btn go" data-t="assign" data-tid="${esc(id)}" data-rk-assign>Assign<span class="sr"> ${esc(name)} to ${esc(t.className)}</span></button>`;
-        return `<div class="fx-sug"><div class="fx-sug-t"><b>${esc(name)}</b><small>${esc(WHY[why])}${mins ? ` ${mins} minutes.` : ''}</small></div>
+        return `<div class="fx-sug"><div class="fx-sug-t"><b>${esc(name)}</b><small>${esc(WHY[why])}${esc(time)}</small></div>
             <div class="fx-sug-b">${btn}<button type="button" class="sc-btn ghost" data-id="${esc(id)}">Look inside<span class="sr">: ${esc(name)}</span></button></div></div>`;
     }).join('');
     const any = on.length > 0;

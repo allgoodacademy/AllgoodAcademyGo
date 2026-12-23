@@ -22,7 +22,7 @@ test('every lab, Challenge and visible game is a course; streamed games stay off
 test('a Challenge: finishing is metrics.js isFinished; its badge threshold is its mastery rule (AA-77)', () => {
   const ddc = course('digital-decisions');
   assert.equal(ddc.name, 'Digital Decisions Challenge');
-  assert.deepEqual(ddc.launchNames, ['Digital Decisions']);
+  assert.deepEqual(ddc.launchNames, ['Digital Decisions Challenge', 'Digital Decisions']);   // the name until AA-176
   const t = registry.modules.find((m) => m.id === 'ddc').badgeThreshold;
   assert.deepEqual(ddc.mastery, { field: 'finalScore', atLeast: t });
   assert.equal(ddc.isComplete, undefined, 'no per-course finish rule: finished is completed === true everywhere');

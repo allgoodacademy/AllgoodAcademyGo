@@ -7,7 +7,7 @@
 // firstRounds). A question shown as class totals only (AA-142) is left out of a student's count.
 // Never an email, a uid, or anything a student typed besides the nickname she already sees.
 import {
-    itemStatus, gradedFirstPass, firstRounds, storyCheckRounds, roundKeyFor, isRoundItems, skillTotalsOnly,
+    itemStatus, topicsLabel, gradedFirstPass, firstRounds, storyCheckRounds, roundKeyFor, isRoundItems, skillTotalsOnly,
 } from './derive.js';
 
 // One cell, always quoted. A value a spreadsheet would run as a formula (= + - @, their full-width
@@ -54,7 +54,7 @@ export function resultsCsv({ students = [], itemOf, rowOf = () => null, moduleDa
             const it = itemOf(id);
             const st = itemStatus(s, it);
             const f = firstTryCount(s, id, rowOf(id), { moduleData, catalog: catalog || {} });
-            lines.push([s.name, it.name, st.done ? 'Finished' : st.started ? 'Started' : 'Not started', f.tries ? `${f.right} of ${f.tries}` : '']);
+            lines.push([s.name, it.name, st.done ? 'Finished' : st.started ? (st.topics ? `Started: ${topicsLabel(st.topics)}` : 'Started') : 'Not started', f.tries ? `${f.right} of ${f.tries}` : '']);
         }
     }
     return `\ufeff${lines.map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;

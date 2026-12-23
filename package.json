@@ -98,6 +98,7 @@
     "test:buttons-walk": "node --test tests/dashboard-buttons-walk.test.mjs",
     "test:save-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/save-walk.test.mjs\"",
     "test:tiles-walk": "node --test tests/skill-tiles-walk.test.mjs",
+    "test:ddc-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/ddc-walk.test.mjs\"",
     "test:make-the-call-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/make-the-call-walk.test.mjs\"",
     "test:restart-kit": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/restart-kit-walk.test.mjs\"",
     "test:delete-class": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/delete-class-walk.test.mjs\"",

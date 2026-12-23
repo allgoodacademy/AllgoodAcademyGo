@@ -153,7 +153,7 @@ export const ARTICLES = [
         steps: [
             'Open **Class** → **Reports** and pick an assignment.',
             'The top card is **Worth five minutes tomorrow**: the one thing worth reteaching, with the real question and the answer most students picked. It\'s built from what your class picked, not written by AI.',
-            'Below it: the evidence (for Spanish stories, the before-and-after check), then each student.',
+            'Below it: the evidence (for Spanish stories, the before-and-after check), then each student. The Digital Decisions Challenge shows which topics each student finished; it counts as finished at all 28 situations.',
             'Press **Download gradebook CSV** to take it to your gradebook. It holds only what the report shows.',
         ],
         shortcuts: ['open-reports'],
@@ -348,6 +348,17 @@ export const ARTICLES = [
         dynamic: ['From your teacher'],
     },
     {
+        id: 'challenge-topics', who: 'student', group: 'Getting started', read: '15-second read',
+        title: 'Do the Digital Decisions Challenge one topic at a time',
+        steps: [
+            'Open the Challenge and press a topic. Each one is 7 situations, about 10 minutes.',
+            'When a topic is done, go on to the next one or stop. Stopping is fine: your place is saved.',
+            'When you come back, press the button to pick up where you left off. Each topic says how far you got.',
+            'The full result and the badge need all four topics.',
+        ],
+        words: 'digital decisions challenge topic topics start stop resume where i left off how long minutes 28 situations scenarios badge',
+    },
+    {
         id: 'save', who: 'student', group: 'Saving your progress', read: '30-second read',
         title: 'Save your progress',
         steps: [
@@ -435,7 +446,7 @@ export const ON_VIEW = {
     student: {
         home: ['find-assigned', 'save', 'join'],
         profile: ['save', 'badges', 'sign-out'],
-        labs: ['find-assigned'], games: ['find-assigned'], sims: ['find-assigned'], espanol: ['find-assigned'], videos: ['find-assigned'],
+        labs: ['find-assigned', 'challenge-topics'], games: ['find-assigned'], sims: ['find-assigned'], espanol: ['find-assigned'], videos: ['find-assigned'],
     },
 };
 
