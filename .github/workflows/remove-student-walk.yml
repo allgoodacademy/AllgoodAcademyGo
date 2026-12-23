@@ -1,0 +1,40 @@
+# REMOVE A STUDENT WALK (AA-187, RM1): a teacher takes a student off her class at 1366x650 and
+# 390x780; the student's Home drops it and they rejoin with their work; two classes, a new device,
+# and the free plan's 30. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Remove student walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/js/classroom-join.js'
+      - 'public/join/**'
+      - 'functions/admin-users.js'
+      - 'firestore.rules'
+      - 'public/mission-control/**'
+      - 'tests/remove-student-walk.test.mjs'
+      - '.github/workflows/remove-student-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:remove-student

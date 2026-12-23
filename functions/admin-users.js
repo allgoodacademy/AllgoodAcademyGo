@@ -16,11 +16,15 @@
 //   teacherDeleteClass     (AA-75) NOT an admin function: Mission Control's "Delete class", for
 //                          the class's own teacher only. adminDeleteClass's class-level deletes,
 //                          never a student's own records. See its comment below.
+//   teacherRemoveStudent   (AA-187) NOT an admin function: Mission Control's "Remove from class",
+//                          for the class's own teacher only. Takes one student off one class;
+//                          never their own records. See its comment below.
 //
 // WHO MAY CALL. The same test firestore.rules uses (isAllowlistedAdmin): the caller's
 // verified sign-in email is on the allowlist AND email_verified is true. Checked first, in
-// every admin function, before anything is read. (teacherDeleteClass is the one exception: its
-// caller must be the class's own teacher, checked against classrooms/{code}.teacherUid.)
+// every admin function, before anything is read. (teacherDeleteClass and teacherRemoveStudent
+// are the exceptions: their caller must be the class's own teacher, checked against
+// classrooms/{code}.teacherUid.)
 //
 // SECRETS. A generated password or save code is returned to the caller once and is never
 // written to Firestore, the audit log or a log line. The audit log records which fields
@@ -122,10 +126,11 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
 
     // Who did it: the signed-in email (an admin, or a teacher), else the uid.
     const byOf = (request) => (request.auth.token && typeof request.auth.token.email === 'string' ? request.auth.token.email.toLowerCase() : `uid:${request.auth.uid}`);
-    async function audit(request, action, targetUids, fieldsChanged, extra = {}) {
-        await root.collection('admin_audit').add({
-            action, targetUids, fieldsChanged, by: byOf(request), at: FieldValue.serverTimestamp(), ...extra,
-        });
+    const auditRow = (request, action, targetUids, fieldsChanged, extra = {}) => ({
+        action, targetUids, fieldsChanged, by: byOf(request), at: FieldValue.serverTimestamp(), ...extra,
+    });
+    async function audit(...args) {
+        await root.collection('admin_audit').add(auditRow(...args));
     }
     function guard(request) {
         if (!isAdmin(request.auth)) throw new AdminError('permission-denied', 'Admins only.');
@@ -431,6 +436,25 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         return removeClass(request, { code, includeStudents, dryRun, action: 'adminDeleteClass' });
     }
 
+    // The guard both teacher functions share: signed in, not anonymous, and this class's own
+    // teacher. A refused other teacher is audited. Returns { uid, code }.
+    async function ownClass(request, action, refusal, extra = {}) {
+        const uid = request.auth && request.auth.uid;
+        const token = (request.auth && request.auth.token) || {};
+        if (!uid) throw new AdminError('unauthenticated', 'Sign in first.');
+        // A teacher signs in with Google or email; an anonymous (student) session never may.
+        if (token.firebase && token.firebase.sign_in_provider === 'anonymous') throw new AdminError('permission-denied', refusal);
+        const code = String((request.data || {}).code || '').trim().toUpperCase();
+        if (!CODE_RE.test(code)) throw bad('That class code does not look right.');
+        const cls = await classroom(code);
+        if (!cls) throw new AdminError('not-found', `There is no class ${code}.`);
+        if (cls.teacherUid !== uid) {
+            await audit(request, action, [uid], ['class:' + code], { code, ...extra, failed: 'not-the-teacher' });
+            throw new AdminError('permission-denied', refusal);
+        }
+        return { uid, code };
+    }
+
     // ---- teacherDeleteClass (AA-75) -----------------------------------------------------
     // Mission Control's "Delete class": the class's OWN teacher (classrooms/{code}.teacherUid
     // is the caller) removes it, with the same class-level deletes as adminDeleteClass and
@@ -443,23 +467,59 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // A preview unless dryRun === false AND confirm is the class code, typed.
     // Every call that names a class writes an audit row, a refused other teacher's too.
     async function teacherDeleteClass(request) {
-        const uid = request.auth && request.auth.uid;
-        const token = (request.auth && request.auth.token) || {};
-        if (!uid) throw new AdminError('unauthenticated', 'Sign in first.');
-        // A teacher signs in with Google or email; an anonymous (student) session never may.
-        if (token.firebase && token.firebase.sign_in_provider === 'anonymous') throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
         const d = request.data || {};
-        const code = String(d.code || '').trim().toUpperCase();
-        if (!CODE_RE.test(code)) throw bad('That class code does not look right.');
         const dryRun = d.dryRun !== false;
-        const cls = await classroom(code);
-        if (!cls) throw new AdminError('not-found', `There is no class ${code}.`);
-        if (cls.teacherUid !== uid) {
-            await audit(request, 'teacherDeleteClass', [uid], ['class:' + code], { code, dryRun, failed: 'not-the-teacher' });
-            throw new AdminError('permission-denied', 'Only the class\'s teacher can delete it.');
-        }
+        const { code } = await ownClass(request, 'teacherDeleteClass', 'Only the class\'s teacher can delete it.', { dryRun });
         if (!dryRun && String(d.confirm || '').trim().toUpperCase() !== code) throw new AdminError('failed-precondition', `Type the class code ${code} to delete it.`);
         return removeClass(request, { code, includeStudents: false, dryRun, action: 'teacherDeleteClass' });
+    }
+
+    // ---- teacherRemoveStudent (AA-187, RM1) ---------------------------------------------
+    // Mission Control's "Remove from class": { code, uid }. The class's own teacher takes one
+    // student off it. Deleted, for THIS class only: the membership, the student's extras
+    // (classroom_assignments) and the teacher's rubric marks on them. If their profile names this
+    // class, it moves to the class they joined most recently of those they're still in, or is
+    // cleared. Never their sessions, scores, progress, feedback, messages or account: a student
+    // who types the code again comes back as the same uid, with their work.
+    // Someone not in the class is `not-found` (details.reason 'not-in-class') and nothing changes,
+    // so a second run, or a retry after a lost reply, is safe. A teacher is refused.
+    // One transaction, its audit row included: all of it happens or none does.
+    async function teacherRemoveStudent(request) {
+        const { uid: teacherUid, code } = await ownClass(request, 'teacherRemoveStudent', 'Only the class\'s teacher can remove a student.');
+        const uid = cleanUid((request.data || {}).uid);
+        const members = root.collection('classroom_members');
+        const millis = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+        const documents = await db.runTransaction(async (tx) => {
+            const classRef = root.collection('classrooms').doc(code);
+            const [cls, member, extras, prof, marks, mine] = await Promise.all([
+                tx.get(classRef), tx.get(members.doc(`${code}_${uid}`)), tx.get(root.collection('classroom_assignments').doc(`${code}_${uid}`)),
+                tx.get(users.doc(uid)), tx.get(classRef.collection('rubric_scores').where('uid', '==', uid)), tx.get(members.where('uid', '==', uid)),
+            ]);
+            // Read again here: the class may have been deleted since the guard looked.
+            if (!cls.exists || cls.data().teacherUid !== teacherUid) throw new AdminError('not-found', `There is no class ${code}.`);
+            const me = prof.exists ? prof.data() : {};
+            if (uid === teacherUid || me.role === 'teacher') throw new AdminError('failed-precondition', 'That\'s a teacher\'s account, so it can\'t be removed here.');
+            // In the class: a membership, or (from before the join table) a profile that names it.
+            if (!member.exists && me.classroomCode !== code) throw new AdminError('not-found', 'That student isn\'t in this class.', { reason: 'not-in-class' });
+            const change = {};
+            if (me.classroomCode === code) {
+                const others = mine.docs.map((x) => x.data()).filter((m) => m.classroomCode && m.classroomCode !== code)
+                    .sort((a, b) => millis(b.joinedAt) - millis(a.joinedAt));
+                let next = null;
+                for (const m of others) if ((await tx.get(root.collection('classrooms').doc(m.classroomCode))).exists) { next = m; break; }
+                change.classroomCode = next ? next.classroomCode : FieldValue.delete();
+                // joinSource says how they joined the class in classroomCode, so it moves with it.
+                if (me.joinSource || (next && next.joinSource)) change.joinSource = (next && next.joinSource) || FieldValue.delete();
+            }
+            // Every read is done; now the writes.
+            const gone = [member, extras, ...marks.docs].filter((x) => x.exists).map((x) => x.ref);
+            gone.forEach((r) => tx.delete(r));
+            if (Object.keys(change).length) tx.update(prof.ref, change);
+            tx.create(root.collection('admin_audit').doc(), auditRow(request, 'teacherRemoveStudent', [uid], ['class:' + code], { code, documents: gone.length, teacherUid }));
+            return gone.length;
+        });
+        log.info(`teacherRemoveStudent: ${code}, ${documents} document(s)`);
+        return { code, uid, removed: true, documents };
     }
 
     // A teacher's classes other than `code`, oldest first. `get` is a plain read or a transaction's.
@@ -634,7 +694,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // Writes one audit row for an admin action that lives outside this file.
     const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, purgeUser, auditFor };
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, teacherRemoveStudent, purgeUser, auditFor };
 }
 
 module.exports = { createAdminUsers, scrubCode, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

@@ -10,7 +10,7 @@
 // a real address. Never a test account (isTest, or a UAT-TEST name or email, test-mark.js), never
 // someone who turned these notes off (users/{uid}.helpNotes === false), never within QUIET_DAYS
 // of another teacher_notices message. The teacher's own membership (she tried the code herself)
-// is not a student.
+// is not a student. A class whose student she removed (AA-187) has had one, so it gets no note.
 //
 // ONCE PER CLASS, FOR GOOD, and one per teacher in TEACHER_GAP_DAYS, about her newest such class.
 // rescue_notes/{code} and users/{uid}.rescueNoteAt are claimed in one transaction before anything
@@ -26,7 +26,7 @@
 // Nothing about a student is in it: there are none.
 //
 // READS (AA-112's budget). Classes made in the last MAX_AGE_DAYS days, up to two memberships for
-// each, and one profile and a few notices for each owner of an empty one. Never all users or
+// each, the few admin_audit rows naming an empty one, and one profile and a few notices for each owner of an empty one. Never all users or
 // all members.
 'use strict';
 
@@ -64,8 +64,13 @@ function createRescueNotes({ db, auth, appId, send, offUrl, getLinkKey, FieldVal
     const plain = (q) => q.get();
 
     // Two rows are enough: one may be the teacher's own.
-    const hasStudent = async (code, teacherUid, get = plain) => (await get(root.collection('classroom_members').where('classroomCode', '==', code).limit(2)))
+    const inClass = async (code, teacherUid, get) => (await get(root.collection('classroom_members').where('classroomCode', '==', code).limit(2)))
         .docs.some((d) => d.data().uid !== teacherUid);
+    // The teacher removed one (AA-187): the membership is gone, and the audit row says so. "No one
+    // has joined yet" would be untrue, so an emptied class counts as one that had students.
+    const removedOne = async (code, get) => (await get(root.collection('admin_audit').where('code', '==', code)))
+        .docs.some((d) => d.data().action === 'teacherRemoveStudent' && !d.data().failed);
+    const hasStudent = async (code, teacherUid, get = plain) => await inClass(code, teacherUid, get) || removedOne(code, get);
 
     // Why this profile gets no note, or null.
     function profileSkip(p, t) {

@@ -128,6 +128,15 @@ Say these plainly when you confirm a deletion:
   both delete paths take the code out of the stored Insider summaries and daily history
   (`insider_summary/*`, `insider_daily/*`, old days included), and the next hourly rollup
   rebuilds from memberships and profiles that no longer name it (tested).
+- **A teacher's own "Remove from class" (AA-187) is not a data deletion.** `teacherRemoveStudent`
+  (same caller check as `teacherDeleteClass`) deletes three things for that one class: the
+  membership, the student's `classroom_assignments` doc and the teacher's `rubric_scores` on them.
+  A profile whose `classroomCode` named the class moves to the class they joined most recently of
+  those they're still in, or has the field (and `joinSource`) removed. Their sessions, events,
+  scores, progress, feedback, messages and account stay, and the class code brings them back as
+  the same uid. Everything, its `admin_audit` row included, is one transaction. Someone not in the
+  class is refused with nothing changed, so running it twice is safe; a teacher's account is refused.
+  To delete a student's data, use People → **Delete…**.
 - **The free-class marker (AA-181), both deletes.** When `teacher_free_class/{uid}` names the
   deleted class, it moves to another class that teacher owns: the one they have open, or their
   oldest if that is the one being deleted. With no class left it is deleted, so a free teacher can

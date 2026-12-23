@@ -15,7 +15,7 @@ When a teacher makes a class and nobody joins for three school days, we send one
 
 ## Steps
 
-- Who gets it: a real teacher whose class has no students and was made between three weekdays and 45 days ago. With several empty classes, the note is about the newest. Test accounts never get one.
+- Who gets it: a real teacher whose class has no students and was made between three weekdays and 45 days ago. With several empty classes, the note is about the newest. Test accounts never get one, and neither does a class whose teacher removed the only student.
 - When: Tuesday, Wednesday or Thursday at 7:30 AM New York time. A class made on Friday can get it from Wednesday. Weekends don't count; holidays do.
 - Who is skipped: anyone we sent a Comms message in the last 7 days, and anyone who turned the notes off.
 - To turn it off: the link at the bottom of the email, or **Class**, then **Send me a note when a new class has no students yet** under **Emails from us**. It turns off only these notes.

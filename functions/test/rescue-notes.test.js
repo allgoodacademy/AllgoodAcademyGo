@@ -160,6 +160,21 @@ test('too new, too old, or with a student: nothing; 3 weekdays old and empty: on
     assert.ok((await w.U(uid).get()).data().rescueNoteAt);
 });
 
+test('a class whose student was removed (AA-187) had one, so no note; a refused remove does not count', async () => {
+    const { createAdminUsers } = require('../admin-users');
+    const w = world(), uid = await w.teacher(), code = await w.cls(uid);
+    await w.root.collection('admin_audit').add({ action: 'teacherRemoveStudent', code, failed: 'not-the-teacher' });
+    assert.equal((await w.run(NOW, {}, { dryRun: true })).wouldSend, 1);
+    await w.join(code, 'kid');
+    // The real remove, so a change to the row it writes fails here.
+    const admin = createAdminUsers({ db, auth, appId: w.appId, FieldValue, log: quiet });
+    await admin.teacherRemoveStudent({ auth: { uid, token: { email: `${uid}@example.org` } }, data: { code, uid: 'kid' } });
+    assert.equal((await w.root.collection('classroom_members').where('classroomCode', '==', code).get()).size, 0);
+    const out = await w.run();
+    assert.deepEqual([out.sent, out.skipped], [0, { hasStudents: 1 }]);
+    await w.nothing('removed');
+});
+
 // ---- once --------------------------------------------------------------------------------------
 test('once per class, for good, and a redelivered or overlapping run sends nothing more', async () => {
     const w = world(), uid = await w.teacher(), code = await w.cls(uid);
