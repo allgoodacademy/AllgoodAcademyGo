@@ -1332,6 +1332,51 @@ await it('teacher_notices: nobody CAN write one from a browser, the admin and th
   await assertFails(addDoc(collection(student, 'artifacts', APP, 'teacher_notices'), { ...row, toUid: 'student_1' }));
 });
 
+// TEACHER CONTACTS (CH1, AA-184). Insider's Contact history: what the team logged about contacting
+// a teacher. The admin allowlist only; never the teacher it names, a student or a visitor.
+const CONTACT = (db, id) => doc(db, 'artifacts', APP, 'teacher_contacts', id);
+const contactRow = (x = {}) => ({ uid: 'teacher_1', at: Timestamp.fromMillis(Date.now() - 864e5), channel: 'email', subject: 'Hello', note: 'A note', replied: false, repliedAt: null, by: 'balgood93@gmail.com', createdAt: serverTimestamp(), ...x });
+const teacherCtx = () => env.authenticatedContext('teacher_1', { email: 't@school.org', firebase: { identities: { email: ['t@school.org'] }, sign_in_provider: 'password' } }).firestore();
+await it('teacher_contacts: the admin CAN log, mark replied, edit and delete a contact', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'artifacts', APP, 'users', 'ct_teacher'), { role: 'teacher' });
+    await setDoc(doc(ctx.firestore(), 'artifacts', APP, 'users', 'ct_consented'), { teacherConsent: { version: 'v1' } });
+    await setDoc(doc(ctx.firestore(), 'artifacts', APP, 'users', 'ct_student'), { role: 'student' });
+  });
+  await assertSucceeds(setDoc(CONTACT(admin, 'c1'), contactRow({ uid: 'ct_teacher' })));
+  await assertSucceeds(setDoc(CONTACT(admin, 'c2'), contactRow({ uid: 'ct_consented', channel: 'in_person', note: '' })));
+  await assertSucceeds(setDoc(CONTACT(admin, 'c1'), { replied: true, repliedAt: serverTimestamp() }, { merge: true }));
+  await assertSucceeds(setDoc(CONTACT(admin, 'c1'), { subject: 'Hello again', channel: 'phone' }, { merge: true }));
+  await assertSucceeds(getDocs(query(collection(admin, 'artifacts', APP, 'teacher_contacts'), where('uid', '==', 'ct_teacher'))));
+  await assertSucceeds(deleteDoc(CONTACT(admin, 'c2')));
+});
+await it('teacher_contacts: the named teacher, a student, a guest and a signed-out visitor CANNOT read, write or delete one', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(CONTACT(ctx.firestore(), 'c_t1'), { ...contactRow(), createdAt: Timestamp.now() }); });
+  for (const db of [teacherCtx(), student, guest, env.unauthenticatedContext().firestore()]) {
+    await assertFails(getDoc(CONTACT(db, 'c_t1')));
+    await assertFails(getDocs(query(collection(db, 'artifacts', APP, 'teacher_contacts'), where('uid', '==', 'teacher_1'))));
+    await assertFails(setDoc(CONTACT(db, 'c_new'), contactRow({ uid: 'ct_teacher' })));
+    await assertFails(setDoc(CONTACT(db, 'c_t1'), { replied: true, repliedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(deleteDoc(CONTACT(db, 'c_t1')));
+  }
+});
+await it('teacher_contacts: a contact about a student, an unknown uid, or with a wrong field CANNOT be saved', async () => {
+  const bad = [{ uid: 'ct_student' }, { uid: 'nobody_here' }, { uid: '' }, { uid: 5 }, { channel: 'fax' }, { subject: '' }, { subject: 'x'.repeat(121) }, { note: 'x'.repeat(501) }, { note: 7 },
+    { at: 'yesterday' }, { at: Timestamp.fromMillis(Date.now() + 3 * 864e5) }, { by: 'someone@else.org' }, { createdAt: Timestamp.fromMillis(1) }, { replied: true }, { replied: 'yes' }, { repliedAt: Timestamp.now() }, { extra: 1 }];
+  for (const x of bad) await assertFails(setDoc(CONTACT(admin, 'c_bad'), contactRow({ uid: 'ct_teacher', ...x })));
+  const { note, ...missing } = contactRow({ uid: 'ct_teacher' });
+  await assertFails(setDoc(CONTACT(admin, 'c_bad'), missing));
+  // Whose it is, who logged it and when never change.
+  for (const x of [{ uid: 'ct_consented' }, { by: 'someone@else.org' }, { createdAt: serverTimestamp() }, { note: 'x'.repeat(501) }]) await assertFails(setDoc(CONTACT(admin, 'c1'), x, { merge: true }));
+});
+await it("weekly_report_log: the admin CAN read it; nobody else can, and nobody writes it from a browser", async () => {
+  const LOG = (db) => doc(db, 'artifacts', APP, 'weekly_report_log', '2026-12-18_teacher_1');
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(LOG(ctx.firestore()), { uid: 'teacher_1', week: '2026-12-18', at: 1, by: 'schedule', classes: 1 }); });
+  await assertSucceeds(getDocs(query(collection(admin, 'artifacts', APP, 'weekly_report_log'), where('uid', '==', 'teacher_1'))));
+  await assertFails(setDoc(LOG(admin), { uid: 'teacher_1' }));
+  for (const db of [teacherCtx(), student, guest]) { await assertFails(getDoc(LOG(db))); await assertFails(setDoc(LOG(db), { uid: 'teacher_1' })); }
+});
+
 // VISIT SOURCE on sessions (2026-11-25): short tokens only, fixed after create.
 const SESS = (db, id) => doc(db, 'artifacts', APP, 'sessions', id);
 await it('a session CAN carry a valid source map', async () => {

@@ -37,6 +37,11 @@ const OTHER_SURFACES = {
     Growth: 'public/insider/index.html',
     People: 'public/insider/index.html',
     Ops: 'public/insider/index.html',
+    // A teacher's Contact history and People's Last contact (CH1, AA-184).
+    'Contact history': 'public/insider/index.html',
+    'Log a contact': 'public/insider/index.html',
+    'Last contact': 'public/insider/index.html',
+    'Not contacted yet': 'public/insider/index.html',
     // Growth's sub-tabs (AA-99; Blog since RT1).
     Channels: 'public/insider/index.html',
     TPT: 'public/insider/index.html',
