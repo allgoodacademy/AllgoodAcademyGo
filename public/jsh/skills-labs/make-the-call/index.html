@@ -398,7 +398,7 @@ function join(a,b){const c=clean(a);for(const k of K){c.got[k]=Math.max(c.got[k]
 function keep(){if(PRESENT)return;try{localStorage.setItem('mtc-rec',JSON.stringify({uid:UID,...REC}));localStorage.setItem('mtc-cleared',CLEARED?'1':'0')}catch(e){}}
 function push(){if(PRESENT||!UID)return;const n=N();if(n)window.AuthCore.saveModuleProgress(MOD,{v:'1',step:n,stepsTotal:6,state:JSON.stringify(REC),...(n==6?{completed:true}:{})})}
 const show=()=>{for(const k of K)got[k]=REC.got[k];own={...REC.own}};
-async function pull(){const C=window.AuthCore,u=await C.anonymousSessionOnly().catch(()=>null);if(!u)return;
+async function pull(){const C=window.AuthCore;try{await C.anonymousSessionOnly()}catch(e){}const u=C.auth&&C.auth.currentUser;if(!u)return;   // no sign-in: it plays, and stays on this device
  let from=null;try{from=JSON.parse(localStorage.getItem('mtc-rec')||'{}').uid}catch(e){}
  // A shared device: what is here belongs to the last student. It is never saved to the next one.
  if(from&&from!=u.uid&&!UID){REC=blank();CLEARED=false;if(!PRESENT){show();save()}}
