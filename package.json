@@ -98,6 +98,7 @@
     "test:tiles-walk": "node --test tests/skill-tiles-walk.test.mjs",
     "test:make-the-call-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/make-the-call-walk.test.mjs\"",
     "test:delete-class": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/delete-class-walk.test.mjs\"",
+    "test:remove-student": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/remove-student-walk.test.mjs\"",
     "test:badges-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/skill-badges-walk.test.mjs\""
   },
   "devDependencies": {

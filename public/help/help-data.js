@@ -195,6 +195,19 @@ export const ARTICLES = [
         success: 'class',
         words: 'section period another second multiple switch rename delete remove class pill',
     },
+    // RM1 (AA-187): Remove from class (public/mission-control/teacher.js).
+    {
+        id: 'remove-student', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'Remove a student from your class',
+        steps: [
+            'Open **Class** → **Students**.',
+            'Press the three dots (⋯) at the end of the student\'s row, then **Remove from class**.',
+            'Press **Remove**. They leave your list and reports.',
+        ],
+        tip: 'Removing a student doesn\'t delete anything they\'ve done. They keep their account, progress and badges, and they stay in any other class. They can join again with your class code. Work you assigned just to them and your rubric marks on them don\'t come back. If a parent wants their child\'s data deleted, email learning@allgoodacademy.com.',
+        shortcuts: ['open-students'],
+        words: 'kick out wrong student take off roster list left moved unenroll drop duplicate twice extra name',
+    },
     {
         id: 'pro', who: 'teacher', group: 'Pro and guides', read: '30-second read',
         title: 'Pro: what you get and how to pay',
@@ -372,7 +385,7 @@ export const ON_VIEW = {
     teacher: {
         home: ['first-5-minutes', 'assign-whole-class', 'see-where-stuck'],
         class: ['see-where-stuck', 'assign-group', 'more-classes'],
-        students: ['assign-group', 'lost-progress', 'privacy'],
+        students: ['assign-group', 'remove-student', 'lost-progress', 'privacy'],
         reports: ['see-where-stuck', 'assign-group', 'privacy'],
         guides: ['guides', 'pro'],
         labs: ['assign-whole-class', 'assign-group'],

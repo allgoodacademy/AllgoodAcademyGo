@@ -583,3 +583,115 @@ test("deleting a teacher's account deletes their module check-ins (TF1, AA-123),
     assert.equal((await C.where('teacherUid', '==', t.uid).get()).size, 0, 'no check-in names the deleted teacher');
     assert.ok((await C.doc('CKD02_the-dig').get()).exists, "another teacher's check-in stays");
 });
+
+// ---- teacherRemoveStudent (AA-187, RM1): Mission Control's "Remove from class" ----
+const removeCall = (t, data) => fn.teacherRemoveStudent({ auth: { uid: t.uid, token: { email: t.email, email_verified: true, firebase: { sign_in_provider: 'password' } } }, data });
+const R = (p) => root.collection(p);
+// A class with its teacher, and a student in it who has work, extras and a rubric mark.
+async function classWithStudent(code) {
+    const t = { email: mail() };
+    t.uid = (await call('createUser', { type: 'teacher', email: t.email, classCode: code })).uid;
+    const s = (await call('createUser', { type: 'student', email: mail(), classCode: code, displayName: 'Ana' })).uid;
+    await R('classroom_assignments').doc(`${code}_${s}`).set({ uid: s, classroomCode: code, modules: ['x'] });
+    await R('classrooms').doc(code).collection('rubric_scores').doc(`${s}_el-mundial`).set({ uid: s, story: 'el-mundial', classroomCode: code, teacherUid: t.uid, levels: { a: 2 } });
+    await R('classrooms').doc(code).collection('rubric_scores').doc('someone_el-mundial').set({ uid: 'someone', story: 'el-mundial', classroomCode: code, teacherUid: t.uid, levels: { a: 1 } });
+    await R('users').doc(s).collection('module_progress').doc('privacy-security').set({ highestUnlocked: 3 });
+    await R('users').doc(s).collection('game_scores').doc('g1').set({ gameName: 'x', finalScore: 5 });
+    await R('sessions').doc(`ses_${s}`).set({ uid: s, module: 'privacy-security' });
+    await R('events').doc(`ev_${s}`).set({ uid: s, event: 'choice' });
+    await R('course_feedback').doc(`${s}_x`).set({ uid: s, rating: 5 });
+    await R('messages').doc(`msg_${s}`).set({ senderUid: s, message: 'hi' });
+    return { t, s };
+}
+const has = async (col, id) => (await R(col).doc(id).get()).exists;
+const mark = (code, uid) => R('classrooms').doc(code).collection('rubric_scores').doc(`${uid}_el-mundial`).get();
+// Every document under the app except the audit log, to prove a refusal changed nothing.
+async function everything() {
+    const out = {};
+    const walk = async (cols) => { for (const c of cols) { if (c.id === 'admin_audit') continue; for (const ref of await c.listDocuments()) { const d = await ref.get(); if (d.exists) out[ref.path] = JSON.stringify(d.data()); await walk(await ref.listCollections()); } } };
+    await walk(await root.listCollections());
+    return out;
+}
+
+test('teacherRemoveStudent: the membership, extras and rubric marks go; their work and account stay; a second run changes nothing', async () => {
+    const CODE = 'RMV1';
+    const { t, s } = await classWithStudent(CODE);
+    const pal = (await call('createUser', { type: 'student', email: mail(), classCode: CODE, displayName: 'Ben' })).uid;
+    const before = await everything();
+    const out = await removeCall(t, { code: CODE.toLowerCase(), uid: s });
+    assert.deepEqual(out, { code: CODE, uid: s, removed: true, documents: 3 });
+    const after = await everything();
+    const gone = Object.keys(before).filter((k) => !(k in after)).map((k) => k.split(`${APP}/`)[1]).sort();
+    assert.deepEqual(gone, [`classroom_assignments/${CODE}_${s}`, `classroom_members/${CODE}_${s}`, `classrooms/${CODE}/rubric_scores/${s}_el-mundial`], 'exactly these three documents are deleted');
+    const changed = Object.keys(after).filter((k) => before[k] !== after[k]).map((k) => k.split(`${APP}/`)[1]);
+    assert.deepEqual(changed, [`users/${s}`], 'and only their profile changes');
+    const me = await profileOf(s);
+    assert.ok(!('classroomCode' in me), 'in no class now');
+    assert.equal(me.displayName, 'Ana');
+    assert.ok(await auth.getUser(s), 'the account stays');
+    assert.ok(await has('classroom_members', `${CODE}_${pal}`), 'a classmate is untouched');
+
+    await assert.rejects(removeCall(t, { code: CODE, uid: s }), (e) => e.code === 'not-found' && e.details.reason === 'not-in-class', 'a second run');
+    assert.deepEqual(await everything(), after, 'and it changed nothing');
+    const rows = (await audits('teacherRemoveStudent')).filter((r) => r.code === CODE);
+    assert.equal(rows.length, 1, 'one audit row, for the one removal');
+    assert.deepEqual([rows[0].targetUids, rows[0].by, rows[0].teacherUid, rows[0].documents], [[s], t.email.toLowerCase(), t.uid, 3]);
+});
+
+test('teacherRemoveStudent: another teacher, a student, nobody, a bad id, a stranger and a teacher are all refused, and nothing changes', async () => {
+    const CODE = 'RMV2';
+    const { t, s } = await classWithStudent(CODE);
+    const { t: other, s: theirs } = await classWithStudent('RMV2B');
+    await R('classroom_members').doc(`${CODE}_${other.uid}`).set({ classroomCode: CODE, uid: other.uid });   // a teacher who joined as a member
+    const before = await everything();
+    const refused = (p, code, why) => assert.rejects(p, (e) => e.code === code, why);
+    await refused(removeCall(other, { code: CODE, uid: s }), 'permission-denied', 'another teacher');
+    await refused(fn.teacherRemoveStudent({ auth: { uid: s, token: { firebase: { sign_in_provider: 'anonymous' } } }, data: { code: CODE, uid: s } }), 'permission-denied', 'an anonymous student');
+    await refused(removeCall({ uid: s, email: 'kid@example.org' }, { code: CODE, uid: s }), 'permission-denied', 'a signed-in student');
+    await refused(fn.teacherRemoveStudent({ auth: null, data: { code: CODE, uid: s } }), 'unauthenticated', 'nobody');
+    for (const uid of [undefined, '', 'a/b', 7]) await refused(removeCall(t, { code: CODE, uid }), 'invalid-argument', `uid ${uid}`);
+    await refused(removeCall(t, { code: 'a/b', uid: s }), 'invalid-argument', 'a bad code');
+    await refused(removeCall(t, { code: 'NOCLASS', uid: s }), 'not-found', 'no such class');
+    await refused(removeCall(t, { code: CODE, uid: theirs }), 'not-found', "another class's student");
+    await refused(removeCall(t, { code: CODE, uid: other.uid }), 'failed-precondition', 'a teacher on the roster');
+    await refused(removeCall(t, { code: CODE, uid: t.uid }), 'failed-precondition', 'herself');
+    assert.deepEqual(await everything(), before);
+    assert.ok((await audits('teacherRemoveStudent')).some((r) => r.code === CODE && r.failed === 'not-the-teacher' && r.by === other.email.toLowerCase()), 'the refused teacher is in the audit log');
+});
+
+test('teacherRemoveStudent: a student in several classes stays in the others, and the profile follows', async () => {
+    const A = 'RMV3A', B = 'RMV3B', C = 'RMV3C';
+    const { t: ta, s } = await classWithStudent(A);
+    const { t: tb } = await classWithStudent(B);
+    await classWithStudent(C);
+    const join = (code, daysAgo, more = {}) => R('classroom_members').doc(`${code}_${s}`).set({ classroomCode: code, uid: s, nickname: `Ana ${code}`, joinedAt: Timestamp.fromMillis(Date.now() - daysAgo * 864e5), ...more });
+    await join(C, 9); await join(B, 3, { joinSource: 'gc' });
+    await join('RMVGONE', 1);   // a membership left behind by a class that no longer exists
+    await R('classroom_assignments').doc(`${B}_${s}`).set({ uid: s, classroomCode: B, modules: ['y'] });
+    await R('classrooms').doc(B).collection('rubric_scores').doc(`${s}_el-mundial`).set({ uid: s, story: 'el-mundial', classroomCode: B });
+
+    await removeCall(ta, { code: A, uid: s });
+    let me = await profileOf(s);
+    assert.equal(me.classroomCode, B, 'the class joined most recently that still exists');
+    assert.equal(me.joinSource, 'gc', 'and how they joined it');
+    assert.ok(await has('classroom_members', `${B}_${s}`));
+    assert.ok(await has('classroom_assignments', `${B}_${s}`), "the other class's extras stay");
+    assert.ok((await mark(B, s)).exists, "and that teacher's rubric mark");
+    assert.ok(!(await has('classroom_members', `${A}_${s}`)));
+
+    // Removed from a class the profile doesn't name: the profile is left alone.
+    await R('users').doc(s).set({ classroomCode: C }, { merge: true });
+    await removeCall(tb, { code: B, uid: s });
+    me = await profileOf(s);
+    assert.equal(me.classroomCode, C);
+    assert.equal(me.joinSource, 'gc', 'untouched');
+});
+
+test('teacherRemoveStudent: a student from before the join table (only their profile names the class) is removed too', async () => {
+    const CODE = 'RMV4';
+    const { t, s } = await classWithStudent(CODE);
+    await R('classroom_members').doc(`${CODE}_${s}`).delete();
+    assert.equal((await removeCall(t, { code: CODE, uid: s })).documents, 2);
+    assert.ok(!('classroomCode' in await profileOf(s)));
+    await assert.rejects(removeCall(t, { code: CODE, uid: s }), (e) => e.code === 'not-found');
+});

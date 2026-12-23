@@ -55,6 +55,9 @@
 // teacherDeleteClass (AA-75) — Mission Control's "Delete class", for the class's own teacher
 //   (admin-users.js). Not an admin function.
 //
+// teacherRemoveStudent (AA-187) — Mission Control's "Remove from class", for the class's own
+//   teacher (admin-users.js). Not an admin function.
+//
 // teacherWelcomeEmail / classCodeEmail / weeklyClassReport / weeklyReportOff (AA-40) — the
 //   teacher service emails: welcome when an account becomes a real teacher, the class code at
 //   their first class, a Friday class report (Fridays 3 PM New York, skipped when nobody
@@ -220,6 +223,9 @@ exports.adminDeleteClass = adminCallable('deleteClass', { timeoutSeconds: 540, m
 // Mission Control > Delete class (AA-75). NOT admin-only: the class's own teacher, checked
 // inside admin-users.js (teacherDeleteClass). Class-level deletes only, never a student's records.
 exports.teacherDeleteClass = adminCallable('teacherDeleteClass', { timeoutSeconds: 300, memory: '512MiB' });
+// Mission Control > Students > Remove from class (AA-187). The class's own teacher, checked the
+// same way. The membership, extras and rubric marks for that class only.
+exports.teacherRemoveStudent = adminCallable('teacherRemoveStudent');
 
 // ---- Insider rollups (rollups.js) ---------------------------------------------------------
 let rollups = null;

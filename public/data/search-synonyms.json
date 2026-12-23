@@ -2,7 +2,7 @@
   "_comment": "AA-160 (SR1): the team-written synonym list for dashboard search (public/js/search-core.js). Each group is phrases that mean the same thing to the person typing; any phrase finds the others (at 0.7 of a direct match, so what was typed still wins). Customer Success owns it: add the words teachers and students actually type (Insider's Help page lists teachers' searches with no result). After an edit run `npm run build:search-index` and commit public/data/search-index.json; CI fails while it is stale. Keep phrases short and plain; no student names, no class codes.",
   "groups": [
     ["scam", "phishing", "fake text", "fake message", "bait", "spam", "fraud"],
-    ["kick out", "remove student", "take off the roster", "delete student"],
+    ["kick out", "remove student", "take off the roster", "delete student", "delete a student", "wrong student"],
     ["add students", "get students in", "join", "class code", "invite students", "share the code"],
     ["delete class", "remove class", "get rid of a class"],
     ["assign", "give", "homework", "send to students", "set work"],
