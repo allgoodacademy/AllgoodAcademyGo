@@ -389,8 +389,9 @@ a.txt{display:inline-flex;align-items:center;color:inherit}
 @media(max-width:760px){#ends{order:7;margin:0 16px 8px;justify-content:center}#won{order:8;margin:0 16px}}
 @media(max-width:480px){#nav{gap:4px;padding:0 10px;flex-wrap:wrap}#nav .txt{font-size:15.5px}#nav .look{gap:0}#nav .look button{width:38px;padding:6px}#ends{font-size:16px;gap:0 16px}}
 @media(min-width:1280px) and (min-height:800px){html.present #left,html.present #nav{zoom:1.2}}
-/* The tiles are dealt in a random order, and some orders wrap onto one more row: room for that row, so no playing screen scrolls (AA-166). */
-@media(max-width:760px){#play.setting #v{min-height:200px;flex-basis:200px}#play #pile{gap:9px 11px}}
+/* The tiles are dealt in a random order, and some orders wrap onto one more row: leave room for it, so no playing screen scrolls (AA-166). */
+/* On a phone the picture gives up height when the words need it (long text, or the fallback font before ours loads). */
+@media(max-width:760px){#play{height:100vh;height:100dvh}#play>*,#left>*{flex-shrink:0}#play #v,#play.setting #v{flex-shrink:1;min-height:150px}#play #pile{gap:9px 11px}}
 @media(min-width:761px) and (max-height:700px){#play #pile{gap:9px 14px;margin-top:10px}#play #msg{min-height:2.6em}#play #act{margin-top:12px}#play #left{padding-top:4px;padding-bottom:8px}#play .tile.s{min-height:46px;padding:7px 13px}}
 </style>
 <script>
