@@ -183,7 +183,8 @@ describe('the demo bar', { concurrency: 4 }, () => {
     const tap = async (page, sel, what) => {
         const el = page.locator(sel).first();
         await el.waitFor({ state: 'visible', timeout: 20000 });
-        await el.scrollIntoViewIfNeeded();
+        // To the middle, as a person would: on a phone The Dig's own footer can sit over its last answer.
+        await el.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         const hit = await el.evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === t || e.contains(t) || (t ? t.id || t.className || t.tagName : 'nothing'); });
         assert.equal(hit, true, `${what}: ${sel} is under ${hit}`);
         await el.click();
