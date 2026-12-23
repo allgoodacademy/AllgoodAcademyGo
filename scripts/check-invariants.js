@@ -712,8 +712,18 @@ function isScheduled(file) {
     }
     const key = (src.match(/const CODE_KEY = '([^']+)'/) || [])[1];
     if (!key) fail('save-code', `${SAVE}: CODE_KEY is gone — the save code's only storage must be named in one place.`);
+    // AA-170: a code not yet confirmed is kept for the tab only.
+    const pendingKey = (src.match(/const PENDING_KEY = '([^']+)'/) || [])[1];
+    if (!pendingKey) fail('save-code', `${SAVE}: PENDING_KEY is gone — the unconfirmed code's only storage must be named in one place.`);
+    if (/localStorage[^\n]*PENDING_KEY|\bstore\(PENDING_KEY/.test(src)) {
+      fail('save-code', `${SAVE}: keeps an unconfirmed code in localStorage. sessionStorage only: on a shared ` +
+        `Chromebook the next student must not inherit it.`);
+    }
     for (const file of walk('public').filter((f) => /\.(html|js|mjs)$/.test(f) && f !== SAVE)) {
       const other = read(file);
+      if (pendingKey && other.includes(pendingKey)) {
+        fail('save-code', `${file}: mentions "${pendingKey}". Only ${SAVE} may read or write it.`);
+      }
       if (key && other.includes(key)) {
         fail('save-code', `${file}: mentions the save code's storage key "${key}". Only ${SAVE} may read or ` +
           `write it (the dashboard reads it through StudentSave.shownCode()).`);

@@ -18,19 +18,26 @@
 //     hash of the WHOLE code, the address alone reveals nothing and every guess needs the
 //     full ~43-bit code (see save-words.js), behind Firebase's own attempt limits.
 //
+// AA-170: A RELOAD MUST NOT LOSE IT EITHER. From just before a link is sent until it is
+// confirmed, the code and the uid are also kept in this tab's sessionStorage (PENDING_KEY),
+// and the dashboard checks them before it starts a session (resumePendingSave). Never
+// localStorage: on a shared Chromebook the next student must not inherit them.
+//
 // THE CODE NEVER REACHES FIRESTORE. Teachers can read a student's users/{uid} profile and
 // every subcollection under it (firestore.rules, the teacher-read rules on users/{userId}),
 // so a code stored there would let a teacher open the student's account. This file does
 // not import Firestore at all; the only thing it hands to Firestore is the student's chosen
 // name, through AuthCore.writeStudentProfile. The code lives in this device's localStorage
-// (CODE_KEY) for the dashboard's Show button and nowhere else; if storage is cleared, the
+// (CODE_KEY) for the dashboard's Show button, and nowhere else but the tab's PENDING_KEY above; if storage is cleared, the
 // student uses the copy they wrote down. scripts/check-invariants.js ("save-code") fails
 // the build if this file starts importing Firestore or the code key appears anywhere else.
 //
 // No telemetry here: a name, an email or a code must never reach the events stream.
 
 import { SAVE_WORDS } from '/js/save-words.js';
+import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
+    initializeAuth, inMemoryPersistence, connectAuthEmulator,
     GoogleAuthProvider, EmailAuthProvider, linkWithCredential, linkWithPopup,
     signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut,
     getAdditionalUserInfo, updateCurrentUser,
@@ -38,6 +45,8 @@ import {
 
 export const SAVE_DOMAIN = 'save.allgoodacademy.com';
 const CODE_KEY = 'ag_save_code';
+// sessionStorage only: { uid, code } of a link that was asked for and not yet confirmed.
+const PENDING_KEY = 'ag_save_pending';
 // The age answer, for this browser session only (sessionStorage). Once a student answers
 // "No", Google is not offered again in this session and the question is not asked again,
 // so the answer cannot be changed by going back (FTC guidance for a neutral age screen).
@@ -121,13 +130,35 @@ export function saveState(user) {
 // --- save -------------------------------------------------------------------------------
 // AA-167: NEVER LOSE A CODE. The link is the real save; the name that follows is not, so it
 // may never hide the code. And a reply lost on the way back (the server linked the code, this
-// browser never heard) leaves the code only here, in memory: the next press checks that same
-// code before anything else. Nothing more is stored on the device, so a reload forgets it.
+// browser never heard) leaves the code here and in PENDING_KEY: the next press, or the next
+// load of the dashboard in this tab, checks that same code before anything else.
 const NAME_WAIT_MS = 3000;
 let attempt = null; // { uid, code }: a link was asked for and no success has come back
 let made = null;    // { uid, code }: saved by this page (also covers blocked storage)
 
-function forgetCodes() { attempt = null; made = null; }
+const NOT_FOUND = /invalid-credential|user-not-found|wrong-password|invalid-login-credentials/;
+
+function pendingSave() {
+    try {
+        const p = JSON.parse(sessionStorage.getItem(PENDING_KEY));
+        return p && p.uid && p.code && normalizeSaveCode(p.code) === p.code ? p : null;
+    } catch (e) { return null; }
+}
+function keepPending(value) {
+    attempt = value;
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(value)); } catch (e) { /* storage blocked: memory only */ }
+}
+function dropPending() {
+    try { sessionStorage.removeItem(PENDING_KEY); } catch (e) { /* storage blocked */ }
+}
+// A save was confirmed, another was opened, or the student left: nothing is left to check.
+export function forgetCodes() { attempt = null; made = null; dropPending(); }
+// The server has never heard of this code. Only that code: a slow answer must not drop a newer one.
+function forgetIfStill({ code }) {
+    if (attempt && attempt.code === code) attempt = null;
+    const left = pendingSave();
+    if (left && left.code === code) dropPending();
+}
 
 // The code this session is already saved under, if this page or this device has it.
 async function codeInHand(user) {
@@ -147,9 +178,69 @@ async function wentThrough({ uid, code }) {
         const { user } = await signInWithEmailAndPassword(core().auth, await saveEmail(code), code);
         return user.uid === uid;
     } catch (e) {
-        if (/invalid-credential|user-not-found|wrong-password|invalid-login-credentials/.test(e.code || '')) return false;
+        if (NOT_FOUND.test(e.code || '')) return false;
         throw e;
     }
+}
+
+// Did it go through? Asked on a second, memory-only Auth, so looking never changes who this
+// tab is. Resolves to { user, app } when it did; null when it didn't (the code is forgotten)
+// or nobody could say (offline: the code is kept for the next load).
+async function lookUp(left) {
+    await core().waitForAuthReady();
+    const { auth } = core();
+    const now = auth.currentUser;
+    // A signed-in account that isn't this student (a teacher, another save): not theirs to see.
+    if (now && !now.isAnonymous && now.uid !== left.uid) { forgetIfStill(left); return null; }
+    const app = initializeApp(auth.app.options, `save-check-${Date.now()}`);
+    try {
+        const aside = initializeAuth(app, { persistence: inMemoryPersistence });
+        const emu = auth.emulatorConfig;   // set only when this page runs against the local emulator
+        if (emu) connectAuthEmulator(aside, `${emu.protocol}://${emu.host}:${emu.port}`, { disableWarnings: true });
+        const { user } = await signInWithEmailAndPassword(aside, await saveEmail(left.code), left.code);
+        if (user.uid === left.uid) return { user, app };
+        forgetIfStill(left);
+    } catch (e) {
+        if (NOT_FOUND.test(e.code || '')) forgetIfStill(left);
+        else console.warn('[StudentSave] could not check the last save', e.code || e);
+    }
+    deleteApp(app).catch(() => {});
+    return null;
+}
+
+// AA-170: the dashboard calls this before it starts a session. Resolves within `ms` to
+//   null                 nothing to bring back (or not known yet);
+//   { code }             it had saved: this tab is now that student;
+//   { code, ask: true }  it had saved, but this tab has another session: ask, then openPendingSave().
+export async function resumePendingSave(ms) {
+    const left = pendingSave();
+    if (!left) return null;
+    attempt = left;
+    let timer;
+    const found = await Promise.race([lookUp(left), new Promise((ok) => { timer = setTimeout(ok, ms, null); })]);
+    clearTimeout(timer);
+    // A late answer is dropped here, so it can never switch the session under the student.
+    if (!found) return null;
+    const { auth } = core();
+    try {
+        if (auth.currentUser && auth.currentUser.uid !== left.uid) return { code: left.code, ask: true };
+        await updateCurrentUser(auth, found.user);
+        forgetCodes();
+        made = { uid: left.uid, code: left.code };
+        store(CODE_KEY, left.code);
+        markStudentSession();
+        return { code: left.code };
+    } finally {
+        deleteApp(found.app).catch(() => {});
+    }
+}
+
+// "Yes, open it." Returns openWithCode's answer, with the code when it opened.
+export async function openPendingSave() {
+    const left = pendingSave() || attempt;
+    if (!left) return { ok: false, reason: 'not_found' };
+    const result = await openWithCode(left.code);
+    return result.ok ? { ...result, code: left.code } : result;
 }
 
 // Links a new code onto this anonymous session and returns it.
@@ -159,7 +250,7 @@ async function linkNewCode() {
     // A retry after a failure keeps the code it already asked for.
     let code = attempt && attempt.uid === user.uid ? attempt.code : generateSaveCode();
     for (let tries = 0; ; tries++) {
-        attempt = { uid: user.uid, code };
+        keepPending({ uid: user.uid, code });
         try {
             await linkWithCredential(user, EmailAuthProvider.credential(await saveEmail(code), code));
             return code;
@@ -181,12 +272,14 @@ async function saveName(user, name) {
 
 // Under 13 (or by choice): a first name or nickname, then a code linked onto this session.
 export async function saveWithCode(name) {
-    let code = await codeInHand(core().auth.currentUser);
-    if (!code && attempt && await wentThrough(attempt)) code = attempt.code;
+    const now = core().auth.currentUser;
+    let code = await codeInHand(now);
+    // Only for the session it was asked for: checking it from another one would switch accounts.
+    if (!code && attempt && (!now || now.uid === attempt.uid) && await wentThrough(attempt)) code = attempt.code;
     if (!code) code = await linkNewCode();
     const user = core().auth.currentUser;
+    forgetCodes();
     made = { uid: user.uid, code };
-    attempt = null;
     store(CODE_KEY, code);
     markStudentSession();
     if (name) await saveName(user, name);
@@ -263,8 +356,8 @@ export async function openWithGoogle() {
 
 // Shared Chromebooks: leave this device. The save itself is untouched.
 export async function signOutDevice() {
-    await signOut(core().auth);
     forgetCodes();
+    await signOut(core().auth);
     store(CODE_KEY, null);
     core().clearSignedIn();
 }
@@ -272,4 +365,5 @@ export async function signOutDevice() {
 window.StudentSave = {
     SAVE_DOMAIN, generateSaveCode, normalizeSaveCode, shownCode, ageAnswer, setAgeAnswer, googleAllowed,
     saveState, saveWithCode, saveWithGoogle, openWithCode, openWithGoogle, signOutDevice,
+    resumePendingSave, openPendingSave, forgetCodes,
 };

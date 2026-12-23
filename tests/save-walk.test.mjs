@@ -372,3 +372,195 @@ test('the checkmark fades in under 200ms, and not at all with less motion', { sk
         await ctx.close();
     }
 });
+
+// --- AA-170: a save code survives a reload --------------------------------------------------
+const OFFLINE = (u) => u.host === EMU || u.host === AUTH_EMU;
+const settled = (page) => page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: WAIT });
+const reload = async (page) => { await page.reload(); await settled(page); };
+// What this tab is holding on to (null once there is nothing left to check).
+const held = (page) => page.evaluate(() => { const k = Object.keys(sessionStorage).find((x) => x.includes('save_pending')); return k ? JSON.parse(sessionStorage.getItem(k)) : null; });
+const FOUND = 'We found your saved progress. Open it?';
+const LESSON = '/jsh/digital-decisions-lab/social-intelligence/';
+// A student whose save reached the server and whose reply did not.
+async function lostReply() {
+    const s = await student();
+    await finishSomething(s.page);
+    const me = await uid(s.page);
+    // The server ends the old session by the second: a student has been here longer than that.
+    await s.page.waitForTimeout(1100);
+    await s.page.route(LINK, async (r) => { await r.fetch(); await r.abort('connectionreset'); });
+    await askForCode(s.page);
+    await s.page.locator('#save-msg', { hasText: 'Check your internet connection' }).waitFor({ timeout: WAIT });
+    await s.page.unroute(LINK);
+    const left = await held(s.page);
+    assert.equal(left.uid, me);
+    return { ...s, me, code: left.code };
+}
+// A lesson in the same tab: the old session is dead, so it starts a new student.
+async function lessonFirst(page, me) {
+    await page.goto(`${base}${LESSON}`);
+    await page.waitForFunction((id) => window.AuthCore && window.AuthCore.auth.currentUser && window.AuthCore.auth.currentUser.uid !== id, me, { timeout: WAIT });
+    return uid(page);
+}
+
+test('a reply lost, then a reload: the same student and code come back, with their progress', { skip }, async () => {
+    const { ctx, page, errors, me, code } = await lostReply();
+    await reload(page);
+    assert.equal(await shownSaved(page), code);
+    assert.equal(await uid(page), me);
+    assert.equal(await page.evaluate(() => window.StudentSave.shownCode()), code);
+    assert.equal(await held(page), null, 'confirmed: nothing left in the tab');
+    assert.equal(await page.evaluate(async () => (await window.AuthCore.loadModuleProgress('uat-test-walk')).done), 'yes');
+    assert.equal(await page.evaluate(() => Object.values(localStorage).filter((v) => v.includes('"uid"') && v.includes('"code"')).length), 0, 'never localStorage');
+    await shot(page, 'resume-code');
+    await page.locator('#saved-it:not([disabled])').click({ timeout: 10000 });
+    await reload(page);
+    assert.ok(await page.locator('#save-modal').isHidden(), 'once only');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a request that never arrived, then a reload: the student carries on as they were', { skip }, async () => {
+    const { ctx, page, errors } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    await page.route(LINK, (r) => r.abort());
+    await askForCode(page);
+    await page.locator('#save-msg', { hasText: 'Check your internet connection' }).waitFor({ timeout: WAIT });
+    await page.unroute(LINK);
+    assert.ok(await held(page));
+    await reload(page);
+    assert.equal(await uid(page), me);
+    assert.equal(await held(page), null, 'forgotten');
+    assert.ok(await page.locator('#save-modal').isHidden());
+    assert.equal(await page.evaluate(() => window.agDash.saveState), null);
+    assert.equal(await page.evaluate(async () => (await window.AuthCore.loadModuleProgress('uat-test-walk')).done), 'yes');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('a reload while offline keeps the code; back online it comes back', { skip }, async () => {
+    const { ctx, page, me, code } = await lostReply();
+    await page.route(OFFLINE, (r) => r.abort('internetdisconnected'));
+    await page.reload();
+    await page.waitForFunction(() => window.agDash && window.agDash.ready, null, { timeout: WAIT });
+    assert.equal((await held(page)).code, code, 'kept');
+    assert.ok(await page.locator('#save-modal').isHidden());
+    await page.unroute(OFFLINE);
+    await reload(page);
+    assert.equal(await shownSaved(page), code);
+    assert.equal(await uid(page), me);
+    await ctx.close();
+});
+
+test('a check that hangs holds the page about 5 seconds, and a late answer switches nothing', { skip }, async () => {
+    const { ctx, page, code } = await lostReply();
+    let late;
+    await page.route(/accounts:signInWithPassword/, (r) => { late = r; });
+    const from = Date.now();
+    await reload(page);
+    assert.ok(Date.now() - from < 12000, `${Date.now() - from}ms`);
+    assert.equal((await held(page)).code, code, 'kept for the next load');
+    const now = await page.evaluate(() => window.AuthCore.auth.currentUser && window.AuthCore.auth.currentUser.uid);
+    await late.continue();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.AuthCore.auth.currentUser && window.AuthCore.auth.currentUser.uid), now);
+    assert.ok(await page.locator('#save-modal').isHidden());
+    await ctx.close();
+});
+
+for (const size of SIZES) {
+    test(`a lesson first, then the dashboard at ${size.width}: asked; No keeps this session, Yes opens the save`, { skip }, async () => {
+        const { ctx, page, errors, me, code } = await lostReply();
+        await page.setViewportSize(size);
+        const other = await lessonFirst(page, me);
+        errors.length = 0;   // the lesson's own blocked hosts are not this test's business
+        await page.goto(`${base}/`);
+        await settled(page);
+        await page.locator('#save-title', { hasText: FOUND }).waitFor({ timeout: WAIT });
+        assert.equal(await uid(page), other, 'nothing switched before the answer');
+        await tappable(page, '[data-a="foundopen"]');
+        await tappable(page, '#save-sheet [data-a="close"]');
+        await shot(page, `resume-ask-${size.width}`);
+        await page.locator('#save-sheet [data-a="close"]').click();
+        await page.waitForSelector('#save-modal', { state: 'hidden' });
+        assert.equal(await uid(page), other, 'No keeps this session');
+        assert.equal((await held(page)).code, code, 'and keeps the code for this tab');
+        await reload(page);
+        await page.locator('#save-title', { hasText: FOUND }).waitFor({ timeout: WAIT });
+        await page.locator('[data-a="foundopen"]').click();
+        assert.equal(await shownSaved(page), code);
+        assert.equal(await uid(page), me);
+        assert.equal(await held(page), null);
+        assert.equal(await page.evaluate(async () => (await window.AuthCore.loadModuleProgress('uat-test-walk')).done), 'yes');
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+test('pressing Get my save code in another session never switches back to the old one', { skip }, async () => {
+    const { ctx, page, me, code } = await lostReply();
+    const other = await lessonFirst(page, me);
+    await page.goto(`${base}/`);
+    await settled(page);
+    await page.locator('#save-sheet [data-a="close"]').click();
+    // The age answer holds for the tab, so this goes straight to the name.
+    await page.evaluate(() => window.agDash.openSave('save'));
+    await page.fill('#save-name', 'Uat-Test');
+    await page.locator('[data-a="mkcode"]').click();
+    const next = await shownSaved(page);
+    assert.notEqual(next, code);
+    assert.equal(await uid(page), other);
+    assert.equal(await held(page), null, 'a confirmed save clears the old one');
+    await ctx.close();
+});
+
+test('a new tab, or signing out, never brings the code back', { skip }, async () => {
+    const { ctx, page, me } = await lostReply();
+    const tab = await ctx.newPage();
+    await tab.goto(`${base}/`);
+    await settled(tab);
+    assert.equal(await held(tab), null);
+    assert.ok(await tab.locator('#save-modal').isHidden());
+    assert.notEqual(await tab.evaluate(() => window.agDash.saveState), 'code');
+    await tab.close();
+
+    await page.evaluate(() => window.agDash.openSignOut());
+    await Promise.all([page.waitForNavigation(), page.locator('[data-a="signout-go"]').click()]);
+    await settled(page);
+    assert.equal(await held(page), null);
+    assert.notEqual(await uid(page), me);
+    assert.ok(await page.locator('#save-modal').isHidden());
+    await ctx.close();
+});
+
+test('opening another save forgets the unconfirmed one', { skip }, async () => {
+    const first = await student();
+    await askForCode(first.page);
+    const theirs = await shownSaved(first.page);
+    await first.ctx.close();
+    const { ctx, page } = await lostReply();
+    await page.evaluate(() => window.agDash.openSave('have'));
+    await page.fill('#have-code', theirs);
+    await Promise.all([page.waitForNavigation(), page.locator('[data-a="open"]').click()]);
+    await settled(page);
+    assert.equal(await held(page), null);
+    assert.ok(await page.locator('#save-modal').isHidden());
+    await ctx.close();
+});
+
+test('a signed-in account in the same tab is never offered the student’s save', { skip }, async () => {
+    const { ctx, page, me } = await lostReply();
+    await lessonFirst(page, me);
+    // Someone signs in to an account of their own (a teacher, say).
+    await page.evaluate(async () => {
+        const { createUserWithEmailAndPassword } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        await createUserWithEmailAndPassword(window.AuthCore.auth, `uat-test-${Date.now()}@example.com`, 'uat-password-1');
+    });
+    await page.goto(`${base}/`);
+    await settled(page);
+    assert.equal(await held(page), null, 'forgotten');
+    assert.ok(await page.locator('#save-modal').isHidden());
+    await ctx.close();
+});
