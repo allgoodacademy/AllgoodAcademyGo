@@ -1,0 +1,270 @@
+// SAVE WALK (IW1, AA-162): a student saves their progress and is told it worked, on the real
+// dashboard, against the LOCAL Firebase emulators.
+//
+//   npm run test:save-walk   (starts the auth + firestore emulators, runs this file)
+//
+//   - Save code, at 390, 1024 and 1366 wide: "Your progress is saved." on screen and announced,
+//     the screenshot reminder still there, and the code opens the same student on a new device.
+//   - A failed save never says "saved"; a slow one says "Still working" after 8 seconds.
+//   - Google, with a STAND-IN for the Google window (the popup call in student-save.js is
+//     replaced; the link itself is a real one against the Auth emulator): waiting label, window
+//     closed, failure, slow, first save's confirmation, and an account that already has a save.
+//   - The checkmark's fade is off under reduced motion and Motion: Less; new buttons are 44px.
+//
+// auth-core.js is served pointed at the emulators (as in tours-walk). Skips (does not fail)
+// without Playwright or without FIRESTORE_EMULATOR_HOST. SAVE_SHOTS=<dir> saves screenshots.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { chromium = null; }
+const EMU = process.env.FIRESTORE_EMULATOR_HOST || '';
+const AUTH_EMU = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
+const skip = !chromium ? 'Playwright with Chromium is not installed'
+    : !/^(127\.0\.0\.1|localhost):\d+$/.test(EMU) ? 'no local Firestore emulator (run: npm run test:save-walk)' : false;
+const SHOTS = process.env.SAVE_SHOTS || '';
+const WAIT = 30000;
+const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const SIZES = [{ width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1366, height: 768 }];
+const SAVED = 'Your progress is saved.';
+const SAVED_GOOGLE = 'Your progress is saved to your Google account.';
+const STILL = 'Still working. Keep this window open.';
+const AUTH_CALLS = /identitytoolkit\.googleapis\.com/;
+
+let srv, base, browser, authCore, studentSave;
+
+before(async () => {
+    if (skip) return;
+    const [fh, fp] = EMU.split(':');
+    authCore = "import { connectAuthEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';\n"
+        + "import { connectFirestoreEmulator } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';\n"
+        + (await readFile(join(ROOT, 'js/auth-core.js'), 'utf8'))
+            .replace(/const auth = getAuth\(app\);/, `const auth = getAuth(app); connectAuthEmulator(auth, 'http://${AUTH_EMU}', { disableWarnings: true });`)
+            .replace(/const db = getFirestore\(app\);/, `const db = getFirestore(app); connectFirestoreEmulator(db, '${fh}', ${Number(fp)});`);
+    assert.match(authCore, /connectAuthEmulator\(auth/);
+    assert.match(authCore, /connectFirestoreEmulator\(db/);
+    // The stand-in: window.__google() is "the Google window" (resolve = the student picked an
+    // account, reject = closed or failed). Everything else in student-save.js is the real code.
+    const real = await readFile(join(ROOT, 'js/student-save.js'), 'utf8');
+    assert.match(real, /linkWithCredential, linkWithPopup,/);
+    studentSave = real.replace('linkWithCredential, linkWithPopup,', 'linkWithCredential,')
+        + `\nasync function linkWithPopup(user) {
+            const who = await window.__google();
+            const idToken = JSON.stringify({ sub: who, email: who + '@example.com', email_verified: true });
+            try {
+                return await linkWithCredential(user, GoogleAuthProvider.credential(idToken));
+            } catch (e) {
+                // A real popup's error carries the Google credential (credentialFromError reads it).
+                e.customData = { ...e.customData, _tokenResponse: { oauthIdToken: idToken } };
+                throw e;
+            }
+        }\n`;
+    srv = createServer(async (req, res) => {
+        try {
+            let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+            if (p === '/') p = '/dashboard/index.html';   // firebase.json's rewrite
+            if (p.endsWith('/')) p += 'index.html';
+            const file = normalize(join(ROOT, p));
+            if (!file.startsWith(ROOT)) throw new Error('outside');
+            const body = await readFile(file);
+            res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' });
+            res.end(body);
+        } catch { res.writeHead(404); res.end(); }
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    base = `http://127.0.0.1:${srv.address().port}`;
+    browser = await chromium.launch();
+    if (SHOTS) await mkdir(SHOTS, { recursive: true });
+});
+after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
+
+// A student on a new device, past the welcome card, with the dashboard settled.
+async function student({ width = 1366, height = 768, reducedMotion = 'reduce' } = {}) {
+    const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion, deviceScaleFactor: SHOTS ? 2 : 1 });
+    const emuHosts = new Set([EMU, AUTH_EMU]);
+    await ctx.route('**/*', (r) => {
+        const u = new URL(r.request().url());
+        return r.request().url().startsWith(base) || u.host === 'www.gstatic.com' || emuHosts.has(u.host) ? r.continue() : r.abort();
+    });
+    await ctx.route('**/js/auth-core.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: authCore }));
+    await ctx.route('**/js/student-save.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: studentSave }));
+    await ctx.route('**/js/pageview*.js', (r) => r.abort());
+    await ctx.addInitScript(() => { try { localStorage.setItem('ag_role', 'student'); } catch (e) { /* about:blank */ } });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(`${base}/`);
+    await page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: WAIT });
+    return { ctx, page, errors };
+}
+async function openSheet(page, age) {
+    await page.evaluate(() => window.agDash.openSave('save'));
+    await page.locator(`[data-a="${age}"]`).click();
+}
+async function askForCode(page, name = 'Uat-Test') {
+    await openSheet(page, 'u13');
+    await page.fill('#save-name', name);
+    await page.locator('[data-a="mkcode"]').click();
+}
+const sheetText = (page) => page.locator('#save-modal .sheet').innerText();
+const announced = (page, text) => page.waitForFunction((t) => document.getElementById('save-live').textContent === t, text, { timeout: 5000 });
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`) }); };
+const uid = (page) => page.evaluate(() => window.AuthCore.auth.currentUser.uid);
+// Tall enough, on screen, and the thing a tap there would hit (nothing covers it).
+async function tappable(page, selector) {
+    const b = page.locator(selector);
+    await b.scrollIntoViewIfNeeded();
+    const r = await b.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { h: box.height, w: box.width, clear: el === hit || el.contains(hit), side: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(r.h >= 43.99 && r.w >= 43.99, `${selector} is ${r.w}x${r.h}`);
+    assert.ok(r.clear, `${selector} is covered`);
+    assert.ok(r.side <= 0, `sideways scroll of ${r.side}px`);
+}
+// The stand-in holds until the test answers it, and notes whether it opened on the click.
+const holdGoogle = (page) => page.evaluate(() => {
+    window.__google = () => new Promise((resolve, reject) => {
+        window.__onClick = navigator.userActivation.isActive;
+        window.__pick = resolve;
+        window.__fail = (code) => reject(Object.assign(new Error(code), { code }));
+    });
+});
+
+for (const size of SIZES) {
+    test(`save code at ${size.width}: says saved, and the code opens the same student elsewhere`, { skip }, async () => {
+        const { ctx, page, errors } = await student(size);
+        await openSheet(page, 'u13');
+        await page.fill('#save-name', 'Uat-Test');
+        await tappable(page, '[data-a="mkcode"]');
+        await page.locator('[data-a="mkcode"]').click();
+        await page.locator('#big-code').waitFor({ timeout: WAIT });
+        assert.ok(await page.locator('#save-sheet .saved', { hasText: SAVED }).isVisible());
+        await announced(page, SAVED);
+        assert.match(await sheetText(page), /Take a screenshot or write this down/);
+        const code = (await page.locator('#big-code').innerText()).trim();
+        const me = await uid(page);
+        await shot(page, `code-${size.width}`);
+        await page.locator('#saved-it:not([disabled])').click({ timeout: 10000 });
+        await page.waitForSelector('#save-modal', { state: 'hidden' });
+        assert.deepEqual(errors, []);
+        await ctx.close();
+
+        const next = await student(size);
+        await next.page.evaluate(() => window.agDash.openSave('have'));
+        await next.page.fill('#have-code', code);
+        await next.page.locator('[data-a="open"]').click();
+        await next.page.waitForFunction((id) => window.agDash && window.agDash.saveState === 'code' && window.AuthCore.auth.currentUser.uid === id, me, { timeout: WAIT });
+        await next.ctx.close();
+    });
+}
+
+test('a failed save code never says saved, and the button comes back', { skip }, async () => {
+    const { ctx, page } = await student();
+    await page.route(AUTH_CALLS, (r) => r.abort());
+    await askForCode(page);
+    await page.locator('#save-msg', { hasText: 'Check your internet connection' }).waitFor({ timeout: WAIT });
+    assert.equal(await page.locator('[data-a="mkcode"]').innerText(), 'Get my save code');
+    assert.ok(await page.locator('[data-a="mkcode"]').isEnabled());
+    assert.doesNotMatch(await sheetText(page), /saved/i);
+    assert.equal(await page.locator('#save-live').textContent(), '');
+    await ctx.close();
+});
+
+test('a slow save code says Still working after 8 seconds, then saved', { skip }, async () => {
+    const { ctx, page } = await student();
+    await page.route(AUTH_CALLS, async (r) => { await new Promise((ok) => setTimeout(ok, 10000)); await r.continue(); });
+    await askForCode(page);
+    await page.waitForTimeout(6000);
+    assert.equal(await page.locator('#save-msg').innerText(), '', 'not before 8 seconds');
+    await page.locator('#save-msg', { hasText: STILL }).waitFor({ timeout: 4000 });
+    assert.doesNotMatch(await sheetText(page), /progress is saved/i);
+    await shot(page, 'code-slow');
+    await page.unroute(AUTH_CALLS);
+    await page.locator('#big-code').waitFor({ timeout: WAIT });
+    await announced(page, SAVED);
+    assert.doesNotMatch(await sheetText(page), /Still working/);
+    await ctx.close();
+});
+
+for (const size of SIZES) {
+    test(`Google at ${size.width}: waiting, closed, failed, then confirmed`, { skip }, async () => {
+        const { ctx, page, errors } = await student(size);
+        await openSheet(page, 'o13');
+        await holdGoogle(page);
+        const go = page.locator('[data-a="gsave"]');
+        await tappable(page, '[data-a="gsave"]');
+        for (const [code, message] of [['auth/popup-closed-by-user', ''], ['auth/popup-blocked', 'Your browser blocked the Google window.']]) {
+            await go.click();
+            assert.equal(await go.innerText(), 'Waiting for Google…');
+            assert.ok(await go.isDisabled());
+            assert.equal(await page.evaluate(() => window.__onClick), true, 'the window opens on the click itself');
+            await page.evaluate((c) => window.__fail(c), code);
+            await page.waitForSelector('[data-a="gsave"]:not([disabled])');
+            assert.equal((await go.innerText()).trim(), 'Continue with Google');
+            assert.equal(await go.locator('svg').count(), 1, 'the logo is back');
+            assert.ok((await page.locator('#save-msg').innerText()).startsWith(message));
+            assert.equal(await page.locator('#save-msg').innerText() === '', message === '');
+            assert.doesNotMatch(await sheetText(page), /is saved/i);
+        }
+        await go.click();
+        assert.doesNotMatch(await sheetText(page), /is saved/i, 'nothing before Google answers');
+        await page.evaluate((w) => window.__pick(`uat-test-${w}-${Date.now()}`), size.width);
+        await page.locator('#save-title', { hasText: SAVED_GOOGLE }).waitFor({ timeout: WAIT });
+        await announced(page, SAVED_GOOGLE);
+        await tappable(page, '#save-sheet .btn.done');
+        await shot(page, `google-${size.width}`);
+        await page.locator('#save-sheet .btn.done').click();
+        await page.waitForSelector('#save-modal', { state: 'hidden' });
+        await page.waitForFunction(() => window.agDash.saveState === 'google', null, { timeout: WAIT });
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
+
+test('a slow Google save says Still working after 8 seconds; an account with a save says so', { skip }, async () => {
+    const who = `uat-test-twice-${Date.now()}`;
+    const first = await student();
+    await openSheet(first.page, 'o13');
+    await holdGoogle(first.page);
+    await first.page.locator('[data-a="gsave"]').click();
+    await first.page.locator('#save-msg', { hasText: STILL }).waitFor({ timeout: 11000 });
+    await shot(first.page, 'google-slow');
+    await first.page.evaluate((w) => window.__pick(w), who);
+    await first.page.locator('#save-title', { hasText: SAVED_GOOGLE }).waitFor({ timeout: WAIT });
+    await first.ctx.close();
+
+    const second = await student();
+    await openSheet(second.page, 'o13');
+    await second.page.evaluate((w) => { window.__google = async () => w; }, who);
+    await second.page.locator('[data-a="gsave"]').click();
+    await second.page.locator('#save-title', { hasText: 'Welcome back' }).waitFor({ timeout: WAIT });
+    assert.match(await sheetText(second.page), /already had saved progress/);
+    await announced(second.page, 'That Google account already had saved progress, so we opened it.');
+    await second.ctx.close();
+});
+
+test('the checkmark fades in under 200ms, and not at all with less motion', { skip }, async () => {
+    const tick = (page) => page.locator('#save-sheet .tick').evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { name: s.animationName, ms: parseFloat(s.animationDuration) * 1000 };
+    });
+    for (const [reducedMotion, less, fades] of [['no-preference', false, true], ['reduce', false, false], ['no-preference', true, false]]) {
+        const { ctx, page } = await student({ reducedMotion });
+        if (less) await page.evaluate(() => window.AG_MOTION.set('less'));
+        await askForCode(page);
+        await page.locator('#big-code').waitFor({ timeout: WAIT });
+        const t = await tick(page);
+        if (fades) { assert.equal(t.name, 'tick-in'); assert.ok(t.ms > 0 && t.ms < 200, `${t.ms}ms`); }
+        else assert.equal(t.name, 'none', `${reducedMotion}, less=${less}`);
+        await ctx.close();
+    }
+});
