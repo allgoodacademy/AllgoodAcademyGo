@@ -6,6 +6,9 @@
 //   - Save code, at 390, 1024 and 1366 wide: "Your progress is saved." on screen and announced,
 //     the screenshot reminder still there, and the code opens the same student on a new device.
 //   - A failed save never says "saved"; a slow one says "Still working" after 8 seconds.
+//   - AA-167: the name step refused or stalled still shows the code; a dropped reply is found
+//     on the next press; pressing again when already saved shows the same code. Each code opens
+//     the same student, with their progress, on a new device.
 //   - Google, with a STAND-IN for the Google window (the popup call in student-save.js is
 //     replaced; the link itself is a real one against the Auth emulator): waiting label, window
 //     closed, failure, slow, first save's confirmation, and an account that already has a save.
@@ -192,6 +195,107 @@ test('a slow save code says Still working after 8 seconds, then saved', { skip }
     await page.locator('#big-code').waitFor({ timeout: WAIT });
     await announced(page, SAVED);
     assert.doesNotMatch(await sheetText(page), /Still working/);
+    await ctx.close();
+});
+
+// --- AA-167: never lose a code --------------------------------------------------------------
+const LINK = /accounts:signUp/;
+// Something this student has finished, so "the same progress" is something to look at.
+const finishSomething = (page) => page.evaluate(async () => {
+    await window.AuthCore.saveModuleProgress('uat-test-walk', { done: 'yes' });
+});
+// The code on screen opens this student, and what they finished, on a second fresh browser.
+async function opensElsewhere(code, me) {
+    const next = await student();
+    await next.page.evaluate(() => window.agDash.openSave('have'));
+    await next.page.fill('#have-code', code);
+    await next.page.locator('[data-a="open"]').click();
+    await next.page.waitForFunction((id) => window.agDash && window.agDash.saveState === 'code' && window.AuthCore.auth.currentUser.uid === id, me, { timeout: WAIT });
+    const progress = await next.page.evaluate(() => window.AuthCore.loadModuleProgress('uat-test-walk'));
+    assert.equal(progress && progress.done, 'yes', 'progress came along');
+    await next.ctx.close();
+}
+async function shownSaved(page) {
+    await page.locator('#big-code').waitFor({ timeout: WAIT });
+    assert.ok(await page.locator('#save-sheet .saved', { hasText: SAVED }).isVisible());
+    await announced(page, SAVED);
+    return (await page.locator('#big-code').innerText()).trim();
+}
+
+test('a refused name step still shows the code and says saved', { skip }, async () => {
+    const { ctx, page, errors } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    await page.evaluate(() => { window.AuthCore.writeStudentProfile = async () => { throw new Error('uat: name refused'); }; });
+    await askForCode(page);
+    const code = await shownSaved(page);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a stalled name step shows the code within about 5 seconds', { skip }, async () => {
+    const { ctx, page } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    // The database stops answering; sign-in still works.
+    let held = 0;
+    await page.route((u) => u.host === EMU, () => { held += 1; });
+    const from = Date.now();
+    await askForCode(page);
+    const code = await shownSaved(page);
+    assert.ok(Date.now() - from < 5000, `${Date.now() - from}ms`);
+    assert.ok(held > 0, 'the name step really was stalled');
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a reply lost after the server saved: the next press finds the same code and student', { skip }, async () => {
+    const { ctx, page } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    let linked = 0;
+    await page.route(LINK, async (r) => { const res = await r.fetch(); if (res.ok()) linked += 1; await r.abort('connectionreset'); });
+    await askForCode(page);
+    await page.locator('#save-msg', { hasText: 'Check your internet connection' }).waitFor({ timeout: WAIT });
+    assert.equal(linked, 1, 'the server did save it');
+    assert.equal(await page.locator('#big-code').count(), 0);
+    assert.doesNotMatch(await sheetText(page), /saved/i);
+    await page.unroute(LINK);
+    await page.locator('[data-a="mkcode"]').click();
+    const code = await shownSaved(page);
+    assert.equal(await uid(page), me, 'the same account');
+    assert.equal(await page.evaluate(() => window.StudentSave.shownCode()), code);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a link that never reached the server: the next press saves this student', { skip }, async () => {
+    const { ctx, page } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    await page.route(LINK, (r) => r.abort());
+    await askForCode(page);
+    await page.locator('#save-msg', { hasText: 'Check your internet connection' }).waitFor({ timeout: WAIT });
+    assert.equal(await page.locator('#big-code').count(), 0);
+    assert.doesNotMatch(await sheetText(page), /saved/i);
+    await page.unroute(LINK);
+    await page.locator('[data-a="mkcode"]').click();
+    const code = await shownSaved(page);
+    assert.equal(await uid(page), me);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('pressing again when this session is already saved shows the same code', { skip }, async () => {
+    const { ctx, page } = await student();
+    await askForCode(page);
+    const code = await shownSaved(page);
+    const again = () => page.evaluate(async () => (await (await import('/js/student-save.js')).saveWithCode('Uat-Test')).code);
+    assert.equal(await again(), code, 'same page');
+    await page.reload();
+    await page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: WAIT });
+    assert.equal(await again(), code, 'after a reload, from the device');
     await ctx.close();
 });
 
