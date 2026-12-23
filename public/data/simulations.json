@@ -159,6 +159,32 @@
         "What has to happen first, and how long it takes",
         "What to keep when time runs short"
       ]
+    },
+    {
+      "id": "make-the-call",
+      "name": "Make the Call",
+      "url": "/jsh/skills-labs/make-the-call/",
+      "shelf": "skills-labs",
+      "present": true,
+      "steps": [
+        "1 step done",
+        "2 steps done",
+        "3 steps done (the balloon story)",
+        "4 steps done",
+        "5 steps done",
+        "6 steps done (both stories)"
+      ],
+      "subject": "Life skills: making decisions",
+      "grades": "Grades 6–8",
+      "minutes": "About 10 minutes",
+      "added": "2026-12-23",
+      "standard": "CASEL Responsible Decision-Making",
+      "blurb": "You can't steer a balloon. You can only choose.",
+      "learn": [
+        "What you know and what you're only guessing",
+        "What a choice costs, and who pays",
+        "When a new fact should change your plan"
+      ]
     }
   ]
 }

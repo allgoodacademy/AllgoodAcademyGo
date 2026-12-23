@@ -1239,7 +1239,7 @@ const STANDARD_CODE = [
   // for shape only, and every key must be an item the page can send.
   for (const m of REGISTRY.filter((x) => x.items && x.type === 'sim' && !x.retired)) {
     const where = `public/data/modules-registry.json row "${m.id}"`;
-    const LAB_ITEM = /^l[1-9]-(start|plan|finish)$/;   // a Skills Lab (AA-166): { skills: [catalog ids], level }
+    const LAB_ITEM = /^l[1-9]-(start|plan|finish|know|call|change)$/;   // a Skills Lab (AA-166): { skills: [catalog ids], level }
     const SIM_ITEM = /^(day-[1-9]|check-[1-9]|stand-(price|taste|sugar|juicer))$/;
     const SKILL_ID = /^[a-z]+(\.[a-z0-9-]+)+$/;
     let page = '';
@@ -1247,7 +1247,7 @@ const STANDARD_CODE = [
     if (typeof m.items !== 'object' || Array.isArray(m.items)) { fail(`${where}: a sim's \`items\` must map an item id to { skill, level }`); continue; }
     for (const [key, it] of Object.entries(m.items)) {
       if (m.shelf) {
-        if (!LAB_ITEM.test(key)) fail(`${where}: Skills Lab item "${key}" must be l<level>-start, -plan or -finish`);
+        if (!LAB_ITEM.test(key)) fail(`${where}: Skills Lab item "${key}" must be l<level>- and a move the page teaches (start, plan, finish; know, call, change)`);
         if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: Skills Lab item "${key}" names no skills`); continue; }
         for (const k of it.skills) if (!SK[k]) fail(`${where}: Skills Lab item "${key}" names skill "${k}", which is not in ${FILE}`);
         if (it.level !== Number(key[1])) fail(`${where}: Skills Lab item "${key}" needs level ${key[1]} (got ${JSON.stringify(it.level)})`);

@@ -501,10 +501,10 @@ test('Present mode: El Viaje and El Mundial show the class vote only in Present 
     });
 });
 
-/* ── The six simulations and the Skills Lab match (AA-60 VS3; Jolene's Lemonade joined in AA-155, Start It in AA-166) ─────────────── */
-const SIMS = { 'the-dig': '#present', watercycle: '#presentBtn', seasons: '#presentBtn', 'wolves-and-deer': '#presentBtn', snowball: '#presentBtn', 'jolenes-lemonade': '#present', 'start-it': '#present' };
+/* ── The six simulations and the Skills Labs match (AA-60 VS3; Jolene's Lemonade joined in AA-155, Start It in AA-166, Make the Call in AA-168) ─────────────── */
+const SIMS = { 'the-dig': '#present', watercycle: '#presentBtn', seasons: '#presentBtn', 'wolves-and-deer': '#presentBtn', snowball: '#presentBtn', 'jolenes-lemonade': '#present', 'start-it': '#present', 'make-the-call': '#present' };
 // Jolene's Lemonade kept the retired Challenge's URL; the rest live under /simulations/.
-const SIM_PATH = (slug) => (slug === 'jolenes-lemonade' ? '/educational-games/jolenes-lemonade-challenge/' : slug === 'start-it' ? '/jsh/skills-labs/start-it-plan-it-finish-it/' : `/simulations/${slug}/`);
+const SIM_PATH = (slug) => (slug === 'jolenes-lemonade' ? '/educational-games/jolenes-lemonade-challenge/' : slug === 'start-it' ? '/jsh/skills-labs/start-it-plan-it-finish-it/' : slug === 'make-the-call' ? '/jsh/skills-labs/make-the-call/' : `/simulations/${slug}/`);
 const simLook = (page, sel) => page.evaluate((sel) => {
     const b = document.querySelector(sel);
     return {
@@ -565,7 +565,7 @@ test('Present mode: one registered event, and the old per-activity names are gon
     const read = (p) => readFile(new URL(`../public/${p}`, import.meta.url), 'utf8');
     const reg = JSON.parse(await read('data/modules-registry.json'));
     const rows = (reg.modules || reg).filter((m) => (m.events || []).some((e) => /^(present|class|dig|wc|rs|wd|sb)_mode$/.test(e)));
-    assert.equal(rows.length, 12, 'four stories, ¿Ser o estar?, six simulations and one Skills Lab');
+    assert.equal(rows.length, 13, 'four stories, ¿Ser o estar?, six simulations and two Skills Labs');
     for (const m of rows) assert.deepEqual(m.events.filter((e) => /_mode$/.test(e) && e !== 'audio_mode'), ['present_mode'], m.id);
     const pages = [...STORIES.map((s) => `espanol/${s}/index.html`), 'espanol/ser-o-estar/index.html', ...Object.keys(SIMS).map((s) => `${SIM_PATH(s).slice(1)}index.html`), 'js/story-presentar.js'];
     for (const p of pages) assert.doesNotMatch(await read(p), /['"](class|dig|wc|rs|wd|sb)_mode['"]|log\('mode'/, p);

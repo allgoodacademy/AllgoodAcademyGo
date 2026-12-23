@@ -33,11 +33,11 @@ A round in no key (its scenario untagged and its category untagged) counts nowhe
 
 ## Skills Labs (AA-166)
 
-A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page's item ids and give each its skills and level: `"l1-start": { "skills": ["sel.self.first-step"], "level": 1 }`. Start It, Plan It, Finish It feeds three: `sel.self.first-step`, `sel.self.order-and-time`, `sel.self.finish-check`, at Levels 1 and 2.
+A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page's item ids and give each its skills and level: `"l1-start": { "skills": ["sel.self.first-step"], "level": 1 }`. Start It, Plan It, Finish It feeds three: `sel.self.first-step`, `sel.self.order-and-time`, `sel.self.finish-check`, at Levels 1 and 2. Make the Call (AA-168) feeds three more at Level 1: `sel.decide.know-or-guess` (`l1-know`), `sel.decide.name-the-cost` (`l1-call`) and `sel.decide.change-course` (`l1-change`). `l1-call` is right only when the choice and its cost are both right; `l1-change` only when the new fact and the new plan are both right.
 
 - **What counts:** the student's first try at an **on-your-own** story (`sim_check`, `firstTry: true`), right or not. Practice answers (`sim_predict`) and replays never count.
 - **Badges read the progress record** (`skill-badges-core.js` `firstTriesFromRecord()`), not events, so they follow the student to another device.
-- **A badge needs two different lessons.** Only this lab feeds these three skills today, so they can reach "On its way", not Earned, until a second lesson does.
+- **A badge needs two different lessons.** Each lab is the only one feeding its three skills today, so they can reach "On its way", not Earned, until a second lesson does.
 
 ## Historias (AA-145)
 
@@ -115,7 +115,7 @@ A student sees their own skills as badges: in the first section of **My badges**
 | Area | Ids | Colour / shade | Icon (`/assets/icons/`) |
 | --- | --- | --- | --- |
 | People | `sel.social.*`, `sel.conflict.*` | `#357889` / `#2D6473` | messages |
-| Self | `sel.self.*` | `#9B3B5A` / `#7A2B45` | think |
+| Self | `sel.self.*`, `sel.decide.*` | `#9B3B5A` / `#7A2B45` | think |
 | Safe | `dc.safety.*`, `dc.privacy.*`, `dc.security.*` | `#6D5EC4` / `#5B4B8A` | privacy |
 | Info | `dc.info.*` | `#2B5FA8` / `#1E4680` | perspective |
 | AI | `dc.ai.*` | `#CF4616` / `#B23A0F` | hint (a placeholder until an AI icon is drawn) |

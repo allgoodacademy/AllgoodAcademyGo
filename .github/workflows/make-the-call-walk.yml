@@ -1,0 +1,45 @@
+# Make the Call (AA-168, SL3), the second Skills Lab: from the dashboard tile through Level 1 to Done
+# and the teacher's report, on a laptop and a phone, once by keyboard only, and Present mode.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Make the Call walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/present-mode.js'
+      - 'public/js/skill-badges*.js'
+      - 'public/js/skill-finish.js'
+      - 'public/js/rating-prompt.js'
+      - 'public/jsh/skills-labs/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'public/data/simulations.json'
+      - 'firestore.rules'
+      - 'tests/make-the-call-walk.test.mjs'
+      - '.github/workflows/make-the-call-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:make-the-call-walk

@@ -1,0 +1,284 @@
+{
+ "voice_id": "aB4U67FJfwoHDsRCcI1A",
+ "voice_name": "Jodi v1.0",
+ "model": "eleven_v4",
+ "source": "Recorded in the ElevenLabs app (flow 1jz0Enu4ew1ch3tPTmr2) and cut in measured silence; there is no render script.",
+ "lines": [
+  {
+   "id": "open.1",
+   "onPage": [
+    "A hot air balloon doesn’t have a steering wheel."
+   ],
+   "spoken": "A hot air balloon doesn't have a steering wheel.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.2",
+   "onPage": [
+    "It goes wherever the wind goes."
+   ],
+   "spoken": "It goes wherever the wind goes.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.3",
+   "onPage": [
+    "But the wind can blow one way down low and another way up high."
+   ],
+   "spoken": "But the wind can blow one way down low and another way up high.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.4",
+   "onPage": [
+    "So the crew has to make a call. How high do we fly?"
+   ],
+   "spoken": "So the crew has to make a call. How high do we fly?",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.5",
+   "onPage": [
+    "The hard part is, you never know everything."
+   ],
+   "spoken": "The hard part is, you never know everything.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.6",
+   "onPage": [
+    "You find out what you can. You choose. And you watch for what changes."
+   ],
+   "spoken": "You find out what you can. You choose. And you watch for what changes.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.7",
+   "onPage": [
+    "Three moves.",
+    "Know it. Call it. Change it."
+   ],
+   "spoken": "Three moves. Know it. Call it. Change it.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "open.8",
+   "onPage": [
+    "In the U.S., with an instructor’s OK, you can fly a balloon by yourself at 14. This morning, you’re on the crew."
+   ],
+   "spoken": "In the U.S., with an instructor's OK, you can fly a balloon by yourself at fourteen. This morning, you're on the crew.",
+   "tag": "[warmly]",
+   "groups": "scene"
+  },
+  {
+   "id": "tip.know",
+   "onPage": [
+    "Somebody can sound sure and still be guessing. Ask, “Did anybody look?”"
+   ],
+   "spoken": "Somebody can sound sure and still be guessing. Ask, “Did anybody look?”",
+   "tag": "[warmly]",
+   "groups": "tip"
+  },
+  {
+   "id": "tip.call",
+   "onPage": [
+    "Every call costs something. Know what it costs, and who pays, before you go."
+   ],
+   "spoken": "Every call costs something. Know what it costs, and who pays, before you go.",
+   "tag": "[warmly]",
+   "groups": "tip"
+  },
+  {
+   "id": "tip.change",
+   "onPage": [
+    "What you’ve already spent is spent. Go by what’s true now."
+   ],
+   "spoken": "What you've already spent is spent. Go by what's true now.",
+   "tag": "[warmly]",
+   "groups": "tip"
+  },
+  {
+   "id": "q.school",
+   "onPage": [
+    "This is Pine Hill School. The second graders are waiting to see our balloon land.",
+    "They go in at 8:00."
+   ],
+   "spoken": "This is Pine Hill School. The second graders are waiting to see our balloon land. They go in at eight o'clock.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.barn",
+   "onPage": [
+    "And here’s our balloon, by the barn.",
+    "The school’s to the right, past the horses."
+   ],
+   "spoken": "And here's our balloon, by the barn. The school's to the right, past the horses.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.warm",
+   "onPage": [
+    "You can’t steer a balloon. It goes where the wind goes, so all you pick is how high.",
+    "Tap the height that gets you to the school."
+   ],
+   "spoken": "You can't steer a balloon. It goes where the wind goes, so all you pick is how high. Tap the height that gets you to the school.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.intro",
+   "onPage": [
+    "Before we fly, the crew calls in what they know about the wind."
+   ],
+   "spoken": "Before we fly, the crew calls in what they know about the wind.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.know",
+   "onPage": [
+    "Three of these people looked. One is only guessing.",
+    "Tap the guess. We’ll check it with a test balloon."
+   ],
+   "spoken": "Three of these people looked. One is only guessing. Tap the guess. We'll check it with a test balloon.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.know.again",
+   "onPage": [
+    "Three people tell you how they know. One doesn’t. Tap that one."
+   ],
+   "spoken": "Three people tell you how they know. One doesn't. Tap that one.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.call",
+   "onPage": [
+    "It’s 7:00. Captain Ruth needs two things: land by 8:00, and don’t scare the horses next door.",
+    "Tap the height you’d fly."
+   ],
+   "spoken": "It's seven o'clock. Captain Ruth needs two things: land by eight, and don't scare the horses next door. Tap the height you'd fly.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.cost",
+   "onPage": [
+    "Every call costs something, even a good one.",
+    "Tap what this one costs."
+   ],
+   "spoken": "Every call costs something, even a good one. Tap what this one costs.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.change",
+   "onPage": [
+    "It’s 7:15. You’re halfway there, and the horses are behind you. Three messages come in.",
+    "Tap the one that should change your plan."
+   ],
+   "spoken": "It's seven fifteen. You're halfway there, and the horses are behind you. Three messages come in. Tap the one that should change your plan.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.flight.next",
+   "onPage": [
+    "So what’s your new call?",
+    "Tap a height."
+   ],
+   "spoken": "So what's your new call? Tap a height.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.intro.1",
+   "onPage": [
+    "This is Jordan. His band plays the fall festival Sunday at 4:00."
+   ],
+   "spoken": "This is Jordan. His band plays the fall festival Sunday at four o'clock.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.intro.2",
+   "onPage": [
+    "He’s found three ways to get there with his amp."
+   ],
+   "spoken": "He's found three ways to get there with his amp.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.know",
+   "onPage": [
+    "Jordan checked three of these. One is only a guess.",
+    "Tap the guess. You get one try."
+   ],
+   "spoken": "Jordan checked three of these. One is only a guess. Tap the guess. You get one try.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.call",
+   "onPage": [
+    "Jordan can’t leave until 3:00. He needs two things: be there by 4:00, and don’t make anybody else miss out.",
+    "Tap the choice that fits."
+   ],
+   "spoken": "Jordan can't leave until three o'clock. He needs two things: be there by four, and don't make anybody else miss out. Tap the choice that fits.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.cost",
+   "onPage": [
+    "Jordan’s going with Sarah’s mom.",
+    "Tap what that costs, and who pays."
+   ],
+   "spoken": "Jordan's going with Sarah's mom. Tap what that costs, and who pays.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.change",
+   "onPage": [
+    "It’s 3:10. Jordan’s at Sarah’s house with his amp, and three things happen.",
+    "Tap the one that should change his plan."
+   ],
+   "spoken": "It's three ten. Jordan's at Sarah's house with his amp, and three things happen. Tap the one that should change his plan.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.own.next",
+   "onPage": [
+    "So what’s Jordan’s new call?",
+    "He still has to be there by 4:00."
+   ],
+   "spoken": "So what's Jordan's new call? He still has to be there by four o'clock.",
+   "tag": "[warmly]",
+   "groups": "question"
+  },
+  {
+   "id": "q.yours",
+   "onPage": [
+    "Get a piece of paper.",
+    "Think of a choice you have to make soon. Write what you know, then what you’re only guessing. Circle the one guess that could change your mind. Check that one before you decide."
+   ],
+   "spoken": "Get a piece of paper. Think of a choice you have to make soon. Write what you know, then what you're only guessing. Circle the one guess that could change your mind. Check that one before you decide.",
+   "tag": "[warmly]",
+   "groups": "question"
+  }
+ ]
+}

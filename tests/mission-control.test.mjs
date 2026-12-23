@@ -1068,7 +1068,7 @@ test('a Skills Lab (AA-166) is a sim in its own group: own kind, own count, own 
     const cat = buildCatalog(REGISTRY.modules);
     const group = cat.simPacks.find((p) => p.items.some((i) => i.id === 'start-it'));
     assert.equal(group.name, 'Skills Labs');
-    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab']]);
+    assert.deepEqual(group.items.map((i) => [i.id, i.type, i.kind]), [['start-it', 'sim', 'skill-lab'], ['make-the-call', 'sim', 'skill-lab']]);
     assert.ok(!cat.simPacks.find((p) => p.slug === 'simulations').items.some((i) => i.id === 'start-it'), 'not among the simulations');
     const s = assignmentSummary({ modules: [], games: [], sims: ['snowball', 'start-it'], catalog: cat });
     assert.equal(s.simCount, 1);
@@ -1264,7 +1264,7 @@ test('skills catalog: every Digital Decisions Case 2-6 is tagged, Cases 1 and 7 
         assert.deepEqual(Object.keys(DD_ITEMS[id]), ['1', '2', '3', '4', '5'], id);
     }
     const dd = Object.keys(SKILL_CAT).filter((k) => !k.startsWith('es.'));
-    assert.equal(dd.length, 16 + 13 + 23 + 2 + 3, 'the 16 Digital Decisions skills, the 13 AI Decisions skills (AA-142), the 23 Real World Ready and Room to Think skills (AA-143) and the 2 from games (AA-144: dc.info.check-accuracy, sel.self.reach-out) and the 3 from Start It, Plan It, Finish It (AA-166)');
+    assert.equal(dd.length, 16 + 13 + 23 + 2 + 3 + 3, 'the 16 Digital Decisions skills, the 13 AI Decisions skills (AA-142), the 23 Real World Ready and Room to Think skills (AA-143) and the 2 from games (AA-144: dc.info.check-accuracy, sel.self.reach-out) and the 3 from Start It, Plan It, Finish It (AA-166) and the 3 from Make the Call (AA-168)');
     for (const k of Object.keys(SKILL_CAT)) assert.ok(SKILL_CAT[k].canDo && SKILL_CAT[k].name && SKILL_CAT[k].studentName, k);
 });
 

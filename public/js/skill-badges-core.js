@@ -41,7 +41,7 @@ export const NOT_YET_MAX = 4;                // Not yet cards shown on My badges
    shade passes 4.5:1 on white). Green is never an area color. */
 export const AREAS = [
     { id: 'people', name: 'People skills', prefixes: ['sel.social.', 'sel.conflict.'], color: '#357889', shade: '#2D6473', icon: 'aa-icon-messages.svg' },
-    { id: 'self', name: 'Self and study', prefixes: ['sel.self.'], color: '#9B3B5A', shade: '#7A2B45', icon: 'aa-icon-think.svg' },
+    { id: 'self', name: 'Self and study', prefixes: ['sel.self.', 'sel.decide.'], color: '#9B3B5A', shade: '#7A2B45', icon: 'aa-icon-think.svg' },
     { id: 'safe', name: 'Staying safe', prefixes: ['dc.safety.', 'dc.privacy.', 'dc.security.'], color: '#6D5EC4', shade: '#5B4B8A', icon: 'aa-icon-privacy.svg' },
     { id: 'info', name: 'Checking information', prefixes: ['dc.info.'], color: '#2B5FA8', shade: '#1E4680', icon: 'aa-icon-perspective.svg' },
     // aa-icon-hint.svg until the Art Director draws the AI icon (follow-up).
