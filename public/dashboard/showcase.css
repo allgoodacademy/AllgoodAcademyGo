@@ -215,6 +215,13 @@ dialog.sc-detail::backdrop{background:rgba(3,7,12,.74);backdrop-filter:blur(10px
 
 /* ---------- account menu ---------- */
 .sc-acct{position:fixed;right:var(--sc-pad);top:66px;z-index:40;width:320px;max-height:calc(100vh - 80px);overflow:auto;background:#16263A;border:1px solid var(--sc-line);border-radius:16px;padding:8px;box-shadow:0 24px 60px -16px rgba(0,0,0,.8)}
+/* AA-171: a menu grows out of the corner by its button in 120ms; closing is instant. It's a
+   transition from @starting-style, so it runs only as the menu appears (never when an open one is
+   redrawn or Motion changes), and clicks and focus work from the first frame. */
+.sc-acct{transform-origin:top right;transition:opacity .12s ease-out,transform .12s ease-out}
+@starting-style{.sc-acct{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){html:not(.ag-motion-full) .sc-acct{transition:none}}
+html.ag-motion-less .sc-acct{transition:none}
 .sc-acct-h{display:flex;gap:12px;align-items:center;padding:10px 10px 12px;border-bottom:1px solid var(--sc-line);margin-bottom:6px}
 .sc-acct-h b{display:block;font-size:16px;overflow-wrap:anywhere}
 .sc-acct-h small{color:var(--sc-faint);font-size:13px}
@@ -377,14 +384,14 @@ html.ag-sc-teacher .sc-sonly{display:none!important}
 
 /* the class pill */
 .sc-clsw[hidden]{display:none}
-.sc-clsbtn{display:flex;align-items:center;gap:8px;max-width:340px;border:1px solid var(--sc-line);background:rgba(255,255,255,.08);border-radius:999px;padding:7px 12px 7px 12px;cursor:pointer;font-weight:700;font-size:13.5px}
+.sc-clsbtn{display:flex;align-items:center;gap:8px;max-width:340px;min-width:44px;min-height:44px;border:1px solid var(--sc-line);background:rgba(255,255,255,.08);border-radius:999px;padding:7px 12px 7px 12px;cursor:pointer;font-weight:700;font-size:13.5px}
 .sc-clsbtn:hover{background:rgba(255,255,255,.16)}
 .sc-clsbtn .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-clsbtn .cc{font-family:'Courier New',monospace;letter-spacing:.08em;color:var(--sc-soft);white-space:nowrap}
 .sc-clsbtn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sc-dotg{flex:none;width:8px;height:8px;border-radius:50%;background:#6FD39B;display:inline-block}
 .sc-dotg.off{background:rgba(255,255,255,.3)}
-.sc-clsmenu{right:auto;left:auto;right:calc(var(--sc-pad) + 56px)}
+.sc-clsmenu{right:auto;left:auto;right:calc(var(--sc-pad) + 56px);transform-origin:top left}   /* its button is to the left at every width */
 .sc-clsmenu .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .sc-clsmenu .grow small{font-weight:400;color:var(--sc-faint)}
 .sc-clsmenu .sc-ai em{color:var(--sc-faint);font-family:'Courier New',monospace;letter-spacing:.06em}
@@ -902,7 +909,7 @@ dialog.sc-detail{overflow-x:hidden}
    marked option has a white 2px outline as well as its fill, so it never depends on color. */
 .sc-srch{position:relative;display:flex;align-items:center}
 .sc-srch-btn{display:none}
-.sc-srch-box{display:flex;align-items:center;gap:8px;width:var(--srch-w,230px);height:42px;padding:0 6px 0 14px;border-radius:999px;
+.sc-srch-box{display:flex;align-items:center;gap:8px;width:var(--srch-w,230px);height:44px;padding:0 6px 0 14px;border-radius:999px;
   background:rgba(255,255,255,.08);border:1px solid var(--sc-line);transition:background .2s,border-color .2s}
 .sc-srch-box:hover{background:rgba(255,255,255,.12)}
 .sc-srch-box:focus-within{background:var(--sc-card);border-color:#fff}
