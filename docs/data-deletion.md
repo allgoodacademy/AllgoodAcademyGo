@@ -8,8 +8,8 @@ confirmation.
 
 | Tool (Insider → Tools) | Function | What it deletes |
 |---|---|---|
-| **Delete a user's data** (also People → profile drawer → **Delete**, and People → tick rows → **Delete…** for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, plan documents and recruit code, a teacher's notices from Allgood Academy (`teacher_notices`, AA-75), a teacher's module check-ins (`teacher_checkins`, TF1, AA-123), and what the team logged about contacting them (`teacher_contacts`, with their `weekly_report_log`; CH1, AA-184). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
-| **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions and rubric taps, every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, the class code on every profile that points at it, and the code wherever the stored Insider summaries (`insider_summary/*`) and daily history (`insider_daily/*`) name it (those documents are edited, not deleted; AA-75). With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
+| **Delete a user's data** (also People → profile drawer → **Delete**, and People → tick rows → **Delete…** for many) | `adminDeleteUsers` | One person: their sign-in account, their profile and everything under it, sessions, events, messages, ratings, topic picks, class memberships and extras, the teacher's rubric taps on them, their ballot in a class that is live right now (`live_ballots`, AA-188), plan documents and recruit code, a teacher's notices from Allgood Academy (`teacher_notices`, AA-75), a teacher's module check-ins (`teacher_checkins`, TF1, AA-123), and what the team logged about contacting them (`teacher_contacts`, with their `weekly_report_log`; CH1, AA-184). Classes a teacher owns are kept. Preview, then type `DELETE <n>`. |
+| **Delete a class** | `adminDeleteClass` | One class code: the class, its presented sessions, rubric taps, video tallies and live classes (`live`, `live_ballots`, `live_results`, AA-188), every membership and extra, `class_summary/{code}`, the teacher's free-class marker if it names this class, the class code on every profile that points at it, and the code wherever the stored Insider summaries (`insider_summary/*`) and daily history (`insider_daily/*`) name it (those documents are edited, not deleted; AA-75). With **Also delete these students' data**, it also deletes each student who is in no other class (as above). Preview, then type `DELETE <code>`. |
 
 Always run the preview first and read the counts. The real run deletes what the preview
 counted, as long as nobody changed anything in between.
@@ -44,6 +44,10 @@ Separate from the requests below, **`retentionMonthly`** (`functions/retention.j
 from a parent, teacher or district) removes the student from the stored totals without folding
 them, so Insider's All-time figures go down by that student. That is on purpose for now; see the
 PR's Steward notes (AA-86).
+
+## 0b. Live ballots go on their own (AA-188, 2026-12-23)
+
+When a teacher presses **End class** in a live lesson, the board deletes every ballot. If they don't, `functions/live-sweep.js` does it: once a day (06:20 UTC, inside `channelPull`) it deletes the ballots of every class whose live record has ended, is gone, or hasn't changed for 3 hours. A class that is live is left alone. What stays is `live_results`: counts per stop, with no student in them, deleted with the class.
 
 ## 1. A parent asks us to delete their child's data
 

@@ -67,6 +67,10 @@ async function seed() {
     w.set(root.collection('classrooms').doc('CLASS1').collection('rubric_scores').doc('s0_el-viaje'), { uid: 's0', story: 'el-viaje', levels: { 0: 2, 1: 1, 2: 2, 3: 0 } });
     // SB1 (AA-141): skill badge events. s0 earned two and opened My skills; s1 earned one and pressed
     // a next link; the test account's and a 40-day-old one never count.
+    // Teach it live (AA-188): two this month by one teacher, one long ago by another, one by a test account.
+    const lev = (id, uid, action, ms) => w.set(root.collection('events').doc(id), { uid, role: 'teacher', isGuest: false, module: 'the-dig', stream: 'teacher', event: 't_action', meta: { action, itemId: 'the-dig', count: 24 }, ts: ts(ms) });
+    lev('lv1', 't1', 'live_start', NOW - DAY); lev('lv2', 't1', 'live_start', NOW - 5 * DAY); lev('lv2e', 't1', 'live_end', NOW - 5 * DAY);
+    lev('lv3', 't3', 'live_start', NOW - 60 * DAY); lev('lv4', 'tteach', 'live_start', NOW - DAY);
     const bev = (id, uid, event, ms, meta = {}) => w.set(root.collection('events').doc(id), { uid, role: 'student', isGuest: true, module: 'privacy-security', stream: event === 'badge_earned' ? 'core' : 'skills', event, meta, ts: ts(ms) });
     bev('b1', 's0', 'badge_earned', NOW - DAY, { skill: 'dc.security.passwords' });
     bev('b2', 's0', 'badge_earned', NOW - DAY, { skill: 'dc.safety.spot-scam' });
@@ -150,6 +154,10 @@ test('skill badges (SB1, AA-141): the path doc counts the last 30 days, never a 
     const p = (await root.collection('insider_summary').doc('path').get()).data();
     assert.deepEqual(p.badges, { days: 30, earned: 3, students: 2, nextClicks: 1, opens: 1 });
     assert.doesNotMatch(JSON.stringify(p.badges), /dc\.|s0|s1/);
+});
+test('Teach it live (TL1, AA-188): live classes run and how many different teachers, never a test account', async () => {
+    const p = (await root.collection('insider_summary').doc('path').get()).data();
+    assert.deepEqual(p.live, { days: 30, classes: 2, teachers: 1, all: { classes: 3, teachers: 2 } });
 });
 test('class_summary holds counts only, for Mission Control', async () => {
     const c = (await root.collection('class_summary').doc('CLASS1').get()).data();

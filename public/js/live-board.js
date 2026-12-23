@@ -1,0 +1,325 @@
+// TEACH IT LIVE, the board (AA-188, TL1, 2026-12-23): the teacher's side of the live kit.
+//
+//   const { openBoard } = await import('/js/live-board.js');
+//   openBoard(lesson, { uid, code, group })          start (or come back to) this class's live lesson
+//   setUpBoard(lesson, { uid, classes, group, askGroup })   choose the class (and level) first
+//
+// The board is drawn from the live record alone (live-core.js): every button works out the next
+// record and writes it, and the listener draws what is there. So a reload, a laptop that slept and a
+// second screen all show the same place. What the lesson gives is in docs/live-kit.md.
+//
+// Counts only, on purpose: nothing here knows or shows a name, and no right answer is marked until
+// the class checks it. Nobody types words anywhere; Count hands takes numbers.
+import {
+    doc, collection, query, where, getDoc, getDocs, getDocsFromServer, onSnapshot, writeBatch, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import {
+    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, hereOf, answeredOf, paceOf, reportRows, endMeta,
+} from '/js/live-core.js';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const at = (code, ...rest) => { const c = window.AuthCore; return ['artifacts', c.appId, 'classrooms', code, ...rest]; };
+const liveRef = (code) => doc(window.AuthCore.db, ...at(code, 'live', 'now'));
+const ballotsOf = (code) => collection(window.AuthCore.db, ...at(code, 'live_ballots'));
+const newRun = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
+const track = (action, meta) => { try { const t = window.Telemetry && window.Telemetry.teacher; if (t) t.action(action, meta); } catch (e) { /* counting never stops a class */ } };
+
+// This teacher's classes, [{ code, name, live }]: `live` when this lesson is running there now.
+export async function myLiveClasses(uid, lessonId) {
+    const c = window.AuthCore;
+    const snap = await getDocs(query(collection(c.db, 'artifacts', c.appId, 'classrooms'), where('teacherUid', '==', uid)));
+    const out = snap.docs.map((d) => ({ code: d.id, name: d.data().name || (d.data().teacherName ? `${d.data().teacherName}'s class` : 'My class') }));
+    await Promise.all(out.map(async (k) => {
+        const s = await getDoc(liveRef(k.code)).catch(() => null);
+        k.live = !!(s && s.exists() && s.data().lesson === lessonId && isLive(s.data()));
+    }));
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Which class, and (from the dashboard, where the start screen was skipped) which level.
+export function setUpBoard(lesson, { uid, classes, group, askGroup }) {
+    const { body, foot } = lesson.host;
+    lesson.enter('setup');
+    const pick = classes.find((c) => c.live) || classes[0];
+    const radios = (name, list, on) => `<div class="lk-pick">${list.map(([v, t, note]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}${note ? `<small>${esc(note)}</small>` : ''}</span></label>`).join('')}</div>`;
+    body.innerHTML = `<span class="lk-tag">Live with your class</span><h2>Teach it live</h2>
+        ${classes.length > 1 ? `<fieldset><legend class="lk-q">Which class?</legend>${radios('lk-class', classes.map((c) => [c.code, c.name, c.live ? `${c.code} · live now` : c.code]), pick.code)}</fieldset>` : ''}
+        ${askGroup ? `<fieldset><legend class="lk-q">${esc(lesson.groupAsk)}</legend>${radios('lk-group', lesson.groups, group)}</fieldset>` : ''}`;
+    foot.innerHTML = '<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-open" type="button">Open the lobby</button>';
+    const val = (n, d) => { const r = body.querySelector(`input[name="${n}"]:checked`); return r ? r.value : d; };
+    foot.querySelector('#lk-back').onclick = () => lesson.leave();
+    foot.querySelector('#lk-open').onclick = () => openBoard(lesson, { uid, code: val('lk-class', pick.code), group: val('lk-group', group) });
+    const h = body.querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true });
+}
+
+export async function openBoard(lesson, { uid, code, group }) {
+    const { body, foot, bar } = lesson.host;
+    const HANDS_KEY = `ag-live-hands-${code}`;
+    let rec = null, ballots = [], hands = null, drawn = '', heard = false, stops = [], tick = 0, closed = false, busy = false, ending = false, slow = 0;
+    const $ = (id) => body.querySelector(`#${id}`) || foot.querySelector(`#${id}`);
+    const say = (t) => lesson.say(t);
+
+    // ---- writing ------------------------------------------------------------------------------
+    const clean = (r) => { const { startedAt, changedAt, ...rest } = r; return { ...rest, startedAt: startedAt || serverTimestamp(), changedAt: serverTimestamp() }; };
+    // `keep`: the class's counts go to its report in the same write as they go up on the board.
+    function write(next, { keep = false } = {}) {
+        const b = writeBatch(window.AuthCore.db);
+        b.set(liveRef(code), clean(next));
+        if (keep) {
+            const first = Object.keys(rec.counts).length === 0;
+            b.set(doc(window.AuthCore.db, ...at(code, 'live_results', next.run)), {
+                v: 1, lesson: next.lesson, classroomCode: code, teacherUid: uid, group: next.group, here: hereOf(next, ballots), counts: next.counts,
+                ...(first ? { createdAt: serverTimestamp() } : {}), updatedAt: serverTimestamp(),
+            }, { merge: true });
+        }
+        return b.commit().catch((e) => { console.warn('[live] not saved', e && e.code); trouble('That didn\'t save. Check your connection, then try again.'); throw e; });
+    }
+    // 3 hours with no change and the class is over: a laptop that slept that long gets its report.
+    const stale = () => !!(rec && rec.changedAt && !isLive(rec));
+    const go = (next, opts) => { if (stale()) { end(); return; } write(next, opts).catch(() => {}); };
+    async function clearBallots(all) {
+        const snap = await getDocs(ballotsOf(code));
+        const old = snap.docs.filter((d) => all || d.data().run !== rec.run);
+        for (let i = 0; i < old.length; i += 400) {
+            const b = writeBatch(window.AuthCore.db);
+            old.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+            await b.commit();
+        }
+    }
+
+    // ---- the bar: join code, their own pace, end ------------------------------------------------
+    const ctl = document.createElement('div');
+    ctl.className = 'lk-ctl';
+    ctl.innerHTML = `<span class="lk-net" role="status"></span><span class="lk-join">Join: <b>${esc(code)}</b></span><button class="lk-ghost" type="button" data-lk="own">Let them finish on their own</button><button class="lk-ghost" type="button" data-lk="end">End class</button>`;
+    ctl.querySelector('[data-lk="own"]').onclick = own;
+    ctl.querySelector('[data-lk="end"]').onclick = end;
+    const net = ctl.querySelector('.lk-net');
+    const online = (ok) => { net.textContent = ok ? '' : 'Reconnecting…'; };
+    function trouble(t) { net.textContent = t; }
+    const offline = () => online(false);
+    window.addEventListener('offline', offline);
+    const woke = () => { if (document.visibilityState === 'visible' && !closed && stale()) end(); };
+    document.addEventListener('visibilitychange', woke);
+
+    // ---- drawing --------------------------------------------------------------------------------
+    const stop = () => lesson.stops(rec.group)[rec.stop];
+    const opts = (s) => rec.order[s.id].map((id) => s.opts.find((o) => o[0] === id));
+    const answer = (s) => s.opts.find((o) => o[2])[0];
+    const head = (s) => `<span class="lk-tag">${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
+    const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+
+    function draw() {
+        clearInterval(tick);
+        const s = stop();
+        ctl.querySelector('[data-lk="own"]').hidden = rec.phase === 'own';
+        ({ lobby: drawLobby, film: () => lesson.film(() => go(moves.ask(rec, 0, 1))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
+        body.scrollTop = 0;
+    }
+    function drawLobby() {
+        lesson.scene('lobby');
+        body.innerHTML = `<div class="lk-lob"><span class="lk-tag">Live with your class</span><h2 class="sr">Join this class</h2><p class="lk-url">allgoodacademy.com/join</p><p class="lk-code" aria-label="Class code ${esc([...code].join(' '))}">${esc(code)}</p><p class="lk-here" id="lk-here" role="status"></p><div class="lk-seats" id="lk-seats" aria-hidden="true"></div><p class="lk-hint">Students already in your class don't need the code. They see it on their Home.</p></div>`;
+        foot.innerHTML = '<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-go" type="button">Start the intro</button>';
+        $('lk-back').onclick = () => end({ quiet: true });
+        $('lk-go').onclick = () => { track('live_start', { itemId: rec.lesson, count: hereOf(rec, ballots) }); go(moves.film(rec)); };
+        say(`Lobby. Students join at allgoodacademy.com/join with the code ${[...code].join(' ')}.`);
+        update();
+    }
+    function drawVote(s) {
+        const two = rec.round === 2;
+        lesson.scene('vote', s, rec.stop);
+        body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2>${esc(s.title)}</h2><p>${two ? 'You\'ve heard each other\'s reasons. Keep your answer or change it.' : s.setup}</p><p class="lk-q">${two ? 'Vote again: ' : ''}${esc(s.q)}</p>
+            <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${esc(o[1])}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
+        foot.innerHTML = '<div class="lk-tally"><b id="lk-n" role="status"></b><span aria-hidden="true"><i id="lk-bar"></i></span></div><p class="lk-few" id="lk-few" hidden></p><button class="lk-ghost" id="lk-count" type="button">Count hands</button><button class="lk-cta" id="lk-show" type="button">Show answers</button>';
+        $('lk-count').onclick = () => { hands = hands ? null : {}; keepHands(); drawHands(s, true); };
+        $('lk-show').onclick = show;
+        drawHands(s, false);
+        if (rec.phase === 'vote') say(`${two ? 'Vote again.' : 'Voting is open.'} ${s.q}`);
+        else show();   // the page was reloaded between closing the vote and counting it
+    }
+    const handsFor = () => `${rec.run}|${rec.stopId}|${rec.round}`;
+    function keepHands() { try { if (hands) sessionStorage.setItem(HANDS_KEY, JSON.stringify({ k: handsFor(), hands })); else sessionStorage.removeItem(HANDS_KEY); } catch (e) { /* not kept over a reload */ } }
+    function readHands() { try { const h = JSON.parse(sessionStorage.getItem(HANDS_KEY)); return h && h.k === handsFor() ? h.hands : null; } catch (e) { return null; } }
+    function drawHands(s, focus) {
+        $('lk-count').textContent = hands ? 'Use devices' : 'Count hands';
+        $('lk-hands').innerHTML = !hands ? '' : `<fieldset class="lk-hands"><legend>No devices? Type the hands you count.</legend><div>${opts(s).map((o, k) => `<label>${LETTERS[k]}<input type="number" min="0" max="99" inputmode="numeric" data-h="${esc(o[0])}" value="${hands[o[0]] == null ? '' : hands[o[0]]}" aria-label="Hands for ${LETTERS[k]}: ${esc(o[1])}"></label>`).join('')}</div></fieldset>`;
+        $('lk-hands').querySelectorAll('input').forEach((i) => { i.oninput = () => { hands[i.dataset.h] = i.value; keepHands(); update(); }; });
+        if (focus) { const i = $('lk-hands').querySelector('input'); (i || $('lk-count')).focus(); }
+        update();
+    }
+    // The parts that move while a screen is up: the counts.
+    function update() {
+        if (!rec) return;
+        const here = hereOf(rec, ballots);
+        if (rec.phase === 'lobby' && $('lk-here')) {
+            const t = `${n(here, 'student is', 'students are')} here`;
+            if ($('lk-here').textContent !== t) $('lk-here').innerHTML = `<b>${here}</b> ${here === 1 ? 'student is' : 'students are'} here`;
+            $('lk-seats').innerHTML = Array.from({ length: Math.min(60, here) }, () => '<i></i>').join('');
+        } else if ((rec.phase === 'vote' || rec.phase === 'count') && $('lk-n')) {
+            const k = hands ? sum(cleanHands(rec, hands)) : answeredOf(rec, ballots);
+            const t = hands ? n(k, 'hand', 'hands') : `${k} of ${here} answered`;
+            if ($('lk-n').textContent !== t) $('lk-n').textContent = t;
+            $('lk-bar').style.width = `${hands ? (k ? 100 : 0) : Math.min(100, (k / Math.max(1, here)) * 100)}%`;
+            const need = hands ? 1 : MIN_SHOW, b = $('lk-show');
+            const off = busy || k < need;
+            b.disabled = off;
+            b.textContent = busy ? 'Counting…' : 'Show answers';
+            const few = $('lk-few');
+            few.hidden = !!hands || busy || k >= need;
+            few.textContent = here < MIN_SHOW ? 'Fewer than 5 on devices? Count hands instead.' : 'Show answers opens at 5 answers.';
+        } else if (rec.phase === 'own' && $('lk-pace')) {
+            const p = paceOf(rec, ballots);
+            $('lk-pace').innerHTML = [[lesson.paceWords[0], p.go], [lesson.paceWords[1], p.mesa], ['Finished', p.done]].map(([t, k]) => `<div class="lk-prow"><span>${esc(t)}</span><span>${k}</span></div><div class="lk-pbar" aria-hidden="true"><i style="width:${(k / Math.max(1, here)) * 100}%"></i></div>`).join('');
+        }
+    }
+    // Close the vote, then read every ballot from the server: nobody can change one in between.
+    async function show() {
+        if (busy) return;
+        if (hands) { go(moves.show(rec, cleanHands(rec, hands), true), { keep: true }); return; }
+        busy = true; update();
+        try {
+            if (rec.phase !== 'count') await write(moves.close(rec));
+            const snap = await getDocsFromServer(query(ballotsOf(code), where('run', '==', rec.run)));
+            ballots = snap.docs.map((d) => d.data());
+            busy = false;
+            await write(moves.show({ ...rec, phase: 'count' }, tally(rec, ballots), false), { keep: true });
+        } catch (e) {
+            console.warn('[live] the count did not finish', e && e.code);
+            busy = false; trouble('The count didn\'t finish. Press Show answers to try again.'); update();
+        }
+    }
+    function drawBars(s) {
+        const c = rec.counts[s.id] || {}, now = c[`r${rec.round}`] || {}, two = rec.round === 2, tot = sum(now) || 1, split = isSplit(now);
+        lesson.scene('bars', s, rec.stop);
+        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p class="lk-q">${esc(s.q)}</p>
+            <ol class="lk-big" aria-label="${two ? 'First vote and second vote' : 'Votes'} for each choice">${opts(s).map((o, k) => {
+                const v = now[o[0]] || 0, was = two ? (c.r1 || {})[o[0]] || 0 : null;
+                return `<li><u data-w="${(v / tot) * 100}"></u><i>${LETTERS[k]}</i><span>${esc(o[1])}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
+            }).join('')}</ol>
+            <p class="lk-nudge">${two ? 'First vote on the left, second vote on the right. Ask someone who changed: what convinced you?' : split ? 'The room is split. That\'s a good time to talk it over.' : `Most of the class agrees. Ask one student for a reason, then ${esc(lesson.checkWord.toLowerCase())}.`}</p>`;
+        const ck = (main) => `<button class="${main ? 'lk-cta' : 'lk-ghost'}" id="lk-check" type="button">${esc(lesson.checkWord)}</button>`;
+        foot.innerHTML = two ? ck(true) : split ? `${ck(false)}<button class="lk-cta" id="lk-talk" type="button">Talk it over, 1 minute</button>` : `<button class="lk-ghost" id="lk-talk" type="button">Talk it over</button>${ck(true)}`;
+        $('lk-check').onclick = () => go(moves.rock(rec));
+        if ($('lk-talk')) $('lk-talk').onclick = () => go(moves.talk(rec, Date.now()));
+        setTimeout(() => body.querySelectorAll('.lk-big u').forEach((u) => { u.style.width = `${u.dataset.w}%`; }), 40);
+        say('The answers are on the board.');
+    }
+    function drawTalk(s) {
+        lesson.scene('talk', s, rec.stop);
+        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p class="lk-clock" id="lk-clock" role="timer"></p><p class="lk-talk1">Turn to someone near you.</p><p class="lk-talk2">${esc(lesson.talkAsk)}</p>`;
+        foot.innerHTML = '<button class="lk-ghost" id="lk-more" type="button">Add 30 seconds</button><button class="lk-cta" id="lk-again" type="button">Vote again</button>';
+        $('lk-more').onclick = () => go(moves.more(rec, Date.now()));
+        $('lk-again').onclick = () => go(moves.ask(rec, rec.stop, 2));
+        let told = false;
+        const show2 = () => {
+            const left = Math.max(0, Math.min(3600, Math.ceil((rec.until - Date.now()) / 1000)));
+            if ($('lk-clock')) $('lk-clock').textContent = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Time';
+            if (left) told = false; else if (!told) { told = true; say('Time. Vote again when you\'re ready.'); }
+        };
+        show2(); tick = setInterval(show2, 250);
+        say('Talk it over. One minute.');
+    }
+    function drawRock(s) {
+        const c = rec.counts[s.id] || {}, a = answer(s), last = rec.stop === rec.stops.length - 1;
+        const of = (r) => `${(r || {})[a] || 0} of ${sum(r)}`;
+        const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
+        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2><div class="lk-ans"><b>${esc(lesson.answerWord)}</b><span>${esc(s.opts.find((o) => o[2])[1])}</span></div>${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
+        foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
+        $('lk-next').onclick = () => (last ? own() : go(moves.ask(rec, rec.stop + 1, 1)));
+        lesson.scene('rock', s, rec.stop);
+        say(s.head);
+    }
+    function own() {
+        if (rec.phase === 'lobby') track('live_start', { itemId: rec.lesson, count: hereOf(rec, ballots) });
+        const meta = endMeta(rec, hereOf(rec, ballots));
+        track('live_own_pace', { itemId: rec.lesson, stopsAnswered: meta.stopsAnswered, count: meta.count });
+        go(moves.own(rec));
+    }
+    function drawOwn() {
+        lesson.scene('own');
+        body.innerHTML = `<span class="lk-tag">On their own</span><h2>Everyone's at their own pace now</h2><p>${lesson.ownText}</p><div id="lk-pace"></div><p class="lk-hint">Counts only up here. Who finished is in your class report.</p>`;
+        foot.innerHTML = '<button class="lk-ghost" id="lk-bring" type="button">Bring everyone back</button><button class="lk-cta" id="lk-end" type="button">End class</button>';
+        $('lk-bring').onclick = () => go(moves.back(rec));
+        $('lk-end').onclick = () => end();
+        say('Everyone is at their own pace now.');
+        update();
+    }
+
+    // ---- the end ---------------------------------------------------------------------------------
+    // The record says "end" first, so no phone writes again; then every ballot goes.
+    async function end({ quiet = false } = {}) {
+        if (busy || ending) return;
+        ending = true;
+        const before = rec, here = hereOf(rec, ballots);
+        try { await write(moves.end(rec)); } catch (e) { ending = false; return; }
+        if (before.phase !== 'lobby') track('live_end', endMeta(before, here));
+        closeUp();
+        clearBallots(true).catch((e) => console.warn('[live] ballots left for the nightly sweep', e && e.code));
+        if (quiet === true) { lesson.leave(); return; }
+        drawReport(before);
+    }
+    function drawReport(r) {
+        lesson.scene('report');
+        const list = lesson.stops(r.group).map((s) => ({ id: s.id, title: s.title, answer: answer(s) }));
+        const { rows, again } = reportRows(r.counts, list);
+        body.innerHTML = `<div class="lk-rep"><span class="lk-tag">Only you see this</span><h2 tabindex="-1">${esc(lesson.reportHead)}</h2><p>Class counts from the live votes. No names, and nothing is graded.</p><div class="lk-two">
+            <section><h3>${esc(lesson.reportHits)}</h3>${reportTable(rows, lesson.stopWord)}</section>
+            <section><h3>What to do next</h3>${again ? `<p><b>Look again at: ${esc(again.title)}</b></p><p>It had the fewest matches. Open it tomorrow as a warm-up and ask for reasons first.</p>` : ''}<p>${lesson.reportAlone}</p></section></div></div>`;
+        foot.innerHTML = '<button class="lk-ghost" id="lk-home" type="button">Back to the start</button><button class="lk-cta" id="lk-anew" type="button">Teach it live again</button>';
+        $('lk-home').onclick = () => lesson.leave();
+        $('lk-anew').onclick = () => openBoard(lesson, { uid, code, group: r.group });
+        body.scrollTop = 0; body.querySelector('h2').focus({ preventScroll: true });
+        say('Class ended. Your class counts are on the board.');
+    }
+    function closeUp() {
+        closed = true; clearInterval(tick); clearTimeout(slow); stops.forEach((f) => f()); stops = []; ctl.remove();
+        window.removeEventListener('offline', offline);
+        document.removeEventListener('visibilitychange', woke);
+        hands = null; try { sessionStorage.removeItem(HANDS_KEY); } catch (e) { /* nothing kept */ }
+    }
+
+    // ---- start, or come back ------------------------------------------------------------------------
+    lesson.enter('board');
+    body.innerHTML = '<p class="lk-hint" role="status">Opening your class…</p>'; foot.innerHTML = '';
+    let snap;
+    try { snap = await getDoc(liveRef(code)); } catch (e) {
+        console.warn('[live] could not open', e && e.code);
+        body.innerHTML = '<h2>That class didn\'t open</h2><p>Check your connection, then try again. If this class is read-only on your plan, live lessons are off for it too.</p>';
+        foot.innerHTML = '<button class="lk-cta" id="lk-home" type="button">Back to the start</button>';
+        $('lk-home').onclick = () => { closeUp(); lesson.leave(); };
+        return;
+    }
+    const was = snap.exists() ? snap.data() : null;
+    lesson.remember(code);
+    bar.appendChild(ctl);
+    if (was && isLive(was) && was.lesson === lesson.id) { rec = was; lesson.resume(was); } else {
+        lesson.resume({ group });
+        rec = newRecord({ run: newRun(), lesson: lesson.id, teacherUid: uid, group, stops: lesson.stops(group).map((s) => s.id), order: lesson.order(group) });
+        try { await write(rec); } catch (e) {
+            body.innerHTML = '<h2>That class didn\'t open</h2><p>Check your connection, then try again. If this class is read-only on your plan, live lessons are off for it too.</p>';
+            foot.innerHTML = '<button class="lk-cta" id="lk-home" type="button">Back to the start</button>';
+            $('lk-home').onclick = () => { closeUp(); lesson.leave(); };
+            return;
+        }
+        clearBallots(false).catch(() => {});
+    }
+    stops.push(onSnapshot(liveRef(code), { includeMetadataChanges: true }, (s) => {
+        if (closed || ending || !s.exists()) return;
+        // Still waiting on the network after 3 seconds: say so. (A write of our own is "pending" for a moment.)
+        clearTimeout(slow);
+        if (s.metadata.fromCache || s.metadata.hasPendingWrites) slow = setTimeout(() => online(false), 3000); else online(true);
+        const d = s.data();
+        if (d.run !== rec.run || d.phase === 'end') {   // ended or started again on another screen
+            if (!s.metadata.hasPendingWrites) { const r = rec; closeUp(); if (d.run === r.run) drawReport({ ...r, ...d }); else lesson.leave(); }
+            return;
+        }
+        const wasPhase = rec.phase; rec = { ...d };
+        const key = `${d.phase === 'count' ? 'vote' : d.phase}|${d.stop}|${d.round}`;
+        if (key !== drawn) { drawn = key; hands = d.phase === 'vote' ? readHands() : null; heard = true; draw(); } else if (wasPhase !== d.phase) update();
+    }, (e) => { console.warn('[live] board stopped listening', e && e.code); trouble('Lost the class. Reload this page to come back.'); }));
+    stops.push(onSnapshot(query(ballotsOf(code), where('run', '==', rec.run)), (s) => { ballots = s.docs.map((d) => d.data()); if (heard) update(); }, (e) => console.warn('[live] votes stopped', e && e.code)));
+}
+
+// The table Mission Control's class report shares (public/mission-control/teacher.js).
+export function reportTable(rows, word) {
+    return rows.length ? `<table class="lk-sum"><thead><tr><th scope="col">${esc(word)}</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td><b>${r.first.hit}</b> of ${r.first.of}</td><td>${r.second ? `<b>${r.second.hit}</b> of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>` : '<p>No votes yet.</p>';
+}

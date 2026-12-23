@@ -223,6 +223,16 @@ export const TERMS = [
   "from": "§10"
  },
  {
+  "id": "teach-it-live",
+  "term": "Teach it live",
+  "field": "Happy path, TL1, AA-188",
+  "unit": "Live classes run (each time a teacher starts one from the lobby) and how many different teachers ran one, in the last 30 days and in all. Test accounts are out",
+  "window": "The start's time",
+  "sources": "`events` `t_action` `live_start`; the rollup's `insider_summary/path` `live`",
+  "text": "",
+  "from": "§10"
+ },
+ {
   "id": "who-it-works-for",
   "term": "Who it works for",
   "field": "BI1",

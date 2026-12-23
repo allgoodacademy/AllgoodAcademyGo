@@ -9,7 +9,7 @@
 import {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import {
+import { updateDoc,
   doc, getDoc, setDoc, deleteDoc, collection, collectionGroup, getDocs, query, where, orderBy, limit,
   writeBatch, Timestamp, serverTimestamp, addDoc, deleteField,
 } from 'firebase/firestore';
@@ -2295,6 +2295,92 @@ console.log('\nVIDEO TALLIES (AA-129) — a class member adds one answer per sto
   });
   await it('a student event CAN carry the video meta keys (pct, stop, choices, stopsAnswered, rate)', async () => {
     await assertSucceeds(setDoc(doc(member, 'artifacts', APP, 'events', 'ev_video_1'), { uid: 'member_1', role: 'student', isGuest: true, module: 'wybdt-ep2', gameName: 'Why You Forget What You Studied', stream: 'video', sessionId: 'sv1', event: 'video_stop_answer', step: 1, meta: { stop: 's3', choices: ['quiz', 'spread'], correct: true }, device: 'desktop', entry: 'dashboard', ts: Timestamp.now(), clientTs: Date.now() }));
+  });
+}
+
+
+console.log('\nTEACH IT LIVE (6g, AA-188) — one record the teacher runs, one ballot per student, counts kept');
+{
+  const at = (db, ...p) => doc(db, 'artifacts', APP, 'classrooms', 'KM7QPD', ...p);
+  const member = env.authenticatedContext('member_1', { provider_id: 'anonymous' }).firestore();
+  const mate = env.authenticatedContext('multi_1').firestore();
+  const outsider = env.authenticatedContext('live_out', { provider_id: 'anonymous' }).firestore();
+  const t3 = env.authenticatedContext('teacher_live_3', { email: 'l3@school.org' }).firestore();
+  const uidT = (await getDoc(doc(teacher, 'artifacts', APP, 'classrooms', 'KM7QPD'))).data().teacherUid;
+  const RUN = 'abcdefgh2345';
+  const rec = (o = {}) => ({ v: 1, run: RUN, lesson: 'the-dig', teacherUid: uidT, group: 'mixed', stops: ['meet', 'cut'], order: { meet: ['same', 'no', 'cliff', 'cant'], cut: ['older', 'younger', 'same'] },
+    stop: 0, stopId: 'meet', phase: 'vote', round: 1, done: 0, counts: {}, until: 0, startedAt: serverTimestamp(), changedAt: serverTimestamp(), ...o });
+  const vote = (o = {}) => ({ run: RUN, stop: 'meet', round: 1, pick: 'B', pace: '', at: serverTimestamp(), ...o });
+  const join = (o = {}) => vote({ stop: '', round: 0, pick: '', ...o });
+  const LIVE = (db) => at(db, 'live', 'now');
+  const BAL = (db, uid) => at(db, 'live_ballots', uid);
+  await it('no ballot before the class is live', async () => { await assertFails(setDoc(BAL(member, 'member_1'), join())); });
+  await it('the class\'s teacher CAN start and move a live class; a student and another teacher CANNOT', async () => {
+    await assertFails(setDoc(LIVE(member), rec()));
+    await assertFails(setDoc(LIVE(t3), rec()));
+    await assertFails(setDoc(LIVE(t3), rec({ teacherUid: 'teacher_live_3' })));
+    await assertSucceeds(setDoc(LIVE(teacher), rec({ phase: 'lobby' })));
+    await assertSucceeds(setDoc(LIVE(teacher), rec()));
+    await assertFails(updateDoc(LIVE(member), { phase: 'end', changedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(LIVE(member)));
+  });
+  await it('the record takes no other field, phase, teacher or clock', async () => {
+    for (const o of [{ name: 'Mia' }, { phase: 'party' }, { teacherUid: 'x' }, { changedAt: new Date(2030, 1, 1) }, { lesson: 'Not an id!' }, { group: 'free text here' }]) await assertFails(setDoc(LIVE(teacher), rec(o)));
+    await assertFails(setDoc(at(teacher, 'live', 'other'), rec()));
+  });
+  await it('members and the teacher CAN read the record; an outsider and another teacher CANNOT', async () => {
+    await assertSucceeds(getDoc(LIVE(member))); await assertSucceeds(getDoc(LIVE(teacher)));
+    await assertFails(getDoc(LIVE(outsider))); await assertFails(getDoc(LIVE(t3)));
+  });
+  await it('a member CAN join, vote and change it; nobody can vote in a class they aren\'t in', async () => {
+    await assertSucceeds(setDoc(BAL(member, 'member_1'), join()));
+    await assertSucceeds(setDoc(BAL(member, 'member_1'), vote()));
+    await assertSucceeds(setDoc(BAL(member, 'member_1'), vote({ pick: 'D' })));
+    await assertFails(setDoc(BAL(outsider, 'live_out'), join()));
+    await assertFails(setDoc(BAL(outsider, 'live_out'), vote()));
+  });
+  await it('a ballot is a letter this stop has, for the stop and round that are open, and nothing else', async () => {
+    for (const o of [{ stop: 'cut' }, { round: 2 }, { pick: 'E' }, { pick: 'no' }, { run: 'zzzzzzzz2345' }, { name: 'Mia' }, { pace: 'mesa' }, { at: new Date(2030, 1, 1) }]) await assertFails(setDoc(BAL(member, 'member_1'), vote(o)));
+  });
+  await it('a student CANNOT read, change or delete another student\'s ballot, or list them', async () => {
+    await assertFails(getDoc(BAL(mate, 'member_1')));
+    await assertFails(setDoc(BAL(mate, 'member_1'), vote()));
+    await assertFails(deleteDoc(BAL(mate, 'member_1')));
+    await assertFails(getDocs(collection(member, 'artifacts', APP, 'classrooms', 'KM7QPD', 'live_ballots')));
+    await assertSucceeds(getDoc(BAL(member, 'member_1')));
+  });
+  await it('the class\'s teacher CAN list the ballots and CANNOT cast or change one; another teacher sees none', async () => {
+    const q = (db) => query(collection(db, 'artifacts', APP, 'classrooms', 'KM7QPD', 'live_ballots'), where('run', '==', RUN));
+    await assertSucceeds(getDocs(q(teacher))); await assertFails(getDocs(q(t3))); await assertFails(getDoc(BAL(t3, 'member_1')));
+    await assertFails(setDoc(BAL(teacher, 'member_1'), vote()));
+  });
+  await it('no vote once voting is closed, a three-answer stop has no D, and pace only counts on their own', async () => {
+    await assertSucceeds(setDoc(LIVE(teacher), rec({ phase: 'count' })));
+    await assertFails(setDoc(BAL(member, 'member_1'), vote()));
+    await assertSucceeds(setDoc(LIVE(teacher), rec({ stop: 1, stopId: 'cut' })));
+    await assertFails(setDoc(BAL(member, 'member_1'), vote({ stop: 'cut', pick: 'D' })));
+    await assertSucceeds(setDoc(BAL(member, 'member_1'), vote({ stop: 'cut', pick: 'C' })));
+    await assertFails(updateDoc(BAL(member, 'member_1'), { pace: 'mesa', at: serverTimestamp() }));
+    await assertSucceeds(setDoc(LIVE(teacher), rec({ stop: 1, stopId: 'cut', phase: 'own' })));
+    await assertSucceeds(updateDoc(BAL(member, 'member_1'), { pace: 'mesa', at: serverTimestamp() }));
+    await assertFails(updateDoc(BAL(member, 'member_1'), { pace: 'done', pick: 'A', at: serverTimestamp() }));
+    await assertFails(setDoc(BAL(mate, 'multi_1'), vote({ stop: 'cut', pick: 'A', pace: 'done' })));
+  });
+  await it('3 hours without a change, or End class, and nobody can write a ballot', async () => {
+    const old = new Date(Date.now() - 3 * 3600e3 - 60000);
+    await env.withSecurityRulesDisabled((c) => updateDoc(LIVE(c.firestore()), { phase: 'vote', changedAt: old }));
+    await assertFails(setDoc(BAL(member, 'member_1'), join()));
+    await assertSucceeds(setDoc(LIVE(teacher), rec({ phase: 'end' })));
+    await assertFails(setDoc(BAL(member, 'member_1'), join()));
+  });
+  await it('kept counts: the teacher writes and reads them, a student never does, and no student id fits', async () => {
+    const R = (db) => at(db, 'live_results', RUN);
+    const res = (o = {}) => ({ v: 1, lesson: 'the-dig', classroomCode: 'KM7QPD', teacherUid: uidT, group: 'mixed', here: 24, counts: { meet: { r1: { no: 9, same: 15 } } }, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...o });
+    await assertFails(setDoc(R(member), res())); await assertFails(setDoc(R(t3), res({ teacherUid: 'teacher_live_3' })));
+    await assertFails(setDoc(R(teacher), res({ uids: ['member_1'] })));
+    await assertSucceeds(setDoc(R(teacher), res())); await assertSucceeds(getDoc(R(teacher)));
+    await assertFails(getDoc(R(member))); await assertFails(getDoc(R(t3)));
+    await assertSucceeds(deleteDoc(BAL(teacher, 'member_1')));
   });
 }
 

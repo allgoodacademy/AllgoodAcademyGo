@@ -178,7 +178,8 @@ function buildItems() {
         // SKILLS LABS (AA-166): a sim on the shelf 'skills-labs' is its own kind here, so it has its own
         // row and is in no Simulations row, tab or filter.
         return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
-            subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s };
+            subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s,
+            classFormat: r.classFormat || 'solo' };   // AA-188: 'live' has Teach it live
     });
     const stories = d.stories.map((s) => ({
         id: s.id, type: 'story', name: s.name, url: s.url, blurb: s.blurb || '', icon: regStory(s).icon || 'travel', thumb: regStory(s).thumb || '', place: s.place || '',
@@ -408,6 +409,7 @@ function frame() {
     <dialog class="sc-detail" id="sc-detail" aria-labelledby="sc-d-title"></dialog>
     <main id="sc-main" tabindex="-1">
         <section class="sc-view" data-v="home" aria-labelledby="sc-hero-title">
+            <div class="sc-livenow" id="sc-live-now" aria-live="polite"></div>
             <div class="sc-hero" id="sc-hero"><div class="sc-hero-bg"></div><div class="sc-hero-in" id="sc-hero-in"><h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1></div><div class="sc-hero-nav" id="sc-hero-nav"></div></div>
             <p class="sc-class-new" id="sc-class-new" aria-live="polite"></p>
             <div id="sc-home-rows"></div>
@@ -619,15 +621,30 @@ function goHero(k, focusSel) {
 function keepGoing() {
     return ITEMS.map((i) => ({ i, p: progressOf(i) })).filter((x) => x.p && x.p.state === 'go').sort((a, b) => (b.p.at || 0) - (a.p.at || 0)).map((x) => x.i);
 }
+// YOUR CLASS IS LIVE (AA-188, TL1): above everything on a student's Home while their teacher is
+// teaching a lesson live. Drawn only when it changes, so it is read out once.
+function renderLive() {
+    const host = $('sc-live-now');
+    if (!host) return;
+    const d = D();
+    const list = isT() ? [] : (d.live || []);
+    const teacher = (code) => ((d.classes || []).find((c) => c.code === code) || {}).teacher || '';
+    const out = list.map((l) => `<div class="sc-livecard"><div><p class="k">Your class is live${teacher(l.code) ? ` · ${esc(teacher(l.code))}` : ''}</p><h2>${esc(l.name)}</h2></div><a class="sc-btn go" href="${esc(l.url)}" data-name="${esc(l.name)}">Join now<span class="sr">: ${esc(l.name)}, live with your class</span></a></div>`).join('');
+    if (host.dataset.now === out) return;
+    host.dataset.now = out;
+    host.innerHTML = out;
+}
 function renderHome() {
     if (TCH && isT()) {
         $('sc-class-new').textContent = '';
+        renderLive();
         if (previewing()) renderHero(); else TCH.renderHero();
         $('sc-home-rows').innerHTML = TCH.homeRows();
         return;
     }
     renderHero();
     const d = D();
+    renderLive();
     // SEVERAL CLASSES (AA-151, MC1): one focus shelf and one "From <teacher>" row per class,
     // each under its own teacher, never mixed. One class reads exactly as before.
     const classes = d.classes && d.classes.length ? d.classes : (d.classInfo ? [d.classInfo] : []);

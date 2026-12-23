@@ -1,0 +1,90 @@
+// TEACH IT LIVE, the rules with no page (AA-188, TL1): public/js/live-core.js, and that The Dig, the
+// registry and the kit agree about its stops. The browser walk is tests/teach-live-walk.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as L from '../public/js/live-core.js';
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const registry = JSON.parse(read('public/data/modules-registry.json'));
+const page = read('public/simulations/the-dig/index.html');
+const start = () => L.newRecord({ run: 'run12345', lesson: 'the-dig', teacherUid: 't', group: 'mixed', stops: ['meet', 'cut'], order: { meet: ['no', 'same', 'cliff', 'cant'], cut: ['older', 'younger', 'same'] } });
+const b = (stop, round, pick, more) => ({ run: 'run12345', stop, round, pick, pace: '', ...more });
+
+test('a class goes lobby, film, vote, count, answers, talk, second vote, rock, next case', () => {
+    let r = L.moves.film(start());
+    assert.equal(r.phase, 'film');
+    r = L.moves.ask(r, 0, 1); assert.deepEqual([r.phase, r.stopId, r.round], ['vote', 'meet', 1]);
+    r = L.moves.close(r); assert.equal(r.phase, 'count');
+    r = L.moves.show(r, { no: 3, same: 3 }, false); assert.deepEqual([r.phase, r.counts.meet.r1], ['bars', { no: 3, same: 3 }]);
+    r = L.moves.talk(r, 1000); assert.equal(r.until, 61000);
+    r = L.moves.more(r, 2000); assert.equal(r.until, 91000);
+    r = L.moves.ask(r, 0, 2); r = L.moves.show(L.moves.close(r), { no: 6 }, true);
+    assert.deepEqual(r.counts.meet, { r1: { no: 3, same: 3 }, r2: { no: 6 }, hands: [2] });
+    r = L.moves.rock(r); assert.deepEqual([r.phase, r.done, L.doneStops(r)], ['rock', 1, ['meet']]);
+    r = L.moves.ask(r, 1, 1); assert.equal(r.stopId, 'cut');
+    const own = L.moves.own(r); assert.equal(own.phase, 'own');
+    assert.equal(L.moves.back(own).phase, 'vote', 'back to the vote the class left');
+    assert.equal(L.moves.end(own).phase, 'end');
+});
+test('back from their own pace lands where the class was in the stop', () => {
+    const v = L.moves.ask(start(), 0, 1), shown = L.moves.show(v, { no: 5 }, false);
+    assert.equal(L.moves.back(L.moves.own(shown)).phase, 'bars');
+    assert.equal(L.moves.back(L.moves.own(L.moves.rock(shown))).phase, 'rock');
+});
+test('counting: this run, this stop, this round, and a letter the stop has', () => {
+    const r = L.moves.ask(start(), 0, 2);
+    const all = [b('meet', 2, 'A'), b('meet', 2, 'A'), b('meet', 2, 'D'), b('meet', 1, 'B'), b('', 0, ''), b('cut', 1, 'A'), b('meet', 2, 'E'), { ...b('meet', 2, 'A'), run: 'other' }];
+    assert.equal(L.hereOf(r, all), 7); assert.equal(L.answeredOf(r, all), 3);
+    assert.deepEqual(L.tally(r, all), { no: 2, same: 0, cliff: 0, cant: 1 });
+});
+test('70% on one answer is agreement; below it the room is split', () => {
+    assert.equal(L.isSplit({ a: 7, b: 3 }), false); assert.equal(L.isSplit({ a: 69, b: 31 }), true); assert.equal(L.isSplit({}), true);
+});
+test('hands are whole numbers from 0 to 99', () => {
+    assert.deepEqual(L.cleanHands(L.moves.ask(start(), 0, 1), { no: '12', same: '-4', cliff: '250', cant: 'x' }), { no: 12, same: 0, cliff: 99, cant: 0 });
+});
+test('live until it ends or 3 hours pass; an unsaved time is now', () => {
+    const now = 1e12, r = { ...start(), changedAt: now - L.OVER_MS + 1000 };
+    assert.equal(L.isLive(r, now), true); assert.equal(L.isLive({ ...r, changedAt: now - L.OVER_MS }, now), false);
+    assert.equal(L.isLive({ ...r, phase: 'end' }, now), false); assert.equal(L.isLive({ ...r, changedAt: null }, now), true);
+    assert.equal(L.isLive({ ...r, phase: 'party' }, now), false); assert.equal(L.isLive(null, now), false);
+});
+test('the report: both votes, and one case to look at again', () => {
+    const stops = [{ id: 'meet', title: 'Met?', answer: 'no' }, { id: 'cut', title: 'The cut', answer: 'younger' }, { id: 'x', title: 'Skipped', answer: 'y' }];
+    const { rows, again } = L.reportRows({ meet: { r1: { no: 2, same: 8 }, r2: { no: 9, same: 1 } }, cut: { r1: { younger: 6, older: 4 } } }, stops);
+    assert.deepEqual(rows.map((r) => [r.id, r.first, r.second]), [['meet', { hit: 2, of: 10 }, { hit: 9, of: 10 }], ['cut', { hit: 6, of: 10 }, null]]);
+    assert.equal(again.id, 'cut');
+    assert.equal(L.reportRows({ meet: { r1: { no: 5 } } }, stops).again, null, 'nothing to look at when everyone read it');
+    assert.deepEqual(L.reportRows({}, stops), { rows: [], again: null });
+});
+test('events carry counts of the class only', () => {
+    const r = L.moves.show(L.moves.ask(start(), 0, 1), { no: 5 }, false);
+    assert.deepEqual(L.endMeta(r, 24), { itemId: 'the-dig', stopsAnswered: 1, count: 24, rounds: 0 });
+    const src = ['live-board', 'live-seat', 'live-watch'].map((f) => read(`public/js/${f}.js`)).join('\n');
+    const sent = [...src.matchAll(/track\('(\w+)', (\{[^}]*\}|endMeta\([^)]*\))/g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual([...new Set(sent.map((x) => x[0]))].sort(), ['live_end', 'live_own_pace', 'live_start']);
+    sent.forEach(([, meta]) => assert.doesNotMatch(meta, /uid|name|code|pick/i));
+    assert.doesNotMatch(read('public/js/live-seat.js'), /Telemetry/, 'a student sends nothing about a live class');
+});
+test('addresses: only a lesson the kit knows, and the code stays after the #', () => {
+    assert.equal(L.liveUrl('the-dig', 'ABC234'), '/simulations/the-dig/#live=ABC234');
+    assert.equal(L.liveUrl('nope', 'ABC234'), null); assert.equal(L.liveUrl('constructor', 'ABC234'), null); assert.equal(L.liveUrl('the-dig', '"><x'), null);
+    assert.equal(L.teachUrl('the-dig'), '/simulations/the-dig/#teach');
+    assert.deepEqual(L.readHash('#live=abc234'), { as: 'student', code: 'ABC234' }); assert.deepEqual(L.readHash('#teach'), { as: 'teacher', code: '' }); assert.equal(L.readHash('#live'), null);
+});
+test('the kit, the registry and The Dig name the same live lessons, stops, choices and answers', () => {
+    const live = registry.modules.filter((m) => m.classFormat === 'live');
+    assert.deepEqual(Object.keys(L.LIVE_LESSONS), live.map((m) => m.id));
+    live.forEach((m) => assert.deepEqual(L.LIVE_LESSONS[m.id], { name: m.name, url: m.url }));
+    const cases = [...page.matchAll(/\{id:'(\w+)',title:'((?:[^'\\]|\\.)*)'(?:,challenge:1)?[\s\S]*?opts:\[(.*?)\]\],/g)].map(([, id, title, o]) => {
+        const ops = [...o.matchAll(/\['(\w+)','(?:[^'\\]|\\.)*'(,1)?/g)];
+        return { id, title: title.replace(/\\'/g, "'"), choices: ops.map((x) => x[1]), answer: ops.find((x) => x[2])[1] };
+    });
+    assert.deepEqual(live.find((m) => m.id === 'the-dig').liveStops.map(({ id, title, choices, answer }) => ({ id, title, choices, answer })), cases);
+});
+test('nothing in the kit takes typed text: the only input is a hand count', () => {
+    const src = ['live-board', 'live-seat'].map((f) => read(`public/js/${f}.js`)).join('\n');
+    assert.doesNotMatch(src, /<textarea|contenteditable|type="text"|prompt\(/);
+    assert.deepEqual([...new Set([...src.matchAll(/<input type="(\w+)"/g)].map((m) => m[1]))].sort(), ['number', 'radio']);
+});

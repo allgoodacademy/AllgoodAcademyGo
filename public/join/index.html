@@ -115,6 +115,13 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 .after{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14px}
 .after a{color:var(--teal-deep);font-weight:700}
 .loading{font-size:15px;color:var(--ink-soft)}
+/* AA-188: the class is live right now. */
+.live{background:var(--teal-deep);color:var(--surface);border-radius:12px;padding:16px;margin:0 0 20px}
+.live p{color:inherit;font-weight:700;margin:0 0 4px}
+.live h2{color:inherit;margin:0 0 12px}
+.live-go{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:99px;background:var(--color-orange);color:var(--surface);font-weight:700;text-decoration:none}
+.live-go:hover{background:var(--color-orange-deep)}
+.live-go:focus-visible{outline:3px solid var(--surface);outline-offset:3px}
 /* AA-140: "Have you used Allgood Academy before?" Two equal buttons, side by side when there
    is room; the code box waits under them until one is picked. */
 .ask-q{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 12px}
@@ -177,6 +184,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 
   <!-- STEP 2: what you're in, and what to do. -->
   <section id="step-joined" hidden aria-live="polite">
+    <div id="joined-live"></div>
     <p class="kicker" id="joined-kicker">You're in</p>
     <h2 id="joined-name"></h2>
     <p class="you" id="joined-you" hidden></p>
@@ -196,6 +204,7 @@ p{font-size:15px;line-height:1.6;color:var(--ink-soft);margin:0 0 20px}
 import { joinClassroom, watchAssignedItems, newAssignedItems, newFromTeacherLine, normalizeClassCode, classroomDisplayName, myMemberships, myMembershipRows, goTarget, joinSourceOf, classCountLine } from '/js/classroom-join.js';
 import { loadRegistry } from '/js/skill-routing.js';
 import { looksLikeSaveCode, deviceIsFresh, neverHadSession, trackJoinQ, writeHandoff, DIDNT_SAVE_NOTE } from '/js/join-question.js';
+import { liveNow, watchLive } from '/js/live-watch.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
 const { auth, db, appId, waitForAuthReady } = window.AuthCore;
@@ -239,7 +248,12 @@ function renderItems(result) {
 // LIVE ASSIGNMENTS (AA-113, LA1): the list below follows the class as the teacher changes it
 // (watchAssignedItems), so a student who joined before anything was assigned sees it arrive.
 let stopWatch = null;
-function unwatch() { if (stopWatch) { stopWatch(); stopWatch = null; } }
+function unwatch() { if (stopWatch) { stopWatch(); stopWatch = null; } if (stopLive) { stopLive(); stopLive = null; } }
+// YOUR CLASS IS LIVE (AA-188, TL1): a class that starts while this page is open puts a card on top.
+let stopLive = null;
+function renderLive(list) {
+    $('joined-live').innerHTML = list.map((l) => `<div class="live"><p>Your class is live</p><h2>${esc(l.name)}</h2><a class="live-go" href="${esc(l.url)}">Join now</a></div>`).join('');
+}
 
 // The class was deleted while this page was open: offer the join box again.
 function classGone() {
@@ -275,6 +289,8 @@ function showJoined({ code, name, alreadyMember, nickname, classCount }) {
     host.removeAttribute('aria-live');
     $('joined-new').textContent = '';
     unwatch();
+    renderLive([]);
+    stopLive = watchLive([code], renderLive);
     let prev = null;      // the items last shown; null until the first answer
     let shownNew = [];    // the items "New from your teacher" names right now
     stopWatch = watchAssignedItems(code, user && user.uid, (result) => {
@@ -338,6 +354,11 @@ async function submit() {
     setBusy(true);
     const fromLink = !!prefill && code === prefill;
     const result = await joinClassroom(code, { nickname: nick.value, source: fromLink ? linkSource : null });
+    // Class is happening right now: straight into it, before anything a link asked for.
+    if (result.ok) {
+        const now = await liveNow(code);
+        if (now) { goInto(now, result.alreadyMember ? '' : classCountLine(result.classCount)); return; }
+    }
     if (result.ok && fromLink) {
         const target = await goFor();
         if (target) { goInto(target, result.alreadyMember ? '' : classCountLine(result.classCount)); return; }
@@ -421,7 +442,7 @@ if (prefill) {
             const user = await waitForAuthReady();
             if (!user) return;
             const [mine, target] = await Promise.all([myMemberships(user.uid), goFor()]);
-            if (target && mine.includes(prefill) && !btn.disabled) goInto(target);
+            if (target && mine.includes(prefill) && !btn.disabled) goInto((await liveNow(prefill)) || target);
         } catch (e) { /* the form still works */ }
     })();
 } else {
@@ -442,7 +463,7 @@ if (prefill) {
             $('already').hidden = false;
             let nickname = '';
             try { nickname = ((await myMembershipRows(user.uid)).find((r) => r.code === current) || {}).nickname || ''; } catch (e) { /* the profile's name stands in */ }
-            $('already-btn').onclick = () => showJoined({ code: current, name, alreadyMember: true, nickname });
+            $('already-btn').onclick = async () => { const now = await liveNow(current); if (now) goInto(now); else showJoined({ code: current, name, alreadyMember: true, nickname }); };
         } catch (e) { /* the box still works; this is only a shortcut */ }
     })();
 }

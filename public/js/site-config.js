@@ -14,8 +14,15 @@
 // (public/espanol/<story>/checks.json) on 2026-11-27 and turned it ON IN PRODUCTION for all
 // students: PRODUCTION_ESPANOL_CHECKS is true. Setting it back to false restores the old
 // behaviour (on only for staging, preview channels and local development).
+//
+// TEACH IT LIVE (AA-188, 2026-12-23): the one switch for the live kit's button (docs/live-kit.md).
+// PRODUCTION_TEACH_LIVE turns "Teach it live" on for every teacher on the live site. While it is
+// false, the button is on for staging, previews and local work; on the live site only a UAT-TEST
+// account or an admin sees it, and only after opening a page with ?live=preview (kept for the
+// visit). The switch only hides the button: what anyone may read or write is firestore.rules.
 (function () {
     var PRODUCTION_ESPANOL_CHECKS = true;
+    var PRODUCTION_TEACH_LIVE = false;
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }
@@ -42,7 +49,16 @@
             && typeof user.email === 'string' && ADMIN_EMAILS.indexOf(user.email.toLowerCase()) >= 0;
     }
 
+    var livePreview = false;
+    try {
+        if (/[?&]live=preview(&|$)/.test(String(window.location.search || ''))) window.sessionStorage.setItem('ag_live_preview', '1');
+        livePreview = window.sessionStorage.getItem('ag_live_preview') === '1';
+    } catch (e) { /* storage blocked: no preview */ }
+    function isUatTeacher(user) { return !!user && user.isAnonymous !== true && /^uat-test[a-z0-9-]*@example\.com$/i.test(String(user.email || '')); }
+
     window.AG_CONFIG = Object.freeze({
+        // Does THIS signed-in teacher see "Teach it live"?
+        teachLiveFor: function (user) { return PRODUCTION_TEACH_LIVE || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         staging: staging || local,
         ESPANOL_CHECKS_ON: CHECKS_ON,
         // True only when ?checks=preview is on the URL. On its own it turns nothing on.

@@ -524,6 +524,71 @@ service cloud.firestore {
         && (!exists(p) || get(p).data.get('tallied', {}).get(stop, false) != true);
     }
 
+    // 6g. NEW (AA-188, TL1, 2026-12-23) — TEACH IT LIVE (/js/live-core.js, docs/live-kit.md).
+    //     Every helper is inside this block on purpose: the ruleset is near Firebase's compile
+    //     limit, which counts the functions declared in one scope.
+    match /artifacts/{appId}/classrooms/{code} {
+      function mine() { return request.auth != null && classroomOwnedBy(appId, code, request.auth.uid); }
+      function member() { return request.auth != null && isMemberOfClassroom(appId, request.auth.uid, code); }
+      // The teacher's own write, stamped with the server's time, in a class her plan lets her change.
+      function board(r) {
+        return mine() && classWritable(appId, code, request.auth.uid)
+          && r.v == 1 && r.teacherUid == request.auth.uid
+          && r.lesson.matches('^[a-z0-9-]{1,40}$') && r.group.matches('^[a-z0-9-]{0,20}$')
+          && r.counts is map && r.counts.size() <= 12;
+      }
+
+      // live/now: the ONE live record a class has: the lesson, stop, phase, round, answer order, and
+      // the counts once they are on the board. Ids and numbers only: no student, nothing typed; a
+      // student's page looks every id up in the lesson's own text and never shows a value from here.
+      // READ (get only): the class's members and its teacher. WRITE: its teacher.
+      match /live/now {
+        allow get: if mine() || member();
+        allow delete: if mine();
+        allow create, update: if board(request.resource.data)
+          && request.resource.data.keys().hasOnly(['v', 'run', 'lesson', 'teacherUid', 'group', 'stops', 'order', 'stop', 'stopId', 'phase', 'round', 'done', 'counts', 'until', 'startedAt', 'changedAt'])
+          && request.resource.data.changedAt == request.time
+          && request.resource.data.run.matches('^[a-z0-9]{8,32}$')
+          && request.resource.data.phase in ['lobby', 'film', 'vote', 'count', 'bars', 'talk', 'rock', 'own', 'end']
+          && request.resource.data.stops.size() <= 12
+          && request.resource.data.order.size() <= 12;
+      }
+
+      // live_ballots/{uid}: one small document per student, written over at each vote. `pick` is a
+      // letter, never a name or the answer's words. READ: that student and the class's teacher.
+      // WRITE: that student, while they are a member and the class is live (not ended, and changed in
+      // the last 3 hours), as one of three things: joining (nothing picked), a vote for the stop and
+      // round open right now, or their pace once the class is on its own. DELETE: the teacher (they
+      // all go when class ends) or the student; functions/live-sweep.js takes what is left behind.
+      match /live_ballots/{uid} {
+        function ballotOk(b, d) {
+          return b.keys().hasOnly(['run', 'stop', 'round', 'pick', 'pace', 'at'])
+            && b.run == d.run && b.at == request.time
+            && d.phase != 'end' && request.time < d.changedAt + duration.value(3, 'h')
+            && ((b.pick == '' && b.stop == '' && b.round == 0 && b.pace == '')
+              || (d.phase == 'vote' && b.stop == d.stopId && b.round == d.round && b.pace == ''
+                && b.pick in ['A', 'B', 'C', 'D', 'E', 'F'][0:d.order[d.stopId].size()])
+              || (d.phase == 'own' && b.pace in ['cases', 'mesa', 'done']
+                && b.diff(resource.data).affectedKeys().hasOnly(['pace', 'at'])));
+        }
+        allow get, delete: if (request.auth != null && request.auth.uid == uid) || mine();
+        allow list: if mine();
+        allow create, update: if member() && request.auth.uid == uid
+          && ballotOk(request.resource.data, get(/databases/$(database)/documents/artifacts/$(appId)/classrooms/$(code)/live/now).data);
+      }
+
+      // live_results/{run}: what is KEPT: how many picked each answer, per stop and round. No student
+      // id. Written with the board's counts, read by the teacher's class report, gone with the class.
+      match /live_results/{run} {
+        allow read, delete: if mine();
+        allow create, update: if board(request.resource.data)
+          && request.resource.data.keys().hasOnly(['v', 'lesson', 'classroomCode', 'teacherUid', 'group', 'here', 'counts', 'createdAt', 'updatedAt'])
+          && request.resource.data.classroomCode == code
+          && request.resource.data.here is int
+          && request.resource.data.updatedAt == request.time;
+      }
+    }
+
     // 6. NEW — Teachers can READ (not write) a classroom member's subcollections too
     //    (game_scores, launches) — needed so the roster can show real completion/scores,
     //    not just names. Still fully scoped to the teacher's own classroom, still read-only.

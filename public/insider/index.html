@@ -4846,7 +4846,13 @@
             const words = b ? RG.spanLabel(b.from, b.to) : 'all time';
             return `${errorStrip()}${rangeControl('growth', { compare: false })}${rollupStrip('path')}
                 <p class="text-sm v2-ink mb-4">Where teachers and students drop off, stage by stage (the Happy Path Map v1.0). Each funnel follows the people whose first stage fell in <strong>${esc(words)}</strong>; a stage counts those who reached it and every stage before it. Counts only, ${testWords()}. <a class="tlink" href="#/numbers/happy-path">What each stage counts</a>.</p>
-                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>${pathBadges(d.badges)}`;
+                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>${pathLive(d.live)}${pathBadges(d.badges)}`;
+        }
+        /* TEACH IT LIVE (TL1, AA-188): one line, from the teachers' own live_start events. */
+        function pathLive(x) {
+            if (!x) return '';
+            const say = (y) => `<strong>${y.classes}</strong> live ${y.classes === 1 ? 'class' : 'classes'} run by <strong>${y.teachers}</strong> different ${y.teachers === 1 ? 'teacher' : 'teachers'}`;
+            return `<p class="v2-card p-4 mt-4 text-sm v2-ink" id="path-live">Teach it live: ${say(x)} in the last ${x.days} days; ${say(x.all)} in all.</p>`;
         }
         /* SKILL BADGES (SB1, AA-141): stage 5 "Own my growth", counts only, the last 30 days
            (the rollup's path.badges; not folded by the Growth range). */
@@ -5775,7 +5781,7 @@
         // be typed. The function re-checks that phrase. Runbook: docs/data-deletion.md.
         const DELCLASS_INPUT = 'border border-slate-300 rounded px-3 py-2 text-base focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#357889]';
         const DELCLASS_ROWS = [
-            ['classrooms', 'Class document'], ['presented_sessions', 'Presented sessions (Presentar en clase)'], ['rubric_scores', 'Rubric taps'],
+            ['classrooms', 'Class document'], ['presented_sessions', 'Presented sessions (Presentar en clase)'], ['rubric_scores', 'Rubric taps'], ['live', 'Live class record'], ['live_ballots', 'Live ballots'], ['live_results', 'Live class counts'],
             ['classroom_members', 'Class memberships'], ['classroom_assignments', 'Per-student extras'], ['class_summary', 'Class summary (Insider rollup)'],
             ['teacher_free_class', "Teacher's free-class marker"], ['profilesCleared', 'Profiles whose class code is cleared (not deleted)'],
             ['summariesScrubbed', 'Insider summaries and daily history that name it (the code is taken out)'],

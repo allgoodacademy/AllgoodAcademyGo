@@ -46,6 +46,8 @@
 //   placeholder "unset" until its GitHub secret exists, and a source whose secret is unset is
 //   skipped and logged. Setup: docs/insider-analytics.md, "Automated pulls".
 //
+// The same daily run first sweeps the live ballots a class left behind (live-sweep.js, AA-188).
+//
 // adminUpdateMessages / adminMessageTeachers (AA-75) — Insider's Inbox actions (batch delete,
 //   mark as test, the readAt read flag) and Message teachers (an in-app notice in a teacher's
 //   Comms, plus email through Postmark's broadcast stream to teachers who opted in to product
@@ -100,6 +102,7 @@ const { createAdminUsers, AdminError, isAdmin, ADMIN_EMAILS } = require('./admin
 const { createUpkeep } = require('./upkeep');
 const { createRetention } = require('./retention');
 const { createChannelPulls } = require('./channel-pulls');
+const { sweepBallots } = require('./live-sweep');
 const { createRollups } = require('./rollups');
 const { markTestAccount } = require('./test-mark');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
@@ -385,6 +388,10 @@ function channelPulls() {
 const PULL_OPTS = { region: 'us-central1', memory: '512MiB', timeoutSeconds: 300, maxInstances: 1, secrets: [GA_SA_KEY, YT_OAUTH_REFRESH, META_PAGE_TOKEN] };
 // 06:20 UTC every day: yesterday is complete everywhere by then.
 exports.channelPull = onSchedule({ ...PULL_OPTS, schedule: '20 6 * * *', timeZone: 'Etc/UTC', retryCount: 0 }, async () => {
+    // Teach it live (AA-188): ballots of a class that ended, or that nobody touched for 3 hours,
+    // go first, in their own try, so neither job can stop the other. It shares this daily run
+    // because every extra schedule costs money. live-sweep.js.
+    try { await sweepBallots({ db: getFirestore(), appId: APP_ID, log: logger }); } catch (e) { logger.error('live ballot sweep failed', e); }
     await channelPulls().run({ by: 'daily schedule' });
 });
 exports.adminPullChannels = onCall(PULL_OPTS, async (request) => {

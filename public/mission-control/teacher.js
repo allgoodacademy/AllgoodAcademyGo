@@ -24,7 +24,7 @@
    the ag_account gate for a signed-in teacher; track() sends to whatever window.gtag that
    gate set up, and does nothing when there is none. */
 import {
-    doc, getDoc, getDocFromServer, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, serverTimestamp, Timestamp, writeBatch,
+    doc, getDoc, getDocFromServer, getDocs, setDoc, deleteDoc, deleteField, collection, query, where, orderBy, limit, serverTimestamp, Timestamp, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 import { isDueDay, dueLabel } from '/js/due-date.js';
@@ -48,6 +48,7 @@ import {
 } from './plan-config.js';
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
+import { reportRows } from '/js/live-core.js';
 import { createClass as createClassShared } from './classes.js';
 import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
 // The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
@@ -672,6 +673,15 @@ async function load() {
     } catch (e) {
         console.warn('[Mission Control] presented sessions unavailable', e && e.code);
     }
+    // Teach it live (AA-188): the counts each live class left, newest first. No student is in them.
+    // The newest 20 only, so the read never grows with the year.
+    state.liveClasses = [];
+    try {
+        const lSnap = await getDocs(query(collection(db, 'artifacts', appId, 'classrooms', state.code, 'live_results'), orderBy('createdAt', 'desc'), limit(20)));
+        state.liveClasses = lSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+        console.warn('[Mission Control] live classes unavailable', e && e.code);
+    }
 
     // Postcard rubric taps (Embarque → Aduana, flag on only): the teacher's own notes on a
     // postcard written on paper or in Google Classroom. Only the taps are stored.
@@ -921,6 +931,7 @@ const DEL_ROWS = [
     ['rubric_scores', (n) => `${plural(n, 'rubric mark')}`],
     ['presented_sessions', (n) => `${plural(n, 'Show on screen session')}`],
     ['video_tallies', (n) => `${plural(n, 'video stop')} of class answer counts`],
+    ['live_results', (n) => `${plural(n, 'live class', 'live classes')} of vote counts`],
     ['class_summary', () => 'the class report'],
 ];
 function delPreviewHtml(r) {
@@ -1655,6 +1666,7 @@ function reportIds() {
     const out = unionAll();
     for (const id of playedStoryIds(stories(), state.students)) if (!out.includes(id)) out.push(id);
     for (const p of state.presented) if (state.registryById.has(p.story) && !out.includes(p.story)) out.push(p.story);
+    for (const l of state.liveClasses || []) if (state.registryById.has(l.lesson) && !out.includes(l.lesson)) out.push(l.lesson);
     return out;
 }
 const presentedFor = (id) => state.presented.filter((p) => p.story === id);
@@ -1954,6 +1966,17 @@ const simStepName = (it, n) => {
     const names = (state.simSteps || {})[it.simulationId || it.id];
     return names && names[n - 1] ? names[n - 1] : `Step ${n} of ${it.stepsTotal || '?'}`;
 };
+// TAUGHT LIVE (AA-188, TL1): each case's first and second vote, and one case to look at again, as the
+// board showed them when class ended. The newest live class, then the earlier ones folded away.
+function liveClassHtml(it) {
+    const stops = (state.registryById.get(it.id) || {}).liveStops;
+    const list = stops ? (state.liveClasses || []).filter((l) => l.lesson === it.id).map((l) => ({ l, ...reportRows(l.counts, stops) })).filter((x) => x.rows.length) : [];
+    if (!list.length) return '';
+    const day = (l) => new Date(toMillis(l.createdAt)).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    const table = ({ rows, again }) => `<table class="lk-votes"><thead><tr><th scope="col">Case</th><th scope="col">First vote</th><th scope="col">After talking</th></tr></thead><tbody>${rows.map((r) => `<tr><th scope="row">${esc(r.title)}</th><td>${r.first.hit} of ${r.first.of}</td><td>${r.second ? `${r.second.hit} of ${r.second.of}` : 'No second vote'}</td></tr>`).join('')}</tbody></table>${again ? `<p class="sub lk-again"><b>Look again at “${esc(again.title)}”</b> It had the fewest matches.</p>` : ''}`;
+    const [now, ...old] = list;
+    return `<div class="box" data-live-class><h3>Taught live · ${esc(day(now.l))}</h3><p class="sub">Votes that matched the answer, counted for the whole class. No names, and nothing is graded.</p>${table(now)}${old.length ? `<details><summary>Earlier live classes (${old.length})</summary>${old.map((x) => `<p class="sub lk-again"><b>${esc(day(x.l))}</b></p>${table(x)}`).join('')}</details>` : ''}</div>`;
+}
 function drillSimHtml(it, who) {
     const d = drillSim(it, who);
     // How far each student got, by the step's name (AA-58): who stopped there, and a way to
@@ -1974,7 +1997,7 @@ function drillSimHtml(it, who) {
     const own = d.skillLab ? `<div class="box"><h3>On their own, first try</h3><p class="sub">After a practice story with help, students do the same three moves alone. Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(skillLabItem(c.key))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
-    return reteachHtml(it, worthFiveMinutes(d))
+    return reteachHtml(it, worthFiveMinutes(d)) + liveClassHtml(it)
       + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
       ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + studentsHtml(it, who);
 }

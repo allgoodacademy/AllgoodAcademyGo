@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
 <script src="/js/present-mode.js"></script>
+<script src="/js/site-config.js"></script>
+<link rel="stylesheet" href="/assets/css/live-kit.css">
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
 /* VOICE: a dig site at golden hour. Dry air, quiet, a wall of stripes waiting to be read.
@@ -431,7 +433,7 @@ var PC={sea:'<rect width="320" height="120" fill="#D4E3E8"/><circle cx="276" cy=
 var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var root=document.documentElement,scene=$('#scene'),pbody=$('#pbody'),pfoot=$('#pfoot');
 var REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-var S={level:'mixed',i:0,picks:{},order:{},check:{step:0,order:[],env:{},meet:null},events:[]};
+var S={level:'mixed',i:0,picks:{},live:{},order:{},check:{step:0,order:[],env:{},meet:null},events:[]};
 var PRESENT=false;
 
 /* ---------- telemetry (first-party only, anonymous, stream 'dig') ----------
@@ -476,16 +478,18 @@ function telStep(n){if(!P.quiet)send('step',null,{step:n})}
    over: a later one starts at the beginning and isn't kept. No event says any of this.
    tests/dig-resume-walk.test.mjs. */
 var SPOT_V='1',P={ready:false,done:false,fin:false,quiet:false};
-function handled(c){return !!S.picks[c.id]||!!(c.challenge&&S.sat)}
+/* S.live: the Cases her class did together (AA-188, Teach it live). Done for her place, and never a guess of hers. */
+function handled(c){return !!S.picks[c.id]||!!S.live[c.id]||!!(c.challenge&&S.sat)}
 function doneCount(){return list().filter(handled).length}
 function save(fin){if(fin)P.fin=true;if(PRESENT||!P.ready||P.done)return;var n=doneCount(),of=list().length+1;if(!n)return;
-  var d={v:SPOT_V,step:P.fin?of:n,stepsTotal:of,state:JSON.stringify({level:S.level,picks:S.picks,sat:S.sat?1:0})};if(P.fin){d.completed=true;P.done=true}
+  var d={v:SPOT_V,step:P.fin?of:n,stepsTotal:of,state:JSON.stringify(Object.assign({level:S.level,picks:S.picks,sat:S.sat?1:0},Object.keys(S.live).length?{live:Object.keys(S.live)}:{}))};if(P.fin){d.completed=true;P.done=true}
   window.AuthCore.saveModuleProgress('the-dig',d)}
 /* A saved spot, or null when it can't be read or is from another version (then she starts at the beginning). */
-function readSpot(d){try{if(!d||d.v!==SPOT_V)return null;var s=JSON.parse(d.state),picks={},ids=Object.keys(s.picks);
-    if(['explorer','builder','mixed'].indexOf(s.level)<0||!ids.length)return null;
+function readSpot(d){try{if(!d||d.v!==SPOT_V)return null;var s=JSON.parse(d.state),picks={},ids=Object.keys(s.picks),live={};
+    (Array.isArray(s.live)?s.live:[]).forEach(function(id){if(CASES.some(function(x){return x.id===id}))live[id]=1});
+    if(['explorer','builder','mixed'].indexOf(s.level)<0||(!ids.length&&!Object.keys(live).length))return null;
     for(var k=0;k<ids.length;k++){var c=CASES.filter(function(x){return x.id===ids[k]})[0];if(!c||!c.opts.some(function(o){return o[0]===s.picks[ids[k]]}))return null;picks[ids[k]]=s.picks[ids[k]]}
-    return {level:s.level,picks:picks,sat:s.sat===1}}catch(e){return null}}
+    return {level:s.level,picks:picks,live:live,sat:s.sat===1}}catch(e){return null}}
 function previewing(){try{return localStorage.getItem('ag_role')==='teacher'&&localStorage.getItem('ag_account')!=='1'}catch(e){return false}}
 function attach(){var c=window.AuthCore,u=null;
   Promise.resolve().then(function(){return c.anonymousSessionOnly()}).then(function(){u=c.auth.currentUser;return u&&!u.isAnonymous?c.getAccount(u.uid):null}).then(function(a){
@@ -497,9 +501,11 @@ function attach(){var c=window.AuthCore,u=null;
   }).catch(function(e){console.warn('[the-dig] saved place not read',e&&e.code)})}
 function found(d){if(PRESENT)return;P.ready=true;if(d&&d.completed===true){P.done=true;return}
   var r=readSpot(d);
-  if(r&&!Object.keys(S.picks).length){S.level=r.level;S.picks=r.picks;S.sat=r.sat;pickUp();return}
+  /* In a live class her saved Cases come along quietly; the class decides what she sees. */
+  if(r&&SEAT){for(var h in r.picks)if(!S.picks[h])S.picks[h]=r.picks[h];for(var j in r.live)S.live[j]=1;S.sat=S.sat||r.sat;save();return}
+  if(r&&!Object.keys(S.picks).length){S.level=r.level;S.picks=r.picks;S.live=r.live;S.sat=r.sat;pickUp();return}
   /* She was already digging when it arrived: keep what she did before, too. */
-  if(r&&r.level===S.level){for(var k in r.picks)if(!S.picks[k])S.picks[k]=r.picks[k];S.sat=S.sat||r.sat}
+  if(r&&r.level===S.level){for(var k in r.picks)if(!S.picks[k])S.picks[k]=r.picks[k];for(var l in r.live)S.live[l]=1;S.sat=S.sat||r.sat}
   save()}
 function pickUp(){var L=list(),n=doneCount(),k=0;while(k<L.length&&handled(L[k]))k++;clearTimeout(F.t);
   /* The step counts once she does something here, not because the page opened. */
@@ -508,7 +514,7 @@ function pickUp(){var L=list(),n=doneCount(),k=0;while(k<L.length&&handled(L[k])
   $('#over').onclick=function(){again();pbody.focus({preventScroll:true})};
   $('#live').textContent='Welcome back. You are on '+(k<L.length?'Case '+(k+1)+' of '+L.length:'Red Mesa')+'.'}
 /* Back to the first screen with nothing picked. Her saved place stays until she locks in a new guess. */
-function again(){P.quiet=false;S.picks={};S.sat=false;S.i=0;deal();root.classList.remove('numbered');start()}
+function again(){P.quiet=false;S.picks={};S.live={};S.sat=false;S.i=0;deal();root.classList.remove('numbered');start()}
 ['pointerdown','keydown'].forEach(function(t){document.addEventListener(t,function(e){if(!P.quiet||(e.target.closest&&e.target.closest('#over')))return;P.quiet=false;telStep(curStep())},true)});
 
 /* ---------- Present mode: the optional A–D class vote tally (counts only, like the other sims) ---------- */
@@ -717,7 +723,8 @@ function start(){resetScene();mode('start');$('#scenedesc').textContent='Painted
   '<fieldset><legend class="q">Who is digging today?</legend><div class="seg">'+[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']].map(function(o){return '<label><input type="radio" name="lv" value="'+o[0]+'"'+(o[0]===S.level?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset><p class="hint" id="lvnote">'+LV[S.level]+'</p>'+
   '<fieldset id="vrow"'+(V.available?'':' hidden')+'><legend class="q">Jodi\'s voice</legend><div class="seg two">'+[['listen','Listen'],['read','Read']].map(function(o){return '<label><input type="radio" name="vv" value="'+o[0]+'"'+((o[0]==='listen')===V.on?' checked':'')+'>'+o[1]+'</label>'}).join('')+'</div></fieldset>'+
   '<p class="fine">Painted Ridge is a made-up cliff. Its layers, fossils and ages are modeled on real rock in the American West. Ages are the ones scientists measure, in millions of years.</p>';
-  pfoot.innerHTML='<button class="ghost" id="skip" type="button">Skip to Case 1</button><button class="cta" id="go" type="button">Watch the intro</button>';
+  pfoot.innerHTML='<button class="ghost" id="skip" type="button">Skip to Case 1</button>'+(LIVE.classes?'<button class="ghost" id="go" type="button">Watch the intro</button><button class="cta" id="teach" type="button">'+(LIVE.classes.some(function(c){return c.live})?'Back to your live class':'Teach it live')+'</button>':'<button class="cta" id="go" type="button">Watch the intro</button>');
+  if($('#teach'))$('#teach').onclick=function(){teach()};
   $$('input[name=lv]').forEach(function(r){r.onchange=function(){S.level=r.value;$('#lvnote').textContent=LV[S.level];progress()}});
   $$('input[name=vv]').forEach(function(r){r.onchange=function(){vSet(r.value==='listen','start')}});
   $('#go').onclick=function(){log('start',{level:S.level,intro:true,mode:PRESENT?'class':'solo'});film()};$('#skip').onclick=function(){log('start',{level:S.level,intro:false,mode:PRESENT?'class':'solo'});show(0)}}
@@ -741,12 +748,18 @@ function shot(k){clearTimeout(F.t);F.k=k;var s=SHOTS[k],last=k===SHOTS.length-1;
 function filmTimer(){clearTimeout(F.t);var k=F.k;if(k<SHOTS.length-1&&!F.paused)F.t=setTimeout(function(){shot(k+1)},SHOTS[k].ms)}
 $('#pause').onclick=function(){F.paused=!F.paused;this.textContent=F.paused?'Play':'Pause';
   if(F.paused){clearTimeout(F.t);vPause()}else if(V.id===SHOTS[F.k].line&&V.el.paused)vResume();else shot(Math.min(F.k+1,SHOTS.length-1))};
-$('#filmgo').onclick=function(){clearTimeout(F.t);vStop();log('intro_end',{shot:F.k});show(S.i||0)};
+$('#filmgo').onclick=function(){clearTimeout(F.t);vStop();if(BOARD.film){BOARD.film();return}log('intro_end',{shot:F.k});show(S.i||0)};
 
 /* ---------- a case ---------- */
 function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');var pick=S.picks[c.id];telStep(CASES.indexOf(c)+1);if(!fresh)S.votes={};
   var tag='<span class="tag">Case '+(i+1)+' of '+L.length+'</span>'+(c.challenge?' <span class="tag chal">Challenge</span>':''),vk='c'+(CASES.indexOf(c)+1);
-  if(!pick){
+  if(!pick&&S.live[c.id]){
+    /* Done with her class: what the rock says, and no guess to make or count. */
+    var lr=c.opts.filter(function(x){return x[2]})[0],end=i===L.length-1;
+    pbody.innerHTML=tag+'<p class="hint" style="margin:.6rem 0">You did this one with your class.</p><div class="guess"><div class="rock"><b>The rock says</b><span>'+lr[1]+'</span></div></div><h2 class="rhead">'+c.head+'</h2>'+c.body+'<details class="deep"><summary>How do scientists know?</summary>'+c.deep+'</details>';
+    pfoot.innerHTML=(i>0?'<button class="ghost" id="back" type="button">Back</button>':'')+'<button class="cta" id="next" type="button">'+(end?'Your turn: a new cliff':'Next case')+'</button>';
+    $('#next').onclick=function(){end?check():show(i+1)};$('#scenedesc').textContent=c.desc+' '+c.head;c.post(false);
+  }else if(!pick){
     c.pre();$('#scenedesc').textContent=c.desc;
     var o=S.order[c.id];
     pbody.innerHTML='<div class="trow">'+tag+hearBtn(vk+'.setup','Hear Jodi read this case')+'</div><h2>'+c.title+'</h2><p>'+c.setup+'</p><fieldset><legend class="q">'+c.q+'</legend><div class="opts">'+o.map(function(x,k){return '<label class="opt"><input type="radio" name="g" value="'+x[0]+'"><span class="ltr" aria-hidden="true">'+'ABCD'[k]+'</span><span>'+x[1]+'</span></label>'}).join('')+'</div></fieldset>'+voteBlock(o.length);
@@ -769,7 +782,7 @@ function show(i,fresh){var L=list();S.i=i;var c=L[i];resetScene();mode('case');v
     vScreen(vk+(hit?'.hit':'.miss'));
   }
   if($('#back'))$('#back').onclick=function(){show(i-1)};
-  if(i>1||(i===1&&pick))root.classList.add('numbered');else root.classList.remove('numbered');
+  if(i>1||(i===1&&(pick||S.live[c.id])))root.classList.add('numbered');else root.classList.remove('numbered');
   pbody.scrollTop=0;if(fresh){pbody.focus({preventScroll:true})}
 }
 document.addEventListener('keydown',function(e){if((root.dataset.mode!=='case'&&root.dataset.mode!=='check')||e.metaKey||e.ctrlKey||e.altKey)return;var k='abcd'.indexOf(e.key.toLowerCase());var rs=$$('input[name=g]');if(k>-1&&rs[k]&&!/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))||(k>-1&&rs[k]&&e.target.type==='radio')){rs[k].checked=true;rs[k].focus();rs[k].onchange()}});
@@ -780,7 +793,7 @@ var MORDER=shuffle([1,2,3,4]),MEET=shuffle([['layers','No. The fish layer is far
 /* Jodi's take on the dig report (voiced: mesa.all, mesa.some). */
 var MESA={all:'You read a cliff you\'d never seen, top to bottom, with no help from me. That is exactly what a geologist does.',
  some:'You\'re reading rock now, and that takes practice. Have another go at the mesa, or head on. Either way, you won\'t look at a striped hillside the same again.'};
-function check(){resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa');$('#sitetag').textContent='Red Mesa';S.check={step:0,order:[],env:{},meet:null};S.votes={};telStep(7);cstep()}
+function check(){resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa');$('#sitetag').textContent='Red Mesa';S.check={step:0,order:[],env:{},meet:null};S.votes={};telStep(7);if(SEAT)SEAT.pace('mesa');cstep()}
 function mesaNums(){$$('.mlayer').forEach(function(g){var k=S.check.order.indexOf(+g.dataset.n);g.classList.toggle('picked',k>-1);$('text',g).textContent=k>-1?k+1:''})}
 function pickLayer(n){var o=S.check.order;if(S.check.step!==0||o.indexOf(n)>-1)return;o.push(n);cstep()}
 $$('.mlayer').forEach(function(g){g.addEventListener('click',function(){pickLayer(+g.dataset.n)});g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pickLayer(+g.dataset.n)}})});
@@ -804,8 +817,8 @@ function cstep(){var c=S.check,t='<span class="tag">Your turn · step '+(Math.mi
 function report(){var c=S.check,o1=c.order.join('')==='1234',envN=[1,2,3].filter(function(n){return c.env[n]===ML[n][3]}).length,o3=c.meet==='layers',all=o1&&envN>=2&&o3;
   var cm={order:c.order.join(''),order_match:o1,env:envN,meet:c.meet,meet_match:o3,pass:all,case1_first:S.picks.meet||null,case1_match:S.picks.meet?S.picks.meet==='no':null,mode:PRESENT?'class':'solo'},vc=voteCounts();if(vc)cm.votes=vc;log('check_done',cm);
   /* The dig report is the finish line for tracking (a teacher's report says Completed); Finish the dig only moves on to the wrap. */
-  var L=list(),hits=L.filter(function(x){var r=x.opts.filter(function(o){return o[2]})[0];return S.picks[x.id]===r[0]}).length;
-  send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});save(true);
+  var L=list().filter(function(x){return !S.live[x.id]}),hits=L.filter(function(x){var r=x.opts.filter(function(o){return o[2]})[0];return S.picks[x.id]===r[0]}).length;
+  send('complete',null,{summary:{predictionsMatched:hits,cases:L.length,checkPassed:all}});save(true);if(SEAT)SEAT.pace('done');
   S.check.order=[1,2,3,4];mesaNums();
   var envTxt=[1,2,3].map(function(n){return 'The '+ML[n][2]+' layer: '+(ML[n][3]==='water'?'under water':'dry land')}).join('. ')+'.';
   pbody.innerHTML='<span class="tag">Your dig report</span><h2>Red Mesa, read</h2><div class="rep">'+
@@ -830,8 +843,65 @@ function wrap(){mode('wrap');log('finish',{level:S.level});
   pfoot.innerHTML='<button class="ghost" id="rv" type="button">Back to the wall</button><button class="cta" id="re" type="button">Dig again</button>';
   $('#rv').onclick=function(){show(list().length-1)};$('#re').onclick=function(){send('restart');again()};pbody.scrollTop=0;vScreen('wrap.send')}
 
-start();vLoad();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
-if(window.AgPresent)window.AgPresent.whenTeacher(function(t){TEACHER=t;$('#present').hidden=false;if(window.AgPresent.decide(t.uid))setPresent(true)});
+/* ---------- Teach it live (AA-188) ----------
+   The shared live kit runs it: /js/live-board.js (the teacher's board) and /js/live-seat.js (a
+   student's screen), loaded only when needed. This object is everything they know about The Dig;
+   what each part means is in docs/live-kit.md. The switch is TEACH_LIVE in /js/site-config.js. */
+var LIVE={classes:null,mod:null},BOARD={film:null,pre:''},SEAT=null;
+var LESSON={id:'the-dig',name:'The Dig',
+  groups:[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']],groupAsk:'Who is digging today?',
+  stopWord:'Case',checkWord:'Check the rock',answerWord:'The rock says',agreeWord:'You and the rock',hitWord:'read it that way',deepWord:'How do scientists know?',
+  talkAsk:'What do you see in the rock that made you pick your answer?',talkSeat:'What did you see in the rock?',
+  paceWords:['Still on the cases','Reading Red Mesa'],aloneButton:'Send them to Red Mesa on their own',
+  ownText:'Each student picks up where the class stopped, then reads <b>Red Mesa</b>, a cliff nobody has seen, with no help from the room.',
+  reportHead:'How your class read the wall',reportHits:'Votes that matched the rock',
+  reportAlone:'<b>Red Mesa</b> is the part each student did alone, so it\'s the better sign of who can read a cliff. It\'s in your class report with everyone\'s own work.',
+  stops:function(g){return CASES.filter(function(c){return !(g==='explorer'&&c.challenge)})},
+  order:function(g){deal();var o={};this.stops(g).forEach(function(c){o[c.id]=S.order[c.id].map(function(x){return x[0]})});return o},
+  say:function(t){$('#live').textContent=t},
+  hear:function(c){return hearBtn('c'+(CASES.indexOf(c)+1)+'.setup','Hear Jodi read this case')},
+  /* the board */
+  host:{body:pbody,foot:pfoot,bar:$('.prog')},
+  enter:function(what){if(what==='setup'){resetScene();mode('start');return}
+    if(!SEAT_AT){PRESENT=true;root.classList.add('present','lk-live');document.body.classList.add('present');fit()}else root.classList.add('lk-seated')},
+  resume:function(r){S.level=r.group||'mixed';BOARD.pre=''},
+  remember:function(code){history.replaceState(null,'',location.pathname+location.search+'#teach='+code)},
+  leave:function(){BOARD.film=null;PRESENT=false;root.classList.remove('present','lk-live');document.body.classList.remove('present');history.replaceState(null,'',location.pathname+location.search);LIVE.classes=null;again();fit();findClasses();pbody.focus({preventScroll:true})},
+  film:function(done){BOARD.film=function(){BOARD.film=null;done()};BOARD.pre='';film()},
+  scene:function(phase,c,i){if(phase!=='film')BOARD.film=null;
+    if(phase==='lobby'||phase==='report'){BOARD.pre='';resetScene();root.classList.remove('numbered');mode(phase==='report'?'wrap':'start');return}
+    if(phase==='own'){BOARD.pre='';resetScene();root.classList.add('numbered');mode('check');scene.classList.add('mesa','locked');$('#sitetag').textContent='Red Mesa';$('#scenedesc').textContent='Red Mesa, a new cliff with four layers.';return}
+    S.i=i;
+    if(phase==='rock'){BOARD.pre='';resetScene();mode('case');root.classList.toggle('numbered',i>0);$('#scenedesc').textContent=c.desc+' '+c.head;c.post(true);return}
+    if(BOARD.pre===c.id){vStop();progress();return}
+    BOARD.pre=c.id;resetScene();mode('case');root.classList.toggle('numbered',i>1);c.pre();$('#scenedesc').textContent=c.desc},
+  /* a student's screen */
+  take:function(c,hit){return '<div class="jodi"><img alt="" src="'+(hit?JODI.happy:JODI.enc)+'"><div><b>Jodi\'s take</b><p>'+(hit?c.hit:c.miss)+'</p></div></div>'},
+  savePlace:function(r){S.level=r.group||S.level;r.done.forEach(function(id){S.live[id]=1});save()},
+  solo:function(r){root.classList.remove('lk-seated');P.quiet=false;
+    if(!r){if(doneCount())pickUp();else start();fit();return}
+    S.level=r.group||S.level;var L=list(),k=0;while(k<L.length&&handled(L[k]))k++;
+    if(!LIVE.solo){LIVE.solo=true;log('start',{level:S.level,intro:false,mode:'solo'})}
+    if(k<L.length)show(k);else check();
+    pbody.insertAdjacentHTML('afterbegin','<div class="pickup"><span>Your turn, on your own. '+(doneCount()?'You pick up right where the class stopped.':'Go at your own pace.')+'</span></div>');
+    fit();requestAnimationFrame(fit);pbody.focus({preventScroll:true});$('#live').textContent='Your turn, on your own. '+(k<L.length?'Case '+(k+1)+' of '+L.length:'Red Mesa')+'.'},
+  pause:function(){clearTimers();clearTimeout(F.t);vStop();root.classList.add('lk-seated')}};
+function teach(from){import('/js/live-board.js').then(function(m){
+    var now=LIVE.classes.filter(function(c){return c.live}),ask=from==='dashboard',at=from&&from.code?LIVE.classes.filter(function(c){return c.code===from.code&&c.live})[0]:null;
+    if(at||(now.length===1&&LIVE.classes.length===1)){m.openBoard(LESSON,{uid:TEACHER.uid,code:(at||now[0]).code,group:S.level});return}
+    if(LIVE.classes.length>1||ask)m.setUpBoard(LESSON,{uid:TEACHER.uid,classes:LIVE.classes,group:S.level,askGroup:ask});
+    else m.openBoard(LESSON,{uid:TEACHER.uid,code:LIVE.classes[0].code,group:S.level})}).catch(function(e){console.warn('[the-dig] live kit not loaded',e)})}
+/* A signed-in teacher with a class gets the button; nobody else ever does. */
+function findClasses(ask){if(!TEACHER||!window.AG_CONFIG||!window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser))return;
+  import('/js/live-board.js').then(function(m){return m.myLiveClasses(TEACHER.uid,'the-dig')}).then(function(list){if(!list.length)return;LIVE.classes=list;
+    if(ask&&root.dataset.mode==='start'){teach(ask.code&&list.some(function(c){return c.code===ask.code&&c.live})?ask:'dashboard');return}
+    if(root.dataset.mode==='start'&&!root.classList.contains('lk-live')&&$('#go'))start()}).catch(function(e){console.warn('[the-dig] classes not read',e&&e.code)})}
+var HASH=/^#(live|teach)(?:=([A-Za-z0-9_-]{1,64}))?$/.exec(location.hash||''),SEAT_AT=HASH&&HASH[1]==='live'&&HASH[2]?HASH[2].toUpperCase():'';
+function sitDown(n){if(window.AuthCore)import('/js/live-seat.js').then(function(m){SEAT=m.takeSeat(LESSON,{code:SEAT_AT})}).catch(function(e){console.warn('[the-dig] live kit not loaded',e);root.classList.remove('lk-seated')});else if(n<300)setTimeout(function(){sitDown(n+1)},50)}
+
+start();if(SEAT_AT){root.classList.add('lk-seated');SEAT={pace:function(){}};sitDown(0)}vLoad();fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+if(window.AgPresent)window.AgPresent.whenTeacher(function(t){TEACHER=t;$('#present').hidden=false;if(!HASH&&window.AgPresent.decide(t.uid))setPresent(true);
+  if(!SEAT_AT)findClasses(HASH&&HASH[1]==='teach'?{code:(HASH[2]||'').toUpperCase()}:null)});
 window.__dig=S;
 })();
 </script>
