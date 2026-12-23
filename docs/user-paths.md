@@ -66,7 +66,8 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | --- | --- | --- | --- | --- | --- |
 | P-01 | Parent reads a Google Classroom guardian summary that includes our post | 🟡 | — | `docs/share-copy-standard.md` | GC2 (AA-149) wrote the post text; what Google's guardian summary shows of it is Google's and is not walked |
 | P-02 | Parent asks to delete their child's data (email) | 🟡 | — | `docs/playbook/deletion-request.md`; `docs/data-deletion.md`; /policies/ | CS&I owns the reply template |
-| P-03 | Visitor reads /policies/ and /terms.html | ✅ | `tests/policies.test.mjs` | /policies/, /terms.html | AA-35 |
+| P-03 | Visitor reads /policies/ and /terms.html | ✅ | `tests/policies.test.mjs` | /policies/, /terms.html | AA-35; AA-183: /policies/ links to /for-schools/ |
+| P-04 | A principal or IT person reads /for-schools/ (from a teacher's link, For teachers, /policies/ or the footer), prints it | ✅ | `tests/for-schools-walk.test.mjs`, `tests/for-schools.test.mjs` | `help:principal-it`; `docs/playbook/principal-it.md`; /for-schools/ | AA-183 (PI1). Stages T2 and T5. Walked at 1366 and 390 px, by keyboard, with axe, and as a printed PDF |
 
 ## Open items
 
