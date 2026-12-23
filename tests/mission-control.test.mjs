@@ -1076,12 +1076,12 @@ test('a Skills Lab (AA-166) is a sim in its own group: own kind, own count, own 
 });
 
 test('a Skills Lab: only the first try at an on-your-own story counts, right or not', () => {
-    const lab = buildCatalog(REGISTRY.modules).simPacks.flatMap((p) => p.items).find((i) => i.id === 'start-it');
+    const lab = { ...buildCatalog(REGISTRY.modules).simPacks.flatMap((p) => p.items).find((i) => i.id === 'start-it'), items: REGISTRY.modules.find((m) => m.id === 'start-it').items };
     const ev = (event, item, match, t, firstTry = true) => ({ event, module: 'start-it', stream: 'start-it', t, createdAt: t, meta: { sim: 'start-it', item, match, firstTry } });
-    const student = { uid: 'u1', name: 'Maya', raw: { sessions: [], events: [
-        ev('sim_predict', 'l1-start-practice', false, 1), ev('sim_check', 'l1-start', true, 2),
-        ev('sim_check', 'l1-plan', false, 3), ev('sim_check', 'l1-plan', true, 4, false)] } };
-    const by = Object.fromEntries(drillSim(lab, [student]).checks.map((c) => [c.item, [c.right, c.n]]));
+    const student = { uid: 'u1', name: 'Maya', raw: { sessions: [] }, events: [
+        ev('sim_predict', 'l1-start-practice', 0, 1), ev('sim_check', 'l1-start', 1, 2),
+        ev('sim_check', 'l1-plan', 0, 3), ev('sim_check', 'l1-plan', 1, 4, false)] };
+    const by = Object.fromEntries(drillSim(lab, [student]).checks.map((c) => [c.key, [c.right, c.answered]]));
     assert.deepEqual(by['l1-start'], [1, 1]);
     assert.deepEqual(by['l1-plan'], [0, 1], 'the second, right, try changes nothing');
     assert.equal(by['l1-start-practice'], undefined, 'practice is not evidence');

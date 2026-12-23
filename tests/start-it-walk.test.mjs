@@ -363,6 +363,8 @@ test('SL2: a phone, keyboard only: Level 1 start to finish', { skip, timeout: 12
     await shot(page, 'finish-390');
     await page.goto(`${base}/`); await dashboard(page);
     await until(() => tileText(page), (x) => /6 of 12/.test(x), 'the tile says 6 of 12 on a phone');
+    await page.locator('button:has-text("Start learning"):visible').first().click({ timeout: 5000 });   // the first-visit welcome
+    await sleep(500);
     await page.evaluate(() => document.querySelector('#sc-home-rows .sc-shelf [data-id="start-it"]').closest('.sc-shelf') && [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => (x.querySelector('h2') || {}).textContent === 'Skills Labs').scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(400);
     await shot(page, 'row-6of12-390');
     assert.deepEqual(errors, []);
