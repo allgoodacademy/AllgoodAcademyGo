@@ -21,6 +21,8 @@ const SOURCES = [
     'public/dashboard/nextstep-core.js',
     'public/dashboard/focus.js',
     'public/dashboard/focus-core.js',
+    'public/dashboard/invite.js',
+    'public/dashboard/invite-core.js',
     'public/dashboard/restart.js',
     'public/dashboard/restart-core.js',
     'public/mission-control/index.html',

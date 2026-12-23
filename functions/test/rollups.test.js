@@ -400,6 +400,33 @@ test('modules (AA-73): one row per registry module, and Professional Brand answe
     assert.equal(g.sources.find((x) => x.group === 'blog').classes, 1);
 });
 
+test('growth (AA-186): Teacher invite is its own source, from views to sign-ups and classes', async () => {
+    const catalog = await loadCatalog();
+    const d = (n) => ts(NOW - n * DAY), day = new Date(NOW - DAY).toISOString().slice(0, 10);
+    const tags = { utmSource: 'teacher', utmMedium: 'invite', utmCampaign: 'the-dig' };
+    const teacher = (uid, extra) => ({ uid, role: 'teacher', teacherConsent: { acceptedAt: d(1) }, ...extra });
+    const raw = {
+        users: [teacher('i1', { signupSource: 'invite:the-dig' }), teacher('i2', {}), teacher('f1', {}), teacher('x1', { signupSource: 'invite:the-dig', isTest: true }), { uid: 'v', role: 'student' }],
+        sessions: [
+            { uid: 'i2', module: 'the-dig', stream: 'dig', sessionId: 's1', startedAt: d(2), source: tags },   // tried it first, then signed up in another visit
+            { uid: 'f1', module: 'the-dig', stream: 'dig', sessionId: 's2', startedAt: d(2), source: { src: 'facebook' } },
+            { uid: 'v', module: 'the-dig', stream: 'dig', sessionId: 's3', startedAt: d(1), source: tags },
+        ],
+        scores: [], launches: [], progress: [], feedback: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], articleDaily: [], attempts: [],
+        classrooms: [{ code: 'INV1', teacherUid: 'i1', createdAt: d(1) }, { code: 'INV2', teacherUid: 'x1', createdAt: d(1) }],
+        pageviews: [{ day, path: '/simulations/the-dig/', src: '', ...tags, count: 5 }, { day, path: '/simulations/the-dig/', src: 'test', ...tags, count: 9 }],
+    };
+    const out = compute(raw, catalog, NOW);
+    for (const r of ['7', '30', '0']) {
+        const g = out.growth.ranges[r].sources.find((x) => x.group === 'invite');
+        assert.ok(g, `Teacher invite is a source (${r})`);
+        assert.deepEqual([g.label, g.views, g.sessions, g.teacherSignups, g.classes], ['Teacher invite', 5, 1, 2, 1], `range ${r}: the test view, test teacher and teacher rows are out`);
+    }
+    assert.equal(out.growth.ranges['7'].sources.find((x) => x.group === 'other'), undefined, 'no longer under Other tags');
+    const row = out.sources.ranges['7'].rows.find((x) => x.key === 'teacher-invite');
+    assert.deepEqual([row.views, row.sessions, row.campaigns.map((c) => c.name)], [5, 1, ['the-dig']]);
+});
+
 test('modules (RT1, AA-101; AA-119): Rating rate is raters ÷ solo-finishing students in the range, null under 5', async () => {
     const catalog = await loadCatalog();
     const blank = { users: [], sessions: [], scores: [], launches: [], progress: [], feedback: [], classrooms: [], members: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [], attempts: [] };
