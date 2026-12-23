@@ -1,0 +1,199 @@
+{
+ "voice_id": "aB4U67FJfwoHDsRCcI1A",
+ "voice_name": "Jodi v1.0",
+ "model": "eleven_v4",
+ "lines": [
+  {
+   "id": "l1.open.1",
+   "tag": "[warmly]",
+   "text": "Marcus has an owl poster due Friday.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.2",
+   "tag": "[warmly]",
+   "text": "He thinks about it Monday.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.3",
+   "tag": "[warmly]",
+   "text": "He thinks about it Tuesday.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.4",
+   "tag": "[warmly]",
+   "text": "Now it’s Thursday night, and there’s still no poster.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.5",
+   "tag": "[gently]",
+   "text": "It’s not that he doesn’t care. Look at what he’s trying to push.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.6",
+   "tag": "[warmly]",
+   "text": "One giant job is really a line of small ones. More dots means a bigger job.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.7",
+   "tag": "[warmly]",
+   "text": "Push the right one first, and it makes the next one possible.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.8",
+   "tag": "[warmly]",
+   "text": "You’ll learn three moves: start it, plan it, finish it.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.open.9",
+   "tag": "[warmly]",
+   "text": "Let’s go back to Monday and help him out.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.sarah.1",
+   "tag": "[warmly]",
+   "text": "That’s Marcus taken care of.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.sarah.2",
+   "tag": "[warmly]",
+   "text": "This is Sarah. She wants friends over for a movie on Saturday.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.sarah.3",
+   "tag": "[deadpan]",
+   "text": "So far, one guest has shown up.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.sarah.4",
+   "tag": "[warmly]",
+   "text": "Nobody else even knows about it.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.sarah.5",
+   "tag": "[warmly]",
+   "text": "You know how this works now. This time, you’re on your own.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.1",
+   "tag": "[warmly]",
+   "text": "Jordan’s all ready for the beach.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.2",
+   "tag": "[warmly]",
+   "text": "There’s just one problem. He hasn’t planned any of it.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.3",
+   "tag": "[warmly]",
+   "text": "His parents said yes, as long as he does the planning.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.4",
+   "tag": "[warmly]",
+   "text": "He guessed that would take 2 hours. It took 3½.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.5",
+   "tag": "[warmly]",
+   "text": "So in this level, the space between dominoes is time. A bigger job needs a bigger space.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.open.6",
+   "tag": "[warmly]",
+   "text": "He shows them the plan on Saturday. Let’s get him ready.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.1",
+   "tag": "[warmly]",
+   "text": "Jordan’s going to the beach.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.2",
+   "tag": "[warmly]",
+   "text": "Sarah’s playing piano in the spring show on Saturday.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.3",
+   "tag": "[warmly]",
+   "text": "At home, her last song was perfect.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.4",
+   "tag": "[sincerely]",
+   "text": "The crowd loved it.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.5",
+   "tag": "[warmly]",
+   "text": "Then came the show, and a much bigger crowd.",
+   "groups": "scene"
+  },
+  {
+   "id": "l2.sarah.6",
+   "tag": "[warmly]",
+   "text": "New song, new show. This one’s all you.",
+   "groups": "scene"
+  },
+  {
+   "id": "l1.tip.start",
+   "tag": "[warmly]",
+   "text": "Small enough to do now, and it makes the next one possible. That’s your first step.",
+   "groups": "coaching"
+  },
+  {
+   "id": "l1.tip.plan",
+   "tag": "[warmly]",
+   "text": "Before you do a job, ask what has to be done first.",
+   "groups": "coaching"
+  },
+  {
+   "id": "l1.tip.finish",
+   "tag": "[warmly]",
+   "text": "Go by what’s really finished, not by what you planned.",
+   "groups": "coaching"
+  },
+  {
+   "id": "l2.tip.start",
+   "tag": "[warmly]",
+   "text": "Pick the job that helps the most. Then give it a time and a place.",
+   "groups": "coaching"
+  },
+  {
+   "id": "l2.tip.plan",
+   "tag": "[warmly]",
+   "text": "Don’t ask how long you hope it’ll take. Ask how long it took last time. Never done it? Ask somebody who has.",
+   "groups": "coaching"
+  },
+  {
+   "id": "l2.tip.finish",
+   "tag": "[warmly]",
+   "text": "When time runs short, keep what has to happen and shrink the rest.",
+   "groups": "coaching"
+  }
+ ]
+}

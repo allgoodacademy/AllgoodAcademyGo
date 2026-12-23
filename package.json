@@ -63,6 +63,7 @@
     "test:presentar": "node --test --test-concurrency=4 tests/presentar-walk.test.mjs",
     "audio:the-dig": "node scripts/render-dig-audio.mjs",
     "audio:jolenes-lemonade": "node scripts/render-jolenes-lemonade-audio.mjs",
+    "audio:start-it": "node scripts/render-start-it-audio.mjs",
     "check:links": "node scripts/check-external-links.mjs",
     "test:metrics": "node --test tests/metrics.test.mjs",
     "test:live-assignments": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/live-assignments-walk.test.mjs\"",
