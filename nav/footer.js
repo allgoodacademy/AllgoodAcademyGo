@@ -44,6 +44,7 @@ const COLUMNS = [
         heading: 'Teach',
         links: [
             ['For teachers', '/for-teachers/'],
+            ['For principals and IT', '/for-schools/'],
             ['Help Center', '/help/'],
             ['Teacher sign in', '/mission-control/'],
             ['Teachers Pay Teachers', 'https://www.teacherspayteachers.com/store/the-allgood-academy'],

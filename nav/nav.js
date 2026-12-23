@@ -269,6 +269,8 @@ const PAGES = [
     { file: 'public/terms.html',                   slug: 'terms',        skin: 'light', footer: true },
     // The plain-English policies page (AA-35). Reached from the footer's legal row.
     { file: 'public/policies/index.html',          slug: 'policies',     skin: 'light', footer: true },
+    // The one page for principals and IT (AA-183). Reached from the footer's Teach column.
+    { file: 'public/for-schools/index.html',       slug: 'for-schools',  skin: 'light', footer: true },
     // Pattern Lab's landing page. The LINKING IS ONE-WAY and that is the whole point:
     // this page carries the site nav so a visitor who arrived from a search result has a
     // route into allgoodacademy.com, while the site itself links nowhere near Pattern Lab
