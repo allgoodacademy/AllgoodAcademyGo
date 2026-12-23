@@ -673,7 +673,10 @@ async function load() {
     const rows = (await Promise.all(memberUids.map(async (uid) => {
         try {
             const snap = await getDoc(doc(db, 'artifacts', appId, 'users', uid));
-            return snap.exists() ? { uid, ...snap.data(), displayName: rosterName(nicknames.get(uid), snap.data().displayName) } : null;
+            if (!snap.exists()) return null;
+            // A student's email is dropped here, so no screen, file or report below can show it (AA-177).
+            const { email, ...row } = snap.data();
+            return { uid, ...row, displayName: rosterName(nicknames.get(uid), row.displayName) };
         } catch (e) { return null; }
     }))).filter(Boolean);
 
@@ -2990,8 +2993,9 @@ document.addEventListener('click', async (e) => {
 });
 
 /* ═════════════════════════════════════════════════════════════════════════════
-   CSV. The roster export is unchanged in shape for everyone: name, email, last active,
-   then one column per assigned module (the union). The choice-level export is Pro.
+   CSV. The roster export, the same for everyone: name, last active, then one column per
+   assigned module (the union), built by results-file.js. Never an email (AA-177). The
+   choice-level export is Pro.
    ═════════════════════════════════════════════════════════════════════════════ */
 const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
 function download(name, text) {
@@ -3002,25 +3006,9 @@ function download(name, text) {
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
-function rosterCsv() {
-    const statusOf = (s, id) => {
-        const m = s.modules[id];
-        if (!m) return MODULE_DATA[id] ? 'not_started' : 'assigned_no_progress_data';
-        if (m.completed) return 'completed';
-        return m.maxStep > 0 ? `in_progress_step_${m.maxStep}_of_${m.meta.stepsTotal}` : 'not_started';
-    };
-    const cols = unionModules();
-    const header = ['Name', 'Email', 'Last Active'].concat(cols.map((id) => itemOf(id).name)).map(q).join(',');
-    const rows = state.students.map((s) => {
-        const mine = new Set(s.mine.modules);
-        return [q(s.name), q((s.raw.row && s.raw.row.email) || ''), q(s.lastActive ? new Date(s.lastActive).toISOString() : 'never')]
-            .concat(cols.map((id) => q(mine.has(id) ? statusOf(s, id) : 'not_assigned'))).join(',');
-    });
-    return [header, ...rows].join('\n') + '\n';
-}
 function exportRosterCsv() {
     if (!state.students.length) { toast('Nobody has joined yet, so there is nothing to export.', true); return; }
-    download(`class-${state.code}-roster.csv`, rosterCsv());
+    download(`class-${state.code}-roster.csv`, rosterCsv({ students: state.students, cols: unionModules(), itemOf, moduleData: MODULE_DATA }));
     toast(`Exported ${plural(state.students.length, 'student')}.`);
 }
 function exportChoiceCsv() {

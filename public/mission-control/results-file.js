@@ -66,3 +66,24 @@ export function resultsFileName(className, now = Date.now()) {
     const d = new Date(now), p = (n) => String(n).padStart(2, '0');
     return `allgood-results-${slug}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.csv`;
 }
+
+// THE ROSTER FILE ("Export CSV" on the class list, moved here from teacher.js in AA-177 so a test can read it):
+// name, last active, then where each student is in each assigned lesson. No email, ever: a teacher
+// knows her students by the name they chose, and a 13+ student who saved with Google has one.
+// cols: the ids assigned to anyone in the class. tests/restart-kit.test.mjs runs this too.
+export function rosterCsv({ students = [], cols = [], itemOf, moduleData = {} }) {
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const statusOf = (s, id) => {
+        const m = s.modules[id];
+        if (!m) return moduleData[id] ? 'not_started' : 'assigned_no_progress_data';
+        if (m.completed) return 'completed';
+        return m.maxStep > 0 ? `in_progress_step_${m.maxStep}_of_${m.meta.stepsTotal}` : 'not_started';
+    };
+    const lines = [['Name', 'Last Active', ...cols.map((id) => itemOf(id).name)]];
+    for (const s of students) {
+        const mine = new Set(s.mine.modules);
+        lines.push([s.name, s.lastActive ? new Date(s.lastActive).toISOString() : 'never',
+            ...cols.map((id) => (mine.has(id) ? statusOf(s, id) : 'not_assigned'))]);
+    }
+    return `${lines.map((l) => l.map(q).join(',')).join('\n')}\n`;
+}

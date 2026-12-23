@@ -313,12 +313,27 @@ function drawEmpty(q) {
         event('search_no_results', { q });
     }, NO_RESULTS_MS);
 }
+// The same words drawn again (badges or a class arriving late) keep the marked option and the
+// scroll (AA-173). By what the option does, not by its place: a late badge can add rows above it.
+let drawnQ = null;
+const optKey = (el) => { const s = el.dataset; return [s.g, s.id, s.action, s.sugg, s.example, s.tell].map((v) => v || '').join('|'); };
+function keepMark(was, scroll) {
+    pop.scrollTop = scroll;
+    if (!was) return;
+    const k = opts.findIndex((id) => { const el = document.getElementById(id); return el && optKey(el) === was; });
+    if (k >= 0) mark(k);
+}
 function draw() {
     label();
     const q = input.value;
+    const cur = q === drawnQ && act >= 0 && document.getElementById(opts[act]);
+    const was = cur ? optKey(cur) : '';
+    const scroll = q === drawnQ ? pop.scrollTop : 0;
+    drawnQ = q;
     wrap.querySelector('#sc-srch-x').hidden = !q;
     if (!q.trim()) drawSuggestions(); else drawResults(q);
     place();
+    keepMark(was, scroll);
 }
 
 // ------------------------------------------------------------------ open / close -------------
@@ -344,6 +359,7 @@ function openPanel(source) {
     pop.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     wrap.classList.add('on');
+    drawnQ = null;   // a fresh opening starts with nothing marked
     draw();
     event('search_open', { source: lastSource, count: input.value.trim() ? 0 : SUGG.length });
     loadIndex().then(() => { if (open && input.value.trim()) draw(); }).catch(() => { if (open && input.value.trim()) setList({ title: 'Search results', body: () => '<p class="sc-srch-empty">Search couldn\u2019t load just now. Try again in a minute.</p>' }, foot(), 'Search could not load.'); });
@@ -488,6 +504,12 @@ function crowded() {
     const tabs = top.querySelector('.sc-tabs');
     const tb = tabs && getComputedStyle(tabs).position !== 'fixed' && tabs.getClientRects().length ? tabs.getBoundingClientRect() : null;
     const me = wrap.closest('.sc-me');
+    // The logo needs clear space before the menu too (AA-177).
+    const word = top.querySelector('.sc-brand');
+    if (tb && word) {
+        const r = word.getBoundingClientRect();
+        if (Math.max(r.right, r.left + word.scrollWidth) > tb.left - 8 && r.top < tb.bottom - 1 && tb.top < r.bottom - 1) return true;
+    }
     // Inside the bar's own padding, not just on the screen, so the avatar never sits on the edge.
     const right = Math.min(innerWidth, top.getBoundingClientRect().right - (parseFloat(getComputedStyle(top).paddingRight) || 0));
     for (const el of (me ? me.children : [])) {
@@ -503,11 +525,12 @@ function fit() {
     // Never while the box is in use: hiding a focused box would drop the person's focus.
     if (!wrap || open || wrap.classList.contains('open') || document.activeElement === input) return;
     const top = wrap.closest('.sc-top');
-    for (const f of ['wide', 'mid', 'btn', 'tight']) {
+    for (const f of ['wide', 'mid', 'btn', 'word', 'tight']) {
         wrap.dataset.fit = f;
         // Last: the bar's own next collapse steps at once (the wordmark's words, the pills' words,
         // tighter gaps: showcase.css "tight"), where text renders wider than usual.
-        if (top) top.classList.toggle('sc-srch-tight', f === 'tight');
+        // Just before it, the wordmark's words alone (AA-177), so the pills keep theirs.
+        if (top) { top.classList.toggle('sc-srch-word', f === 'word'); top.classList.toggle('sc-srch-tight', f === 'tight'); }
         if (f === 'tight' || !crowded()) break;
     }
 }
