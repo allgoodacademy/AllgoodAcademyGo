@@ -156,6 +156,14 @@
 .mcx .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .mcx .tag.ok{background:var(--sage-wash);color:var(--sage)}.mcx .tag.chk{background:var(--gold-wash);color:var(--gold)}.mcx .tag.new{background:var(--teal-wash);color:var(--teal-deep)}.mcx .tag.extra{background:var(--plum-wash);color:var(--plum)}.mcx .tag.grey{background:var(--line);color:var(--soft)}
 .mcx .mini{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mcx .mini .bar{width:80px;margin:0}
+/* One student's menu (AA-187): a 44px ⋯ button at the end of the row; the menu is fixed, over the page. */
+.mcx td.mo,.mcx th.mo{width:44px;padding:0 6px 0 0;text-align:right}
+.mcx .more{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:20px;font-weight:700;line-height:1;cursor:pointer}
+.mcx .more:hover,.mcx .more[aria-expanded="true"]{background:var(--teal-wash)}
+.mcx .more:focus-visible,.mcx .stu-menu button:focus-visible{outline:3px solid var(--teal-deep);outline-offset:-3px}
+.mcx .stu-menu{position:fixed;z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+.mcx .stu-menu button{display:block;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;text-align:left;white-space:nowrap;cursor:pointer}
+.mcx .stu-menu button:hover{background:var(--teal-wash)}
 .mcx .over td{background:repeating-linear-gradient(135deg,var(--canvas),var(--canvas) 8px,var(--surface) 8px,var(--surface) 16px);color:var(--soft);font-size:13px}
 .mcx .bulk,.mcx .save{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:var(--ink);color:var(--canvas);border-radius:14px;padding:12px 16px;margin-top:12px}
 .mcx .bulk .btn.ghost,.mcx .save .btn.ghost{background:transparent;color:var(--canvas);border-color:rgba(255,255,255,.4)}
@@ -267,6 +275,15 @@
   .mcx .cmp{font-size:12px}
   .mcx .toolbar .exports{margin-left:0}
   .mcx td,.mcx th{padding:10px 10px}
+}
+/* AA-187: on a phone, long names and labels wrap so the row's ⋯ stays inside the table. */
+@media (max-width:480px){
+  .mcx .nm{overflow-wrap:anywhere;gap:8px}
+  .mcx .nm .av{width:24px;height:24px}
+  .mcx tr.r td{padding-left:6px;padding-right:6px}
+  .mcx tr.r td.mo{padding:0}
+  .mcx tr.r .mini .bar{width:56px}
+  .mcx tr.r .tag{white-space:normal}
 }
 @media (max-width:480px){.mcx .stats{grid-template-columns:1fr 1fr}.mcx .stat .n{font-size:26px}.mcx .stat{padding:12px}}
 

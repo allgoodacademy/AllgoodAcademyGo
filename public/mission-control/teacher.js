@@ -206,6 +206,21 @@ function mountOverlays() {
   </div>
 </div>
 
+<!-- One student's menu (AA-187, ⋯ in Class → Students), and its question. -->
+<div class="stu-menu" id="stu-menu" role="group" aria-label="Student options" hidden><button type="button" id="btn-stu-remove">Remove from class</button></div>
+<div class="modal" id="rm-dlg" role="dialog" aria-modal="true" aria-labelledby="rm-title" aria-describedby="rm-body" hidden>
+  <div class="mcard" style="max-width:460px">
+    <button class="x" id="btn-rm-close" type="button" aria-label="Close">×</button>
+    <h2 id="rm-title">Remove this student?</h2>
+    <div id="rm-body">
+      <p>They leave your list and reports. They keep their account and everything they've done.</p>
+      <p>They can join again with your class code.</p>
+    </div>
+    <div class="screen-error" id="rm-error" role="alert" hidden></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn danger" type="button" id="btn-rm-go">Remove</button><button class="btn ghost" type="button" id="btn-rm-cancel">Cancel</button></div>
+  </div>
+</div>
+
 <!-- The wall poster's print path. Hidden on screen; the ONLY thing that prints (see
      teacher.css, @media print). Populated with the active class so it can never show a
      stale code. -->
@@ -1154,7 +1169,7 @@ function closeModal(id) {
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     if (was && MODAL_VIEW[id]) overlayClosed();
 }
-for (const id of ['pro-panel', 'name-dlg', 'del-dlg']) {
+for (const id of ['pro-panel', 'name-dlg', 'del-dlg', 'rm-dlg']) {
     $(id).addEventListener('click', (e) => { if (e.target === $(id)) closeModal(id); });
 }
 
@@ -2330,6 +2345,7 @@ function renderStudents() {
         pane.innerHTML = '<div class="box"><p class="empty">Nobody has joined yet. Students go to allgoodacademy.com/join and type your class code.</p></div>';
         return;
     }
+    closeStuMenu();   // its button is about to be redrawn
     const { list, needs } = studentRows();
     const chip = (f, label) => `<button class="chip" type="button" data-filter-chip="${f}" aria-pressed="${state.filter === f}">${label}</button>`;
     const rows = list.map((s) => {
@@ -2345,10 +2361,11 @@ function renderStudents() {
           <td><div class="mini"><span class="bar" aria-hidden="true"><i style="width:${ids.length ? Math.round(done / ids.length * 100) : 0}%"></i></span><span class="meta">${done} of ${ids.length}</span>${extras ? `<span class="tag extra">+${extras} just for them</span>` : ''}</div></td>
           <td class="hm">${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'Never')}</td>
           <td class="hm">${state.sessionsReadable ? esc(fmtMins(s.weekMs)) : '—'}</td>
-          <td>${tag}</td></tr>`;
+          <td>${tag}</td>
+          <td class="mo">${s.raw.row.role === 'teacher' ? '' : `<button class="more" type="button" data-more="${esc(s.uid)}" aria-label="Options for ${esc(s.name)}" aria-expanded="false" aria-controls="stu-menu"><span aria-hidden="true">⋯</span></button>`}</td></tr>`;
     }).join('');
     const over = state.hiddenCount && !state.plan.pro
-        ? `<tr class="over"><td colspan="6">+${plural(state.hiddenCount, 'more student')} joined. Students can always join and play. On the free plan you'll see the first ${FREE_STUDENT_LIMIT} here. <button class="link" type="button" data-pro="students">See Pro</button></td></tr>`
+        ? `<tr class="over"><td colspan="7">+${plural(state.hiddenCount, 'more student')} joined. Students can always join and play. On the free plan you'll see the first ${FREE_STUDENT_LIMIT} here. <button class="link" type="button" data-pro="students">See Pro</button></td></tr>`
         : '';
     const allTicked = list.length && list.every((s) => state.selected.has(s.uid));
     pane.innerHTML = `<div class="toolbar">
@@ -2358,8 +2375,8 @@ function renderStudents() {
           <button class="btn ghost sm" type="button" id="btn-export-choices">Choice-level CSV${state.plan.pro ? '' : ' · Pro'}</button></div>
       </div>
       <div class="tablewrap"><table>
-        <thead><tr><th class="cb"><input type="checkbox" id="tick-all" aria-label="Select everyone shown"${allTicked ? ' checked' : ''}></th><th>Student</th><th>Assigned work</th><th class="hm">Last active</th><th class="hm">Time this week</th><th><span class="sr">Status</span></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" class="empty">Nobody matches that.</td></tr>'}${over}</tbody>
+        <thead><tr><th class="cb"><input type="checkbox" id="tick-all" aria-label="Select everyone shown"${allTicked ? ' checked' : ''}></th><th>Student</th><th>Assigned work</th><th class="hm">Last active</th><th class="hm">Time this week</th><th><span class="sr">Status</span></th><th class="mo"><span class="sr">Options</span></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="7" class="empty">Nobody matches that.</td></tr>'}${over}</tbody>
       </table></div>
       ${state.selected.size ? `<div class="bulk" role="region" aria-label="Selected students"><span><strong>${state.selected.size}</strong> selected</span>
         <button class="btn ghost sm go" type="button" id="btn-clear-sel">Clear</button>
@@ -2385,9 +2402,95 @@ $('pane-students').addEventListener('click', (e) => {
     if (e.target.closest('#btn-assign-sel')) { openAssignFor([...state.selected]); return; }
     if (e.target.closest('#btn-export-csv')) { exportRosterCsv(); return; }
     if (e.target.closest('#btn-export-choices')) { if (!state.plan.pro) openPro('csv'); else exportChoiceCsv(); return; }
+    const more = e.target.closest('[data-more]');
+    if (more) { if (stuMenuBtn === more) closeStuMenu(true); else openStuMenu(more); return; }
     const row = e.target.closest('tr.r');
     if (row && !e.target.closest('input, button')) openPanel(row.dataset.row);
 });
+
+/* ── one student's menu, and Remove from class (AA-187, RM1) ──────────────────
+   The remove runs on the server, in the teacherRemoveStudent callable (functions/admin-users.js):
+   a teacher may not delete a membership from the browser (firestore.rules #6b). It takes the
+   student off this class only (membership, extras, rubric marks) and never touches their work or
+   account; typing the class code again brings them back, so nothing is typed to confirm.
+   The menu sits in the overlays, fixed beside its button, because the table clips what overflows. */
+const removeStudentFn = httpsCallable(fns, 'teacherRemoveStudent');
+let stuMenuBtn = null;     // the ⋯ button whose menu is open
+let removing = null;       // { uid, name, code } the dialog is asking about
+function openStuMenu(btn) {
+    closeStuMenu();
+    stuMenuBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    const m = $('stu-menu');
+    m.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const below = r.bottom + 4;
+    m.style.top = `${below + m.offsetHeight > window.innerHeight - 8 ? Math.max(8, r.top - 4 - m.offsetHeight) : below}px`;
+    m.style.left = `${Math.max(8, r.right - m.offsetWidth)}px`;
+    $('btn-stu-remove').focus({ preventScroll: true });
+}
+function closeStuMenu(focusBtn) {
+    if (!stuMenuBtn) return;
+    const btn = stuMenuBtn;
+    stuMenuBtn = null;
+    $('stu-menu').hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (focusBtn) btn.focus({ preventScroll: true });
+}
+document.addEventListener('click', (e) => { if (stuMenuBtn && !e.target.closest('#stu-menu, [data-more]')) closeStuMenu(); });
+$('stu-menu').addEventListener('focusout', (e) => { if (e.relatedTarget && e.relatedTarget !== stuMenuBtn && !$('stu-menu').contains(e.relatedTarget)) closeStuMenu(); });
+window.addEventListener('scroll', () => closeStuMenu(), true);
+window.addEventListener('resize', () => closeStuMenu());
+$('btn-stu-remove').addEventListener('click', () => {
+    const s = stuMenuBtn && state.allStudents.find((x) => x.uid === stuMenuBtn.dataset.more);
+    closeStuMenu(true);   // so closing the dialog comes back to the ⋯ button
+    if (!s) return;
+    removing = { uid: s.uid, name: s.name, code: state.code };
+    $('rm-title').textContent = `Remove ${s.name} from ${className(state.classroom)}?`;
+    $('rm-error').hidden = true;
+    $('btn-rm-go').disabled = false;
+    openModal('rm-dlg', $('btn-rm-cancel'));
+});
+for (const id of ['btn-rm-close', 'btn-rm-cancel']) $(id).addEventListener('click', () => closeModal('rm-dlg'));
+$('btn-rm-go').addEventListener('click', async () => {
+    const who = removing;
+    if (!who) return;
+    $('btn-rm-go').disabled = true;
+    $('rm-error').hidden = true;
+    try {
+        await removeStudentFn({ code: who.code, uid: who.uid }).catch((err) => {
+            // Already off this class: a lost reply, another tab, or they left. It's what she asked for.
+            if (!(err && err.details && err.details.reason === 'not-in-class')) throw err;
+        });
+        const asking = removing === who && !$('rm-dlg').hidden;
+        if (asking) closeModal('rm-dlg');
+        if (state.code === who.code) dropStudent(who.uid);
+        if (asking) $('stu-title').focus({ preventScroll: true });   // their row, and its button, are gone
+        toast(`${who.name} was removed.`);
+    } catch (err) {
+        console.warn('[Mission Control] removing a student failed', err && err.code);
+        const said = (err && err.code === 'functions/failed-precondition' && err.message) || `Couldn't remove ${who.name}. Please try again.`;
+        if (removing !== who || $('rm-dlg').hidden) { toast(said, true); return; }
+        $('rm-error').textContent = said;
+        $('rm-error').hidden = false;
+        $('btn-rm-go').disabled = false;
+    }
+});
+/* Takes a removed student out of what this page holds: every list, count and report is drawn from
+   it, and on the free plan the next student in line now fits in the first 30. */
+function dropStudent(uid) {
+    state.allStudents = state.allStudents.filter((s) => s.uid !== uid);
+    delete state.extrasByUid[uid];
+    for (const id of Object.keys(state.rubrics)) if (state.rubrics[id].uid === uid) delete state.rubrics[id];
+    state.selected.delete(uid);
+    if (state.scope && state.scope.includes(uid)) {
+        state.scope = state.scope.filter((x) => x !== uid);
+        if (!state.scope.length) state.scope = null;
+        resetDraft();
+    }
+    applyCap();
+    renderAll();
+}
 
 /* ═════════════════════════════════════════════════════════════════════════════
    THE STUDENT PANEL
@@ -3079,6 +3182,8 @@ document.addEventListener('keydown', (e) => {
     if (!$('pro-panel').hidden) { closeModal('pro-panel'); return; }
     if (!$('name-dlg').hidden) { closeModal('name-dlg'); return; }
     if (!$('del-dlg').hidden) { closeModal('del-dlg'); return; }
+    if (!$('rm-dlg').hidden) { closeModal('rm-dlg'); return; }
+    if (!$('stu-menu').hidden) { closeStuMenu(true); return; }
     if (state.panelUid) closePanel();
 });
 

@@ -543,6 +543,7 @@ html.ag-showcase #mc-overlays .drawer,html.ag-showcase #mc-overlays .modal .mcar
 html.ag-showcase #mc-overlays .x{color:#fff;background:rgba(255,255,255,.08);border-color:var(--sc-line)}
 html.ag-showcase #mc-overlays .toast{background:#fff;color:var(--color-ink);font-weight:700;font-size:14px;padding:12px 18px;border-radius:12px;box-shadow:0 20px 40px -12px rgba(0,0,0,.8)}
 html.ag-showcase #mc-overlays .toast.err{background:#FFB59B;color:#3A0E00}
+html.ag-showcase #mc-overlays .screen-error{color:#FFB59B}   /* AA-187: the light theme's red is under 4.5:1 on night */
 /* Show on screen: the orbit, the address and the code. Never a student name. */
 html.ag-showcase .mcx .wall{background:#0B1420 url(/assets/dashboard/orbit.jpg) center/cover no-repeat}
 html.ag-showcase .mcx .wall-in{background:rgba(11,20,32,.72);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:48px 64px;max-width:min(980px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:center}
