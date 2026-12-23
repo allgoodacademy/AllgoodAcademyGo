@@ -109,7 +109,7 @@ function extraDocs() {
         const d = D();
         if (d && d.teacherMode === 'preview') {
             out.push({ g: 'help', who: 'teacher', id: 'make-class', title: 'Make your free class', kw: 'create class sign up start new account class code students join',
-                line: 'About a minute: sign in with Google or email, name your class, get a code.', act: { kind: 'signup' } });
+                line: d.noClass ? 'Name it and you get a new code for your students.' : 'About a minute: sign in with Google or email, name your class, get a code.', act: { kind: 'signup' } });
         }
         const t = teacherApi();
         if (t) {
@@ -245,7 +245,7 @@ function facts() {
         const st = window.agNextStep && window.agNextStep.stage ? window.agNextStep.stage() : null;
         let started = 0;
         if (t) t.assignedIds().forEach((id) => { started = Math.max(started, t.progress(id).started); });
-        return { face: 'teacher', mode: d.teacherMode || 'preview', step: st ? st.step : '', waiting: !!(st && st.waiting), nx: st && st.nx,
+        return { face: 'teacher', mode: d.teacherMode || 'preview', noClass: !!d.noClass, step: st ? st.step : '', waiting: !!(st && st.waiting), nx: st && st.nx,
             hasClass: !!t, students: t ? t.students.length : 0, assigned: t ? t.assignedIds().length : 0, started };
     }
     const a = assignedMap();

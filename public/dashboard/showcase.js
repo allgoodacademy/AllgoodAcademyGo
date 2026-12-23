@@ -1123,7 +1123,7 @@ function renderTop() {
     // one). A signed-in teacher and a real student never get it.
     const flipped = asStudentFlag() && !d.teacher;
     const asstu = $('sc-asstu');
-    asstu.hidden = !(d.teacherMode === 'preview' || flipped);
+    asstu.hidden = !((d.teacherMode === 'preview' && !d.noClass) || flipped);
     asstu.querySelector('.t').textContent = d.teacherMode === 'preview' ? 'See it as a student' : 'Back to teacher view';
     if (TCH && isT()) TCH.renderTop();
 }

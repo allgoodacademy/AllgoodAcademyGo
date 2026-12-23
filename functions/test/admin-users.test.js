@@ -384,9 +384,6 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     await assert.rejects(fn.teacherDeleteClass({ auth: null, data: { code: CODE } }), (e) => e.code === 'unauthenticated');
     assert.ok((await cls.get()).exists, 'a refused call changes nothing');
     assert.ok((await audits('teacherDeleteClass')).some((r) => r.code === CODE && r.failed === 'not-the-teacher' && r.by === otherEmail.toLowerCase()), 'the refused teacher is in the audit log');
-    // Not the free class, not the only class.
-    await assert.rejects(teacherCall(t.uid, tEmail, { code: FREE }), (e) => e.code === 'failed-precondition' && /first class/.test(e.message));
-    await assert.rejects(teacherCall(other.uid, otherEmail, { code: KEEP }), (e) => e.code === 'failed-precondition');
 
     // The preview, then the real run (the code typed in).
     const preview = await teacherCall(t.uid, tEmail, { code: CODE.toLowerCase() });
@@ -429,6 +426,118 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     assert.ok((await root.collection('classrooms').doc(KEEP).get()).exists);
     const rows = (await audits('teacherDeleteClass')).filter((r) => r.code === CODE && !r.failed);
     assert.ok(rows.some((r) => r.dryRun === true) && rows.some((r) => r.dryRun === false && r.documents === done.documents && r.teacherUid === t.uid && r.by === tEmail.toLowerCase() && r.targetUids.length === 0));
+});
+
+// ---- AA-181 (DL1): any class, the first and the only one included ----
+const markerOf = async (uid) => { const s = await root.collection('teacher_free_class').doc(uid).get(); return s.exists ? s.data().firstClassCode : null; };
+const profileOf = async (uid) => (await root.collection('users').doc(uid).get()).data();
+const addClass = (code, uid, name, ms) => root.collection('classrooms').doc(code).set({ teacherUid: uid, teacherName: 'Teacher', name, createdAt: Timestamp.fromMillis(ms) });
+// Everything stored, to show a preview or a refusal changed nothing (the audit log aside).
+const snapshot = async () => { const out = {}; for (const c of ['classrooms', 'classroom_members', 'teacher_free_class', 'users', 'class_summary']) for (const d of (await root.collection(c).get()).docs) out[d.ref.path] = JSON.stringify(d.data()); return out; };
+
+test('DL1: a teacher deletes their only class: the marker goes with it, students keep their accounts, and a second run is safe', async () => {
+    const CODE = 'ONLY1', email = mail();
+    const t = await call('createUser', { type: 'teacher', email, classCode: CODE });
+    const s = await call('createUser', { type: 'student', email: mail(), classCode: CODE });
+    const other = await call('createUser', { type: 'teacher', email: mail(), classCode: 'JOINED1' });
+    await root.collection('users').doc(t.uid).set({ teaching: { [CODE]: { type: 'x' } }, classCodeEmailSentAt: new Date(), welcomeSentAt: new Date() }, { merge: true });
+    // A teacher may also have joined another teacher's class: that is never "the class I teach".
+    await root.collection('classroom_members').doc(`JOINED1_${t.uid}`).set({ classroomCode: 'JOINED1', uid: t.uid });
+    assert.equal(await markerOf(t.uid), CODE);
+
+    const before = await snapshot();
+    const preview = await teacherCall(t.uid, email, { code: CODE });
+    assert.equal(preview.dryRun, true);
+    assert.equal(preview.nextFreeClass, null, 'no other class to become the free one');
+    assert.equal(preview.counts.teacher_free_class, 1);
+    await assert.rejects(teacherCall(t.uid, email, { code: CODE, dryRun: false, confirm: 'ONLY2' }), (e) => e.code === 'failed-precondition', 'the wrong code');
+    await assert.rejects(teacherCall(other.uid, 'x@example.org', { code: CODE, dryRun: false, confirm: CODE }), (e) => e.code === 'permission-denied', "someone else's class");
+    assert.deepEqual(await snapshot(), before, 'a preview and two refusals change nothing');
+
+    const done = await teacherCall(t.uid, email, { code: CODE, dryRun: false, confirm: CODE });
+    assert.equal(done.nextClass, null);
+    assert.equal(await markerOf(t.uid), null, 'no marker, so the create rule lets a free teacher make a class');
+    assert.deepEqual(await docsNaming(CODE), []);
+    const me = await profileOf(t.uid);
+    assert.equal(me.role, 'teacher');
+    assert.ok(!('classroomCode' in me), 'on no class, and never on one they only joined');
+    assert.ok(!('classCodeEmailSentAt' in me) && me.welcomeSentAt, 'the class code email may go for the next class; the welcome never twice');
+    assert.ok(await profileOf(s.uid) && await auth.getUser(s.uid), 'the student stays');
+
+    // Again, after a new class exists: refused, and the new class is untouched.
+    await addClass('FRESH1', t.uid, 'New', Date.now());
+    await root.collection('teacher_free_class').doc(t.uid).set({ firstClassCode: 'FRESH1', createdAt: FieldValue.serverTimestamp() });
+    const settled = await snapshot();
+    await assert.rejects(teacherCall(t.uid, email, { code: CODE, dryRun: false, confirm: CODE }), (e) => e.code === 'not-found');
+    assert.deepEqual(await snapshot(), settled, 'running it twice changes nothing');
+});
+
+for (const plan of ['pro', 'ended']) {
+    test(`DL1: deleting the free class with others (${plan === 'pro' ? 'on Pro' : 'after Pro ended'}): the oldest becomes the free one, or the one that is open`, async () => {
+        const P = plan === 'pro' ? 'P' : 'E', email = mail();
+        const t = await call('createUser', { type: 'teacher', email, classCode: `${P}FREE` });
+        await root.collection('teacher_plans').doc(t.uid).set({ plan: 'pro', proUntil: Timestamp.fromMillis(Date.now() + (plan === 'pro' ? 1 : -1) * 30 * 864e5) });
+        await addClass(`${P}NEWER`, t.uid, 'Period 3', 3000);
+        await addClass(`${P}OLDER`, t.uid, 'Period 2', 2000);
+        const preview = await teacherCall(t.uid, email, { code: `${P}FREE` });
+        assert.deepEqual(preview.nextFreeClass, { code: `${P}OLDER`, name: 'Period 2' }, 'the deleted class is the open one, so the oldest');
+        assert.equal(preview.counts.teacher_free_class, 0, 'the marker moves; it is not deleted');
+        assert.equal(await markerOf(t.uid), `${P}FREE`, 'the preview moved nothing');
+        const done = await teacherCall(t.uid, email, { code: `${P}FREE`, dryRun: false, confirm: `${P}FREE` });
+        assert.deepEqual(done.nextFreeClass, preview.nextFreeClass);
+        assert.equal(await markerOf(t.uid), `${P}OLDER`);
+        assert.equal((await profileOf(t.uid)).classroomCode, `${P}OLDER`, 'and it is the one on screen');
+        assert.equal(done.documents, preview.documents);
+        // Now with another class open.
+        await addClass(`${P}THIRD`, t.uid, '', 4000);
+        await root.collection('users').doc(t.uid).set({ classroomCode: `${P}THIRD` }, { merge: true });
+        await teacherCall(t.uid, email, { code: `${P}OLDER`, dryRun: false, confirm: `${P}OLDER` });
+        assert.equal(await markerOf(t.uid), `${P}THIRD`, 'the open class, not the older one');
+        assert.equal((await profileOf(t.uid)).classroomCode, `${P}THIRD`);
+        // Not the free class: the marker stays put.
+        const last = await teacherCall(t.uid, email, { code: `${P}NEWER`, dryRun: false, confirm: `${P}NEWER` });
+        assert.equal(last.nextFreeClass, null);
+        assert.equal(await markerOf(t.uid), `${P}THIRD`);
+    });
+}
+
+test('DL1: two deletes at once leave the marker on a class that exists; the same delete twice at once is safe', async () => {
+    const email = mail();
+    const t = await call('createUser', { type: 'teacher', email, classCode: 'RACE1' });
+    await addClass('RACE2', t.uid, 'Two', 2000);
+    await addClass('RACE3', t.uid, 'Three', 3000);
+    const del = (code) => teacherCall(t.uid, email, { code, dryRun: false, confirm: code });
+    await Promise.allSettled([del('RACE1'), del('RACE2'), del('RACE1')]);
+    assert.deepEqual((await root.collection('classrooms').where('teacherUid', '==', t.uid).get()).docs.map((d) => d.id), ['RACE3']);
+    assert.equal(await markerOf(t.uid), 'RACE3');
+    assert.equal((await profileOf(t.uid)).classroomCode, 'RACE3');
+});
+
+test('DL1: a run that fails part way keeps the class and its marker, and running it again finishes', async () => {
+    const email = mail(), CODE = 'HALF1';
+    const t = await call('createUser', { type: 'teacher', email, classCode: CODE });
+    await addClass('HALF2', t.uid, 'Two', 2000);
+    await call('createUser', { type: 'student', email: mail(), classCode: CODE });
+    const broken = createAdminUsers({ db: new Proxy(db, { get: (o, k) => (k === 'runTransaction' ? async () => { throw new Error('stopped'); } : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) }), auth, appId: APP, FieldValue, Timestamp, log: quiet, from: 'x', sendMail: async () => {} });
+    const req = { auth: { uid: t.uid, token: { email, firebase: { sign_in_provider: 'password' } } }, data: { code: CODE, dryRun: false, confirm: CODE } };
+    await assert.rejects(broken.teacherDeleteClass(req), /stopped/);
+    assert.ok((await root.collection('classrooms').doc(CODE).get()).exists);
+    assert.equal(await markerOf(t.uid), CODE, 'still one free class');
+    await fn.teacherDeleteClass(req);
+    assert.equal(await markerOf(t.uid), 'HALF2');
+    assert.deepEqual(await docsNaming(CODE), []);
+});
+
+test('DL1: the admin delete follows the same marker rule', async () => {
+    const t = await call('createUser', { type: 'teacher', email: mail(), classCode: 'ADMFR1' });
+    await addClass('ADMFR2', t.uid, 'Period 2', 2000);
+    const out = await call('deleteClass', { code: 'ADMFR1' });
+    assert.deepEqual(out.nextFreeClass, { code: 'ADMFR2', name: 'Period 2' });
+    assert.equal(out.freeClassMarker, true);
+    await call('deleteClass', { code: 'ADMFR1', dryRun: false, confirm: 'DELETE ADMFR1' });
+    assert.equal(await markerOf(t.uid), 'ADMFR2');
+    await call('deleteClass', { code: 'ADMFR2', dryRun: false, confirm: 'DELETE ADMFR2' });
+    assert.equal(await markerOf(t.uid), null);
 });
 
 test('scrubCode: drops the code as an item, a row, a key or a value; leaves everything else, Timestamps included', () => {

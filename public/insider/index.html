@@ -5642,7 +5642,7 @@
                 : `<p class="mt-2 text-slate-600">Students' own data is kept (the box was not ticked). Their accounts stay; only this class is removed from them.</p>`;
             return `<p class="font-bold ${r.dryRun ? 'text-slate-800' : 'text-red-700'}">${r.dryRun ? 'PREVIEW, nothing deleted' : 'DELETED'} · class ${esc(r.code)}${r.classExists ? '' : ' (its class document was already gone)'} · ${r.members} member${r.members === 1 ? '' : 's'}</p>
                 <table class="mt-2 w-full max-w-md"><caption class="sr-only">Documents per collection</caption><tbody>${rows}<tr class="border-t-2 border-slate-200"><td class="py-1 pr-3 font-bold">All documents ${r.dryRun ? 'to delete' : 'deleted'}</td><td class="py-1 text-right font-bold font-mono">${r.documents.toLocaleString()}</td></tr></tbody></table>
-                ${r.freeClassMarker ? `<p class="mt-2 text-amber-800">This is the teacher's free class, so the free-class marker ${r.dryRun ? 'is' : 'was'} removed too: the teacher can make a new free class.</p>` : ''}
+                ${r.freeClassMarker ? `<p class="mt-2 text-amber-800">This is the teacher's free class, so ${r.nextFreeClass ? `${esc(r.nextFreeClass.name)} (${esc(r.nextFreeClass.code)}) ${r.dryRun ? 'becomes' : 'is now'} their free class` : `the free-class marker ${r.dryRun ? 'goes' : 'went'} too: the teacher can make a new free class`}.</p>` : ''}
                 ${studentLine}`;
         }
         async function previewDeleteClass() {

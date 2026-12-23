@@ -49,14 +49,25 @@ export const PTR = {
 };
 
 // in: {
-//   mode: 'preview' | 'signed-in' | '' ,  asStudent (a teacher's student view),
+//   mode: 'preview' | 'signed-in' | '' ,  noClass (signed in, but her last class was deleted: AA-181),
+//   asStudent (a teacher's student view),
 //   s: aa_ns_v1,  later (Not now pressed on this visit),  justDone (Reports opened on this visit),
 //   t: null | { code, teacherName, students (count), assigned (count), started (count),
 //               firstResultAt (ms, 0 if none), focus?: { picked, lab (name) } (AA-134) },  now
 // }
 // out: null (no card) or { steps: [{ id, n, done }], cur: step | null (✓ all set) }
 // where step = { id, n, title, why (HTML), go, ptr | act (AA-134: the focus sheet's screen), waiting? }
-export function nextStep({ mode, asStudent, s = {}, later, justDone, t, now = Date.now() }) {
+export function nextStep({ mode, noClass, asStudent, s = {}, later, justDone, t, now = Date.now() }) {
+    // No class at all: the one step that matters, even if she hid the card for an earlier class.
+    if (noClass && !asStudent && !later) {
+        const steps = [
+            { id: 'try', n: 1, done: true },
+            { id: 'class', n: 2, done: false, title: 'Make your free class', why: 'You don\u2019t have a class right now. Name a new one and you get a new code for your students.', go: 'Show me', ptr: 'class' },
+            { id: 'assign', n: 3, done: false },
+            { id: 'results', n: 4, done: false },
+        ];
+        return { steps, cur: steps[1] };
+    }
     if (asStudent || s.hidden || later) return null;
     if (mode === 'preview') {
         const steps = [

@@ -502,6 +502,8 @@ async function showSetup(user) {
     $('setup-title').textContent = accepted ? 'Set up Mission Control' : 'Before you set up Mission Control';
     btn.textContent = accepted ? 'Create my class' : 'I agree — continue';
     btn.disabled = !accepted;
+    // A teacher making a class again (AA-181) keeps the product-updates choice she already made.
+    $('updates-checkbox').checked = !!(state.me && state.me.productUpdates && state.me.productUpdates.optedIn === true);
     box.onchange = () => { btn.disabled = !box.checked; };
     btn.onclick = async () => {
         err.hidden = true;

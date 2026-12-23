@@ -182,6 +182,23 @@ test('a second class sends nothing', async () => {
     assert.equal(sent.length, 2);
 });
 
+test('DL1: after the only class is deleted, the next one sends its own code once, and the deleted one sends nothing', async () => {
+    const { sent, send } = mailer();
+    const fns = emails(send);
+    const uid = await account('google', { email: 'again@school.org', name: 'Ana Ruiz' });
+    const { code } = await signUp(fns, uid);
+    await root.collection('teacher_free_class').doc(uid).set({ firstClassCode: code });
+    const { createAdminUsers } = require('../admin-users');
+    const admin = createAdminUsers({ db, auth, appId: APP, FieldValue, Timestamp, log: quiet, from: 'x', sendMail: async () => {} });
+    await admin.teacherDeleteClass({ auth: { uid, token: { email: 'again@school.org', firebase: { sign_in_provider: 'google.com' } } }, data: { code, dryRun: false, confirm: code } });
+    assert.equal(await fns.onClassroomCreated(code, { teacherUid: uid, name: 'Period 3' }), 'gone', 'a late event for the deleted class');
+    const NEW = uniq('N').slice(-6).toUpperCase();
+    await root.collection('classrooms').doc(NEW).set({ teacherUid: uid, name: 'Period 4', createdAt: Timestamp.fromMillis(NOW) });
+    assert.equal(await fns.onClassroomCreated(NEW, { teacherUid: uid, name: 'Period 4' }), 'sent');
+    assert.equal(await fns.onClassroomCreated(NEW, { teacherUid: uid, name: 'Period 4' }), 'sent-already');
+    assert.deepEqual(sent.map((m) => m.subject), ['Welcome to Allgood Academy', `Your Allgood Academy class code: ${code}`, `Your Allgood Academy class code: ${NEW}`]);
+});
+
 test('accounts and classes from before deploy get nothing', async () => {
     const { sent, send } = mailer();
     const fns = emails(send);
@@ -336,6 +353,14 @@ test('a teacher whose class did not play this week gets nothing (no empty report
     const out = await report(send).run({ only: [quietClass.uid, lastWeek.uid] });
     assert.equal(out.quiet, 2);
     assert.equal(sent.length, 0);
+});
+
+test('DL1: a teacher with no class gets no Friday report', async () => {
+    const { sent, send } = mailer();
+    const uid = await account('google', { email: 'noclass@school.org', name: 'No Class' });
+    await U(uid).set({ role: 'teacher', displayName: 'No Class' });
+    const out = await report(send).run({ only: [uid] });
+    assert.deepEqual([out.sent, out.quiet, out.failed, sent.length], [0, 1, 0, 0]);
 });
 
 test('free plan over the 30-student view: one honest line about the students past it, nothing else', async () => {

@@ -19,7 +19,9 @@
 // welcome stamp is how "an account created after this deployed" is known, and waiting for
 // it also means the welcome always arrives first. The class is created a moment before the
 // role flips, so this waits (WAIT_MS at most) for the welcome stamp. A second class, or a
-// class whose teacher already has classCodeEmailSentAt, sends nothing.
+// class whose teacher already has classCodeEmailSentAt, sends nothing. Deleting a teacher's
+// last class clears classCodeEmailSentAt (admin-users.js removeClassDoc, AA-181), so the class
+// they make next sends its own new code, once.
 //
 // ONCE ONLY. welcomeSentAt / classCodeEmailSentAt on users/{uid} are claimed in a
 // transaction before sending, so a redelivered event cannot send twice; a failed send
@@ -116,6 +118,8 @@ function createTeacherEmails({ db, auth, appId, send, FieldValue, now = Date.now
         // First class only: this is the only classroom naming this teacher.
         const mine = await root.collection('classrooms').where('teacherUid', '==', uid).limit(2).get();
         if (mine.docs.some((d) => d.id !== code)) return 'not-first';
+        // Already deleted (a late or repeated event, AA-181): its code no longer works.
+        if (!mine.size) return 'gone';
         // Wait for the welcome stamp (the role flips, then email 1 goes, a moment after the
         // class is written). No stamp in time: an account from before this, or no email.
         let profile = null;

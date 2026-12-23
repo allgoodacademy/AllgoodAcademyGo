@@ -712,6 +712,10 @@ const readFlag = (k) => { try { return localStorage.getItem(k) || ''; } catch (e
 const writeFlag = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
 let ROLE = readFlag('ag_role');
 const asStudentLook = () => { try { return sessionStorage.getItem('aa_asstu') === '1'; } catch (e) { return false; } };
+// A teacher with no class (AA-181: she deleted her last one). Home shows the preview's face, with
+// Make my free class, until she makes one; Mission Control is not loaded. `noClass` tells it apart
+// from a visitor's preview, so nothing says "not signed in" or offers the student switch.
+const noClass = () => PROFILE.role === 'teacher' && !PROFILE.classroomCode && !TEACHER;
 const isPreview = () => ROLE === 'teacher' && PROFILE.role !== 'teacher' && readFlag('ag_account') !== '1' && !TEACHER;
 
 // What a new device's Home starts on (the Showcase's "Start here"): one of two leads, kept on
@@ -1380,8 +1384,9 @@ document.addEventListener('click', (e) => {
 });
 
 // --- A teacher: Mission Control, inside this page. ----------------------------------------
-// Imported only after users/{uid} says role === 'teacher' and names a class. A teacher
-// without a class yet finishes setting up (consent, first class) on /mission-control/.
+// Imported only after users/{uid} says role === 'teacher' and names a class. A teacher with no
+// class stays on Home (noClass, above); she makes one (and gives consent, if she hasn't) on
+// /mission-control/.
 let TEACHER = null;
 // The marketing property, for a teacher's Mission Control events only (see the GA4 note at
 // the top of this file). Runs only from startTeacher(), i.e. after the profile says
@@ -1400,7 +1405,7 @@ function showcaseReady() {
     return new Promise((resolve) => window.addEventListener('ag:showcase', () => resolve(window.agShowcase), { once: true }));
 }
 async function startTeacher() {
-    if (TEACHER) return;
+    if (TEACHER || noClass()) return;
     TEACHER = 'loading';
     enableTeacherFunnelGA();
     try {
@@ -1450,7 +1455,9 @@ function publish() {
             get classGone() { return CLASS_GONE; },
             get teacher() { return PROFILE.role === 'teacher' || isPreview() || !!TEACHER; },
             // 'signed-in' (Mission Control's class is here) or 'preview' (picked "I'm a teacher").
-            get teacherMode() { return PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },
+            // A signed-in teacher with no class is a 'preview' too, with noClass true (AA-181).
+            get noClass() { return noClass(); },
+            get teacherMode() { return noClass() ? 'preview' : PROFILE.role === 'teacher' || TEACHER ? 'signed-in' : (isPreview() ? 'preview' : ''); },
             get signedIn() { return !!auth.currentUser; },
             isDone, minutesOf, badges: () => badgeList(),
             openSave: (step, extra) => openSave(step, extra),
@@ -1488,11 +1495,7 @@ async function refresh() {
         profile = snap.exists() ? snap.data() : {};
     } catch (e) { console.warn('[Dashboard] profile', e); }
     PROFILE = profile;
-    if (profile.role === 'teacher' && !profile.classroomCode && !user.isAnonymous) {
-        window.location.replace('/mission-control/');
-        return;
-    }
-    if (profile.role === 'teacher') startTeacher();
+    if (profile.role === 'teacher') startTeacher();   // does nothing while she has no class
     STATUS = await loadStatus(user.uid);
     STATUS_READY = true;
     currentName = profile.displayName || user.displayName || '';

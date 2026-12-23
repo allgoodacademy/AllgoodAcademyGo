@@ -101,7 +101,7 @@ function decide() {
         checkedOld = true;
         if (!s.hidden && startHidden({ s, t })) { s.hidden = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* */ } }
     }
-    const r = nextStep({ mode: d.teacherMode, asStudent: asStudent(), s, later, justDone, t });
+    const r = nextStep({ mode: d.teacherMode, noClass: d.noClass, asStudent: asStudent(), s, later, justDone, t });
     // Getting started is behind her (no card, or the ✓): the What's next card takes the place.
     if (t && (!r || !r.cur)) {
         const n = decideNx(t);
