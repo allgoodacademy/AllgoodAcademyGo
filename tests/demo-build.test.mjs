@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SKIP, rewriteHtml } from '../scripts/build-demo.mjs';
+import { makeRoom, makeRoomCss } from '../scripts/demo/room.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -47,6 +48,17 @@ test('rewriteHtml keeps protocol-relative and outside addresses, and moves root 
     assert.match(out, /href="https:\/\/x\.example\/"/);
     assert.match(out, /url\(\/demo\/assets\/a\.png\)/);
     assert.doesNotMatch(rewriteHtml('<head><header>h</header>', { imports: {} }), /<header><script/, '<header> is not <head>');
+});
+
+// AA-179: the demo's pages are laid out above the "Viewing as" bar.
+test('makeRoom takes the bar off heights, fixed boxes and what sticks to the bottom, and leaves class names alone', () => {
+    assert.equal(makeRoom('height:100dvh'), 'height:calc(100*(1dvh - var(--aa-bar,0px)/100))');
+    assert.equal(makeRoom('class="h-[100dvh] max-h-[90vh]"'), 'class="h-[100dvh] max-h-[90vh]"');
+    assert.equal(makeRoomCss('.h-\\[90vh\\]{height:90vh}'), '.h-\\[90vh\\]{height:calc(90*(1vh - var(--aa-bar,0px)/100))}');
+    assert.equal(makeRoom("x.style.cssText = 'position:fixed;top:0'"), "x.style.cssText = 'position:fixed;max-height:calc(100vh - var(--aa-bar,0px));margin-bottom:var(--aa-bar,0px)!important;top:0'");
+    assert.equal(makeRoomCss('.a{position:sticky;bottom:12px}'), '.a{position:sticky;bottom:calc(12px + var(--aa-dock,0px))}');
+    assert.equal(makeRoomCss('.a{position:sticky;bottom:0}'), '.a{position:sticky;bottom:calc(0px + var(--aa-dock,0px))}');
+    assert.equal(makeRoomCss('.b{overflow-y:auto}'), '.b{--aa-dock:0px;overflow-y:auto}');
 });
 
 test('/demo/ stays unlinked: no public page links to it or loads its script', () => {

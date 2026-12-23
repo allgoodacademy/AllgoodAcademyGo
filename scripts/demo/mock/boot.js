@@ -65,6 +65,7 @@
     var ATTRS = ['src', 'href', 'poster', 'action', 'data-href'];
     function fixEl(el) {
         if (!el.getAttribute) return;
+        roomEl(el);
         for (var i = 0; i < ATTRS.length; i++) {
             var v = el.getAttribute(ATTRS[i]);
             if (rootAbs(v)) { var n = fix(v); if (n !== v) sa.call(el, ATTRS[i], n); }
@@ -72,7 +73,30 @@
         var st = el.getAttribute('style');
         if (st && /url\((['"]?)\/(?!\/)/.test(st) && P !== '/' && st.indexOf('url(' + P) < 0) sa.call(el, 'style', st.replace(/url\((['"]?)\/(?!\/)/g, 'url($1' + P));
     }
-    function sweep(root) { fixEl(root); if (root.querySelectorAll) { var all = root.querySelectorAll('[src],[href],[poster],[action],[style],[data-href]'); for (var i = 0; i < all.length; i++) fixEl(all[i]); } }
+    // The build made room for the "Viewing as" bar in the pages; this does the same for shared
+    // stylesheets as they load, and for styles a script writes (its own <style>, or style="…").
+    // Once each: --aa-bar marks it.
+    /*__ROOM__*/
+    var NEEDS = /\dvh\b|position:\s*(?:fixed|sticky)/;
+    function roomEl(el) {
+        var css = el.tagName === 'STYLE', v = css ? el.textContent : el.getAttribute('style');
+        if (!v || el.id === 'aa-bar' || el.id === 'aa-pp-css' || v.indexOf('--aa-bar') >= 0 || !NEEDS.test(v)) return;
+        if (css) el.textContent = makeRoomCss(v); else sa.call(el, 'style', makeRoom(v));
+    }
+    function roomRules(sheet) {
+        for (var i = 0; i < sheet.cssRules.length; i++) {
+            var r = sheet.cssRules[i], t = r.cssText;
+            if (!r.selectorText) { if (r.cssRules && !/^@(?:-webkit-)?keyframes/.test(t)) roomRules(r); continue; }
+            if (t.indexOf('--aa-') >= 0 || !/\dvh\b|position:\s*(?:fixed|sticky)|overflow/.test(t)) continue;
+            var n = makeRoomCss(t);
+            if (n !== t) { sheet.deleteRule(i); sheet.insertRule(n, i); }
+        }
+    }
+    document.addEventListener('load', function (e) {
+        if (e.target.tagName !== 'LINK' || !e.target.sheet) return;
+        try { roomRules(e.target.sheet); } catch (x) { /* another host's stylesheet: can't be read */ }
+    }, true);
+    function sweep(root) { fixEl(root); if (root.querySelectorAll) { var all = root.querySelectorAll('[src],[href],[poster],[action],[style],[data-href],style'); for (var i = 0; i < all.length; i++) fixEl(all[i]); } }
     new MutationObserver(function (ms) {
         ms.forEach(function (m) { if (m.type === 'attributes') fixEl(m.target); else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) sweep(n); }); });
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS.concat(['style']) });
@@ -118,53 +142,65 @@
     if (asked && find(asked)) { startPersona(find(asked)); return; }
 
     var CSS = '#aa-pp{position:fixed;inset:0;z-index:2147483001;background:rgba(10,18,24,.62);display:flex;align-items:center;justify-content:center;padding:16px;font:15px/1.5 "Atkinson Hyperlegible Next",Verdana,sans-serif;color:#17272C}'
-        + '#aa-pp .bx{background:#FBF6EE;border-radius:20px;max-width:980px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.45)}'
-        + '#aa-pp h2{font:700 26px/1.15 Gelasio,Georgia,serif;margin:0 0 4px}#aa-pp .sub{color:#4A5A60;margin:0 0 16px}'
+        + '#aa-pp .aa-bx{background:#FBF6EE;border-radius:20px;max-width:980px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.45)}'
+        + '#aa-pp h2{font:700 26px/1.15 Gelasio,Georgia,serif;margin:0 0 4px}#aa-pp .aa-sub{color:#4A5A60;margin:0 0 16px}'
         + '#aa-pp h3{font-size:13px;font-weight:700;line-height:1;letter-spacing:.06em;color:#245E6C;margin:18px 0 8px;text-transform:uppercase}'
-        + '#aa-pp .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;list-style:none;margin:0;padding:0}'
-        + '#aa-pp .p{background:#fff;border:2px solid #EADFCB;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}'
-        + '#aa-pp .p.on{border-color:#357889}#aa-pp .p b{font-size:16px}#aa-pp .p span{color:#4A5A60;font-size:14px}'
-        + '#aa-pp .p button{margin-top:auto;align-self:flex-start;border:0;border-radius:999px;background:#B83D12;color:#fff;font-weight:700;font-size:14px;font-family:inherit;padding:9px 16px;cursor:pointer;min-height:40px}'
-        + '#aa-pp .p.t button{background:#2D6473}'
-        + '#aa-pp button:focus-visible,#aa-bar button:focus-visible{outline:3px solid #17272C;outline-offset:2px}'
-        + '#aa-pp .diff{margin-top:18px;background:#fff;border-radius:14px;padding:14px 16px;font-size:14px}#aa-pp .diff ul{margin:6px 0 0;padding-left:18px}'
-        + '#aa-pp .x{float:right;border:0;background:#EADFCB;color:#17272C;border-radius:999px;width:44px;height:44px;font-size:22px;cursor:pointer}'
-        + '#aa-bar{position:fixed;right:12px;bottom:12px;z-index:2147483000;max-width:min(560px,calc(100vw - 24px));background:#FFF7E8;color:#3B2A12;border:1px solid #EAD6AE;border-radius:16px;padding:8px 8px 8px 14px;font:13px/1.35 "Atkinson Hyperlegible Next",Verdana,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.28)}'
-        + '#aa-bar .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#aa-bar .w{flex:1 1 180px;min-width:0}#aa-bar .w b{display:block;font-size:13px}'
-        + '#aa-bar button{border:0;border-radius:999px;background:#3B2A12;color:#FFF7E8;font-weight:700;font-size:12px;font-family:inherit;padding:8px 12px;cursor:pointer;min-height:34px;min-width:34px}'
-        + '#aa-bar button.l{background:transparent;color:#3B2A12;text-decoration:underline;padding:8px 6px}'
-        + '#aa-bar .aa-banner{margin:0;font-size:11px;color:#5C4421}'
-        + '#aa-bar .tip{margin:6px 0 2px;display:none}#aa-bar.open .tip{display:block}#aa-bar.min .tip,#aa-bar.min [data-a="tip"],#aa-bar.min [data-a="switch"],#aa-bar.min [data-a="reset"]{display:none}'
-        + '@media print{#aa-bar,#aa-pp{display:none}}';
+        + '#aa-pp .aa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;list-style:none;margin:0;padding:0}'
+        + '#aa-pp .aa-p{background:#fff;border:2px solid #EADFCB;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}'
+        + '#aa-pp .aa-p.aa-on{border-color:#357889}#aa-pp .aa-p b{font-size:16px}#aa-pp .aa-p span{color:#4A5A60;font-size:14px}'
+        + '#aa-pp .aa-p button{margin-top:auto;align-self:flex-start;border:0;border-radius:999px;background:#B83D12;color:#fff;font-weight:700;font-size:14px;font-family:inherit;padding:9px 16px;cursor:pointer;min-height:40px}'
+        + '#aa-pp .aa-p.aa-t button{background:#2D6473}'
+        + '#aa-pp button:focus-visible{outline:3px solid #17272C;outline-offset:2px}'
+        + '#aa-pp .aa-diff{margin-top:18px;background:#fff;border-radius:14px;padding:14px 16px;font-size:14px}#aa-pp .aa-diff ul{margin:6px 0 0;padding-left:18px}'
+        + '#aa-pp .aa-x{float:right;border:0;background:#EADFCB;color:#17272C;border-radius:999px;width:44px;height:44px;font-size:22px;cursor:pointer}'
+        // The page makes room for the bar: --aa-bar is the bar's height (0 with no bar).
+        // scripts/demo/room.mjs takes it off every vh and every fixed box; this takes
+        // it off the end of the page, and off where a focused or scrolled-to control may stop.
+        + 'html{box-sizing:border-box!important;padding-bottom:var(--aa-bar,0px)!important;scroll-padding-bottom:var(--aa-bar,0px)!important}html,body{--aa-dock:var(--aa-bar,0px)!important}'
+        + '@media print{#aa-bar,#aa-pp{display:none!important}html{--aa-bar:0px!important}}';
+    // The bar lives in a shadow root, so no lesson's styles reach it (Start It's .r did, AA-179).
+    var BAR_CSS = ':host{all:initial}*{box-sizing:border-box}'
+        + '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;background:#FFF7E8;color:#3B2A12;border-top:1px solid #EAD6AE;padding:4px 12px;font:13px/1.3 "Atkinson Hyperlegible Next",Verdana,sans-serif;box-shadow:0 -4px 14px rgba(0,0,0,.18)}'
+        + '.w{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.w b{font-size:13px}'
+        + '.aa-banner{margin:0;font-size:12px;color:#5C4421}'
+        + '.btns{display:flex;align-items:center;gap:6px}'
+        + 'button{border:0;border-radius:999px;background:#3B2A12;color:#FFF7E8;font:700 12px/1.2 "Atkinson Hyperlegible Next",Verdana,sans-serif;padding:6px 12px;cursor:pointer;min-height:34px;min-width:34px;white-space:nowrap}'
+        + 'button.l{background:transparent;color:#3B2A12;text-decoration:underline;padding:6px}'
+        + 'button:focus-visible{outline:3px solid #17272C;outline-offset:-1px}'
+        + '.tip{flex:1 0 100%;margin:0 0 4px;max-height:30vh;overflow:auto;display:none}.open .tip{display:block}'
+        + '.min{padding-block:0}.min .tip,.min [data-a="tip"],.min [data-a="switch"],.min [data-a="reset"]{display:none}'
+        + '@media (max-width:640px){.bar:not(.min) .w{flex-basis:100%}.bar:not(.min) .btns{flex:1;justify-content:space-between}}';
     function addCss() { if (!document.getElementById('aa-pp-css')) { var st = document.createElement('style'); st.id = 'aa-pp-css'; st.textContent = CSS; document.head.appendChild(st); } }
     function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
     var esc = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var opener = null;
     // While the picker is up, the page underneath is inert (and its own focus traps stand down).
     var inerted = [];
-    function inertPage(n) { [].forEach.call(document.body.children, function (c) { if (c !== n && !c.inert) { c.inert = true; inerted.push(c); } }); }
+    function inertPage(n) { [].concat([].slice.call(document.body.children), document.getElementById('aa-bar') || []).forEach( function (c) { if (c !== n && !c.inert) { c.inert = true; inerted.push(c); } }); }
     function closePicker(n) { n.remove(); inerted.forEach(function (c) { c.inert = false; }); inerted = []; if (opener && opener.focus) opener.focus(); }
     function openPicker() {
         if (document.getElementById('aa-pp')) return;
         addCss();
         opener = document.activeElement;
+        if (opener && opener.shadowRoot) opener = opener.shadowRoot.activeElement || opener;
         var c = cur(), groups = ['Teachers', 'Students'];
-        var html = '<div id="aa-pp" role="dialog" aria-modal="true" aria-labelledby="aa-pp-h"><div class="bx">'
-            + (c ? '<button class="x" type="button" aria-label="Close">\u00d7</button>' : '')
-            + '<h2 id="aa-pp-h">Who are you today?</h2><p class="sub">Pick a person to see Allgood Academy the way they do. Each start resets the sample data, so you can try anything and start over. Nothing here is saved online.</p>'
+        // aa- on every class: a lesson's own .t or .p must not reach in (Start It's .t hid the teachers).
+        var html = '<div id="aa-pp" role="dialog" aria-modal="true" aria-labelledby="aa-pp-h"><div class="aa-bx">'
+            + (c ? '<button class="aa-x" type="button" aria-label="Close">\u00d7</button>' : '')
+            + '<h2 id="aa-pp-h">Who are you today?</h2><p class="aa-sub">Pick a person to see Allgood Academy the way they do. Each start resets the sample data, so you can try anything and start over. Nothing here is saved online.</p>'
             + groups.map(function (g) {
-                return '<h3 id="aa-pp-' + g + '">' + g + '</h3><ul class="grid" aria-labelledby="aa-pp-' + g + '">' + PERSONAS.filter(function (p) { return p.g === g; }).map(function (p) {
+                return '<h3 id="aa-pp-' + g + '">' + g + '</h3><ul class="aa-grid" aria-labelledby="aa-pp-' + g + '">' + PERSONAS.filter(function (p) { return p.g === g; }).map(function (p) {
                     var on = c && c.id === p.id;
-                    return '<li class="p ' + (g === 'Teachers' ? 't' : '') + (on ? ' on' : '') + '"><b>' + esc(p.name) + '</b><span>' + esc(p.who) + '</span><button type="button" data-pp="' + esc(p.id) + '" aria-label="' + (on ? 'Start over as ' : 'Start as ') + esc(p.name) + '">' + (on ? 'Start over as this person' : 'Start as this person') + '</button></li>';
+                    return '<li class="aa-p' + (g === 'Teachers' ? ' aa-t' : '') + (on ? ' aa-on' : '') + '"><b>' + esc(p.name) + '</b><span>' + esc(p.who) + '</span><button type="button" data-pp="' + esc(p.id) + '" aria-label="' + (on ? 'Start over as ' : 'Start as ') + esc(p.name) + '">' + (on ? 'Start over as this person' : 'Start as this person') + '</button></li>';
                 }).join('') + '</ul>';
             }).join('')
-            + '<div class="diff"><b>Free vs. Pro (Mr. Bell vs. Ms. Rivera)</b><ul><li>Free: one class, up to 30 students shown. \u201c+ New class\u201d opens the Pro panel.</li><li>Pro: as many classes as you need, switched from the class pill; every student shown; the Pro teacher guides included; a Pro badge next to the class code.</li><li>Everything students see, and every report, is the same on both.</li></ul></div>'
+            + '<div class="aa-diff"><b>Free vs. Pro (Mr. Bell vs. Ms. Rivera)</b><ul><li>Free: one class, up to 30 students shown. \u201c+ New class\u201d opens the Pro panel.</li><li>Pro: as many classes as you need, switched from the class pill; every student shown; the Pro teacher guides included; a Pro badge next to the class code.</li><li>Everything students see, and every report, is the same on both.</li></ul></div>'
             + '</div></div>';
         var n = el(html); document.body.appendChild(n);
         inertPage(n);
         n.addEventListener('click', function (e) {
             var b = e.target.closest('[data-pp]'); if (b) { startPersona(find(b.getAttribute('data-pp'))); return; }
-            if (e.target.closest('.x') || (e.target === n && cur())) closePicker(n);
+            if (e.target.closest('.aa-x') || (e.target === n && cur())) closePicker(n);
         });
         // A modal: Tab stays inside it; Escape closes it once a person is chosen.
         n.addEventListener('keydown', function (e) {
@@ -188,9 +224,16 @@
         addCss();
         var c = cur();
         if (!c) { try { if (localStorage.getItem('aa_mockup_nopicker') === '1') return; } catch (e) { /* blocked */ } openPicker(); return; }
-        var b = el('<div id="aa-bar" role="region" aria-label="Demo person"><p class="aa-banner">Demo with sample students. Nothing here is real or saved.</p><div class="r"><div class="w"><b>Viewing as: ' + esc(c.name) + '</b></div>'
+        var host = document.createElement('div');
+        host.id = 'aa-bar'; host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'Demo person');
+        // Inline and !important: a page's own "div" or "body > *" rules can't move or restyle it.
+        var pin = { all: 'initial', position: 'fixed', left: '0', right: '0', bottom: '0', 'z-index': '2147483000' };
+        Object.keys(pin).forEach(function (k) { host.style.setProperty(k, pin[k], 'important'); });
+        var root = host.attachShadow({ mode: 'open' });
+        root.innerHTML = '<style>' + BAR_CSS + '</style><div class="bar"><div class="w"><b>Viewing as: ' + esc(c.name) + '</b><p class="aa-banner">Demo with sample students. Nothing here is real or saved.</p></div><div class="btns">'
             + '<button type="button" class="l" data-a="tip" aria-expanded="false" aria-controls="aa-tip">What to try</button><button type="button" data-a="switch">Switch person</button><button type="button" data-a="reset">Reset</button><button type="button" class="l" data-a="min" aria-label="Make smaller" aria-expanded="true">\u2013</button></div>'
-            + '<p class="tip" id="aa-tip">' + esc(c.tip) + '</p></div>');
+            + '<p class="tip" id="aa-tip">' + esc(c.tip) + '</p></div>';
+        var b = root.querySelector('.bar');
         var setMin = function (m) { b.classList.toggle('min', m); var mb = b.querySelector('[data-a="min"]'); mb.setAttribute('aria-expanded', String(!m)); mb.setAttribute('aria-label', m ? 'Show the demo controls' : 'Make smaller'); mb.textContent = m ? '+' : '\u2013'; };
         try { if (sessionStorage.getItem('aa_bar_min') === '1') setMin(true); } catch (e) { /* blocked */ }
         b.addEventListener('click', function (e) {
@@ -200,8 +243,25 @@
             if (act === 'reset') startPersona(c);
             if (act === 'tip') { var o = b.classList.toggle('open'); a.setAttribute('aria-expanded', String(o)); }
             if (act === 'min') { var m = !b.classList.contains('min'); setMin(m); try { sessionStorage.setItem('aa_bar_min', m ? '1' : '0'); } catch (e2) { /* blocked */ } }
+            room();
         });
-        document.body.appendChild(b);
+        // Scripts that measure the window measure what the bar leaves of it.
+        var tall = 0;
+        [[window, 'innerHeight'], [window.VisualViewport && VisualViewport.prototype, 'height']].forEach(function (x) {
+            var d = x[0] && Object.getOwnPropertyDescriptor(x[0], x[1]); if (!d || !d.get) return;
+            Object.defineProperty(x[0], x[1], { configurable: true, enumerable: d.enumerable, set: d.set, get: function () { return d.get.call(this) - tall; } });
+        });
+        function room() {
+            var h = Math.ceil(b.getBoundingClientRect().height);
+            if (h === tall) return;
+            tall = h;
+            document.documentElement.style.setProperty('--aa-bar', h + 'px');
+            window.dispatchEvent(new Event('resize'));
+        }
+        // Beside <body>, not in it: pages lay out, empty and inert their body's children.
+        document.documentElement.appendChild(host);
+        room();
+        if (window.ResizeObserver) new ResizeObserver(room).observe(b);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bar); else bar();
 })();

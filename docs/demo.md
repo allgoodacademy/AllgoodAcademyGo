@@ -31,7 +31,24 @@ and change nothing. No rules change was needed, and none should be.
 | `scripts/demo-seed/needs-reseed.mjs` | Whether the seed is stale: `seed.json` stores a hash of the bot's inputs (the pages it plays, `module-data.js`, the bot). |
 | `scripts/ci/build-demo.sh` | What every deploy workflow runs before `firebase deploy`: reseed if stale (fallback: the committed seed, and an issue on the live deploy), build, then the persona walks. It runs with `continue-on-error`, so **the site deploy never waits on the demo**; a last step turns the job red if anything about the demo failed. A fresh seed is uploaded as the `demo-seed` artifact. |
 | `tests/demo-personas.test.mjs` | Every persona is a walk test against the built demo (see below). |
+| `tests/demo-bar-walk.test.mjs` | The bar never covers a button (below). `npm run test:demo-bar-walk`; its own workflow, `demo-bar-walk.yml`, on pull requests. |
 | `tests/demo-build.test.mjs` | The build and "unlinked" checks, in `npm test`. |
+
+## The "Viewing as" bar makes its own room (AA-179)
+
+The bar is a strip along the bottom of the window, open or minimized, and every page is laid out
+in what is left, as if the window were that much shorter. No lesson does anything for it:
+
+- `boot.js` draws the bar in a shadow root beside `<body>`, so a lesson's styles can't reach it, and
+  keeps its height in the CSS variable `--aa-bar`. `window.innerHeight` leaves the bar out too.
+- `scripts/demo/room.mjs` takes `--aa-bar` off every `vh` size, every `position:fixed` box and
+  everything that sticks to the bottom of the page. The build runs it over the demo's
+  pages; `boot.js` runs it on shared stylesheets as they load and on styles a script adds (shared
+  files stay identical to the site's, so each keeps one version).
+- A media query on height still sees the whole window.
+
+In a test, reach inside the bar with `#aa-bar [data-a="switch"]` (Playwright looks into the shadow
+root); `textContent` needs `#aa-bar .bar`.
 
 The check walkers (`check-invariants`, `check-modules`, `check-tokens`, the retired-writers
 test) and the Tailwind content globs skip `public/demo/`, so a local build never doubles a check.
