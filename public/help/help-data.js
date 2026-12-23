@@ -247,6 +247,19 @@ export const ARTICLES = [
         words: 'privacy data ferpa coppa safe what can i see student information parents gradebook csv due date',
     },
     {
+        id: 'principal-it', who: 'teacher', group: 'Students and privacy', read: '20-second read',
+        title: 'My principal or IT asked about Allgood Academy',
+        steps: [
+            'Send them one link: allgoodacademy.com/for-schools/. It takes about two minutes to read.',
+            'For your principal, it says what Allgood Academy is, what it costs, what we keep about students and how to ask us to delete it.',
+            'For IT, it lists every web address to allow, what each one is for, and which ones are optional.',
+            'Prefer paper? Open the page and press **Print**. It fits on two black-and-white pages.',
+            'Is there a question it doesn\'t answer? Email learning@allgoodacademy.com.',
+        ],
+        words: 'principal administrator admin it tech department school network filter blocked allow whitelist allowlist unblock firewall web address domain url district approve approval permission cost safe chromebook',
+        dynamic: ['Print'],
+    },
+    {
         id: 'message-us-teacher', who: 'teacher', group: 'Getting started', read: '15-second read',
         title: 'Send us a message',
         steps: [
