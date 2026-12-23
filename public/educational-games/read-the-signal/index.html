@@ -759,7 +759,7 @@ body.present .nav-shell.activity{display:none}
     <span class="pill pill-danger">NOT SAFE</span>
   </div>
   <h1>Read the <span>Signal.</span></h1>
-  <p>45 real scenarios, 10 a round. No reading required. Can you spot what's really going on?</p>
+  <p>45 real scenarios, 10 a round. Can you spot what's really going on?</p>
   <button class="start-btn" onclick="startGame()">Start</button>
   <p class="wordmark" style="margin-top:24px">Allgood Academy</p>
 </div>
@@ -1101,9 +1101,11 @@ const scenarios = [
     context: "From: service@paypal.com",
     body: "You sent $287.00 to GameStore_LLC. If you didn't authorize this transaction, click here to dispute it immediately.",
     detail: null,
-    answer: "safe",
+    // Not safe: it asks you to act on money through the message. The FTC says to contact the company
+    // using a number or website you know is real: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams
+    answer: "not-safe",
     category: "phishing",
-    feedback: "This is from PayPal's real domain. If you didn't make this purchase, disputing it through the official email is the right move — just verify by logging into PayPal directly rather than clicking the link."
+    feedback: "It looks like PayPal, but it's about money and wants you to click right now. Even if it might be real, don't use the link. Open the PayPal app or type the address yourself and check there."
   },
   {
     id: "bereal-permissions",
@@ -1465,9 +1467,11 @@ const scenarios = [
     context: "From: no-reply@email.apple.com",
     body: "Your Apple ID was used to download Instagram. If you made this purchase, you can disregard this email. If you did not make this purchase, click here to cancel and get a refund.",
     detail: null,
-    answer: "safe",
+    // Not safe: it asks you to act on money through the message. The FTC says to contact the company
+    // using a number or website you know is real: https://consumer.ftc.gov/articles/how-recognize-avoid-phishing-scams
+    answer: "not-safe",
     category: "phishing",
-    feedback: "email.apple.com is Apple's legitimate email domain. A download confirmation with a clear \"ignore if this was you\" instruction is standard. The refund option is legitimate — go to reportaproblem.apple.com if needed, rather than clicking the email link."
+    feedback: "A surprise charge with a 'click here' for a refund is a common trick, and a sender name can be faked. Don't use the link. Check your purchases in your Apple account settings instead."
   },
   {
     id: "youtube-100-subscribers",

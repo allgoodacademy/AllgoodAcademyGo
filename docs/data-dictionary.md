@@ -131,6 +131,8 @@ Events are forwarded to GA4 only for a non-anonymous account (a teacher) on a pa
 | `real_or_bait` | A Real or Bait? answer (`level`, `itemId`, `answeredReal`, correct). | Which scam messages fool students. | Admin · Teacher | 2 years |
 | `level_end` | Take the Bait level ended (`level`, `won`, `heartsLeft`, `baseHpLeft`). | Difficulty per level (`functions/rollups.js`). | Admin · Teacher | 2 years |
 
+**Read the Signal answers changed on 2026-12-23 (AA-175).** `paypal-dispute-email` and `app-store-instagram-download` went from `safe` to `not-safe` (both ask for a click on a link about money). Ids, categories and skill tags are unchanged. `correct`, round scores and `summary.categories` recorded before the change was deployed were scored against the old answers and are not rewritten, so don't compare these two items across that date.
+
 ### AI Decisions (AID1, AA-106, 2026-12-12)
 
 No new event names: the four labs and the Challenge send the core events above (`module_open`, `step`, `choice`, `module_complete`), the way the Digital Decisions labs and Challenge do. Three meta keys are new on the allowlist.
