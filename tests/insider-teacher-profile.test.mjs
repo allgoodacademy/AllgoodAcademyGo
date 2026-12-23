@@ -118,6 +118,12 @@ test("where they came from: Growth's rule (article, else first visit, else not r
     assert.equal(teacherSource({}, [s(NOW, { refHost: 'www.teacherspayteachers.com' })]).label, 'TPT');
     assert.equal(teacherSource({}, [s(NOW, {})]).label, 'Direct / email');
     assert.equal(teacherSource({}, []).label, 'Not recorded');
+    // AA-186: signed up from another teacher's invite link, or first seen through one.
+    assert.deepEqual(teacherSource({ signupSource: 'invite:the-dig' }, [s(NOW, { src: 'fb' })]), { group: 'invite', label: 'Teacher invite', detail: 'Lesson: the-dig' });
+    const inv = { utmSource: 'teacher', utmMedium: 'invite', utmCampaign: 'the-dig' };
+    assert.equal(teacherSource({}, [s(NOW, inv)]).label, 'Teacher invite');
+    assert.equal(teacherSource({}, [s(NOW, { ...inv, src: 'test' })]).label, 'Other tags', '?src= still wins');
+    assert.equal(teacherSource({}, [s(NOW, { utmSource: 'teacher' })]).label, 'Other tags', 'not without the medium');
 });
 
 test('AA-116b: days by the calendar, so a step made Dec 17 is "since yesterday" on Dec 18, not "since today"', () => {

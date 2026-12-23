@@ -1,0 +1,40 @@
+# Invite a colleague walk (IC1, AA-186): a teacher copies the ready message (from the What's next
+# ask and from the avatar menu), a colleague opens the pasted link signed out and signs up, and the
+# real rollup counts her and her class as Teacher invite. At 1366 and 390 wide, by keyboard, axe.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Invite a colleague walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/**'
+      - 'firestore.rules'
+      - 'functions/rollups.js'
+      - 'tests/invite-walk.test.mjs'
+      - '.github/workflows/invite-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:invite-walk
