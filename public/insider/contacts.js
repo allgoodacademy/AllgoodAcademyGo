@@ -34,10 +34,11 @@ export function msOf(v) {
     return 0;
 }
 
-// The rescue note (RN1, AA-182) is a notice too. Its kind, or else its subject, names it; a
-// site without rescue notes simply has none.
+// The rescue note (RN1, AA-182) is a notice too: kind 'no_students', or else its subject. It also
+// stamps users/{uid}.rescueNoteAt, which stays when the class (and its notice) is deleted. A site
+// without rescue notes simply has neither.
 const RESCUE_SUBJECT = 'Your class code is ready when you are';
-const isRescue = (n) => /rescue/i.test(String(n.kind || '')) || n.subject === RESCUE_SUBJECT;
+const isRescue = (n) => n.kind === 'no_students' || n.subject === RESCUE_SUBJECT;
 
 const senderOf = (email) => String(email || '') || 'Unknown';
 
@@ -62,10 +63,15 @@ export function autoRows(u, notices = [], audits = []) {
     const bySend = new Map();
     audits.forEach((a) => { if (a && a.sendId && a.dryRun !== true) bySend.set(a.sendId, a); });
     const mail = (id, field, what) => { const ms = msOf(u && u[field]); return ms ? { id, kind: 'auto', ms, channel: 'Email', what, subject: '', by: 'Automatic' } : null; };
+    const sent = notices.map((n) => noticeRow(n, bySend.get(n.sendId))).filter(Boolean);
+    // The stamp counts only when no rescue notice from that day is there to say it already.
+    const stamp = msOf(u && u.rescueNoteAt);
+    const lone = stamp && !sent.some((r) => r.what === 'Rescue note' && Math.abs(r.ms - stamp) < DAY);
     return [
         mail('welcome', 'welcomeSentAt', 'Welcome email'),
         mail('classcode', 'classCodeEmailSentAt', 'Class code email'),
-        ...notices.map((n) => noticeRow(n, bySend.get(n.sendId))),
+        lone ? { id: 'rescue', kind: 'auto', ms: stamp, channel: 'In-app and email', what: 'Rescue note', subject: '', by: 'Automatic' } : null,
+        ...sent,
     ].filter(Boolean);
 }
 

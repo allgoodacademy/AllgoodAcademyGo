@@ -14,7 +14,7 @@ test('every source is one row, newest first, with who and how', () => {
         notices: [
             { id: 'n1', toUid: 't1', sendId: 's1', subject: 'A new Lab', body: 'x', sentAt: day(12, 5) },
             { id: 'n2', toUid: 't1', sendId: 's2', kind: 'gap_built', moduleName: 'The Dig', subject: 'You asked. We built it.', sentAt: day(12, 7) },
-            { id: 'n3', toUid: 't1', kind: 'rescue', subject: 'Your class code is ready when you are', sentAt: day(12, 9) },
+            { id: 'n3', toUid: 't1', kind: 'no_students', subject: 'Your class code is ready when you are', sentAt: day(12, 9) },
         ],
         audits: [
             { sendId: 's1', dryRun: true, by: 'wrong@example.com', targetUids: ['t1'], emailed: 9 },
@@ -31,6 +31,13 @@ test('every source is one row, newest first, with who and how', () => {
         ['Class code email', 'Email', 'Automatic', false],
         ['Welcome email', 'Email', 'Automatic', false],
     ]);
+});
+
+test('a rescue note is one row, and stays when its class and notice are deleted', () => {
+    const u = { uid: 't1', rescueNoteAt: day(12, 9) };
+    const notice = { id: 'rescue_ABC', toUid: 't1', kind: 'no_students', subject: 'x', sentAt: day(12, 9, 10) };
+    assert.deepEqual(history({ u, notices: [notice] }).map((r) => r.id), ['n:rescue_ABC']);
+    assert.deepEqual(history({ u }).map((r) => [r.what, r.ms]), [['Rescue note', day(12, 9)]]);
 });
 
 test('a site with no stamps, notices or rescue notes has no rows', () => {

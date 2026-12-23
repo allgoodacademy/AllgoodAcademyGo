@@ -1010,7 +1010,8 @@ says at the top "Last contact: Dec 21, email, no reply yet" or "Never contacted"
 
 - **What the site sent**, read where it already lives and never copied: `users/{uid}.welcomeSentAt`
   and `classCodeEmailSentAt`, and the teacher's `teacher_notices` (Message teachers, "You asked, we
-  built it", and rescue notes, recognised by a `kind` containing `rescue` or their subject). Who
+  built it", and rescue notes, `kind: 'no_students'` or their subject, with
+  `users/{uid}.rescueNoteAt` when the notice went with its class). Who
   sent a notice comes from its `admin_audit` row, matched by `sendId`.
 - **What the team logged**: `teacher_contacts` (`firestore.rules` #7d, admin only).
 - **The Friday report** is one line with its latest date, from `weekly_report_log`. It is a

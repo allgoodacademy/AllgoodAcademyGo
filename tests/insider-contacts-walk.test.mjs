@@ -53,7 +53,7 @@ before(async () => {
     const notice = (id, x) => w.set(root.collection('teacher_notices').doc(id), { toUid: LARK.uid, body: 'Hello', ...x });
     notice('ch1_n1', { sendId: 'ch1_s1', subject: 'A new Lab', sentAt: T(NOW - 20 * DAY) });
     notice('ch1_n2', { sendId: 'ch1_s2', kind: 'gap_built', moduleId: 'the-dig', moduleName: 'The Dig', subject: 'You asked. We built it.', sentAt: T(NOW - 12 * DAY) });
-    notice('ch1_n3', { kind: 'rescue', subject: 'Your class code is ready when you are', sentAt: T(NOW - 6 * DAY) });
+    notice('ch1_n3', { kind: 'no_students', subject: 'Your class code is ready when you are', sentAt: T(NOW - 6 * DAY) });
     w.set(root.collection('admin_audit').doc('ch1_a1'), { action: 'adminMessageTeachers', by: 'learning@allgoodacademy.com', at: T(NOW - 20 * DAY), sendId: 'ch1_s1', emailed: 1, dryRun: false, targetUids: [LARK.uid] });
     // Ms. Lark wrote back after the message from Insider.
     w.set(root.collection('messages').doc('ch1_m1'), { senderUid: LARK.uid, senderName: LARK.name, source: 'Teacher portal', message: 'Thank you!', timestamp: T(NOW - 19 * DAY) });
