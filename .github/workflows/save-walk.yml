@@ -1,0 +1,38 @@
+# Save walk (IW1, AA-162): a student saves with a code (success, failure, slow) and with Google
+# (a stand-in for the Google window), and is told "saved" only when it really is. Headless
+# Chromium against the LOCAL auth + Firestore emulators: auth-core.js is served pointed at the
+# emulators and every other host but the Firebase SDK is blocked.
+name: Save walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/dashboard/**'
+      - 'public/js/auth-core.js'
+      - 'public/js/student-save.js'
+      - 'public/js/reduced-motion.js'
+      - 'public/assets/css/design-tokens.css'
+      - 'tests/save-walk.test.mjs'
+      - '.github/workflows/save-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:save-walk
