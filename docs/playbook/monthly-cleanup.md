@@ -19,7 +19,7 @@ On the 1st of every month, Allgood Academy looks for student records with no lea
 2. Once, before the first real run: press **Preview the backfill**, read the counts, then **Write the backfill**. This fills the all-time totals from everything stored today. Running it again gives the same totals.
 3. To start deleting, press **Delete** and type the confirmation. To stop, press **Preview**. The switch takes effect at the next run.
 4. To see the kept totals: **Today**, then **All time**; or Learning's range picker, **All time**.
-5. Teachers, admins and test accounts are never touched.
+5. Teachers, admins and test accounts are never touched. What you logged in a teacher's **Contact history** goes 2 years after the contact.
 
 ## What's actually happening
 

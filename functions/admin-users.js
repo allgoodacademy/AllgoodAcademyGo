@@ -325,6 +325,9 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const extras = await whereDocs('classroom_assignments', 'uid');
         // A teacher's notices from Allgood Academy (AA-75, Message teachers) go with the account.
         refs.push(...await where('teacher_notices', 'toUid'));
+        // What the team logged about contacting them (CH1, AA-184, teacher_contacts), and which
+        // Friday reports they were sent (weekly_report_log), which Contact history shows.
+        refs.push(...await where('teacher_contacts', 'uid'), ...await where('weekly_report_log', 'uid'));
         // A teacher's check-ins on modules (TF1, AA-123, teacher_checkins) and their Inbox copies
         // (messages, by senderUid below) go with the account too.
         refs.push(...await where('teacher_checkins', 'teacherUid'));

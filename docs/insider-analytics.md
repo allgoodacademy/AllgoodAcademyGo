@@ -1002,6 +1002,28 @@ Insider → **Sources** groups sessions (core and off-funnel) by `src`, else `ut
 | LinkedIn | `?src=linkedin` |
 
 
+## Contact history (CH1, AA-184)
+
+A teacher's profile (`#/teachers/<uid>`) lists every time the team was in touch, newest first, and
+says at the top "Last contact: Dec 21, email, no reply yet" or "Never contacted". The join is
+`public/insider/contacts.js` (pure, `tests/insider-contacts.test.mjs`):
+
+- **What the site sent**, read where it already lives and never copied: `users/{uid}.welcomeSentAt`
+  and `classCodeEmailSentAt`, and the teacher's `teacher_notices` (Message teachers, "You asked, we
+  built it", and rescue notes, `kind: 'no_students'` or their subject, with
+  `users/{uid}.rescueNoteAt` when the notice went with its class). Who
+  sent a notice comes from its `admin_audit` row, matched by `sendId`.
+- **What the team logged**: `teacher_contacts` (`firestore.rules` #7d, admin only).
+- **The Friday report** is one line with its latest date, from `weekly_report_log`. It is a
+  newsletter: it never counts as the last contact.
+- **Replied**: marked by hand, or a message from the teacher in the Inbox within 30 days, which
+  answers the newest contact before it. Email replies are not seen: they are marked by hand.
+
+**Reads.** A profile reads four small queries by uid (`contacts@`, `notices@`, `weekly@` and
+`sends@uid=`). People reads `teacher_contacts` and `teacher_notices` whole, once, and only when
+Teachers is selected. The rollup is untouched. If a source fails, the page says "Not loaded", never
+"Never".
+
 ## People: joined, visits and getting started (ON1, AA-100)
 
 Insider → People reads `insider_people/*`, which the hourly rollup (`functions/rollups.js`,

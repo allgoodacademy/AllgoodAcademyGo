@@ -41,6 +41,10 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         // Teacher check-ins (TF1, AA-123; firestore.rules #7c): one per class per module, admin-read only.
         // uid is the teacher's, so Show test data leaves a test teacher's check-ins out like every row.
         teacher_checkins: { limit: 1000, run: (n) => getDocs(query(col('teacher_checkins'), orderBy('createdAt', 'desc'), limit(n))), map: (d) => ({ id: d.id, uid: d.data().teacherUid, ...d.data() }) },
+        // Contact history (CH1, AA-184; firestore.rules #7b, #7d): People with Teachers selected reads
+        // both for its Last contact column. Small documents about teachers, never about students.
+        teacher_contacts: { limit: 5000, run: (n) => getDocs(query(col('teacher_contacts'), orderBy('at', 'desc'), limit(n))), map: plain },
+        teacher_notices: { limit: 5000, run: (n) => getDocs(query(col('teacher_notices'), orderBy('sentAt', 'desc'), limit(n))), map: plain },
         course_feedback: { limit: 1000, run: (n) => getDocs(query(col('course_feedback'), orderBy('timestamp', 'desc'), limit(n))), map: plain },
         launches: { run: () => getDocs(collectionGroup(db, 'launches')), map: (d) => ({ uid: d.ref.parent.parent.id, ...d.data() }) },
         game_scores: { run: () => getDocs(collectionGroup(db, 'game_scores')), map: (d) => ({ uid: d.ref.parent.parent.id, sessionId: d.id, ...d.data() }) },
@@ -184,6 +188,15 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
                 run: (n) => getDocs(query(col('events'), where('stream', '==', 'teacher'), where('ts', '>=', Timestamp.fromMillis(Date.now() - Number(tw[1]) * 86400000)), orderBy('ts', 'desc'), limit(n))),
             };
         }
+        // ONE TEACHER'S CONTACT HISTORY (CH1, AA-184), read only when their profile is opened:
+        // what the team logged, the notices sent to them, the Friday report's log and the audit
+        // rows of the sends (who sent it). One equality filter each: automatic indexes; the page sorts.
+        const ch = /^(contacts|notices|weekly|sends)@uid=([A-Za-z0-9_-]{1,128})$/.exec(key);
+        if (ch) {
+            const [name, clause] = { contacts: ['teacher_contacts', ['uid', '==']], notices: ['teacher_notices', ['toUid', '==']],
+                weekly: ['weekly_report_log', ['uid', '==']], sends: ['admin_audit', ['targetUids', 'array-contains']] }[ch[1]];
+            return { limit: 500, map: plain, run: (n) => getDocs(query(col(name), where(...clause, ch[2]), limit(n))) };
+        }
         // One rollup document (functions/rollups.js): 'summary@overview' is insider_summary/overview,
         // 'summary@test_overview' its with-test-data variant (AA-77). Read as a one-row source, or
         // no rows when the rollup has never written it.
@@ -318,6 +331,8 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         set(key, rows) { version++; S[key] = { ...(S[key] || { loadedAt: Date.now(), limit: null, capped: false, ordered: true, ms: 0, error: null }), rows, fresh: true, fromCache: false }; },
         // Everything is reloaded the next time a page asks for it. What is on screen stays.
         invalidate() { Object.values(S).forEach((v) => { v.fresh = false; }); },
+        // The same for some sources only: `test` picks them by key.
+        expire(test) { Object.keys(S).filter(test).forEach((k) => { S[k].fresh = false; }); },
         oldest(keys) { const t = keys.map((k) => (S[k] ? S[k].loadedAt : 0)).filter(Boolean); return t.length ? Math.min(...t) : 0; },
     };
 }

@@ -349,7 +349,7 @@ exports.adminRetention = onCall({ ...RETENTION_OPTS, secrets: [POSTMARK_SERVER_T
     try {
         if (d.action === 'preview') {
             const out = await retention().monthly({ by, mode: 'preview' });
-            return { mode: out.mode, expired: out.expired, inactive: out.inactive, neverActed: out.neverActed, documents: out.documents, keptTeachers: out.keptTeachers, keptTest: out.keptTest, keptAdmins: out.keptAdmins, scanned: out.scanned, cutoff: out.cutoff, emailed: out.emailed };
+            return { mode: out.mode, expired: out.expired, inactive: out.inactive, neverActed: out.neverActed, documents: out.documents, keptTeachers: out.keptTeachers, keptTest: out.keptTest, keptAdmins: out.keptAdmins, contacts: out.contacts, scanned: out.scanned, cutoff: out.cutoff, emailed: out.emailed };
         }
         const out = await retention().backfill({ dryRun: !live, by });
         await admin().auditFor(request, 'adminRetentionBackfill', [], { dryRun: !live, students: out.live.students, docsRead: out.docsRead });
