@@ -16,6 +16,8 @@
 //   public/js/metrics.js                  -> functions/shared/metrics.mjs
 //     (the metric definitions, AA-77: registry.js and derive.js import it, and their copies
 //      here import ./metrics.mjs instead of ../js/metrics.js)
+//   public/dashboard/lead-core.js         -> functions/shared/lead-core.mjs
+//     (the landing leads and the day their count starts, for insider_summary/sources, AA-174)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -32,6 +34,7 @@ const PAIRS = [
   ['public/mission-control/plan-config.js', 'functions/shared/plan-config.mjs', (s) => header('public/mission-control/plan-config.js') + s],
   ['public/data/how-i-build-articles.json', 'functions/shared/how-i-build-articles.json', (s) => s],
   ['public/js/metrics.js', 'functions/shared/metrics.mjs', (s) => header('public/js/metrics.js') + s],
+  ['public/dashboard/lead-core.js', 'functions/shared/lead-core.mjs', (s) => header('public/dashboard/lead-core.js') + s],
 ];
 const check = process.argv.includes('--check');
 let stale = 0;

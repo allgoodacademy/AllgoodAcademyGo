@@ -60,7 +60,7 @@ export function nextStep({ mode, asStudent, s = {}, later, justDone, t, now = Da
     if (asStudent || s.hidden || later) return null;
     if (mode === 'preview') {
         const steps = [
-            { id: 'try', n: 1, done: !!s.tried, title: 'See what your students get', why: 'Try one lesson the way a student would. About 2 minutes, no account needed.', go: 'Show me', ptr: 'try' },
+            { id: 'try', n: 1, done: !!s.tried, title: 'See what your students get', why: 'Try the first few minutes of a lesson the way a student would. No account needed.', go: 'Show me', ptr: 'try' },
             { id: 'class', n: 2, done: false, title: 'Make your free class', why: 'About a minute: sign in with Google or email, name your class, get a code for your students.', go: 'Show me', ptr: 'class' },
             { id: 'assign', n: 3, done: false },
             { id: 'results', n: 4, done: false },

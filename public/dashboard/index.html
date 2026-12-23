@@ -628,6 +628,7 @@ import {
     doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, deleteField, collection, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { updateProfile } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { pickLead } from '/dashboard/lead-core.js';
 
 const { auth, db, appId } = window.AuthCore;
 // Lazily imported: a failure in either must never stop the catalog rendering.
@@ -710,10 +711,12 @@ function minutesOf(m) {
 const readFlag = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const writeFlag = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } };
 let ROLE = readFlag('ag_role');
+const asStudentLook = () => { try { return sessionStorage.getItem('aa_asstu') === '1'; } catch (e) { return false; } };
 const isPreview = () => ROLE === 'teacher' && PROFILE.role !== 'teacher' && readFlag('ag_account') !== '1' && !TEACHER;
 
-// The Digital Decisions path a new device's Home starts on (the Showcase's "Start here").
-const START_GAME = 'read-the-signal';
+// What a new device's Home starts on (the Showcase's "Start here"): one of two leads, kept on
+// this device (AA-174, /dashboard/lead-core.js). { id, forced }; forced is a ?lead= test.
+const LEAD = pickLead({ search: location.search });
 const START_CHALLENGE = 'ddc';
 
 // --- MILESTONE BADGES (AA-154, BD1: the second section of My badges, /dashboard/#badges). Effort
@@ -1354,15 +1357,26 @@ async function openNudge(name, lang) {
         <div class="row"><button class="btn" type="button" data-a="save">Save my progress</button><button class="btn ghost" type="button" data-a="close">Maybe later</button></div>`);
 }
 
-// --- Launch log: what Insider's "dashboard launches" counts. Never blocks the navigation. --
+// --- Launch log: what Insider's "dashboard launches" counts. Never blocks the navigation (the
+// landing lead's own button waits for its save, briefly: see below). --
 document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-name]');
     const user = auth.currentUser;
     if (!a || !user) return;
     if (typeof window.gtag === 'function') window.gtag('event', 'launch_module', { module_name: a.dataset.name, send_to: 'G-EN4M7T3BLQ' });
-    addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
+    const lead = a.dataset.place === 'lead';
+    const saved = addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
         courseName: a.dataset.name, targetUrl: a.getAttribute('href'), timestamp: serverTimestamp(),
+        // AA-174: opened with the landing lead's own button. `preview` marks a teacher looking
+        // around (the preview, or its "See it as a student"), so Insider counts only students.
+        ...(lead ? { place: 'lead', ...(isPreview() || asStudentLook() ? { preview: true } : {}) } : {}),
     }).catch(() => {});
+    // The lead's launch is what the 50/50 decision counts, and a write still on its way when the
+    // page goes can be lost: a plain click waits for it, 0.8 s at the very most, then goes.
+    if (lead && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        Promise.race([saved, new Promise((r) => setTimeout(r, 800))]).then(() => { location.href = a.href; });
+    }
 });
 
 // --- A teacher: Mission Control, inside this page. ----------------------------------------
@@ -1419,7 +1433,7 @@ function publish() {
     if (!window.agDash) {
         window.agDash = {
             modules: MODULES, sims: SIMS, stories: STORIES, series: SERIES, packs: PACKS, kind: KIND,
-            registry: registryData.modules || [], start: { game: START_GAME, challenge: START_CHALLENGE },
+            registry: registryData.modules || [], start: { lead: LEAD.id, forced: LEAD.forced, challenge: START_CHALLENGE },
             db, appId, get uid() { return (auth.currentUser || {}).uid || ''; },
             get status() { return STATUS; },
             get ready() { return STATUS_READY; },
