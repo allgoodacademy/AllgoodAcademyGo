@@ -24,8 +24,8 @@
 # enable "Cloud Scheduler API", then re-run this workflow. Insider's "Refresh now" button
 # (adminRefreshRollup) runs the same job by hand in the meantime.
 #
-# weeklyClassReport (AA-40) is a second scheduled function: the same Cloud Scheduler API and
-# Cloud Scheduler Admin role cover it.
+# weeklyClassReport (AA-40) and rescueNotes (AA-182) are scheduled functions too: the same Cloud
+# Scheduler API and Cloud Scheduler Admin role cover them.
 #
 # The Stripe signing secret (STRIPE_WEBHOOK_SECRET) lives in Google Secret Manager, never in
 # this repo; it must exist there before the first deploy.
@@ -89,7 +89,7 @@ jobs:
         run: |
           if [ -z "$GMAIL_APP_PASSWORD" ]; then
             echo "GMAIL_APP_PASSWORD GitHub secret not set: deploying stripeWebhook only (no Español idea email)."
-            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:adminDeleteClass,functions:teacherDeleteClass,functions:teacherRemoveStudent,functions:adminUpdateMessages,functions:adminMessageTeachers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels,functions:teacherWelcomeEmail,functions:classCodeEmail,functions:weeklyClassReport,functions:weeklyReportOff" >> "$GITHUB_OUTPUT"
+            echo "targets=functions:stripeWebhook,functions:adminCreateUser,functions:adminUpdateUser,functions:adminSetPassword,functions:adminDeleteUsers,functions:adminDeleteClass,functions:teacherDeleteClass,functions:teacherRemoveStudent,functions:adminUpdateMessages,functions:adminMessageTeachers,functions:insiderRollup,functions:adminRefreshRollup,functions:channelPull,functions:adminPullChannels,functions:teacherWelcomeEmail,functions:classCodeEmail,functions:weeklyClassReport,functions:weeklyReportOff,functions:rescueNotes" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s' "$GMAIL_APP_PASSWORD" | tr -d '[:space:]' > "${{ runner.temp }}/gmail-app-password"

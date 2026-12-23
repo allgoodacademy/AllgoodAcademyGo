@@ -88,6 +88,7 @@
     "test:teacher-demand": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/insider-teacher-demand-walk.test.mjs\"",
     "test:focus-skills": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/focus-skills-walk.test.mjs\"",
     "test:multi-class": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/multi-class-walk.test.mjs\"",
+    "test:rescue-note": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/rescue-note-walk.test.mjs\"",
     "test:checkin": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/teacher-checkin-walk.test.mjs\"",
     "test:drilldown": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/insider-drilldown-walk.test.mjs\"",
     "build:insider-canvas": "node scripts/build-insider-canvas.mjs",

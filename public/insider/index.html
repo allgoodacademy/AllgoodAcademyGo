@@ -4824,7 +4824,9 @@
            person's first stage, counts and gaps only (metrics.js pathDays), folded here for the
            Growth range with pathFold. A person counts in the range their first stage falls in.
            Under each funnel, a stage under PATH_FEW says not to decide on it yet. */
-        function pathFunnel(key, title, stages, json, b) {
+        // RN1 (AA-182): one line at teachers' stage 2, all time, whatever the range.
+        const rescueLine = (r) => (r ? `Rescue notes: ${Number(r.sent || 0).toLocaleString()} sent, ${Number(r.gotStudent || 0).toLocaleString()} classes got a student within 14 days.` : '');
+        function pathFunnel(key, title, stages, json, b, rescue = '') {
             let days = {};
             try { days = JSON.parse(json || '{}'); } catch (e) { days = {}; }
             const f = pathFold(stages, days, b ? b.from : null, b ? b.to : null);
@@ -4835,10 +4837,10 @@
                 const from = x.gapFrom === 'signUp' ? 'from sign-up' : `from ${esc((stages.find(s => s.id === x.gapFrom) || {}).name || '')}`;
                 return `<span class="block text-xs v2-soft">median ${v} ${from}</span>`;
             };
-            const rows = f.map((x, i) => `<li class="frow frow-wide" data-stage="${x.id}" data-n="${x.n}"><span class="flabel">${i + 1} · ${esc(x.name)}<span class="block text-xs v2-soft">${esc(x.counts)}</span></span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(x.n ? 1 : 0, pct(x.n, top))}%"></span></span><span class="fnum">${x.n.toLocaleString()}${x.pctPrev != null ? ` <span class="v2-soft">(${x.pctPrev}% of the stage before)</span>` : ''}${x.any > x.n ? `<span class="block text-xs v2-soft">${x.any.toLocaleString()} reached it at all</span>` : ''}${medText(x)}</span></li>`).join('');
+            const rows = f.map((x, i) => `<li class="frow frow-wide" data-stage="${x.id}" data-n="${x.n}"><span class="flabel">${i + 1} · ${esc(x.name)}<span class="block text-xs v2-soft">${esc(x.counts)}</span>${x.id === 'in' && rescue ? `<span class="block text-xs v2-soft" data-rescue>${esc(rescue)}</span>` : ''}</span><span class="fbar" aria-hidden="true"><span style="width:${Math.max(x.n ? 1 : 0, pct(x.n, top))}%"></span></span><span class="fnum">${x.n.toLocaleString()}${x.pctPrev != null ? ` <span class="v2-soft">(${x.pctPrev}% of the stage before)</span>` : ''}${x.any > x.n ? `<span class="block text-xs v2-soft">${x.any.toLocaleString()} reached it at all</span>` : ''}${medText(x)}</span></li>`).join('');
             const few = f.some(x => x.few);
             const empty = !f[0].n;
-            return `<section class="v2-card p-4" aria-labelledby="${key}-h" id="path-${key}"><h2 id="${key}-h" class="text-base font-bold v2-ink mb-3">${title}</h2>${empty ? `<p class="text-sm v2-soft">Nobody started this path in this range.</p>` : `<ol class="space-y-2" aria-label="${esc(title)}, stage by stage">${rows}</ol>`}${few ? `<p class="text-sm mt-3 text-amber-800 font-bold" data-few>Few ${key === 'teachers' ? 'teachers' : 'students'} yet: don't decide on a stage with fewer than ${PATH_FEW}.</p>` : ''}</section>`;
+            return `<section class="v2-card p-4" aria-labelledby="${key}-h" id="path-${key}"><h2 id="${key}-h" class="text-base font-bold v2-ink mb-3">${title}</h2>${empty ? `<p class="text-sm v2-soft">Nobody started this path in this range.</p>${rescue ? `<p class="text-xs v2-soft mt-2" data-rescue>Get them in · ${esc(rescue)}</p>` : ''}` : `<ol class="space-y-2" aria-label="${esc(title)}, stage by stage">${rows}</ol>`}${few ? `<p class="text-sm mt-3 text-amber-800 font-bold" data-few>Few ${key === 'teachers' ? 'teachers' : 'students'} yet: don't decide on a stage with fewer than ${PATH_FEW}.</p>` : ''}</section>`;
         }
         function renderPath() {
             const d = sumDoc('path'), c = rangeChoice.growth, b = RG.bounds(c, endDay());
@@ -4846,7 +4848,7 @@
             const words = b ? RG.spanLabel(b.from, b.to) : 'all time';
             return `${errorStrip()}${rangeControl('growth', { compare: false })}${rollupStrip('path')}
                 <p class="text-sm v2-ink mb-4">Where teachers and students drop off, stage by stage (the Happy Path Map v1.0). Each funnel follows the people whose first stage fell in <strong>${esc(words)}</strong>; a stage counts those who reached it and every stage before it. Counts only, ${testWords()}. <a class="tlink" href="#/numbers/happy-path">What each stage counts</a>.</p>
-                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b)}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>${pathLive(d.live)}${pathBadges(d.badges)}`;
+                <div class="grid lg:grid-cols-2 gap-4">${pathFunnel('teachers', `Teachers · ${esc(words)}`, TEACHER_PATH, d.teachers, b, rescueLine(d.rescue))}${pathFunnel('students', `Students · ${esc(words)}`, STUDENT_PATH, d.students, b)}</div>${pathLive(d.live)}${pathBadges(d.badges)}`;
         }
         /* TEACH IT LIVE (TL1, AA-188): one line, from the teachers' own live_start events. */
         function pathLive(x) {
@@ -5783,6 +5785,7 @@
         const DELCLASS_ROWS = [
             ['classrooms', 'Class document'], ['presented_sessions', 'Presented sessions (Presentar en clase)'], ['rubric_scores', 'Rubric taps'], ['live', 'Live class record'], ['live_ballots', 'Live ballots'], ['live_results', 'Live class counts'],
             ['classroom_members', 'Class memberships'], ['classroom_assignments', 'Per-student extras'], ['class_summary', 'Class summary (Insider rollup)'],
+            ['rescue_notes', 'Rescue note sent about it (log)'], ['teacher_notices', 'That note in Comms'],
             ['teacher_free_class', "Teacher's free-class marker"], ['profilesCleared', 'Profiles whose class code is cleared (not deleted)'],
             ['summariesScrubbed', 'Insider summaries and daily history that name it (the code is taken out)'],
         ];

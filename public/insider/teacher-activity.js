@@ -84,6 +84,8 @@ export function actionLabel(action, meta = {}, nameOf = () => '') {
         case 'get_pro_click': return 'Clicked Get Pro';
         case 'terms_accepted': return 'Accepted the teacher terms';
         case 'weekly_report_toggled': return `Turned the Friday report ${meta.on === false ? 'off' : 'on'}`;
+        case 'help_notes_toggled': return `Turned class help notes ${meta.on === false ? 'off' : 'on'}`;
+        case 'rescue_open': return `Opened ${meta.itemId ? 'a lesson' : 'the class code'} from a rescue note${meta.via === 'comms' ? ' in Comms' : meta.via === 'email' ? ' by email' : ''}`;
         default: return String(action || 'Did something').replace(/_/g, ' ');
     }
 }

@@ -325,6 +325,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const extras = await whereDocs('classroom_assignments', 'uid');
         // A teacher's notices from Allgood Academy (AA-75, Message teachers) go with the account.
         refs.push(...await where('teacher_notices', 'toUid'));
+        // The log of rescue notes about their classes (RN1, AA-182).
+        refs.push(...await where('rescue_notes', 'uid'));
         // What the team logged about contacting them (CH1, AA-184, teacher_contacts), and which
         // Friday reports they were sent (weekly_report_log), which Contact history shows.
         refs.push(...await where('teacher_contacts', 'uid'), ...await where('weekly_report_log', 'uid'));
@@ -420,7 +422,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     //   class level   classrooms/{code}, its presented_sessions, rubric_scores and video_tallies (AA-129), its
     //                 live, live_ballots and live_results (Teach it live, AA-188), every
     //                 classroom_members and classroom_assignments doc for the code,
-    //                 class_summary/{code}, teacher_free_class/{uid} only where it names this
+    //                 class_summary/{code}, rescue_notes/{code} and the notice it sent (AA-182), teacher_free_class/{uid} only where it names this
     //                 code (moved to another class that teacher owns, where there is one: AA-181),
     //                 and classroomCode cleared on every profile that points at it (moved
     //                 to another class the person is in or teaches, where there is one).
@@ -582,11 +584,12 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     async function removeClass(request, { code, includeStudents, dryRun, action }) {
         const classRef = root.collection('classrooms').doc(code);
         const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
-        const [classSnap, presented, rubrics, tallies, live, liveBallots, liveResults, members, extras, summary, freeMarkers, pointing] = await Promise.all([
+        const [classSnap, presented, rubrics, tallies, live, liveBallots, liveResults, members, extras, summary, freeMarkers, pointing, rescue, rescueNotice] = await Promise.all([
             classRef.get(), classRef.collection('presented_sessions').get(), classRef.collection('rubric_scores').get(), classRef.collection('video_tallies').get(),
             classRef.collection('live').get(), classRef.collection('live_ballots').get(), classRef.collection('live_results').get(),
             byCode('classroom_members'), byCode('classroom_assignments'), root.collection('class_summary').doc(code).get(),
             byCode('teacher_free_class', 'firstClassCode'), byCode('users'),
+            root.collection('rescue_notes').doc(code).get(), root.collection('teacher_notices').doc(`rescue_${code}`).get(),
         ]);
         const teacherUid = classSnap.exists ? (classSnap.data().teacherUid || null) : null;
 
@@ -643,6 +646,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             classroom_members: members.map((x) => x.ref),
             classroom_assignments: extras.map((x) => x.ref),
             class_summary: summary.exists ? [summary.ref] : [],
+            rescue_notes: rescue.exists ? [rescue.ref] : [],
+            teacher_notices: rescueNotice.exists ? [rescueNotice.ref] : [],
             teacher_free_class: freeMarkers.filter((x) => !markerNext.get(x.id)).map((x) => x.ref),
         };
         const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));

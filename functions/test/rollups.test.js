@@ -79,6 +79,15 @@ async function seed() {
     bev('b5', 's1', 'badge_next_click', NOW - 2 * DAY, { skill: 'dc.safety.data-grab', moduleId: 'ddc' });
     bev('b6', 'tester', 'badge_earned', NOW - DAY, { skill: 'dc.security.passwords' });
     bev('b7', 's2', 'badge_earned', NOW - 40 * DAY, { skill: 'dc.security.passwords' });
+    // RN1 (AA-182): five rescue notes. CLASS1's teacher pressed the button and a student joined 5 days
+    // later; CLASS2 has only its own teacher in it; CLASS3's only join came on day 20; one is a test teacher's; one was claimed, never sent.
+    const rn = (code, uid, d) => w.set(root.collection('rescue_notes').doc(code), { uid, code, claimedAt: ts(NOW - 30 * DAY), ...d });
+    rn('CLASS1', 't1', { sentAt: ts(NOW - 30 * DAY) }); rn('CLASS2', 't3', { sentAt: ts(NOW - 30 * DAY) });
+    rn('CLASS3', 't1', { sentAt: ts(NOW - 30 * DAY) }); rn('CLASSQA', 'tteach', { sentAt: ts(NOW - 30 * DAY) }); rn('CLASS9', 't1', {});
+    w.set(root.collection('classroom_members').doc('CLASS1_late'), { classroomCode: 'CLASS1', uid: 's0', joinedAt: ts(NOW - 25 * DAY) });
+    w.set(root.collection('classroom_members').doc('CLASS2_t3'), { classroomCode: 'CLASS2', uid: 't3', joinedAt: ts(NOW - 29 * DAY) });
+    w.set(root.collection('classroom_members').doc('CLASS3_v9'), { classroomCode: 'CLASS3', uid: 'v9', joinedAt: ts(NOW - 10 * DAY) });
+    w.set(root.collection('events').doc('rn1'), { uid: 't1', role: 'teacher', isGuest: false, module: 'mission-control', stream: 'teacher', event: 't_action', meta: { action: 'rescue_open', via: 'email', classCode: 'CLASS1' }, ts: ts(NOW - 29 * DAY) });
     // Page views: cookie-free counters. 40 from the email link, 7 from a ?src=test link (never counted).
     w.set(root.collection('pageviews_daily').doc('pv1'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'email', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 40 });
     w.set(root.collection('pageviews_daily').doc('pv2'), { day: new Date(NOW - DAY).toISOString().slice(0, 10), path: '/espanol/', src: 'test', utmSource: '', utmMedium: '', utmCampaign: '', refHost: '', device: 'desktop', count: 7 });
@@ -159,6 +168,13 @@ test('Teach it live (TL1, AA-188): live classes run and how many different teach
     const p = (await root.collection('insider_summary').doc('path').get()).data();
     assert.deepEqual(p.live, { days: 30, classes: 2, teachers: 1, all: { classes: 3, teachers: 2 } });
 });
+
+test('rescue notes (RN1, AA-182): sent, opened from the button, and classes with a student within 14 days; never a test account', async () => {
+    const get = async (id) => (await root.collection('insider_summary').doc(id).get()).data();
+    assert.deepEqual((await get('path')).rescue, { sent: 3, opened: 1, gotStudent: 1 });
+    assert.equal((await get('test_path')).rescue.sent, 4);
+});
+
 test('class_summary holds counts only, for Mission Control', async () => {
     const c = (await root.collection('class_summary').doc('CLASS1').get()).data();
     assert.equal(c.students, 6);

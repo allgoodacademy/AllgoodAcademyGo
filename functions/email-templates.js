@@ -18,6 +18,9 @@ const LINKS = {
     digitalDecisions: `${SITE}/jsh/digital-decisions-lab/`,
     simulations: `${SITE}/simulations/`,
     espanol: `${SITE}/espanol/`,
+    theDig: `${SITE}/simulations/the-dig/`,
+    startIt: `${SITE}/jsh/skills-labs/start-it-plan-it-finish-it/`,
+    missionControl: `${SITE}/mission-control/`,
 };
 const ADDRESS = 'Allgood Academy · 301 McGill Park Ave NE, Atlanta, GA 30312';
 
@@ -204,4 +207,74 @@ function productUpdateEmail({ firstName, subject, body, offUrl }) {
     };
 }
 
-module.exports = { welcomeEmail, classCodeEmail, weeklyReportEmail, productUpdateEmail, LINKS, ADDRESS, esc };
+/* The rescue note (RN1, AA-182): a class with no students yet. The words are Customer Success and
+   the Veteran Teacher's, approved by William 2026-12-23: change one only with his say-so, and
+   functions/test/rescue-notes.test.js, which holds the same copy. The button opens the class
+   code full screen, through sign-in when she is signed out (/js/code-link.js); "Open a lesson" goes
+   the same way to The Dig's page in her dashboard, where Share to Google Classroom is. offUrl: the signed
+   one-click link that turns only these notes off (weeklyReportOff with k=help). */
+const RESCUE_SUBJECT = 'Your class code is ready when you are';
+const RESCUE = {
+    ready: "is set up, and no one has joined yet. That's an easy fix whenever you're ready.",
+    one: 'Put the code on your screen.',
+    reply: 'If something got in your way, just reply. A real person reads it.',
+    button: 'Show my code on screen',
+    // William's idea, added 2026-12-23. The button is the real one on a lesson's page (AA-136).
+    gcAsk: 'Use Google Classroom?', gcOpen: 'Open a lesson', gcButton: 'Share to Google Classroom',
+    gcThen: 'Students tap your post, type a nickname, and land right in the lesson. No code to type.',
+};
+function rescueNoteEmail({ firstName, className, code, offUrl }) {
+    const name = oneLine(firstName) || 'there';
+    const cls = oneLine(className) || 'Your class';
+    const c = oneLine(code);
+    const wall = `${LINKS.missionControl}?wall=${encodeURIComponent(c)}&via=email`;
+    const lesson = `${LINKS.missionControl}?wall=${encodeURIComponent(c)}&lesson=the-dig&via=email`;
+    const cell = `${FONT}font-size:15px;line-height:1.55;color:#1f2933;`;
+    const step = (n, html) => `<tr><td valign="top" style="${cell}padding:0 8px 8px 0;">${n}.</td><td style="${cell}padding:0 0 8px 0;">${html}</td></tr>`;
+    const inner = p(`Hi ${esc(name)},`)
+        + p(`Your class <b>${esc(cls)}</b> ${esc(RESCUE.ready)}`)
+        + p(`<b>Your class code: ${esc(c)}</b>`)
+        + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;">${step(1, esc(RESCUE.one))}${step(2, `Students go to ${a(LINKS.join, 'allgoodacademy.com/join')} and type it in. No account needed.`)}</table>`
+        + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 18px 0;"><tr><td style="background:#1d5f6e;border-radius:6px;"><a href="${esc(wall)}" style="display:inline-block;padding:11px 18px;${FONT}font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">${esc(RESCUE.button)}</a></td></tr></table>`
+        + p(`<b>${RESCUE.gcAsk}</b> ${a(lesson, RESCUE.gcOpen)} and press <b>${RESCUE.gcButton}</b>. ${RESCUE.gcThen}`)
+        + p(`Not sure what to start with? ${a(LINKS.theDig, 'The Dig')} and ${a(LINKS.startIt, 'Start It, Plan It, Finish It')} are both good first lessons.`)
+        + p(esc(RESCUE.reply))
+        + p('Allgood Academy');
+    const why = "You're getting this because you created a class on Allgood Academy.";
+    const text = [
+        `Hi ${name},`, '',
+        `Your class ${cls} ${RESCUE.ready}`, '',
+        `Your class code: ${c}`, '',
+        `1. ${RESCUE.one}`,
+        '2. Students go to allgoodacademy.com/join and type it in. No account needed.', '',
+        `${RESCUE.button}: ${wall}`, '',
+        `${RESCUE.gcAsk} ${RESCUE.gcOpen} (${lesson}) and press ${RESCUE.gcButton}. ${RESCUE.gcThen}`, '',
+        `Not sure what to start with? The Dig (${LINKS.theDig}) and Start It, Plan It, Finish It (${LINKS.startIt}) are both good first lessons.`, '',
+        RESCUE.reply, '',
+        'Allgood Academy', '', '--',
+        ADDRESS, why, `Turn off these notes: ${offUrl}`,
+    ].join('\n');
+    return {
+        subject: RESCUE_SUBJECT,
+        html: frame(inner, [esc(ADDRESS), `${esc(why)} <a href="${esc(offUrl)}" style="color:#6b7680;text-decoration:underline;">Turn off these notes.</a>`]),
+        text,
+    };
+}
+/* The same note in Comms: no greeting, no sign-off. message-hq.js adds the button, the links
+   and the bold. */
+function rescueNoteNotice({ className, code }) {
+    return {
+        subject: RESCUE_SUBJECT,
+        body: [
+            `Your class ${oneLine(className) || 'Your class'} ${RESCUE.ready}`, '',
+            `Your class code: ${oneLine(code)}`, '',
+            `1. ${RESCUE.one}`,
+            '2. Students go to allgoodacademy.com/join and type it in. No account needed.', '',
+            `${RESCUE.gcAsk} ${RESCUE.gcOpen} and press ${RESCUE.gcButton}. ${RESCUE.gcThen}`, '',
+            'Not sure what to start with? The Dig and Start It, Plan It, Finish It are both good first lessons.', '',
+            RESCUE.reply,
+        ].join('\n'),
+    };
+}
+
+module.exports = { rescueNoteEmail, rescueNoteNotice, welcomeEmail, classCodeEmail, weeklyReportEmail, productUpdateEmail, LINKS, ADDRESS, esc };
