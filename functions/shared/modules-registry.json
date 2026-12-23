@@ -236,7 +236,7 @@
     {
       "id": "read-the-signal",
       "name": "Read the Signal",
-      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:1a46ad7ad830"},
+      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:b8b562d5947b"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round.",
@@ -1733,7 +1733,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
-      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:ee459cf3ae7b"},
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:cd41db537107"},
       "type": "sim",
       "icon": "dig",
       "thumb": "/assets/thumbs/the-dig-v1.svg",

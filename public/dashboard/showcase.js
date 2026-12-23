@@ -278,7 +278,7 @@ function progressOf(i) {
     let pct = null;
     let line = 'In progress';
     if (i.type === 'story' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `Scene ${s.steps.n} of ${s.steps.of}`; }
-    else if (i.type === 'skill-lab' && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `${s.steps.n} of ${s.steps.of} steps done`; }
+    else if ((i.type === 'skill-lab' || i.type === 'sim') && s.steps) { pct = Math.round((s.steps.n / s.steps.of) * 100); line = `${s.steps.n} of ${s.steps.of} steps done`; }
     else if (s.frac != null) { pct = Math.round(s.frac * 100); line = i.type === 'video' ? `${pct}% watched` : `${pct}% done`; }
     else if (s.best != null && i.maxScore) { pct = Math.round((s.best / i.maxScore) * 100); line = `Best so far: ${s.best} of ${i.maxScore}`; }
     if (s.state === 'done') return { state: 'done', pct: 100, line: i.type === 'challenge' && s.best != null ? `Done · ${s.best}/${i.maxScore}` : 'Done' };
@@ -289,8 +289,10 @@ function sub(i) {
     if (i.type === 'lab' || i.type === 'challenge') return [packName(i.pack), i.minutes].filter(Boolean).join(' · ');
     if (i.type === 'story') return [i.place.split(/ · |, /)[0], i.level].filter(Boolean).join(' · ');
     if (i.type === 'estampa') return [i.place, i.level, i.minutes].filter(Boolean).join(' · ');
-    if (i.type === 'sim') return [i.topic || i.subject, i.minutes].filter(Boolean).join(' · ');
-    if (i.type === 'skill-lab') { const p = isT() ? null : progressOf(i); return p && p.state === 'go' && p.pct != null ? p.line : i.minutes; }
+    if (i.type === 'sim' || i.type === 'skill-lab') {
+        const p = isT() ? null : progressOf(i);
+        return p && p.state === 'go' && p.pct != null ? p.line : [i.type === 'sim' && (i.topic || i.subject), i.minutes].filter(Boolean).join(' · ');
+    }
     if (i.type === 'video') return [i.series ? `Episode ${i.series.episode}` : '', i.minutes].filter(Boolean).join(' · ');
     return `Game · ${i.minutes || 'about 10 min'}`;
 }
