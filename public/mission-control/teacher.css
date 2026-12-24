@@ -106,6 +106,11 @@
 .mcx .dhead{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
 .mcx .dhead h2{font-size:26px}
 .mcx .dhead .btn{margin-left:auto}
+.mcx .lk-votes{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.mcx .lk-votes th,.mcx .lk-votes td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--color-cream-border)}
+.mcx .lk-votes tbody th{font-weight:400;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+.mcx .lk-votes td{font-weight:700}
+.mcx .lk-again{margin-top:10px}
 .mcx .fun{display:flex;flex-direction:column;gap:7px}
 .mcx .fr{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:13px}
 .mcx .fr .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

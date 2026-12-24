@@ -1289,6 +1289,31 @@ const STANDARD_CODE = [
   }
 }
 
+// ---- classFormat and liveStops (AA-188, TL1, 2026-12-23) ----------------------------------------
+// How a class uses each lesson today, on EVERY row: solo | present | live. A 'live' row also lists the
+// stops the class votes on (docs/live-kit.md); tests/live-core.test.mjs holds them equal to the page.
+{
+  const reg = JSON.parse(read('public/data/modules-registry.json'));
+  const catalog = new Set(Object.keys(JSON.parse(read('public/data/skills.json')).skills));
+  for (const m of reg.modules) {
+    const where = `modules-registry.json "${m.id}"`;
+    if (!['solo', 'present', 'live'].includes(m.classFormat)) { fail(`${where}: needs a \`classFormat\`: 'solo', 'present' or 'live' (how a class uses it today)`); continue; }
+    if (m.classFormat !== 'live') { if (m.liveStops !== undefined) fail(`${where}: has \`liveStops\` but its classFormat is '${m.classFormat}'. Only a 'live' lesson lists them`); continue; }
+    if (!Array.isArray(m.liveStops) || !m.liveStops.length || m.liveStops.length > 12) { fail(`${where}: classFormat 'live' needs \`liveStops\`, 1 to 12 stops the class votes on (docs/live-kit.md)`); continue; }
+    const seen = new Set();
+    m.liveStops.forEach((s, k) => {
+      const at = `${where}: liveStops[${k}]`;
+      if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(s.id) || seen.has(s.id)) fail(`${at} needs its own \`id\` (lowercase letters, numbers and hyphens)`);
+      else seen.add(s.id);
+      if (!s || typeof s.title !== 'string' || !s.title.trim()) fail(`${at} needs a \`title\`, the words the class report shows`);
+      if (!s || !Array.isArray(s.choices) || s.choices.length < 2 || s.choices.length > 6 || new Set(s.choices).size !== s.choices.length) fail(`${at} needs 2 to 6 different \`choices\` (option ids)`);
+      else if (!s.choices.includes(s.answer)) fail(`${at}: its \`answer\` "${s.answer}" is not one of its choices`);
+      if (!s || !(s.skill === null || catalog.has(s.skill))) fail(`${at} needs a \`skill\`: an id from skills.json, or null when the lesson has none`);
+    });
+  }
+}
+
+
 // --- CLASSROOM POST COPY (AA-149, GC2, 2026-12-20) ------------------------------------------
 // Every module a teacher can share (a url, not retired, not hidden: the dashboard catalog's own
 // rule) carries `shareCopy: { what, lookFor, shareQuestion, reviewedFor[, skills] }`, its Google

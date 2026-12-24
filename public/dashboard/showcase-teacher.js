@@ -21,6 +21,7 @@
 
 import { dueChoices, dueLabel, dayOf, isDueDay, ymdOf } from '/js/due-date.js';
 import { GUIDES, GUIDE_FOR_ITEM, GUIDE_BUNDLE } from '/mission-control/plan-config.js';
+import { teachUrl } from '/js/live-core.js';
 import { SIGN_UP } from '/dashboard/welcome-core.js';
 import { shareLink, openShare, copyLink, shareBody, copyText, GC_BODY, GC_COPIED } from '/js/gc-share.js';
 
@@ -285,8 +286,17 @@ export function classPlaceholder() {
 }
 
 // ---------------------------------------------------------------- the product page ----------
+// Teach it live (AA-188): the main button on a lesson the live kit runs, for a teacher with a class.
+function teachLiveBtn(i) {
+    const t = T(), cfg = window.AG_CONFIG;
+    if (isPreview() || !t || !t.ready || !t.code || t.readOnly || i.classFormat !== 'live') return '';
+    const url = teachUrl(i.id);
+    if (!url || !cfg || !cfg.teachLiveFor || !cfg.teachLiveFor(window.AuthCore && window.AuthCore.auth.currentUser)) return '';
+    return `<a class="sc-btn go" href="${esc(url)}" data-name="${esc(i.name)}">${ICON.screen}<span>Teach it live</span><span class="sr">: ${esc(i.name)}</span></a>`;
+}
 export function detailButtons(i) {
     const t = T();
+    const live = teachLiveBtn(i);
     const pres = presentHref(i);
     const est = i.type === 'estampa';
     const nm = est ? i.niveles[0].name : i.name;   // the launch log records the nivel that opens
@@ -305,6 +315,8 @@ export function detailButtons(i) {
     }
     // AA-159: "Copy for lesson plan" beside Assign: plain text, the skills' I can lines and standard codes.
     const plan = C.ST.ready() && C.ST.hasMedal(i) ? `<button class="sc-btn ghost" type="button" data-t="plan-copy" data-tid="${esc(i.id)}"><span>Copy for lesson plan</span><span class="sr">: ${esc(i.name)}</span></button>` : '';
+    // One main button: with Teach it live there, Assign steps back.
+    if (live) return live + assign.replace('sc-btn go', 'sc-btn ghost') + plan + present + tryIt;
     return assign + plan + present + tryIt;
 }
 export function detailAfter(i) {

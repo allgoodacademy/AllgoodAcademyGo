@@ -168,3 +168,26 @@ test('check-modules fails the build on a broken watch.json', () => {
         assert.match(r.out, want, name);
     }
 });
+
+// AA-188 (TL1): how a class uses each lesson is on every row, and a live one lists its stops.
+test('check-modules fails a row with no classFormat, and a live row with no liveStops', () => {
+    const REG = 'public/data/modules-registry.json';
+    const run = (change) => {
+        const dir = siteWith(clone(EP2));
+        const reg = JSON.parse(fs.readFileSync(path.join(root, REG), 'utf8'));
+        change(reg.modules.find((m) => m.id === 'the-dig'));
+        // public/data is a link to the real one: swap in a folder of its own before writing.
+        fs.unlinkSync(path.join(dir, 'public/data'));
+        fs.cpSync(path.join(root, 'public/data'), path.join(dir, 'public/data'), { recursive: true });
+        fs.writeFileSync(path.join(dir, REG), JSON.stringify(reg));
+        try {
+            execFileSync(process.execPath, [path.join(root, 'scripts/check-modules.js')], { env: { ...process.env, CHECK_MODULES_ROOT: dir }, encoding: 'utf8', stdio: 'pipe' });
+            return '';
+        } catch (e) { return `${e.stdout}${e.stderr}`; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    };
+    assert.match(run((m) => { delete m.classFormat; }), /"the-dig": needs a `classFormat`/);
+    assert.match(run((m) => { delete m.liveStops; }), /classFormat 'live' needs `liveStops`/);
+    assert.match(run((m) => { m.classFormat = 'present'; }), /has `liveStops` but its classFormat is 'present'/);
+    assert.match(run((m) => { m.liveStops[0].answer = 'nope'; }), /`answer` "nope" is not one of its choices/);
+    assert.match(run((m) => { m.liveStops[0].skill = 'made.up'; }), /needs a `skill`/);
+});

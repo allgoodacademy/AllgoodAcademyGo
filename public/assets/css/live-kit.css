@@ -1,0 +1,112 @@
+/* TEACH IT LIVE, the shared look (AA-188, TL1). The board's cards and a student's seat, for every
+   lesson the live kit runs. From the approved mockup; colours are the site's tokens. The lesson keeps
+   its own scene and panel. docs/live-kit.md. */
+:root{--lk-kraft:#EADBC0;--lk-kraft-ink:#4A3520;--lk-ok:#2A6A3C;--lk-ok-wash:#E3F1E6}
+
+/* shared bits */
+.lk-tag{display:inline-flex;align-items:center;background:var(--lk-kraft);border-radius:6px;padding:.16rem .6rem;font-size:.8rem;font-weight:700;color:var(--lk-kraft-ink)}
+.lk-chal{background:var(--color-teal-deep);color:var(--color-surface)}
+.lk-cta,.lk-ghost{font:inherit;cursor:pointer;border-radius:999px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.lk-cta{background:var(--color-orange);border:0;color:var(--color-surface);font-weight:700;font-size:1rem;padding:.66rem 1.25rem;min-height:2.75rem;margin-left:auto}
+.lk-cta:hover{background:var(--color-orange-deep)}
+.lk-cta[disabled]{background:#E9E2D6;color:#6A6258;cursor:not-allowed}
+.lk-ghost{background:var(--color-surface);border:1.5px solid var(--color-cream-border);color:var(--color-ink);font-weight:600;font-size:.85rem;padding:.38rem .9rem;min-height:2.75rem}
+.lk-ghost:hover{border-color:var(--color-teal);color:var(--color-teal-deep)}
+.lk-ghost[hidden]{display:none}
+.lk-q{font-weight:700;font-size:1.1rem;margin:.55rem 0 .45rem;padding:0}
+.lk-hint{color:var(--color-ink-soft);font-size:.9rem}
+.lk-nudge{background:var(--lk-kraft);color:var(--color-ink);border-radius:12px;padding:.6rem .8rem;margin:.65rem 0 0!important;font-weight:600}
+
+/* the board */
+.pfoot:has(#teach),.pfoot:has(#lk-open){flex-wrap:wrap}
+html.lk-live #replay,html.lk-live #present{display:none}
+html.lk-live .simbar{flex-wrap:wrap}
+html.lk-live .pfoot{flex-wrap:wrap}
+.lk-ctl{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.lk-join{background:var(--lk-kraft);border-radius:999px;padding:.34rem .9rem;color:var(--lk-kraft-ink);font-weight:600;font-size:.9rem;white-space:nowrap}
+.lk-join b{letter-spacing:.05em}
+.lk-net{font-weight:700;color:var(--color-orange-deep)}
+.lk-pick{display:grid;gap:.45rem;margin:.4rem 0 .8rem}
+.lk-pick label{display:flex;align-items:center;gap:.6rem;border:2px solid var(--color-cream-border);border-radius:12px;padding:.5rem .75rem;min-height:3rem;font-weight:700;cursor:pointer}
+.lk-pick label:has(input:checked){border-color:var(--color-teal-deep);background:var(--color-teal-wash)}
+.lk-pick label:has(input:checked) small{color:var(--color-ink)}
+.lk-pick input{width:1.1rem;height:1.1rem;accent-color:var(--color-teal-deep)}
+.lk-pick small{display:block;font-weight:400;font-size:.85rem;color:var(--color-ink-soft)}
+.lk-lob{text-align:center;padding-top:.4rem}
+.lk-lob .lk-url{font-size:1.25rem;font-weight:700;margin:.8rem 0 0}
+.lk-lob .lk-code{font-family:var(--font-display);font-weight:700;font-size:3.6rem;line-height:1.05;letter-spacing:.06em;color:var(--color-teal-deep);margin:.3rem 0 .6rem;font-variant-numeric:lining-nums tabular-nums;overflow-wrap:anywhere}
+.lk-lob .lk-here{font-size:1.15rem;margin:.6rem 0}
+.lk-seats{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:19rem;min-height:1.15rem;margin:0 auto .9rem}
+.lk-seats i{width:1.15rem;height:1.15rem;border-radius:50%;background:var(--color-teal)}
+.lk-big{display:grid;gap:.42rem;list-style:none;margin:0;padding:0}
+.lk-big li{position:relative;border:2px solid var(--color-cream-border);border-radius:12px;padding:.42rem .65rem;display:flex;gap:.65rem;align-items:center;line-height:1.28;overflow:hidden;background:var(--color-surface)}
+.lk-big li>*{position:relative}
+.lk-big u{position:absolute;inset:0 auto 0 0;background:var(--color-teal-wash);width:0;transition:width .9s cubic-bezier(.3,0,.2,1);text-decoration:none}
+.lk-big i,.lk-opts i{flex:none;font-style:normal;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700;display:grid;place-items:center}
+.lk-big u+i{background:var(--color-surface)}
+.lk-big strong{margin-left:auto;flex:none;font-size:1.25rem;font-family:var(--font-display);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.lk-big strong small{font:600 .9rem var(--font-ui);color:var(--color-ink-soft)}
+.lk-hands{margin-top:.6rem}
+.lk-hands legend{font-weight:700;margin-bottom:.35rem;padding:0}
+.lk-hands div{display:flex;gap:.9rem;flex-wrap:wrap}
+.lk-hands label{display:inline-flex;align-items:center;gap:.4rem;font-weight:700}
+.lk-hands input{font:inherit;width:4rem;min-height:2.75rem;border:2px solid var(--color-ink-soft);border-radius:10px;padding:.2rem .5rem;background:var(--color-surface);color:var(--color-ink)}
+.lk-tally{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:.95rem;flex:1 1 12rem;min-width:0}
+.lk-tally b{white-space:nowrap;flex:none}
+.lk-tally>span{flex:1;height:.7rem;border-radius:99px;background:var(--color-cream-border);overflow:hidden;min-width:0}
+.lk-tally>span i{display:block;height:100%;background:var(--color-teal);width:0;transition:width .3s}
+.pfoot .lk-few{flex:1 0 100%;order:-1;margin:0;font-size:.9rem;color:var(--color-ink-soft)}
+.pfoot .lk-few[hidden]{display:none}
+.lk-clock{font-family:var(--font-display);font-weight:700;font-size:5rem;line-height:1;text-align:center;color:var(--color-teal-deep);margin:.6rem 0 .3rem!important;font-variant-numeric:lining-nums tabular-nums}
+.lk-talk1{text-align:center;font-size:1.25rem;font-weight:700}
+.lk-talk2{text-align:center;font-size:1.1rem}
+.panel .lk-rhead{margin-top:.5rem}
+.lk-ans{display:flex;gap:.5rem;align-items:baseline;border-radius:10px;padding:.4rem .6rem;background:var(--lk-ok-wash);margin:.1rem 0 .7rem}
+.lk-ans b{flex:none;color:var(--lk-ok)}
+.lk-prow{display:flex;justify-content:space-between;font-weight:700;margin:.6rem 0 .2rem}
+.lk-pbar{height:.95rem;border-radius:99px;background:var(--color-cream-border);overflow:hidden}
+.lk-pbar i{display:block;height:100%;background:var(--color-teal);transition:width .6s}
+.lk-sum{width:100%;border-collapse:collapse;font-size:1rem}
+.lk-sum th,.lk-sum td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--color-cream-border)}
+.lk-sum tbody th{font-weight:400}
+.lk-sum td b{font-size:1.1rem}
+.lk-rep{max-width:62rem;margin:0 auto}
+.lk-rep h2{font-size:1.9rem;margin:.2rem 0 .3rem}
+.lk-two{display:grid;grid-template-columns:1.6fr 1fr;gap:1.1rem;margin-top:.9rem}
+.lk-two section{background:var(--color-cream);border-radius:14px;padding:.9rem 1.1rem}
+.lk-two h3{font-family:var(--font-display);font-size:1.2rem;margin:0 0 .4rem}
+
+/* a student's seat: the lesson behind it is put away until they're on their own */
+html.lk-seated .nav-shell,html.lk-seated .simbar,html.lk-seated #stage{display:none}
+.lk-seat{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--color-cream);color:var(--color-ink);font-size:16px}
+.lk-seat[hidden]{display:none}
+.lk-seat>header{flex:none;display:flex;justify-content:space-between;gap:8px;padding:10px 16px;font-size:14px;color:var(--color-ink-soft);border-bottom:1px solid var(--color-cream-border);background:var(--color-surface)}
+.lk-seat>header b{color:var(--color-teal-deep)}
+#lk-scr{flex:1;min-height:0;overflow:auto;width:100%;max-width:34rem;margin:0 auto;padding:18px 16px;display:flex;flex-direction:column;gap:12px}
+#lk-scr:focus{outline:none}
+#lk-scr h1{font-family:var(--font-display);font-size:1.5rem;line-height:1.15;margin:0}
+#lk-scr p{margin:0}
+#lk-scr .lk-mid{margin:auto 0;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+#lk-scr .lk-cta,#lk-scr .lk-ghost{margin:0;font-size:1.05rem;padding:.7rem 1.5rem;min-height:48px}
+.lk-links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.lk-opts{display:grid;gap:9px}
+.lk-opts button{font:inherit;color:inherit;cursor:pointer;display:flex;gap:11px;align-items:center;text-align:left;border:2px solid var(--color-cream-border);background:var(--color-surface);border-radius:14px;padding:10px 12px;min-height:58px;line-height:1.3}
+.lk-opts button:hover{border-color:var(--color-teal)}
+.lk-opts button[aria-pressed=true]{border-color:var(--color-teal-deep);box-shadow:inset 0 0 0 1px var(--color-teal-deep);background:var(--color-teal-wash);font-weight:600}
+.lk-opts i{width:32px;height:32px}
+.lk-opts button[aria-pressed=true] i{background:var(--color-teal-deep);color:var(--color-surface)}
+.lk-note{font-size:15px;color:var(--color-ink-soft)}
+.lk-you{background:var(--color-surface);border:1px solid var(--color-cream-border);border-radius:14px;padding:11px 13px}
+.lk-you small{display:block;font-size:14px;font-weight:700;color:var(--color-ink-soft)}
+.lk-you.rock{background:var(--lk-ok-wash);border-color:transparent}
+.lk-you.rock small{color:var(--lk-ok)}
+#lk-scr .jodi{margin:0}
+
+@media(max-width:820px){
+  .lk-two{grid-template-columns:1fr}
+  html.lk-live .prog{flex-wrap:wrap;margin-left:0}
+  .lk-lob .lk-code{font-size:3rem}
+}
+@media(prefers-reduced-motion:reduce){.lk-big u,.lk-tally>span i,.lk-pbar i{transition:none}}
+/* The lesson's own Hear button, beside the stop's tag. */
+.lk-tag+.hear{margin-left:.6rem;vertical-align:middle}

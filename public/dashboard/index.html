@@ -690,6 +690,9 @@ let STATUS_READY = false;
 // True once everything about this visitor is known (profile, progress, class, save state), so
 // the welcome path (/dashboard/welcome.js) decides its strip and nudge only once, on the facts.
 let SETTLED = false;
+let CLASS_LIVE = [];      // the student's classes that are live right now (AA-188): [{ code, lesson, name, url }]
+let LIVE_STOP = null;
+let LIVE_FOR = '';
 let CLASS_INFO = null;   // { code, name, teacher, items, focus, nickname } once renderClass has read the class
 let CLASSES = [];        // AA-151: every class the student is in, the same shape, oldest join first
 let CLASS_NEW = '';      // LA1: "New from your teacher: …" while those items are still assigned
@@ -876,6 +879,23 @@ async function saveName(name) {
 // Teacher preview (isPreview) reads nothing, as before.
 function stopClass() {
     if (CLASS_STOP) { const stop = CLASS_STOP; CLASS_STOP = null; stop(); }
+    if (LIVE_STOP) { LIVE_STOP(); LIVE_STOP = null; }
+    LIVE_FOR = ''; CLASS_LIVE = [];
+}
+// YOUR CLASS IS LIVE (AA-188, TL1): one listener per class on its live record, so the card is there
+// the moment the teacher starts and gone when class ends (/js/live-watch.js).
+async function watchClassesLive() {
+    const codes = CLASSES.map((c) => c.code), key = codes.join(',');
+    if (key === LIVE_FOR) return;
+    LIVE_FOR = key;
+    if (LIVE_STOP) { LIVE_STOP(); LIVE_STOP = null; }
+    CLASS_LIVE = [];
+    if (!codes.length) return;
+    try {
+        const { watchLive } = await import('/js/live-watch.js');
+        if (LIVE_FOR !== key) return;
+        LIVE_STOP = watchLive(codes, (list) => { CLASS_LIVE = list; publish(); });
+    } catch (e) { console.warn('[Dashboard] live classes not watched', e); }
 }
 async function renderClass(uid, profile) {
     const gen = ++CLASS_GEN;
@@ -918,6 +938,7 @@ async function renderClass(uid, profile) {
                     lines.push([shown.get(c.code), teacher]);
                 }
                 CLASSES = live;
+                watchClassesLive();
                 // The Profile card and the account menu still talk about "your class": the one
                 // the profile names (most recent join) if it's live, else the newest one.
                 CLASS_INFO = live.find((c) => c.code === legacyCode) || live[live.length - 1] || null;
@@ -1454,6 +1475,7 @@ function publish() {
             get foundSave() { return FOUND_SAVE; },
             get saveCode() { return (SAVE && SAVE.shownCode && SAVE.shownCode()) || lastCode || ''; },
             get classInfo() { return CLASS_INFO; },
+            get live() { return CLASS_LIVE; },
             get classes() { return CLASSES; },
             get classNew() { return CLASS_NEW; },
             get classGone() { return CLASS_GONE; },

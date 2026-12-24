@@ -344,6 +344,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const rubricRefs = [];
         for (const code of codes) {
             if (typeof code !== 'string' || !CODE_RE.test(code)) continue;
+            // Their ballot in a class that is live right now (AA-188): gone when class ends anyway.
+            rubricRefs.push(root.collection('classrooms').doc(code).collection('live_ballots').doc(uid));
             for (const story of storyIds) rubricRefs.push(root.collection('classrooms').doc(code).collection('rubric_scores').doc(`${uid}_${story}`));
         }
         if (rubricRefs.length) refs.push(...(await db.getAll(...rubricRefs)).filter((x) => x.exists).map((x) => x.ref));
@@ -417,7 +419,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // removes only the class document and its extras (a teacher may not delete a student's
     // membership, rule #6b), so this also clears what that leaves behind: run it on a code
     // whose class document is already gone and it finds the rest.
-    //   class level   classrooms/{code}, its presented_sessions, rubric_scores and video_tallies (AA-129), every
+    //   class level   classrooms/{code}, its presented_sessions, rubric_scores and video_tallies (AA-129), its
+    //                 live, live_ballots and live_results (Teach it live, AA-188), every
     //                 classroom_members and classroom_assignments doc for the code,
     //                 class_summary/{code}, rescue_notes/{code} and the notice it sent (AA-182), teacher_free_class/{uid} only where it names this
     //                 code (moved to another class that teacher owns, where there is one: AA-181),
@@ -477,7 +480,8 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // ---- teacherRemoveStudent (AA-187, RM1) ---------------------------------------------
     // Mission Control's "Remove from class": { code, uid }. The class's own teacher takes one
     // student off it. Deleted, for THIS class only: the membership, the student's extras
-    // (classroom_assignments) and the teacher's rubric marks on them. If their profile names this
+    // (classroom_assignments), the teacher's rubric marks on them, and their ballot if the class is
+    // being taught live (AA-188). If their profile names this
     // class, it moves to the class they joined most recently of those they're still in, or is
     // cleared. Never their sessions, scores, progress, feedback, messages or account: a student
     // who types the code again comes back as the same uid, with their work.
@@ -491,9 +495,10 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const millis = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
         const documents = await db.runTransaction(async (tx) => {
             const classRef = root.collection('classrooms').doc(code);
-            const [cls, member, extras, prof, marks, mine] = await Promise.all([
+            const [cls, member, extras, prof, marks, mine, ballot] = await Promise.all([
                 tx.get(classRef), tx.get(members.doc(`${code}_${uid}`)), tx.get(root.collection('classroom_assignments').doc(`${code}_${uid}`)),
                 tx.get(users.doc(uid)), tx.get(classRef.collection('rubric_scores').where('uid', '==', uid)), tx.get(members.where('uid', '==', uid)),
+                tx.get(classRef.collection('live_ballots').doc(uid)),
             ]);
             // Read again here: the class may have been deleted since the guard looked.
             if (!cls.exists || cls.data().teacherUid !== teacherUid) throw new AdminError('not-found', `There is no class ${code}.`);
@@ -512,7 +517,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
                 if (me.joinSource || (next && next.joinSource)) change.joinSource = (next && next.joinSource) || FieldValue.delete();
             }
             // Every read is done; now the writes.
-            const gone = [member, extras, ...marks.docs].filter((x) => x.exists).map((x) => x.ref);
+            const gone = [member, extras, ballot, ...marks.docs].filter((x) => x.exists).map((x) => x.ref);
             gone.forEach((r) => tx.delete(r));
             if (Object.keys(change).length) tx.update(prof.ref, change);
             tx.create(root.collection('admin_audit').doc(), auditRow(request, 'teacherRemoveStudent', [uid], ['class:' + code], { code, documents: gone.length, teacherUid }));
@@ -579,8 +584,9 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     async function removeClass(request, { code, includeStudents, dryRun, action }) {
         const classRef = root.collection('classrooms').doc(code);
         const byCode = async (col, field = 'classroomCode') => (await root.collection(col).where(field, '==', code).get()).docs;
-        const [classSnap, presented, rubrics, tallies, members, extras, summary, freeMarkers, pointing, rescue, rescueNotice] = await Promise.all([
+        const [classSnap, presented, rubrics, tallies, live, liveBallots, liveResults, members, extras, summary, freeMarkers, pointing, rescue, rescueNotice] = await Promise.all([
             classRef.get(), classRef.collection('presented_sessions').get(), classRef.collection('rubric_scores').get(), classRef.collection('video_tallies').get(),
+            classRef.collection('live').get(), classRef.collection('live_ballots').get(), classRef.collection('live_results').get(),
             byCode('classroom_members'), byCode('classroom_assignments'), root.collection('class_summary').doc(code).get(),
             byCode('teacher_free_class', 'firstClassCode'), byCode('users'),
             root.collection('rescue_notes').doc(code).get(), root.collection('teacher_notices').doc(`rescue_${code}`).get(),
@@ -634,6 +640,9 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             presented_sessions: presented.docs.map((x) => x.ref),
             rubric_scores: rubrics.docs.map((x) => x.ref),
             video_tallies: tallies.docs.map((x) => x.ref),
+            live: live.docs.map((x) => x.ref),
+            live_ballots: liveBallots.docs.map((x) => x.ref),
+            live_results: liveResults.docs.map((x) => x.ref),
             classroom_members: members.map((x) => x.ref),
             classroom_assignments: extras.map((x) => x.ref),
             class_summary: summary.exists ? [summary.ref] : [],

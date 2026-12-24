@@ -1320,6 +1320,10 @@ function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher
         else if (e.event === 'myskills_open') badges.opens++;
     });
     badges.students = earners.size;
+    // ---- Teach it live (AA-188) ----  live classes run, and how many different teachers ran one.
+    const liveRuns = tActions.filter((e) => e.meta.action === 'live_start' && !testUids.has(e.uid) && e.ms <= now);
+    const liveOf = (list) => ({ classes: list.length, teachers: new Set(list.map((e) => e.uid)).size });
+    const live = { days: 30, ...liveOf(liveRuns.filter((e) => e.ms >= since)), all: liveOf(liveRuns) };
     // ---- rescue notes (RN1, AA-182) ----
     const noted = (raw.rescueNotes || []).filter((n) => n && n.code && toMs(n.sentAt) && !testUids.has(n.uid));
     const openedCodes = new Set(tActions.filter((e) => e.meta.action === 'rescue_open').map((e) => e.meta.classCode));
@@ -1339,7 +1343,7 @@ function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher
     return {
         teachers: JSON.stringify(thinGaps(M.pathDays(M.TEACHER_PATH, teachers))),
         students: JSON.stringify(thinGaps(M.pathDays(M.STUDENT_PATH, students))),
-        checkins, againByModule, badges, rescue,
+        checkins, againByModule, badges, rescue, live,
     };
 }
 
