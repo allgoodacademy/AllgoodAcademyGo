@@ -39,6 +39,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const root = path.join(__dirname, '..');
 const DIR = path.join(root, 'docs/playbook');
@@ -46,11 +47,20 @@ const DIRS = [DIR, path.join(DIR, 'policies')];
 
 const TYPES = ['how', 'insider', 'policy'];
 const FIELDS = ['id', 'title', 'type', 'summary', 'verified', 'help', 'draft', 'public'];
-// Optional. `anchor` (AA-35): the section of the public /policies/ page that is this entry's
-// public version, e.g. `anchor: student-data` for /policies/#student-data. Required when
-// public is true, and it has to be an id that page really has.
+// Optional. `anchor` (AA-35, AA-191): the Help article that is this entry's public version, e.g.
+// `anchor: student-data` for /help/#a/student-data. Required when public is true, and it has to be
+// one of Help's policy articles (`policy: true` in public/help/help-data.js).
 const OPTIONAL_FIELDS = ['anchor'];
-const POLICIES_PAGE = 'public/policies/index.html';
+const HELP_DATA = 'public/help/help-data.js';
+let policyIds = null;
+// help-data.js is an ES module for the browser; read its articles without a bundler (as check-help.js does).
+function policyArticles() {
+    if (!policyIds) {
+        const src = fs.readFileSync(path.join(root, HELP_DATA), 'utf8').replace(/^export const /gm, 'const ') + '\n;ARTICLES;';
+        policyIds = new Set(vm.runInNewContext(src, {}).filter((a) => a.policy).map((a) => a.id));
+    }
+    return policyIds;
+}
 const SECTIONS = [
     { key: 'plain', heading: 'In plain English', required: true },
     { key: 'steps', heading: 'Steps', required: false },
@@ -148,15 +158,14 @@ function parse(file) {
     const draft = bool('draft');
     if (draft && got.reply !== undefined) problems.push(`${rel}: a draft can't have a "## Reply to a customer" (nobody should send it yet)`);
 
-    // The public version, if there is one: /policies/#<anchor>.
+    // The public version, if there is one: /help/#a/<anchor>.
     const isPublic = bool('public');
     let publicUrl = null;
-    if (isPublic && !fm.anchor) problems.push(`${rel}: public is true, so it needs "anchor: <a section id on /policies/>"`);
+    if (isPublic && !fm.anchor) problems.push(`${rel}: public is true, so it needs "anchor: <a policy article id in Help>"`);
     if (!isPublic && fm.anchor) problems.push(`${rel}: "anchor" only goes with public: true`);
     if (isPublic && fm.anchor) {
-        const page = fs.existsSync(path.join(root, POLICIES_PAGE)) ? fs.readFileSync(path.join(root, POLICIES_PAGE), 'utf8') : '';
-        if (!/^[a-z0-9-]+$/.test(fm.anchor) || !page.includes(`<section id="${fm.anchor}">`)) problems.push(`${rel}: anchor "${fm.anchor}" isn't a section on /policies/ (${POLICIES_PAGE})`);
-        else publicUrl = `/policies/#${fm.anchor}`;
+        if (!policyArticles().has(fm.anchor)) problems.push(`${rel}: anchor "${fm.anchor}" isn't a policy article in ${HELP_DATA}`);
+        else publicUrl = `/help/#a/${fm.anchor}`;
     }
 
     const entry = {

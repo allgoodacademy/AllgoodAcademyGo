@@ -38,7 +38,7 @@ const PUBLIC_GA = 'G-P6DZJ685W6', PRODUCT_GA = 'G-EN4M7T3BLQ';
 const ARTICLES = JSON.parse(readFileSync(new URL('../content/articles.json', import.meta.url), 'utf8')).articles;
 const PUBLIC_PAGES = ['/home/', '/for-teachers/', '/about/', '/how-i-build/', '/how-i-build/ai/', ...ARTICLES.map((a) => `/how-i-build/${a.slug}/`)];
 // Public, but with no analytics in any of the three.
-const NO_GA_PAGES = ['/for-schools/', '/policies/', '/privacy.html', '/terms.html', '/help/', '/join/'];
+const NO_GA_PAGES = ['/for-schools/', '/privacy.html', '/terms.html', '/help/', '/join/'];
 const STUDENT_PAGES = {
     Home: '/', Lab: '/jsh/digital-decisions-lab/privacy-security/', 'Skills Lab': '/jsh/skills-labs/make-the-call/',
     Challenge: '/educational-games/digital-decisions/', Game: '/educational-games/read-the-signal/', Simulation: '/simulations/snowball/',
@@ -215,12 +215,15 @@ test('a signed-in teacher: the dashboard and the sign-in page count, unless turn
 });
 
 for (const [width, height] of [[1366, 768], [390, 780]]) {
-    test(`P-06 at ${width}px: footer to Cookies, turn off by keyboard, remembered, back on, axe`, { skip, timeout: 60000 }, async () => {
+    test(`P-06 at ${width}px: footer to Privacy to Cookies, turn off by keyboard, remembered, back on, axe`, { skip, timeout: 60000 }, async () => {
         const { ctx, page, google } = await visitor({ width, height });
         const status = page.locator('#counts-status'), btn = page.locator('#counts-btn');
         await page.goto(`${base}/home/`);
         await page.waitForFunction(() => document.cookie.includes('_ga='));
-        await page.locator('footer.site-footer a', { hasText: 'Cookies' }).click();
+        // AA-191: Cookies is a section of Privacy, linked from the top of it, not from the footer.
+        await page.locator('footer.site-footer a', { hasText: 'Privacy' }).click();
+        await page.waitForURL('**/privacy.html');
+        await page.locator('main a[href="#cookies"], .note a[href="#cookies"]').first().click();
         await page.waitForURL('**/privacy.html#cookies');
         const gap = await page.evaluate(() => document.getElementById('cookies').getBoundingClientRect().top - document.querySelector('.nav-shell').getBoundingClientRect().bottom);
         assert.ok(gap >= -20 && gap < height / 2, `the heading is not under the bar (${gap}px)`);

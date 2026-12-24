@@ -29,7 +29,7 @@
  *     ('ag:track', detail { name }); a success within 10 minutes of an article or tour
  *     about that job is recorded as help_success.
  */
-import { ARTICLES, GROUPS, ON_VIEW, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
+import { ARTICLES, GROUPS, ON_VIEW, POLICY_GROUP, SHORTCUTS, TOURS, SUCCESS } from '/help/help-data.js';
 import { point, stop as stopPoint, active as pointing } from '/help/pointer.js';
 import { eventMeta as searchEventMeta } from '/js/search-core.js';
 
@@ -49,6 +49,8 @@ const isTeacherPage = () => document.documentElement.classList.contains('ag-sc-t
 // offered there (AA-132: "Your first 5 minutes" pointed at a class pill that doesn't exist yet).
 const isPreview = () => isTeacherPage() && !!window.agDash && window.agDash.teacherMode === 'preview';
 const SIGN_UP = '/mission-control/?new=1';
+const forWho = (a) => ({ teacher: 'Teachers', student: 'Students' }[a.who] || 'Everyone');
+const isFor = (a, who) => a.who === who || a.who === 'any';
 const currentView = () => {
     const v = document.querySelector('.sc-view:not([hidden])');
     if (!v) return location.hash.slice(1) || 'home';
@@ -124,22 +126,31 @@ function search(q, who) {
     const toks = q.toLowerCase().replace(/[^a-z0-9ñáéíóú\s-]/g, ' ').split(/\s+/).filter((t) => t.length > 1 && !STOP.has(t));
     if (!toks.length) return [];
     // Students on the dashboard only ever see student answers; teachers (and the public page) see both, tagged.
-    const pool = MODE === 'panel' && who === 'student' ? ARTICLES.filter((a) => a.who === 'student') : ARTICLES;
+    const pool = MODE === 'panel' && who === 'student' ? ARTICLES.filter((a) => isFor(a, 'student')) : ARTICLES;
     return pool.map((a) => {
         const title = a.title.toLowerCase(), words = (a.words || '').toLowerCase(), body = a.steps.join(' ').toLowerCase() + ' ' + (a.tip || '').toLowerCase();
         let s = 0;
         toks.forEach((t) => { const stem = t.length > 4 ? t.slice(0, -1) : t; if (title.includes(stem)) s += 3; if (words.includes(stem)) s += 2; if (body.includes(stem)) s += 1; });
-        if (s && a.who === who) s += 2;
+        if (s && isFor(a, who)) s += 2;
         return { a, s };
     }).filter((x) => x.s >= 2).sort((x, y) => y.s - x.s).slice(0, 6).map((x) => x.a);
 }
 
 /* ================= rendering ================= */
 function item(a, showTag) {
-    return `<li><a href="${MODE === 'page' ? `#a/${a.id}` : '#'}" data-agh-art="${a.id}"><span>${esc(a.title)}</span>${showTag ? `<span class="agh-tag">${a.who === 'teacher' ? 'Teachers' : 'Students'}</span>` : `<small>${esc(a.read)}</small>`}</a></li>`;
+    return `<li><a href="${MODE === 'page' ? `#a/${a.id}` : '#'}" data-agh-art="${a.id}"><span>${esc(a.title)}</span>${showTag ? `<span class="agh-tag">${forWho(a)}</span>` : `<small>${esc(a.read)}</small>`}</a></li>`;
+}
+// An article's links. One to another article opens it here; any other page opens in a new tab from
+// the panel, so nobody loses their place on the dashboard.
+function linksHTML(a) {
+    if (!a.links) return '';
+    return `<ul class="agh-links">${a.links.map((l) => {
+        const art = /^#a\/([a-z0-9-]+)$/.exec(l.href);
+        const how = art ? ` data-agh-art="${art[1]}"` : MODE === 'panel' && l.href.startsWith('/') ? ' target="_blank" rel="noopener"' : '';
+        return `<li><a href="${esc(l.href)}"${how}>${esc(l.label)}${how.includes('_blank') ? ' ↗' : ''}</a></li>`;
+    }).join('')}</ul>`;
 }
 function articleHTML(a) {
-    const who = a.who;
     const tour = a.tour && TOURS[a.tour];
     const noClass = !!(tour && tour.needsClass && MODE === 'panel' && isPreview());
     const showMe = noClass ? `<a class="agh-btn" href="${SIGN_UP}">Make your free class first</a>` : tour ? (MODE === 'page'
@@ -152,10 +163,11 @@ function articleHTML(a) {
     const stuck = MODE === 'page' ? `<a class="agh-link" href="/?help-do=open-comms" data-agh-stuck="${a.id}">Still stuck? Message us</a>` : `<button class="agh-link" type="button" data-agh-stuck="${a.id}">Still stuck? Message us</button>`;
     return `<article class="agh-art" data-agh-current="${a.id}">
         <button class="agh-back" type="button" data-agh-home>← ${MODE === 'page' ? 'All help' : 'Help'}</button>
-        <div><h3>${esc(a.title)}</h3><div class="agh-meta">${esc(a.read)} · ${who === 'teacher' ? 'Teachers' : 'Students'}</div></div>
+        <div><h3>${esc(a.title)}</h3><div class="agh-meta">${esc(a.read)} · ${forWho(a)}</div></div>
         ${acts ? `<div class="agh-acts">${acts}</div>` : ''}
-        <ol class="agh-steps">${a.steps.map((s) => `<li>${md(s)}</li>`).join('')}</ol>
+        ${a.policy ? a.steps.map((s) => `<p class="agh-p">${md(s)}</p>`).join('') : `<ol class="agh-steps">${a.steps.map((s) => `<li>${md(s)}</li>`).join('')}</ol>`}
         ${a.tip ? `<div class="agh-tip"><b>Good to know:</b> ${md(a.tip)}</div>` : ''}
+        ${linksHTML(a)}
         <div class="agh-vote" id="agh-vote"><span>Did this help?</span><button type="button" data-agh-vote="up" aria-label="Yes, this helped">👍</button><button type="button" data-agh-vote="down" aria-label="No, this didn't help">👎</button></div>
         <div>${stuck}</div>
     </article>`;
@@ -176,12 +188,13 @@ function homeHTML(who, q) {
         if (ids.length) onPage = `<p class="agh-k">On this page</p><ul class="agh-list">${ids.map((id) => BY_ID.get(id)).filter(Boolean).map((a) => item(a)).join('')}</ul>`;
     }
     const groups = GROUPS[who].map((g) => {
-        const list = ARTICLES.filter((a) => a.who === who && a.group === g);
-        return list.length ? `<div class="agh-grp">${MODE === 'page' ? `<h2>${esc(g)}</h2>` : `<p class="agh-k">${esc(g)}</p>`}<ul class="agh-list">${list.map((a) => item(a)).join('')}</ul></div>` : '';
+        // On /help/ the policies are everyone's, whole, under either tab.
+        const isPolicies = MODE === 'page' && g === POLICY_GROUP;
+        const list = ARTICLES.filter((a) => a.group === g && (isPolicies || isFor(a, who)));
+        const intro = isPolicies ? '<p class="agh-policies">The rules we keep, in plain English. The full legal versions are the <a href="/privacy.html">Privacy Policy</a> and the <a href="/terms.html">Terms</a>. Principal or IT? <a href="/for-schools/">One page has your answers</a>.</p>' : '';
+        return list.length ? `<div class="agh-grp">${MODE === 'page' ? `<h2${isPolicies ? ' id="policies" tabindex="-1"' : ''}>${esc(g)}</h2>${intro}` : `<p class="agh-k">${esc(g)}</p>`}<ul class="agh-list">${list.map((a) => item(a)).join('')}</ul></div>` : '';
     }).join('');
-    // The Help Center page also points at the public policies page (AA-35); the panel stays short.
-    const policies = '<p class="agh-policies">Our rules on student data, deleting data, accessibility and Pro refunds are on one page: <a href="/policies/">Our policies</a>.</p>';
-    return searchBox + tabs + onPage + (MODE === 'page' ? `<div class="agh-cols">${groups}</div>${policies}` : groups);
+    return searchBox + tabs + onPage + (MODE === 'page' ? `<div class="agh-cols">${groups}</div>` : groups);
 }
 
 /* ================= state shared by both modes ================= */
@@ -218,12 +231,21 @@ function searched(q) {
 function openArticle(id, source) {
     const a = BY_ID.get(id); if (!a) return;
     endRead();
-    S.who = a.who;
+    if (a.who !== 'any') S.who = a.who;
     track('help_article', { article: id, source: source || 'browse' });
     remember(a.success, id, 'article');
     startRead(id);
     render(articleHTML(a));
     const sc = scroller(); if (sc) sc.scrollTop = 0;
+    focusIn('.agh-art h3');
+}
+// /help/ redraws its body in place, which drops keyboard and screen reader focus: put it on what was
+// just opened. (The panel keeps focus to itself: cycle().)
+function focusIn(sel) {
+    if (MODE !== 'page') return;
+    const el = PAGE.querySelector(sel); if (!el) return;
+    if (!el.matches(FOCUSABLE)) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
 }
 function goHome() { endRead(); render(homeHTML(S.who, S.q)); }
 function render(html) {
@@ -240,9 +262,9 @@ document.addEventListener('click', (e) => {
     if (!inHelp) return;
     const art = e.target.closest('[data-agh-art]');
     if (art) { e.preventDefault(); const src = art.closest('.agh-list') && S.q ? 'search' : (art.closest('.agh-list') && art.closest('.agh-list').previousElementSibling && /On this page/.test(art.closest('.agh-list').previousElementSibling.textContent) ? 'on-this-page' : 'browse'); if (MODE === 'page') history.pushState(null, '', `#a/${art.dataset.aghArt}`); openArticle(art.dataset.aghArt, src); return; }
-    if (e.target.closest('[data-agh-home]')) { e.preventDefault(); if (MODE === 'page') history.pushState(null, '', '#'); goHome(); return; }
+    if (e.target.closest('[data-agh-home]')) { e.preventDefault(); if (MODE === 'page') history.pushState(null, '', '#'); goHome(); focusIn('h1'); return; }
     const w = e.target.closest('[data-agh-who]');
-    if (w) { S.who = w.dataset.aghWho; S.q = ''; goHome(); return; }
+    if (w) { S.who = w.dataset.aghWho; S.q = ''; goHome(); focusIn(`[data-agh-who="${S.who}"]`); return; }
     const v = e.target.closest('[data-agh-vote]');
     if (v) { const id = (e.target.closest('[data-agh-current]') || {}).dataset; track('help_vote', { article: id && id.aghCurrent, vote: v.dataset.aghVote }); $vote(v.dataset.aghVote); return; }
     const st = e.target.closest('[data-agh-stuck]');
@@ -567,7 +589,19 @@ if (MODE === 'page') {
     PAGE.innerHTML = `<h1>How can we help?</h1><p class="agh-lede">Short answers for teachers and students. Stuck on something that's not here? Message us and we'll write it.</p><div id="agh-body"></div>`;
     const params = new URLSearchParams(location.search);
     S.who = params.get('for') === 'student' ? 'student' : 'teacher';
-    const route = () => { const m = location.hash.match(/^#a\/([a-z0-9-]+)/); if (m && BY_ID.has(m[1])) openArticle(m[1], 'link'); else goHome(); };
+    const route = () => {
+        // /policies/ redirects here as /help/?policies and the browser keeps the old anchor, so
+        // /policies/#pro-billing arrives as /help/?policies#pro-billing (AA-191). Those anchors are
+        // article ids; the address becomes the one to share from now on.
+        const old = BY_ID.get(location.hash.slice(1));
+        const fromPolicies = new URLSearchParams(location.search).has('policies');
+        if (old && old.group === POLICY_GROUP) history.replaceState(null, '', `/help/#a/${old.id}`);
+        else if (fromPolicies) history.replaceState(null, '', '/help/#policies');
+        const m = location.hash.match(/^#a\/([a-z0-9-]+)/);
+        if (m && BY_ID.has(m[1])) { openArticle(m[1], 'link'); return; }
+        goHome();
+        if (location.hash === '#policies') { focusIn('#policies'); PAGE.querySelector('#policies').scrollIntoView(); }
+    };
     window.addEventListener('popstate', route);
     window.addEventListener('scroll', onScroll, { passive: true });
     route();

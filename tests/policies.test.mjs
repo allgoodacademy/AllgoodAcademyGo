@@ -1,43 +1,60 @@
-// AA-35 (PL1): the public /policies/ page says what the policy files say, and the other
-// public pages agree with it.
+// AA-35 (PL1), AA-191 (PG1): the policies say what the policy files say, and the other public pages
+// agree with them. They are Help articles: the group 'Policies and privacy' in
+// public/help/help-data.js, open to everyone at /help/#policies.
 //
-//   - every section the Playbook entries link to exists, and every policy entry is linked;
+//   - every policy the Playbook entries link to exists, and every policy entry is linked;
 //   - the prices are the ones in public/mission-control/plan-config.js and
 //     docs/playbook/policies/billing.md (the one place prices live);
-//   - the retention sentence is the same on /policies/, /privacy.html and Mission Control's
+//   - the retention sentence is the same in Help, /privacy.html and Mission Control's
 //     consent screen;
 //   - no public page states a response time for a deletion request (one isn't set:
 //     docs/playbook/policies/deletion.md);
-//   - the footer on every page carries the Policies link.
+//   - /policies/ and its old anchors still land in the right place, and nothing links there;
+//   - Help search finds them, and the footer's legal links are Privacy and Terms.
+// The browser side (redirects, keyboard, axe) is tests/policies-walk.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { ARTICLES, GROUPS, POLICY_GROUP } from '../public/help/help-data.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const text = (html) => html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 const require = createRequire(import.meta.url);
 
-const PAGE = 'public/policies/index.html';
-const page = read(PAGE);
-const pageText = text(page);
-const section = (id) => {
-    const m = new RegExp(`<section id="${id}">([\\s\\S]*?)</section>`).exec(page);
-    assert.ok(m, `${PAGE} has no <section id="${id}">`);
-    return text(m[1]);
+const PAGE = 'public/help/help-data.js';
+const IDS = ['student-data', 'deleting-data', 'accessibility', 'pro-billing', 'ai'];
+const policy = (id) => {
+    const a = ARTICLES.find((x) => x.id === id && x.policy);
+    assert.ok(a, `${PAGE} has no policy article "${id}"`);
+    return a;
 };
+const section = (id) => { const a = policy(id); return `${a.title} ${a.steps.join(' ')}`; };
+const pageText = IDS.map(section).join(' ');
 
-test('each policy has its section, and the jump list reaches every one', () => {
-    for (const id of ['student-data', 'deleting-data', 'accessibility', 'pro-billing', 'ai']) {
-        section(id);
-        assert.ok(page.includes(`href="#${id}"`), `the "On this page" list has no link to #${id}`);
-    }
-    assert.ok(page.includes('href="/privacy.html"') && page.includes('href="/terms.html"'), 'links the legal source');
-    assert.match(section('ai'), /AI/);
-    assert.ok(/<section id="ai">[\s\S]*?href="\/how-i-build\//.test(page), 'the AI section links to /how-i-build/');
+test('the five policies are one Help group, open to everyone, with their legal source', () => {
+    assert.equal(POLICY_GROUP, 'Policies and privacy');
+    assert.deepEqual(ARTICLES.filter((a) => a.group === POLICY_GROUP).map((a) => a.id), IDS);
+    assert.ok(GROUPS.teacher.includes(POLICY_GROUP) && GROUPS.student.includes(POLICY_GROUP));
+    const links = (id) => policy(id).links.map((l) => l.href);
+    assert.ok(links('student-data').includes('/privacy.html#retention'));
+    assert.ok(links('deleting-data').includes('/privacy.html#deletion'));
+    assert.ok(links('pro-billing').includes('#a/pro'));
+    assert.ok(links('ai').includes('/how-i-build/ai/'));
+    const privacy = read('public/privacy.html');
+    for (const id of ['retention', 'deletion']) assert.ok(privacy.includes(`id="${id}"`), `/privacy.html#${id}`);
+    const help = read('public/help/help.js');
+    for (const href of ['/privacy.html', '/terms.html', '/for-schools/']) assert.ok(help.includes(`<a href="${href}">`), `the group's introduction links ${href}`);
+});
+
+test('a refund rule is stated in one Help article only', () => {
+    const said = ARTICLES.filter((a) => /refund (it|your)|refunded/i.test(a.steps.join(' ') + (a.tip || ''))).map((a) => a.id);
+    assert.deepEqual(said, ['pro-billing']);
+    assert.ok(ARTICLES.find((a) => a.id === 'pro').links.some((l) => l.href === '#a/pro-billing'));
+    assert.match(read('public/mission-control/plan-config.js'), /PRO_REFUND_POLICY_URL = '\/help\/#a\/pro-billing'/);
 });
 
 test('every Playbook policy entry is public and links to a section that exists', () => {
@@ -48,8 +65,8 @@ test('every Playbook policy entry is public and links to a section that exists',
     assert.ok(policies.length >= 5);
     for (const e of policies) {
         assert.equal(e.public, true, `${e.file} should be public: true`);
-        assert.match(e.publicUrl || '', /^\/policies\/#[a-z0-9-]+$/, `${e.file} needs an anchor`);
-        section(e.publicUrl.split('#')[1]);
+        assert.match(e.publicUrl || '', /^\/help\/#a\/[a-z0-9-]+$/, `${e.file} needs an anchor`);
+        policy(e.publicUrl.split('#a/')[1]);
     }
 });
 
@@ -64,7 +81,7 @@ test('prices match plan-config.js and the billing policy', async () => {
         assert.ok(t.includes(`${year} a year`), `${where} should say "${year} a year"`);
         assert.ok(t.includes(`${month} a month`), `${where} should say "${month} a month"`);
     }
-    // No other dollar amount anywhere on the page.
+    // No other dollar amount in any policy.
     assert.deepEqual([...new Set(pageText.match(/\$\d+(?:\.\d+)?/g))].sort(), [year, month].sort());
     // The approved refund terms, each of them.
     for (const phrase of ['30 days', 'first payment in full', 'once per teacher', 'Cancel any time', 'within 30 days of the renewal']) {
@@ -87,7 +104,7 @@ test('/terms.html agrees with the billing policy on price, refunds and cancellin
     assert.doesNotMatch(all, /\$49 per year/);
 });
 
-test('the retention sentence is the same on /policies/, /privacy.html and the consent screen', () => {
+test('the retention sentence is the same in Help, /privacy.html and the consent screen', () => {
     const SENTENCE = /each month, we automatically delete student records that haven't been used in the past 2 years/i;
     assert.match(read('docs/playbook/policies/retention.md'), SENTENCE);
     assert.match(section('student-data'), SENTENCE);
@@ -132,12 +149,29 @@ test('the copy is evergreen: no grade levels', () => {
     assert.doesNotMatch(pageText, /\bgrades?\s+\d|\b\d+(st|nd|rd|th) grade|K-12|middle school|high school/i);
 });
 
-test('the footer and the Help Center link to /policies/', () => {
-    const { renderFooter } = require('../nav/footer.js');
-    assert.ok(renderFooter().includes('<a href="/policies/">Policies</a>'));
-    for (const f of ['public/home/index.html', 'public/help/index.html', PAGE]) {
-        assert.ok(read(f).includes('<a href="/policies/">Policies</a>'), `${f}: footer has no Policies link`);
+test('/policies/ redirects to Help for good, and nothing links to it any more', () => {
+    const { redirects } = JSON.parse(read('firebase.json')).hosting;
+    for (const source of ['/policies', '/policies/', '/policies/**']) {
+        // No fragment here: with one, the browser would drop the visitor's own (#pro-billing).
+        assert.deepEqual(redirects.find((r) => r.source === source), { source, destination: '/help/?policies', type: 301 });
     }
-    assert.ok(read('public/help/help.js').includes('href="/policies/"'));
-    assert.ok(read('public/sitemap.xml').includes('https://allgoodacademy.com/policies/'));
+    assert.ok(!fs.existsSync(path.join(root, 'public/policies')), 'the page is gone');
+    const bad = [];
+    const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).forEach((e) => {
+        const f = `${dir}/${e.name}`;
+        if (e.name === 'node_modules') return;
+        if (e.isDirectory()) walk(f);
+        else if (/\.(html|m?js|json|xml|txt|md)$/.test(e.name) && /(href=\\?["']|allgoodacademy\.com|: ?["'])\/policies(\/|["'#?])/.test(read(f))) bad.push(f);
+    });
+    ['public', 'functions', 'nav', 'content', 'docs/playbook'].forEach(walk);
+    assert.deepEqual(bad, []);
+});
+
+test('the footer\'s legal links are Privacy and Terms; Help and For principals and IT stay', () => {
+    const { renderFooter } = require('../nav/footer.js');
+    const footer = renderFooter();
+    const legal = /<div class="legal">([\s\S]*?)<\/div>/.exec(footer)[1];
+    assert.deepEqual([...legal.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/privacy.html', '/terms.html']);
+    for (const href of ['/help/', '/for-schools/']) assert.ok(footer.includes(`href="${href}"`));
+    for (const f of ['public/home/index.html', 'public/help/index.html', 'public/privacy.html']) assert.ok(read(f).includes(legal), `${f}: footer is current`);
 });

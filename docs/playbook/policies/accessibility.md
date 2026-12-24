@@ -20,4 +20,4 @@ Thank you for telling us. Accessibility is a requirement for everything we build
 
 ## What's actually happening
 
-The Art Director runs the Brand Locker accessibility checklist (`docs/brand-locker.md`) before every visual ships. The public accessibility statement is /policies/#accessibility.
+The Art Director runs the Brand Locker accessibility checklist (`docs/brand-locker.md`) before every visual ships. The public accessibility statement is /help/#a/accessibility.

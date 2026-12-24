@@ -1,15 +1,19 @@
 # For schools walk (PI1, AA-183): the one page for principals and IT at 1366 and 390 px, by
-# keyboard, with axe (WCAG 2.2 AA), and printed. No emulators: the page is static.
+# keyboard, with axe (WCAG 2.2 AA), and printed. And the policies in Help (PG1, AA-191): every old
+# /policies/ link, search, keyboard and axe. No emulators: the pages are static.
 name: For schools walk
 
 on:
   pull_request:
     paths:
       - 'public/for-schools/**'
+      - 'public/help/**'
+      - 'firebase.json'
       - 'nav/**'
       - 'public/assets/css/design-tokens.css'
       - 'public/assets/css/fonts.css'
       - 'tests/for-schools-walk.test.mjs'
+      - 'tests/policies-walk.test.mjs'
       - '.github/workflows/for-schools-walk.yml'
 
 permissions:
@@ -31,6 +35,10 @@ jobs:
       - run: npm run test:for-schools-walk
         env:
           SCHOOLS_SHOTS: ${{ runner.temp }}/for-schools-shots
+      - run: npm run test:policies-walk
+        if: always()
+        env:
+          POLICIES_SHOTS: ${{ runner.temp }}/for-schools-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

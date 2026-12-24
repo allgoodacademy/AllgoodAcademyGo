@@ -25,8 +25,8 @@ const fail = (msg) => { failures += 1; console.error('✗ ' + msg); };
 
 // help-data.js is an ES module for the browser; evaluate its constants without a bundler.
 const dataSrc = read('public/help/help-data.js').replace(/^export const /gm, 'const ') +
-    '\n;({ SUCCESS, GROUPS, ARTICLES, ON_VIEW, SHORTCUTS, TOURS });';
-const { SUCCESS, GROUPS, ARTICLES, ON_VIEW, SHORTCUTS, TOURS } = vm.runInNewContext(dataSrc, {});
+    '\n;({ SUCCESS, GROUPS, POLICY_GROUP, ARTICLES, ON_VIEW, SHORTCUTS, TOURS });';
+const { SUCCESS, GROUPS, POLICY_GROUP, ARTICLES, ON_VIEW, SHORTCUTS, TOURS } = vm.runInNewContext(dataSrc, {});
 
 // --- the data hangs together ---
 const ids = new Set();
@@ -34,11 +34,17 @@ for (const a of ARTICLES) {
     if (ids.has(a.id)) fail(`help-data: duplicate article id "${a.id}"`);
     ids.add(a.id);
     if (!/^[a-z0-9-]+$/.test(a.id)) fail(`help-data: article id "${a.id}" must be lowercase letters, digits and dashes`);
-    if (a.who !== 'teacher' && a.who !== 'student') fail(`help-data: article "${a.id}" has who "${a.who}"`);
+    if (!['teacher', 'student', 'any'].includes(a.who)) fail(`help-data: article "${a.id}" has who "${a.who}"`);
     if (!(GROUPS[a.who] || []).includes(a.group)) fail(`help-data: article "${a.id}" is in group "${a.group}", which isn't in GROUPS.${a.who}`);
     if (!Array.isArray(a.steps) || !a.steps.length) fail(`help-data: article "${a.id}" has no steps`);
     if (a.tour && !TOURS[a.tour]) fail(`help-data: article "${a.id}" points at unknown tour "${a.tour}"`);
     for (const s of a.shortcuts || []) if (!SHORTCUTS[s]) fail(`help-data: article "${a.id}" points at unknown shortcut "${s}"`);
+    if (!!a.policy !== (a.group === POLICY_GROUP)) fail(`help-data: article "${a.id}": \`policy: true\` and the group "${POLICY_GROUP}" go together`);
+    for (const l of a.links || []) {
+        const art = /^#a\/(.+)$/.exec(l.href || '');
+        if (!l.label || !/^(#a\/|\/(?!\/)|mailto:)/.test(l.href || '')) fail(`help-data: article "${a.id}" has a link without a label, or to somewhere else than an article, this site or a mailto:`);
+        else if (art && !ARTICLES.some((x) => x.id === art[1])) fail(`help-data: article "${a.id}" links to unknown article "${art[1]}"`);
+    }
     if (a.success && !Object.values(SUCCESS).includes(a.success)) fail(`help-data: article "${a.id}" has success "${a.success}", which no SUCCESS event maps to`);
 }
 for (const [who, views] of Object.entries(ON_VIEW)) {
@@ -46,7 +52,7 @@ for (const [who, views] of Object.entries(ON_VIEW)) {
         for (const id of list) {
             const a = ARTICLES.find((x) => x.id === id);
             if (!a) fail(`help-data: ON_VIEW.${who}.${view} lists unknown article "${id}"`);
-            else if (a.who !== who) fail(`help-data: ON_VIEW.${who}.${view} lists "${id}", which is for ${a.who}s`);
+            else if (a.who !== who && a.who !== 'any') fail(`help-data: ON_VIEW.${who}.${view} lists "${id}", which is for ${a.who}s`);
         }
         // A Showcase tab (<section class="sc-view" data-v="labs">) or a section of the Class
         // tab (Mission Control's <section class="sc-cpane" data-pane="students">).

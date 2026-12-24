@@ -3,7 +3,7 @@
 How Allgood Academy works, in plain English, with replies ready to send. Each entry here becomes one page under **Playbook** in Insider (`/insider/#/playbook`). Entries are edited here, in the repo, never inside Insider.
 
 - `docs/playbook/*.md`: *How it works* (`type: how`) and the *Insider guide* (`type: insider`).
-- `docs/playbook/policies/*.md`: policies (`type: policy`). This is internal; the public version is `/policies/`.
+- `docs/playbook/policies/*.md`: policies (`type: policy`). This is internal; the public version is the **Policies and privacy** group in Help (`/help/#policies`).
 
 ## How an entry reaches Insider
 
@@ -31,8 +31,8 @@ summary: One line for the list.
 verified: 2026-11-29          (the day someone last checked it against the code)
 help: lost-progress           (a Help Center article id from public/help/help-data.js, or empty)
 draft: false                  (a draft shows "Draft, not approved" and can't have a reply)
-public: false                 (true when /policies/ has a public version)
-anchor: student-data          (only with public: true: the section id on /policies/ that is the public version)
+public: false                 (true when Help has a public version)
+anchor: student-data          (only with public: true: the Help policy article that is the public version)
 ---
 
 ## In plain English          required. 2 to 4 sentences you could say out loud.
