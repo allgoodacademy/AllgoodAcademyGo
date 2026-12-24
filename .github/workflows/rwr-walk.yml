@@ -12,6 +12,8 @@ on:
       - 'public/jsh/real-world-ready-lab/**'
       - 'public/jsh/shared/**'
       - 'public/assets/real-world-ready/**'
+      - 'public/assets/css/skill-badge.css'
+      - 'public/js/skill-finish.js'
       - 'public/for-teachers/**'
       - 'public/dashboard/**'
       - 'public/mission-control/**'

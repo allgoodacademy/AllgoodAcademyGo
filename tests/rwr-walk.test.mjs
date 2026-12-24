@@ -231,6 +231,32 @@ for (const [w, h] of [[1366, 650], [1024, 768], [390, 844]]) {
         await page.context().close();
     });
 }
+// The path that earns the most badges at once: every best answer in the labs, then in the Challenge.
+test('all three labs, then the Challenge: every badge earned stays inside the finish card (390x844)', { skip, timeout: 180000 }, async () => {
+    const page = await open(390, 844);
+    for (const id of LABS) {
+        await page.goto(base + lab(id));
+        const uid = await until(() => uidOf(page), 'signed in');
+        for (let n = 1; n <= 6; n++) { await playCase(page, n, 'best'); await next(page, n); }
+        await until(async () => (await progress(uid, id)).highestUnlocked === 6, `${id} is saved`);
+    }
+    await page.goto(base + CH);
+    await page.waitForSelector('#s-start.on .tcard');
+    await card(page, 'Money as a Skill').click(); await play(page, 8, 3);
+    await page.click('#keepbtn'); await play(page, 8, 3);
+    await page.click('#keepbtn'); await play(page, 8, 3);
+    await page.waitForSelector('.sf-card .sf-badges .sb-badge', { timeout: 20000 });
+    const out = await page.evaluate(() => {
+        const box = document.querySelector('.sf-card').getBoundingClientRect(), badges = [...document.querySelectorAll('.sf-card .sf-badges .sb-badge')];
+        return { n: badges.length, outside: badges.filter((b) => { const r = b.getBoundingClientRect(); return r.left < box.left || r.right > box.right; }).length };
+    });
+    assert.ok(out.n > 6, `many badges at once (${out.n})`);
+    assert.equal(out.outside, 0, 'no badge spills out of the card');
+    await noSideScroll(page, 'the finish card');
+    await page.locator('.sf-card').scrollIntoViewIfNeeded(); await shot(page, 'badges-390');
+    await page.context().close();
+});
+
 test('the Challenge: an old half-finished place starts fresh, and a run of okay answers does not pass', { skip, timeout: 120000 }, async () => {
     const page = await open(1366, 650);
     await page.goto(base + CH);
