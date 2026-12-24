@@ -1,0 +1,44 @@
+# Real World Ready (AA-204, RB3): the three labs and the Challenge start to finish at three sizes, coming
+# back halfway, a place saved by the first build, what Mission Control shows, keyboard only, axe, and the
+# paper version's 12 pages. Headless Chromium against the LOCAL emulators.
+name: Real World Ready walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/educational-games/real-world-ready/**'
+      - 'public/jsh/real-world-ready-lab/**'
+      - 'public/jsh/shared/**'
+      - 'public/assets/real-world-ready/**'
+      - 'public/for-teachers/**'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/modules-registry.json'
+      - 'firestore.rules'
+      - 'tests/rwr-walk.test.mjs'
+      - '.github/workflows/rwr-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:rwr-walk

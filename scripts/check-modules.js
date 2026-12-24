@@ -751,6 +751,7 @@ const BADGE_WITHOUT_COUNT = new Set([
   'digital-citizenship', // AA-50 (Digital Citizenship v2, 2026-12-06): same chassis, no scenario count on the badge
   'professional-brand', // AA-54 (Professional Brand v2, 2026-12-07): same chassis, no scenario count on the badge
   'social-intelligence', // AA-97 (Social Intelligence v3, 2026-12-10): same chassis, no scenario count on the badge
+  'money-as-a-skill', 'conflict-has-a-winner', 'reading-the-room', // AA-204 (2026-12-24): rebuilt on that chassis, no badge box at all
   // AID1 (AA-106, 2026-12-12): the AI Decisions coverage map, "Badge copy on every lab: no scenario count".
   'thinking-with-ai',
   'fact-checking-ai',
@@ -853,14 +854,14 @@ for (const [pack, cfg] of Object.entries(TEACHER_SHEETS)) {
   const ch = read(chPath);
   const max = Number((ch.match(/const MAX_SCORE\s*=\s*(\d+)/) || [])[1]);
   const badge = Number((ch.match(/const BADGE_THRESHOLD\s*=\s*(\d+)/) || [])[1]);
-  const hdr = sheet.match(/<strong>(\d+) scenarios \u00b7 (\d+) points \u00b7 (\d+) to certify/);
-  if (!hdr) fail(`${cfg.sheet}: header line does not state "N scenarios · N points · N to certify"`);
+  const hdr = sheet.match(/<strong>(\d+) (?:scenarios|situations) \u00b7 (\d+) points \u00b7 (\d+) to (?:certify|pass)/);
+  if (!hdr) fail(`${cfg.sheet}: header line does not state "N scenarios · N points · N to certify" (or "situations", "to pass")`);
   else {
     if (Number(hdr[1]) !== cfg.scenarios) fail(`${cfg.sheet}: header says ${hdr[1]} scenarios, expected ${cfg.scenarios}`);
     if (Number(hdr[2]) !== max) fail(`${cfg.sheet}: header says ${hdr[2]} points but ${chPath} MAX_SCORE is ${max}`);
     if (Number(hdr[3]) !== badge) fail(`${cfg.sheet}: header says ${hdr[3]} to certify but ${chPath} BADGE_THRESHOLD is ${badge}`);
   }
-  const blocks = [...sheet.matchAll(/<h3>([A-Z]{1,2}-\d+) \u2014[\s\S]*?<table class="key">([\s\S]*?)<\/table>/g)];
+  const blocks = [...sheet.matchAll(/<h3>([A-Z]{1,2}-\d+)(?: \u2014|:)[\s\S]*?<table class="key">([\s\S]*?)<\/table>/g)];
   if (blocks.length !== cfg.scenarios) fail(`${cfg.sheet}: ${blocks.length} scenario blocks in the answer key, expected ${cfg.scenarios}`);
   let drifted = 0;
   for (const b of blocks) {

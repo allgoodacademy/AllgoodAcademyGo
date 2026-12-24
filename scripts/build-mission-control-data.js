@@ -88,6 +88,25 @@ function moduleSlugOf(src, where) {
 // --- the Challenge -----------------------------------------------------------------------
 // Each scenario is one step. DDC writes scenarioIndex 1-BASED (see logScenarioAttempt), which
 // is the one place the two shapes differ, so it is recorded rather than assumed downstream.
+const topicsOf = (id) => JSON.parse(read('public/data/modules-registry.json')).modules.find((m) => m.id === id).topics
+  .map((t) => ({ id: t.id, key: t.id.replace(/-/g, '_'), name: t.name }));
+function checkTopics(m, file) {
+  for (const s of m.steps) {
+    if (!m.topics.some((t) => t.key === s.category)) throw new Error(`${file}: no registry topic for category '${s.category}'`);
+  }
+}
+// A Challenge whose questions changed keeps the old ones, frozen in a JSON file: the page writes
+// labVersion: MC_VERSION on every new attempt, the same field a rebuilt lab uses, and an attempt
+// without it is read against those frozen words.
+function keepFirstVersion(m, src, file, frozenFile) {
+  const mcVersion = Number((src.match(/const MC_VERSION = (\d+);/) || [])[1]);
+  if (!(mcVersion > 1)) throw new Error(`${file}: ${frozenFile} exists but no \`const MC_VERSION = N;\` (N > 1)`);
+  const old = JSON.parse(read(frozenFile));
+  if (old.steps.length !== m.stepsTotal) throw new Error(`${frozenFile}: ${old.steps.length} steps, expected ${m.stepsTotal}`);
+  m.labVersion = mcVersion;
+  m.versions = { 1: { stepsTotal: old.steps.length, steps: old.steps } };
+}
+
 const DDC_FILE = 'public/educational-games/digital-decisions/index.html';
 const ddcSrc = read(DDC_FILE);
 const scenarios = evalArray(extractArrayLiteral(ddcSrc, 'SCENARIO_DATA', DDC_FILE), DDC_FILE);
@@ -96,8 +115,7 @@ const ddc = {
   id: 'ddc',
   name: 'Digital Decisions Challenge',
   // AA-176: played one topic at a time, in any order. `key` is a step's category.
-  topics: JSON.parse(read('public/data/modules-registry.json')).modules.find((m) => m.id === 'ddc').topics
-    .map((t) => ({ id: t.id, key: t.id.replace(/-/g, '_'), name: t.name })),
+  topics: topicsOf('ddc'),
   slug: moduleSlugOf(ddcSrc, DDC_FILE),
   gameNames: [gameNameOf(ddcSrc, DDC_FILE)],
   kind: 'challenge',
@@ -109,25 +127,13 @@ const ddc = {
     choices: s.choices.map((c) => ({ text: c.text, score: c.score, effectiveness: c.effectiveness })),
   })),
 };
-for (const s of ddc.steps) {
-  if (!ddc.topics.some((t) => t.key === s.category)) throw new Error(`${DDC_FILE}: no registry topic for category '${s.category}'`);
-}
+checkTopics(ddc, DDC_FILE);
 if (ddc.steps.length !== ddc.stepsTotal) {
   throw new Error(`${DDC_FILE}: SCENARIO_DATA has ${ddc.steps.length} scenarios but Telemetry.init says stepsTotal ${ddc.stepsTotal}`);
 }
 // dd-v3 (AA-47) changed what some choiceIndexes mean (PB-3 swapped two options; six items
-// have new ones). The page writes labVersion: MC_VERSION on every new attempt, the same field
-// a rebuilt lab uses, and an attempt without it is read against the frozen dd-v2 words.
-{
-  const mcVersion = Number((ddcSrc.match(/const MC_VERSION = (\d+);/) || [])[1]);
-  if (mcVersion) {
-    const V2_FILE = 'scripts/ddc-dd-v2-steps.json';
-    const v2 = JSON.parse(read(V2_FILE));
-    if (v2.steps.length !== ddc.stepsTotal) throw new Error(`${V2_FILE}: ${v2.steps.length} steps, expected ${ddc.stepsTotal}`);
-    ddc.labVersion = mcVersion;
-    ddc.versions = { 1: { stepsTotal: v2.steps.length, steps: v2.steps } };
-  }
-}
+// have new ones): an attempt without labVersion is read against the frozen dd-v2 words.
+keepFirstVersion(ddc, ddcSrc, DDC_FILE, 'scripts/ddc-dd-v2-steps.json');
 
 // --- the labs ----------------------------------------------------------------------------
 // Labs write scenarioIndex 0-BASED: it is the same pageIndex markReady() takes, so Case N
@@ -141,6 +147,15 @@ const LAB_NAMES = {
   'digital-citizenship': 'Digital Citizenship',
 };
 
+// AA-204: the Real World Ready labs, rebuilt on the same contract. Their first build never
+// logged a choice, so they carry no CASE_CHOICES_V1 (their attempts' labVersion 2 needs no old list).
+const RWR_LAB_IDS = ['money-as-a-skill', 'conflict-has-a-winner', 'reading-the-room'];
+Object.assign(LAB_NAMES, {
+  'money-as-a-skill': 'Money as a Skill',
+  'conflict-has-a-winner': 'Conflict Has a Winner',
+  'reading-the-room': 'Reading the Room',
+});
+
 // AID1 (AA-106): the AI Decisions labs use the same CASE_TITLES / CASE_CHOICES contract.
 const AI_LAB_IDS = ['thinking-with-ai', 'fact-checking-ai', 'ai-companions', 'creating-with-ai'];
 Object.assign(LAB_NAMES, {
@@ -152,9 +167,10 @@ Object.assign(LAB_NAMES, {
 const LAB_DIRS = Object.fromEntries([
   ...LAB_IDS.map((id) => [id, 'digital-decisions-lab']),
   ...AI_LAB_IDS.map((id) => [id, 'ai-decisions-lab']),
+  ...RWR_LAB_IDS.map((id) => [id, 'real-world-ready-lab']),
 ]);
 
-const labs = [...LAB_IDS, ...AI_LAB_IDS].map((id) => {
+const labs = [...LAB_IDS, ...AI_LAB_IDS, ...RWR_LAB_IDS].map((id) => {
   const file = `public/jsh/${LAB_DIRS[id]}/${id}/index.html`;
   const src = read(file);
   const titles = evalArray(extractArrayLiteral(src, 'CASE_TITLES', file), file);
@@ -272,8 +288,8 @@ function challengeFrom(file, id, name) {
     indexBase: 1,
     stepsTotal: stepsTotalOf(src, file),
     steps: list.map((s) => ({
-      // The words the student saw: Real World Ready's titles end " Question: What do you do?",
-      // which its page cuts off before showing the scene (getScenarioTemplate), so this does too.
+      // The words the student saw: a title can end " Question: What do you do?", which the
+      // Room to Think page cuts off before showing the scene (getScenarioTemplate), so this does too.
       title: src.includes('title.split(" Question:")[0]') ? s.title.split(' Question:')[0] : s.title,
       category: s.cat,
       choices: s.choices.map((c) => ({ text: c.text, score: c.score, effectiveness: c.effectiveness })),
@@ -283,7 +299,15 @@ function challengeFrom(file, id, name) {
   if (m.steps.length !== m.stepsTotal) throw new Error(`${file}: SCENARIO_DATA has ${m.steps.length} scenarios but Telemetry.init says stepsTotal ${m.stepsTotal}`);
   return m;
 }
-const rwr = challengeFrom('public/educational-games/real-world-ready/index.html', 'rwr-challenge', 'Real World Ready');
+// AA-204: rw-v2 is a new set of 24 situations, played by topic; the first set is frozen.
+const RWR_FILE = 'public/educational-games/real-world-ready/index.html';
+const rwr = challengeFrom(RWR_FILE, 'rwr-challenge', 'Real World Ready');
+rwr.topics = topicsOf('rwr-challenge');
+checkTopics(rwr, RWR_FILE);
+keepFirstVersion(rwr, read(RWR_FILE), RWR_FILE, 'scripts/rwr-v1-steps.json');
+// Every question changed, so derive.js counts topic progress only from this set.
+rwr.challengeVersion = (read(RWR_FILE).match(/const CHALLENGE_VERSION\s*=\s*['"]([^'"]+)['"]/) || [])[1];
+if (!rwr.challengeVersion) throw new Error(`${RWR_FILE}: no CHALLENGE_VERSION`);
 const rtt = challengeFrom('public/educational-games/room-to-think/index.html', 'rtt-challenge', 'Room to Think');
 
 // --- emit --------------------------------------------------------------------------------

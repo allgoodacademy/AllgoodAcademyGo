@@ -10,6 +10,63 @@
 
 ---
 
+## AA-204 rebuild (rw-v2, 2026-12-24): the map as it is live
+
+The three labs and the Challenge were rebuilt. This section is the current map; the scenario and Case tables further down (written 2026-09) describe the first build and are kept as history. The skills, the 24 / 72 / 64 structure and the standards rows did not change. Approved to go live by William Allgood, 2026-12-24.
+
+**The labs.** Seven Cases each: Case 1 meets the crew, Cases 2 to 6 are graded, Case 7 is the debrief.
+
+| Lab | Case | Best answer | Skill |
+| --- | --- | --- | --- |
+| Money as a Skill | 2 · The speaker | “You’ll have it most days.” “Could I put in $5?” | `fin.money.fair-split` |
+| Money as a Skill | 3 · Ten minutes left | Close the page Get the headphones Friday, then decide | `fin.money.pressure-sale`, `fin.money.real-price` |
+| Money as a Skill | 4 · Holding the money | “I’ll do it. $10 each by Tuesday.” “I’ll buy it Wednesday. If we’re short, we’ll pick a smaller gift.” | `fin.money.terms-first` |
+| Money as a Skill | 5 · The $45 backpack | The $18 one It holds all three and lasts the year | `fin.money.enough` |
+| Money as a Skill | 6 · The scuffed corner | “The corner’s scuffed.” “Would you take a little less for it?” | `fin.money.ask` |
+| Conflict Has a Winner | 2 · Space or oceans | Satellites that track the ocean Put a name on each part tonight | `sel.conflict.third-option` |
+| Conflict Has a Winner | 3 · Four messages in | Send a photo of the due date “Here’s the form. It’s Friday.” | `sel.conflict.effective-over-right` |
+| Conflict Has a Winner | 4 · Four canceled plans | “That’s four weeks in a row.” “I feel let down, because I save the night for us. Is something going on?” | `sel.conflict.name-pattern` |
+| Conflict Has a Winner | 5 · Both sides | Send both the same thing “I wasn’t there, so I don’t know who’s right. I’m still friends with both of you.” | `sel.conflict.stay-out` |
+| Conflict Has a Winner | 6 · The wrong day | “I’m sorry. I told you the wrong day.” “You missed it because of me. I’ll check the date next time.” | `sel.conflict.repair` |
+| Reading the Room | 2 · Three short texts | “You’re quiet today.” “Everything good?” | `sel.social.check-the-read` |
+| Reading the Room | 3 · The new kid | He might be shy Or nervous about a new school | `sel.social.more-than-first-impression` |
+| Reading the Room | 4 · “Books out. Now.” | Probably not She’s short with everybody | `sel.social.not-about-me` |
+| Reading the Room | 5 · The joke | Stop, and say sorry after lunch Just the two of them | `sel.social.adjust-live` |
+| Reading the Room | 6 · “I’m fine” | “Okay. I’m about to walk home.” “Want to come?” | `sel.social.check-in-gently` |
+
+**The Challenge.** IDs are the teacher sheet's. "Index" is the 1-based `scenarioIndex` a student's answer carries (the registry `items` step is one lower). The topics are mixed in the data and played one topic at a time.
+
+| ID | Index | Situation | Best answer | Skill |
+| --- | --- | --- | --- | --- |
+| M-1 | 1 | You and Sarah each need poster board for a project, so you split a $12 pack. You’ll use most of it. She says,… | “I’m using most of it. How about I pay $9 and you pay $3?” | `fin.money.fair-split` |
+| M-2 | 4 | A game you’ve never heard of pops up: “Only 2 left at this price!” It’s a download. | Close it. Ask yourself later if you even want that game. | `fin.money.pressure-sale` |
+| M-3 | 7 | A classmate asks to borrow your $30 calculator for “a little while.” You’re okay with lending it, but you… | “Sure. I need it back Wednesday. If it gets lost, you’d replace it, okay?” | `fin.money.terms-first` |
+| M-4 | 10 | You save $15 a month, and all of it goes toward a $60 skateboard. Your phone game sells a $5 pass every… | It would turn four months of saving into six. | `fin.money.real-price` |
+| M-5 | 13 | You need headphones for the bus. The $15 pair works and fits. The $80 pair is noise-canceling and comes in… | Ask if noise-canceling is worth $65 to you on that bus. | `fin.money.enough` |
+| M-6 | 16 | You order a sandwich with no tomato. It comes with tomato, and you really can’t stand it. | “I asked for no tomato. Could you make me another one?” | `fin.money.ask` |
+| M-7 | 18 | Four of you order a $20 pizza. Jordan can’t eat cheese, so he only has the breadsticks he bought himself.… | “Jordan’s not having any. Could the three of us split it?” | `fin.money.fair-split` |
+| M-8 | 21 | Your neighbor asks you to feed her cat for a week. “I’ll pay you something!” she says. Your parents know her… | “I’d like to! How many times a day, and what were you thinking for pay?” | `fin.money.terms-first` |
+| C-1 | 3 | You and your sister both want the TV at 7:00. You want the game. She needs to watch something for class. | Ask what each of you has to see tonight, and if either one can be watched another way. | `sel.conflict.third-option` |
+| C-2 | 6 | Your lab partner writes down 14. You measured it twice and it’s 41. Class ends in five minutes. | “I got 41 both times. Measure it once more with me?” | `sel.conflict.effective-over-right` |
+| C-3 | 9 | You borrowed Marcus’s hoodie and lost it. | “I lost your hoodie. I’m sorry. I’ll find it or replace it.” | `sel.conflict.repair` |
+| C-4 | 12 | Your group partner has shown up late to every one of your last three meetups. You always have to leave at 5. | “We’ve started late three times. I get frustrated because I leave at 5. Is there a better time?” | `sel.conflict.name-pattern` |
+| C-5 | 14 | Two of your teammates are arguing about who missed the pass. Both turn to you: “You saw it, right?” You were… | “I was getting water, so no. Let’s run it again.” | `sel.conflict.stay-out` |
+| C-6 | 19 | At lunch a friend swears the game starts at 5. You’re sure it’s 4. Your phone’s in your locker, and you’ve… | “I’m pretty sure it’s 4. Let’s both check before we leave.” | `sel.conflict.effective-over-right` |
+| C-7 | 22 | You want to stay out until 9:00. Your dad says 8:00. You’ve asked twice, the same way both times. | “Is it the walk home in the dark? What if Sarah’s mom drove me home?” | `sel.conflict.third-option` |
+| C-8 | 23 | You and Sarah are playing a board game and arguing about the rules. Halfway through, you realize she’s right… | “You’re right. I read it wrong.” | `sel.conflict.repair` |
+| R-1 | 2 | You wave at Jordan across the parking lot. He looks right at you and doesn’t wave back. | Figure he may not have seen you. Say hi when you’re closer. | `sel.social.check-the-read` |
+| R-2 | 5 | You post a funny team photo. Everybody’s reacting to it except Sarah. She’s right in the middle with her eyes… | Take it down, then message her: “Took it down. Sorry, I should’ve asked.” | `sel.social.adjust-live` |
+| R-3 | 8 | On day one of camp, your bunkmate snaps at you over a towel. On day three she saves you a seat. On day four… | Day one was probably rough. So far she’s been kind. | `sel.social.more-than-first-impression` |
+| R-4 | 11 | You post a drawing you’re proud of. Your best friend hasn’t liked it by bedtime. | Go to sleep. She might not have seen it yet. | `sel.social.check-the-read` |
+| R-5 | 15 | Sarah hasn’t sat with the group all week. You ask if everything’s okay. She says, “I’m just tired.” | “Okay. Want me to bring my lunch over tomorrow?” | `sel.social.check-in-gently` |
+| R-6 | 17 | Your bus driver usually says good morning. Today he stares straight ahead and says nothing to anybody. | Say good morning like always and find your seat. | `sel.social.not-about-me` |
+| R-7 | 20 | Two friends you usually get along with are whispering. They look over at you and laugh. | Walk over and say hi like normal. See how they act. | `sel.social.check-the-read` |
+| R-8 | 24 | You stop by a friend’s house. Her mom opens the door, doesn’t smile and says, “She’s busy right now.” | Text your friend: “Came by. No rush, text me when you’re free.” | `sel.social.check-the-read` |
+
+**The first set.** Its 24 questions are frozen in `scripts/rwr-v1-steps.json`, so an old answer still reads in its old words in Mission Control. Old answers never count toward a skill or a topic in the new set; an old pass keeps its pass and badge.
+
+---
+
 ## Why this document exists
 
 Two failures it prevents, both of which have already happened once in this codebase:
@@ -105,6 +162,8 @@ That last rule is the one that matters most. See the terminology note below.
 
 ---
 
+> **First build (2026-09), replaced by AA-204.** The three category tables below are history; the live map is at the top of this file.
+
 ## Category 1 — Money (`cat: 'money'`)
 
 **GoodBlock:** Money as a Skill — BUILT
@@ -181,6 +240,8 @@ That last rule is the one that matters most. See the terminology note below.
 **This is not a sign-off.** Claude Code authored it and is not the signing authority.
 
 ---
+
+> **Case tables below: first build, replaced by AA-204.** The competencies each lab claims are unchanged; the live Cases are at the top of this file.
 
 ### Money as a Skill
 

@@ -20,8 +20,8 @@
 // person" is Reteach first. The card shows its class number but never a student: no "Who needs
 // it", no column in By student, and its row says "class totals only".
 // AA-143 (SK3): a third teacher whose class has the Real World Ready and Room to Think Challenges
-// assigned (no labs: theirs record no per-Case answer yet). Six students answered all 48 scenarios,
-// 1-based, as the pages write them. Scenario 8 (the damaged phone case, "Ask about the price") 1 of 6
+// assigned. Six students answered all 48 scenarios, 1-based, as the pages write them (AA-204: the Real
+// World Ready ones with labVersion 2). Its scenario 16 (the sandwich, "Ask about the price") 1 of 6
 // right; everything else 5 of 6. So all 24 skills show, "Ask about the price" is Reteach first at
 // 17%, and the reteach line names the Challenge scenario by the words the student saw.
 // SKILLS_SHOTS=<dir> saves screenshots.
@@ -174,11 +174,11 @@ before(async () => {
             const gs = db.doc(`artifacts/${APP}/users/${uid}/game_scores/sk3_${id}_${uid}`);
             let total = 0;
             for (let sc = 1; sc <= 24; sc++) {
-                const right = id === 'rwr-challenge' && sc === 8 ? i < 1 : i < 5;
+                const right = id === 'rwr-challenge' && sc === 16 ? i < 1 : i < 5;
                 // The best answer's position in the authored choices (as module-data has them).
                 const best = MODULE_DATA[id].steps[sc - 1].choices.findIndex((c) => c.score === 3);
                 const worst = MODULE_DATA[id].steps[sc - 1].choices.findIndex((c) => c.score !== 3);
-                const meta = { scenarioIndex: sc, choiceIndex: right ? best : worst, score: right ? 3 : MODULE_DATA[id].steps[sc - 1].choices[worst].score };
+                const meta = { scenarioIndex: sc, choiceIndex: right ? best : worst, score: right ? 3 : MODULE_DATA[id].steps[sc - 1].choices[worst].score, ...(MODULE_DATA[id].labVersion ? { labVersion: MODULE_DATA[id].labVersion } : {}) };
                 total += meta.score;
                 t += 20000; n += 1;
                 await db.doc(`artifacts/${APP}/events/sk3_e${n}`).set({ uid, role: 'student', isGuest: true, module: id, gameName: game, stream: 'core', sessionId: `s3_${id}_${uid}`, event: 'choice', step: null, meta, ts: Timestamp.fromMillis(t), clientTs: t });
@@ -343,10 +343,10 @@ for (const [label, viewport] of [['desktop', { width: 1366, height: 768 }], ['ph
             assert.ok(r, `${name} has a row`);
             assert.equal(r.pct, '83%', name);
         }
-        assert.deepEqual(s.rows.find((x) => x.name === 'Check the read first').meta, '6 students · 24 checks', 'R1, R2, R6 and R8');
+        assert.deepEqual(s.rows.find((x) => x.name === 'Check the read first').meta, '6 students · 24 checks', 'R-1, R-4, R-7 and R-8');
         assert.match(s.reteach, /Ask about the price\s+17% right on the first try/);
         // The scenario's words as the student saw them, ending in one period.
-        assert.match(s.reteach, /Use Real World Ready Challenge, Scenario 8: You find a \$20 phone case[^]*still marked full price\. That's where most of them missed it\./);
+        assert.match(s.reteach, /Use Real World Ready Challenge, Scenario 16: You order a sandwich with no tomato[^]*can’t stand it\. That's where most of them missed it\./);
         assert.doesNotMatch(s.reteach, /Question:|\.\./);
         assert.match(await page.locator('.sk-card .sub').innerText(), /^From Real World Ready Challenge and Room to Think Challenge\. Each scenario practices a skill\./);
         await shot(page, `skills-rwr-rtt-${label}`, '.sk-card');
