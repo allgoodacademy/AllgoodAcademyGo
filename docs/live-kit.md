@@ -6,7 +6,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **The Dig: on since 2026-12-24. Privacy & Security: off until its live check on the real site passes.** Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **The Dig and Privacy & Security: both on since 2026-12-24.** Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## The files
 
