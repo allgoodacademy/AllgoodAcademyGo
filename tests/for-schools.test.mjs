@@ -92,6 +92,29 @@ test('every outside address a school page loads from is on the page', () => {
     assert.deepEqual([...missing], []);
 });
 
+// AA-198: the pictures and icons are ours. A mention in a comment is fine; one in code is not, however
+// it is built (a src, a stylesheet, a url(), a string a script puts together).
+const PICTURES_AND_ICONS = /unsplash\.com|cdnjs|cloudflare\.com/i;
+const code = (s) => s.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;{}(,])\/\/.*$/gm, '$1');
+test('no lesson, game, simulation, Challenge or story, nor any other school page, asks Unsplash or cdnjs for anything', () => {
+    const bad = [], seen = [];
+    const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).forEach((e) => {
+        const f = `${dir}/${e.name}`;
+        if (e.isDirectory()) return walk(f);
+        if (!/\.(html|m?js|css|json|svg)$/.test(e.name) || NOT_SCHOOL.test(f) || f.startsWith('public/demo/')) return undefined;
+        seen.push(f);
+        if (PICTURES_AND_ICONS.test(code(read(f)))) bad.push(f);
+        return undefined;
+    });
+    walk('public');
+    for (const kind of ['jsh', 'educational-games', 'simulations', 'espanol', 'videos', 'js', 'assets/css']) assert.ok(seen.some((f) => f.startsWith(`public/${kind}/`)), `read ${kind}`);
+    assert.deepEqual(bad, []);
+    for (const { source, d } of policies()) assert.doesNotMatch(Object.values(d).flat().join(' '), PICTURES_AND_ICONS, `the CSP for ${source}`);
+    // The check itself: it catches each way in, and leaves a comment alone.
+    for (const s of ['<img src="https://images.unsplash.com/photo-1">', '<link rel="stylesheet" href="//cdnjs.cloudflare.com/a.css">', "s.src = 'https://cdnjs.cloudflare.com/x.js'", 'a{background:url(https://images.unsplash.com/p)}']) assert.match(code(s), PICTURES_AND_ICONS, s);
+    assert.doesNotMatch(code('<!-- never hotlink images.unsplash.com -->'), PICTURES_AND_ICONS);
+});
+
 test('the addresses the code builds are listed: sign-in, functions, guides, payments, Classroom', async () => {
     const plan = await import('../public/mission-control/plan-config.js');
     const core = read('public/js/auth-core.js');

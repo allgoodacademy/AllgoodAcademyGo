@@ -145,7 +145,7 @@ async function classifyUser(db, appId, user, { sinceDate, staleCutoff }) {
   return { uid: user.uid, createdAt, reasons, role, recruitCode };
 }
 
-// YEARLY CLEANUP MODE (--inactive-days, privacy.html §8, founder decision 2026-11-27):
+// YEARLY CLEANUP MODE (--inactive-days, privacy.html#retention, founder decision 2026-11-27):
 // a STUDENT account — anonymous, save code or Google — whose last activity is older than the
 // window. Last activity is the newest of Firebase Auth's last token refresh, last sign-in and
 // creation time. Teachers are never targeted, and neither is an account with a real sign-in

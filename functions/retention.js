@@ -1,6 +1,6 @@
 // Monthly automatic retention, with anonymous all-time totals (AA-86, 2026-12-09).
 //
-// THE RULE (public/privacy.html §8). A student record with no LEARNING ACTION for 2 years
+// THE RULE (public/privacy.html#retention). A student record with no LEARNING ACTION for 2 years
 // (730 days) is deleted automatically, once a month. Before it goes, its contribution is
 // folded into anonymous all-time totals (insider_alltime/*), so Insider's history never
 // shrinks when old records are deleted.

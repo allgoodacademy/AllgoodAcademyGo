@@ -258,7 +258,7 @@
     {
       "id": "read-the-signal",
       "name": "Read the Signal",
-      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:74531972e4b9"},
+      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:1087411c7ea5"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round.",
@@ -326,7 +326,7 @@
     {
       "id": "before-you-send",
       "name": "Before You Send",
-      "shareCopy": {"what": "you'll send, edit or delete a message, then see what happens.", "lookFor": "how the same message lands when you change a few words.", "shareQuestion": "When is it better to wait before you send something?", "reviewedFor": "sha256:a47ff52de40f"},
+      "shareCopy": {"what": "you'll send, edit or delete a message, then see what happens.", "lookFor": "how the same message lands when you change a few words.", "shareQuestion": "When is it better to wait before you send something?", "reviewedFor": "sha256:1b64361779a8"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Send it, edit it, or delete it — then watch what happens.",
@@ -385,7 +385,7 @@
     {
       "id": "the-rumor-mill",
       "name": "The Rumor Mill",
-      "shareCopy": {"what": "you'll decide to forward, check or stop a rumor.", "lookFor": "how fast one forward spreads.", "shareQuestion": "How can you check a post before you share it?", "reviewedFor": "sha256:12c59e8a6d3d"},
+      "shareCopy": {"what": "you'll decide to forward, check or stop a rumor.", "lookFor": "how fast one forward spreads.", "shareQuestion": "How can you check a post before you share it?", "reviewedFor": "sha256:e87c95b6a3b7"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Forward it, verify it, or stop it — everything you forward spreads.",
@@ -426,7 +426,7 @@
     {
       "id": "money-moves",
       "name": "Money Moves",
-      "shareCopy": {"what": "you'll make money choices and see how each one plays out.", "lookFor": "who gains when you rush a choice.", "shareQuestion": "What would you ask before you buy something big?", "reviewedFor": "sha256:ef6429db44cb"},
+      "shareCopy": {"what": "you'll make money choices and see how each one plays out.", "lookFor": "who gains when you rush a choice.", "shareQuestion": "What would you ask before you buy something big?", "reviewedFor": "sha256:9a85688e7174"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Smart move or costly mistake? The consequences play out either way.",
@@ -1363,7 +1363,7 @@
     {
       "id": "rtt-challenge",
       "name": "Room to Think Challenge",
-      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:d353534e0b55"},
+      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:51bb600772a1"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
