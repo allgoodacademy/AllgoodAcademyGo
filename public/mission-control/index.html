@@ -10,6 +10,7 @@
 <script src="/js/reduced-motion.js"></script>
 <!-- AA-182: keeps a rescue note's class for the dashboard and takes it out of the address, before GA. -->
 <script src="/js/code-link.js"></script>
+<script src="/js/visit-counts.js"></script>
 <link rel="stylesheet" href="/assets/css/fonts.css">
 <!-- /mission-control/ (2026-11-27, one dashboard, storyboard v2.0): teacher SIGN-IN, SIGN-UP,
      the CONSENT screen and the FIRST CLASS, unchanged — and nothing else. Mission Control
@@ -462,15 +463,8 @@ function loadTeacherAnalytics() {
     try { if (localStorage.getItem('ag_account') !== '1') return; } catch (e) { return; }
     if (!state.user || state.user.isAnonymous || !state.me || state.me.role !== 'teacher') return;
     gaReady = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag('js', new Date());
-    window.gtag('config', GA_ID);
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-    document.head.appendChild(s);
-    gaScript = s;
+    // null when visit counts are turned off or the browser sends Global Privacy Control.
+    gaScript = window.AG_ANALYTICS ? window.AG_ANALYTICS.load(GA_ID) : null;
     gaPending.splice(0).forEach(([n, p]) => sendGA(n, p));
 }
 // AA-117: each event is also one first-party t_action on the teacher stream (a signed-in

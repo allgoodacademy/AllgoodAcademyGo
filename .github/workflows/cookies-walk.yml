@@ -1,0 +1,39 @@
+# Cookies walk (CK1, AA-190): Google Analytics loads on the public pages only when a visitor hasn't
+# turned visit counts off and the browser doesn't send Global Privacy Control; a student's Home and
+# one lesson of each type load none and get no cookie; the button in the Privacy Policy works by
+# keyboard at 1366 and 390 px. Google's library is a stand-in, so no run is counted. Runs on every
+# PR that touches a page or a shared script: the promise is about all of them.
+name: Cookies walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/**/*.html'
+      - 'public/js/**'
+      - 'nav/**'
+      - 'content/articles.json'
+      - 'tests/cookies-walk.test.mjs'
+      - '.github/workflows/cookies-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # @google-cloud/firestore: firebase-admin's optional Firestore half (see delete-class-walk.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:cookies-walk

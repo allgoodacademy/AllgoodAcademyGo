@@ -113,14 +113,9 @@ const tryHref = (a) => `${a.tryIt.url}${a.tryIt.url.includes('?') ? '&' : '?'}sr
 // ---------------------------------------------------------------------------------------
 // Shared pieces
 // ---------------------------------------------------------------------------------------
-const GTAG = `<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-P6DZJ685W6"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-P6DZJ685W6');
-</script>`;
+const GTAG = `<!-- Google Analytics, through the one loader: off when a visitor turned visit counts off or sends
+     Global Privacy Control (/privacy.html#cookies). -->
+<script src="/js/visit-counts.js" data-ga="public"></script>`;
 
 const CONTACT = `<p class="contact">Questions or ideas? Email me at <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>, or <a href="https://www.linkedin.com/in/william-allgood-ms-81575196/">connect with me on LinkedIn</a>.</p>`;
 

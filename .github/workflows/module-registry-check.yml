@@ -68,5 +68,7 @@ jobs:
       - run: node --test tests/story-tracking.test.mjs tests/insider-registry.test.mjs tests/pageview.test.mjs tests/telemetry-visibility.test.mjs tests/deploy-verdict.test.mjs tests/metrics.test.mjs tests/insider-drill.test.mjs
       # AA-175: no "click here" message is ever marked safe in Read the Signal.
       - run: node --test tests/read-the-signal.test.mjs
+      # AA-190: the one Google Analytics loader, its check, and what the Privacy Policy says of it.
+      - run: node --test tests/visit-counts.test.mjs
       # AA-183: /policies/ and /for-schools/ match the prices, the policies and the CSP.
       - run: node --test tests/policies.test.mjs tests/for-schools.test.mjs

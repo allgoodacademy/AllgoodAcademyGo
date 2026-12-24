@@ -6,8 +6,8 @@
 // Each check maps to a real defect that reached production or sat mis-filed on the board:
 //   1. completion-write coupling  — a student who skips the optional rating is never
 //      recorded complete on the teacher's roster (5 of 7 GoodBlocks, 2026-09-11)
-//   2. GA4 surface scope         — COPPA: the analytics library must never load
-//      unconditionally on a page a student (always anonymous) can reach
+//   2. GA4 surface scope         — COPPA: Google Analytics loads through one file, on the public
+//      pages and for signed-in teachers only, and a visitor can turn it off (AA-190)
 //   3. bundled CDN assets        — school firewalls block unpkg/cdn.tailwindcss
 //   4. standards claim backing   — marketing must not assert a CASEL mapping that no
 //      artifact in the repo supports
@@ -187,29 +187,30 @@ for (const file of GOODBLOCKS) {
   }
 }
 
-// --- 2. GA4 must never load unconditionally on a learner-reachable surface ----------
-const GTAG_LIB = 'googletagmanager.com/gtag/js';
-// Mission Control is checked separately below: since 2026-11-25 it may load GA4, but only
-// behind both the ag_account flag and a confirmed role === 'teacher'.
-const GATED_GA_SURFACES = new Set(['public/mission-control/index.html']);
-for (const file of LEARNER_SURFACES) {
-  if (!exists(file) || GATED_GA_SURFACES.has(file)) continue;
-  const src = read(file);
-  if (src.includes(GTAG_LIB)) {
-    fail('ga4',
-      `${file}: loads the GA4 library. This surface is reachable by a student (always ` +
-      `anonymous). GA4 is permitted only on the marketing pages and on /dashboard/ behind ` +
-      `the ag_account gate (signed-in teachers only).`);
-  }
+// --- 2. GA4 loads through one file, on named pages only (CK1, AA-190) ----------------
+// The Privacy Policy promises that a visitor can turn Google Analytics off, that Global Privacy
+// Control turns it off, and that Google's advertising features are off. public/js/visit-counts.js
+// keeps all three, so nothing else under public/ may load or configure Google Analytics.
+const { GA_LOADER, GA_LOADER_REF, GA_OTHER_WAY, GA_LOAD_CALL, gaProblems } = require('./lib/analytics-surfaces.js');
+{
+  // Not checked: the generated persona demo (its Google addresses are blocked, docs/demo.md).
+  const walkGA = (dir) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const f = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (f !== 'public/demo' && f !== 'public/assets/audio') walkGA(f); continue; }
+      if (/\.(html?|m?js)$/.test(e.name)) for (const p of gaProblems(f, read(f))) fail('ga4', `${f}: ${p}`);
+    }
+  };
+  walkGA('public');
+  if (!exists(GA_LOADER)) fail('ga4', `${GA_LOADER} is missing.`);
 }
+// Each load on the dashboard sits right behind the ag_account gate (a signed-in teacher).
 if (exists('public/dashboard/index.html')) {
   const dash = read('public/dashboard/index.html');
-  if (dash.includes(GTAG_LIB)) {
-    const idx = dash.indexOf(GTAG_LIB);
-    const preceding = dash.slice(Math.max(0, idx - 900), idx);
-    if (!preceding.includes("ag_account")) {
+  for (const m of dash.matchAll(new RegExp(GA_LOAD_CALL.source, 'g'))) {
+    if (!dash.slice(Math.max(0, m.index - 900), m.index).includes("localStorage.getItem('ag_account') !== '1') return")) {
       fail('ga4',
-        `public/dashboard/index.html: the GA4 library is loaded without an ag_account gate ` +
+        `public/dashboard/index.html: Google Analytics is loaded without an ag_account gate ` +
         `immediately preceding it. Only a signed-in (teacher) account may trigger analytics.`);
     }
   }
@@ -227,12 +228,13 @@ if (exists('public/dashboard/index.html')) {
   };
   const fn = plainFn('enableTeacherFunnelGA');
   const outside = dash.replace(fn, '');
-  if (/gtag\(\s*'config'\s*,\s*(MARKETING_GA|'G-P6DZJ685W6')/.test(outside)) {
+  if (/(?:gtag\(\s*'config'\s*,|AG_ANALYTICS\.config\()\s*(MARKETING_GA|'G-P6DZJ685W6')/.test(outside)) {
     fail('ga4', `public/dashboard/index.html: the marketing property is configured outside enableTeacherFunnelGA().`);
   }
   if (!fn && /G-P6DZJ685W6/.test(dash.replace(/<!--[\s\S]*?-->/g, ''))) fail('ga4', `public/dashboard/index.html: names the marketing property but has no enableTeacherFunnelGA().`);
   if (fn && !/ag_account/.test(fn)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() has no ag_account gate.`);
   if (fn && /googletagmanager/.test(fn)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() must not load a GA library; it only configures the gated gtag.`);
+  if (fn && GA_LOAD_CALL.test(fn)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() must not call AG_ANALYTICS.load().`);
   const calls = [...outside.matchAll(/enableTeacherFunnelGA\(\)/g)].length;
   const inStart = plainFn('startTeacher').includes('enableTeacherFunnelGA()');
   if (fn && (calls !== 1 || !inStart)) fail('ga4', `public/dashboard/index.html: enableTeacherFunnelGA() must be called once, from startTeacher() only.`);
@@ -261,8 +263,7 @@ if (exists('public/dashboard/index.html')) {
 
 if (exists('public/mission-control/index.html')) {
   const mc = read('public/mission-control/index.html');
-  let idx = mc.indexOf(GTAG_LIB);
-  while (idx !== -1) {
+  for (const { index: idx } of mc.matchAll(new RegExp(GA_LOAD_CALL.source, 'g'))) {
     const preceding = mc.slice(Math.max(0, idx - 1500), idx);
     if (!preceding.includes('ag_account') || !/role !== 'teacher'/.test(preceding)) {
       fail('ga4',
@@ -271,7 +272,6 @@ if (exists('public/mission-control/index.html')) {
         `can reach this page; only a confirmed signed-in teacher may trigger analytics.`);
       break;
     }
-    idx = mc.indexOf(GTAG_LIB, idx + 1);
   }
 }
 
@@ -664,7 +664,7 @@ function isScheduled(file) {
       fail('join', `${JOIN}: no longer uses /js/classroom-join.js. There is one copy of the join logic ` +
         `— do not fork it.`);
     }
-    if (src.includes(GTAG_LIB)) fail('join', `${JOIN}: loads GA4 on a page brand-new students land on.`);
+    if (GA_OTHER_WAY.test(src) || GA_LOADER_REF.test(src)) fail('join', `${JOIN}: loads GA4 on a page brand-new students land on.`);
     if (!/id="nickname"[^>]*maxlength="24"/.test(src) || !src.includes('Nickname or first name. No last names.')) {
       fail('join', `${JOIN}: the join form must ask for exactly a class code and a nickname (1-24 ` +
         `characters, hint "Nickname or first name. No last names.").`);
