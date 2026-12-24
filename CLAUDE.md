@@ -43,8 +43,9 @@ A page gets its own address only if someone outside Allgood Academy needs it as 
 
 - Prefer the emulators or `/demo/` when they can prove the same thing.
 - Any account, message or form made on the live site uses the **UAT-TEST** name and a `UAT-TEST-<date>@example.com` email.
-- Visits use `?src=test`.
-- Confirm the mark before the session finishes: a profile named or emailed UAT-TEST marks itself (`isTest`, `functions/test-mark.js`); a message does not, so check Insider or mark it in the Inbox.
+- **Open the live site only through `scripts/uat/live-visit.mjs`** (AA-199): `openLive()`, then `live.browser()` and `visit('/path/')`. It puts `?src=test` on every page and tab. For one quick guest: `node scripts/uat/live-visit.mjs /path/`. By hand in a browser, add `?src=test` to the first address.
+- A new guest made on a `?src=test` visit marks itself (`isTest`, `public/js/auth-core.js`), and so does a profile named or emailed UAT-TEST (`functions/test-mark.js`). A returning student, saved student or teacher who opens a test link is never marked.
+- **Close-out: check that no unmarked account was left.** End with `await live.close()`: it checks every account the run made, marks any that didn't mark itself, and throws if one is still unmarked. Put its result in the PR. A message is not covered: mark it in the Inbox.
 
 ## Definition of done
 

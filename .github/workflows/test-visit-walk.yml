@@ -1,0 +1,37 @@
+# TEST VISIT WALK (AA-199, UT2): an account made on a ?src=test visit hides itself from Insider, and
+# no other account is ever marked. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Test visit walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/js/auth-core.js'
+      - 'public/js/article.js'
+      - 'scripts/uat/live-visit.mjs'
+      - 'firestore.rules'
+      - 'tests/test-visit-walk.test.mjs'
+      - 'tests/helpers/live-walk.mjs'
+      - '.github/workflows/test-visit-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:test-visit

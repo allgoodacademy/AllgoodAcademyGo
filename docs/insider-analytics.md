@@ -749,6 +749,12 @@ admin allowlist **and** verified, the same test `firestore.rules` uses.
   `email` starts with `UAT-TEST`, `UAT TEST` or `UATTEST`, any case. It never removes a mark, so
   unmarking a labelled account does not stick until it is renamed. A student who takes such a
   name is left out of the figures, and, like every test account, out of the retention clean-up.
+- **A guest made on a test visit marks itself, whatever its name** (AA-199). `?src=test` used to
+  tag only the visit, so a tester with a made-up nickname ("Quiet Wolf 71") still showed in People
+  and New users. Now `auth-core.js` remembers the account it makes on a test visit and writes
+  `isTest: true` with that account's first profile. An account made anywhere else is never marked
+  this way. Live checks open the site with `scripts/uat/live-visit.mjs`, which also marks what a
+  page can't (a guest who never tapped has no profile).
 - **People and New users hide test accounts** (and a test teacher's classes) unless **Show test
   data** is on or People's **Test** filter is picked.
 - **Clean up guests** (Manage users) selects anonymous guests with no email, not in a class,
