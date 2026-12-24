@@ -16,13 +16,14 @@
 // behaviour (on only for staging, preview channels and local development).
 //
 // TEACH IT LIVE (AA-188, 2026-12-23): the one switch for the live kit's button (docs/live-kit.md).
-// PRODUCTION_TEACH_LIVE turns "Teach it live" on for every teacher on the live site. While it is
+// PRODUCTION_TEACH_LIVE turns "Teach it live" on for every teacher on the live site: ON since
+// 2026-12-24, after a live check with 12 browser students. If it is ever set back to
 // false, the button is on for staging, previews and local work; on the live site only a UAT-TEST
 // account or an admin sees it, and only after opening a page with ?live=preview (kept for the
 // visit). The switch only hides the button: what anyone may read or write is firestore.rules.
 (function () {
     var PRODUCTION_ESPANOL_CHECKS = true;
-    var PRODUCTION_TEACH_LIVE = false;
+    var PRODUCTION_TEACH_LIVE = true;
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }

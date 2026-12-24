@@ -3,7 +3,7 @@ id: teach-it-live
 title: Teach it live, and Present mode
 type: how
 summary: How a teacher runs The Dig with every student answering on their own device, what is kept, and how Present mode is different.
-verified: 2026-12-23
+verified: 2026-12-24
 help: teach-live
 draft: false
 public: false
