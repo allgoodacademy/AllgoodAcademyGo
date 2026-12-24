@@ -218,6 +218,12 @@ for (const [w, h] of [[1366, 650], [1024, 768], [390, 844]]) {
         await page.goto(base + CH);
         await until(() => page.isVisible('#startbtn'), 'the main button for a returning student');
         assert.match(await card(page, 'Conflict Has a Winner').innerText(), /Done/);
+        await page.click('#menu-toggle');
+        const menu = (await page.innerText('#topic-list')).replace(/\s+/g, ' ');
+        assert.match(menu, /Money as a Skill 0 of 8/, 'the menu counts 8 situations a topic');
+        assert.match(menu, /Conflict Has a Winner Done/);
+        await shot(page, `challenge-${w}-menu`);
+        await page.keyboard.press('Escape');
         await card(page, 'Money as a Skill').click(); await play(page, 8, 3);
         await page.click('#keepbtn'); await play(page, 8, 3);
         assert.equal(await screen(page), 's-res');

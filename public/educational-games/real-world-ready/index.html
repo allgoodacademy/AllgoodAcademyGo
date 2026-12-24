@@ -1855,7 +1855,7 @@ function closeM(){ const open = document.querySelector('.modal:not([hidden])'); 
 function topicMenu(withMore){
   const cur = viewing!==null && $('s-scen').classList.contains('on') ? scen(viewing).cat : null;
   $('topic-list').innerHTML = ORDER.map(k => { const d = answeredIn(k).length;
-    return `<button type="button" class="m-btn${k===cur?' current':''}" data-k="${k}"><span><span class="tdot" style="background:${TOPICS[k].color}" aria-hidden="true"></span>${TOPICS[k].title}</span><small>${d===8?'Done':d+' of 7'}</small></button>`; }).join('')
+    return `<button type="button" class="m-btn${k===cur?' current':''}" data-k="${k}"><span><span class="tdot" style="background:${TOPICS[k].color}" aria-hidden="true"></span>${TOPICS[k].title}</span><small>${d===8?'Done':d+' of 8'}</small></button>`; }).join('')
     + (total()===TOTAL_SCENARIOS ? `<button type="button" class="m-btn" data-k="results">Your results <span aria-hidden="true">→</span></button>` : '');
   $('topic-list').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { closeM(); b.dataset.k==='results' ? renderResults() : startTopic(b.dataset.k); });
   $('topic-more').hidden = !withMore; $('topic-h').textContent = withMore ? 'Menu' : 'Jump to a topic';
