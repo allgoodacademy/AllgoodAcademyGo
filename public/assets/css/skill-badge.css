@@ -59,7 +59,7 @@
 
 /* ---- the finish card (cream) ---- */
 .sf-card { margin: 18px auto; max-width: 560px; padding: 20px; border-radius: 16px; background: #FBF6EE; border: 1px solid #E8DFCE; color: #1C2B33; text-align: left; }
-.sf-card .sf-badges { display: flex; gap: 12px; justify-content: center; margin-bottom: 10px; }
+.sf-card .sf-badges { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 10px; }
 .sf-kicker { margin: 0; font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .sf-name { margin: 4px 0 6px; font-family: var(--font-display, 'Gelasio', Georgia, serif); font-size: 1.45rem; line-height: 1.25; color: #1C2B33; }
 .sf-cando, .sf-jodi, .sf-where { margin: 6px 0; line-height: 1.5; color: #2F3E46; }
