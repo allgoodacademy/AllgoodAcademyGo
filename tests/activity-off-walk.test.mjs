@@ -211,6 +211,13 @@ async function signIn(page, email, password = PW) {
         await signInWithEmailAndPassword(window.AuthCore.auth, e, p);
     }, { e: email, p: password });
 }
+// Home starts an anonymous session as it loads (startSession). Signing in before that has landed is a
+// race no person can run, and the anonymous one can win: wait for it first.
+async function signInAtHome(page, email) {
+    await page.goto(`${base}/`);
+    await uidOf(page);
+    await signIn(page, email);
+}
 async function openStudents(page, email) {
     await page.addInitScript(() => { try { localStorage.setItem('ag_role', 'teacher'); localStorage.setItem('ag_account', '1'); } catch (e) { /* */ } });
     await page.goto(`${base}/mission-control/`);
@@ -304,8 +311,7 @@ test('P-08: a child in a class: email instead of the button, the admin switches 
 
     // Control: tracking on, the simulation writes a session and events.
     const actx = await context(), ana = await newPage(actx);
-    await ana.goto(`${base}/`);
-    await signIn(ana, 'po1_ana@example.com');
+    await signInAtHome(ana, 'po1_ana@example.com');
     await PLAY[SIM](ana);
     await until(async () => { const n = await activity('po1_ana'); return n.sessions && n.events; }, 'with tracking on, records are written');
     // Older records of every kind, long enough ago that she would read as Quiet.
@@ -367,8 +373,7 @@ test('P-08: a child in a class: email instead of the button, the admin switches 
     // Two browsers, each a different lesson, then the whole lab.
     await playAll(ana, [LAB]);
     const bctx = await context({ width: 390, height: 844 }), second = await newPage(bctx);
-    await second.goto(`${base}/`);
-    await signIn(second, 'po1_ana@example.com');
+    await signInAtHome(second, 'po1_ana@example.com');
     assert.equal(await playAll(second, [SIM, NIVEL]), 'po1_ana');
     await sleep(1500);
     same(await activity('po1_ana'), NONE, 'two browsers, no records');
