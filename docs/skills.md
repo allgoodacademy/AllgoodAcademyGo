@@ -98,7 +98,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 
 ## Skill badges, for the student (AA-141, SB1)
 
-A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Home and Profile, **My badges** in the avatar menu, Comms' "See my badges"; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored.
+A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Profile, "See my badges" in the My skills bar on Home, **My badges** in the avatar menu; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored, except the goal a student picks (below).
 
 - **Earned** ("Badge earned"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
 - **On its way** ("1 of 2"): one moment. **Not yet**: none. My badges shows at most 4 Not yet skill badges, from modules the student's class has or they opened.
@@ -109,6 +109,19 @@ A student sees their own skills as badges: in the first section of **My badges**
 - **How it's earned, on the badge** (AA-154): every skill card says where it was shown, or "Get it right the first time in 2 different lessons" / "Right the first time in 1 of 2 lessons. One more shows it."; every milestone says what to finish.
 - **No Strong level yet** (AA-154 looked): "proved first-try in 3+ modules including a Challenge" is reachable for only 4 of today's 61 badgeable skills, so it would read as a locked tier for almost everything. Logged as a follow-up for after SD1.
 - `npm run check:invariants` (`[badges]`) holds every Earned badge to two first-try-right items from two different modules, on the demo's students and 400 made-up ones.
+
+### The My skills bar, and a student's goal (AA-206, IC1)
+
+The bar under the hero on student Home (`public/dashboard/my-skills.js`; its rules, pure, in `my-skills-core.js`; what each view draws in `my-skills-views.js`). It opens to one panel with three views, **Chart, Growth and Cards**. All of them count with the one `loadBadges()` read My badges and the lesson tiles use, through `chart()`, so they never disagree (`tests/my-skills.test.mjs` draws every view for made-up students and compares). Students read **mission**; the stored field, the events and teachers' screens say **goal**.
+
+- **Which skills it shows:** only badgeable skills that at least two different badge-counting lessons check (`earnableSkills()` in the badges core, worked out from the registry), plus any already earned. "4 of 68" on My badges counts the same ones. An area with none says "Lessons to try. No badges yet."
+- **Chart:** three questions sort the areas and answer in one sentence worked out from the numbers. **Growth:** skills earned over time, from `earnedAt` only; a skill with no date counts from the start of the line; months are the student's own time zone. **Cards:** a card an area, its skills beside it.
+- **The next mark** goes up by 5, and the last one is every skill there is. Never a percent, a rank or another student.
+- **Which views are on** is `SKILL_VIEWS` in `public/js/site-config.js`; with one left the tabs hide. The last view used is remembered on the device only. `skills_view` counts which view is used, in totals.
+- **A goal** is one of those skills, picked by the student: `users/{uid}.skillGoal { skill, at }`. Never a hard-feelings or `classTotalsOnly` skill, and never offered when no unanswered lesson could still count toward it.
+- **Order offered:** the class's focus skills, then On its way, then a mix of areas, three at a time.
+- **Earned** since they were last here: "Now you can say it:" for that visit, and the mission is cleared. **Missed** on the first try since it was picked: "Not there yet, and that's okay. Here's another way.", with the other lesson.
+- **Teachers** see the goal (Students, the student's panel, Reports → Skills → "Goals students picked") and can't set or change one. **Activity tracking off:** the goal stays in that browser; no profile field, no events.
 
 ### The 8 areas (badge colour and icon, by id prefix)
 

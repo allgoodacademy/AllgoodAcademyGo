@@ -1,6 +1,6 @@
 // CLASS FOCUS SKILLS: THE RULES (AA-134, FS1, approved by William in the mockup 2026-12-19).
 // No DOM, no Firestore: /dashboard/focus.js draws the sheet, the teacher's Home strip and the
-// Comms ask; /dashboard/showcase.js draws the students' "<Teacher> wants you to work on" shelf;
+// Comms ask; /dashboard/showcase.js draws the students' "<Teacher> wants you to work on:" pills;
 // /mission-control/teacher.js writes. tests/focus-skills.test.mjs runs this file.
 //
 // What a teacher picks, and where it is kept:

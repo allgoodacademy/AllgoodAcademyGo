@@ -91,7 +91,7 @@
       "id": "t-pro",
       "name": "Ms. Rivera · Pro, two classes",
       "who": "4th period (24 students: four Labs, a game and a simulation assigned) and Spanish 2 (8 students).",
-      "tip": "The “4th period is working on” strip sits on Home. Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial. AA-159: open the assigned Labs (Social Intelligence, Privacy & Security): “How 4th period is doing” with real numbers and “Reteach first”. Switch to Spanish 2: the historias keep their art.",
+      "tip": "The “4th period is working on” strip sits on Home. AA-206: Class → Students and Reports → Skills show the goals five students picked. Switch classes from the class pill (top right). Spanish 2 shows the Español report for El Mundial. AA-159: open the assigned Labs (Social Intelligence, Privacy & Security): “How 4th period is doing” with real numbers and “Reteach first”. Switch to Spanish 2: the historias keep their art.",
       "user": {
         "uid": "mk_teacher",
         "email": "ms.rivera@example.com",
@@ -112,7 +112,7 @@
       "id": "s-new",
       "name": "New student, no class code",
       "who": "First time on any device. Nobody told them where to start.",
-      "tip": "Pick “I’m a student” and look around. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
+      "tip": "Pick “I’m a student” and look around. AA-206: the My skills bar on Home asks “What do you want to be able to do?”: pick one, and Start opens its lesson. Press “My skills” to see Chart, Growth and Cards with nothing earned yet. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
       "user": null,
       "flags": {}
     },
@@ -121,7 +121,7 @@
       "id": "s-code",
       "name": "New student with a class code",
       "who": "Mr. Bell wrote BELL3P on the board.",
-      "tip": "Answer “No, I'm new”, type BELL3P in “Have a class code?”, pick a name, and see “From Mr. Bell” at the top of Home. Then switch to Mr. Bell: you’re on his roster.",
+      "tip": "Answer “No, I'm new”, type BELL3P in “Have a class code?”, pick a name, and see “From Mr. Bell” in Up next on Home. Then switch to Mr. Bell: you’re on his roster.",
       "user": null,
       "flags": {}
     },
@@ -130,7 +130,7 @@
       "id": "s-return",
       "name": "Student back on the same Chromebook",
       "who": "Faith O., Ms. Rivera’s 4th period. Never saved: her progress lives on this device.",
-      "tip": "Home leads with “Ms. Rivera wants you to work on”, then “From Ms. Rivera” and what’s done. The avatar menu shows “This device only” until she saves. AA-159: most Digital Decisions skills are Badge earned: open any Lab tile and look at “Badges earned”.",
+      "tip": "Home leads with the My skills bar (she has a mission), then “Up next”: what Ms. Rivera wants her to work on, what’s from Ms. Rivera, and what’s done. The avatar menu shows “This device only” until she saves. AA-159: most Digital Decisions skills are Badge earned: open any Lab tile and look at “Badges earned”.",
       "user": {
         "uid": "mk_s05",
         "isAnonymous": true,
@@ -173,7 +173,7 @@
       "id": "s-two-classes",
       "name": "Student in two classes (math + advisory)",
       "who": "Mia is in Mr. Chen's Math 7 and Ms. Adeyemi's Advisory.",
-      "tip": "Home shows “From Mr. Chen · Math 7” and “From Ms. Adeyemi · Advisory”, each with its own lesson, and Ms. Adeyemi's focus skills under her name only. Profile shows a card per class with the name each teacher sees (Mia T. in math, Mia in advisory). AA-159: one Badge earned (spotting a scam, her Advisory's focus skill), two On its way · 1 of 2 lessons, the rest Not yet: open Privacy & Security and compare its tile and “You'll practice” with My badges.",
+      "tip": "Home shows “From Mr. Chen · Math 7” and “From Ms. Adeyemi · Advisory”, each with its own lesson, and Ms. Adeyemi's focus skills in her row's heading only. Profile shows a card per class with the name each teacher sees (Mia T. in math, Mia in advisory). AA-159: one Badge earned (spotting a scam, her Advisory's focus skill), two On its way · 1 of 2 lessons, the rest Not yet: open Privacy & Security and compare its tile and “You'll practice” with My badges.",
       "user": {
         "uid": "mk_m00",
         "isAnonymous": true,
@@ -189,7 +189,7 @@
       "id": "s-badges",
       "name": "Student with skill badges",
       "who": "Rae K., Ms. Adeyemi's Advisory. Finished Privacy & Security, then played part of the Digital Decisions Challenge.",
-      "tip": "Open “My badges →” on Home: one page, two sections. Skill badges: four Badge earned (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
+      "tip": "AA-206: the My skills bar shows her mission (1 of 2 lessons). Press “My skills: 4” and switch between Chart, Growth and Cards; tap an area, then a skill; “Change my mission” offers three. “See my badges” opens one page, two sections. Skill badges: four Badge earned (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
       "user": {
         "uid": "mk_sb00",
         "isAnonymous": true,

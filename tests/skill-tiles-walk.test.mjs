@@ -120,7 +120,7 @@ async function leadMatchesMyBadges(page, expectAny) {
         return { id: t.id, title: t.name, skill: m[1], status: m[2] };
     });
     await dismissSave(page);
-    await page.click('.sc-mslink a');
+    await page.evaluate(() => { location.hash = '#badges'; });   // AA-206: Home's link is inside the My skills bar now
     await page.waitForSelector('#sc-skills .ms-card, #sc-skills .ms-empty', { timeout: WAIT });
     const cards = await page.evaluate(() => [...document.querySelectorAll('#sc-skills .ms-card')].map((c) => ({ name: c.querySelector('h3').textContent, status: c.querySelector('.ms-status').textContent.trim() })));
     const word = (s) => s.replace(/ · [A-Z][a-z]{2} \d+$/, '');

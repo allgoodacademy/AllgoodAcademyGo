@@ -103,10 +103,10 @@ const home = async (page) => {
     return page.evaluate(() => {
         const s = document.querySelector('#sc-hero-in .sc-slide');
         const txt = (q) => ((s.querySelector(q) || {}).textContent || '').trim();
-        const shelf = [...document.querySelectorAll('.sc-shelf')].find((x) => (x.querySelector('h2') || {}).textContent === 'Keep going');
+        const going = [...document.querySelectorAll('#sc-home-rows .sc-card')].filter((c) => (c.querySelector('.w') || {}).textContent === 'Keep going');   // in Up next (AA-206)
         const tile = document.querySelector('.sc-card[data-id="the-dig"]');
         return { eyebrow: txt('.sc-eyebrow'), title: txt('h1'), prog: txt('.sc-hprog'), btn: txt('.sc-btns a.go span:not(.sr)'),
-            shelf: shelf ? [...shelf.querySelectorAll('.sc-card')].map((c) => c.dataset.id) : [],
+            shelf: going.map((c) => c.dataset.id),
             tile: tile ? ((tile.querySelector('.sc-badge') || {}).textContent || '') : null, tileLine: tile ? (tile.querySelector('.sc-cap .s') || {}).textContent : '',
             overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
     });

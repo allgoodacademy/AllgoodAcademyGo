@@ -26,7 +26,7 @@ Then the card says "You're all set." with **Hide this**, unless it has a lesson 
 - Teachers who were here before the card (Reports already opened, or a student result from a week or more ago) never see it.
 - It never shows to students, or in a teacher's **See it as a student** view.
 - The Welcome tour no longer starts by itself after "I'm a teacher". It is still in Help.
-- What they pick shows on their Home as "<class> is working on", and their students see "<Teacher> wants you to work on" first on Home. A teacher who skipped it gets one Comms message, "What is <class> working on this term?" (at most one ask a week, shared with the check-in; two "Not now"s stop it until they assign something new). See the Help article "Tell us what your class is working on".
+- What they pick shows on their Home as "<class> is working on", and their students see "<Teacher> wants you to work on" at the top of **Up next**, the first row on their Home. A teacher who skipped it gets one Comms message, "What is <class> working on this term?" (at most one ask a week, shared with the check-in; two "Not now"s stop it until they assign something new). See the Help article "Tell us what your class is working on".
 
 ## Reply to a customer
 

@@ -30,11 +30,17 @@ let CAT = null;          // skills.json `skills`
 let REG = new Map();     // registry rows by id
 let STATES = new Map();  // skill id -> badgeStates entry (students)
 let loading = null;
+let loadedAs = '';       // 'teacher' (catalog only) or 'student' (their badge states too)
+let ALL = null;         // the student's whole loadBadges() answer: the My skills bar draws from this same read (AA-206)
+let failed = false;
 
 /* Read the catalog (and, for a student, their badge states). Resolves true once there is something
-   new to draw. A failed read leaves every tile on its thumbnail. */
-export function load({ teacher }) {
-    if (!loading) {
+   new to draw. A failed read leaves every tile on its thumbnail. Read once; again when a teacher's
+   look turns into a student's, and when `fresh` asks (back from a lesson to a kept page, AA-206). */
+export function load({ teacher, fresh = false }) {
+    if (!loading || fresh || (!teacher && loadedAs === 'teacher')) {
+        loadedAs = teacher ? 'teacher' : 'student';
+        failed = false;
         loading = (async () => {
             try {
                 if (teacher) {
@@ -42,16 +48,19 @@ export function load({ teacher }) {
                     CAT = st.catalog; REG = new Map(st.registry.map((m) => [m.id, m]));
                 } else {
                     const all = await loadBadges();
+                    ALL = all;
                     CAT = all.catalog; REG = new Map(all.registry.map((m) => [m.id, m]));
                     STATES = new Map(all.states.map((b) => [b.id, b]));
                 }
                 return true;
-            } catch (e) { console.warn('[SkillTiles] unavailable', e && e.message); return false; }
+            } catch (e) { failed = true; console.warn('[SkillTiles] unavailable', e && e.message); return false; }
         })();
     }
     return loading;
 }
 export const ready = () => !!CAT;
+export const badges = () => ALL;
+export const badgesFailed = () => failed;
 
 /* A student's badge for a skill. A skill with no entry has no counted item yet: Not yet. */
 const stateOf = (id) => STATES.get(id) || { id, state: 'not-yet', have: 0, earnedAt: null, shownIn: [] };

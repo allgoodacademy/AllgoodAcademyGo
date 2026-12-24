@@ -260,7 +260,12 @@ test('SL2: tile, Level 1, back at 6 of 12, reload, another device, Level 2, Done
     // The tile.
     await page.goto(`${base}/`);
     await dashboard(page);
-    await until(() => rowsOf(page), (r) => r.some((x) => /^From /.test(x.h) && x.has), 'the class row has it');
+    // AA-206: teacher work is in Up next, and its card says who it is from.
+    await until(() => page.evaluate(() => {
+        const up = [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => (x.querySelector('h2') || {}).textContent === 'Up next');
+        const why = up && up.querySelector('.sc-card[data-id="start-it"] .w');
+        return why ? why.textContent : '';
+    }), (w) => /^From /.test(w), 'Up next has it, from the teacher');
     const rows = await rowsOf(page);
     const at = rows.findIndex((r) => r.h === 'Skills Labs');
     assert.equal(rows[at - 1].h, 'AI Decisions', `Skills Labs comes right after the Lab Packs (${rows.map((r) => r.h).join(' | ')})`);

@@ -23,7 +23,11 @@
 // the live site only a UAT-TEST account or an admin sees it, and only after opening a page with
 // ?live=preview (kept for the visit). The switch only hides the button: what anyone may read or
 // write is firestore.rules.
+//
+// MY SKILLS VIEWS (AA-206, 2026-12-24): which views the My skills panel on student Home offers.
+// Take one out of SKILL_VIEWS and its tab is gone; with one left, the tabs hide. The same everywhere.
 (function () {
+    var SKILL_VIEWS = ['chart', 'growth', 'cards'];
     var PRODUCTION_ESPANOL_CHECKS = true;
     var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true };
 
@@ -63,6 +67,7 @@
         // Does THIS signed-in teacher see "Teach it live" on this lesson (its registry id)?
         teachLiveFor: function (user, lesson) { return PRODUCTION_TEACH_LIVE[lesson] === true || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         staging: staging || local,
+        SKILL_VIEWS: Object.freeze(SKILL_VIEWS),
         ESPANOL_CHECKS_ON: CHECKS_ON,
         // True only when ?checks=preview is on the URL. On its own it turns nothing on.
         checksPreviewAsked: previewAsked,

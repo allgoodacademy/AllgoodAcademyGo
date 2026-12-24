@@ -289,7 +289,7 @@ test('adminDeleteClass: a preview counts exactly and deletes nothing; a real run
     assert.equal(out.dryRun, true, 'a preview unless dryRun is false');
     assert.equal(out.code, CODE);
     assert.equal(out.members, 2);
-    assert.deepEqual(out.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, video_tallies: 1, live: 1, live_ballots: 1, live_results: 1, classroom_members: 2, classroom_assignments: 2, class_summary: 1, rescue_notes: 1, teacher_notices: 1, teacher_free_class: 1, profilesCleared: 3, summariesScrubbed: 0 });
+    assert.deepEqual(out.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, video_tallies: 1, live: 1, live_ballots: 1, live_results: 1, classroom_members: 2, classroom_assignments: 2, class_summary: 1, rescue_notes: 1, teacher_notices: 1, teacher_free_class: 1, profilesCleared: 3, goalsCleared: 0, summariesScrubbed: 0 });
     assert.equal(out.documents, 15);
     assert.equal(out.freeClassMarker, true);
     assert.deepEqual(out.students, { purged: 0, accounts: 0, documents: 0, skippedOtherClass: 0, skippedTeacher: 0 });
@@ -307,6 +307,25 @@ test('adminDeleteClass: a preview counts exactly and deletes nothing; a real run
     await denied(call('deleteClass', { code: CODE }, { uid: 'x', token: { email: 'teacher@school.org', email_verified: true } }));
     assert.ok((await root.collection('users').doc(only.uid).get()).exists);
     assert.ok(await auth.getUser(both.uid)); assert.ok(await auth.getUser(t.uid));
+});
+
+// AA-206: a student's skill goal goes with them, and with the only class they were in.
+test('skill goals: gone with a deleted student, and with a deleted class for a student in no other class', async () => {
+    const CODE = 'GOALCLS', KEEP = 'GOALKEEP';
+    const { only, both } = await seedClass(CODE, KEEP);
+    const joined = await call('createUser', { type: 'student', email: mail(), displayName: 'Joined, profile never moved' });
+    await root.collection('classroom_members').doc(`${CODE}_${joined.uid}`).set({ classroomCode: CODE, uid: joined.uid });
+    const goal = { skill: 'dc.safety.spot-scam', at: Timestamp.now() };
+    const prof = async (uid) => (await root.collection('users').doc(uid).get()).data();
+    for (const s of [only, both, joined]) await root.collection('users').doc(s.uid).set({ skillGoal: goal }, { merge: true });
+    const preview = await call('deleteClass', { code: CODE });
+    assert.equal(preview.counts.goalsCleared, 2);
+    assert.ok((await prof(only.uid)).skillGoal, 'a preview clears nothing');
+    await call('deleteClass', { code: CODE, dryRun: false, confirm: `DELETE ${CODE}` });
+    for (const s of [only, joined]) { const p = await prof(s.uid); assert.ok(p, 'the student stays'); assert.equal('skillGoal' in p, false); }
+    assert.equal((await prof(both.uid)).skillGoal.skill, goal.skill, 'still in a class: the goal stays');
+    await call('deleteUsers', { uids: [both.uid] });
+    assert.equal(await prof(both.uid), undefined, 'a deleted student\'s goal is gone with the profile');
 });
 
 test('adminDeleteClass with includeStudents: no document names the code, only the single-class student is purged, both audit rows', async () => {
@@ -344,7 +363,7 @@ test('adminDeleteClass finds what Mission Control\'s delete leaves behind', asyn
     await root.collection('classrooms').doc('GHOST1').delete();   // what the teacher's "Delete class" does
     const out = await call('deleteClass', { code: 'GHOST1' });
     assert.equal(out.classExists, false); assert.equal(out.found, true);
-    assert.deepEqual(out.counts, { classrooms: 0, presented_sessions: 1, rubric_scores: 0, video_tallies: 0, live: 0, live_ballots: 0, live_results: 0, classroom_members: 1, classroom_assignments: 0, class_summary: 0, rescue_notes: 0, teacher_notices: 0, teacher_free_class: 1, profilesCleared: 2, summariesScrubbed: 0 });
+    assert.deepEqual(out.counts, { classrooms: 0, presented_sessions: 1, rubric_scores: 0, video_tallies: 0, live: 0, live_ballots: 0, live_results: 0, classroom_members: 1, classroom_assignments: 0, class_summary: 0, rescue_notes: 0, teacher_notices: 0, teacher_free_class: 1, profilesCleared: 2, goalsCleared: 0, summariesScrubbed: 0 });
     await call('deleteClass', { code: 'GHOST1', dryRun: false, confirm: 'DELETE GHOST1' });
     assert.deepEqual(await docsNaming('GHOST1'), []);
     assert.ok((await root.collection('users').doc(s.uid).get()).exists, 'without includeStudents the student stays');
@@ -398,7 +417,7 @@ test('teacherDeleteClass: the class\'s own teacher leaves nothing naming the cod
     const preview = await teacherCall(t.uid, tEmail, { code: CODE.toLowerCase() });
     assert.equal(preview.dryRun, true);
     assert.equal(preview.includeStudents, false);
-    assert.deepEqual(preview.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, video_tallies: 1, live: 1, live_ballots: 1, live_results: 1, classroom_members: 2, classroom_assignments: 1, class_summary: 1, rescue_notes: 0, teacher_notices: 0, teacher_free_class: 0, profilesCleared: 3, summariesScrubbed: 3 });
+    assert.deepEqual(preview.counts, { classrooms: 1, presented_sessions: 1, rubric_scores: 1, video_tallies: 1, live: 1, live_ballots: 1, live_results: 1, classroom_members: 2, classroom_assignments: 1, class_summary: 1, rescue_notes: 0, teacher_notices: 0, teacher_free_class: 0, profilesCleared: 3, goalsCleared: 0, summariesScrubbed: 3 });
     assert.equal(preview.members, 2);
     assert.ok((await cls.get()).exists, 'a preview deletes nothing');
     await assert.rejects(teacherCall(t.uid, tEmail, { code: CODE, dryRun: false }), (e) => e.code === 'failed-precondition', 'no typed code');
@@ -768,6 +787,7 @@ test('setActivityOff: the preview changes nothing, and its counts are what the r
     await seedActivity('act1'); await seedActivity('act2');
     await root.collection('insider_people').doc('p0').set({ rows: [{ uid: 'act1', startModule: 'Privacy & Security', visits30: 4, days30: 1, weeks: [0, 0, 0, 0, 0, 0, 0, 1] }, { uid: 'act2', visits30: 4 }] });
     const U = root.collection('users').doc('act1');
+    await root.collection('users').doc('act1').set({ skillGoal: { skill: 'dc.safety.spot-scam', at: Timestamp.now() } }, { merge: true });   // AA-206
     const preview = await call('setActivityOff', { uid: 'act1', off: true });   // no dryRun sent: a preview
     assert.equal(preview.dryRun, true);
     assert.deepEqual(preview.counts, COUNTS);
@@ -775,6 +795,7 @@ test('setActivityOff: the preview changes nothing, and its counts are what the r
     assert.equal(preview.finishesKept, 1);
     assert.deepEqual(await everythingOf('act1'), COUNTS, 'nothing deleted');
     assert.equal((await U.get()).data().activityOff, undefined, 'nothing switched');
+    assert.ok((await U.get()).data().skillGoal, 'a preview keeps the goal');
     assert.equal((await U.collection('module_progress').doc('water-cycle').get()).exists, false);
 
     await assert.rejects(call('setActivityOff', { uid: 'act1', off: true, dryRun: false }), (e) => e.code === 'failed-precondition');
@@ -789,6 +810,7 @@ test('setActivityOff: the preview changes nothing, and its counts are what the r
 
     // What stays: account, class, place, score, and the simulation finish only the visit had.
     const p = (await U.get()).data();
+    assert.equal('skillGoal' in p, false, 'their skill goal goes (AA-206)');
     assert.equal(p.activityOff, true); assert.equal(p.displayName, 'Quiet Fox 12'); assert.equal(p.classroomCode, 'ROOM9');
     assert.ok((await root.collection('classroom_members').doc('ROOM9_act1').get()).exists);
     assert.equal((await U.collection('game_scores').doc('g1').get()).data().finalScore, 9);

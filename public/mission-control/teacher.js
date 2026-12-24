@@ -49,6 +49,7 @@ import {
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
 import { reportRows } from '/js/live-core.js';
+import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, skipsBadges, NEED } from '/js/skill-badges-core.js';
 import { createClass as createClassShared } from './classes.js';
 import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
 // The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
@@ -1779,6 +1780,43 @@ function skillWhere(row, step) {
     const title = MODULE_DATA[row.id] ? (MODULE_DATA[row.id].steps[step] || {}).title || '' : '';
     return { where: row.type === 'challenge' ? `Scenario ${step + 1}` : `Case ${step + 1}`, title };
 }
+/* THE SKILL A STUDENT PICKED AS A GOAL (AA-206, IC1): users/{uid}.skillGoal { skill, at }, theirs
+   alone to set, change or clear. null with none, with a skill the catalog no longer has, for a
+   student whose activity isn't recorded, and for a class-totals-only skill (never a goal). */
+function goalOf(s) {
+    const g = s && !s.activityOff && s.raw.row.role !== 'teacher' ? s.raw.row.skillGoal : null;
+    const k = g && state.skillCatalog && typeof g.skill === 'string' ? state.skillCatalog[g.skill] : null;
+    return k && !skillTotalsOnly({ id: g.skill }, state.skillCatalog) ? { id: g.skill, name: k.studentName || k.name, canDo: k.canDo || '', at: toMillis(g.at) } : null;
+}
+// "1 of 2 lessons": the student's own count (/js/skill-badges.js), from the answers read here.
+function goalHave(s, id) {
+    const registry = [...state.registryById.values()];
+    let tries = [];
+    for (const m of registry) {
+        if (!m.items || m.retired || skipsBadges(m)) continue;
+        if (MODULE_DATA[m.id]) tries = tries.concat(firstTriesFromAttempts(MODULE_DATA[m.id], s.raw.attempts));
+        else if (m.type === 'sim') tries = tries.concat(firstTriesFromRecord(m.id, s.raw.progress[m.id]));
+        else if (m.series) tries = tries.concat(firstTriesFromEvents((s.raw.events || []).filter((e) => e.module === m.id)));
+    }
+    const b = badgeStates({ firstTries: tries, registry, catalog: state.skillCatalog }).find((x) => x.id === id);
+    return b ? b.have : 0;
+}
+function goalPanel(s) {
+    const g = goalOf(s);
+    if (!g) return '';
+    const have = goalHave(s, g.id);
+    return `<div class="sec">Goal</div>
+      <div class="sgoal"><b>${esc(g.canDo)}</b><p class="meta">${have >= NEED ? 'Badge earned' : `${have} of ${NEED} lessons`}${g.at ? ` · picked ${esc(fmtDate(g.at))}` : ''}</p></div>`;
+}
+/* "Goals students picked", in Reports' Skills card: most picked first, with who. */
+function goalsHtml() {
+    const by = new Map();
+    for (const s of state.students) { const g = goalOf(s); if (g) (by.get(g.id) || by.set(g.id, { g, who: [] }).get(g.id)).who.push(s); }
+    const rows = [...by.values()].sort((a, b) => b.who.length - a.who.length || a.g.name.localeCompare(b.g.name));
+    return `<div class="sk-goals"><h3>Goals students picked</h3>${rows.length
+        ? `<ul>${rows.map(({ g, who }) => `<li><b>${esc(g.name)}</b> <span class="meta">${plural(who.length, 'student')}</span><div>${nameLinks(who)}</div></li>`).join('')}</ul>`
+        : '<p class="note">No goals picked yet.</p>'}</div>`;
+}
 const skillPct = (x) => `${Math.round(x * 100)}%`;
 const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');
 /* "Case", "Case or scenario", "Case, game round or video check", "story question": what the card's items are. */
@@ -1848,7 +1886,7 @@ function skillsCardHtml() {
     const labLine = labs.length > 1 ? `${labs.slice(0, -1).join(', ')} and ${labs[labs.length - 1]}` : labs[0];
     return `<section class="box sk-card" aria-labelledby="sk-h"><h2 id="sk-h">Skills</h2>
         <p class="sub">From ${esc(labLine)}. Each ${itemWords(mods)} practices a skill. This is the share of your students' answers that were right on the first try, weakest skill first.</p>
-        ${first}<ul class="sk-list">${list}</ul>${grid}
+        ${first}<ul class="sk-list">${list}</ul>${goalsHtml()}${grid}
         <p class="note">It's a first try, not a grade. Some Cases have several items; skills count each one. A skill needs ${SKILL_MIN_STUDENTS} students before it shows a number.</p></section>`;
 }
 function setupSteps(hasWork) {
@@ -2419,7 +2457,7 @@ function renderStudents() {
         const sel = state.selected.has(s.uid);
         return `<tr class="r${sel ? ' sel' : ''}" data-row="${esc(s.uid)}">
           <td class="cb"><input type="checkbox" data-tick="${esc(s.uid)}" aria-label="Select ${esc(s.name)}"${sel ? ' checked' : ''}></td>
-          <td><button class="nm" type="button" data-open="${esc(s.uid)}"><span class="av" style="background:${s.color}" aria-hidden="true">${esc(s.initials.slice(0, 1))}</span>${esc(s.name)}</button></td>
+          <td><button class="nm" type="button" data-open="${esc(s.uid)}"><span class="av" style="background:${s.color}" aria-hidden="true">${esc(s.initials.slice(0, 1))}</span>${esc(s.name)}</button>${goalOf(s) ? `<div class="ngoal">Goal: ${esc(goalOf(s).name)}</div>` : ''}</td>
           <td><div class="mini"><span class="bar" aria-hidden="true"><i style="width:${ids.length ? Math.round(done / ids.length * 100) : 0}%"></i></span><span class="meta">${done} of ${ids.length}</span>${extras ? `<span class="tag extra">+${extras} just for them</span>` : ''}</div></td>
           <td class="hm">${esc(s.activityOff ? '—' : s.lastSeen ? relativeTime(s.lastSeen) : 'Never')}</td>
           <td class="hm">${state.sessionsReadable && !s.activityOff ? esc(fmtMins(s.weekMs)) : '—'}</td>
@@ -2705,6 +2743,7 @@ function renderPanel(uid) {
       ${s.activityOff ? `<p class="pflags">${offTag(s)} <span class="why">${esc(ACTIVITY_OFF.explain)}</span></p>`
         : `<p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>`}
       ${panelFlags(s)}
+      ${goalPanel(s)}
       <div class="sec">Assigned work · tap to open</div>
       ${items || '<p class="empty">Nothing assigned yet.</p>'}
       ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">Assign something to ${esc(first)}</button>`}

@@ -531,10 +531,9 @@ test('ES1b: a teacher sees one Estampa, assigns all 3 levels once, and the stude
     // The class stores the three niveles (each still reports as its own module).
     await until(async () => ((await db.doc(`artifacts/${APP}/classrooms/${CODE}`).get()).data().assignedSims || []).slice().sort().join(' '), (x) => x === NIVELES.map((m) => m.id).sort().join(' '), 'the class stores the three niveles', 15000);
 
-    // The student: exactly ONE item for the Estampa under "From <teacher>", live, and one on /join/.
+    // The student: exactly ONE item for the Estampa from their teacher in Up next (AA-206), live, and one on /join/.
     const fromRow = () => dash.evaluate(() => {
-        const sh = [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => /^From /.test((x.querySelector('.sc-shelf-h h2') || {}).textContent || ''));
-        return sh ? [...sh.querySelectorAll('.sc-card')].map((c) => c.dataset.id) : null;
+        return [...document.querySelectorAll('#sc-home-rows .sc-card')].filter((c) => /^From /.test((c.querySelector('.w') || {}).textContent || '')).map((c) => c.dataset.id);
     });
     const ids = await until(fromRow, (r) => r && r.includes('estampas-heredia'), 'the Estampa reaches the student dashboard without a reload', 15000);
     assert.deepEqual(ids.filter((id) => /^estampas-heredia/.test(id)), ['estampas-heredia'], 'exactly one item for the Estampa');
@@ -543,7 +542,7 @@ test('ES1b: a teacher sees one Estampa, assigns all 3 levels once, and the stude
     await until(() => dash.evaluate(() => document.getElementById('sc-class-new').textContent), (x) => x === 'New from your teacher: Estampas · Heredia.', 'the live line names the Estampa once', 10000);
     await shot(dash, 'student-assigned-1366');
     await dash.setViewportSize({ width: 390, height: 844 });
-    await dash.evaluate(() => { const sh = [...document.querySelectorAll('#sc-home-rows .sc-shelf')].find((x) => /^From /.test(x.querySelector('h2').textContent)); sh.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); });
+    await dash.evaluate(() => { const sh = document.querySelector('#sc-home-rows .sc-shelf'); sh.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); });
     await shot(dash, 'student-assigned-390');
     await dash.setViewportSize({ width: 1366, height: 768 });
     // /join/'s list (the student's assigned items): one item, which opens at their next nivel.

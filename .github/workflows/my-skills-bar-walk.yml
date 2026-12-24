@@ -1,0 +1,46 @@
+# My skills bar walk (IC1, AA-206): a new student picks a mission from the bar on Home and Start opens
+# its lesson; the demo's Rae sees 4 and 3 in Chart, Growth, Cards and My badges; a view that breaks
+# never takes Home with it; an earned mission is said once; one set on one device shows on another; the
+# class's teacher sees it and another teacher is refused; with activity tracking off nothing is written. axe on every state, 1366 down to 390 and 200% zoom.
+# Headless Chromium against the LOCAL auth + Firestore emulators, so firestore.rules are the real ones.
+name: My skills bar walk
+
+on:
+  pull_request:
+    paths:
+      - 'firestore.rules'
+      - 'public/js/auth-core.js'
+      - 'public/js/activity-off.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/site-config.js'
+      - 'public/js/skill-*.js'
+      - 'public/dashboard/**'
+      - 'public/mission-control/**'
+      - 'public/data/**'
+      - 'scripts/demo-seed/base-seed.mjs'
+      - 'tests/my-skills-bar-walk.test.mjs'
+      - 'tests/helpers/live-walk.mjs'
+      - '.github/workflows/my-skills-bar-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:my-skills

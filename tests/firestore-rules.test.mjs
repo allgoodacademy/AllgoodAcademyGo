@@ -2501,6 +2501,61 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
   });
 }
 
+// THE SKILL GOAL (AA-206): users/{uid}.skillGoal = { skill, at }, the student's own pick.
+{
+  console.log('\nSKILL GOAL (AA-206)');
+  const kid = env.authenticatedContext('goal_kid', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const newbie = env.authenticatedContext('goal_new', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const stranger = env.authenticatedContext('goal_other', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const teacher2 = env.authenticatedContext('goal_teacher_2', { email: 'other-teacher@school.org' }).firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(CLASS(db, 'GOAL22'), { teacherUid: 'goal_teacher_2', teacherName: 'Mr Other', createdAt: 1 });
+    await setDoc(U(db, 'goal_teacher_2'), { role: 'teacher', classroomCode: 'GOAL22' });
+    await setDoc(U(db, 'goal_kid'), { role: 'student', classroomCode: 'KM7QPD', displayName: 'Goal Kid' });
+    await setDoc(MEMBER(db, 'KM7QPD', 'goal_kid'), { classroomCode: 'KM7QPD', uid: 'goal_kid', joinedAt: 1 });
+  });
+  const set = (db, skillGoal, uid = 'goal_kid') => setDoc(U(db, uid), { skillGoal }, { merge: true });
+  const good = { skill: 'dc.safety.spot-scam', at: serverTimestamp() };
+  await it('a student sets, changes and clears their own goal', async () => {
+    await assertSucceeds(set(kid, good));
+    await assertSucceeds(set(kid, { skill: 'sel.self.pause-reply', at: serverTimestamp() }));
+    await assertSucceeds(setDoc(U(kid, 'goal_kid'), { lastLogin: 3 }, { merge: true }));
+    await assertSucceeds(set(kid, deleteField()));
+    await assertSucceeds(set(kid, good));
+  });
+  await it('a new student\'s first profile write may carry one', async () => {
+    await assertSucceeds(setDoc(U(newbie, 'goal_new'), { role: 'student', skillGoal: good }));
+  });
+  await it('nothing but a short skill id and the server\'s time', async () => {
+    for (const skill of ['I want to stop fighting', 'spot-scam', 'DC.safety.spot-scam', 'dc.safety.spot scam', `dc.${'a'.repeat(60)}`, '', 7, null]) await assertFails(set(kid, { skill, at: serverTimestamp() }));
+    await assertFails(setDoc(U(kid, 'goal_kid'), { skillGoal: 'dc.safety.spot-scam' }, { merge: true }));
+    await assertFails(setDoc(U(kid, 'goal_kid'), { role: 'student', classroomCode: 'KM7QPD', skillGoal: { skill: 'dc.safety.spot-scam' } }));
+    await assertFails(set(kid, { ...good, note: 'typed words' }));
+    await assertFails(set(kid, { ...good, at: 5 }));
+    await assertFails(set(kid, { ...good, at: Timestamp.fromMillis(1) }));
+  });
+  await it('nobody else sets or clears it: a stranger, the class\'s teacher, another teacher', async () => {
+    for (const db of [stranger, teacher, teacher2]) {
+      await assertFails(set(db, good));
+      await assertFails(set(db, deleteField()));
+    }
+  });
+  await it('the class\'s teacher reads it; a stranger and another teacher cannot', async () => {
+    const got = await assertSucceeds(getDoc(U(teacher, 'goal_kid')));
+    if (got.data().skillGoal.skill !== 'dc.safety.spot-scam') throw new Error('the teacher did not get the goal');
+    await assertFails(getDoc(U(stranger, 'goal_kid')));
+    await assertFails(getDoc(U(teacher2, 'goal_kid')));
+  });
+  await it('with activityOff no goal can be set, and the rest of the profile still saves', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(U(ctx.firestore(), 'goal_kid'), { activityOff: true }, { merge: true }));
+    await assertFails(set(kid, { skill: 'dc.info.check-source', at: serverTimestamp() }));
+    await assertSucceeds(setDoc(U(kid, 'goal_kid'), { lastLogin: 4 }, { merge: true }));
+    await assertSucceeds(set(kid, deleteField()));
+    await assertFails(set(kid, good));
+  });
+}
+
 // ACTIVITY DETAILS OFF (AA-192). activityOff is server-only; with it on, the activity record
 // can't be written (an old tab or a cached script included), and progress still can.
 {

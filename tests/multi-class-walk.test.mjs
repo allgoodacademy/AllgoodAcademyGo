@@ -218,16 +218,14 @@ test('MC1: Home shows both teachers\' assignments, each under its teacher, with 
         pills: [...s.querySelectorAll('.fx-pill')].map((p) => p.textContent),
     })));
     const heads = shelves.map((s) => s.h);
-    assert.deepEqual(heads.slice(0, 4), [
-        'Ms. Rivera wants you to work on', 'From Ms. Rivera · Math',
-        'Mr. Okafor wants you to work on', 'From Mr. Okafor · Advisory',
-    ], `grouped by teacher, oldest class first (${heads.join(' / ')})`);
-    assert.deepEqual(shelves[1].ids, [MATH.sim], "Ms. Rivera's row holds her simulation only");
-    assert.deepEqual(shelves[3].ids, [ADV.lab], "Mr. Okafor's row holds his Lab only");
+    // AA-206: each teacher's focus skills sit in the heading of that teacher's own row.
+    assert.deepEqual(heads.slice(0, 2), ['From Ms. Rivera · Math', 'From Mr. Okafor · Advisory'], `grouped by teacher, oldest class first (${heads.join(' / ')})`);
+    assert.deepEqual(shelves[0].ids, [MATH.sim], "Ms. Rivera's row holds her simulation only");
+    assert.deepEqual(shelves[1].ids, [ADV.lab], "Mr. Okafor's row holds his Lab only");
     assert.deepEqual(shelves[0].pills, ['Three seconds first'], "Ms. Rivera's focus skills under her");
-    assert.deepEqual(shelves[2].pills, ['Spot a scam'], "Mr. Okafor's under him: never mixed");
-    assert.equal(shelves[1].note, 'Your class: Math');
-    assert.equal(shelves[3].note, 'Your class: Advisory');
+    assert.deepEqual(shelves[1].pills, ['Spot a scam'], "Mr. Okafor's under him: never mixed");
+    assert.equal(shelves[0].note, 'Your class: Math');
+    assert.equal(shelves[1].note, 'Your class: Advisory');
     assert.equal(await page.textContent('#sc-class-new'), '', 'no "New from" line on a first look');
     await page.evaluate(() => document.querySelector('#sc-home-rows').scrollIntoView({ block: 'start' }));
     await page.waitForTimeout(300);
@@ -376,7 +374,8 @@ test('MC1: leaving one class leaves only that one; Home keeps the other teacher\
     await page.goto(`${base}/#home`);
     await page.waitForFunction(() => window.agDash && window.agDash.settled && (window.agDash.classes || []).length === 1, null, { timeout: 25000 });
     const heads = await page.evaluate(() => [...document.querySelectorAll('#sc-home-rows > .sc-shelf h2')].map((h) => h.textContent));
-    assert.ok(heads.includes('From Ms. Rivera'), 'one class: the heading reads as before');
+    assert.equal(heads[0], 'Up next', 'one class: one row (AA-206)');
+    assert.match(await page.textContent('#sc-home-rows > .sc-shelf .sc-cap .w'), /^From Ms\. Rivera/, 'and her lesson first in it');
     assert.ok(!heads.some((h) => /Okafor/.test(h)));
     await kidCtx.close();
 });

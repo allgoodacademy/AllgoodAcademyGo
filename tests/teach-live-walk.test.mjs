@@ -237,7 +237,7 @@ for (const size of [LAPTOP, PHONE]) {
         // Home: no card, and The Dig at Case 3.
         await h.goto(`${base}/`); await h.waitForFunction(() => window.agDash && window.agDash.settled && document.querySelector('#sc-hero-in .sc-slide'), null, { timeout: 30000 });
         await h.waitForTimeout(500); assert.equal(await h.locator('.sc-livecard').count(), 0);
-        assert.match(await h.textContent('.sc-shelf:has(h2:text("Keep going"))').catch(() => h.textContent('#sc-hero-in')), /The Dig/); await shot(h, `${at}-20-home-after`);
+        assert.match(await h.textContent('.sc-shelf:has(h2:text("Up next"))').catch(() => h.textContent('#sc-hero-in')), /The Dig/); await shot(h, `${at}-20-home-after`);
         // What was sent: counts of the class only.
         assert.deepEqual(said.filter(([a]) => /^live_/.test(a)), [['live_start', { itemId: 'the-dig', count: 6 }], ['live_own_pace', { itemId: 'the-dig', stopsAnswered: 2, count: 6 }], ['live_end', { itemId: 'the-dig', stopsAnswered: 2, count: 6, rounds: 1 }]]);
         // Her class report has the counts.
