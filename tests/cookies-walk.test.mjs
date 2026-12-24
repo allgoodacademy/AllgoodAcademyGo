@@ -1,4 +1,4 @@
-// COOKIES WALK (CK1, AA-190): path P-05, and the promises in /privacy.html#cookies.
+// COOKIES WALK (CK1, AA-190): path P-06, and the promises in /privacy.html#cookies.
 //
 //   npm run test:cookies-walk   (starts the auth + firestore emulators, runs this file)
 //
@@ -215,7 +215,7 @@ test('a signed-in teacher: the dashboard and the sign-in page count, unless turn
 });
 
 for (const [width, height] of [[1366, 768], [390, 780]]) {
-    test(`P-05 at ${width}px: footer to Cookies, turn off by keyboard, remembered, back on, axe`, { skip, timeout: 60000 }, async () => {
+    test(`P-06 at ${width}px: footer to Cookies, turn off by keyboard, remembered, back on, axe`, { skip, timeout: 60000 }, async () => {
         const { ctx, page, google } = await visitor({ width, height });
         const status = page.locator('#counts-status'), btn = page.locator('#counts-btn');
         await page.goto(`${base}/home/`);
@@ -260,7 +260,7 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
     });
 }
 
-test('P-05 with Global Privacy Control: says it is already off, and asks for nothing', { skip, timeout: 60000 }, async () => {
+test('P-06 with Global Privacy Control: says it is already off, and asks for nothing', { skip, timeout: 60000 }, async () => {
     const { ctx, page, google } = await visitor({ gpc: true });
     await page.goto(`${base}/privacy.html#cookies`);
     assert.match(await page.locator('#counts-status').innerText(), /^Your browser sends Global Privacy Control, so Google Analytics is off here\./);
