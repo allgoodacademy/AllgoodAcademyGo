@@ -28,7 +28,7 @@ The My skills bar (AA-206) is the slim dark bar under the big picture on a stude
 - The next-lesson button picks the first graded item for that skill they haven't answered: a lesson their teacher assigned first, then the lesson that teaches the skill best, then the Challenge of a pack they started, then anything else. Assignments stay at the top of Home.
 - Saved and unsaved students both have badges: they live with the account's answers, like progress. A student who never saved and changes device starts again, as with progress.
 - The mission (a goal on teachers' screens): one at a time, picked from our list, never typed. The student can change or remove it any time. When its badge is earned the bar says "Now you can say it" once and the mission clears.
-- Teachers see goals in three places: under the name on the **Students** list ("Goal: Spot a scam"), in the student's panel (with "1 of 2 lessons" and the date), and in **Reports**, on the Skills card, under "Goals students picked". A teacher can't set or change a goal.
+- Teachers see goals in three places: under the name on the **Students** list ("Goal: Spot a scam"), in the student's panel (with "1 of 2 lessons" and the date), and in **Reports**, on the Skills card, under "Goals students picked". That card shows as soon as a class has a student, even with nothing assigned. A teacher can't set or change a goal.
 - Teachers don't see badges (the class's skills are on Mission Control's Skills card).
 - With activity tracking off, the mission stays on that device and the teacher doesn't see it.
 - The panel opens on the view the student used last, on that device only. We count which view students use, only as totals: no screen shows a teacher or anyone else one student's choice.
