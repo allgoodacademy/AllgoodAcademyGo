@@ -166,7 +166,9 @@ async function joinPage(page, code, nickname) {
     if (await ask.isVisible().catch(() => false)) await ask.click();
     await page.fill('#nickname', nickname);
     await page.click('#join-btn');
-    const uid = await page.evaluate(async () => (await window.AuthCore.waitForAuthReady()).uid);
+    // Join signs her in, and on a slow machine that is still on its way here: share that sign-in
+    // (waitForAuthReady would answer "nobody yet").
+    const uid = await page.evaluate(async () => (await window.AuthCore.anonymousSessionOnly()).uid);
     for (let i = 0; i < 60 && !(await has(`classroom_members/${code}_${uid}`)); i++) await new Promise((r) => setTimeout(r, 250));
     assert.ok(await has(`classroom_members/${code}_${uid}`), `${nickname} joined`);
     await page.waitForTimeout(400);   // the profile write that follows the membership
