@@ -433,6 +433,30 @@ test('a saved student\'s goal follows them; their teacher sees it, another teach
     for (const d of [a, b, T1, T2]) await d.ctx.close();
 });
 
+test('Reports shows the goals in a class with nothing assigned, once it has a student', { skip, timeout: 120000 }, async () => {
+    const EMPTY = `MKE${RUN}`, uid = `mkfirst_${RUN}`;
+    const T = await teacher('mkt3', [EMPTY], WIDE, { assignedModules: [], assignedGames: [], assignedSims: [] });
+    const t = T.page;
+    const reports = async () => {
+        await t.goto(`${base}/#reports`); await t.reload();
+        await t.waitForSelector('#pane-reports .rtabs', { state: 'visible', timeout: 30000 });
+        const card = t.locator('#pane-reports .sk-card');
+        return await card.count() ? (await card.textContent()).replace(/\s+/g, ' ').trim() : null;
+    };
+    await t.goto(`${base}/mission-control/`);
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 });
+    assert.equal(await reports(), null, 'nobody has joined: no card');
+    await D(`users/${uid}`).set({ role: 'student', displayName: 'Rae', classroomCode: EMPTY });
+    await join(uid, EMPTY, 'Rae K.');
+    assert.equal(await reports(), 'SkillsGoals students pickedNo goals picked yet.');
+    await D(`users/${uid}`).set({ skillGoal: { skill: OUT, at: new Date() } }, { merge: true });
+    assert.match(await reports(), new RegExp(`^SkillsGoals students picked ?${CAT[OUT].studentName} 1 student ?Rae K\\.$`));
+    await axe(t, 'Reports with goals and nothing assigned');
+    await shot(t, '17-reports-goals-only');
+    assert.deepEqual(T.errors, []);
+    await T.ctx.close();
+});
+
 test('activity tracking off: the goal stays in this browser and nothing is written', { skip, timeout: 120000 }, async () => {
     const { ctx, page, errors } = await device(WIDE);
     await ctx.addInitScript(() => { try { localStorage.setItem('ag_no_activity', '1'); } catch (e) { /* */ } });

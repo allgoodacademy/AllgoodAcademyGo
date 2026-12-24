@@ -1741,7 +1741,7 @@ function renderReports() {
             ${mine.map((id) => workRow(id, assigned.includes(id) && !items.includes(id))).join('')}
             <p class="note">Counts include only students who joined this class.</p></div>`
         : `<div class="box"><p class="empty">${tab.none} <a class="link" href="${tab.href}">Assign one from ${tab.from}.</a></p></div>`;
-    pane.innerHTML = `${skills}<div class="rtabs" role="tablist" aria-label="Reports, by kind of work">${tabs}</div>
+    pane.innerHTML = `${skills || goalsCardHtml()}<div class="rtabs" role="tablist" aria-label="Reports, by kind of work">${tabs}</div>
         <div role="tabpanel" id="rpanel" aria-labelledby="rtab-${cur}" tabindex="0">${body}</div>`;
     syncReportsView();
 }
@@ -1816,6 +1816,13 @@ function goalsHtml() {
     return `<div class="sk-goals"><h3>Goals students picked</h3>${rows.length
         ? `<ul>${rows.map(({ g, who }) => `<li><b>${esc(g.name)}</b> <span class="meta">${plural(who.length, 'student')}</span><div>${nameLinks(who)}</div></li>`).join('')}</ul>`
         : '<p class="note">No goals picked yet.</p>'}</div>`;
+}
+/* A class with students and no skill-tagged work yet: the same card, goals only. A student can pick
+   one before anything is assigned, and their bar says "Your teacher can see this" (AA-206).
+   state.skillsShown stays false: there are no skill numbers here to have looked at. */
+function goalsCardHtml() {
+    if (!state.skillCatalog || !state.students.length) return '';
+    return `<section class="box sk-card" aria-labelledby="sk-h"><h2 id="sk-h">Skills</h2>${goalsHtml()}</section>`;
 }
 const skillPct = (x) => `${Math.round(x * 100)}%`;
 const skillBand = (x) => (x >= 0.7 ? 'hi' : x >= 0.5 ? 'mid' : 'lo');

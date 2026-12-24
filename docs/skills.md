@@ -121,7 +121,7 @@ The bar under the hero on student Home (`public/dashboard/my-skills.js`; its rul
 - **A goal** is one of those skills, picked by the student: `users/{uid}.skillGoal { skill, at }`. Never a hard-feelings or `classTotalsOnly` skill, and never offered when no unanswered lesson could still count toward it.
 - **Order offered:** the class's focus skills, then On its way, then a mix of areas, three at a time.
 - **Earned** since they were last here: "Now you can say it:" for that visit, and the mission is cleared. **Missed** on the first try since it was picked: "Not there yet, and that's okay. Here's another way.", with the other lesson.
-- **Teachers** see the goal (Students, the student's panel, Reports → Skills → "Goals students picked") and can't set or change one. **Activity tracking off:** the goal stays in that browser; no profile field, no events.
+- **Teachers** see the goal (Students, the student's panel, Reports → Skills → "Goals students picked", which shows in any class with students, even with no skill-tagged work yet) and can't set or change one. **Activity tracking off:** the goal stays in that browser; no profile field, no events.
 
 ### The 8 areas (badge colour and icon, by id prefix)
 
