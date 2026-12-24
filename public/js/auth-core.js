@@ -30,6 +30,7 @@ import {
 import {
     getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import { deviceOff } from '/js/activity-off.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyAf2SO8xovrApl52udUUoR1n9WBnERr_ko",
@@ -91,6 +92,9 @@ function randomNickname() {
     const num = Math.floor(Math.random() * 90 + 10);
     return `${a} ${n} ${num}`;
 }
+
+// AA-192: uid -> is activity tracking off for this account. Only once really read (getAccount).
+const accountOff = new Map();
 
 function userRef(uid) {
     return doc(db, 'artifacts', appId, 'users', uid);
@@ -194,6 +198,7 @@ async function doWriteStudentProfile(user, fields) {
         ...(data.role ? {} : { role: 'student' }),
         lastLogin: serverTimestamp(),
         ...fields,
+        ...(teacherShouldKnow(data, fields) ? { activityOffDevice: true } : {}),   // AA-192
         displayName,
     }, { merge: true });
     if (user.displayName !== displayName) {
@@ -218,6 +223,9 @@ async function startSession() {
     markSignedIn();
     if (user.isAnonymous) {
         engaged.then(() => writeStudentProfile(user)).catch((e) => console.error('[AuthCore] profile write failed', e));
+    } else if (deviceOff() === true) {
+        // A saved student's profile is not rewritten on a visit; the note for their teacher still is.
+        noteDeviceOff(user).catch((e) => console.warn('[AuthCore] activity-off note not saved', e && e.code));
     }
     return user;
 }
@@ -307,6 +315,7 @@ function teacherPasswordReset(email) {
 async function getAccount(uid) {
     const snap = await getDoc(userRef(uid));
     const data = snap.exists() ? snap.data() : {};
+    accountOff.set(uid, data.activityOff === true);   // AA-192: the newest answer, for activityAllowed()
     return {
         role: data.role || 'student',
         displayName: data.displayName || null,
@@ -318,7 +327,53 @@ async function getAccount(uid) {
         // An account an admin marked as a test account in Insider (Users). Telemetry copies
         // it onto sessions and events so Insider can leave test visits out of its figures.
         isTest: data.isTest === true,
+        // AA-192: activity tracking is off for this student (admin only, firestore.rules #2), or
+        // was turned off on a browser they use (activityOffDevice, for their teacher's note).
+        activityOff: data.activityOff === true,
+        activityOffDevice: data.activityOffDevice === true,
     };
+}
+
+// --- ACTIVITY TRACKING OFF (AA-192, PO1). May this browser record activity for this account?
+// /js/activity-off.js says what activity is. Telemetry has the same gate inside; this is for every
+// other activity write (launches, attempts, ratings, join_q) and for what depends on them (rating
+// cards, skill badges). FAILS CLOSED: an account that can't be read resolves false, and is asked
+// again next time. A readable answer is kept for the page; if the account is switched off after
+// that, firestore.rules refuse the write.
+async function activityAllowed(user = auth.currentUser) {
+    if (deviceOff() !== false) return false;
+    if (!user) return true;   // no account yet: there is nothing to have been switched off
+    if (!accountOff.has(user.uid)) {
+        try { await getAccount(user.uid); } catch (e) { return false; }
+    }
+    return !accountOff.get(user.uid) && deviceOff() === false;
+}
+
+// One answer in a lab or Challenge: game_scores/{sessionId}/scenario_attempts/{key}. Activity, so
+// gated. The game_scores document itself is progress and is each page's own write.
+async function saveAttempt(sessionId, key, data) {
+    const user = auth.currentUser;
+    if (!user || !sessionId || !(await activityAllowed(user))) return false;
+    await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', sessionId, 'scenario_attempts', key), {
+        ...data, timestamp: serverTimestamp(),
+    });
+    return true;
+}
+
+// The browser's switch, for the class teacher's note: users/{uid}.activityOffDevice, true or false
+// and nothing else. Written only for a student in a class whose browser has the switch on; cleared
+// only by turning it back on (/privacy.html), never by another device.
+const teacherShouldKnow = (data, fields = {}) => deviceOff() === true && data.role !== 'teacher'
+    && !!(fields.classroomCode || data.classroomCode) && data.activityOffDevice !== true;
+async function noteDeviceOff(user) {
+    const snap = await getDoc(userRef(user.uid));
+    if (snap.exists() && teacherShouldKnow(snap.data())) await setDoc(userRef(user.uid), { activityOffDevice: true }, { merge: true });
+}
+async function clearDeviceOff() {
+    const user = auth.currentUser;
+    if (!user) return;
+    const snap = await getDoc(userRef(user.uid));
+    if (snap.exists() && snap.data().activityOffDevice === true) await setDoc(userRef(user.uid), { activityOffDevice: false }, { merge: true });
 }
 
 // The legacy restore ("Have an old code?") that copied a pre-2026-11 Recruit Code's or old
@@ -467,6 +522,8 @@ async function submitCourseFeedback({ gameName, rating, feedback, source }) {
         try { user = await anonymousSessionOnly(); } catch (e) { user = null; }
     }
     if (!user) { reportRatingFailure('no_session', source); return false; }
+    // AA-192: activity tracking is off (or can't be told): not saved, and not a failure to report.
+    if (!(await activityAllowed(user))) { console.info('[AuthCore] rating not saved: activity tracking is off'); return false; }
     const id = feedbackDocId(user.uid, gameName);
     const ref = doc(db, 'artifacts', appId, 'course_feedback', id);
     const first = !ratingSeen.has(id);
@@ -710,5 +767,6 @@ window.AuthCore = {
     sendMessage, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
+    activityAllowed, saveAttempt, clearDeviceOff,
     onAuthStateChanged, signOut,
 };

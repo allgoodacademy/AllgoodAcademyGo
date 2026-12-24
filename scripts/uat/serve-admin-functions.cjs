@@ -24,7 +24,7 @@ initializeApp({ projectId: 'allgood-academy' });
 const sent = [];
 const deps = { db: getFirestore(), auth: getAuth(), appId: 'allgood-academy', FieldValue, Timestamp, log: console };
 const admin = createAdminUsers({ ...deps, from: 'Allgood Academy <learning@allgoodacademy.com>', sendMail: async (o) => { sent.push(o); console.log('[mail not sent, local]', o.to, o.subject); } });
-const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.updateUser, adminSetPassword: admin.setPassword, adminSendPasswordReset: admin.sendPasswordReset, adminDeleteUsers: admin.deleteUsers, adminDeleteClass: admin.deleteClass };
+const HANDLERS = { adminCreateUser: admin.createUser, adminUpdateUser: admin.updateUser, adminSetPassword: admin.setPassword, adminSendPasswordReset: admin.sendPasswordReset, adminDeleteUsers: admin.deleteUsers, adminSetActivityOff: admin.setActivityOff, adminDeleteClass: admin.deleteClass };
 // AA-75: Mission Control's teacher delete, and Insider's Inbox actions and Message teachers.
 // Email is not sent locally: each one is logged and kept in `sent`.
 HANDLERS.teacherDeleteClass = admin.teacherDeleteClass;

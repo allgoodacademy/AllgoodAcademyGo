@@ -2454,6 +2454,67 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
   });
 }
 
+// ACTIVITY DETAILS OFF (AA-192). activityOff is server-only; with it on, the activity record
+// can't be written (an old tab or a cached script included), and progress still can.
+{
+  console.log('\nACTIVITY OFF (AA-192)');
+  const kid = env.authenticatedContext('off_1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const A = (db, ...p) => doc(db, 'artifacts', APP, ...p);
+  const flag = (v) => env.withSecurityRulesDisabled((ctx) => setDoc(U(ctx.firestore(), 'off_1'), { activityOff: v }, { merge: true }));
+  const session = { uid: 'off_1', module: 'ddc', startedAt: 1 };
+  const event = { schema: 1, uid: 'off_1', role: 'student', isGuest: true, module: 'ddc', gameName: 'x', stream: 'core', sessionId: 'so1', event: 'step', step: 1, device: 'desktop', clientTs: 1 };
+  const activity = (n) => [
+    ['session', () => setDoc(A(kid, 'sessions', `so_${n}`), session)],
+    ['event', () => setDoc(A(kid, 'events', `eo_${n}`), event)],
+    ['launch', () => setDoc(A(kid, 'users', 'off_1', 'launches', `lo_${n}`), { courseName: 'x' })],
+    ['answer', () => setDoc(A(kid, 'users', 'off_1', 'game_scores', 'g1', 'scenario_attempts', `ao_${n}`), { score: 1 })],
+    ['rating', () => setDoc(A(kid, 'course_feedback', `off_1_m${n}`), { uid: 'off_1', rating: 5 })],
+  ];
+  const progress = () => Promise.all([
+    assertSucceeds(setDoc(PROGRESS(kid, 'off_1', 'ddc'), { highestUnlocked: 3 }, { merge: true })),
+    assertSucceeds(setDoc(A(kid, 'users', 'off_1', 'game_scores', 'g1'), { completed: true }, { merge: true })),
+    assertSucceeds(setDoc(U(kid, 'off_1'), { lastLogin: 2 }, { merge: true })),
+    assertSucceeds(getDoc(PROGRESS(kid, 'off_1', 'ddc'))),
+  ]);
+  await it('a visitor with no profile yet records activity as before', async () => {
+    for (const [, write] of activity(0)) await assertSucceeds(write());
+  });
+  await it('no browser can set activityOff: not on create, not on update, not the class teacher, not an admin', async () => {
+    await assertFails(setDoc(U(kid, 'off_1'), { role: 'student', activityOff: true }));
+    await assertFails(setDoc(U(kid, 'off_1'), { role: 'student', activityOff: false }));
+    await assertSucceeds(setDoc(U(kid, 'off_1'), { role: 'student', displayName: 'Quiet Fox', classroomCode: 'KM7QPD' }));
+    await assertFails(setDoc(U(kid, 'off_1'), { activityOff: true }, { merge: true }));
+    await assertFails(setDoc(U(teacher, 'off_1'), { activityOff: true }, { merge: true }));
+    await assertFails(setDoc(U(admin, 'off_1'), { activityOff: true }, { merge: true }));
+  });
+  await it('no browser can clear or change activityOff once it is set', async () => {
+    await flag(true);
+    await assertFails(setDoc(U(kid, 'off_1'), { activityOff: false }, { merge: true }));
+    await assertFails(setDoc(U(kid, 'off_1'), { activityOff: deleteField() }, { merge: true }));
+    await assertFails(setDoc(U(kid, 'off_1'), { role: 'student', displayName: 'Quiet Fox' }), 'a whole-document write would drop it');
+    await assertFails(setDoc(U(admin, 'off_1'), { activityOff: false }, { merge: true }));
+  });
+  for (const [name, write] of activity(1)) await it(`with activityOff, a new ${name} is refused`, async () => { await assertFails(write()); });
+  await it('with activityOff, an open session or an old rating cannot be updated either', async () => {
+    await assertFails(setDoc(A(kid, 'sessions', 'so_0'), { activeMs: 9 }, { merge: true }));
+    await assertFails(setDoc(A(kid, 'course_feedback', 'off_1_m0'), { rating: 1 }, { merge: true }));
+  });
+  await it('with activityOff, the place, the score and the rest of the profile still save', progress);
+  await it('one student\'s activityOff never stops another', async () => {
+    await assertSucceeds(setDoc(A(student, 'sessions', 'so_other'), { uid: 'student_1', module: 'ddc', startedAt: 1 }));
+  });
+  await it('turned back on, new activity is recorded again', async () => {
+    await flag(false);
+    for (const [, write] of activity(2)) await assertSucceeds(write());
+  });
+  await it('activityOffDevice: the student\'s own true or false, never text, and it stops nothing here', async () => {
+    await assertSucceeds(setDoc(U(kid, 'off_1'), { activityOffDevice: true }, { merge: true }));
+    await assertFails(setDoc(U(kid, 'off_1'), { activityOffDevice: 'mum asked' }, { merge: true }));
+    await assertFails(setDoc(U(teacher, 'off_1'), { activityOffDevice: false }, { merge: true }));
+    await assertSucceeds(setDoc(U(kid, 'off_1'), { activityOffDevice: false }, { merge: true }));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

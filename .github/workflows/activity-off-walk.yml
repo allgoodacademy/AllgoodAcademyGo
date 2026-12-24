@@ -1,0 +1,45 @@
+# ACTIVITY OFF WALK (AA-192, PO1): a parent turns activity tracking off, at home and for a child in a
+# class; lessons finish, nothing is recorded, and the teacher sees the finish and the note.
+# Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Activity off walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/privacy.html'
+      - 'public/js/activity-off*.js'
+      - 'public/js/auth-core.js'
+      - 'public/js/telemetry.js'
+      - 'public/js/game-finish.js'
+      - 'public/js/rating-core.js'
+      - 'public/js/pageview.js'
+      - 'public/dashboard/**'
+      - 'public/insider/**'
+      - 'public/mission-control/**'
+      - 'functions/admin-users.js'
+      - 'firestore.rules'
+      - 'tests/activity-off-walk.test.mjs'
+      - '.github/workflows/activity-off-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
+      - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:activity-off-walk

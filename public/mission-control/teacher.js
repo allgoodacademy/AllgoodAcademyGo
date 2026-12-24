@@ -34,7 +34,7 @@ import {
     toMillis, relativeTime, initialsOf,
     gameSessionsFromTelemetry, soeSessionsFromScores, drillSoe, SOE_RETEACH_MIN_PLAYERS,
     buildCatalog, assignmentSummary, GAME_MINUTES,
-    attentionList, perStepTiming,
+    attentionList, perStepTiming, ACTIVITY_OFF,
     unionAssigned, extrasFromDoc,
     choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
@@ -2081,7 +2081,7 @@ function studentRowsFor(it, who, cfg = null) {
         if (it.kind === 'story' && cfg) {
             const r = studentStory(it, cfg, s);
             const answered = r.puertas.filter((p) => p.answered).length;
-            result = answered ? `${r.puertas.filter((p) => p.right).length} of ${r.puertas.length} Puertas on the first try` : (r.opened ? 'Opened' : 'Not started');
+            result = answered ? `${r.puertas.filter((p) => p.right).length} of ${r.puertas.length} Puertas on the first try` : (st.done ? 'Finished' : r.opened ? 'Opened' : 'Not started');
             const c = s.raw && s.raw.progress && s.raw.progress[it.id] && s.raw.progress[it.id].checks;
             const need = (checks && checks.slots && checks.slots.length) || 5;
             if (c && Array.isArray(c.emb) && c.emb.length >= need) before = `${c.emb.filter((x) => Number(x) > 0).length} of ${need}`;
@@ -2095,7 +2095,8 @@ function studentRowsFor(it, who, cfg = null) {
             const p = simProgress(s, it);
             result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
         }
-        return { uid: s.uid, name: s.name, done: st.done, started: st.started, result, before, after, ms: timeOn(s, it) };
+        if (st.unknown) result = ACTIVITY_OFF.label;   // AA-192
+        return { uid: s.uid, name: s.name, unknown: !!st.unknown, done: st.done, started: st.started, result, before, after, ms: timeOn(s, it) };
     });
     const times = rows.filter((r) => r.done && r.ms > 0).map((r) => r.ms).sort((a, b) => a - b);
     const median = times.length >= 3 ? times[Math.floor((times.length - 1) / 2)] : 0;
@@ -2106,9 +2107,9 @@ function studentsHtml(it, who, cfg = null) {
     if (!who.length) return '';
     const rows = studentRowsFor(it, who, cfg);
     const ba = rows.some((r) => r.before || r.after);
-    const open = rows.filter((r) => !r.done);
+    const open = rows.filter((r) => !r.done && !r.unknown);
     const body = rows.map((r) => `<tr><td><button class="link" type="button" data-open="${esc(r.uid)}">${esc(r.name)}</button></td>
-        <td>${r.done ? 'Yes' : (r.started ? 'Not yet' : 'Not started')}</td>
+        <td>${r.done ? 'Yes' : (r.unknown ? '—' : r.started ? 'Not yet' : 'Not started')}</td>
         <td>${esc(r.result)}</td>
         ${ba ? `<td>${r.before || r.after ? `${esc(r.before || '—')} → ${esc(r.after || '—')}` : '—'}</td>` : ''}
         <td>${state.sessionsReadable && r.ms ? esc(fmtMins(r.ms)) : '—'}${r.fast ? ' <span class="fast">fast finish</span>' : ''}</td></tr>`).join('');
@@ -2381,6 +2382,10 @@ function flagTags(s) {
         return `<span class="tag flag ${k}" title="${esc(w.explain)}">${esc(w.label)}<span class="sr">: ${esc(w.explain)}</span></span>`;
     }).join(' ');
 }
+// AA-192: the note on a student whose activity isn't recorded. Never who asked, or why.
+function offTag(s) {
+    return s && s.activityOff ? `<span class="tag flag off" title="${esc(ACTIVITY_OFF.explain)}">${esc(ACTIVITY_OFF.label)}<span class="sr">: ${esc(ACTIVITY_OFF.explain)}</span></span>` : '';
+}
 function flagCountLine(students = state.students) {
     const c = flagCounts(students);
     return `${c.quiet} quiet · ${c.struggling} need${c.struggling === 1 ? 's' : ''} support`;
@@ -2410,14 +2415,14 @@ function renderStudents() {
         const done = ids.filter((id) => statusFor(s, id).done).length;
         const extras = s.mine.extraModules.length + s.mine.extraGames.length + s.mine.extraSims.length;
         const allDone = ids.length && done === ids.length;
-        const tag = [allDone ? '<span class="tag ok">All done</span>' : '', flagTags(s)].filter(Boolean).join(' ');
+        const tag = [allDone ? '<span class="tag ok">All done</span>' : '', flagTags(s), offTag(s)].filter(Boolean).join(' ');
         const sel = state.selected.has(s.uid);
         return `<tr class="r${sel ? ' sel' : ''}" data-row="${esc(s.uid)}">
           <td class="cb"><input type="checkbox" data-tick="${esc(s.uid)}" aria-label="Select ${esc(s.name)}"${sel ? ' checked' : ''}></td>
           <td><button class="nm" type="button" data-open="${esc(s.uid)}"><span class="av" style="background:${s.color}" aria-hidden="true">${esc(s.initials.slice(0, 1))}</span>${esc(s.name)}</button></td>
           <td><div class="mini"><span class="bar" aria-hidden="true"><i style="width:${ids.length ? Math.round(done / ids.length * 100) : 0}%"></i></span><span class="meta">${done} of ${ids.length}</span>${extras ? `<span class="tag extra">+${extras} just for them</span>` : ''}</div></td>
-          <td class="hm">${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'Never')}</td>
-          <td class="hm">${state.sessionsReadable ? esc(fmtMins(s.weekMs)) : '—'}</td>
+          <td class="hm">${esc(s.activityOff ? '—' : s.lastSeen ? relativeTime(s.lastSeen) : 'Never')}</td>
+          <td class="hm">${state.sessionsReadable && !s.activityOff ? esc(fmtMins(s.weekMs)) : '—'}</td>
           <td>${tag}</td>
           <td class="mo">${s.raw.row.role === 'teacher' ? '' : `<button class="more" type="button" data-more="${esc(s.uid)}" aria-label="Options for ${esc(s.name)}" aria-expanded="false" aria-controls="stu-menu"><span aria-hidden="true">⋯</span></button>`}</td></tr>`;
     }).join('');
@@ -2589,6 +2594,13 @@ function moduleNameFor(session) {
 
 function panelItemBody(s, id) {
     const it = itemOf(id);
+    if (s.activityOff) {
+        const st = statusFor(s, id);
+        if (st.unknown) return `<div class="pick">${esc(ACTIVITY_OFF.label)}.</div>`;
+        // A finish with no answers behind it: say that, not a list of steps that reads as skipped.
+        const answered = it.kind === 'story' ? studentStory(it, storyCfg(it) || { puertas: [], forks: [] }, s).puertas.some((p) => p.answered) : (s.games || []).some((g) => g.id === id);
+        if ((it.kind === 'story' || it.type === 'game') && !answered) return `<div class="pick">${st.done ? 'Finished' : 'In progress'}. ${esc(ACTIVITY_OFF.label)}.</div>`;
+    }
     if (it.kind === 'story') {
         const cfg = storyCfg(it);
         if (cfg === false) return '<div class="pick">Loading…</div>';
@@ -2620,7 +2632,7 @@ function panelItemBody(s, id) {
         const p = simProgress(s, it);
         const reveals = Array.isArray(s.events) ? s.events.filter((e) => e.event === `${it.eventPrefix}_reveal` && e.meta) : [];
         const matched = reveals.filter((e) => e.meta.matched).length;
-        return `<div class="stepl"><span class="s${p.completed ? ' d' : ''}">${p.maxStep}</span><div>Reached step ${p.maxStep} of ${it.stepsTotal}</div><span class="meta">${fmtMins(p.activeMs)}</span></div>
+        return `<div class="stepl"><span class="s${p.completed ? ' d' : ''}">${p.maxStep}</span><div>Reached step ${p.maxStep} of ${it.stepsTotal}</div><span class="meta">${s.activityOff ? '' : fmtMins(p.activeMs)}</span></div>
           ${reveals.length ? `<div class="pick">Predictions matched the model ${matched} of ${reveals.length} times.</div>` : ''}`;
     }
     if (it.type === 'game') {
@@ -2673,7 +2685,7 @@ function renderPanel(uid) {
     const items = ids.map((id) => {
         const it = itemOf(id);
         const st = statusFor(s, id);
-        const pill = (st.done ? '<span class="tag ok">Finished</span>' : (st.started ? '<span class="tag new">In progress</span>' : '<span class="tag grey">Not started</span>'))
+        const pill = (st.done ? '<span class="tag ok">Finished</span>' : (st.started ? '<span class="tag new">In progress</span>' : `<span class="tag grey">${st.unknown ? esc(ACTIVITY_OFF.unknown) : 'Not started'}</span>`))
             // Mastered (metrics.js, AA-77): only an item with a mastery rule (a Challenge's badge
             // score, or La Habana's 3 of 4 Puertas, on the first full attempt; AA-74). Finished
             // and mastered are separate facts.
@@ -2690,13 +2702,14 @@ function renderPanel(uid) {
     const first = s.name.split(' ')[0];
     d.innerHTML = `<button class="x" type="button" data-close-panel aria-label="Close">×</button>
       <div class="eyebrow">Student</div><h2>${esc(s.name)}</h2>
-      <p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>
+      ${s.activityOff ? `<p class="pflags">${offTag(s)} <span class="why">${esc(ACTIVITY_OFF.explain)}</span></p>`
+        : `<p class="meta" style="margin:6px 0 0">Last active: ${esc(s.lastSeen ? relativeTime(s.lastSeen) : 'never')}${state.sessionsReadable ? ` · ${esc(fmtMins(s.weekMs))} this week` : ''}</p>`}
       ${panelFlags(s)}
       <div class="sec">Assigned work · tap to open</div>
       ${items || '<p class="empty">Nothing assigned yet.</p>'}
       ${state.readOnly ? '' : `<button class="btn ghost sm" type="button" data-assign-for="${esc(s.uid)}" style="margin-top:6px">Assign something to ${esc(first)}</button>`}
-      <div class="sec">Recent sessions</div>
-      ${sessions || `<p class="empty">${state.sessionsReadable ? 'No sessions yet.' : 'Session times are not available right now.'}</p>`}
+      ${s.activityOff ? '' : `<div class="sec">Recent sessions</div>
+      ${sessions || `<p class="empty">${state.sessionsReadable ? 'No sessions yet.' : 'Session times are not available right now.'}</p>`}`}
       <p class="note">Time counts only while the tab is in use. Students choose their own nickname. Nothing here is a grade.</p>`;
 }
 $('drawer').addEventListener('click', (e) => {
@@ -3415,7 +3428,7 @@ function publishApi() {
             return { n: who.length, finished: fin.length, reteach: re ? re.skill.id : null,
                 skills: res.skills.map((k) => ({ id: k.id, right: k.right, checks: k.checks, share: k.share, enough: k.enough })) };
         },
-        notStarted(id) { return state.students.filter((s) => !statusFor(s, id).started).map((s) => s.uid); },
+        notStarted(id) { return state.students.filter((s) => { const st = statusFor(s, id); return !st.started && !st.unknown; }).map((s) => s.uid); },
         reteach(id) {
             if (id) return reteachFor(id);
             for (const x of assignedIds()) { const r = reteachFor(x); if (r) return r; }

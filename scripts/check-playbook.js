@@ -80,6 +80,9 @@ const OTHER_SURFACES = {
     'Mark as test': 'public/insider/index.html',
     'Log a deletion request': 'public/insider/index.html',
     Delete: 'public/insider/index.html',
+    'Switch activity details off': 'public/insider/index.html',   // AA-192
+    'Switch activity details on': 'public/insider/index.html',
+    'Switch off and delete': 'public/insider/index.html',
     'Delete…': 'public/insider/index.html',
     'Delete class…': 'public/insider/index.html',
     'Delete a class': 'public/insider/index.html',

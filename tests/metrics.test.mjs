@@ -20,6 +20,18 @@ const ago = (d) => NOW - d * DAY;
 
 /* ── the functions, one by one ─────────────────────────────────────────────── */
 
+test('progressAsScores (AA-192): only for a student with activity details off, never a module score', () => {
+    const progress = [{ slug: 'ddc', highestUnlocked: 2, lastUpdated: 50 }, { slug: 'water-cycle', completed: true, lastFinishedAt: 70 }, { slug: 'old' }];
+    assert.deepEqual(M.progressAsScores({}, progress), []);
+    assert.deepEqual(M.progressAsScores({ activityOff: 'yes' }, progress), []);
+    for (const f of ['activityOff', 'activityOffDevice']) {
+        const rows = M.progressAsScores({ [f]: true }, progress);
+        assert.deepEqual(rows.map((r) => [r.completed, r.lastUpdated]), [[false, 50], [true, 70]]);
+        assert.equal(M.lastActionMs({ sessions: [], scores: rows }), 70);
+        assert.ok(rows.every((r) => r.gameName === undefined));
+    }
+});
+
 test('toMs reads every shape a timestamp arrives in', () => {
     assert.equal(M.toMs(5), 5);
     assert.equal(M.toMs({ toMillis: () => 7 }), 7);

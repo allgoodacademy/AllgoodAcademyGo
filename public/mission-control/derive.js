@@ -131,6 +131,9 @@ export function attemptsByStep(meta, attemptDocs) {
    `record` is the learner record ({ sessions, scores }); it defaults to the one
    studentFromRaw keeps (s.raw). */
 export function studentFlags(s, { record = learnerRecord(s), itemFor = null } = {}, now = Date.now()) {
+    // AA-192: with activity tracking off there is no record to call quiet or struggling, so neither
+    // is ever said, and nor is "hasn't started".
+    if (s.activityOff) return { quiet: false, neverStarted: false, struggling: false, firstTries: { right: 0, of: 0 } };
     const tries = firstTriesOf(s, itemFor);
     const right = tries.filter((t) => t.correct).length;
     return {
@@ -197,6 +200,18 @@ export function firstTriesOf(s, itemFor = null) {
     }
     return out;
 }
+
+/* ACTIVITY DETAILS ARE OFF (AA-192, PO1). A student whose activity isn't recorded: switched off for
+   the account by an admin (activityOff), or on a browser they use (activityOffDevice). A teacher
+   sees this note and nothing about who asked, why, or which of the two it is. Such a student keeps
+   the finishes that live in game_scores and module_progress. Where those say nothing about an item,
+   we don't know (itemStatus `unknown`), and no view may read that as "Not started". */
+export const ACTIVITY_OFF = {
+    label: 'Activity details are off',
+    explain: 'We don\'t record this student\'s answers, time or visits. Finished work still shows.',
+    unknown: 'No details',
+};
+export const isActivityOff = (row) => !!row && (row.activityOff === true || row.activityOffDevice === true);
 
 /* The labels, the one-line explanations and the detail line, as a teacher reads them.
    The code calls the second flag `struggling` (metrics.js isStruggling); its label is
@@ -313,6 +328,7 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
         pct: overall,
         allDone,
         started,
+        activityOff: isActivityOff(row),
     };
     // Quiet and Struggling from what buildStudent holds; studentFromRaw recomputes them with
     // the stories and simulations too.
@@ -336,7 +352,11 @@ export function classAverage(students, assigned) {
 
 /* Active this week (metrics.js isActive): a learning action in the last 7 days, read from the
    student's own sessions and scores (studentFromRaw keeps them in s.raw). */
-export const learnerRecord = (s) => ({ sessions: (s && s.raw && s.raw.sessions) || [], scores: (s && s.raw && s.raw.scores) || [] });
+export const learnerRecord = (s) => ({
+    sessions: (s && s.raw && s.raw.sessions) || [],
+    // AA-192: with activity off, saved progress is the only sign a student worked this week.
+    scores: ((s && s.raw && s.raw.scores) || []).concat(s && s.activityOff ? Object.values((s.raw && s.raw.progress) || {}).map((p) => ({ lastUpdated: p && p.lastUpdated })) : []),
+});
 export function countActiveThisWeek(students, now = Date.now()) {
     return students.filter((s) => isActive(learnerRecord(s), now, ACTIVE_WINDOW_DAYS)).length;
 }
@@ -1331,7 +1351,7 @@ export function drillLesson(meta, students = []) {
         });
         return { index: i, title: st.title, reached: reached.length, stopped: stopped.map((s) => ({ uid: s.uid, name: nameOf(s) })) };
     });
-    const notStarted = students.filter((s) => !s.modules[meta.id] || s.modules[meta.id].maxStep === 0)
+    const notStarted = students.filter((s) => !s.activityOff && (!s.modules[meta.id] || s.modules[meta.id].maxStep === 0))
         .map((s) => ({ uid: s.uid, name: nameOf(s) }));
     const finished = students.filter((s) => s.modules[meta.id] && s.modules[meta.id].completed).length;
 
@@ -1749,6 +1769,8 @@ export function drillGame(gameId, students = []) {
     for (const s of students) {
         const g = (s.games || []).find((x) => x.id === gameId);
         if (g) played.push({ uid: s.uid, name: nameOf(s), best: g.bestPct, plays: g.plays });
+        // AA-192: finished with no telemetry behind it: counted as played, with no score to spread.
+        else if (finishRecord(s, gameId)) played.push({ uid: s.uid, name: nameOf(s), best: null, plays: finishRecord(s, gameId).finishedCount || 1 });
     }
     const scored = played.filter((p) => typeof p.best === 'number');
     const buckets = [
@@ -1821,12 +1843,24 @@ export function simSessionsOf(student, sim) {
     const sessions = (student && student.raw && student.raw.sessions) || [];
     return sessions.filter((x) => x && (x.module === sim.id || (sim.stream && x.stream === sim.stream)));
 }
+/* The student's own record that they finished a game, simulation, story or video:
+   module_progress/{id}, `completed` (/js/game-finish.js and others) or a story's `finished`. It is
+   progress, not telemetry, so it is there with activity tracking off (AA-192). Null when not finished. */
+export function finishRecord(s, id) {
+    const p = s && s.raw && s.raw.progress && s.raw.progress[id];
+    return p && (p.completed === true || p.finished === true) ? p : null;
+}
 export function simProgress(student, sim) {
     const ss = simSessionsOf(student, sim);
-    const maxStep = Math.min(sim.stepsTotal || Infinity, Math.max(0, ...ss.map((x) => Number(x.maxStep) || 0)));
+    const saved = (student && student.raw && student.raw.progress && student.raw.progress[sim.id]) || null;
+    const scores = ((student && student.raw && student.raw.scores) || []).filter((x) => x && sim.kind === 'story' && (sim.gameNames || []).includes(x.gameName));
+    const completed = isFinished(ss) || !!finishRecord(student, sim.id) || isFinished(scores);
+    // With activity off, the place a lesson saved is the only word on how far they got.
+    const step = student && student.activityOff ? Number(saved && saved.step) || 0 : 0;
+    const maxStep = Math.min(sim.stepsTotal || Infinity, Math.max(0, step, ...ss.map((x) => Number(x.maxStep) || 0), completed ? sim.stepsTotal || 1 : 0));
     return {
         maxStep,
-        completed: isFinished(ss),
+        completed,
         activeMs: timeOnScreen(ss),
         sessions: ss.length,
         lastSeen: Math.max(0, ...ss.map((x) => toMillis(x.lastSeenAt) || toMillis(x.startedAt))),
@@ -1840,7 +1874,7 @@ export function drillSim(sim, students = []) {
         reached: prog.filter(({ p }) => p.maxStep >= i + 1).length,
     }));
     const finished = prog.filter(({ p }) => p.completed).length;
-    const played = prog.filter(({ p }) => p.sessions > 0).length;
+    const played = prog.filter(({ p }) => p.sessions > 0 || p.completed).length;
 
     // Predictions: per student, their first reveal at each step (matched or not).
     const eventsKnown = students.some((s) => Array.isArray(s.events));
@@ -2106,6 +2140,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
    Challenges) and null for everything else: "not measured yet". */
 export function itemStatus(s, it) {
     const st = itemStatusOnly(s, it);
+    // AA-192: no finish and no saved place, for a student whose activity we don't record: unknown.
+    if (s && s.activityOff && !st.started) return { ...st, label: ACTIVITY_OFF.unknown, unknown: true };
     if (!it.mastery) return st;
     const scores = ((s.raw && s.raw.scores) || []).filter((x) => (it.gameNames || []).includes(x.gameName));
     return { ...st, mastered: isMastered(it, scores) };
@@ -2120,8 +2156,8 @@ export function finishedAt(s, it) {
         ...(it.type === 'sim' ? simSessionsOf(s, it) : (raw.sessions || []).filter((x) => x && x.module === (it.module || it.id))),
         ...(raw.scores || []).filter((x) => x && names.includes(x.gameName)),
     ];
-    const p = it.kind === 'video' && raw.progress && raw.progress[it.id];
-    if (p) plays.push(p);
+    const p = (it.kind === 'video' && raw.progress && raw.progress[it.id]) || finishRecord(s, it.id);
+    if (p) plays.push({ ...p, completed: p.completed === true || p.finished === true });
     const fin = plays.filter((x) => isFinished([x])).map(when).filter(Boolean);
     return fin.length ? Math.min(...fin) : Math.max(0, ...plays.map(when));
 }
@@ -2137,7 +2173,8 @@ function itemStatusOnly(s, it) {
     if (it.type === 'game') {
         const g = (s.games || []).find((x) => x.id === it.id);
         if (g && g.soe && g.soe.bestMatches != null) return { done: true, started: true, label: `Best ${g.soe.bestMatches} of ${g.soe.rounds}` };
-        return { done: !!g, started: !!g, label: g ? (g.bestPct != null ? `Best ${g.bestPct}%` : 'Played') : 'Not played' };
+        const done = !!g || !!finishRecord(s, it.id);   // AA-192: or their own finish record
+        return { done, started: done, label: g && g.bestPct != null ? `Best ${g.bestPct}%` : (done ? 'Played' : 'Not played') };
     }
     const m = s.modules && s.modules[it.id];
     if (m && m.topics && !m.completed && topicsLabel(m.topics)) return { done: false, started: true, label: topicsLabel(m.topics), topics: m.topics };
@@ -2223,7 +2260,8 @@ export function weekForClass({ students = [], items = {}, moduleData = {}, pro =
         }
         for (const [id, it] of Object.entries(items)) {
             const meta = moduleData[id];
-            const p = meta && s.raw && s.raw.progress && s.raw.progress[meta.slug];
+            // With activity off (AA-192) a game's or simulation's finish record is all there is.
+            const p = s.raw && s.raw.progress && ((meta && s.raw.progress[meta.slug]) || (s.activityOff && s.raw.progress[id]));
             if (p && inWeek(toMillis(p.lastUpdated))) ids.add(id);
             if (((s.raw && s.raw.scores) || []).some((x) => (it.gameNames || []).includes(x.gameName) && inWeek(toMillis(x.lastUpdated)))) ids.add(id);
         }

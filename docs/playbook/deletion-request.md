@@ -3,7 +3,7 @@ id: deletion-request
 title: How to handle a data deletion request (a student, a class, messages)
 type: how
 summary: A student from People, a class from People → Classes, messages from Ops → Inbox. No undo.
-verified: 2026-12-23
+verified: 2026-12-24
 help:
 draft: false
 public: false
@@ -20,8 +20,9 @@ If a parent, teacher or student asks us to delete data, find it in Insider and d
 3. A whole class: in **People**, filter to **Classes**, tick the one class and press **Delete class…**. Tick **Also delete these students' data** only if the teacher or school asked for the students' data to go too. The same tool is in **Ops** → **Tools** → **Delete a class**.
 4. A teacher can delete their own class themselves in Mission Control (the class pill, **Delete this class**). That removes the class, its roster, rubric marks and class reports; their students keep their own accounts and work. They can delete any class, even their only one, and make a new one right away. If it was their free class and they have others, one of those becomes the free class.
 5. Removing isn't deleting. A teacher can take one student off their class themselves (**Class** → **Students**, the ⋯ on the row, **Remove from class**). That deletes no work and no account: the student only leaves that class's list and reports. If a teacher or parent asks for the student's *data* to be deleted, removing them doesn't do it: use step 1.
-6. Messages: **Ops** → **Inbox**, tick the messages and press **Delete…** (at most 100 at a time).
-7. Reply to let them know it's done, and note the date in the Decisions & Context Log (no student details).
+6. A parent who only wants us to stop recording, and keep the child's work: that isn't a deletion. Use "A parent says no to activity tracking".
+7. Messages: **Ops** → **Inbox**, tick the messages and press **Delete…** (at most 100 at a time).
+8. Reply to let them know it's done, and note the date in the Decisions & Context Log (no student details).
 
 ## Reply to a customer
 

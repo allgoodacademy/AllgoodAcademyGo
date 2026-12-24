@@ -590,7 +590,7 @@
     {
       "id": "ddc",
       "name": "Digital Decisions Challenge",
-      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:54ef74a0e5c7"},
+      "shareCopy": {"what": "you'll face real choices from all four Digital Decisions labs.", "lookFor": "who else could see or be hurt by each choice.", "shareQuestion": "Which choice was the hardest, and why?", "reviewedFor": "sha256:f945f4611084"},
       "telemetryModule": "digital-decisions",
       "launchNames": ["Digital Decisions"],
       "topics": [
@@ -651,7 +651,7 @@
     {
       "id": "social-intelligence",
       "name": "Social Intelligence",
-      "shareCopy": {"what": "you'll see how one group chat moment lands on different people.", "lookFor": "who a message reaches, not just who it's for.", "shareQuestion": "What is a good way to fix a problem with a friend?", "reviewedFor": "sha256:aae0f71875ca"},
+      "shareCopy": {"what": "you'll see how one group chat moment lands on different people.", "lookFor": "who a message reaches, not just who it's for.", "shareQuestion": "What is a good way to fix a problem with a friend?", "reviewedFor": "sha256:e862e94c7e4d"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -732,7 +732,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:c0e410f6487d"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:98573a62d511"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -799,7 +799,7 @@
     {
       "id": "digital-citizenship",
       "name": "Digital Citizenship",
-      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:8a9cdfa224bf"},
+      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:9341d34ef50a"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -881,7 +881,7 @@
     {
       "id": "professional-brand",
       "name": "Professional Brand",
-      "shareCopy": {"what": "you'll see what turns up when someone looks you up.", "lookFor": "who can see a post besides the people you sent it to.", "shareQuestion": "What would you want someone to find if they looked you up?", "reviewedFor": "sha256:5dfc909c92ae"},
+      "shareCopy": {"what": "you'll see what turns up when someone looks you up.", "lookFor": "who can see a post besides the people you sent it to.", "shareQuestion": "What would you want someone to find if they looked you up?", "reviewedFor": "sha256:aed1e3fc236b"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1125,7 +1125,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:4895518fd519"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:478922c9b228"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "Real-world situations covering conflict, money and reading the room. No right answers — just better ones.",
@@ -1336,7 +1336,7 @@
     {
       "id": "rtt-challenge",
       "name": "Room to Think Challenge",
-      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:97bcdf57f73e"},
+      "shareCopy": {"what": "you'll work through 24 situations about sources, timing and speaking up.", "lookFor": "what you would check before you act.", "shareQuestion": "Which situation changed how you think, and why?", "reviewedFor": "sha256:40a242b752fe"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "blurb": "24 situations, scored. Start here if you want — nothing is locked.",
@@ -1387,7 +1387,7 @@
     {
       "id": "thinking-with-ai",
       "name": "Thinking with AI",
-      "shareCopy": {"what": "you'll decide when AI should help with homework and when it shouldn't.", "lookFor": "what the assignment is really asking you to learn.", "shareQuestion": "When does using AI take away the learning?", "reviewedFor": "sha256:20cb53b72c48"},
+      "shareCopy": {"what": "you'll decide when AI should help with homework and when it shouldn't.", "lookFor": "what the assignment is really asking you to learn.", "shareQuestion": "When does using AI take away the learning?", "reviewedFor": "sha256:25834c6a686f"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1421,7 +1421,7 @@
     {
       "id": "fact-checking-ai",
       "name": "Fact-Checking AI",
-      "shareCopy": {"what": "you'll check what an AI says before you trust it.", "lookFor": "answers that sound sure but are wrong.", "shareQuestion": "How can you check if an AI answer is true?", "reviewedFor": "sha256:9f2c42aca3fd"},
+      "shareCopy": {"what": "you'll check what an AI says before you trust it.", "lookFor": "answers that sound sure but are wrong.", "shareQuestion": "How can you check if an AI answer is true?", "reviewedFor": "sha256:3f8269c0c380"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1458,7 +1458,7 @@
     {
       "id": "ai-companions",
       "name": "AI Companions & Real Friends",
-      "shareCopy": {"what": "you'll compare a chatbot that always agrees with a real friend.", "lookFor": "when a chatbot helps and when it just agrees.", "shareQuestion": "What can a real friend do that a chatbot can't?", "reviewedFor": "sha256:232fbaf0a9ce"},
+      "shareCopy": {"what": "you'll compare a chatbot that always agrees with a real friend.", "lookFor": "when a chatbot helps and when it just agrees.", "shareQuestion": "What can a real friend do that a chatbot can't?", "reviewedFor": "sha256:4a0dec7676fc"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1493,7 +1493,7 @@
     {
       "id": "creating-with-ai",
       "name": "Creating with AI",
-      "shareCopy": {"what": "you'll make something with AI and see who it affects.", "lookFor": "whose face, voice or work is in it.", "shareQuestion": "When should you say that AI helped you make something?", "reviewedFor": "sha256:663153befab0"},
+      "shareCopy": {"what": "you'll make something with AI and see who it affects.", "lookFor": "whose face, voice or work is in it.", "shareQuestion": "When should you say that AI helped you make something?", "reviewedFor": "sha256:bd6c051f9c6a"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1527,7 +1527,7 @@
     {
       "id": "aic",
       "name": "AI Decisions Challenge",
-      "shareCopy": {"what": "you'll face 24 choices about AI from one week in a class.", "lookFor": "what each choice does to your learning.", "shareQuestion": "What is one AI rule you would make for our class?", "reviewedFor": "sha256:d48223b52434"},
+      "shareCopy": {"what": "you'll face 24 choices about AI from one week in a class.", "lookFor": "what each choice does to your learning.", "shareQuestion": "What is one AI rule you would make for our class?", "reviewedFor": "sha256:347e950da24f"},
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
       "topic": "All four AI Decisions labs",

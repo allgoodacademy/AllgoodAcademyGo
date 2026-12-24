@@ -78,13 +78,17 @@ li{margin:10px 0}
 .note p{margin:8px 0}
 hr{border:0;border-top:1px solid var(--hairline);margin:56px 0 0}
 
-/* Turn off visit counts (CK1, AA-190) */
-#cookies,#turn-off,#storage{scroll-margin-top:96px}
+/* Turn off visit counts (CK1, AA-190) and activity tracking (AA-192) */
+#cookies,#turn-off,#activity,#storage{scroll-margin-top:96px}
 .counts{background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:18px 22px 22px;margin:18px 0}
 .counts[hidden]{display:none}
 .counts p{margin:0}
 button.act{font-family:inherit;border:0;cursor:pointer;margin-top:14px}
 button.act[hidden]{display:none}
+#activity-status:empty{display:none}
+#activity-status:not(:empty)+.act{margin-top:14px}
+#activity-status:empty+.act{margin-top:0}
+#activity-each{margin-top:10px}
 
 footer{margin-top:64px;padding:36px 0 54px;color:var(--ink-soft);font-size:15px}
 footer a{color:var(--ink-soft)}
@@ -202,12 +206,13 @@ body.present .nav-shell.activity{display:none}
 
 <header class="doc">
   <h1>Privacy Policy</h1>
-  <p class="stamp">Last updated: December 23, 2026</p>
+  <p class="stamp">Last updated: December 24, 2026</p>
   <p class="lede">This policy explains what Allgood Academy collects, why, and what we will never do with it. It covers everything on allgoodacademy.com: lessons, games, simulations, Spanish stories, the dashboard and the teacher tools. It applies to students, teachers and school staff alike.</p>
   <a class="act" href="mailto:learning@allgoodacademy.com?subject=Data%20deletion%20or%20review%20request">Request a review or deletion</a>
 </header>
 
 <div class="note">
+  <p><strong>What changed on December 24, 2026.</strong> You can now <a href="#activity">turn off activity tracking</a> (Section 4).</p>
   <p><strong>What changed on December 23, 2026.</strong> This policy now says plainly which cookies we use, and you can <a href="#cookies">turn off visit counts</a> (Section 4). We corrected what it said about Google Analytics: on our public pages it loads for every visitor, unless you turn it off or your browser sends Global Privacy Control. We also turned off Google's advertising features, and named two companies that some games and labs load a picture or icons from (Section 10).</p>
   <p><strong>What changed on December 9, 2026.</strong> Student records that haven't been used in the past 2 years are now deleted automatically each month, instead of once a year. After we delete them, we keep only anonymous totals, which can't be traced back to any student (Section 8).</p>
   <p><strong>What changed on November 27, 2026.</strong> This policy now describes how students actually use Allgood Academy today: no account to start, an optional first name or nickname when they join a class or save, and two ways to save progress (a save code, or Google for students 13 and older). It replaces the Recruit Codes we no longer use, and it adds student messages and the Help Center. We also changed how long we keep student data (Section 8): once a year, we delete student records that haven't been used in the past 2 years.</p>
@@ -246,7 +251,7 @@ body.present .nav-shell.activity{display:none}
     <li><strong>A first name or nickname, if they choose to give one</strong>, when they join a class or save their progress. We ask for no last names, and it can be up to 24 characters. A teacher sees this name on their class list.</li>
     <li><strong>If they save with a save code:</strong> the code (three words and four numbers) is made on their own device. It becomes a sign-in credential held by our sign-in service. It is never stored in our database, and teachers can't see it. A copy stays in that browser so the student can look it up again.</li>
     <li><strong>If they're 13 or older and save with Google:</strong> Google shares their name, email address and profile picture with our sign-in service so they can sign back in on another device. We use these only to sign them in, and to reply if they send us a message.</li>
-    <li><strong>What they did:</strong> choices and answers inside lessons, games, simulations and Spanish stories; scores; completion; how far they got; time spent; which class they joined; topics they told us they want to work on; and whether a Help Center article helped them (never the words they searched for).</li>
+    <li><strong>What they did:</strong> choices and answers inside lessons, games, simulations and Spanish stories; scores; completion; how far they got; time spent; which class they joined; topics they told us they want to work on; and whether a Help Center article helped them (never the words they searched for). With <a href="#activity">activity tracking off</a>, we keep only their place in a lesson (which can include answers so far), their scores and what they finished.</li>
   <li><strong>Votes in a live lesson.</strong> When a teacher teaches a lesson live, each student's vote is one letter, such as "B", with no name on it. Only that student and their teacher's account can reach it. The class sees counts, never who picked what. We delete every vote when class ends, or within about a day if the teacher forgets to end it. We keep only the class's counts.</li>
   </ul>
   <p>Before a student saves, we ask whether they're 13 or older. That's only to decide which way of saving to offer.</p>
@@ -292,9 +297,18 @@ body.present .nav-shell.activity{display:none}
   <noscript><p>JavaScript is off in this browser, so Google Analytics doesn't run here.</p></noscript>
   <p>We still add 1 to a plain count each time a page is opened (Section 10). It uses no cookie and keeps no record of who opened the page.</p>
 
+  <h3 id="activity">Turn off activity tracking</h3>
+  <p>We record answers and time in lessons so teachers can help. You can turn that off, and lessons still work. Skill badges and star ratings stop too.</p>
+  <div class="counts" id="activity-box" hidden>
+    <p id="activity-status" role="status"></p>
+    <button type="button" class="act" id="activity-btn" aria-describedby="activity-each">Turn off activity tracking on this device</button>
+    <p id="activity-each">Press it on each browser your child uses.</p>
+  </div>
+  <p id="activity-email">In a teacher's class, or want old records deleted? <a href="mailto:learning@allgoodacademy.com?subject=Turn%20off%20activity%20tracking">Email us</a> your child's nickname, the class code and the teacher's name.</p>
+
   <h3 id="storage">Kept in this browser</h3>
-  <p>To keep things working between page loads and visits, we keep a small amount of data in the browser's own storage (Local Storage and similar) on the device itself. This includes the session's sign-in state, the student's chosen name, which lessons they've completed, a save code if they made one (so the dashboard can show it again), which Help Center articles were read recently, settings such as motion and voice, how you reached our site, and your choice if you turn off visit counts.</p>
-  <p>These copies stay on the device. What we keep on our side is in Section 2. Clearing your browser's site data removes the copies on the device, and also turns visit counts back on. On a shared device, such as a school Chromebook, signing out or clearing site data is what stops the next person from picking up where the last one left off.</p>
+  <p>To keep things working between page loads and visits, we keep a small amount of data in the browser's own storage (Local Storage and similar) on the device itself. This includes the session's sign-in state, the student's chosen name, which lessons they've completed, a save code if they made one (so the dashboard can show it again), which Help Center articles were read recently, settings such as motion and voice, how you reached our site, and your choices if you turn off visit counts or activity tracking.</p>
+  <p>These copies stay on the device. What we keep on our side is in Section 2. Clearing your browser's site data removes the copies on the device, and also turns visit counts and activity tracking back on. On a shared device, such as a school Chromebook, signing out or clearing site data is what stops the next person from picking up where the last one left off.</p>
 </section>
 
 <section id="use">
@@ -485,5 +499,8 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
 @media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
 </style>
 <!-- END GENERATED FOOTER -->
+<!-- "Turn off activity tracking" in Section 4 (AA-192): the only place this button appears.
+     Everything else about the switch is in /js/activity-off.js. -->
+<script type="module" src="/js/activity-off-button.js"></script>
 </body>
 </html>

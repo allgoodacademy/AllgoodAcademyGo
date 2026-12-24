@@ -3,7 +3,7 @@ id: what-we-collect
 title: What we collect about students, and why
 type: how
 summary: Anonymous by default. A first name or nickname at most under 13.
-verified: 2026-12-23
+verified: 2026-12-24
 help: privacy
 draft: false
 public: false
@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-Each browser gets a random ID with no name attached. A lesson records nothing about the student until they tap, type or make a choice. Then we keep how long they spent, how far they got, the choices they made, and their device type, so we can see what's working and teachers can see their class. Google Analytics never loads on a lesson, game, simulation or story, or on a student's dashboard. It does load on our public pages, and anyone can turn it off at allgoodacademy.com/privacy.html#cookies. Under 13, the most we ever keep is a first name or nickname they choose.
+Each browser gets a random ID with no name attached. A lesson records nothing about the student until they tap, type or make a choice. Then we keep how long they spent, how far they got, the choices they made, and their device type, so we can see what's working and teachers can see their class. Google Analytics never loads on a lesson, game, simulation or story, or on a student's dashboard. It does load on our public pages, and anyone can turn it off at allgoodacademy.com/privacy.html#cookies. A parent can also turn off activity tracking at allgoodacademy.com/privacy.html#activity (see "A parent says no to activity tracking"). Under 13, the most we ever keep is a first name or nickname they choose.
 
 ## Reply to a customer
 

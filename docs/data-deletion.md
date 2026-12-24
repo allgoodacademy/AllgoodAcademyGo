@@ -67,6 +67,22 @@ When a teacher presses **End class** in a live lesson, the board deletes every b
 If you can't find the child, say so honestly and ask for another detail. Don't delete a near
 match.
 
+## 1a. A parent asks us to stop recording (AA-192)
+
+Not a full deletion: the child keeps their account, class, saved place, scores and finished work.
+
+1. Find the child and check the match exactly as in section 1. Never guess between two matches.
+2. Open their profile → **Account** → **Switch activity details off** (`adminSetActivityOff`). The
+   preview counts their sessions, events, launches, ratings with comments, answers
+   (`scenario_attempts`) and two retired collections (`topic_selections`, `continuity_bank`).
+3. Type `DELETE ACTIVITY` and press **Switch off and delete**. The flag is set first, so nothing new
+   lands while it runs. A finish that was only in those sessions is saved to `module_progress` first.
+   If it stops half way, tracking is already off: run it again to delete the rest.
+4. Confirm in writing (Playbook, "A parent says no to activity tracking").
+
+Switching it back on starts new records and restores nothing. Each run writes an `admin_audit` row
+with counts and the uid: never a reason or a parent's details.
+
 ## 2. A teacher asks us to delete their data
 
 A teacher's request usually covers their classes as well as their own account.

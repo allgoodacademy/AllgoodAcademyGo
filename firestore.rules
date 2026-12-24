@@ -193,7 +193,24 @@ service cloud.firestore {
     // deletionRequestedAt, the date a deletion request was logged (Insider > People, through
     // the adminUpdateUser callable, Admin SDK). It starts the 30-day countdown, so the owner
     // may neither set it nor clear it: a student's own profile write used to be able to.
-    function SERVER_ONLY_KEYS() { return EMAIL_STAMPS().concat(['deletionRequestedAt', 'rescueNoteAt']); }
+    function SERVER_ONLY_KEYS() { return EMAIL_STAMPS().concat(['deletionRequestedAt', 'rescueNoteAt', 'activityOff']); }
+    // activityOff (AA-192): a parent asked us to stop recording this student's activity. Set and
+    // cleared only by the adminSetActivityOff callable (Admin SDK), so no browser may create,
+    // change or remove it, the student's own included. activityOn() below is what it does here.
+    // activityOffDevice is NOT that flag: the student's own browser writes it, true or false only,
+    // so a teacher sees "Activity details are off" when the browser switch on /privacy.html is on.
+    // It decides nothing in these rules.
+    function activityDeviceOk() {
+      return !('activityOffDevice' in request.resource.data) || request.resource.data.activityOffDevice is bool;
+    }
+    // ACTIVITY DETAILS OFF (AA-192). The pages stop writing by themselves (/js/telemetry.js,
+    // /js/auth-core.js); this refuses the write as well, so a tab opened before the switch, or an
+    // old cached script, cannot start the record again after it was deleted. A profile that does
+    // not exist yet is a new visitor: on.
+    function activityOn(appId, uid) {
+      let profile = /databases/$(database)/documents/artifacts/$(appId)/users/$(uid);
+      return !exists(profile) || get(profile).data.get('activityOff', false) != true;
+    }
     // helpNotes (AA-182) is the same kind of choice, for the rescue note. rescueNoteAt, when she
     // last got one (functions/rescue-notes.js), is server-only: clearing it would bring another early.
     function weeklyReportOk() {
@@ -292,12 +309,12 @@ service cloud.firestore {
       allow list: if isAllowlistedAdmin();
 
       allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE())
-        && weeklyReportOk()
+        && weeklyReportOk() && activityDeviceOk()
         && signupSourceCreateOk()
         && !request.resource.data.keys().hasAny(SERVER_ONLY_KEYS());
       allow update: if isOwner(userId)
         && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()))
-        && weeklyReportOk()
+        && weeklyReportOk() && activityDeviceOk()
         && signupSourceUpdateOk()
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(SERVER_ONLY_KEYS());
 
@@ -307,9 +324,17 @@ service cloud.firestore {
 
     // 2b. Everything UNDER the profile — module_progress, game_scores, launches,
     //     continuity_bank, scenario_attempts. No field constraints: nothing in here is
-    //     consulted to decide authorization.
+    //     consulted to decide authorization. Writing is two rules, one per depth (AA-192), because
+    //     launches and scenario_attempts are activity: no new one while activityOff is set. The
+    //     profile is read for those two only, so saving a place or a score costs no extra read.
+    match /artifacts/{appId}/users/{userId}/{subcollection}/{docId} {
+      allow create, update: if isOwner(userId) && (subcollection != 'launches' || activityOn(appId, userId));
+    }
+    match /artifacts/{appId}/users/{userId}/{subcollection}/{docId}/{inner}/{innerId} {
+      allow create, update: if isOwner(userId) && (inner != 'scenario_attempts' || activityOn(appId, userId));
+    }
     match /artifacts/{appId}/users/{userId}/{subcollection}/{document=**} {
-      allow read, write: if isOwner(userId);
+      allow read, delete: if isOwner(userId);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -881,13 +906,16 @@ service cloud.firestore {
       function ownFeedbackId() {
         return feedbackId.matches('^' + request.auth.uid + '_[a-z0-9-]+$');
       }
+      // AA-192: no new or changed rating while activityOff is set (activityOn).
       allow create: if request.auth != null && ownFeedbackId()
-                    && request.resource.data.uid == request.auth.uid;
+                    && request.resource.data.uid == request.auth.uid
+                    && activityOn(appId, request.auth.uid);
       allow update: if request.auth != null && ownFeedbackId()
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['rating', 'feedback', 'source', 'updatedAt']);
+                         .hasOnly(['rating', 'feedback', 'source', 'updatedAt'])
+                    && activityOn(appId, request.auth.uid);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -960,12 +988,14 @@ service cloud.firestore {
       return !('isTest' in request.resource.data) || request.resource.data.isTest is bool;
     }
     match /artifacts/{appId}/sessions/{sessionId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk();
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk()
+        && activityOn(appId, request.auth.uid);   // AA-192
       allow update: if request.auth != null
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.get('source', null) == resource.data.get('source', null)
-        && request.resource.data.get('isTest', null) == resource.data.get('isTest', null);
+        && request.resource.data.get('isTest', null) == resource.data.get('isTest', null)
+        && activityOn(appId, request.auth.uid);   // AA-192
       allow read, delete: if isAllowlistedAdmin();
     }
 
@@ -1009,10 +1039,10 @@ service cloud.firestore {
     }
     function metaValueOk(v, k) {
       return k.matches(metaKeyPattern())
-        && (v == null
+        && ((v is string && v.size() <= 120)   // first: most values are strings, and every test costs budget (AA-192)
+          || v == null
           || v is bool
           || v is number
-          || (v is string && v.size() <= 120)
           // META LIST KEYS
           || (v is list && k.matches('^(cardsReal|checks|choices|items|lookedUp|order|res|techniques)$') && v.size() <= 40)
           // META MAP KEYS
@@ -1059,7 +1089,8 @@ service cloud.firestore {
         && (!('schema' in request.resource.data) || request.resource.data.schema is int)
         && (!('meta' in request.resource.data) || (request.resource.data.meta is map && metaOk(request.resource.data.meta)))
         && isTestOk()
-        && teacherStreamOk(appId);
+        && teacherStreamOk(appId)
+        && activityOn(appId, request.auth.uid);   // AA-192
       allow read, delete: if isAllowlistedAdmin();
     }
 

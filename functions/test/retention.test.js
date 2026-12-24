@@ -270,6 +270,21 @@ test('an account with no learning action expires only when older than 2 years', 
     assert.equal(c2.expired.length, 1);
 });
 
+test('activity details off (AA-192): saved progress inside 2 years keeps a student who has no sessions', async () => {
+    const now = Date.now();
+    const { root, retention } = await setup('actoff', { now });
+    const kept = await seedStudent(root, { name: 'offkept', lastActionMs: now - 3 * 365 * DAY });
+    const gone = await seedStudent(root, { name: 'offgone', lastActionMs: now - 3 * 365 * DAY });
+    for (const [uid, at] of [[kept, now - 5 * DAY], [gone, now - 3 * 365 * DAY]]) {
+        await root.collection('users').doc(uid).set({ activityOff: true }, { merge: true });
+        await root.collection('users').doc(uid).collection('module_progress').doc('ddc').set({ highestUnlocked: 2, lastUpdated: ts(at) });
+    }
+    const r = await retention.sweep({ dryRun: false });
+    assert.equal(r.expired, 1); assert.equal(r.inactive, 1);
+    assert.ok((await root.collection('users').doc(kept).get()).exists);
+    assert.equal((await root.collection('users').doc(gone).get()).exists, false);
+});
+
 test('Insider > Tools > Upkeep guests is the same sweep: lastLogin does not keep anyone, and it folds', async () => {
     const now = Date.now();
     const { root, retention } = await setup('upkeep', { now });

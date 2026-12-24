@@ -97,6 +97,13 @@ export async function render(host, d) {
             if (go) note('badge_next_click', { skill: go.dataset.msGo, moduleId: go.dataset.msMod });
         });
     }
+    // AA-192: a skill badge is proof from recorded answers. With activity tracking off none are
+    // kept, so there is nothing to show and nothing to work toward: say so, plainly.
+    const core = window.AuthCore;
+    if (core && core.activityAllowed && !(await core.activityAllowed())) {
+        host.innerHTML = '<p class="bd-lede">Skill badges aren\'t available right now. You can still play every lesson.</p>';
+        return;
+    }
     if (!last) host.innerHTML = '<p class="bd-lede">Looking at what you\'ve done…</p>';
     let all;
     try { all = await loadBadges(); } catch (e) {

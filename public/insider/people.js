@@ -112,7 +112,8 @@ export function studentWhere(ob) {
 // Mission Control's itemStatus in three words.
 export function statusWord(st) {
     if (!st) return 'Not started';
-    return st.done ? 'Finished' : st.started ? 'In progress' : 'Not started';
+    // AA-192: with activity details off, an item with no finish is unknown, not "Not started".
+    return st.done ? 'Finished' : st.started ? 'In progress' : st.unknown ? 'No details' : 'Not started';
 }
 
 /* A STUDENT'S WORK, PER CLASS. For each class they are in, what it was assigned (classAssignments)
@@ -166,7 +167,7 @@ export function openedModules({ sessions = [], scores = [], progress = [] }, { m
         const id = p.slug; if (!id) return;
         const r = get(id);
         r.furthest = Math.max(r.furthest, Number(p.step) || Number(p.maxStep) || 0);
-        if (p.finished === true) r.finished = true;
+        if (p.finished === true || p.completed === true) r.finished = true;
         r.lastMs = Math.max(r.lastMs, ms(p.ms, p.lastUpdated));
     });
     return [...by.values()].map((r) => {
