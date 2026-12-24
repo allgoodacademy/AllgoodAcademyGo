@@ -248,8 +248,8 @@ body.present .nav-shell.activity{display:none}
 /* The ?v= is a cache-buster: the page and these modules are no-cache (firebase.json), but
    a browser that cached an older copy before that header existed would otherwise pair this
    page with an old module. Change it whenever game.js or content.js change shape. */
-import {TECH,OPEN,LEVELS,EXTRA} from "./content.js?v=20261121b";
-import {Battle,LEVEL_DEFS,SPEEDS,HEARTS,CANNON_Y,BASE_Y,quizItems} from "./game.js?v=20261121b";
+import {TECH,OPEN,LEVELS,EXTRA} from "./content.js";
+import {Battle,LEVEL_DEFS,SPEEDS,HEARTS,CANNON_Y,BASE_Y,quizItems} from "./game.js";
 
 const $=id=>document.getElementById(id);
 const K=(()=>{const cs=getComputedStyle(document.documentElement),g=(n,f)=>(cs.getPropertyValue(n)||"").trim()||f;

@@ -120,8 +120,8 @@ All data lives in Firestore under `artifacts/allgood-academy/…`. Two kinds of 
 | `users/{uid}/game_scores/{sessionId}` | both Challenges, Jolene's, every lab | gameName, finalScore / percentage / rank (games), completed flag (labs), lastUpdated. Real World Ready labs also write `narrativeStyle` (`'second-person'` for Money as a Skill, `'character'` for Conflict Has a Winner and Reading the Room) — the tag for the Lab Pack's narrative-style A/B test. Compare per-category Real World Ready Challenge scores (Judgment ← money, Composure ← conflict, Perspective ← reading_room) against it. |
 | `users/{uid}/game_scores/{sessionId}/scenario_attempts/{n}` | DDC, Jolene's | scenarioIndex, choiceIndex, score (0 to 3), effectiveness, question |
 | `users/{uid}/module_progress/{slug}` | every module | resume state: answered scenarios (games) or highestUnlocked case (labs) |
-| `course_feedback/{id}` | every lesson, Challenge and Español story (stars + optional comment; stories since 2026-12-07); games and simulations (stars only, since 2026-11-28) | rating 1 to 5, free text where a comment box exists, `source` |
-| `messages/{id}` | Message HQ on every portal | free-text messages with source portal |
+| `course_feedback/{id}` | every lesson, Challenge, Español story, game and simulation (stars only; comments ended 2026-12-24, AA-193) | rating 1 to 5, `source`; old rows may hold a comment |
+| `messages/{id}` | Teachers (Comms, check-ins) and the public message forms; students until 2026-12-24 (AA-193) | free-text messages with source portal |
 | `classrooms/{code}` | Mission Control | a teacher's class and what it is assigned |
 | `recruit_codes/{code}` | legacy (pre-2026-11), read-only | old Learner Recruit passphrases and their progress copy; nothing reads it since the legacy restore was removed (2026-11-25) |
 
@@ -390,8 +390,9 @@ Nothing here expires on its own: deletion happens when `scripts/prune-telemetry.
 with `--confirm-delete` (the yearly cleanup below), and `--dry-run` reports what would go
 without deleting anything.
 
-**`course_feedback` is the one that needs care.** It is the only collection holding free text a
-student typed, and the students typing it are often under 13. Two things make a parental
+**`course_feedback` is the one that needs care.** Students can't write to us since
+2026-12-24 (AA-193), but older rows here and in `messages` hold free text a student typed, often
+under 13. Two things make a parental
 deletion request answerable:
 
 - Rows from before 2026-11-24 carry **`ageTier`**; newer rows don't, because every student is

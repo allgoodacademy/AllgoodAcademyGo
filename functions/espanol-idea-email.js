@@ -1,17 +1,17 @@
 // Emails each message a visitor sends from an adult-facing page to learning@.
 //
-// Two kinds of form write to artifacts/{appId}/messages (via AuthCore.sendMessage), so every
-// message is already in Insider's Inbox; this turns the same document into an email, so a
-// visitor never has to open their own mail app (founder, 2026-11-27):
-//   - the Español hub's "¿A dónde vamos después?" box (source "Español hub")
-//   - the shared "send William a message" form, /js/contact-form.js (AA-32, 2026-11-29),
-//     on Home, About, For teachers (sources "Home", "About", "Contact", "For teachers")
+// The shared "send William a message" form, /js/contact-form.js (AA-32, 2026-11-29), on Home,
+// About and For teachers (sources "Home", "About", "Contact", "For teachers") writes to
+// artifacts/{appId}/messages, so every message is already in Insider's Inbox; this turns the same
+// document into an email, so a visitor never has to open their own mail app (founder, 2026-11-27).
+// The Español hub's idea box, which students could use, was a second source until AA-193
+// (2026-12-24): students can't write to us, so it is gone and nothing from it is emailed.
 // The file and the function keep their Español names: renaming a deployed function deletes
 // and recreates it, which re-runs the IAM grants (see functions/index.js).
 //
 // Anyone can create a message (anonymous session), so this is written to be safe to abuse:
-//   - only the sources in SUBJECTS are emailed; every other portal's messages (the student
-//     modules' Comms, the dashboard) are ignored and stay in Insider only
+//   - only the sources in SUBJECTS are emailed; every other portal's messages (a teacher's
+//     Comms on the dashboard) are ignored and stay in Insider only
 //   - every header value is single-line; the visitor's address is only a Reply-To, and only
 //     when it looks like one address
 //   - the body is plain text, capped in length
@@ -29,14 +29,12 @@ const { scoreMessage, countRecent } = require('./spam-score');
 
 // source → email subject. The subject is fixed per source, never built from what was typed.
 const SUBJECTS = {
-    'Español hub': 'Español: next story idea',
     Home: 'Website message (Home)',
     About: 'Website message (About)',
     Contact: 'Website message (Contact)',
     'For teachers': 'Website message (For teachers)',
 };
 const SOURCES = Object.keys(SUBJECTS);
-const SOURCE = 'Español hub';   // kept for callers that imported it
 const DAILY_CAP = 60;
 const MAX_BODY = 4000;
 const EMAIL_RE = /^[^\s@<>()",;:\\[\]]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$/;
@@ -46,7 +44,7 @@ const validEmail = (s) => (typeof s === 'string' && EMAIL_RE.test(s.trim()) ? s.
 
 function buildEmail(data, { to, from }) {
     const replyTo = validEmail(data.replyTo);
-    const source = SUBJECTS[data.source] ? data.source : SOURCE;
+    const source = SUBJECTS[data.source] ? data.source : 'Contact';
     const pilot = data.pilot === true ? 'Would pilot this with their class: yes' : null;
     const teaches = data.teaches ? `Teaches: ${oneLine(data.teaches).slice(0, 200)}` : null;
     const text = [
@@ -121,4 +119,4 @@ function createEspanolIdeaHandler({ db, appId, sendMail, to, from, now = Date.no
     };
 }
 
-module.exports = { createEspanolIdeaHandler, buildEmail, validEmail, SOURCE, SOURCES, SUBJECTS, DAILY_CAP };
+module.exports = { createEspanolIdeaHandler, buildEmail, validEmail, SOURCES, SUBJECTS, DAILY_CAP };

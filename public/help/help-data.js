@@ -360,7 +360,7 @@ export const ARTICLES = [
             'Press **Write to the team**, type your note and press **Send**. A real person reads every one.',
             'Comms then shows **Your note reached HQ**. We can\'t reply in Comms, so if you need an answer, email learning@allgoodacademy.com.',
         ],
-        tip: 'notes to us are for teachers only. Students can read Comms but can\'t write in it, and nothing you write here reaches a student.',
+        tip: 'only teachers have this button. Students can\'t message us, and nothing you write here reaches a student.',
         shortcuts: ['open-comms'],
         words: 'message contact help question bug problem report feedback note hq comms email support',
     },
@@ -524,17 +524,6 @@ export const ARTICLES = [
         ],
         words: 'skills my skills my badges badge milestone shown on its way not yet next lesson first try',
     },
-    {
-        id: 'message-us', who: 'student', group: 'More', read: '15-second read',
-        title: 'Send us a message',
-        steps: [
-            'Press the speech-bubble button at the top right.',
-            'Type your question and send it. We read every message.',
-            'Don\'t put your last name, address or phone number in a message.',
-        ],
-        shortcuts: ['open-comms'],
-        words: 'message contact help question bug problem report',
-    },
 ];
 
 /* "On this page": which articles the ? panel ("Help on this page") shows first, by Showcase
@@ -570,7 +559,7 @@ export const SHORTCUTS = {
     'open-students': { label: 'Open Students', who: 'teacher', view: 'students', check: ['data-pane="students"'] },
     'open-reports': { label: 'Open Reports', who: 'teacher', view: 'reports', check: ['data-pane="reports"'] },
     'open-guides': { label: 'Open Teacher guides', who: 'teacher', view: 'guides', check: ['data-pane="guides"'] },
-    'open-comms': { label: 'Open the message box', who: 'any', call: 'openMessageModal', check: ['window.openMessageModal', 'id="sc-comms"'] },
+    'open-comms': { label: 'Open the message box', who: 'teacher', call: 'openMessageModal', check: ['window.openMessageModal', 'id="sc-comms"'] },
 };
 
 /* The tours, re-plotted on the Showcase (help-and-playbook-redesign-v1.4.md). Tab selectors

@@ -1,6 +1,6 @@
 // FORM GUARD (AA-126 SG1, 2026-12-19): the one copy of the spam guards every public
 // "send William a message" form uses. Today: /js/contact-form.js (Home, About, Contact,
-// For teachers) and the Español hub's "¿A dónde vamos después?" box. Load it before them:
+// For teachers). Load it before them:
 //
 //   <script src="/js/form-guard.js" defer></script>
 //   <script src="/js/contact-form.js" data-message-source="About" defer></script>

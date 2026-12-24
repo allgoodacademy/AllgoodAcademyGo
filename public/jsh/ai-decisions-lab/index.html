@@ -14,7 +14,6 @@
 <script src="/assets/js/lucide.min.js"></script>
 <!-- Shared identity module: the student's anonymous session starts on load (no screen). -->
 <script type="module" src="/js/auth-core.js"></script>
-<script src="/js/message-hq.js" data-message-source="AI Decisions Hub"></script>
 
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
 <script src="/js/reduced-motion.js"></script>
@@ -30,7 +29,6 @@ a{color:inherit}
 .btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #3A8FA3;outline-offset:3px}
 .btn.go{background:var(--orange);color:#fff}
 .btn.line{border-color:currentColor}
-/* /js/message-hq.js opens and closes its modal only by toggling these (check:js-classes). */
 .modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
 .hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
 .visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
@@ -216,7 +214,6 @@ body.present .nav-shell.activity{display:none}
  <img src="/assets/brand/allgood-academy-logo-A-oneline.svg" alt="Allgood Academy">
  <span class="crumb">Jodi's Schoolhouse › <b>AI Decisions</b></span>
  <span class="tools">
-  <button type="button" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><i data-lucide="message-square" aria-hidden="true"></i></button>
   <button type="button" onclick="window.openLabMenu()" aria-label="Jump to a Lab" title="Jump to a Lab"><i data-lucide="menu" aria-hidden="true"></i></button>
  </span>
 </div></header>
@@ -348,7 +345,6 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
  </div>
 </div>
 
-<!-- MESSAGE MODAL: standardized in /js/message-hq.js, injected at runtime -->
 
 <script>
     let menuReturn = null;

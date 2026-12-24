@@ -97,8 +97,10 @@ test('waits while a rating box is showing, and is marked seen only once shown', 
 });
 
 // RT3 (AA-105): stars save on tap and the box stays open. A box marked `data-ag-rated` is
-// answered: it holds the card only while it is on screen (the card must never cover it).
-test('a saved (data-ag-rated) box holds the card only while it is on screen', async () => {
+// answered: it holds the card only while it is where the card opens, at the top of the screen (the card
+// must never cover it). AA-193: there is no Send to put the box away, so a rated box lower on the
+// screen no longer holds it.
+test('a saved (data-ag-rated) box holds the card only while the card would cover it', async () => {
     const m = byType('story');
     const env = browser();
     let top = 100;
@@ -110,8 +112,24 @@ test('a saved (data-ag-rated) box holds the card only while it is on screen', as
     const o = await load();
     await o.maybeOffer({ module: m.id, gameName: m.name });
     queued.shift()();
-    assert.equal(env.shown.length, 0, 'not while the rated box is in view');
+    assert.equal(env.shown.length, 0, 'not while the rated box is where the card opens');
     top = -400;                              // scrolled past it, to the debrief
     queued.shift()();
     assert.equal(env.shown.length, 1, 'shown once the rated box is off screen');
+});
+test('AA-193: a saved box low on the screen does not hold the card; an unanswered one does', async () => {
+    const m = byType('story');
+    const env = browser();
+    let rated = false;
+    env.ratings.push({ getClientRects: () => [1], closest: () => null, hasAttribute: (a) => a === 'data-ag-rated' && rated, getBoundingClientRect: () => ({ top: 420, bottom: 620 }) });
+    const queued = [];
+    globalThis.setTimeout = (fn) => queued.push(fn);
+    globalThis.window.innerHeight = 800;
+    const o = await load();
+    await o.maybeOffer({ module: m.id, gameName: m.name });
+    queued.shift()();
+    assert.equal(env.shown.length, 0, 'the ask comes first');
+    rated = true;
+    queued.shift()();
+    assert.equal(env.shown.length, 1, 'rated, and clear of the card');
 });

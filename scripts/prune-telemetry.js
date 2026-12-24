@@ -3,13 +3,13 @@
 // public/privacy.html ("Data Retention & Minimization (Under 13)"):
 //   artifacts/{appId}/events          — append-only event stream (module_open, step, ...)
 //   artifacts/{appId}/sessions        — one doc per module visit
-//   artifacts/{appId}/course_feedback — end-of-lab star rating + free-text comment
+//   artifacts/{appId}/course_feedback — end-of-lab star rating (+ any comment from before AA-193)
 //   artifacts/{appId}/topic_selections — what a student picked in Comms to get better at
 //
 // Cutoff is based on each collection's own "last activity" field, not creation time:
 //   - events:          ts         (when the event was written; events are never updated)
 //   - sessions:        lastSeenAt (updated on every flush while a visit is ongoing)
-//   - course_feedback: timestamp  (written once at submit; a comment is never edited)
+//   - course_feedback: timestamp  (written once, at the first save)
 //   - topic_selections: timestamp (written once at selection; never edited)
 //
 // topic_selections is here from the day it ships rather than being retrofitted. It is not
@@ -89,7 +89,7 @@ function parseArgs(argv) {
 const COLLECTIONS = [
   { name: 'events', timestampField: 'ts', what: 'Event log — module opens, in-module choices, completions' },
   { name: 'sessions', timestampField: 'lastSeenAt', what: 'One record per module visit — time on task, steps reached' },
-  { name: 'course_feedback', timestampField: 'timestamp', what: 'End-of-lab star rating and free-text comment' },
+  { name: 'course_feedback', timestampField: 'timestamp', what: 'End-of-lab star rating (and any comment from before 2026-12-24)' },
   { name: 'topic_selections', timestampField: 'timestamp', what: 'What a student picked in Comms as something to get better at' },
 ];
 

@@ -318,6 +318,8 @@ async function getAccount(uid) {
     accountOff.set(uid, data.activityOff === true);   // AA-192: the newest answer, for activityAllowed()
     return {
         role: data.role || 'student',
+        // The teacher terms were accepted (Mission Control, before the first class exists).
+        teacherTerms: !!data.teacherConsent,
         displayName: data.displayName || null,
         classroomCode: data.classroomCode || null,
         // A student who saved their progress (student-save.js) is no longer an anonymous
@@ -413,18 +415,23 @@ async function setHelpNotes(uid, on) {
 }
 
 // --- MESSAGE HQ: flat top-level collection, tagged by portal ---
-// replyTo (optional): an address the sender typed so the founder can answer, e.g. a teacher
-// on the Español hub's "¿A dónde vamos después?" box. Unverified, so it is kept apart from
+// ADULTS ONLY (AA-193, 2026-12-24). A student can't message us, and firestore.rules #7 refuses
+// it. Two writers are left: a signed-in teacher (sendMessage, from Comms), and a visitor on an
+// adult page's form (sendVisitorMessage, below, and /allgoodos/message.js).
+// replyTo (optional): an address the sender typed so the founder can answer. Unverified, so it is kept apart from
 // senderEmail (the signed-in account's own address). teaches / pilot (optional, AA-32): the
 // shared adult-page form (/js/contact-form.js) asks "What do you teach?" and "I'd pilot this
-// with my class". Messages from the Español hub and the adult pages are also emailed to
+// with my class". Messages from the adult pages are also emailed to
 // learning@ by the espanolIdeaEmail Cloud Function (functions/espanol-idea-email.js).
-async function sendMessage({ text, source, replyTo, teaches, pilot }) {
+async function sendMessage(message) {
     const user = auth.currentUser;
-    if (!user || !text) return;
+    if (!user || !message.text) return;
+    await addDoc(collection(db, 'artifacts', appId, 'messages'), messageRow(user, message));
+}
+function messageRow(user, { text, source, replyTo, teaches, pilot }) {
     const reply = typeof replyTo === 'string' ? replyTo.trim() : '';
     const teach = typeof teaches === 'string' ? teaches.trim() : '';
-    await addDoc(collection(db, 'artifacts', appId, 'messages'), {
+    return {
         senderUid: user.uid,
         senderName: user.displayName || 'Guest',
         senderEmail: user.email || null,
@@ -435,7 +442,40 @@ async function sendMessage({ text, source, replyTo, teaches, pilot }) {
         ...(reply ? { replyTo: reply.slice(0, 254) } : {}),
         ...(teach ? { teaches: teach.slice(0, 200) } : {}),
         ...(pilot === true ? { pilot: true } : {}),
-    });
+    };
+}
+
+// The adult pages' form (/js/contact-form.js). A signed-in teacher's message comes from their own
+// account. Everyone else's comes from a throwaway anonymous session of its own (a second, named
+// Firebase app, in memory, as /allgoodos/message.js does): never this browser's session, which may
+// be a student's. It is signed in fresh for each send and has no profile, which is how
+// firestore.rules #7 tells a visitor from a student.
+let visitorApp = null;
+async function sendVisitorMessage(message) {
+    if (!message || !message.text) return;
+    const user = await waitForAuthReady();
+    if (user && !user.isAnonymous) {
+        let account = null;
+        try { account = await getAccount(user.uid); } catch (e) { /* send as a visitor */ }
+        if (canMessageTeam(user, account)) { await sendMessage(message); return; }
+    }
+    if (!visitorApp) {
+        visitorApp = import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js').then(({ initializeAuth, inMemoryPersistence }) => {
+            const own = initializeApp(firebaseConfig, 'visitor-message');
+            return { auth: initializeAuth(own, { persistence: inMemoryPersistence }), db: getFirestore(own) };
+        }).catch((e) => { visitorApp = null; throw e; });
+    }
+    const v = await visitorApp;
+    if (v.auth.currentUser) await signOut(v.auth);
+    const visitor = (await signInAnonymously(v.auth)).user;
+    await addDoc(collection(v.db, 'artifacts', appId, 'messages'), messageRow(visitor, message));
+}
+
+// May this account write to the team? The same test as firestore.rules #7: a teacher sign-in
+// (never a student's save code) whose profile has a class or the accepted teacher terms.
+function canMessageTeam(user, account) {
+    return !!(user && !user.isAnonymous && account && (account.role === 'teacher' || account.teacherTerms)
+        && !/@save\.allgoodacademy\.com$/i.test(user.email || ''));
 }
 
 // --- COURSE FEEDBACK: flat top-level collection, separate from game_scores ---
@@ -450,7 +490,7 @@ async function sendMessage({ text, source, replyTo, teaches, pilot }) {
 //   - no session yet: wait for the page's own one (the same anonymous session every page
 //     starts on load) before giving up;
 //   - any failure is logged to the console and reported as one telemetry `error` event
-//     carrying only codes (failReason 'rating_<code>', source), never the rating or comment;
+//     carrying only codes (failReason 'rating_<code>', source), never the rating;
 //   - a write the server has not confirmed in RATING_ACK_MS is reported as
 //     'rating_unconfirmed' (it may still land: Firestore keeps retrying it while the tab is open).
 // Resolves true once the row is written, false otherwise. It never throws, so no caller can
@@ -460,12 +500,14 @@ async function sendMessage({ text, source, replyTo, teaches, pilot }) {
 // two ratings. Now each student has one document per module, course_feedback/{uid}_{slug}
 // (feedbackDocId: the gameName lowercased, accents dropped, anything outside a-z0-9 a hyphen),
 // written with set(…, { merge: true }):
-//   - the FIRST write from this page sends the full row (uid, name, gameName, rating, feedback,
+//   - the FIRST write from this page sends the full row (uid, name, gameName, rating, feedback '',
 //     source, timestamp, updatedAt). If the document already exists (the student rated this
 //     module on an earlier visit), firestore.rules #8 treats that as an update, which may not
 //     touch timestamp or name, and refuses it; the save then goes again as an update;
-//   - every later write sends only what an update may change: rating, source, updatedAt, and
-//     feedback only when a comment is sent (a star tap never wipes an earlier comment).
+//   - every later write sends only what an update may change: rating, source, updatedAt.
+// STARS ONLY (AA-193, 2026-12-24): a student can't type to us, so nothing here takes a comment
+// and the rules refuse one. A comment saved before that stays on its row; a new star never
+// touches it.
 // Writes to one document go one after another (ratingChain), so a refused-then-retried first
 // write can never land after a newer one. Rows written before RT3 have random ids and stay;
 // the rollup and scripts/rating-audit.js count the latest row per student and module.
@@ -503,20 +545,13 @@ async function writeWithAck(ref, data, source) {
 }
 
 // THE RATING RULE (AA-119, 2026-12-18). A rating is a whole number from 1 to 5. Anything else
-// (0, a fraction, 6, a string, null) is NOT a rating and is never stored as one. A UI that sends
-// a comment with no star picked (the Challenges send 0) stores the comment with rating null, so
-// it never counts toward an average (it was counted as a 0 until AA-119). A call with neither a
-// rating nor a comment saves nothing and returns false. The rollup applies the same
-// rule to rows already stored (functions/rollups.js, isRating) and Data health counts the rest.
+// (0, a fraction, 6, a string, null) is NOT a rating and is never stored as one. A call without one
+// saves nothing and returns false. The rollup applies the same rule to rows already stored (functions/rollups.js, isRating) and Data health counts the rest.
 function isRating(n) { return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5; }
-const hasComment = (f) => typeof f === 'string' && f.trim() !== '';
 
-async function submitCourseFeedback({ gameName, rating, feedback, source }) {
-    if (!isRating(rating)) {
-        rating = undefined;
-        // Nothing to save. Not a lost save (no `error` event): the UI sent no star and no words.
-        if (!hasComment(feedback)) { console.warn('[AuthCore] not saved: no rating (1 to 5) and no comment'); return false; }
-    }
+async function submitCourseFeedback({ gameName, rating, source }) {
+    // Nothing to save. Not a lost save (no `error` event): the UI sent no star.
+    if (!isRating(rating)) { console.warn('[AuthCore] not saved: no rating (1 to 5)'); return false; }
     let user = auth.currentUser;
     if (!user) {
         try { user = await anonymousSessionOnly(); } catch (e) { user = null; }
@@ -532,14 +567,14 @@ async function submitCourseFeedback({ gameName, rating, feedback, source }) {
         try {
             if (first) {
                 try {
-                    await writeWithAck(ref, buildFeedbackRow(user, { gameName, rating, feedback, source }), source);
+                    await writeWithAck(ref, buildFeedbackRow(user, { gameName, rating, source }), source);
                     return true;
                 } catch (e) {
                     // Rated on an earlier visit: the full row is an update the rules refuse.
                     if (!e || e.code !== 'permission-denied') throw e;
                 }
             }
-            await writeWithAck(ref, buildFeedbackUpdate(user, { gameName, rating, feedback, source }), source);
+            await writeWithAck(ref, buildFeedbackUpdate(user, { gameName, rating, source }), source);
             return true;
         } catch (e) {
             reportRatingFailure((e && e.code) || 'write_failed', source, e);
@@ -552,13 +587,13 @@ async function submitCourseFeedback({ gameName, rating, feedback, source }) {
     return next;
 }
 
-function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
+function buildFeedbackRow(user, { gameName, rating, source }) {
     return {
         uid: user.uid,
         name: user.displayName || 'Anonymous',
         gameName,
-        rating: isRating(rating) ? rating : null,
-        feedback: feedback || '',
+        rating,
+        feedback: '',   // always empty (AA-193); the field stays so every row has one shape
         // Where the rating was collected. Every row today is 'lesson' — the end-of-GoodBlock
         // star panel — but Comms will eventually be able to ask for a rating too, and once
         // two sources write here a row with no source is indistinguishable from a lesson
@@ -569,18 +604,15 @@ function buildFeedbackRow(user, { gameName, rating, feedback, source }) {
         updatedAt: serverTimestamp(),
     };
 }
-// What an update may change (firestore.rules #8): rating, feedback, source, updatedAt. uid and
+// What an update may change (firestore.rules #8): rating, source, updatedAt. uid and
 // gameName go along unchanged so the merged document still passes the uid check.
-function buildFeedbackUpdate(user, { gameName, rating, feedback, source }) {
-    const row = { uid: user.uid, gameName, source: source || 'lesson', updatedAt: serverTimestamp() };
-    if (isRating(rating)) row.rating = rating;
-    if (typeof feedback === 'string') row.feedback = feedback;
-    return row;
+function buildFeedbackUpdate(user, { gameName, rating, source }) {
+    return { uid: user.uid, gameName, rating, source: source || 'lesson', updatedAt: serverTimestamp() };
 }
 
 // SAVE ON TAP (RT3). The rating UIs call this on every star tap: it waits RATING_DEBOUNCE_MS
-// for the next tap, so a quick 4 → 5 is one write of 5, then saves. `delayMs: 0` (Send
-// comment) saves now. Every call for one module shares the pending save, and each caller's
+// for the next tap, so a quick 4 → 5 is one write of 5, then saves. `delayMs: 0`
+// saves now. Every call for one module shares the pending save, and each caller's
 // promise resolves with its result. Leaving the page (pagehide, or the tab going hidden)
 // sends whatever is pending at once, so the final tap is never lost.
 const RATING_DEBOUNCE_MS = 600;
@@ -588,7 +620,7 @@ const ratingPending = new Map();   // gameName -> { args, timer, waiters }
 function saveCourseRating(args, { delayMs = RATING_DEBOUNCE_MS } = {}) {
     const key = String(args.gameName || '');
     const p = ratingPending.get(key) || { args: {}, timer: null, waiters: [] };
-    // The newest tap wins; a comment sent earlier in the same burst is kept.
+    // The newest tap wins.
     // A value that is not a rating (AA-119: a 0 from "no star picked") never replaces a real tap.
     p.args = { ...p.args, ...Object.fromEntries(Object.entries(args).filter(([k, v]) => v !== undefined && (k !== 'rating' || isRating(v)))) };
     ratingPending.set(key, p);
@@ -764,7 +796,7 @@ window.AuthCore = {
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,
     hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport, setHelpNotes,
-    sendMessage, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
+    sendMessage, sendVisitorMessage, canMessageTeam, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
     activityAllowed, saveAttempt, clearDeviceOff,

@@ -152,7 +152,7 @@ test('the Next step button and the account letter are white on orange, at least 
 });
 
 for (const id of ['s-return', 't-pro']) {
-    test(`${id}: the account menu and Comms open and close by mouse and keyboard`, { skip }, async () => {
+    test(`${id}: the account menu${id === 't-pro' ? ' and Comms open and close' : ' opens and closes, and there is no Comms,'} by mouse and keyboard`, { skip }, async () => {
         const { ctx, page } = await start(id, 1024, 768);
         const menu = page.locator('#sc-acct'), comms = page.locator('dialog.sc-drawer');
         await page.locator('#sc-av').click();
@@ -164,6 +164,11 @@ for (const id of ['s-return', 't-pro']) {
         await menu.waitFor({ state: 'visible', timeout: WAIT });
         await page.keyboard.press('Escape');
         await menu.waitFor({ state: 'hidden', timeout: WAIT });
+        if (id === 's-return') {   // AA-193: students can't message us, so they have no Comms
+            assert.equal(await page.locator('#sc-comms').isVisible(), false);
+            await ctx.close();
+            return;
+        }
         await page.locator('#sc-comms').click();
         await comms.waitFor({ state: 'visible', timeout: WAIT });
         await comms.locator('.comms-dx').click();

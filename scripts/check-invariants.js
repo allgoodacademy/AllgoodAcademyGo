@@ -951,6 +951,41 @@ function isScheduled(file) {
   }
 }
 
+// 22. [no-student-messages] (AA-193, 2026-12-24): students can't write to us. Comms loads on the
+//     dashboard only, where its button is the teacher's side only; the public message form is on
+//     adult pages only; the rating files have nothing to type in; and no other file sends a message.
+//     firestore.rules #7 and #8 refuse it all again (tests/firestore-rules.test.mjs).
+{
+  const c = 'no-student-messages';
+  const files = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) {
+      const p = `${d}/${e.name}`;
+      if (e.isDirectory()) { if (e.name !== 'assets' && e.name !== 'demo') walk(p); } else if (/\.(html|m?js)$/.test(e.name)) files.push(p);
+    }
+  })('public');
+  // Comments are prose: only code counts.
+  const code = (p) => read(p).replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const only = (what, re, allowed) => {
+    const hits = files.filter((p) => re.test(code(p)));
+    for (const p of hits) if (!allowed.includes(p)) fail(c, `${p}: ${what}. Students can't message us (AA-193).`);
+    for (const p of allowed) if (!hits.includes(p)) fail(c, `${p}: no longer ${what}: update this list, so the check keeps proving something.`);
+  };
+  only('loads Comms (/js/message-hq.js)', /src="\/js\/message-hq\.js/, ['public/dashboard/index.html']);
+  only('has the public message form (data-contact-form)', /<[a-z]+[^>]*\sdata-contact-form/, ['public/about/index.html', 'public/for-teachers/index.html', 'public/home/index.html']);
+  only('sends a message (sendMessage / sendVisitorMessage)', /\.send(Visitor)?Message\(/, ['public/js/contact-form.js', 'public/js/message-hq.js']);
+  only('writes to the messages collection', /'artifacts', (appId|APP_ID), 'messages'\)/, ['public/allgoodos/message.js', 'public/js/auth-core.js', 'public/mission-control/teacher.js']);
+  if (!/class="[^"]*\bsc-tonly\b[^"]*"[^>]*id="sc-comms"/.test(read('public/dashboard/showcase.js'))) fail(c, "public/dashboard/showcase.js: the Comms button (#sc-comms) must be the teacher's side only (class sc-tonly).");
+  for (const p of ['public/js/rating-core.js', 'public/js/rating-prompt.js', 'public/js/story-rating.js', 'public/jsh/shared/lab-end.js']) {
+    if (/<textarea|<input|contenteditable|createElement\(['"](textarea|input)/i.test(code(p))) fail(c, `${p}: the star rating has something to type in. Stars only (AA-193).`);
+  }
+  const reg = JSON.parse(read('public/data/modules-registry.json')).modules;
+  for (const m of reg) {
+    const p = m.url && `public${m.url.replace(/[?#].*$/, '')}index.html`;
+    if (p && exists(p) && /<textarea/i.test(code(p))) fail(c, `${p}: has a <textarea>. Students have nowhere to type to us (AA-193).`);
+  }
+}
+
 // --- Report -----------------------------------------------------------------------
 if (!problems.length) {
   console.log('check-invariants: all invariants hold.');

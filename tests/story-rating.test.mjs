@@ -5,12 +5,12 @@
 //   - every story in the registry loads story-tracking.js and has the box's mount point;
 //   - the box is offered after logCompletion, never in Presentar or class mode;
 //   - a student who already rated (module_progress says rated) gets the thanks line;
-//   - Send writes ONE course_feedback row ({ gameName, rating, feedback }) and merges only
+//   - a star writes ONE course_feedback row ({ gameName, rating }) and merges only
 //     `rated: true` into module_progress, so the resume state is untouched;
 //   - the corner card's telemetry path (rating-prompt.js maybeAsk) skips stories: since AA-120
 //     story-tracking.js opens it itself (askOnStory), after the same checks as the box.
-// The DOM itself (stars, Send, Enter / Shift+Enter, focus) is walked in a real browser for
-// the PR; here the box is a stand-in that records what it was given.
+//   - stars only: there is nothing to type in and nothing to send (AA-193).
+// The DOM itself (stars, focus) is walked in tests/rating-walk.test.mjs; here the box is a stand-in that records what it was given.
 // Run: node --test tests/story-rating.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,9 +40,10 @@ test('the corner card\'s telemetry path skips stories (story-tracking.js opens i
 
 test('the box copies the lesson box\'s words', () => {
   const box = read('public/js/story-rating.js');
-  for (const s of ['How was this one? <span>(optional)</span>', 'Anything you want to tell us? (optional)', 'maxlength="1000"', 'Send comment', 'Saved. Change it anytime.', 'aria-live="polite"', 'Thanks! That helps us make the next one better.', 'aria-pressed="false"']) {
+  for (const s of ['How was this one? <span>(optional)</span>', 'Saved. Change it anytime.', 'aria-live="polite"', 'Thanks! That helps us make the next one better.', 'aria-pressed="false"']) {
     assert.ok(box.includes(s), `story-rating.js has: ${s}`);
   }
+  assert.doesNotMatch(box, /<textarea|<input|contenteditable|Send/, 'nothing to type in, nothing to send');
   assert.doesNotMatch(box, /localStorage/, 'asked per student account, never per browser');
 });
 
@@ -92,7 +93,7 @@ function load({ presentar = false, saved = null } = {}) {
   return { ST: window.StoryTrack, window, docs, writes, feedback, shown, settle };
 }
 
-test('offered after the completion, with the story\'s gameName; Send writes one row and only rated', async () => {
+test('offered after the completion, with the story\'s gameName; a star writes one row and only rated', async () => {
   const { ST, docs, writes, feedback, shown, settle } = load({ saved: { state: '{"done":{"1":1}}', step: 14 } });
   ST.TM.init({ module: 'la-habana', gameName: 'La Habana', stream: 'espanol', stepsTotal: 14 });
   ST.TM.complete({ finalScore: 3, summary: { mode: 'solo' } });
@@ -104,10 +105,10 @@ test('offered after the completion, with the story\'s gameName; Send writes one 
   assert.equal(o.slug, 'la-habana');
   assert.equal(o.rated, false);
 
-  await o.submit(4, 'Me gustó');
+  await o.submit(4);
   await o.markRated();
   await settle();
-  assert.deepEqual(JSON.parse(JSON.stringify(feedback)), [{ gameName: 'La Habana', rating: 4, feedback: 'Me gustó' }], 'one course_feedback row, no name, no source override');
+  assert.deepEqual(JSON.parse(JSON.stringify(feedback)), [{ gameName: 'La Habana', rating: 4 }], 'one course_feedback row, no name, no source override');
   const last = writes[writes.length - 1];
   assert.deepEqual(JSON.parse(JSON.stringify(last)), { slug: 'la-habana', data: { rated: true } }, 'only rated is written');
   assert.equal(docs['la-habana'].state, '{"done":{"1":1}}', 'resume state untouched');
@@ -159,7 +160,7 @@ test('logCompletion opens it (stories need no code of their own)', () => {
   assert.match(SRC, /function logCompletion\(gameName, fields\) \{\s*var f = clean\(fields\);\s*offerRating\(gameName\);/);
 });
 
-test('RT3: a star tap saves through AuthCore.saveCourseRating (debounced); Send comment saves now', async () => {
+test('RT3: a star tap saves through AuthCore.saveCourseRating (debounced); nothing typed can ride along', async () => {
   const { ST, window, shown, settle } = load({ saved: {} });
   const calls = [];
   window.AuthCore.saveCourseRating = async (row, opts) => { calls.push({ row, opts }); return true; };
@@ -169,10 +170,10 @@ test('RT3: a star tap saves through AuthCore.saveCourseRating (debounced); Send 
   const o = shown[0];
   assert.equal(await o.submit(4), true, 'a tap resolves with the save result');
   await o.submit(5);
-  await o.submit(5, 'Me gustó', true);
+  await o.submit(3, 'typed words', true);
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
     { row: { gameName: 'La Habana', rating: 4 } },
     { row: { gameName: 'La Habana', rating: 5 } },
-    { row: { gameName: 'La Habana', rating: 5, feedback: 'Me gustó' }, opts: { delayMs: 0 } },
-  ], 'taps use the default debounce; Send comment saves at once, onto the same module');
+    { row: { gameName: 'La Habana', rating: 3 } },
+  ], 'every tap uses the default debounce, and carries stars only');
 });

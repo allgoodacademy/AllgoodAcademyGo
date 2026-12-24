@@ -6,24 +6,23 @@
 //   <script src="/js/contact-form.js" data-message-source="About" defer></script>
 //
 // data-message-source is the Insider Inbox filter value: "Home", "About", "Contact" or
-// "For teachers" (the Español hub keeps its own form and "Español hub"). Optional on that
-// element: data-heading="…" replaces the default heading, data-heading-level="3" sets its
+// "For teachers" (firestore.rules #7 accepts only those). Optional on that element: data-heading="…" replaces the default heading, data-heading-level="3" sets its
 // level (default h3), and data-theme="dark" uses the light-on-dark colors.
 //
 // ADULT PAGES ONLY. Never load this on a student module, a GoodBlock, the dashboard or any
-// page a student uses while signed in: the students' way to write in is Comms
-// (/js/message-hq.js), which has a different set of rules (no free-text reply path, ever).
+// page a student uses: students can't write to us at all (AA-193). A message from this form is
+// never sent from a student's session (AuthCore.sendVisitorMessage).
 //
 // What it does, and what it deliberately does not:
-//   - Firebase / AuthCore loads only on submit, exactly like the Español hub's form, so a
+//   - Firebase / AuthCore loads only on submit, so a
 //     visit that never sends anything makes no request beyond this site and starts no session.
-//   - The message goes to artifacts/{appId}/messages via AuthCore.sendMessage with the page's
+//   - The message goes to artifacts/{appId}/messages via AuthCore.sendVisitorMessage with the page's
 //     source, so it is in Insider > Inbox; the espanolIdeaEmail Cloud Function then emails it
 //     to learning@ (functions/espanol-idea-email.js lists which sources are emailed).
 //   - If the write fails (offline, blocked, rules), the form stays filled in and offers a
 //     mailto: link that carries the same text, so nothing typed is lost.
 //   - Spam: the honeypot, minimum fill time and per-browser throttle live in /js/form-guard.js
-//     (AA-126), shared with the Español hub's form, so there is one copy of them. The server
+//     (AA-126). The server
 //     then scores each message (functions/spam-score.js) and flags likely spam as test.
 //   - No analytics: nothing typed is sent anywhere but the message itself. No gtag events.
 (function () {
@@ -179,8 +178,7 @@
                 await Promise.race([timeout, (async function () {
                     if (!window.AuthCore) await import('/js/auth-core.js');
                     var A = window.AuthCore;
-                    await A.anonymousSessionOnly();
-                    await A.sendMessage({ text: composeText(v), source: SOURCE, replyTo: v.email, teaches: v.teaches, pilot: v.pilot });
+                    await A.sendVisitorMessage({ text: composeText(v), source: SOURCE, replyTo: v.email, teaches: v.teaches, pilot: v.pilot });
                 }())]);
                 clearTimeout(timer);
                 guard.noteSend();

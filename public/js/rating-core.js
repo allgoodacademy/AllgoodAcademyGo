@@ -4,7 +4,7 @@
 // Who uses it: /jsh/shared/lab-end.js (the eight v2 labs), /js/story-rating.js (every Español
 // story and Estampas nivel, through /js/story-tracking.js), the seven Room to Think and Real
 // World Ready labs' Case 6 box, and the four Challenges' results box. Each page keeps its own
-// markup, look and copy; this file decides what a tap and a "Send" do, so they all do it the
+// markup, look and copy; this file decides what a tap does, so they all do it the
 // same way. The games and simulations use the corner card (/js/rating-prompt.js), which saves
 // through the same AuthCore.saveCourseRating; tests/rating-coverage.test.mjs checks that every
 // module in the registry loads one of these paths and has its mount.
@@ -14,8 +14,8 @@
 //     4 → 5 is one write of 5; leaving the page sends it) onto the student's ONE
 //     course_feedback document for the module; tapping another star saves again on it;
 //   - only a whole number from 1 to 5 is a rating (isRating). Anything else is never sent;
-//   - "Send" saves the comment (and the star, if one was picked) now. A comment with no star
-//     keeps its comment and is never a rating (AuthCore stores rating: null);
+//   - stars only. A student can't type to us (AA-193, 2026-12-24), and firestore.rules #8
+//     refuses a rating that carries a comment;
 //   - the first save calls onFirstSave once (the "Saved. Change it anytime." line) and, where
 //     the page gives a moduleId, merges `rated: true` into the student's own
 //     module_progress/{moduleId}. No other field, nothing new collected;
@@ -55,7 +55,7 @@
         return function () { document.removeEventListener(EVENT, h); };
     }
 
-    // opts: { gameName, moduleId?, source?, from?, onFirstSave?(), save?(row, now) }
+    // opts: { gameName, moduleId?, source?, from?, onFirstSave?(), save?(row) }
     // `save` replaces the default (AuthCore.saveCourseRating) where a page must decide more
     // first: the stories pass StoryTrack's, which waits for the page's session.
     function create(opts) {
@@ -63,15 +63,15 @@
         var picked = 0, rated = false;
 
         function core() { return window.AuthCore || null; }
-        function write(row, now) {
-            if (opts.save) return Promise.resolve(opts.save(row, now));
+        function write(row) {
+            if (opts.save) return Promise.resolve(opts.save(row));
             var c = core();
             if (!c || !c.saveCourseRating) {
                 try { console.error('[AgRating] rating not saved: AuthCore did not load'); } catch (e) { /* ignore */ }
                 return Promise.resolve(false);
             }
             if (opts.source) row.source = opts.source;
-            return c.saveCourseRating(row, now ? { delayMs: 0 } : undefined);
+            return c.saveCourseRating(row);
         }
         function firstSave(ok, n) {
             if (ok !== false && n) announce(opts.gameName, n, opts.from || 'box');
@@ -90,17 +90,8 @@
             n = Number(n);
             if (!isRating(n)) return false;
             picked = n;
-            write({ gameName: opts.gameName, rating: n }, false).then(function (ok) { return firstSave(ok, n); }, function () { /* AuthCore reports */ });
+            write({ gameName: opts.gameName, rating: n }).then(function (ok) { return firstSave(ok, n); }, function () { /* AuthCore reports */ });
             return true;
-        }
-        // "Send": the comment, and the star if one was picked, now. Nothing to send: false.
-        function send(feedback) {
-            var text = String(feedback || '').slice(0, 1000);
-            if (!picked && !text.trim()) return Promise.resolve(false);
-            var row = { gameName: opts.gameName, feedback: text };
-            if (picked) row.rating = picked;
-            var n = picked;
-            return write(row, true).then(function (ok) { return n ? firstSave(ok, n) : ok; }, function () { return false; });
         }
         // Another UI saved this star (onSaved): take it as picked and saved, without writing it
         // again. Runs onFirstSave (and `rated: true`) the first time, like a tap of our own.
@@ -114,7 +105,6 @@
 
         return {
             pick: pick,
-            send: send,
             adopt: adopt,
             // After a lab's Restart: a new run, no star picked. The saved document stays.
             reset: function () { picked = 0; rated = false; },

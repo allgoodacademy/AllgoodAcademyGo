@@ -2,8 +2,8 @@
 //
 // Sends the visitor's note to the same place every other portal's messages go:
 // artifacts/{appId}/messages, which is what the Insider dashboard's Inbox reads. The
-// existing Firestore rule (create when senderUid == request.auth.uid) already covers it,
-// so the visitor is signed in anonymously just for the send. No rule change.
+// Firestore rule #7 lets an anonymous visitor with no profile send from this SOURCE, so the
+// visitor is signed in anonymously just for the send. Change SOURCE and the rule together.
 //
 // Two deliberate differences from /js/auth-core.js, which every learner page loads:
 //   - A separate, NAMED Firebase app with in-memory auth. Anything else would share the
@@ -43,11 +43,11 @@ open.addEventListener('click', () => {
 let fb;
 async function firebase() {
   if (fb) return fb;
-  const [{ initializeApp }, { initializeAuth, inMemoryPersistence, signInAnonymously }, { getFirestore, collection, addDoc, serverTimestamp }] =
+  const [{ initializeApp }, { initializeAuth, inMemoryPersistence, signInAnonymously, signOut }, { getFirestore, collection, addDoc, serverTimestamp }] =
     await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = initializeApp(CONFIG, 'allgoodos');
   const auth = initializeAuth(app, { persistence: inMemoryPersistence });
-  fb = { auth, db: getFirestore(app), signInAnonymously, collection, addDoc, serverTimestamp };
+  fb = { auth, db: getFirestore(app), signInAnonymously, signOut, collection, addDoc, serverTimestamp };
   return fb;
 }
 
@@ -69,8 +69,9 @@ form.addEventListener('submit', async (e) => {
   sendBtn.disabled = true;
   say('Sending…');
   try {
-    const { auth, db, signInAnonymously, collection, addDoc, serverTimestamp } = await firebase();
-    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    const { auth, db, signInAnonymously, signOut, collection, addDoc, serverTimestamp } = await firebase();
+    if (auth.currentUser) await signOut(auth);   // a new session per send: firestore.rules #7 takes only a fresh one
+    const user = (await signInAnonymously(auth)).user;
     await addDoc(collection(db, 'artifacts', APP_ID, 'messages'), {
       senderUid: user.uid,
       senderName: name.slice(0, 100),
