@@ -846,7 +846,7 @@ function wrap(){mode('wrap');log('finish',{level:S.level});
 /* ---------- Teach it live (AA-188) ----------
    The shared live kit runs it: /js/live-board.js (the teacher's board) and /js/live-seat.js (a
    student's screen), loaded only when needed. This object is everything they know about The Dig;
-   what each part means is in docs/live-kit.md. The switch is TEACH_LIVE in /js/site-config.js. */
+   what each part means is in docs/live-kit.md. The switch is PRODUCTION_TEACH_LIVE in /js/site-config.js. */
 var LIVE={classes:null,mod:null},BOARD={film:null,pre:''},SEAT=null;
 var LESSON={id:'the-dig',name:'The Dig',
   groups:[['explorer','Grades 3 to 5'],['builder','Grades 6 to 8'],['mixed','Mixed ages']],groupAsk:'Who is digging today?',
@@ -892,7 +892,7 @@ function teach(from){import('/js/live-board.js').then(function(m){
     if(LIVE.classes.length>1||ask)m.setUpBoard(LESSON,{uid:TEACHER.uid,classes:LIVE.classes,group:S.level,askGroup:ask});
     else m.openBoard(LESSON,{uid:TEACHER.uid,code:LIVE.classes[0].code,group:S.level})}).catch(function(e){console.warn('[the-dig] live kit not loaded',e)})}
 /* A signed-in teacher with a class gets the button; nobody else ever does. */
-function findClasses(ask){if(!TEACHER||!window.AG_CONFIG||!window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser))return;
+function findClasses(ask){if(!TEACHER||!window.AG_CONFIG||!window.AG_CONFIG.teachLiveFor(window.AuthCore.auth.currentUser,'the-dig'))return;
   import('/js/live-board.js').then(function(m){return m.myLiveClasses(TEACHER.uid,'the-dig')}).then(function(list){if(!list.length)return;LIVE.classes=list;
     if(ask&&root.dataset.mode==='start'){teach(ask.code&&list.some(function(c){return c.code===ask.code&&c.live})?ask:'dashboard');return}
     if(root.dataset.mode==='start'&&!root.classList.contains('lk-live')&&$('#go'))start()}).catch(function(e){console.warn('[the-dig] classes not read',e&&e.code)})}

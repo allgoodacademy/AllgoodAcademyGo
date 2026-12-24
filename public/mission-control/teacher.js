@@ -1916,7 +1916,7 @@ function drillLessonHtml(meta, who, it = null) {
     const checks = d.checks.length
         ? d.checks.map((c) => rateRow(`<b>${esc(c.title)}</b> — ${esc(c.label)} <span class="muted">(${c.attempted} answered)</span>`, c.rate)).join('')
         : '<p class="empty">No answers recorded yet.</p>';
-    return reteachHtml(it, worthFiveMinutes(d))
+    return reteachHtml(it, worthFiveMinutes(d)) + (it ? liveClassHtml(it) : '')
       + `<div class="box"><h3>How far the class got</h3><p class="sub">Furthest step each student reached. ${d.finished} of ${d.n} finished.</p><div class="fun">${steps}</div>${ns}</div>
       <div class="box"><h3>How they did on each check</h3><p class="sub">Share of students who reached the step and got it on the first try.</p>${checks}
       ${eventsNote()}</div>` + (it ? studentsHtml(it, who) : '');

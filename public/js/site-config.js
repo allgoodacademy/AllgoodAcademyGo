@@ -15,15 +15,17 @@
 // students: PRODUCTION_ESPANOL_CHECKS is true. Setting it back to false restores the old
 // behaviour (on only for staging, preview channels and local development).
 //
-// TEACH IT LIVE (AA-188, 2026-12-23): the one switch for the live kit's button (docs/live-kit.md).
-// PRODUCTION_TEACH_LIVE turns "Teach it live" on for every teacher on the live site: ON since
-// 2026-12-24, after a live check with 12 browser students. If it is ever set back to
-// false, the button is on for staging, previews and local work; on the live site only a UAT-TEST
-// account or an admin sees it, and only after opening a page with ?live=preview (kept for the
-// visit). The switch only hides the button: what anyone may read or write is firestore.rules.
+// TEACH IT LIVE (AA-188, 2026-12-23): the switch for the live kit's button (docs/live-kit.md).
+// PRODUCTION_TEACH_LIVE lists the lessons, by registry id, whose "Teach it live" every teacher
+// sees on the live site. The Dig: ON since 2026-12-24, after a live check with 12 browser
+// students. One switch per lesson since AA-189, so a new lesson can pass its own live check first.
+// A lesson that is false or not listed: the button is on for staging, previews and local work; on
+// the live site only a UAT-TEST account or an admin sees it, and only after opening a page with
+// ?live=preview (kept for the visit). The switch only hides the button: what anyone may read or
+// write is firestore.rules.
 (function () {
     var PRODUCTION_ESPANOL_CHECKS = true;
-    var PRODUCTION_TEACH_LIVE = true;
+    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': false };
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }
@@ -58,8 +60,8 @@
     function isUatTeacher(user) { return !!user && user.isAnonymous !== true && /^uat-test[a-z0-9-]*@example\.com$/i.test(String(user.email || '')); }
 
     window.AG_CONFIG = Object.freeze({
-        // Does THIS signed-in teacher see "Teach it live"?
-        teachLiveFor: function (user) { return PRODUCTION_TEACH_LIVE || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
+        // Does THIS signed-in teacher see "Teach it live" on this lesson (its registry id)?
+        teachLiveFor: function (user, lesson) { return PRODUCTION_TEACH_LIVE[lesson] === true || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         staging: staging || local,
         ESPANOL_CHECKS_ON: CHECKS_ON,
         // True only when ?checks=preview is on the URL. On its own it turns nothing on.

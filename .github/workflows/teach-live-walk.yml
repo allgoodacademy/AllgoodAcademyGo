@@ -1,4 +1,4 @@
-# Teach it live (TL1, AA-188): 30 students at once, both screen sizes, a class nobody ends, and who
+# Teach it live (TL1, AA-188; Privacy & Security, TL2, AA-189): 30 students at once, both screen sizes, a class nobody ends, and who
 # sees the button. docs/live-kit.md.
 # Headless Chromium against the LOCAL auth + Firestore emulators.
 name: Teach it live walk
@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - 'public/simulations/the-dig/**'
+      - 'public/jsh/digital-decisions-lab/privacy-security/**'
+      - 'public/jsh/shared/**'
       - 'public/js/live-*.js'
       - 'public/assets/css/live-kit.css'
       - 'public/js/site-config.js'
@@ -19,6 +21,9 @@ on:
       - 'public/data/modules-registry.json'
       - 'firestore.rules'
       - 'tests/teach-live-walk.test.mjs'
+      - 'tests/privacy-live-walk.test.mjs'
+      - 'tests/helpers/live-walk.mjs'
+      - 'tests/helpers/lab-walk.mjs'
       - '.github/workflows/teach-live-walk.yml'
 
 permissions:
@@ -26,6 +31,10 @@ permissions:
 
 jobs:
   walk:
+    strategy:
+      fail-fast: false
+      matrix:
+        lesson: [teach-live, privacy-live]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,4 +51,4 @@ jobs:
       # firebase-admin 14 loads Firestore from @google-cloud/firestore (see retention-report.yml).
       - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:teach-live
+      - run: npm run test:${{ matrix.lesson }}

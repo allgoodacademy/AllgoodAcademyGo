@@ -105,7 +105,8 @@ export async function openBoard(lesson, { uid, code, group }) {
     const stop = () => lesson.stops(rec.group)[rec.stop];
     const opts = (s) => rec.order[s.id].map((id) => s.opts.find((o) => o[0] === id));
     const answer = (s) => s.opts.find((o) => o[2])[0];
-    const head = (s) => `<span class="lk-tag">${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
+    // `s.tag`: a lesson whose first vote isn't its own Case 1 says which Case it is (AA-189).
+    const head = (s) => `<span class="lk-tag">${s.tag ? esc(s.tag) : `${esc(lesson.stopWord)} ${rec.stop + 1} of ${rec.stops.length}`}</span>${s.challenge ? ' <span class="lk-tag lk-chal">Challenge</span>' : ''}`;
     const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
 
     function draw() {
@@ -168,6 +169,8 @@ export async function openBoard(lesson, { uid, code, group }) {
             few.textContent = here < MIN_SHOW ? 'Fewer than 5 on devices? Count hands instead.' : 'Show answers opens at 5 answers.';
         } else if (rec.phase === 'own' && $('lk-pace')) {
             const p = paceOf(rec, ballots);
+            // A lesson with a debrief: it's the next thing to press once everyone here has finished.
+            if ($('lk-debrief')) { const all = here > 0 && p.done === here; $('lk-debrief').className = all ? 'lk-cta' : 'lk-ghost'; $('lk-end').className = all ? 'lk-ghost' : 'lk-cta'; }
             $('lk-pace').innerHTML = [[lesson.paceWords[0], p.go], [lesson.paceWords[1], p.mesa], ['Finished', p.done]].map(([t, k]) => `<div class="lk-prow"><span>${esc(t)}</span><span>${k}</span></div><div class="lk-pbar" aria-hidden="true"><i style="width:${(k / Math.max(1, here)) * 100}%"></i></div>`).join('');
         }
     }
@@ -236,12 +239,25 @@ export async function openBoard(lesson, { uid, code, group }) {
     }
     function drawOwn() {
         lesson.scene('own');
-        body.innerHTML = `<span class="lk-tag">On their own</span><h2>Everyone's at their own pace now</h2><p>${lesson.ownText}</p><div id="lk-pace"></div><p class="lk-hint">Counts only up here. Who finished is in your class report.</p>`;
-        foot.innerHTML = '<button class="lk-ghost" id="lk-bring" type="button">Bring everyone back</button><button class="lk-cta" id="lk-end" type="button">End class</button>';
+        body.innerHTML = `<span class="lk-tag">On their own</span><h2>Everyone's at their own pace now</h2><p>${lesson.ownText}</p><div id="lk-pace"></div><p class="lk-hint">Counts only up here. Who finished is in your class report.${lesson.debrief ? ` ${esc(lesson.debriefHint)}` : ''}</p>`;
+        foot.innerHTML = `<button class="lk-ghost" id="lk-bring" type="button">Bring everyone back</button>${lesson.debrief ? '<button class="lk-ghost" id="lk-debrief" type="button">Play the debrief</button>' : ''}<button class="lk-cta" id="lk-end" type="button">End class</button>`;
+        if (lesson.debrief) $('lk-debrief').onclick = drawDebrief;
         $('lk-bring').onclick = () => go(moves.back(rec));
         $('lk-end').onclick = () => end();
         say('Everyone is at their own pace now.');
         update();
+    }
+
+    // The lesson's own ending, on the board (AA-189). A view of this screen only: the record still says
+    // "own", so nobody's device changes, and a reload lands back on the counts.
+    function drawDebrief() {
+        body.innerHTML = lesson.debrief(rec.counts);
+        foot.innerHTML = '<button class="lk-ghost" id="lk-back" type="button">Back to who\'s finished</button><button class="lk-cta" id="lk-end" type="button">End class</button>';
+        $('lk-back').onclick = drawOwn;
+        $('lk-end').onclick = () => end();
+        lesson.scene('debrief');
+        body.scrollTop = 0; body.querySelector('h2').focus({ preventScroll: true });
+        say('The debrief is on the board.');
     }
 
     // ---- the end ---------------------------------------------------------------------------------

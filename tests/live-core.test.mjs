@@ -83,6 +83,30 @@ test('the kit, the registry and The Dig name the same live lessons, stops, choic
     });
     assert.deepEqual(live.find((m) => m.id === 'the-dig').liveStops.map(({ id, title, choices, answer }) => ({ id, title, choices, answer })), cases);
 });
+test('Privacy & Security (AA-189): its four stops are Cases 2 to 5, as the registry has them', () => {
+    const lab = read('public/jsh/digital-decisions-lab/privacy-security/index.html'), row = registry.modules.find((m) => m.id === 'privacy-security');
+    const src = lab.slice(lab.indexOf('        STOPS = ['), lab.indexOf('        return STOPS;'));
+    const stops = [...src.matchAll(/\.\.\.at\('(\w+)'\)[\s\S]*?opts: \[(\[.*?\])\],\n/g)].map(([, id, o]) => {
+        const ops = [...o.matchAll(/\['(\w+)', (?:'\w+'|\w+\((?:'\w+'(?:, )?)+\))(, 1)?\]/g)];
+        return { id, choices: ops.map((x) => x[1]), answer: ops.filter((x) => x[2]).map((x) => x[1]).join() };
+    });
+    assert.deepEqual(row.liveStops.map(({ id, choices, answer }) => ({ id, choices, answer })), stops);
+    const titles = new Function(`return ${/CASE_TITLES = (\[[^\]]*\])/.exec(lab)[1]}`)();
+    const at = new Function(`return ${/LIVE_CASE = (\{[^}]*\})/.exec(lab)[1]}`)();
+    assert.deepEqual(Object.values(at), [1, 2, 3, 4]); assert.deepEqual(row.liveStops.map((s) => s.title), Object.values(at).map((i) => titles[i]));
+    // Every stop is one of the skills the lab already teaches, and nothing calls a vote anonymous.
+    row.liveStops.forEach((s) => assert.ok(JSON.stringify({ ...row, liveStops: 0 }).includes(s.skill), s.skill));
+    assert.doesNotMatch(lab + read('public/jsh/shared/lab-live.js') + read('public/js/live-board.js') + read('public/js/live-seat.js').replace('anonymousSessionOnly', ''), /anonymous (?:vote|answer|poll)|votes? (?:is|are) anonymous/i);
+    assert.doesNotMatch(read('public/jsh/shared/lab-live.js'), /<input|<textarea|contenteditable|prompt\(/);
+});
+test('the switch is per lesson: on the live site a lesson that is off shows only to a tester who asked', () => {
+    const cfg = (host, search = '') => { const w = { location: { hostname: host, search, href: '', pathname: '/' }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }; w.window = w; new Function('window', 'location', 'sessionStorage', 'localStorage', 'document', 'URLSearchParams', read('public/js/site-config.js'))(w, w.location, w.sessionStorage, w.localStorage, { documentElement: { dataset: {}, classList: { add() {} } }, addEventListener() {} }, URLSearchParams); return w.AG_CONFIG; };
+    const src = /PRODUCTION_TEACH_LIVE = (\{[^}]*\})/.exec(read('public/js/site-config.js'))[1], on = new Function(`return ${src}`)();
+    assert.deepEqual(Object.keys(on).sort(), Object.keys(L.LIVE_LESSONS).sort(), 'every live lesson has its own switch');
+    const live = cfg('allgoodacademy.com'), some = { uid: 'x', email: 'teacher@school.org', displayName: 'A Teacher' };
+    for (const id of Object.keys(on)) { assert.equal(!!live.teachLiveFor(some, id), on[id]); assert.equal(!!cfg('127.0.0.1').teachLiveFor(some, id), true); assert.equal(!!cfg('allgoodacademy.com', '?live=preview').teachLiveFor(some, id), on[id]); }
+    assert.equal(!!live.teachLiveFor(some, 'no-such-lesson'), false);
+});
 test('nothing in the kit takes typed text: the only input is a hand count', () => {
     const src = ['live-board', 'live-seat'].map((f) => read(`public/js/${f}.js`)).join('\n');
     assert.doesNotMatch(src, /<textarea|contenteditable|type="text"|prompt\(/);

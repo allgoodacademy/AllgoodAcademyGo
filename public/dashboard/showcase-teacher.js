@@ -291,7 +291,7 @@ function teachLiveBtn(i) {
     const t = T(), cfg = window.AG_CONFIG;
     if (isPreview() || !t || !t.ready || !t.code || t.readOnly || i.classFormat !== 'live') return '';
     const url = teachUrl(i.id);
-    if (!url || !cfg || !cfg.teachLiveFor || !cfg.teachLiveFor(window.AuthCore && window.AuthCore.auth.currentUser)) return '';
+    if (!url || !cfg || !cfg.teachLiveFor || !cfg.teachLiveFor(window.AuthCore && window.AuthCore.auth.currentUser, i.id)) return '';
     return `<a class="sc-btn go" href="${esc(url)}" data-name="${esc(i.name)}">${ICON.screen}<span>Teach it live</span><span class="sr">: ${esc(i.name)}</span></a>`;
 }
 export function detailButtons(i) {
