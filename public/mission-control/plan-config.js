@@ -70,6 +70,7 @@ export const PRO_AUTO_ON = true;  // webhook live 2026-11-25
  *                or anywhere in this (public) repo: upload them in the Firebase console
  *                (Storage → facilitator-guides/). No storagePath and no tptUrl = not shown.
  *   teacherSheet not shown in Mission Control (kept for reference)
+ *   paper        the free paper version of the pack's lessons: a small link under the button
  */
 export const GUIDES = [
     { id: 'digital-decisions', kind: 'Lab Pack', title: 'Digital Decisions', sub: '4 lessons + the Challenge',
@@ -89,7 +90,8 @@ export const GUIDES = [
       storagePath: 'facilitator-guides/privacy-security.pdf' },
     { id: 'real-world-ready', kind: 'Lab Pack', title: 'Real World Ready', sub: '3 lessons + the Challenge',
       tpt: '$4.95', tptUrl: 'https://www.teacherspayteachers.com/Product/Real-World-Ready-Facilitation-Guide-SEL-Money-Conflict-Perspective-Grades-17667976',
-      storagePath: 'facilitator-guides/real-world-ready.pdf', teacherSheet: '/for-teachers/real-world-ready-teacher-sheet/' },
+      storagePath: 'facilitator-guides/real-world-ready.pdf', teacherSheet: '/for-teachers/real-world-ready-teacher-sheet/',
+      paper: '/for-teachers/real-world-ready-paper/' },
     { id: 'room-to-think', kind: 'Lab Pack', title: 'Room to Think', sub: '4 lessons + the Challenge',
       tpt: null, tptUrl: null,
       storagePath: null, teacherSheet: '/for-teachers/room-to-think-teacher-sheet/' },

@@ -2046,8 +2046,9 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
 });
 
 /* SKILL COVERAGE BATCH B (AA-143, SK3): the Real World Ready and Room to Think Challenges join
-   Mission Control's data and are tagged; their labs record no per-Case answer yet, so they are
-   Practices (registry skillRole), never evidence. The real registry, catalog and module data. */
+   Mission Control's data and are tagged. The Room to Think labs record no per-Case answer yet, so
+   they are Practices (registry skillRole), never evidence. AA-204: the Real World Ready labs were
+   rebuilt and now record answers (items), and its Challenge has 24 new situations (rw-v2). */
 {
     const B = Object.fromEntries(REG_ROWS.map((m) => [m.id, m]));
     const RWR_LABS = ['money-as-a-skill', 'conflict-has-a-winner', 'reading-the-room'];
@@ -2065,12 +2066,12 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
             // Three options, exactly one best answer (Room to Think's Q4 has two that score 1).
             for (const st of m.steps) { assert.equal(st.choices.length, 3); assert.equal(st.choices.filter((c) => c.score === 3).length, 1); }
         }
-        // Spot checks against the pages: RWR scenario 1 is the $30 speaker (M1), RTT scenario 13 the school trip (A1).
-        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /\$30 speaker/);
+        // Spot checks against the pages: RWR scenario 1 is the poster board (M-1), RTT scenario 13 the school trip (A1).
+        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /poster board/);
         // The page cuts " Question: What do you do?" off each title before showing it, so the report does too.
         assert.equal(MODULE_DATA['rwr-challenge'].steps.filter((s) => /Question:/.test(s.title)).length, 0);
-        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /suggest \$15 each\.$/);
-        assert.equal(MODULE_DATA['rwr-challenge'].steps[0].choices[1].score, 3);
+        assert.match(MODULE_DATA['rwr-challenge'].steps[0].title, /“\$6 each\?”$/);
+        assert.equal(MODULE_DATA['rwr-challenge'].steps[0].choices[0].score, 3);
         assert.match(MODULE_DATA['rtt-challenge'].steps[12].title, /school trip/);
         assert.equal(MODULE_DATA['rtt-challenge'].steps[12].choices[2].text, 'Let it run and tell him in the car');
         // The DDC and AIC entries are untouched by adding these two.
@@ -2084,15 +2085,14 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
         }
         const r = (step) => ITEMS_OF['rwr-challenge'][step].skills[0];
         const t = (step) => ITEMS_OF['rtt-challenge'][step].skills[0];
-        // RWR: 0-7 money, 8-15 conflict, 16-23 reading the room, as the page orders them.
-        for (let s = 0; s < 8; s++) assert.match(r(s), /^fin\.money\./);
-        for (let s = 8; s < 16; s++) assert.match(r(s), /^sel\.conflict\./);
-        for (let s = 16; s < 24; s++) assert.match(r(s), /^sel\.social\./);
-        assert.equal(r(5), 'fin.money.terms-first', 'M6, the unpaid $20 with no terms');
-        assert.equal(r(12), 'sel.conflict.repair', 'C5, the weak apology: name what was missing');
-        assert.equal(r(21), 'sel.social.check-the-read', 'R6, the conversation stops: sit with not knowing (not adjust-live)');
-        assert.equal(r(20), 'sel.social.adjust-live', 'R5, the joke that touched something private');
-        assert.match(MODULE_DATA['rwr-challenge'].steps[21].title, /conversation stops/);
+        // RWR (AA-204, rw-v2): the topics are mixed in the data, so each skill is checked against its step's topic.
+        const AREA = { money: /^fin\.money\./, conflict: /^sel\.conflict\./, reading_room: /^sel\.social\./ };
+        MODULE_DATA['rwr-challenge'].steps.forEach((st, s) => assert.match(r(s), AREA[st.category], `scenario ${s + 1}`));
+        assert.equal(r(6), 'fin.money.terms-first', 'M-3, the borrowed calculator');
+        assert.match(MODULE_DATA['rwr-challenge'].steps[6].title, /borrow your \$30 calculator/);
+        assert.equal(r(8), 'sel.conflict.repair', 'C-3, the lost hoodie');
+        assert.equal(r(4), 'sel.social.adjust-live', 'R-2, the team photo');
+        assert.equal(r(10), 'sel.social.check-the-read', 'R-4, the drawing with no like: sit with not knowing');
         // RTT: S, Q, A, L in sixes.
         assert.equal(t(15), 'sel.social.right-room', 'A4, the haircut: something true and small now, properly later');
         assert.equal(t(17), 'sel.social.who-needs-to-know', 'A6, quiet is not secret');
@@ -2116,11 +2116,11 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
             assert.equal(k.enough, true); assert.equal(k.students, 5);
             assert.equal(k.right / k.checks, 3 / 5);
         }
-        // Two scenarios feed Split costs by use (M1, M2): ten checks.
+        // Two scenarios feed Split costs by use (M-1 and M-7): ten checks.
         assert.equal(skillOf(res, 'fin.money.fair-split').checks, 10);
-        assert.equal(skillOf(res, 'sel.social.check-the-read').checks, 20, 'R1, R2, R6, R8');
-        // The answer joins at scenarioIndex - 1: one right answer at scenario 8 (the damaged case, M8) is "Ask about the price".
-        const one = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, [{ uid: 'z', name: 'z', modules: {}, events: [choiceEv('rwr-challenge', 8, 2, 3, 1)] }]);
+        assert.equal(skillOf(res, 'sel.social.check-the-read').checks, 20, 'R-1, R-4, R-7, R-8');
+        // The answer joins at scenarioIndex - 1: one right answer at scenario 16 (the sandwich, M-6) is "Ask about the price".
+        const one = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, [{ uid: 'z', name: 'z', modules: {}, events: [choiceEv('rwr-challenge', 16, 0, 3, 1, V2)] }]);
         assert.deepEqual(one.skills.filter((k) => k.checks).map((k) => k.id), ['fin.money.ask']);
         // Under 70% on 5+ students: reteach names a Challenge scenario that feeds it.
         const weak = skillSplits(MODULE_DATA, { [id]: ITEMS_OF[id] }, five(id, [...Array(24).keys()], 1));
@@ -2141,7 +2141,7 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
         assert.equal(k.right, 5); assert.equal(k.checks, 10);
     });
 
-    test('AA-143: the 23 new skills carry the CASEL competency the live For Teachers table names for their GoodBlock, and reteach a Challenge item', () => {
+    test('AA-143: the 23 new skills carry the CASEL competency the live For Teachers table names for their GoodBlock, and reteach a tagged item', () => {
         const page = readFileSync(new URL('../public/for-teachers/index.html', import.meta.url), 'utf8');
         const live = (lab) => (page.match(new RegExp(`<div class="nm">${lab.replace(/[,]/g, '\\$&')}</div><div class="tr">[^<]*</div><div class="cs">([^<]*)</div>`)) || [])[1].split(' · ').map((c) => `CASEL ${c}`).sort();
         const want = { 'money-as-a-skill': 'Money as a Skill', 'conflict-has-a-winner': 'Conflict Has a Winner', 'reading-the-room': 'Reading the Room',
@@ -2149,21 +2149,23 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
             'where-you-say-it': 'Where You Say It', 'the-cost-of-later': 'The Cost of Later' };
         let n = 0;
         for (const [lab, title] of Object.entries(want)) {
-            for (const k of B[lab].practicesSkills) {
+            // AA-204: a Real World Ready lab proves its skills itself, so each is retaught in its own Case.
+            const proves = RWR_LABS.includes(lab);
+            for (const k of proves ? [...new Set(Object.values(B[lab].items).flatMap((it) => it.skills))] : B[lab].practicesSkills) {
                 if (k === 'sel.social.right-room') continue;   // existing skill (AA-130), standards from Social Intelligence
                 n += 1;
                 // AA-159 (C&LS standards pass): the CASEL codes are the live row; ISTE, CSTA and CCSS may sit beside them.
                 assert.deepEqual(SKILL_CAT[k].standards.filter((c) => /^CASEL /.test(c)).sort(), live(title), `${k}: ${title}'s live CASEL row`);
                 const r = SKILL_CAT[k].reteach;
-                assert.ok(['rwr-challenge', 'rtt-challenge'].includes(r.module), `${k}: reteach is a Challenge item`);
-                assert.equal(ITEMS_OF[r.module][r.step].skills[0], k);
+                assert.equal(r.module, proves ? lab : 'rtt-challenge', `${k}: where to reteach it`);
+                assert.ok(ITEMS_OF[r.module][r.step].skills.includes(k), `${k}: that item feeds it`);
             }
         }
         assert.equal(n, 23);
     });
 
-    test('AA-143: the seven RWR and RTT labs are Practices with no items, so they never count as evidence', () => {
-        for (const id of [...RWR_LABS, ...RTT_LABS]) {
+    test('AA-143: the RTT labs are Practices with no items, so they never count as evidence; the RWR labs prove theirs (AA-204)', () => {
+        for (const id of RTT_LABS) {
             const m = B[id];
             assert.equal(m.skillRole, 'practices', id);
             assert.equal(m.items, undefined, `${id}: no items (records no per-Case answer yet)`);
@@ -2171,10 +2173,47 @@ test('questionSplits: first tries vs all tries, versions, Present mode, who pick
             for (const k of m.practicesSkills) assert.ok(SKILL_CAT[k], k);
         }
         // Every skill a Challenge proves is practised by one of its pack's labs: the growth pair, once the labs record answers.
+        for (const id of RWR_LABS) {
+            assert.equal(B[id].skillRole, undefined, id); assert.equal(B[id].practicesSkills, undefined, id);
+            // Cases 2 to 6 are graded; Case 1 and the debrief are not.
+            assert.deepEqual(Object.keys(B[id].items), ['1', '2', '3', '4', '5'], id);
+            assert.equal(MODULE_DATA[id].stepsTotal, B[id].stepsTotal, id);
+            for (const st of [1, 2, 3, 4, 5]) assert.equal(MODULE_DATA[id].steps[st].choices.length, 3, `${id} Case ${st + 1}`);
+        }
         for (const [ch, labs] of [['rwr-challenge', RWR_LABS], ['rtt-challenge', RTT_LABS]]) {
-            const practised = new Set(labs.flatMap((l) => B[l].practicesSkills));
+            const practised = new Set(labs.flatMap((l) => B[l].practicesSkills || Object.values(B[l].items).flatMap((it) => it.skills)));
             for (const it of Object.values(ITEMS_OF[ch])) assert.ok(practised.has(it.skills[0]), `${ch}: ${it.skills[0]}`);
         }
+    });
+
+    test('AA-204: an old Real World Ready Challenge answer reads in its old words and never counts for the new questions', () => {
+        const meta = MODULE_DATA['rwr-challenge'];
+        assert.equal(meta.labVersion, 2); assert.equal(meta.challengeVersion, 'rw-v2');
+        assert.equal(meta.versions[1].steps.length, 24);
+        assert.match(meta.versions[1].steps[0].title, /\$30 speaker/);
+        const old = drillStudent('a', 'Ana', { moduleId: meta.id, maxStep: 1, events: [choiceEv(meta.slug, 1, 1, 3, 1)] });
+        const rows = choiceLevelRows([old], [meta]);
+        assert.equal(rows[0].choice, meta.versions[1].steps[0].choices[1].text + ' (earlier version of this lesson)');
+        assert.equal(drillChallenge(meta, [old]).hardest.length, 0);
+        assert.deepEqual(skillSplits(MODULE_DATA, { [meta.id]: ITEMS_OF[meta.id] }, [old]).skills.filter((k) => k.checks), [], 'no old answer is a check for a skill');
+        // A new answer reads in the new words.
+        const now = drillStudent('b', 'Ben', { moduleId: meta.id, maxStep: 1, events: [choiceEv(meta.slug, 1, 0, 3, 1, V2)] });
+        assert.equal(choiceLevelRows([now], [meta])[0].choice, meta.steps[0].choices[0].text);
+    });
+
+    test('AA-204: a half-finished old Challenge starts at nothing; an old pass keeps its pass and badge', () => {
+        const saved = { answeredScenarioScores: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, 3])), lastUpdated: { toMillis: () => daysAgo(1) } };
+        const oldScore = { gameName: 'Real World Ready Challenge', completed: false, finalScore: 24, categoryScores: { money: { answered: 8, total: 8 } }, lastUpdated: { toMillis: () => daysAgo(1) } };
+        const st = (extra) => buildStudent({ row: { uid: 'a', displayName: 'Ana' }, assigned: ['rwr-challenge'], moduleData: MODULE_DATA, ...extra }, NOW).modules['rwr-challenge'];
+        const half = st({ scores: [oldScore], progress: { 'rwr-challenge': saved } });
+        assert.equal(half.maxStep, 0); assert.deepEqual(half.topics.map((t) => t.n), [0, 0, 0]);
+        const V = { challengeVersion: 'rw-v2' };
+        const fresh = st({ scores: [oldScore, { ...oldScore, ...V, categoryScores: { conflict: { answered: 2, total: 8 } } }], progress: { 'rwr-challenge': { ...V, answeredScenarioScores: { 3: 3, 6: 1 } } } });
+        assert.equal(fresh.maxStep, 2); assert.deepEqual(fresh.topics.map((t) => t.n), [0, 2, 0]);
+        const r = { row: { uid: 'a', displayName: 'Ana' }, scores: [{ ...oldScore, completed: true, finalScore: 66 }], attempts: [], progress: {}, sessions: [], gameSessions: [] };
+        const s = studentFromRaw(r, assignmentForStudent({ assignedModules: ['rwr-challenge'] }, null, MODULE_DATA), MODULE_DATA, NOW); s.events = [];
+        const it = itemStatus(s, itemFromRegistry(B['rwr-challenge'], 'rwr-challenge', MODULE_DATA));
+        assert.equal(it.done, true); assert.equal(it.mastered, true);
     });
 
     test('AA-143: the Challenges\' Finished, Started and Mastered read the same with their step data as without it', () => {

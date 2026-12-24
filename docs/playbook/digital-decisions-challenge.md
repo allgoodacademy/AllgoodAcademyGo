@@ -3,7 +3,7 @@ id: digital-decisions-challenge
 title: How the Digital Decisions Challenge works, topic by topic
 type: how
 summary: Four topics a student can do one at a time; what the badge and the teacher's report count.
-verified: 2026-12-23
+verified: 2026-12-24
 help: challenge-topics
 draft: false
 public: false
@@ -12,6 +12,8 @@ public: false
 ## In plain English
 
 The Digital Decisions Challenge asks "What would you actually do?" It has four topics (Social Intelligence, Privacy & Security, Digital Citizenship, Professional Brand) with 7 situations each, about 10 minutes a topic. A student picks one, finishes it, and can stop there or go on. The full result and the badge need all 28 situations.
+
+The Real World Ready Challenge works the same way since AA-204: three topics (Money as a Skill, Conflict Has a Winner, Reading the Room) with 8 situations each, 24 in all.
 
 ## Steps
 
@@ -28,3 +30,5 @@ Your students can do the Digital Decisions Challenge one topic at a time, about 
 ## What's actually happening
 
 The page is `public/educational-games/digital-decisions/`. The saved place is `module_progress/digital-decisions`, the same record as before. The report's topics come from that record and each attempt's `categoryScores` (`topicProgress` in `public/mission-control/derive.js`). The 10 minutes is an estimate: when this was written too few students had finished to measure it.
+
+The Real World Ready Challenge got 24 new situations on 2026-12-24. A student who had passed keeps the pass and badge. A half-finished old one starts fresh. In Reports, an old answer still shows the old words, marked "(earlier version of this lesson)", and never counts with the new ones. Its topic links are `?topic=money`, `?topic=conflict` and `?topic=reading-room`.

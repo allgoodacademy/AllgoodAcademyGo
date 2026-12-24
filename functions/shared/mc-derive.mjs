@@ -60,6 +60,12 @@ export function stepFromProgress(progressDoc) {
     return 0;
 }
 
+/* A Challenge whose questions were all replaced (meta.challengeVersion, AA-204: Real World Ready)
+   counts a record only from the current set. The old set's topics have the same names, so its half-
+   finished places would otherwise read as answers to questions the student has never seen. A pass
+   earned on the old set still counts: that is `completed`, never a topic count. */
+const sameQuestions = (meta, doc) => !meta || !meta.challengeVersion || !!(doc && doc.challengeVersion === meta.challengeVersion);
+
 /* A CHALLENGE PLAYED BY TOPIC (AA-176): one row per topic, in the page's order, or null for a
    module with no topics. `n` is the most any one record proves was answered: the saved place
    (module_progress) or an attempt's own per-topic counts (game_scores.categoryScores, which
@@ -67,11 +73,11 @@ export function stepFromProgress(progressDoc) {
    place holds. A whole finish is every topic. Nothing here changes what "finished" means. */
 export function topicProgress(meta, { scores = [], progress = null, completed = false } = {}) {
     if (!meta || !Array.isArray(meta.topics)) return null;
-    const saved = (progress && progress.answeredScenarioScores) || {};
+    const saved = (progress && sameQuestions(meta, progress) && progress.answeredScenarioScores) || {};
     return meta.topics.map((t) => {
         const steps = meta.steps.map((st, i) => (st.category === t.key ? i : -1)).filter((i) => i >= 0);
         const answered = completed ? steps : steps.filter((i) => saved[i + meta.indexBase] !== undefined);
-        const counted = scores.map((s) => Number(s.categoryScores && s.categoryScores[t.key] && s.categoryScores[t.key].answered) || 0);
+        const counted = scores.filter((s) => sameQuestions(meta, s)).map((s) => Number(s.categoryScores && s.categoryScores[t.key] && s.categoryScores[t.key].answered) || 0);
         const n = Math.min(steps.length, Math.max(answered.length, ...counted));
         return { id: t.id, name: t.name, steps, answered, n, total: steps.length, done: n >= steps.length };
     });
@@ -269,7 +275,7 @@ export function buildStudent({ row, assigned, moduleData, scores = [], attempts 
         );
         if (seen > lastActive) lastActive = seen;
 
-        let maxStep = Math.max(0, ...mSessions.map((s) => Number(s.maxStep) || 0), stepFromProgress(mProgress));
+        let maxStep = Math.max(0, ...mSessions.map((s) => Number(s.maxStep) || 0), sameQuestions(meta, mProgress) ? stepFromProgress(mProgress) : 0);
         if (completed) maxStep = meta.stepsTotal;
         maxStep = Math.min(maxStep, meta.stepsTotal);
 

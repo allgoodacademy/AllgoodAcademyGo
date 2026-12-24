@@ -12,7 +12,7 @@ Committed from the Notion page of the same name by AA-142 (SK2, batch A), unchan
 
 - **The catalog has 27 skills** (12 digital citizenship, 11 Spanish, 4 social-emotional). **7 of 42 modules are tagged.** *(Before batch A. After it: 40 skills, 13 of 42 modules. After batch B: 63 skills, 15 of 42.)*
 - **What already records graded answers:** 29 of 42 modules. They can prove skills once they're tagged (7 already are).
-- **What can't prove a skill yet:** 13 modules: the 7 Real World Ready and Room to Think labs, the 5 simulations and Jolene's Lemonade. They don't record a right-or-wrong answer per step, so they are mapped as *Practices* or *Introduces* until they do.
+- **What can't prove a skill yet:** 10 modules *(13 before AA-204)*: the 4 Room to Think labs, the 5 simulations and Jolene's Lemonade. They don't record a right-or-wrong answer per step, so they are mapped as *Practices* or *Introduces* until they do.
 - **Growth comes from pairs.** Each Lab Pack's Challenge re-tests the labs' ideas with new scenarios. Tagging a Challenge to the **same skills** as its labs gives us "first try in the lab → first try in the Challenge" per student, per skill. That's growth, without collecting anything new.
 - **This audit proposes about 40 new skills** and reuses existing ones wherever the Can-Do line is the same ability (for example, "raise it in the right room" is fed by Digital Decisions, Room to Think and the Before You Send game).
 
@@ -42,10 +42,10 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 8 | AI Companions | lab · AI | ✅ | Proves | ✅ `dc.ai.agreeable-vs-helpful`, ✅ `dc.ai.built-to-keep-you`, ✅ `dc.privacy.chatbot-details`, ✅ `sel.self.trusted-adult` (class totals only) | A ✅ AA-142 |
 | 9 | Creating with AI | lab · AI | ✅ (one values Case ungraded) | Proves | ✅ `dc.ai.likeness-consent`, ✅ `dc.ai.say-how-ai-helped`, ✅ `dc.ai.include-with-check` | A ✅ AA-142 |
 | 10 | AI Decisions Challenge | challenge · AI | ✅ 24 scenarios | Proves (growth for 6–9) | the AI skills above, each scenario by its teaching Case (one, C3, by Digital Citizenship's) | A ✅ AA-142 |
-| 11 | Money as a Skill | lab · Real World Ready | ❌ no per-Case answers | Practices (`skillRole`) | ✅ `fin.money.*` (6 skills) | B ✅ AA-143 (proved by #14) |
-| 12 | Conflict Has a Winner | lab · RWR | ❌ | Practices (`skillRole`) | ✅ `sel.conflict.*` (5) | B ✅ AA-143 |
-| 13 | Reading the Room | lab · RWR | ❌ | Practices (`skillRole`) | ✅ `sel.social.*` (5) | B ✅ AA-143 |
-| 14 | Real World Ready Challenge | challenge · RWR | ✅ 24 scenarios | Proves | the 16 RWR skills, all 24 scenarios: see [RWR and RTT matches](#rwr-and-rtt-matches-cls-seat-aa-143) | B ✅ AA-143 |
+| 11 | Money as a Skill | lab · Real World Ready | ✅ Cases 2–6 | Proves | ✅ `fin.money.*` (6 skills) | B ✅ AA-143, AA-204 |
+| 12 | Conflict Has a Winner | lab · RWR | ✅ Cases 2–6 | Proves | ✅ `sel.conflict.*` (5) | B ✅ AA-143, AA-204 |
+| 13 | Reading the Room | lab · RWR | ✅ Cases 2–6 | Proves | ✅ `sel.social.*` (5) | B ✅ AA-143, AA-204 |
+| 14 | Real World Ready Challenge | challenge · RWR | ✅ 24 scenarios | Proves (growth for 11–13) | the 16 RWR skills, all 24 scenarios: see the [coverage map](goodblocks/real-world-ready-coverage-map.md) (AA-204) | B ✅ AA-143, AA-204 |
 | 15 | Ten Voices, One Source | lab · Room to Think | ❌ | Practices (`skillRole`) | ✅ `dc.info.count-origins`, ✅ `dc.info.go-to-origin` | B ✅ AA-143 |
 | 16 | The Question Decides the Answer | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `dc.info.neutral-question`, ✅ `dc.info.look-another-way` | B ✅ AA-143 |
 | 17 | Where You Say It | lab · RTT | ❌ | Practices (`skillRole`) | ✅ `sel.social.right-room`, ✅ `sel.social.who-needs-to-know` | B ✅ AA-143 |
@@ -177,6 +177,8 @@ Live since AA-143. Standards as for Real World Ready (the live table names a CAS
 | `sel.self.first-ten-minutes` | Do the first ten minutes now | I can do the first ten minutes of a job now, so I find problems while there's still time to fix them. | Self-Management · Responsible Decision-Making | L4 |
 
 ### RWR and RTT matches (C&LS seat, AA-143)
+
+> **The RWR rows below are the first build's questions.** AA-204 replaced all 24; the live matches are in the [coverage map](goodblocks/real-world-ready-coverage-map.md). The RTT rows are current.
 
 The maps' ids are not in the code, so each `SCENARIO_DATA` scenario was matched to its map row by content, reading the premise and the best answer (score 3) in `public/educational-games/real-world-ready/index.html` and `public/educational-games/room-to-think/index.html`. Every scenario matched its row in order (the pages also label them in comments). Code index is the 1-based `scenarioIndex` students' answers carry; the registry key is index − 1. **48 of 48 tagged.**
 
@@ -387,3 +389,4 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
   - Fact-Checking AI **Case 2** (Sarah; best: "Fix line 2") is not tagged: the check is shown to the student, and the graded choice is what to do with the flagged line, which is `dc.ai.check-claims`'s call (AA-142). **Case 3** stays `dc.info.verify-citations` (opening sources, not checking a claim). **Case 5** stays `dc.ai.keep-fix-drop` (sorting lines; the Check buttons are optional and ungraded).
   - `sel.self.reach-out`: no Case fits, so it stays on Before You Send alone. AI Companions **Case 5** (a lunch fight; best: "Talk to a trusted adult") picks a person over a chatbot or a hurt text. That is `sel.self.trusted-adult`; there is no honest message to a friend to send or delete. AI Companions **Case 2** (Jordan; best: "Talk to Coach first") tests a person over a chatbot's agreement. Social Intelligence **Case 2** (message Marcus privately) is `sel.social.right-room`; **Case 5** (report it, then message Sarah) is `sel.social.upstander`; **Case 6** (three seconds) is `sel.self.pause-reply`. None asks a student to send their own vulnerable message, and tagging one would count a trusted-adult or audience answer twice. `sel.self.reach-out` stays class totals only.
 - 2026-12-20 · AA-145 · batch D live: the five historias are tagged (keys `puerta:` / `part:` / `emb:` / `adu:`): every Puerta and every graded El amanecer stop, and El Mundial's Embarque and Aduana slot by slot to the same skills; 9 `es.*` skills added, 6 reused. El Viaje's, La selva's and La Habana's own Embarque → Aduana are not tagged yet (follow-up).
+- 2026-12-24 · AA-204 · the three Real World Ready labs were rebuilt and record a graded answer in Cases 2–6, so they move from *Practices* to *Proves*, and each of the 16 skills is retaught in its lab Case instead of a Challenge scenario. The Real World Ready Challenge has 24 new situations on the same 16 skills. No skill was added, renamed or reworded.

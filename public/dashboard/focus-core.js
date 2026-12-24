@@ -20,7 +20,7 @@ export const GAP_MAX = 140;
 // "Not sure yet" and an empty match: where most teachers start.
 export const POPULAR = 'social-intelligence';
 
-// The sheet's four groups, in the reference's order. A tagged skill missing here still shows,
+// The sheet's groups, in the reference's order. A tagged skill missing here still shows,
 // under "More skills", so a new skill in the catalog is never unpickable.
 export const GROUPS = [
     { name: 'Getting along', ids: ['sel.social.right-room', 'sel.social.clear-ask', 'sel.social.upstander', 'sel.self.pause-reply'] },
@@ -30,6 +30,10 @@ export const GROUPS = [
     // AA-142: the AI Decisions labs' skills (Check AI sources stays under Checking what's true).
     { name: 'Using AI well', ids: ['dc.ai.hints-not-answers', 'dc.ai.task-purpose', 'sel.self.quiz-yourself', 'dc.ai.follow-class-rule', 'dc.ai.check-claims', 'dc.ai.keep-fix-drop',
         'dc.ai.agreeable-vs-helpful', 'dc.ai.built-to-keep-you', 'dc.privacy.chatbot-details', 'sel.self.trusted-adult', 'dc.ai.likeness-consent', 'dc.ai.say-how-ai-helped', 'dc.ai.include-with-check'] },
+    // AA-204: the Real World Ready labs' skills, under each lab's own topic name (registry `topic`).
+    { name: 'Money', ids: ['fin.money.fair-split', 'fin.money.pressure-sale', 'fin.money.real-price', 'fin.money.terms-first', 'fin.money.enough', 'fin.money.ask'] },
+    { name: 'Handling conflict', ids: ['sel.conflict.third-option', 'sel.conflict.effective-over-right', 'sel.conflict.name-pattern', 'sel.conflict.stay-out', 'sel.conflict.repair'] },
+    { name: 'Reading the room', ids: ['sel.social.check-the-read', 'sel.social.more-than-first-impression', 'sel.social.not-about-me', 'sel.social.adjust-live', 'sel.social.check-in-gently'] },
 ];
 // A topic's name in the sheet and on students' Home (else the pack's own name).
 export const TOPIC_NAMES = { 'ai-decisions': 'Using AI well', 'real-world-ready': 'Money, conflict, reading the room', 'room-to-think': 'Thinking it through' };

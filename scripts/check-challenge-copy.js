@@ -45,9 +45,8 @@ const CHALLENGES = [
 // silently skipped. Their copy predates the rule and rewriting it is an editorial job, not a
 // build job — but a NEW scenario added to either still has to pass, so they are checked and
 // their existing failures are listed as known debt instead of being hidden.
-const PRE_STANDARD = new Set([
-    'public/educational-games/real-world-ready/index.html',
-]);
+// Empty since AA-204 (2026-12-24): the Real World Ready Challenge was rewritten to the standard.
+const PRE_STANDARD = new Set([]);
 
 const MAX_WORDS = 45;
 const MAX_SENTENCES = 3;

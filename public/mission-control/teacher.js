@@ -3124,7 +3124,9 @@ function renderGuides() {
             row = `<span class="incl">Included with Pro</span><button class="btn sm" type="button" data-pro="guides">Get Pro</button>`
                 + (g.tptUrl ? `<a class="text-btn" href="${esc(g.tptUrl)}" target="_blank" rel="noopener" data-guide-track="${esc(g.id)}">or ${esc(g.tpt)} on TPT</a>` : '');
         }
-        return `<div class="gc">${head}<div class="row">${row}</div></div>`;
+        // AA-204: a pack with a paper version for students links to it, free on every plan.
+        const paper = g.paper ? `<div class="row"><a class="text-btn" href="${esc(g.paper)}" target="_blank" rel="noopener">Paper version, no devices needed</a></div>` : '';
+        return `<div class="gc">${head}<div class="row">${row}</div>${paper}</div>`;
     }).join('');
     const banner = pro ? '' : `<div class="gbanner"><div><b>Every paid facilitator guide is included with Pro.</b> Free guides stay free for everyone.</div><button class="btn sm" type="button" data-pro="guides">Get Pro · ${esc(PRO_PRICE_LABEL)}</button></div>`;
     const bundle = (!pro && GUIDE_BUNDLE && GUIDE_BUNDLE.tptUrl)
