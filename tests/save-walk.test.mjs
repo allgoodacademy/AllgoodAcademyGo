@@ -9,6 +9,9 @@
 //   - AA-167: the name step refused or stalled still shows the code; a dropped reply is found
 //     on the next press; pressing again when already saved shows the same code. Each code opens
 //     the same student, with their progress, on a new device.
+//   - AA-197: a nickname write that reaches the server just after the link, or a session that ends
+//     at that moment, never costs the student the code (nor signs out a teacher making an account);
+//     nor does a sign-in check that takes longer than the page waits for it.
 //   - Google, with a STAND-IN for the Google window (the popup call in student-save.js is
 //     replaced; the link itself is a real one against the Auth emulator): waiting label, window
 //     closed, failure, slow, first save's confirmation, and an account that already has a save.
@@ -115,6 +118,10 @@ async function askForCode(page, name = 'Uat-Test') {
     await openSheet(page, 'u13');
     await page.fill('#save-name', name);
     await page.locator('[data-a="mkcode"]').click();
+}
+async function until(ok, ms = 10000) {
+    const t0 = Date.now();
+    while (!ok()) { assert.ok(Date.now() - t0 < ms, `not within ${ms}ms: ${ok}`); await new Promise((r) => setTimeout(r, 20)); }
 }
 const sheetText = (page) => page.locator('#save-modal .sheet').innerText();
 const announced = (page, text) => page.waitForFunction((t) => document.getElementById('save-live').textContent === t, text, { timeout: 5000 });
@@ -285,6 +292,93 @@ test('a link that never reached the server: the next press saves this student', 
     assert.equal(await uid(page), me);
     await ctx.close();
     await opensElsewhere(code, me);
+});
+
+// --- AA-197: the first tap's nickname write and the save, at the same moment -------------------
+// The first tap starts a nickname write to the student's account (auth-core.js, startSession). The
+// link ends the old session's token, so a nickname write sent before it and read after it is refused
+// (TOKEN_EXPIRED), and the Firebase SDK then signs the student out: saved, under a code nobody saw.
+// Here the nickname write is held until the link has landed, or 2 seconds if the link waits for it.
+async function nicknameArrivesLate(page) {
+    const seen = { updates: 0 };
+    let landed;
+    const link = new Promise((ok) => { landed = ok; });
+    await page.route(LINK, async (r) => {
+        if (!(r.request().postDataJSON() || {}).idToken) { await r.continue(); return; }
+        const res = await r.fetch();
+        landed();
+        await new Promise((ok) => setTimeout(ok, 400));
+        await r.fulfill({ response: res });
+    });
+    await page.route(/accounts:update/, async (r) => {
+        seen.updates += 1;
+        await Promise.race([link, new Promise((ok) => setTimeout(ok, 2000))]);
+        await r.continue();
+    });
+    // The server ends old tokens by the second: a student has been here longer than that.
+    await page.waitForTimeout(1100);
+    return seen;
+}
+
+test('a nickname write still on its way when the code is made never signs the student out', { skip }, async () => {
+    const { ctx, page, errors } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    const seen = await nicknameArrivesLate(page);
+    await openSheet(page, 'u13');
+    await page.fill('#save-name', 'Uat-Test');
+    await until(() => seen.updates > 0);
+    await page.locator('[data-a="mkcode"]').click();
+    const code = await shownSaved(page);
+    assert.equal(await uid(page), me, 'still the same student');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a session that ends just as the code is made: the code still shows, for the same student', { skip }, async () => {
+    const { ctx, page } = await student();
+    await finishSomething(page);
+    const me = await uid(page);
+    await page.route(LINK, async (r) => {
+        const res = await r.fetch();
+        await page.evaluate(() => window.AuthCore.signOut(window.AuthCore.auth));
+        await r.fulfill({ response: res });
+    });
+    await askForCode(page);
+    const code = await shownSaved(page);
+    assert.equal(await uid(page), me);
+    await ctx.close();
+    await opensElsewhere(code, me);
+});
+
+test('a teacher making an account with an email, with that same late write, stays signed in', { skip }, async () => {
+    const { ctx, page } = await student();
+    const me = await uid(page);
+    const seen = await nicknameArrivesLate(page);
+    await page.evaluate(() => window.AuthCore.markEngaged());
+    await until(() => seen.updates > 0);
+    await page.evaluate((e) => window.AuthCore.teacherEmailSignIn(e, 'uat-password-1', 'create'), `uat-test-late-${Date.now()}@example.com`);
+    assert.equal(await page.evaluate(() => (window.AuthCore.auth.currentUser || {}).uid), me);
+    await ctx.close();
+});
+
+test('a sign-in check slower than 8 seconds never swaps a saved student for a new one', { skip }, async () => {
+    const { ctx, page } = await student();
+    await askForCode(page);
+    await shownSaved(page);
+    const me = await uid(page);
+    let slow = 0;
+    await page.route(/accounts:lookup/, async (r) => {
+        if (!slow++) await new Promise((ok) => setTimeout(ok, 9500));   // auth-core.js stops waiting at 8
+        await r.continue();
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: WAIT });
+    assert.ok(slow > 0, 'the check really was slow');
+    assert.equal(await uid(page), me, 'the same student');
+    assert.equal(await page.evaluate(() => window.agDash.saveState), 'code');
+    await ctx.close();
 });
 
 test('pressing again when this session is already saved shows the same code', { skip }, async () => {

@@ -527,37 +527,42 @@ const VIDEO_USE = [
     ['watch', 'Just watch', 'No stops. Finished when they watch it through.'],
     ['choose', 'Students choose', 'They pick Just watch or Watch + think, and can skip a stop.'],
 ];
+// AA-197: she can close the sheet (Escape) while it saves, which clears AS, or open another
+// lesson's. So the answer is written to the sheet that asked, and drawn only if it's still open;
+// the toast says what happened either way.
 async function saveSheet(remove) {
     const t = T();
-    const i = C.BY().get(AS.id);
-    const whole = !remove && AS.mode === 'class';
-    const uids = remove || whole ? [] : [...AS.picks];
+    const mine = AS;
+    const open = () => AS === mine;
+    const i = C.BY().get(mine.id);
+    const whole = !remove && mine.mode === 'class';
+    const uids = remove || whole ? [] : [...mine.picks];
     if (!remove && !whole && !uids.length) return;
-    AS.busy = true; AS.err = '';
+    mine.busy = true; mine.err = '';
     drawSheet();
     try {
-        await assignItem(i, { whole, uids, due: remove ? '' : AS.due, ...(i.type === 'video' ? { mode: AS.use } : {}) });
-        const due = !remove && isDueDay(AS.due) ? ` · ${dueLabel(AS.due).replace(/^Due/, 'due')}` : '';
+        await assignItem(i, { whole, uids, due: remove ? '' : mine.due, ...(i.type === 'video' ? { mode: mine.use } : {}) });
+        const due = !remove && isDueDay(mine.due) ? ` · ${dueLabel(mine.due).replace(/^Due/, 'due')}` : '';
         const whom = whole ? 'the whole class' : (uids.length === 1 ? nameOf(uids[0]) : plural(uids.length, 'student'));
         const msg = remove ? `${i.name} is no longer assigned.` : `${i.name} assigned to ${whom}${due}.`;
         FOR = null;
         $('sc-asbanner').hidden = true;
         if (remove) {
-            AS = null;
-            $('sc-assign').close();
+            if (open()) { AS = null; $('sc-assign').close(); }
         } else {
             // AA-136: the sheet stays open on "Assigned", with Also post it in Google Classroom.
-            AS.busy = false;
-            AS.saved = `Assigned to ${whom}${due}.`;
-            drawSheet();
+            mine.busy = false;
+            mine.saved = `Assigned to ${whom}${due}.`;
+            if (open()) drawSheet();
         }
         t.toast(msg);
         C.live(msg);
     } catch (e) {
         console.warn('[Showcase] assigning failed', e);
-        AS.busy = false;
-        AS.err = 'That did not save. Nothing changed. Check your connection and try again.';
-        drawSheet('[data-asdone]');
+        mine.busy = false;
+        mine.err = 'That did not save. Nothing changed. Check your connection and try again.';
+        if (open()) drawSheet('[data-asdone]');
+        else t.toast(mine.err, true);
     }
 }
 

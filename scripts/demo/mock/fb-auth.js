@@ -56,7 +56,7 @@ function readUser() {
 }
 
 const listeners = new Set();
-const AUTH = { name: '[DEFAULT]', currentUser: readUser(), languageCode: null, settings: {}, config: {}, useDeviceLanguage() {}, onAuthStateChanged: (cb) => onAuthStateChanged(AUTH, cb), signOut: () => signOut(AUTH) };
+const AUTH = { name: '[DEFAULT]', currentUser: readUser(), languageCode: null, settings: {}, config: {}, useDeviceLanguage() {}, async authStateReady() {}, onAuthStateChanged: (cb) => onAuthStateChanged(AUTH, cb), signOut: () => signOut(AUTH) };
 function setUser(u) {
     AUTH.currentUser = u ? (u instanceof DemoUser ? u : new DemoUser(u)) : null;
     put(USER_KEY, AUTH.currentUser ? JSON.stringify(AUTH.currentUser.toJSON()) : 'out');

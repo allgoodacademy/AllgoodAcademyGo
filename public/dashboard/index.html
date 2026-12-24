@@ -855,7 +855,7 @@ async function saveName(name) {
     const user = auth.currentUser || await window.AuthCore.startSession();
     if (!user) return false;
     try {
-        await updateProfile(user, { displayName: name });
+        await window.AuthCore.accountChange(() => updateProfile(user, { displayName: name }));
         await setDoc(doc(db, 'artifacts', appId, 'users', user.uid), { displayName: name }, { merge: true });
         // AA-151: a class that knows the student by the old name (or by the profile's, a row
         // from before MC1) follows the rename, as it always did. A class given a different
@@ -1519,6 +1519,19 @@ function publish() {
 // The role may have been picked while the catalog was loading: read it again.
 ROLE = readFlag('ag_role');
 publish();
+// AA-197: one dropped connection as the page loads makes Firestore refuse the profile read ("the
+// client is offline"). Read once, that left a teacher with no Class tab, and a student with no
+// class, until they reloaded. So the page settles as it did, and asks again until it's answered.
+let profileRetry = 0;
+function readProfileAgain(uid, err) {
+    clearTimeout(profileRetry);
+    if (!err || err.code !== 'unavailable') return;   // refused, not unreachable: asking again won't help
+    profileRetry = setTimeout(async () => {
+        if ((auth.currentUser || {}).uid !== uid) return;
+        try { await getDoc(doc(db, 'artifacts', appId, 'users', uid)); } catch (e) { readProfileAgain(uid, e); return; }
+        refresh().catch((e) => console.error('[Dashboard] refresh after a missed profile', e));
+    }, 2000);
+}
 async function refresh() {
     const user = auth.currentUser;
     if (!user) return;
@@ -1526,7 +1539,7 @@ async function refresh() {
     try {
         const snap = await getDoc(doc(db, 'artifacts', appId, 'users', user.uid));
         profile = snap.exists() ? snap.data() : {};
-    } catch (e) { console.warn('[Dashboard] profile', e); }
+    } catch (e) { console.warn('[Dashboard] profile', e); readProfileAgain(user.uid, e); }
     PROFILE = profile;
     if (profile.role === 'teacher') startTeacher();   // does nothing while she has no class
     STATUS = await loadStatus(user.uid);
