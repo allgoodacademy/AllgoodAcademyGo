@@ -1,0 +1,48 @@
+# Demo bar walk (DM2, AA-179): on the BUILT /demo/ (sample data), at 1366x650 and 390x780, the
+# "Viewing as" bar never covers a button or an answer choice in any lesson, open or minimized;
+# The Dig plays through Case 1 and Start It past Help Marcus. Saves the screenshots.
+name: Demo bar walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/simulations/**'
+      - 'public/jsh/**'
+      - 'public/educational-games/**'
+      - 'public/espanol/**'
+      - 'public/videos/**'
+      - 'public/dashboard/**'
+      - 'public/assets/css/**'
+      - 'public/data/modules-registry.json'
+      - 'scripts/demo/**'
+      - 'scripts/demo-seed/**'
+      - 'scripts/build-demo.mjs'
+      - 'tests/demo-bar-walk.test.mjs'
+      - '.github/workflows/demo-bar-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-demo.mjs
+      - run: npm run test:demo-bar-walk
+        env:
+          DEMO_BAR_SHOTS: ${{ runner.temp }}/demo-bar-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-bar-shots
+          path: ${{ runner.temp }}/demo-bar-shots
+          if-no-files-found: ignore

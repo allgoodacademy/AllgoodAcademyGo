@@ -27,3 +27,16 @@ test('the Facebook login alert is not safe, and the intro names no total', () =>
     assert.doesNotMatch(page, /\d+ real scenarios/);
     assert.ok(page.includes("<p>Real scenarios, 10 a round. Can you spot what's really going on?</p>"));
 });
+
+// AA-179: a safe message about money or an account never sends the reader to an address. The one
+// exception is Nike's order email, waiting on William's call; nothing may join it.
+const plain = (s) => [s.body, s.detail].filter(Boolean).join(' ').replace(/<[^>]*>/g, '');
+const ADDRESS = /https?:|www\.|\b[a-z0-9-]+\.(?:com|org|net|edu|gov|io|co|app|me|us|info|biz|ly)\b/i;
+const MONEY = /\$\s?\d|\b(?:subscription|billing|payment|paid|purchase|bank|debit|credit|card|refund|invoice|receipt|order|account)\b/i;
+test('no safe message about money or an account has a web address in it', () => {
+    const money = scenarios.filter((s) => s.answer === 'safe' && MONEY.test(`${s.context} ${plain(s)}`));
+    for (const id of ['chegg-subscription-renewal', 'spotify-receipt-email', 'venmo-payment-received', 'chase-bank-purchase-alert']) assert.ok(money.some((s) => s.id === id), `${id} counts as a money message`);
+    assert.deepEqual(money.filter((s) => ADDRESS.test(plain(s))).map((s) => s.id), ['nike-order-shipped']);
+    const chegg = scenarios.find((s) => s.id === 'chegg-subscription-renewal');
+    assert.equal(chegg.body, 'Your Chegg Study subscription renews on September 15 for $14.95. No action is needed.');
+});
