@@ -77,6 +77,7 @@ Columns: **Walk test** is a file under `tests/` (its `npm run test:…` script i
 | P-03 | Visitor reads /policies/ and /terms.html | ✅ | `tests/policies.test.mjs` | /policies/, /terms.html | AA-35; AA-183: /policies/ links to /for-schools/ |
 | P-04 | A principal or IT person reads /for-schools/ (from a teacher's link, For teachers, /policies/ or the footer), prints it | ✅ | `tests/for-schools-walk.test.mjs`, `tests/for-schools.test.mjs` | `help:principal-it`; `docs/playbook/principal-it.md`; /for-schools/ | AA-183 (PI1). Stages T2 and T5. Walked at 1366 and 390 px, by keyboard, with axe, and as a printed PDF |
 | P-05 | Someone we show the demo to opens a lesson in /demo/ and plays it with the "Viewing as" bar up | ✅ | `tests/demo-bar-walk.test.mjs`, `tests/demo-personas.test.mjs` | `docs/demo.md` | AA-179 (DM2): every registry item at 1366x650 and 390x780, bar open, with What to try, and minimized; The Dig through Case 1, Start It past Help Marcus |
+| P-06 | A visitor reads which cookies we use (footer → Cookies) and turns visit counts off, or back on | ✅ | `tests/cookies-walk.test.mjs`, `tests/visit-counts.test.mjs` | /privacy.html#cookies; `docs/playbook/what-we-collect.md` | AA-190 (CK1). Walked at 1366 and 390 px, by keyboard, with axe, and with Global Privacy Control |
 
 ## Open items
 

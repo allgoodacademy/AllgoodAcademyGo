@@ -55,7 +55,7 @@ test('the hub: mockup copy, topics in order, launch state, no dates or counts', 
     for (const t of data.topics.filter((x) => order.includes(x.id))) assert.ok(hub.includes(`<p>${t.intro.replace(/&/g, '&amp;')}</p>`), `${t.id} intro`);
     assert.ok(!/\b20\d\d\b/.test(text(between(hub, '<main class="wrap">', '</main>'))), 'no dates on cards');
     assert.ok(hub.includes('/js/pageview-hub.js'), 'the hub counts page views');
-    assert.ok(hub.includes("gtag('config', 'G-P6DZJ685W6')"), 'the marketing GA4 tag stays');
+    assert.ok(hub.includes('<script src="/js/visit-counts.js" data-ga="public"></script>'), 'the marketing GA4 tag stays, through the one loader');
 });
 
 test('one article in a topic spans the row; a second switches it to the grid; moving topic keeps the URL', () => {

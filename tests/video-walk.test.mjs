@@ -401,7 +401,11 @@ test('2: Answer to finish: no dragging past a stop, all 5 answered, Mission Cont
     const t = T.page;
     await t.goto(`${base}/#class`);
     await t.reload();   // a hash change alone keeps the roster read before the student joined
-    await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 20000 });
+    await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 20000 }).catch(async (e) => {
+        // Stuck once in CI (2026-12-24) with nothing in the log to say why: report the page's state.
+        const at = await t.evaluate(() => ({ url: location.pathname + location.hash, signedIn: !!(window.AuthCore && window.AuthCore.auth.currentUser), role: window.agDash && window.agDash.profile.role, showcase: !!window.agShowcase, teacher: !!window.agTeacher, ready: !!(window.agTeacher && window.agTeacher.ready), mounted: !!document.getElementById('btn-assign-several') }));
+        throw new Error(`Mission Control's Class tab never showed: ${JSON.stringify(at)}; console: ${JSON.stringify(T.errors)}; ${e.message}`);
+    });
     await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 20000 });
     await t.evaluate((id) => window.agTeacher.openReport(id), EP2.id);
     await t.waitForSelector('#pane-reports .eblank .eo', { timeout: 20000 });
