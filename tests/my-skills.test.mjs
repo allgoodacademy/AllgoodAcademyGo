@@ -162,6 +162,14 @@ test('the chart\'s answers are worked out: the lead area, the rows it names, tie
 test('a view that is off, or a saved choice we do not know, opens one that is on', () => {
     assert.deepEqual([viewsOn(undefined), viewsOn([]), viewsOn(['cards', 'nope']), viewsOn(['cards', 'chart'])], [VIEWS, ['chart'], ['cards'], ['chart', 'cards']]);
     assert.deepEqual([openingView(null, VIEWS), openingView('<b>', VIEWS), openingView('growth', VIEWS), openingView('chart', ['growth', 'cards'])], ['chart', 'chart', 'growth', 'growth']);
+    // Which view is used is not counted, on any host, until the privacy page covers it (William, 2026-12-24).
+    for (const hostname of ['allgoodacademy.com', 'allgood-academy.web.app', 'allgood-academy--pr1-x.web.app', 'localhost']) {
+        const window = { location: { hostname, search: '' }, sessionStorage: { getItem: () => null, setItem() {} } };
+        new Function('window', read('public/js/site-config.js'))(window);
+        assert.equal(window.AG_CONFIG.COUNT_SKILL_VIEWS, false, hostname);
+    }
+    const page = read('public/dashboard/my-skills.js').split('\n').filter((l) => l.includes("note('skills_view'"));
+    assert.ok(page.length === 2 && page.every((l) => /if \(COUNTS\b/.test(l)), 'both sends ask the switch');
     assert.match(read('public/js/site-config.js'), /SKILL_VIEWS = \['chart', 'growth', 'cards'\]/);
 });
 
