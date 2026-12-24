@@ -7,7 +7,7 @@
 //   - the "<class> is working on" strip on the teacher's Home (stripHtml(), placed by
 //     showcase-teacher.js above "Assigned to <class>"; never in the teacher's student view);
 //   - the Comms fallback ask (window.Comms.setTeacherAsk; message-hq.js adds it for teachers only).
-// The Next step card's step 3 opens the sheet (window.AAFocus.open), and the students' shelf is
+// The Next step card's step 3 opens the sheet (window.AAFocus.open), and the students' pills is
 // showcase.js's. The rules are /dashboard/focus-core.js; every write is Mission Control's
 // (window.agTeacher.saveFocus / focusLater / noteAsk), so the Showcase still only draws.
 //

@@ -156,6 +156,7 @@ test('delete mode: the 3-year student goes, totals rise by exactly their contrib
     const { root, sent, retention } = await setup('delete', { now });
     const uids = await seedScenario(root, now);
     retention.read = onlyMine(retention, uids);
+    await root.collection('users').doc(uids.old3y).set({ skillGoal: { skill: 'dc.safety.spot-scam', at: new Date(now) } }, { merge: true });   // AA-206: a goal keeps no one, and goes with them
     // The contribution of the 3-year student, from their records before anything is deleted.
     const M = await import('../shared/metrics.mjs');
     const { firstPass } = await import('../shared/mc-derive.mjs');

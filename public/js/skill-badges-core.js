@@ -220,3 +220,25 @@ export function modulesBySkill(registry = []) {
     }
     return out;
 }
+
+/* WHICH SKILLS CAN BE EARNED (AA-206, IC1): badgeable, and counted by at least NEED different
+   modules, worked out from the registry (never a typed list). The bar on Home, its chart, goals and
+   My badges' total all use this one set. A skill already earned always stays (countable). */
+export function earnableSkills(registry = [], catalog = {}) {
+    return new Set([...modulesBySkill(registry)].filter(([id, mods]) => mods.length >= NEED && badgeable(id, catalog)).map(([id]) => id));
+}
+export const countable = (states = [], earnable = new Set()) => states.filter((b) => b.state === 'earned' || earnable.has(b.id));
+
+/* The lessons that could still count toward a badge: a module it was not shown in yet, with a
+   counted item the student has not answered, in a lesson they can be sent to (the same rows
+   derive.js nextForSkill() may pick). canStillEarn: enough of them are left. */
+export function openModules(b, registry = [], answered = new Set()) {
+    const shown = new Set(b.shownIn.map((s) => s.module));
+    const out = [];
+    for (const [k, ids] of itemSkills(registry.filter((m) => m && !m.hidden && !m.skillRole))) {
+        const mod = k.slice(0, k.indexOf('|'));
+        if (ids.includes(b.id) && !shown.has(mod) && !answered.has(k) && !out.includes(mod)) out.push(mod);
+    }
+    return out;
+}
+export const canStillEarn = (b, registry, answered) => b.state !== 'earned' && b.have + openModules(b, registry, answered).length >= NEED;

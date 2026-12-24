@@ -1,0 +1,98 @@
+/* THE MY SKILLS BAR (AA-206, IC1): /dashboard/my-skills.js, on a student's Home. Cream on the night
+   dashboard. Text and fills in an area color use the area's SHADE (4.5:1 on cream); the three
+   states also differ in shape: filled, half filled, dashed. No motion at all. */
+.sc-skillbar{margin:18px var(--sc-pad) 0;min-height:68px;border-radius:18px}
+/* While the answers load, the bar's own height is held, so Home does not jump. */
+.sc-skillbar:not([data-ready]){background:rgba(251,246,238,.08)}
+.mk{container-type:inline-size;background:#FBF6EE;color:#1C2B33;border-radius:18px;font-family:'Atkinson Hyperlegible Next',var(--font-ui),system-ui,sans-serif;font-size:16px;line-height:1.4}
+.mk p,.mk ul,.mk ol{margin:0;padding:0;list-style:none}
+.sc .mk :focus-visible{outline:3px solid #1C2B33;outline-offset:3px;border-radius:12px}
+.mk [tabindex="-1"]:focus-visible{outline-offset:4px}
+.mk-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 16px;min-height:68px;padding:10px 14px 10px 18px}
+.mk-bar[data-state="failed"]{grid-template-columns:1fr}
+.mk-pic{display:flex;line-height:0}
+.mk-bulb{display:block;width:38px;height:38px}
+.mk-say .t{font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.mk-say .s{font-size:15px;color:#3F4E56}
+.mk-see{margin-left:8px}
+.mk-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mk-bar .mk-act{justify-content:flex-end}
+.sc .mk .mk-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1.5px solid #2D6473;border-radius:12px;background:#fff;color:#234F5B;font-size:15px;font-weight:700;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer}
+.sc .mk .mk-btn:hover{background:#E3EDEF}
+.sc .mk .mk-btn.mk-go{background:#CF4616;border-color:#CF4616;color:#fff}
+.sc .mk .mk-btn.mk-go:hover{background:#B23A0F;border-color:#B23A0F}
+.sc .mk .mk-btn.mk-solid{background:#2D6473;color:#fff}
+.sc .mk .mk-btn.mk-solid:hover{background:#234F5B}
+.mk-pills{display:flex;flex-wrap:wrap;gap:8px}
+.sc .mk .mk-btn.mk-pill{border-radius:999px}
+.sc .mk .mk-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;border:0;background:none;color:#234F5B;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* one skill, one box */
+.mk-box{display:inline-block;flex:none;width:15px;height:20px;border-radius:4px;border:2px solid var(--mk-a)}
+.mk-box.full{background:var(--mk-a)}
+.mk-box.half{background:linear-gradient(to top,var(--mk-a) 50%,#fff 50%)}
+.mk-box.none{border:2px dashed #7D776A;background:none}
+.mk-dots{display:flex;gap:4px}
+.mk-two{display:inline-flex;gap:4px;vertical-align:-4px}
+/* the panel */
+.mk-panel{border-top:1px solid #D8CDBA;padding:14px 18px 16px}
+.mk-panel[hidden]{display:none}
+.mk-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;margin-bottom:10px}
+.mk-ins{flex:1 1 320px;font-size:17px;max-width:72ch}
+.mk-rows{display:grid;gap:0 28px}
+.mk-rows li{border-top:1px solid #D8CDBA}
+.sc .mk .mk-row{display:grid;grid-template-columns:30px minmax(120px,190px) minmax(0,1fr) auto 14px;align-items:center;gap:4px 10px;width:100%;min-height:48px;padding:6px 8px;border:0;border-radius:10px;background:none;text-align:left;font-size:16px;color:#1C2B33;cursor:pointer}
+.sc .mk button.mk-row:hover{background:#F2EADB}
+.sc .mk p.mk-row{cursor:default}
+.mk-row img{width:24px;height:24px}
+.mk-row .n{font-weight:700}
+.mk-row .b{display:flex;flex-wrap:wrap;gap:4px}
+.mk-row .c{font-size:15px;white-space:nowrap}
+.mk-chev{font-size:20px;line-height:1}
+.mk-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;margin-top:10px;padding-top:6px;border-top:1px solid #D8CDBA}
+.mk-key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.mk-key span{display:inline-flex;align-items:center;gap:7px}
+.mk .mk-h{font-family:Gelasio,Georgia,serif;font-size:24px;font-weight:500;line-height:1.25}
+.mk-sub{font-size:15px;color:#3F4E56}
+.mk-lines{margin-top:8px!important}
+.mk-lines li{border-top:1px solid #D8CDBA}
+.sc .mk .mk-line{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:10px;background:none;text-align:left;font-size:16px;color:#1C2B33;cursor:pointer}
+.sc .mk .mk-line:hover{background:#F2EADB}
+.sc .mk .mk-line[aria-expanded="true"] .n{font-weight:700}
+.mk-line .st{font-size:14.5px;color:#3F4E56}
+.mk-more{padding:4px 8px 14px 56px;display:grid;gap:12px}
+.mk-steps{display:flex;flex-wrap:wrap;gap:10px 28px}
+.mk-steps li{display:flex;align-items:center;gap:9px;border:0}
+.mk-steps small{display:block;font-size:14.5px;color:#3F4E56}
+.mk-is{font-weight:700}
+.mk-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0!important}
+.mk-card{display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border:1px solid #D8CDBA;border-radius:14px}
+.mk-ct{display:flex;gap:12px;align-items:flex-start}
+.mk-card h4{margin:0;font-size:17px;font-weight:700;line-height:1.35}
+.mk-card p{font-size:15px;color:#3F4E56}
+.mk-card .mk-btn{margin-top:auto}
+/* the bar's shape follows the bar's own width (so 200% zoom and a phone read the same) */
+@container (min-width:860px){.mk-rows{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column}}
+@container (max-width:900px){.mk-bar[data-state="new"]{grid-template-columns:auto minmax(0,1fr)}.mk-bar[data-state="new"] .mk-act{grid-column:1/-1;justify-content:flex-start}}
+@container (max-width:760px){
+  .mk-bar{grid-template-columns:auto minmax(0,1fr)}
+  .mk-bar .mk-act{grid-column:1/-1;justify-content:flex-start}
+  .mk-bar[data-state="has"]{grid-template-columns:auto minmax(0,1fr) auto}
+  .mk-bar[data-state="has"] .mk-act{grid-column:auto}
+}
+@container (max-width:700px){.mk-cards{grid-template-columns:1fr}}
+@container (max-width:560px){
+  .sc .mk .mk-row{grid-template-columns:30px minmax(0,1fr) auto 14px}
+  .mk-row .b{grid-row:2;grid-column:2/-1}
+  .sc .mk .mk-line{grid-template-columns:36px minmax(0,1fr)}
+  .mk-line .st{grid-column:2}
+  .mk-more{padding-left:8px}
+  .mk-see{display:block;margin-left:0}
+}
+@container (max-width:520px){
+  .mk-bar[data-state="has"]{grid-template-columns:minmax(0,1fr) auto}
+  .mk-bar[data-state="has"] .mk-pic{display:none}
+  .mk-bar:not([data-state="has"]) .mk-act>.mk-btn{flex:1 1 auto}
+}
+@media (max-width:640px){.sc-skillbar{margin:16px 16px 0}}
+@media (forced-colors:active){.mk,.mk-card{border:1px solid}.mk-box.full{background:CanvasText;forced-color-adjust:none}}
+.mk [tabindex="-1"],.mk button,.mk a{scroll-margin:100px 0 90px}   /* clear of the fixed header and the phone's tab bar */

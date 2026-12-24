@@ -147,5 +147,15 @@ export function baseSeed() {
     allRight('social-intelligence', 'session_faith_si', 4);
     allRight('ddc', 'session_faith_ddc', 2);
 
+    // AA-206 (IC1): skill goals ({ skill, at }, as AuthCore.setSkillGoal writes them). Rae picked the one
+    // she is a lesson away from; five of Ms. Rivera's 4th period have one, two of them the same.
+    const goal = (uid, skill, days) => { docs.find(([path]) => path === `${A}/users/${uid}`)[1].skillGoal = { skill, at: rel(days) }; };
+    goal(R, 'dc.security.sign-out', 0.5);
+    goal('mk_s01', 'dc.safety.spot-scam', 3);
+    goal('mk_s07', 'dc.safety.spot-scam', 2);
+    goal('mk_s05', 'dc.ai.check-claims', 1);
+    goal('mk_s09', 'sel.self.pause-reply', 2);
+    goal('mk_s12', 'dc.info.check-source', 4);
+
     return { docs, students };
 }

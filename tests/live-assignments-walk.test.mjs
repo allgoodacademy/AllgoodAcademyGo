@@ -159,11 +159,10 @@ const dashState = (page) => page.evaluate(() => {
         ids: ci ? ci.items.map((it) => it.id) : [],
         extras: ci ? ci.items.filter((it) => it.extra).map((it) => it.id) : [],
         homeRow: [...document.querySelectorAll('#sc-home-rows .sc-shelf-h h2')].map((h) => h.textContent),
-        // The class row ("From <teacher>"), not Home's other rows (The Dig is always in Simulations).
-        homeDig: [...document.querySelectorAll('#sc-home-rows .sc-shelf')].some((sh) => {
-            const h = sh.querySelector('.sc-shelf-h h2');
-            return h && /^From /.test(h.textContent) && !!sh.querySelector('[data-id="the-dig"]');
-        }),
+        // As teacher work in Up next (its card says "From <teacher>", AA-206), not Home's other rows
+        // (The Dig is always in Simulations, and may be there as "Something new").
+        homeDig: /^From /.test((document.querySelector('#sc-home-rows .sc-card[data-id="the-dig"] .w') || {}).textContent || ''),
+        digWhy: (document.querySelector('#sc-home-rows .sc-card[data-id="the-dig"] .w') || {}).textContent || '',
         line: line ? line.textContent : null,
         lineLive: line ? line.getAttribute('aria-live') : null,
         joinForm: !!document.getElementById('sc-join'),
@@ -270,7 +269,8 @@ test('LA1: a student who joined first sees The Dig arrive live on /join/ and the
     assert.equal(await join.evaluate(() => document.activeElement && document.activeElement.matches('.after a[href="/"]')), true, 'focus did not move');
     const d1 = await until(() => dashState(dash), (s) => s.homeDig, 'the dashboard lists The Dig on Home without a reload');
     assert.equal(d1.state.line, 'New from your teacher: The Dig.');
-    assert.ok(d1.state.homeRow.some((h) => /^From Ms\. Cox$/.test(h)), `Home has the class row (${d1.state.homeRow.join(' | ')})`);
+    assert.equal(d1.state.homeRow[0], 'Up next');
+    assert.equal(d1.state.digWhy, 'From Ms. Cox', 'the card says who it is from');
     console.log(`# The Dig reached /join/ in ${j1.ms} ms and the dashboard in ${d1.ms} ms after the save returned`);
     await shot(join, 'la1-2-join-new');
     await shot(dash, 'la1-2-dash-new');
@@ -294,10 +294,7 @@ test('LA1: a student who joined first sees The Dig arrive live on /join/ and the
     assert.equal(j3.state.line, 'New from your teacher: The Dig.');
     const d3 = await until(() => dashState(dash), (s) => s.extras.includes('the-dig') && s.homeDig, 'a per-student extra appears on the dashboard');
     assert.equal(d3.state.line, 'New from your teacher: The Dig.');
-    assert.equal(await dash.evaluate(() => [...document.querySelectorAll('#sc-home-rows .sc-shelf')].some((sh) => {
-        const h = sh.querySelector('.sc-shelf-h h2');
-        return h && /^From /.test(h.textContent) && /Just for you/.test(sh.textContent);
-    })), true, 'the dashboard marks it "Just for you"');
+    assert.match(d3.state.digWhy, /^From .* · Just for you$/, 'the dashboard marks it "Just for you"');
     await shot(join, 'la1-4-join-extra');
     await shot(dash, 'la1-4-dash-extra');
 

@@ -484,7 +484,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const dryRun = d.dryRun !== false;
         if (!dryRun && d.confirm !== ACTIVITY_CONFIRM) throw new AdminError('failed-precondition', `Type ${ACTIVITY_CONFIRM} to run this for real.`);
         // The flag goes first, so nothing new can land between the count and the delete.
-        if (!dryRun) await ref.update({ activityOff: true });
+        if (!dryRun) await ref.update({ activityOff: true, skillGoal: FieldValue.delete() });   // their skill goal too (AA-206)
         const found = await activityOf(uid);
         const keep = await finishesToKeep(uid, found.sessions);
         const counts = Object.fromEntries(Object.entries(found.refs).map(([k, list]) => [k, list.length]));
@@ -744,6 +744,14 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         const counts = Object.fromEntries(Object.entries(classRefs).map(([k, v]) => [k, v.length]));
         const profilesToClear = pointing.filter((x) => !purged.has(x.id));
         counts.profilesCleared = profilesToClear.length;
+        // A skill goal (AA-206) goes with the class when it was the student's only one.
+        const goalsToClear = [];
+        for (const uid of memberUids) {
+            if (purged.has(uid) || (otherClasses.get(uid) || []).length) continue;
+            const prof = await users.doc(uid).get();
+            if (prof.exists && prof.data().role !== 'teacher' && prof.data().skillGoal) goalsToClear.push(prof.ref);
+        }
+        counts.goalsCleared = goalsToClear.length;
         // Stored Insider summaries (and daily history) that still name the code: edited, not deleted.
         const scrubbed = [];
         for (const col of SUMMARY_COLLECTIONS) {
@@ -763,7 +771,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         const students = { purged: purge.length, accounts: purge.filter((p) => p.account).length, documents: studentRefs.length, skippedOtherClass: skipped.otherClass, skippedTeacher: skipped.teacher };
         const documents = Object.values(classRefs).reduce((a, v) => a + v.length, 0) + studentRefs.length;
-        const found = documents > 0 || freeMarkers.length > 0 || profilesToClear.length > 0 || scrubbed.length > 0;
+        const found = documents > 0 || freeMarkers.length > 0 || profilesToClear.length > 0 || goalsToClear.length > 0 || scrubbed.length > 0;
 
         let after = { nextFreeClass: teacherUid ? classLabel(markerNext.get(teacherUid)) : null, nextClass: null };
         if (!dryRun && found) {
@@ -772,6 +780,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
             const { classrooms: _class, teacher_free_class: _marker, ...around } = classRefs;
             const writer = db.bulkWriter();
             const writes = [...Object.values(around).flat(), ...studentRefs].map((r) => writer.delete(r));
+            for (const r of goalsToClear) writes.push(writer.update(r, { skillGoal: FieldValue.delete() }));
             for (const x of profilesToClear) {
                 if (owners.has(x.id)) continue;
                 const next = (otherClasses.get(x.id) || [])[0];

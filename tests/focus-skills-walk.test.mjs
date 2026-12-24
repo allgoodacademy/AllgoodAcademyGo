@@ -317,7 +317,7 @@ test('FS1: "Not now" on the sheet counts; the second stops the ask', { skip, tim
 });
 
 /* ================= 4 + 5: students ================= */
-test('FS1: a student sees "<Teacher> wants you to work on" first; a class with no focus sees today\'s Home', { skip, timeout: 180000 }, async () => {
+test('FS1: a student sees "<Teacher> wants you to work on:" in Up next\'s heading; a class with no focus sees no pills', { skip, timeout: 180000 }, async () => {
     await db.doc(`artifacts/${APP}/classrooms/${FOC.code}`).set({ focus: { skills: ['dc.safety.spot-scam', 'sel.self.pause-reply'], packs: [], notSure: false }, assignedModules: ['social-intelligence'] }, { merge: true });
     let ctx = await context();
     let page = await ctx.newPage();
@@ -326,20 +326,22 @@ test('FS1: a student sees "<Teacher> wants you to work on" first; a class with n
     await page.waitForSelector('#fx-stu-h', { timeout: 15000 });
     const home = await page.evaluate(() => {
         const shelves = [...document.querySelectorAll('#sc-home-rows > .sc-shelf')].map((s) => s.querySelector('h2').textContent);
-        const s = document.querySelector('.fx-stu');
-        return { shelves, pills: [...s.querySelectorAll('.fx-pill')].map((p) => p.textContent), labs: [...s.querySelectorAll('.sc-card .t')].map((t) => t.textContent), note: s.querySelector('.note').textContent };
+        const s = document.querySelector('#sc-home-rows > .sc-shelf');
+        return { shelves, lead: s.querySelector('.fx-stu p').textContent, pills: [...s.querySelectorAll('.fx-stu .fx-pill')].map((p) => p.textContent),
+            cards: [...s.querySelectorAll('.sc-card')].map((c) => [c.querySelector('.w').textContent, c.querySelector('.t').textContent]), note: s.querySelector('.note').textContent };
     });
-    assert.equal(home.shelves[0], 'Ms. Grant wants you to work on', 'first on Home');
-    assert.equal(home.shelves[1], 'From Ms. Grant', 'above "From <teacher>"');
+    assert.equal(home.shelves[0], 'Up next', 'first on Home (AA-206: one row)');
+    assert.equal(home.lead, 'Ms. Grant wants you to work on:');
     assert.deepEqual(home.pills, ['Spot a scam', 'Three seconds first'], 'student wording');
-    assert.deepEqual(home.labs, ['Social Intelligence', 'Privacy & Security']);
+    assert.deepEqual(home.cards.slice(0, 2), [['From Ms. Grant', 'Social Intelligence'], ['Something new', 'Privacy & Security']], 'her assignment, then a Lab that teaches a focus skill');
+    assert.equal(new Set(home.cards.map((c) => c[1])).size, home.cards.length, 'each lesson once');
     assert.equal(home.note, 'Your class: Grant\'s 2nd period');
     for (const s of ['Digital Decisions', 'Quick games', 'Simulations']) {
         assert.ok(home.shelves.includes(s), `"${s}" is still on Home`);
     }
     assert.ok(!/required|must/i.test(await page.textContent('.fx-stu')), 'no "required" wording');
     await shot(page, '6-student-shelf');
-    await axe(page, '.fx-stu', 'the student shelf');
+    await axe(page, '#sc-home-rows > .sc-shelf', 'the student row');
 
     // 5. A student never gets the focus ask, even when the page offers one.
     await page.evaluate(() => window.Comms.setTeacherAsk({ get: () => ({ id: 'focus-ask-FSFOC1', title: 'What is X working on this term?', body: 'b' }), open() {} }));
@@ -351,9 +353,9 @@ test('FS1: a student sees "<Teacher> wants you to work on" first; a class with n
     ctx = await context();
     page = await ctx.newPage();
     await signInAs(page, KID2, { role: 'student' });
-    await page.waitForFunction(() => [...document.querySelectorAll('#sc-home-rows h2')].some((h) => h.textContent === 'From Mr. Plain'), null, { timeout: 15000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('#sc-home-rows .sc-cap .w')].some((w) => w.textContent === 'From Mr. Plain'), null, { timeout: 15000 });
     const first = await page.evaluate(() => document.querySelector('#sc-home-rows > .sc-shelf h2').textContent);
-    assert.equal(first, 'From Mr. Plain', 'no focus: today\'s Home, "From <teacher>" first');
+    assert.equal(first, 'Up next', 'no focus: the same row, no pills');
     assert.equal(await page.locator('.fx-stu').count(), 0);
     await ctx.close();
 });

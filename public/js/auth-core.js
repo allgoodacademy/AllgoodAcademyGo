@@ -28,7 +28,7 @@ import {
     signInWithEmailAndPassword, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import {
-    getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, serverTimestamp,
+    getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, serverTimestamp, deleteField,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { deviceOff } from '/js/activity-off.js';
 
@@ -403,6 +403,17 @@ async function activityAllowed(user = auth.currentUser) {
         try { await getAccount(user.uid); } catch (e) { return false; }
     }
     return !accountOff.get(user.uid) && deviceOff() === false;
+}
+
+// THE STUDENT'S SKILL GOAL (AA-206, IC1): users/{uid}.skillGoal = { skill, at }, a skill id from
+// /data/skills.json and when it was picked, never typed text (firestore.rules skillGoalOk). null
+// clears it. Their class's teacher can see it. With activity tracking off nothing is written and
+// this resolves false: /dashboard/my-skills.js keeps the goal in that browser instead.
+async function setSkillGoal(skill) {
+    const user = auth.currentUser;
+    if (!user || !(await activityAllowed(user))) return false;
+    await writeStudentProfile(user, { skillGoal: skill ? { skill, at: serverTimestamp() } : deleteField() });
+    return true;
 }
 
 // One answer in a lab or Challenge: game_scores/{sessionId}/scenario_attempts/{key}. Activity, so
@@ -853,6 +864,6 @@ window.AuthCore = {
     sendMessage, sendVisitorMessage, canMessageTeam, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,
     recordCommsReceipt, loadCommsReceipts, loadCommsRead, saveCommsRead,
     saveModuleProgress, loadModuleProgress, recordContinuityEntry,
-    activityAllowed, saveAttempt, clearDeviceOff,
+    activityAllowed, saveAttempt, setSkillGoal, clearDeviceOff,
     onAuthStateChanged, signOut,
 };

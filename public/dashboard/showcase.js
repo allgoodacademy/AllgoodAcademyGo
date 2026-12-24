@@ -326,10 +326,12 @@ function estampaCard(i, opts = {}) {
     const where = t ? '' : `: ${i.niveles.map((nv, k) => `Nivel ${nv.n} ${NIV_WORD[nivState(i, k)]}`).join(', ')}`;
     return `<button class="sc-card${opts.compact ? '' : ' sc-ecard'}" type="button" data-id="${esc(i.id)}">
         <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND.estampa}</span>${badge}${t ? '' : estBar(i)}</span>
-        <span class="sc-cap"><span class="t" lang="es">${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>
+        <span class="sc-cap">${whyLine(opts)}<span class="t" lang="es">${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>
             ${opts.compact ? '' : `<span class="sc-nlist" aria-hidden="true">${list}</span>`}<span class="sr">, ${KIND.estampa}${said ? `, ${esc(said)}` : ''}${esc(where)}</span></span>
     </button>`;
 }
+// Why a lesson is in Up next (AA-206): "From Ms. Adeyemi · Due Fri", "Keep going", "Something new".
+const whyLine = (o) => (o.why ? `<span class="w">${esc(o.why)}</span>` : '');
 function card(i, opts = {}) {
     if (i.type === 'estampa') return estampaCard(i, opts);
     if (TCH && isT() && !opts.assigned) opts = { ...opts, ...TCH.cardOpts(i) };
@@ -354,11 +356,11 @@ function card(i, opts = {}) {
     const words = medal && !t ? `. ${ST.tileWords(i)}` : '';
     return `<button class="sc-card" type="button" data-id="${esc(i.id)}"${medal ? ' data-medal' : ''}>
         <span class="sc-art" aria-hidden="true">${art}<span class="sc-kind">${KIND[i.type]}</span>${badge}${flag}${bar}</span>
-        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${opts.compact ? '' : focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
+        <span class="sc-cap">${whyLine(opts)}<span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${opts.compact ? '' : focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
 }
 let rowN = 0;
-function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '' } = {}) {
+function row(title, items, { note = '', all = '', wide = false, opts = {}, lang = '', hid = '', lead = '' } = {}) {
     if (!items.length) return '';
     const id = `sc-r${rowN++}`;
     const h = hid || `${id}-h`;
@@ -366,7 +368,7 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
     // whole row and left a gap under the rest, so a row of mixed kinds draws every card the same size.
     const compact = new Set(items.map((x) => x.type)).size > 1;
     return `<section class="sc-shelf" aria-labelledby="${h}">
-        <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="#${all}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>
+        <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="#${all}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>${lead}
         <button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
         <div class="sc-row${wide ? ' wide' : ''}${compact ? ' mixed' : ''}" id="${id}">${items.map((x) => card(x, { ...opts[x.id], compact })).join('')}</div>
         <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>
@@ -418,6 +420,7 @@ function frame() {
             <div class="sc-livenow" id="sc-live-now" aria-live="polite"></div>
             <div class="sc-hero" id="sc-hero"><div class="sc-hero-bg"></div><div class="sc-hero-in" id="sc-hero-in"><h1 class="sr" id="sc-hero-title" tabindex="-1">Home</h1></div><div class="sc-hero-nav" id="sc-hero-nav"></div></div>
             <p class="sc-class-new" id="sc-class-new" aria-live="polite"></p>
+            <div class="sc-skillbar sc-sonly" id="sc-skillbar"></div>
             <div id="sc-home-rows"></div>
         </section>
         <section class="sc-view" data-v="class" aria-labelledby="sc-class-t" hidden>
@@ -486,6 +489,7 @@ function show(v, { focus = false, scroll = true } = {}) {
     if (scroll) window.scrollTo({ top: 0 });
     if (sub && classOnShow) classOnShow(sub);
     if (VIEW === 'badges') { renderMilestones(); renderSkills(); }
+    if (VIEW === 'home') skillBar();
     // Says which view is showing. Only Mission Control (loaded for a signed-in teacher
     // alone) listens, for the teacher's activity timeline (AA-117); a student's page has no
     // listener, so this records nothing for them.
@@ -659,37 +663,21 @@ function renderHome() {
     renderHero();
     const d = D();
     renderLive();
-    // SEVERAL CLASSES (AA-151, MC1): one focus shelf and one "From <teacher>" row per class,
-    // each under its own teacher, never mixed. One class reads exactly as before.
     const classes = d.classes && d.classes.length ? d.classes : (d.classInfo ? [d.classInfo] : []);
     // LA1 (AA-113): set only when it changes, so a re-render never reads it out again.
     const line = (classes.length && d.classNew) || '';
     if ($('sc-class-new').textContent !== line) $('sc-class-new').textContent = line;
-    const many = classes.length > 1;
-    // AA-141, AA-154: a small way to My badges, under the hero and above everything else on Home
-    // (the teacher's rows still come first below it: skill suggestions never reorder them).
-    let out = '<p class="sc-mslink"><a href="#badges" data-sc-view="badges">My badges <span aria-hidden="true">→</span></a></p>';
-    classes.forEach((ci, k) => {
-        out += focusShelf(ci, k);
-        if (!ci.items || !ci.items.length) return;
-        const items = [];
-        const opts = {};
-        for (const it of ci.items) {
-            const i = BY.get(it.id) || ITEMS.find((x) => x.url === it.url);
-            if (!i || items.includes(i)) continue;
-            items.push(i);
-            // A due date (AA-58) says when; otherwise who it is for.
-            opts[i.id] = { assigned: it.due ? dueLabel(it.due) : (it.extra ? 'Just for you' : 'Assigned') };
-        }
-        out += row(fromTitle(ci, many), items, { note: `Your class: ${ci.name}`, opts });
-    });
-    out += row('Keep going', keepGoing());
-    // New: anything added in the last 14 days, then the newest simulation, game and story this
-    // student hasn't opened (today's "New on Allgood Academy" rule).
-    const unopened = (list) => [...list].reverse().find((i) => !d.status.has(i.id) && !(i.type === 'sim' && LAUNCHED.has(i.name)));
-    const fresh = [...ITEMS.filter(isNew).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
-        .filter((x, k, a) => x && a.indexOf(x) === k);
-    out += row('New on Allgood Academy', fresh);
+    // AA-206 (IC1): the My skills bar sits right under the hero (it replaced AA-141's "My badges" link).
+    skillBar();
+    loadFocusCat(classes);
+    let out = '';
+    // SEVERAL CLASSES (AA-151, MC1): one "From <teacher>" row per class, each under its own teacher,
+    // never mixed, with that teacher's focus skills in its heading. One class or none: "Up next".
+    if (classes.length > 1) {
+        classes.forEach((ci, k) => { out += teacherRow(ci, k); });
+        out += row('Keep going', keepGoing());
+        out += row('New on Allgood Academy', freshItems());
+    } else out += upNext(classes[0]);
     for (const p of d.packs) {
         const items = packItems(p.id);
         if (!items.length) continue;
@@ -705,37 +693,95 @@ function renderHome() {
     out += row('Videos', videoList(), { note: 'A few minutes each', all: 'videos', wide: true });
     $('sc-home-rows').innerHTML = out;
 }
-// "<Teacher> wants you to work on" (AA-134, FS1): the class's focus skills (classrooms/{code}.focus,
-// read by the dashboard's class listener) in student wording, and the Labs that teach them.
-// Above "From <teacher>"; nothing is required or locked, and everything else on Home stays.
-// A class with no focus (or only "Not sure yet") gets today's Home exactly.
-// "From Ms. Rivera", or with several classes "From Ms. Rivera · Math" when the class has a name.
-function fromTitle(ci, many) {
-    const who = ci.teacher ? `From ${ci.teacher}` : 'From your teacher';
-    return many && ci.label ? `${who} · ${ci.label}` : who;
+// THE MY SKILLS BAR (AA-206, IC1): /dashboard/my-skills.js, loaded the first time a student's Home
+// draws and never for a teacher. Until it has something to say, #sc-skillbar keeps its height.
+let SB = null;
+let sbLoading = null;
+function homeOnScreen() { return VIEW === 'home' && !isT() && !html.classList.contains('ag-welcome') && document.visibilityState !== 'hidden'; }
+function skillBar() {
+    if (isT() || VIEW !== 'home') return;
+    if (!SB) {
+        if (!sbLoading) sbLoading = import('/dashboard/my-skills.js').then((m) => { SB = m; skillBar(); }).catch((e) => { sbLoading = null; console.warn('[Showcase] My skills bar', e && e.message); });
+        return;
+    }
+    SB.render($('sc-skillbar'), {
+        d: D,
+        announce: (t) => { $('sc-live').textContent = t; },
+        label: (id) => { const i = BY.get(id); return i ? { kind: KIND[i.type], minutes: i.minutes || '' } : {}; },
+        onScreen: homeOnScreen,
+    });
+}
+
+// ---------------------------------------------------------------- Up next (AA-206, IC1) -----
+// One row where there were three ("<Teacher> wants you to work on", "From <teacher>", "Keep going"),
+// and the "New on Allgood Academy" row with them. Each lesson once, with one small reason over its
+// name: unfinished work from their teacher first (soonest due date first), then what they started,
+// then something new (at most UP_NEW), then the teacher's work they already finished. The class's
+// focus skills (AA-134, classrooms/{code}.focus) are pills in the row's heading, in student
+// wording; nothing is required or locked.
+const UP_NEW = 4;
+const teacherOf = (ci) => ci.teacher || 'Your teacher';
+// A class's assignments as cards: [{ i, due }], in the teacher's order, each lesson once.
+function classItems(ci) {
+    const out = [];
+    for (const it of (ci && ci.items) || []) {
+        const i = BY.get(it.id) || ITEMS.find((x) => x.url === it.url);
+        if (i && !out.some((x) => x.i === i)) out.push({ i, due: it.due || '', extra: !!it.extra });
+    }
+    return out;
+}
+const isFinished = (i) => { const p = progressOf(i); return !!p && p.state === 'done'; };
+// Anything added in the last 14 days, then the newest simulation, game and story not opened yet.
+function freshItems() {
+    const d = D();
+    const unopened = (list) => [...list].reverse().find((i) => !d.status.has(i.id) && !(i.type === 'sim' && LAUNCHED.has(i.name)));
+    return [...ITEMS.filter(isNew).sort((a, b) => b.added.localeCompare(a.added)), unopened(of('sim')), unopened(of('game')), unopened(of('story'))]
+        .filter((x, k, a) => x && a.indexOf(x) === k);
 }
 let FOCUS_CAT = null;
 let focusCatLoading = null;
-function focusShelf(ci, k = 0) {
-    const f = ci && ci.focus;
-    if (!f || !((f.skills || []).length || (f.packs || []).length)) return '';
-    if (!FOCUS_CAT) {
-        if (!focusCatLoading) focusCatLoading = fetch('/data/skills.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ skills: {} })).then((j) => { FOCUS_CAT = j; render(); });
-        return '';
-    }
-    const c = { catalog: FOCUS_CAT, registry: D().registry || [], packs: D().packs || [] };
-    const pills = focusPills(f, { ...c, student: true });
+const hasFocus = (ci) => !!(ci && ci.focus && ((ci.focus.skills || []).length || (ci.focus.packs || []).length));
+function loadFocusCat(classes) {
+    if (FOCUS_CAT || focusCatLoading || !classes.some(hasFocus)) return;
+    focusCatLoading = fetch('/data/skills.json', { cache: 'no-cache' }).then((r) => r.json()).catch(() => ({ skills: {} })).then((j) => { FOCUS_CAT = j; render(); });
+}
+const focusCtx = () => ({ catalog: FOCUS_CAT, registry: D().registry || [], packs: D().packs || [] });
+// "Ms. Adeyemi wants you to work on: Spot a scam", for a row's heading. '' with no focus.
+function focusLead(ci, k = 0) {
+    if (!hasFocus(ci) || !FOCUS_CAT) return '';
+    const pills = focusPills(ci.focus, { ...focusCtx(), student: true });
     if (!pills.length) return '';
-    const labs = focusSuggest(f, c).filter((x) => !x.popular).map((x) => BY.get(x.id)).filter((x, k, a) => x && a.indexOf(x) === k).slice(0, 4);
-    const id = `sc-r${rowN++}`;
-    const hid = k ? `fx-stu-h-${k + 1}` : 'fx-stu-h';
-    return `<section class="sc-shelf fx-stu" aria-labelledby="${hid}" data-class="${esc(ci.code || '')}">
-        <div class="sc-shelf-h"><h2 id="${hid}">${esc(ci.teacher || 'Your teacher')} wants you to work on</h2><span class="note">Your class: ${esc(ci.name)}</span></div>
-        <ul class="fx-stu-p" aria-label="Skills">${pills.map((p) => `<li class="fx-pill">${esc(p.name)}</li>`).join('')}</ul>
-        ${labs.length ? `<button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
-        <div class="sc-row" id="${id}">${labs.map((x) => card(x)).join('')}</div>
-        <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>` : ''}
-    </section>`;
+    const id = k ? `fx-stu-h-${k + 1}` : 'fx-stu-h';
+    return `<div class="fx-stu" data-class="${esc(ci.code || '')}"><p id="${id}">${esc(teacherOf(ci))} wants you to work on:</p><ul class="fx-stu-p" role="list" aria-labelledby="${id}">${pills.map((p) => `<li class="fx-pill">${esc(p.name)}</li>`).join('')}</ul></div>`;
+}
+// The Labs that teach a class's focus, best first (focus-core.js suggest()).
+const focusLabs = (ci) => (hasFocus(ci) && FOCUS_CAT ? focusSuggest(ci.focus, focusCtx()).filter((x) => !x.popular).map((x) => BY.get(x.id)).filter(Boolean) : []);
+function upNext(ci) {
+    const items = [];
+    const opts = {};
+    const add = (i, why) => { if (i && !items.includes(i)) { items.push(i); opts[i.id] = { why }; } };
+    const mine = classItems(ci);
+    const from = ci ? (ci.teacher ? `From ${ci.teacher}` : 'From your teacher') : '';
+    const why = (x) => [from, x.extra ? 'Just for you' : '', x.due && !isFinished(x.i) ? dueLabel(x.due) : ''].filter(Boolean).join(' \u00B7 ');
+    mine.filter((x) => !isFinished(x.i)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).forEach((x) => add(x.i, why(x)));
+    const done = mine.filter((x) => isFinished(x.i));
+    keepGoing().forEach((i) => add(i, 'Keep going'));
+    const fresh = [...focusLabs(ci).filter((i) => !progressOf(i)), ...freshItems()].filter((i, k, a) => a.indexOf(i) === k && !items.includes(i) && !done.some((x) => x.i === i));
+    fresh.slice(0, UP_NEW).forEach((i) => add(i, 'Something new'));
+    done.forEach((x) => add(x.i, why(x)));
+    return row('Up next', items, { note: ci ? `Your class: ${ci.name}` : '', opts, hid: 'sc-upnext-h', lead: focusLead(ci) });
+}
+// Several classes: one row per teacher. "From Ms. Rivera \u00B7 Math" when the class has a name.
+function teacherRow(ci, k) {
+    const who = ci.teacher ? `From ${ci.teacher}` : 'From your teacher';
+    const mine = classItems(ci);
+    const opts = {};
+    // A due date (AA-58) says when; otherwise who it is for.
+    mine.forEach((x) => { opts[x.i.id] = { assigned: x.due ? dueLabel(x.due) : (x.extra ? 'Just for you' : 'Assigned') }; });
+    const lead = focusLead(ci, k);
+    // A class with a focus and nothing assigned yet: the Labs that teach it, so the row is not empty.
+    const items = mine.length ? mine.map((x) => x.i) : (lead ? focusLabs(ci).filter((x, n, a) => a.indexOf(x) === n).slice(0, UP_NEW) : []);
+    return row(ci.label ? `${who} \u00B7 ${ci.label}` : who, items, { note: `Your class: ${ci.name}`, opts, lead });
 }
 // Skills Labs (AA-166): right after the Lab Packs, on Home (both faces) and the Labs tab.
 const skillLabsRow = (o = {}) => row('Skills Labs', of('skill-lab'), { note: 'Getting things done and making decisions', ...o });
@@ -1182,7 +1228,7 @@ function wireRows(scope = root) {
 // The dashboard publishes again whenever its state changes (progress read, class loaded,
 // saved). Redraw everything, then put focus back on the same card if it was on one.
 let pending = false;
-let stKicked = false;   // AA-159: the skill tiles' one read (the catalog, and a student's badge states)
+let stKicked = '';      // AA-159: who the skill tiles' read was for: 't' (the catalog) or 's' (their badge states too)
 function render() {
     if (pending || !root) return;
     pending = true;
@@ -1198,7 +1244,7 @@ function render() {
             : null;
         rowN = 0;
         buildItems();
-        if (!stKicked) { stKicked = true; ST.load({ teacher: isT() }).then((ok) => { if (ok) render(); }); }
+        if (!stKicked || (stKicked === 't' && !isT())) { stKicked = isT() ? 't' : 's'; ST.load({ teacher: isT() }).then((ok) => { if (ok) render(); else skillBar(); }); }
         renderTop();
         renderHome();
         renderLabs();
@@ -1336,8 +1382,13 @@ function wire() {
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('ag:dash', render);
+    document.addEventListener('visibilitychange', skillBar);   // opened in a background tab
     // Back from a lesson to a page the browser kept: the preview's buttons may have swapped.
-    window.addEventListener('pageshow', (e) => { if (e.persisted && D()) render(); });
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted || !D()) return;
+        render();
+        if (!isT()) ST.load({ teacher: false, fresh: true }).then((ok) => { if (ok) render(); });   // AA-206: a skill may have been shown in it
+    });
     root.addEventListener('click', (e) => { if (e.target.closest('a[data-place="lead"]')) countLead('play'); });
     // A teacher picked on the welcome screen: the Showcase's teacher face (a preview).
     window.addEventListener('ag:role', (e) => {
@@ -1351,6 +1402,7 @@ function wire() {
         if (!root || html.classList.contains('ag-welcome')) return;
         if (root.inert) {
             root.inert = false;
+            skillBar();
             if (rolePicked) {
                 window.scrollTo(0, 0);
                 const h = $('sc-hero-title');

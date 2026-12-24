@@ -114,7 +114,7 @@ export const ARTICLES = [
             'On Home, the Next step card asks **What should they work on?** Press **Pick skills**. (Already set? Press **Change** on the "is working on" strip.)',
             'Pick up to 3 skills, like "Spot a scam" or "Pause before replying". Not sure? Press **Not sure yet**. Telling us what the class is (subject and grades) is optional.',
             'Press **Save and suggest a lesson**. We show the Lab that teaches what you picked. Press **Assign to** your class, or **Look inside** first.',
-            'Your students see "Your teacher wants you to work on" first on their Home, with those skills in their own words. Everything else stays open to them.',
+            'Your students see "wants you to work on" with your name at the top of **Up next**, the first row on their Home, with those skills in their own words. Everything else stays open to them.',
         ],
         success: 'assign',
         words: 'focus skills goals working on this term pick skills class type subject grades suggest lesson what should they work on',
@@ -508,7 +508,7 @@ export const ARTICLES = [
         id: 'badges', who: 'student', group: 'More', read: '15-second read',
         title: 'Earn badges',
         steps: [
-            'Press your initial at the top right, then **My badges**. Or press **My badges** on Home.',
+            'Press your initial at the top right, then **My badges**. Or open **My skills** on Home and press **See my badges**.',
             'Milestone badges are for finishing things: lessons, games, whole Lab Packs, Challenges, historias and videos.',
             'Every badge says how to earn it, right on the badge.',
         ],
@@ -518,12 +518,14 @@ export const ARTICLES = [
         id: 'skills-and-badges', who: 'student', group: 'More', read: '20-second read',
         title: 'Skills and badges',
         steps: [
-            'On **Home**, press **My badges**. Skill badges come first, each with its name beside it. Milestone badges are below them.',
+            'On **Home**, press **My skills**. Each box is one skill. Press a row to read what you can say, then a line to see its two lessons.',
+            'Press **Help me pick a goal** to choose a skill to work on. **Start** opens the lesson for it. If you\'re in a class, your teacher can see your goal. You can change or remove it any time.',
             'You earn a skill badge when you get the skill right on the first try in two different lessons, like a Lab and its Challenge. After one, it says **On its way · 1 of 2 lessons**.',
             'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
-            'A **Badge earned** stays yours for good. Finishing things earns milestone badges, never a skill badge. Nobody else sees your badges, and they aren\'t a grade.',
+            'A **Badge earned** stays yours for good. Finishing things earns milestone badges, never a skill badge. Your badges aren\'t a grade.',
         ],
-        words: 'skills my skills my badges badge milestone shown on its way not yet next lesson first try',
+        words: 'goal goals pick a goal can say skills my skills my badges badge milestone shown on its way not yet next lesson first try',
+        dynamic: ['Help me pick a goal', 'My skills', 'See my badges', 'Start'],
     },
 ];
 

@@ -225,6 +225,23 @@ service cloud.firestore {
       let profile = /databases/$(database)/documents/artifacts/$(appId)/users/$(uid);
       return !exists(profile) || get(profile).data.get('activityOff', false) != true;
     }
+    // THE STUDENT'S SKILL GOAL (AA-206): users/{uid}.skillGoal = { skill, at }, a skill id from the
+    // catalog and the server's time when it was picked. Exactly those two keys and those shapes, so
+    // no typed text fits. Only the owner writes it (this whole document is theirs); their class's teacher
+    // reads it with the rest of the profile (#4). With activity tracking off for the account no
+    // goal can be set. An unchanged one never stops the rest of the profile from saving.
+    function skillGoalOk(before) {
+      return !('skillGoal' in request.resource.data)
+        || request.resource.data.skillGoal == before
+        || (request.resource.data.skillGoal is map
+            && request.resource.data.skillGoal.keys().hasOnly(['skill', 'at'])
+            && request.resource.data.skillGoal.keys().hasAll(['skill', 'at'])
+            && request.resource.data.skillGoal.skill is string
+            && request.resource.data.skillGoal.skill.size() <= 60
+            && request.resource.data.skillGoal.skill.matches('^[a-z]+([.][a-z0-9]+(-[a-z0-9]+)*)+$')
+            && request.resource.data.skillGoal.at == request.time
+            && request.resource.data.get('activityOff', false) != true);
+    }
     // helpNotes (AA-182) is the same kind of choice, for the rescue note. rescueNoteAt, when she
     // last got one (functions/rescue-notes.js), is server-only: clearing it would bring another early.
     function weeklyReportOk() {
@@ -323,12 +340,12 @@ service cloud.firestore {
       allow list: if isAllowlistedAdmin();
 
       allow create: if isOwner(userId) && profileFieldsOk(appId, NONE(), NONE())
-        && weeklyReportOk() && activityDeviceOk()
+        && weeklyReportOk() && activityDeviceOk() && skillGoalOk(NONE())
         && signupSourceCreateOk()
         && !request.resource.data.keys().hasAny(SERVER_ONLY_KEYS());
       allow update: if isOwner(userId)
         && profileFieldsOk(appId, resource.data.get('role', NONE()), resource.data.get('classroomCode', NONE()))
-        && weeklyReportOk() && activityDeviceOk()
+        && weeklyReportOk() && activityDeviceOk() && skillGoalOk(resource.data.get('skillGoal', NONE()))
         && signupSourceUpdateOk()
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(SERVER_ONLY_KEYS());
 

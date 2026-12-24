@@ -160,6 +160,7 @@ html.ag-motion-less .sc-btn:hover{transform:none}
 .sc-pbar i{display:block;height:100%;background:#fff;border-radius:9px}
 .sc-cap,.sc-cap .t,.sc-cap .s{display:block}
 .sc-cap{padding:10px 2px 0}
+.sc-cap .w{display:block;font-size:13px;font-weight:700;color:var(--sc-gold);margin-bottom:1px;overflow-wrap:anywhere}
 .sc-cap .t{font-weight:700;font-size:15.5px;line-height:1.3;color:var(--sc-text);overflow-wrap:anywhere}
 .sc-cap .s{font-size:13px;color:var(--sc-faint);margin-top:2px}
 .sc-card:hover .sc-cap .t,.sc-card:focus-visible .sc-cap .t{color:#fff}
@@ -863,10 +864,12 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .fx-strip h2{font-family:var(--font-ui);font-size:19px;font-weight:700;margin:0}
 .fx-strip p{margin:0;color:var(--sc-soft);font-size:13.5px}
 .fx-strip-b{display:flex;gap:8px;flex-wrap:wrap}
-/* the students' shelf */
-.fx-stu-p{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:6px 0 4px;padding:0 var(--sc-pad)}
+/* the students' focus skills, in the heading of Up next or of that teacher's row (AA-206) */
+.fx-stu{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px;padding:0 var(--sc-pad)}
+.fx-stu p{margin:0;font-size:14.5px;color:var(--sc-soft)}
+.fx-stu-p{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
 .fx-stu .fx-pill{background:rgba(207,70,22,.24);border-color:rgba(235,141,105,.6)}
-@media (max-width:640px){.fx-skills{grid-template-columns:1fr}.fx-strip{margin:14px 16px 0}.fx-stu-p{padding:0 16px}.fx-sheet .sc-sheet-h h2{font-size:22px}}
+@media (max-width:640px){.fx-skills{grid-template-columns:1fr}.fx-strip{margin:14px 16px 0}.fx-stu{padding:0 16px}.fx-sheet .sc-sheet-h h2{font-size:22px}}
 
 /* START A NEW SEMESTER (AA-185, RK1): the three-step sheet (/dashboard/restart.js), built on the
    sheet and focus styles above. */
@@ -894,7 +897,7 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 @media (max-width:640px){dialog.rk-sheet{width:100vw}}
 
 
-/* AA-141, AA-154: My badges. The Home and Profile link, under the hero; the page's own styles are /assets/css/skill-badge.css. */
+/* AA-141, AA-154: My badges. The link on Profile (Home's went into the My skills bar, AA-206); the page's own styles are /assets/css/skill-badge.css. */
 .sc-mslink{margin:4px 0 0;padding:0 var(--sc-pad,24px)}
 .sc-mslink a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px}
 .sc-mslink a:focus-visible{outline:3px solid #F2B84B;outline-offset:3px;border-radius:6px}

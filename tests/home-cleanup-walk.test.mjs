@@ -85,7 +85,7 @@ for (const id of ['s-new', 's-return', 't-preview']) {
                 line: parseFloat(getComputedStyle(r.querySelector('.sc-cap .t')).lineHeight),
                 heights: [...r.children].map((c) => c.querySelector('.sc-cap').getBoundingClientRect().bottom - c.getBoundingClientRect().top),
             })));
-            if (id !== 't-preview') assert.ok(rows.some((r) => /^New on/.test(r.title)), `${where}: New on Allgood Academy is a mixed row`);
+            if (id !== 't-preview') assert.ok(rows.some((r) => /^(New on|Up next)/.test(r.title)), `${where}: Up next (a student) or New on Allgood Academy (a teacher) is a mixed row`);
             for (const r of rows) {
                 const gap = Math.max(...r.heights) - Math.min(...r.heights);
                 assert.ok(gap <= r.line + 1, `${where}: "${r.title}" has a card ${Math.round(gap)}px taller than its neighbours`);

@@ -9,7 +9,9 @@
 // GUARDRAIL (Curriculum & Learning Science): a skill badge is earned only by proof, first-try right
 // answers (/js/skill-badges-core.js). Nothing here reads a finish, a score or a milestone.
 //
-//   lede     "x of y earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good."
+//   lede     y counts only skills that can be earned (two lessons check them), plus any already
+//            earned (AA-206), the same count as the My skills bar on Home.
+//            "x of y earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good."
 //   chips    All, then only the areas this student has a badge in (pills, 44 px, aria-pressed)
 //   grid     earned (newest first), on its way (newest first), then at most 4 Not yet from modules
 //            their class has or they opened. Each card: the badge, the status line, the skill's
@@ -21,9 +23,10 @@
 // Records myskills_open (the event keeps its AA-141 name: it now means "opened My badges") and
 // badge_next_click { skill, moduleId } with Telemetry.note() (one event, no visit: the dashboard is
 // not a module).
-import { mySkillsList, AREAS, areaOf } from '/js/skill-badges-core.js';
+import { mySkillsList, AREAS, areaOf, earnableSkills, countable } from '/js/skill-badges-core.js';
 import { loadBadges, nextFor, goLabel, moduleName } from '/js/skill-badges.js';
 import { badgeHTML, statusLine } from '/js/skill-badge.js';
+import { studentFacts as facts } from '/dashboard/my-skills-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -35,16 +38,6 @@ function note(name, meta) {
     const go = () => { try { window.Telemetry.note(name, meta); } catch (e) { /* never breaks the page */ } };
     if (window.Telemetry && window.Telemetry.note) go();
     else import('/js/telemetry.js').then(go).catch(() => {});
-}
-
-/* What the dashboard knows about this student: their teachers' assignments, what they opened. */
-function facts(d) {
-    const classes = (d.classes && d.classes.length) ? d.classes : (d.classInfo ? [d.classInfo] : []);
-    const assigned = [...new Set(classes.flatMap((c) => (c.items || []).map((it) => it.id)))];
-    const opened = d.status ? [...d.status.keys()] : [];
-    const reg = new Map((d.registry || []).map((m) => [m.id, m]));
-    const startedPacks = [...new Set(opened.map((id) => reg.get(id) && reg.get(id).pack).filter(Boolean))];
-    return { assigned, opened, startedPacks };
 }
 
 function card(b, all, f) {
@@ -77,7 +70,7 @@ function draw(host, d) {
         <button type="button" class="ms-chip" data-ms-area="all" aria-pressed="${filter === 'all'}">All</button>
         ${areas.map((a) => `<button type="button" class="ms-chip" data-ms-area="${a.id}" aria-pressed="${filter === a.id}">${esc(a.name)}</button>`).join('')}</div>` : '';
     const lede = earned || onWay
-        ? `<b>${earned} of ${all.states.length}</b> earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good.`
+        ? `<b>${earned} of ${countable(all.states, earnableSkills(all.registry, all.catalog)).length}</b> earned. Get a skill right on the first try in two different lessons to earn its badge. You keep it for good.`
         : '';
     const body = earned || onWay || list.length
         ? `<ul class="ms-grid" role="list" aria-label="Skill badges">${shown.map((b) => card(b, all, f)).join('')}</ul>`

@@ -83,7 +83,12 @@ const CHECKS = {
         await page.evaluate(() => window.agTeacher.openReport('social-intelligence'));
         await see(page, '17 of 20 finished.');
     },
-    't-pro': async (page) => { await see(page, '4th period'); await see(page, '24 students'); await see(page, '4th period is working on'); },
+    't-pro': async (page) => {
+        await see(page, '4th period'); await see(page, '24 students'); await see(page, '4th period is working on');
+        // AA-206: her students' goals are in the sample data (Reports and the Students list draw them).
+        const goals = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path, d]) => /\/users\/[^/]+$/.test(path) && d.classroomCode === 'RVR4TH' && d.skillGoal).length);
+        assert.equal(goals, 5);
+    },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
         // AA-140: a new device asks first; she's new.
@@ -96,11 +101,12 @@ const CHECKS = {
         await see(page, 'From Mr. Bell');
     },
     's-return': async (page) => {
-        await see(page, 'Ms. Rivera wants you to work on');
+        await see(page, 'Ms. Rivera wants you to work on:');
         await see(page, 'From Ms. Rivera');
         await see(page, 'Save my progress');
-        // The focus shelf comes first on Home.
-        assert.equal(await page.evaluate(() => (document.querySelector('#sc-home-rows .sc-shelf h2') || {}).textContent), 'Ms. Rivera wants you to work on');
+        // AA-206: one row, "Up next", comes first on Home, with the focus skills in its heading.
+        assert.equal(await page.evaluate(() => (document.querySelector('#sc-home-rows .sc-shelf h2') || {}).textContent), 'Up next');
+        await page.waitForSelector('.mk[data-ready], #sc-skillbar[data-ready]', { timeout: WAIT });
     },
     's-saved': (page) => see(page, 'Welcome back, Jada B.'),
     's-device': async (page) => {
@@ -130,16 +136,18 @@ const CHECKS = {
     's-two-classes': async (page) => {
         await see(page, 'From Mr. Chen · Math 7');
         await see(page, 'From Ms. Adeyemi · Advisory');
-        await see(page, 'Ms. Adeyemi wants you to work on');
+        await see(page, 'Ms. Adeyemi wants you to work on:');
         const rows = await page.evaluate(() => [...document.querySelectorAll('#sc-home-rows .sc-shelf')].map((s) => ({
             h: (s.querySelector('h2') || {}).textContent || '',
             ids: [...s.querySelectorAll('.sc-card[data-id]')].map((c) => c.dataset.id),
+            focus: (s.querySelector('.fx-stu p') || {}).textContent || '',
         })));
         const chen = rows.find((r) => r.h === 'From Mr. Chen · Math 7');
         const ade = rows.find((r) => r.h === 'From Ms. Adeyemi · Advisory');
         assert.deepEqual(chen.ids, ['snowball'], "Mr. Chen's row: his simulation only");
         assert.deepEqual(ade.ids, ['privacy-security'], "Ms. Adeyemi's row: her Lab only");
-        assert.equal(rows.filter((r) => / wants you to work on$/.test(r.h)).length, 1, 'one focus shelf: Ms. Adeyemi set focus skills, Mr. Chen did not');
+        assert.equal(ade.focus, 'Ms. Adeyemi wants you to work on:', 'her focus skills are in her row\'s heading');
+        assert.equal(rows.filter((r) => r.focus).length, 1, 'and nowhere else: Mr. Chen set none');
         await page.click('#sc-av');
         await page.click('[data-acct="profile"]');
         await page.locator('#sc-profile').getByText('In 2 classes').first().waitFor({ state: 'visible', timeout: WAIT });
@@ -160,9 +168,14 @@ const CHECKS = {
         await page.waitForSelector('#save-modal', { state: 'visible', timeout: WAIT });
         await page.keyboard.press('Escape');
         await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
-        await page.click('.sc-mslink a');
+        // AA-206 (IC1): the My skills bar, closed, on Rae's goal; open, 4 and 3, as My badges says.
+        await page.waitForSelector('.mk-bar[data-state="goal"]', { timeout: WAIT });
+        assert.match(await page.textContent('.mk-bar'), /sign out of my accounts.*My goal, 1 of 2 lessons/s);
+        await page.click('#mk-toggle');
+        assert.match(await page.textContent('.mk-ins'), /^You can say 4 things now\. 3 more are one lesson away\./);
+        await page.click('.mk [data-sc-view="badges"]');
         await page.waitForSelector('#sc-skills .ms-card', { timeout: WAIT });
-        await see(page, '4 of ');
+        await page.locator('.sc-view[data-v="badges"]').getByText('4 of ').first().waitFor({ state: 'visible', timeout: WAIT });
         const cards = await page.evaluate(() => [...document.querySelectorAll('#sc-skills .ms-card')].map((c) => ({ id: c.dataset.skill, state: c.dataset.state, name: (c.querySelector('h3') || {}).textContent || '', go: (c.querySelector('.ms-go') || {}).textContent || '' })));
         const n = (st) => cards.filter((c) => c.state === st).length;
         assert.deepEqual([n('earned'), n('on-its-way')], [4, 3], JSON.stringify(cards));
