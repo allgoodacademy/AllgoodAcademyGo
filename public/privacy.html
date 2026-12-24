@@ -58,14 +58,12 @@ a{color:var(--teal-deep)}
 header.doc{padding:56px 0 8px}
 h1{font-size:clamp(34px,6vw,50px)}
 .stamp{color:var(--ink-soft);font-size:15px;margin:18px 0 0}
-.lede{font-size:19px;color:var(--ink-soft);margin:22px 0 0}
 
 .summary{background:var(--surface);border-radius:18px;box-shadow:var(--shadow-card);padding:30px 32px;margin:40px 0 8px}
 .summary h2{font-size:22px;margin-bottom:6px}
-.summary p{color:var(--ink-soft);margin:10px 0 18px;font-size:16px}
 .summary ul{margin:0;padding-left:20px}
 .summary li{margin:9px 0}
-.act{display:inline-block;margin-top:22px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 24px;border-radius:10px;min-height:44px}
+.act{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:13px 24px;border-radius:10px;min-height:44px}
 .act:hover{background:var(--teal-deep)}
 
 section{padding-top:42px}
@@ -80,6 +78,7 @@ hr{border:0;border-top:1px solid var(--hairline);margin:56px 0 0}
 
 /* Turn off visit counts (CK1, AA-190) and activity tracking (AA-192) */
 #cookies,#turn-off,#activity,#storage{scroll-margin-top:96px}
+section{scroll-margin-top:54px} /* the section's own 42px top padding makes up the rest */
 .counts{background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:18px 22px 22px;margin:18px 0}
 .counts[hidden]{display:none}
 .counts p{margin:0}
@@ -202,94 +201,71 @@ body.present .nav-shell.activity{display:none}
 </script>
 <!-- END GENERATED NAV -->
 
-<div class="wrap narrow">
+<main class="wrap narrow">
 
+<!-- William approved these words on 2026-12-24 (AA-198). Short on purpose: don't add explanations
+     back. What the site really does is in docs/data-dictionary.md. Other pages link to #cookies,
+     #turn-off, #activity, #retention and #deletion: keep them (tests/privacy-page.test.mjs). -->
 <header class="doc">
   <h1>Privacy Policy</h1>
   <p class="stamp">Last updated: December 24, 2026</p>
-  <p class="lede">This policy explains what Allgood Academy collects, why, and what we will never do with it. It covers everything on allgoodacademy.com: lessons, games, simulations, Spanish stories, the dashboard and the teacher tools. It applies to students, teachers and school staff alike.</p>
-  <a class="act" href="mailto:learning@allgoodacademy.com?subject=Data%20deletion%20or%20review%20request">Request a review or deletion</a>
 </header>
 
 <div class="note">
-  <p><strong>What changed on December 24, 2026.</strong> You can now <a href="#activity">turn off activity tracking</a> (Section 4). Students can no longer send us messages or comments (Section 3).</p>
-  <p><strong>What changed on December 23, 2026.</strong> This policy now says plainly which cookies we use, and you can <a href="#cookies">turn off visit counts</a> (Section 4). We corrected what it said about Google Analytics: on our public pages it loads for every visitor, unless you turn it off or your browser sends Global Privacy Control. We also turned off Google's advertising features, and named two companies that some games and labs load a picture or icons from (Section 10).</p>
-  <p><strong>What changed on December 9, 2026.</strong> Student records that haven't been used in the past 2 years are now deleted automatically each month, instead of once a year. After we delete them, we keep only anonymous totals, which can't be traced back to any student (Section 8).</p>
-  <p><strong>What changed on November 27, 2026.</strong> This policy now describes how students actually use Allgood Academy today: no account to start, an optional first name or nickname when they join a class or save, and two ways to save progress (a save code, or Google for students 13 and older). It replaces the Recruit Codes we no longer use, and it adds student messages and the Help Center. We also changed how long we keep student data (Section 8): once a year, we delete student records that haven't been used in the past 2 years.</p>
+  <p><strong>What changed:</strong> We made this page shorter. What we collect and how we use it are the same.</p>
 </div>
 
 <div class="summary">
   <h2>The short version</h2>
-  <p>The full policy is below. This is the honest summary of it.</p>
   <ul>
-    <li><strong>We never sell your data, and we never use it for advertising.</strong> There is no advertising anywhere in Allgood Academy.</li>
-    <li><strong>Students never need an account.</strong> Every lesson starts without signing in. We never ask a student for a last name, an email address or a birthday.</li>
-    <li><strong>The only name a student gives us is a first name or nickname</strong>, typed when they join a class or save their progress. Saving is optional: a save code, or Google for students 13 and older.</li>
-    <li><strong>Teachers sign in with Google or with an email and password</strong>, because they're adults setting up their own classes.</li>
-    <li><strong>Students can't send us messages or comments.</strong> Section 3 explains what happens to the ones they sent before.</li>
-    <li><strong>You can ask us to review or delete a specific student's data at any time</strong>, and we'll do it.</li>
+    <li>We never sell personal data, and we don't show ads.</li>
+    <li>Students don't need an account. We never ask a student for a last name, email address or birthday.</li>
+    <li>Teachers see only their own classes.</li>
+    <li>We delete student records that haven't been used in 2 years.</li>
+    <li>You can ask to see or delete a student's data anytime. Email <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.</li>
   </ul>
 </div>
 
-<section id="who">
-  <h2>1. Who this policy covers</h2>
-  <p>Different people use Allgood Academy, and we collect very different things from each. Most of the confusion about student privacy comes from policies that blur these together, so we've kept them separate throughout.</p>
-  <ul>
-    <li><strong>Students.</strong> No account, at any age. A student can join a class with a class code and a first name or nickname, and can choose to save their progress.</li>
-    <li><strong>Teachers and school staff.</strong> Sign in with Google or with an email and password to create and manage classes.</li>
-    <li><strong>Visitors to our public pages</strong>, such as the homepage and For teachers.</li>
-  </ul>
-  <p>When anyone opens a lesson, our sign-in service quietly creates an anonymous ID for that browser so progress can be kept. It carries no name, no email and nothing else that identifies a person.</p>
-</section>
-
 <section id="collect">
-  <h2>2. What we collect</h2>
+  <h2>What we collect</h2>
 
   <h3>From students</h3>
   <ul>
-    <li><strong>An anonymous ID</strong>, created automatically as described above.</li>
-    <li><strong>A first name or nickname, if they choose to give one</strong>, when they join a class or save their progress. We ask for no last names, and it can be up to 24 characters. A teacher sees this name on their class list.</li>
-    <li><strong>If they save with a save code:</strong> the code (three words and four numbers) is made on their own device. It becomes a sign-in credential held by our sign-in service. It is never stored in our database, and teachers can't see it. A copy stays in that browser so the student can look it up again.</li>
-    <li><strong>If they're 13 or older and save with Google:</strong> Google shares their name, email address and profile picture with our sign-in service so they can sign back in on another device. We use these only to sign them in.</li>
-    <li><strong>What they did:</strong> choices and answers inside lessons, games, simulations and Spanish stories; scores; completion; how far they got; time spent; which class they joined; topics they told us they want to work on; and whether a Help Center article helped them (never the words they searched for). With <a href="#activity">activity tracking off</a>, we keep only their place in a lesson (which can include answers so far), their scores and what they finished.</li>
-  <li><strong>Votes in a live lesson.</strong> When a teacher teaches a lesson live, each student's vote is one letter, such as "B", with no name on it. Only that student and their teacher's account can reach it. The class sees counts, never who picked what. We delete every vote when class ends, or within about a day if the teacher forgets to end it. We keep only the class's counts.</li>
+    <li><strong>An anonymous ID,</strong> made when a lesson opens. We use it to save progress, show teachers how their class is doing, and improve lessons. We never use it for ads, to contact a student, or to build a marketing profile.</li>
+    <li><strong>A first name or nickname,</strong> only if they join a class or save their progress.</li>
+    <li><strong>What they do here:</strong> answers, scores, progress, time spent, star ratings, their class, topics they pick, and how they found us.</li>
+    <li><strong>Their Google name, email and picture,</strong> only if they're 13 or older and choose to save with Google. We use these only to sign them in.</li>
   </ul>
-  <p>Before a student saves, we ask whether they're 13 or older. That's only to decide which way of saving to offer.</p>
+  <p>Votes in a live lesson have no name on them. We delete them when class ends, or within about a day.</p>
+  <p>Students can't send us messages or comments. Any sent before December 24, 2026 are deleted with the rest of that student's records.</p>
 
-  <h3>From teachers and school staff</h3>
-  <p>Name and email address (from Google, or as typed when creating an email-and-password account), the classes you create, the students who joined them, your plan (free or Pro), and your email preferences. When a teacher searches the Help Center from the dashboard we keep the search words, trimmed to 80 characters with anything that looks like an email address or a long number removed, so we can write the help people are missing. We also keep a record of the pages and features a teacher account uses in the dashboard and Mission Control (which views you opened, for how long, and actions such as making a class or assigning a lesson, but never what you type) to improve the product, and we keep it for 2 years. When our team emails, calls or meets a teacher, we may keep a short note of when and what it was about, for 2 years, so that we don't write twice. Before creating a class for the first time, a teacher is shown a plain-language notice and must confirm they are authorized staff using this tool under their school's policies.</p>
+  <h3>From teachers</h3>
+  <p>Name, email, classes, plan and email choices. We also keep which dashboard pages they use, what they search for in Help, and short notes on when we've been in touch. We keep page use and notes for 2 years.</p>
 </section>
 
-<section id="freetext">
-  <h2>3. Messages and comments from students</h2>
-  <p>Students can rate a lesson with stars, but they can't send us messages or comments. Before December 24, 2026 they could. This is how we handle the ones we still have:</p>
+<section id="use">
+  <h2>How we use it</h2>
   <ul>
-    <li>Each one is stored with the student's anonymous ID, so we can delete a specific child's words when asked (see Section 9). Otherwise it's deleted with their other records (see Section 8).</li>
-    <li>Only our administrators, and the AI assistant they use (see Section 10), can read them. Teachers and other students can't.</li>
-    <li>They are never used for advertising and never sold.</li>
+    <li>To run lessons and save progress</li>
+    <li>To show teachers how their own class is doing</li>
+    <li>To fix and improve lessons</li>
+    <li>To keep accounts working and secure</li>
+    <li>To email teachers about their classes and what's new. They can turn off updates and weekly reports. We never send students marketing email.</li>
   </ul>
 </section>
 
-<section id="device">
-  <h2>4. Cookies, and what is stored on the device</h2>
-
-  <h3 id="cookies">Cookies</h3>
-  <p>A cookie is a small note a website leaves in your browser. Our own code sets none. Three services we use do:</p>
-  <ul>
-    <li><strong>Google Analytics</strong> sets cookies on our site (their names start with <code>_ga</code>). They let us count visits and tell a new visitor from a returning one. They can last up to 2 years. They are set on our public pages (the homepage, For teachers, About and How I build), and for signed-in teachers on the dashboard and the teacher sign-in page. Google's advertising features are turned off.</li>
-    <li><strong>Google sign-in</strong> sets a cookie on Google's own site, only when someone chooses "Continue with Google."</li>
-    <li><strong>Stripe</strong> sets a cookie on its own site, when a teacher opens Stripe's billing page.</li>
-  </ul>
-  <p><strong>Lessons, games, simulations and stories never load Google Analytics and never set an analytics cookie.</strong> Neither does a student's dashboard.</p>
+<section>
+  <h2 id="cookies">Cookies and tracking</h2>
+  <p>We use Google Analytics to count visits on our public pages and for signed-in teachers. Its cookies can last up to 2 years, and its advertising features are off. It never runs on a lesson, game, simulation or story, or on a student's dashboard.</p>
+  <p>Google sign-in and Stripe set cookies on their own sites when you use them.</p>
 
   <h3 id="turn-off">Turn off visit counts</h3>
-  <p>This button turns off Google Analytics in this browser and deletes the cookies it left on our site. If your browser sends <strong>Global Privacy Control</strong>, Google Analytics is already off.</p>
+  <p>This turns off Google Analytics in this browser. If your browser sends Global Privacy Control, it's already off. We still keep a plain count of page opens, with no cookie.</p>
   <div class="counts" id="counts" hidden>
     <p id="counts-status" role="status"></p>
     <button type="button" class="act" id="counts-btn" aria-describedby="counts-status">Turn off visit counts</button>
   </div>
   <noscript><p>JavaScript is off in this browser, so Google Analytics doesn't run here.</p></noscript>
-  <p>We still add 1 to a plain count each time a page is opened (Section 10). It uses no cookie and keeps no record of who opened the page.</p>
 
   <h3 id="activity">Turn off activity tracking</h3>
   <p>We record answers and time in lessons so teachers can help. You can turn that off, and lessons still work. Skill badges and star ratings stop too.</p>
@@ -300,105 +276,52 @@ body.present .nav-shell.activity{display:none}
   </div>
   <p id="activity-email">In a teacher's class, or want old records deleted? <a href="mailto:learning@allgoodacademy.com?subject=Turn%20off%20activity%20tracking">Email us</a> your child's nickname, the class code and the teacher's name.</p>
 
-  <h3 id="storage">Kept in this browser</h3>
-  <p>To keep things working between page loads and visits, we keep a small amount of data in the browser's own storage (Local Storage and similar) on the device itself. This includes the session's sign-in state, the student's chosen name, which lessons they've completed, a save code if they made one (so the dashboard can show it again), which Help Center articles were read recently, settings such as motion and voice, how you reached our site, and your choices if you turn off visit counts or activity tracking.</p>
-  <p>These copies stay on the device. What we keep on our side is in Section 2. Clearing your browser's site data removes the copies on the device, and also turns visit counts and activity tracking back on. On a shared device, such as a school Chromebook, signing out or clearing site data is what stops the next person from picking up where the last one left off.</p>
-</section>
-
-<section id="use">
-  <h2>5. How we use it</h2>
-  <ul>
-    <li><strong>To run the learning experience.</strong> Showing a student their own progress and badges, and restoring it on a return visit or another device.</li>
-    <li><strong>To give teachers visibility into their own classes.</strong> A teacher can see progress for the students in a class they own, and only that class.</li>
-    <li><strong>To improve the lessons and the help.</strong> We look at aggregated patterns, for example that most students missed a particular question or that an article didn't help, to fix what isn't working.</li>
-    <li><strong>To keep accounts working and secure.</strong> Maintaining sessions and signing people in.</li>
-    <li><strong>To send teachers occasional product updates.</strong> If you're a teacher with an account, we may email you now and then about new simulations, lessons and features. Every email tells you how to stop, and you can turn updates off in your dashboard anytime. We never send these emails to students.</li>
-    <li><strong>To send teachers service emails about their own classes.</strong> When you create a class we may email you your class code and how to get started. On Fridays we may send a short report on your class's week, only if your students did something that week. You can turn the weekly report off with one click in any report or in your dashboard. These aren't marketing emails and don't depend on the product-updates choice.</li>
-  </ul>
-</section>
-
-<section id="never">
-  <h2>6. What we never do</h2>
-  <ul>
-    <li><strong>We do not sell personal data</strong> to anyone, under any circumstances.</li>
-    <li><strong>We do not use student data for advertising</strong>, and we do not show advertising in Allgood Academy.</li>
-    <li><strong>We do not build behavioral or marketing profiles</strong> of students.</li>
-    <li><strong>We do not require any student to give a last name, an email address, a birthday or any other real-world identifying detail</strong> in order to learn.</li>
-    <li><strong>We do not send marketing or product email to students.</strong></li>
-    <li>Some lessons use AI-made character voices, recorded ahead of time from our own scripts (see Section 10).</li>
-  </ul>
-  <p>Allgood Academy is free for students, permanently. That is a product commitment, and it is part of why none of the above is ever on the table.</p>
-</section>
-
-<section id="age">
-  <h2>7. Age (COPPA)</h2>
-  <p><strong>No account is needed at any age.</strong> Saving with Google is offered only to students who tell us they're 13 or older. Younger students save with a save code instead, which needs no email address and no account with anyone else.</p>
-  <p>We do not knowingly collect personal information from children under 13 beyond a first name or nickname, which is optional, and the learning activity described in Section 2. If we learn that a student under 13 saved with a Google account, we will remove that Google link and the information that came with it.</p>
-  <div class="note">
-    <p><strong>A save code works like a password.</strong> Anyone who has the exact code can open that student's progress. That's deliberately how a student moves to another device without an email address. Keep it private, don't share it in class, and tell us if one needs to be retired.</p>
-  </div>
-</section>
-
-<section id="retention">
-  <h2>8. How long we keep student data</h2>
-  <p><strong>We keep student data to a minimum.</strong> A student is identified by an anonymous ID, plus the first name or nickname they chose if they joined a class or saved. We never ask for a last name, an email address or a birthday. The only exception is the Google account a student 13 or older may choose to save with.</p>
-  <p><strong>We keep a student's progress for as long as it's in use</strong>, so a student who comes back next school year still has their work. That's the reason we keep it: so students and their teachers can pick up where they left off.</p>
-  <p><strong>Each month, we automatically delete student records that haven't been used in the past 2 years.</strong> That includes their name or nickname, progress, choices and answers, session and event logs, old comments and messages, class membership and their sign-in (save code or Google). We'll also delete a specific student's data anytime a parent, teacher or school asks (see Section 9).</p>
-  <p><strong>We keep anonymous totals (counts and averages) after deleting student data. They can't be traced back to any student.</strong></p>
-</section>
-
-<section id="deletion">
-  <h2>9. Requesting a review or deletion</h2>
-  <p>If you are a parent, guardian, teacher or school administrator and you want to review or delete a specific student's data, email us and we will take care of it. You do not need an account to make this request, and you do not need to explain why.</p>
-  <p>Tell us what you can: the student's first name or nickname, the class code, the teacher's name or the approximate dates. We will find the records and confirm in writing once they are removed. Please don't email us a save code. We don't need it, and it works like a password.</p>
-  <p><a class="act" href="mailto:learning@allgoodacademy.com?subject=Data%20deletion%20or%20review%20request">Email a deletion or review request</a></p>
+  <h3 id="storage">Shared computers</h3>
+  <p>The browser also keeps the student's name, progress, save code and settings. On a shared computer, sign out or clear the site's data when you're done. Clearing it turns both kinds of tracking back on.</p>
 </section>
 
 <section id="third-party">
-  <h2>10. Third-party services</h2>
-  <p>We keep this list short on purpose.</p>
-  <ul>
-    <li><strong>Google Firebase</strong>: sign-in, database and hosting. The student and teacher records described in this policy are stored here. Its sign-in service holds sign-in details such as a teacher's email address, a save-code sign-in, or the Google account a student 13 or older saved with.</li>
-    <li><strong>Google sign-in</strong>: used only when a teacher, or a student 13 or older, chooses "Continue with Google."</li>
-    <li><strong>Stripe</strong>: teacher Pro payments are processed by Stripe, and Allgood Academy never sees or stores card numbers. Students never pay.</li>
-    <li><strong>Google Analytics</strong>: helps us understand how people find us. It loads for every visitor to our public pages (the homepage, For teachers, About and How I build). On the teacher sign-in page and the dashboard it loads <em>only</em> for signed-in teacher accounts. It never runs on a lesson, game, simulation or story, or on a student's dashboard. It doesn't load if you <a href="#turn-off">turn off visit counts</a> or your browser sends Global Privacy Control. Separately, our own lesson records note where a visit came from (a link tag such as "email", or the name of the referring website). This uses no cookies and nothing that identifies a person. We also count how many times each page is opened, by that same link tag and the type of device (computer, tablet or phone). It is a plain count: no cookie, and no record of who opened the page.</li>
-    <li><strong>ElevenLabs (AI voices)</strong>: some lessons and stories use character voices made with ElevenLabs. We send ElevenLabs only our own scripts. The audio is recorded ahead of time and played from our own servers, so no student data, and no request from a student's device, ever reaches ElevenLabs.</li>
-    <li><strong>Claude (Anthropic)</strong>: the AI assistant our administrators use. It has been used with our admin tools, which show student records.</li>
-    <li><strong>Postmark</strong>: sends our emails to teachers.</li>
-    <li><strong>YouTube (Google)</strong>: plays our welcome video only after you press play, in privacy-enhanced mode.</li>
-    <li><strong>Unsplash and Cloudflare</strong>: four games load a background photo from Unsplash, and two Challenges and three labs load an icon file from Cloudflare. As with any web request, they see the device's internet address. We send them nothing about the student.</li>
-  </ul>
-  <p>Our lessons, games and stories load their own code, fonts and audio from our own servers rather than from third-party content networks. The exceptions are Google's code for sign-in and saved progress, and the two companies just above.</p>
+  <h2>Who helps us run the site</h2>
+  <p>Outside companies help us run the site. They handle hosting, data storage, sign-in, visit counts, email, payments and some of the tools our team uses. Some videos play from YouTube, only after you press play.</p>
+</section>
+
+<section id="age">
+  <h2>Children under 13</h2>
+  <p>No account is needed at any age. From children under 13, we collect only an optional first name or nickname and what they do in lessons. They save with a code instead of an email. If we learn that a child under 13 saved with Google, we'll remove that Google link and the information that came with it.</p>
+  <p>A save code works like a password, so keep it private.</p>
+</section>
+
+<section id="retention">
+  <h2>How long we keep it</h2>
+  <p>We keep a student's progress while it's being used. Each month, we automatically delete student records that haven't been used in the past 2 years. We keep anonymous totals, which can't be traced back to any student.</p>
+</section>
+
+<section id="deletion">
+  <h2>See or delete a student's data</h2>
+  <p>Parents, guardians, teachers and schools can ask anytime, and you don't need to say why. Email <a href="mailto:learning@allgoodacademy.com?subject=Data%20deletion%20or%20review%20request">learning@allgoodacademy.com</a> with the student's nickname, the class code and the teacher's name, or whatever you have. We'll confirm in writing when it's done. Please don't send us a save code.</p>
 </section>
 
 <section id="schools">
-  <h2>11. Schools, districts and teachers</h2>
-  <p>When a teacher creates a class and shares its class code, students who join it appear on that teacher's class list under the first name or nickname they typed. A teacher sees only the classes they own. Teachers see the steps and choices of students in their own class. In the Español stories, that includes which option a student picked first at each step, never anything they typed.</p>
-  <p>We do not ask a school to provide consent on parents' behalf, and we do not rely on a school having done so. We designed Allgood Academy so that a student never has to give us identifying information to learn. A teacher or staff member using Allgood Academy with students remains responsible for doing so in line with their school's and district's own policies.</p>
-  <p>Schools and districts that need a written agreement, a data-processing addendum, or answers for a vendor review should email us. We would rather answer a procurement questionnaire than have you guess from this page.</p>
+  <h2>Schools</h2>
+  <p>Teachers see the nicknames, answers and progress of students in their own classes. We don't ask schools to give consent for parents, and we don't rely on a school having done so. Teachers are responsible for following their school's policies.</p>
+  <p>Need a written agreement or answers for a review? <a href="mailto:learning@allgoodacademy.com">Email us</a>.</p>
 </section>
 
 <section id="security">
-  <h2>12. Data security</h2>
-  <p>Access to learner records is restricted at the database level: a teacher can read only their own classroom's roster, administrative access is limited to a named allowlist, and a learner can read only their own progress. We implement industry-standard security measures to protect your data. However, no method of transmission over the Internet is 100% secure, and we cannot guarantee absolute security.</p>
+  <h2>Security</h2>
+  <p>Teachers can open only their own classes, students only their own progress, and only named administrators can see everything. No website is 100% secure.</p>
 </section>
 
 <section id="changes">
-  <h2>13. Changes to this policy</h2>
-  <p>When we change this policy we update the "Last updated" date at the top. That date reflects the last time the words on this page actually changed — it is not generated automatically, so you can use it to tell whether anything is different since you last read it.</p>
-  <p>If we make a change that materially affects what we collect from learners or how long we keep it, we will say so plainly at the top of this page rather than relying on you to notice.</p>
-</section>
-
-<section id="contact">
-  <h2>14. Contact us</h2>
-  <p>Questions about this policy, a deletion request, or a district vendor review all go to the same place: <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>. A real person reads it.</p>
+  <h2>Changes and contact</h2>
+  <p>When this page changes, we update the date. If we change what we collect from students or how long we keep it, we'll say so at the top. Questions? Email <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.</p>
 </section>
 
 <hr>
 
-</div>
+</main>
 
-<!-- The button in Section 4. The loader never loads Google Analytics on this page (no data-ga). -->
+<!-- The "Turn off visit counts" button. The loader never loads Google Analytics on this page (no data-ga). -->
 <script src="/js/visit-counts.js"></script>
 <script>
 (function(){
@@ -495,7 +418,7 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
 @media(max-width:900px){.site-footer .foot{grid-template-columns:1fr 1fr;gap:28px}}
 </style>
 <!-- END GENERATED FOOTER -->
-<!-- "Turn off activity tracking" in Section 4 (AA-192): the only place this button appears.
+<!-- The "Turn off activity tracking" button (AA-192): the only place this button appears.
      Everything else about the switch is in /js/activity-off.js. -->
 <script type="module" src="/js/activity-off-button.js"></script>
 </body>

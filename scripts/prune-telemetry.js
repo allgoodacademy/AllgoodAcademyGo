@@ -60,7 +60,7 @@ const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const fs = require('fs');
 
 function parseArgs(argv) {
-  // RETENTION POLICY (founder decision 2026-11-27, privacy.html §8): once a year, by hand,
+  // RETENTION POLICY (founder decision 2026-11-27, privacy.html#retention): once a year, by hand,
   // delete student records with no activity in the past 2 years (730 days). Nothing deletes
   // on a schedule: the weekly report is a dry run, and a real run is the "Yearly student-data
   // cleanup" workflow, started by a person with the confirm box filled in.
