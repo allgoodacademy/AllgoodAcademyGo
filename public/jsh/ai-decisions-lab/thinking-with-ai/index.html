@@ -9,8 +9,8 @@
      Professional Brand is. Read mode only: no audio manifest, no start card, no speaker toggle.
      No network call to any AI service: every "AI" reply in this lab is written into the page. -->
 
-<!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
-     save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
+<!-- Tailwind bundle: the page itself is styled below, but the save offer
+     that /js/save-offer.js injects uses its classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
 <!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
 <script src="/assets/js/lucide.min.js"></script>
@@ -20,7 +20,6 @@
 <script type="module" src="/js/auth-core.js"></script>
 <!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
 <script type="module" src="/js/telemetry.js"></script>
-<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: Thinking with AI"></script>
 
 <!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
 <script type="module">
@@ -87,8 +86,6 @@
         } catch (e) { console.error("[TWA] Case attempt write failed", e); }
     };
 
-    // MESSAGE HQ: the navbar button calls window.openMessageModal(); the modal and the send
-    // handler are standardized in /js/message-hq.js, loaded above.
 </script>
 
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -461,11 +458,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 .defterm:focus-visible{outline:3px solid #3A8FA3;outline-offset:2px;border-radius:3px}
 .defbox{display:block;margin:6px 0 4px;background:#FFF7E6;color:#2A2622;border:1px solid #E8D3AE;border-radius:10px;padding:7px 11px;font-size:14.5px;font-weight:400;font-family:var(--body);line-height:1.45;letter-spacing:0;text-transform:none}
 .defbox b{font-weight:700;text-transform:capitalize}
-/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
-.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
-.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
-.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
-@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
 </style>
 </head>
 <body>
@@ -577,7 +569,6 @@ body.present .nav-shell.activity{display:none}
 <header class="gb" id="gb">
   <div class="gb-l"><span class="pill-mod">Thinking with AI</span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
   <div class="gb-r">
-    <button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button>
     <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
     <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
   </div>
@@ -774,7 +765,7 @@ body.present .nav-shell.activity{display:none}
   <div id="cm-list" class="m-list"></div>
   <div id="cm-more" hidden>
    <p class="sub" style="margin:16px 0 6px">More</p>
-   <div class="m-list"><button type="button" class="m-btn" onclick="document.getElementById('cm-close').click(); window.openMessageModal()">Message the team <span aria-hidden="true">→</span></button><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div>
+   <div class="m-list"><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div>
   </div>
   <button type="button" class="m-close" id="cm-close">Close</button>
  </div>
@@ -841,7 +832,7 @@ function srcChip(keys, plain) {
 }
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
 // the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
-const ICON_NAMES = ["brain","pen-line","list-checks","scale","bot","layout-grid","menu","life-buoy","message-square","users"];
+const ICON_NAMES = ["brain","pen-line","list-checks","scale","bot","layout-grid","menu","life-buoy","users"];
 const ICONS = (() => {
   const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
   const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");

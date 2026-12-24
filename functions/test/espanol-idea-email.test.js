@@ -1,4 +1,4 @@
-// Tests for the Español hub idea email (functions/espanol-idea-email.js), against the
+// Tests for the website-message email (functions/espanol-idea-email.js), against the
 // Firestore emulator. sendMail is a fake that records what would have gone out.
 //
 // Run: npm run test:functions   (scripts/run-functions-tests.sh starts the emulators)
@@ -39,25 +39,25 @@ function setup({ cap, fail } = {}) {
     return { sent, run: async (ref) => handler(ref.id, (await ref.get()).data()) };
 }
 const idea = (extra) => ({
-    source: 'Español hub', senderUid: 'anon1', message: "What's hard to teach: por vs. para\nLevel I teach: Spanish 3", ...extra,
+    source: 'For teachers', senderUid: 'anon1', message: "What's hard to teach: por vs. para\nLevel I teach: Spanish 3", ...extra,
 });
 
-test('emails an Español hub idea to learning@ with the visitor as Reply-To', async () => {
+test('emails a For teachers message to learning@ with the visitor as Reply-To', async () => {
     const { sent, run } = setup();
     const ref = await post(idea({ replyTo: 'maestra@school.org' }));
     assert.equal(await run(ref), 'sent');
     assert.equal(sent.length, 1);
     assert.equal(sent[0].to, TO);
     assert.equal(sent[0].from, FROM);
-    assert.equal(sent[0].subject, 'Español: next story idea');
+    assert.equal(sent[0].subject, 'Website message (For teachers)');
     assert.equal(sent[0].replyTo, 'maestra@school.org');
     assert.match(sent[0].text, /por vs\. para/);
     assert.ok((await ref.get()).data().emailedAt);
 });
 
-test('ignores messages from every other portal (student Comms, the dashboard)', async () => {
+test('ignores messages from every other portal (the dashboard, the lessons, the old Español hub box: AA-193)', async () => {
     const { sent, run } = setup();
-    for (const source of ['Dashboard', "Jodi's Schoolhouse: Social Intelligence", 'Unknown portal', 'toString', '__proto__']) {
+    for (const source of ['Dashboard', 'Español hub', "Jodi's Schoolhouse: Social Intelligence", 'Unknown portal', 'toString', '__proto__']) {
         const ref = await post({ source, senderUid: 'x', message: 'hi' });
         assert.equal(await run(ref), 'ignored', source);
     }
@@ -135,7 +135,7 @@ test('an SMTP failure releases the claim so a retry can send', async () => {
 // The Dec 19 message's exact text isn't in the repo; this has its shape: random strings in the
 // Español hub fields and a Gmail address with its local part dotted apart.
 const DEC19 = {
-    source: 'Español hub', senderUid: 'anonBot',
+    source: 'For teachers', senderUid: 'anonBot',
     message: "What's hard to teach: hWbqPZkLrTxvMnDsYf\nLevel I teach: (not given)\nA place I'd love a story set in: QzKmVtRpLwXnBgHs",
     replyTo: 'j.o.h.n.s.m.i.t.h7@gmail.com',
 };

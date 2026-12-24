@@ -47,9 +47,8 @@
 //   - "Saved. Change it anytime." appears in an aria-live="polite" region, set once however
 //     many taps follow (a MutationObserver counts its text changes), focus stays on the star;
 //   - the saved state is axe-clean;
-//   - the document exists with no Send at all (the lab and story check it before Send; the
-//     corner card has no Send); a separate walk taps and leaves the page;
-//   - lab and story: a comment and "Send comment" → the same document now has the comment.
+//   - the tap is the whole rating: nowhere has a Send or a text box (AA-193); a separate walk
+//     taps and leaves the page;
 // RATING_SHOTS_MATCH=<regex> keeps only the screenshots whose name matches (RT3's saved state:
 // RATING_SHOTS=docs/pr-assets/rt3 RATING_SHOTS_MATCH=saved).
 //
@@ -58,7 +57,7 @@
 // Firebase SDK on www.gstatic.com and the two emulators are reachable; everything else is
 // blocked. Skips (does not fail) without Playwright or without FIRESTORE_EMULATOR_HOST; the axe
 // check is skipped (with a note) only if axe-core is not installed.
-// RATING_SHOTS=<dir> saves each end screen on arrival and after Send (docs/pr-assets/rt2/).
+// RATING_SHOTS=<dir> saves each end screen on arrival and once rated (docs/pr-assets/rt2/).
 // RATING_ONLY=<substring> runs only the matching paths.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -252,8 +251,18 @@ async function noSaveCardYet(page, name) {
     assert.equal(await has(page, '#ag-save-offer'), false, `${name}: no "Save your progress?" card while the rating box is showing`);
 }
 async function saveCardAfter(page, name) {
+    // The rated box stays on the page (AA-193: no Send puts it away) and holds the card only while
+    // it is at the top of the screen, where the card opens: then the student reads on, and it comes.
+    await page.waitForSelector('#ag-save-offer', { timeout: 4000 }).catch(() => null);
+    if (!(await has(page, '#ag-save-offer'))) {
+        const top = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-ag-rated]')].find((e) => e.getClientRects().length); return b ? b.getBoundingClientRect().top : null; });
+        assert.ok(top !== null && top < 220, `${name}: only a rated box at the top of the screen holds the save card (top ${top})`);
+        await page.evaluate(() => window.scrollBy(0, 700));
+    }
     await page.waitForSelector('#ag-save-offer', { timeout: 10000 }).catch(() => null);
-    assert.equal(await has(page, '#ag-save-offer'), true, `${name}: the save card opens once the rating is sent`);
+    assert.equal(await has(page, '#ag-save-offer'), true, `${name}: the save card opens once the student has rated`);
+    const over = await page.evaluate(() => { const c = document.getElementById('ag-save-offer').getBoundingClientRect(); return [...document.querySelectorAll('[data-ag-rated] [data-star]')].filter((s) => { const r = s.getBoundingClientRect(); return s.getClientRects().length && r.top < c.bottom && c.top < r.bottom && r.left < c.right && c.left < r.right; }).length; });
+    assert.equal(over, 0, `${name}: the save card covers no star`);
 }
 
 const paths = [];
@@ -271,15 +280,11 @@ for (const lab of LABS) {
         await onArrival(page, name, '#case7-rating #stars', '[data-star]', '#page-7');
         await noSaveCardYet(page, name);
         await tapFourThenFive(page, '#stars', '#case7-saved');
-        await expectOneDoc(uid, LAB_NAMES[lab], { rating: 5, source: 'lesson', feedback: '', once: true });   // saved with no Send
-        assert.equal(await page.textContent('#case7-submit-btn'), 'Send comment');
+        await expectOneDoc(uid, LAB_NAMES[lab], { rating: 5, source: 'lesson', feedback: '', once: true });   // the tap alone saves
+        assert.equal(await page.locator('#case7-rating textarea, #case7-rating input').count(), 0, 'nothing to type in');
         await shot(page, `${name}-saved`);
         await axe(page, `${name} (saved)`, '#page-7');
         await savedAnnouncedOnce(page, '#stars');
-        await page.fill('#case7-feedback-text', 'Loved the cases');
-        await page.click('#case7-submit-btn');
-        await page.waitForSelector('#case7-thanks:not([hidden])');
-        await expectOneDoc(uid, LAB_NAMES[lab], { rating: 5, source: 'lesson', feedback: 'Loved the cases' });
         await saveCardAfter(page, name);
         await shot(page, `${name}-after-send`);
         noRatingErrors(logs);
@@ -318,16 +323,12 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['el-viaje', 'El V
         // AA-120: the corner card opened beside the box (the box was still unanswered).
         await page.waitForSelector('#ag-rating', { timeout: 10000 });
         await tapFourThenFive(page, '.story-rating .sr-stars', '.story-rating .sr-saved');
-        await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: '', once: true });   // saved with no Send
+        await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: '', once: true });   // the tap alone saves
         await cardShowsSaved(page, name, 5);
-        assert.equal(await page.textContent('.story-rating .sr-send'), 'Send comment');
+        assert.equal(await page.locator('.story-rating textarea, .story-rating input').count(), 0, 'nothing to type in');
         await shot(page, `${name}-saved`);
         await axe(page, `${name} (saved)`, '.story-rating');
         await savedAnnouncedOnce(page, '.story-rating .sr-stars');
-        await page.fill('.story-rating textarea', 'Me gustó');
-        await page.click('.story-rating .sr-send');
-        await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
-        await expectOneDoc(uid, gameName, { rating: 5, source: 'lesson', feedback: 'Me gustó' });
         await noSaveCardYet(page, `${name} (corner card open)`);   // the save card waits for the card too
         await page.click('#ag-rating-x');
         await saveCardAfter(page, name);
@@ -375,7 +376,7 @@ for (const [slug, gameName] of [['el-mundial', 'El Mundial'], ['la-habana', 'La 
 
 // ---- AA-120: the corner card on a story's end screen (El Mundial, an Estampas nivel) ----
 // It shows, covers none of the end screen's buttons, is axe-clean with the page; a tap saves
-// one rating; the in-page box then shows that star as saved; the comment joins the same document.
+// one rating; the in-page box then shows that star as saved.
 async function cardShowsSaved(page, name, n) {
     await page.waitForFunction(() => /Saved\. Change it anytime\./.test((document.querySelector('#ag-rating-saved') || {}).textContent || ''), null, { timeout: 10000 });
     const pressed = await page.$$eval('#ag-rating [data-star]', (bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'true').length);
@@ -386,9 +387,8 @@ async function boxShowsSaved(page, name, n) {
     const st = await page.evaluate(() => ({
         pressed: [...document.querySelectorAll('.story-rating [data-star]')].filter((b) => b.getAttribute('aria-pressed') === 'true').length,
         answered: document.querySelector('.story-rating .sr-ask').hasAttribute('data-ag-rated'),
-        send: !document.querySelector('.story-rating .sr-send').hidden,
     }));
-    assert.deepEqual(st, { pressed: n, answered: true, send: true }, `${name}: the in-page box shows the card's ${n} as saved, and Send comment is offered`);
+    assert.deepEqual(st, { pressed: n, answered: true }, `${name}: the in-page box shows the card's ${n} as saved`);
 }
 // Every visible button or link the card overlaps (none may be the end screen's).
 const coveredByCard = (page) => page.evaluate(() => {
@@ -454,10 +454,6 @@ for (const sc of STORY_CARD) {
         assert.equal(rated, true, `${name}: module_progress says rated`);
         await shot(page, `${name}-card-saved`);
         await axe(page, `${name} (end screen, saved)`, sc.end);
-        await page.fill('.story-rating textarea', 'Me gustó');
-        await page.click('.story-rating .sr-send');
-        await page.waitForSelector('.story-rating .sr-thanks:not([hidden])');
-        await expectOneDoc(uid, sc.gameName, { rating: 4, feedback: 'Me gustó' });
         assert.equal(await has(page, '#ag-save-offer'), false, `${name}: no save card while the corner card is open`);
         await page.click('#ag-rating-x');
         await saveCardAfter(page, name);

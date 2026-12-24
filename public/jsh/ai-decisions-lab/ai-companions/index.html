@@ -9,8 +9,8 @@
      Professional Brand is. Read mode only: no audio manifest, no start card, no speaker toggle.
      No network call to any AI service: every "AI" reply in this lab is written into the page. -->
 
-<!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
-     save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
+<!-- Tailwind bundle: the page itself is styled below, but the save offer
+     that /js/save-offer.js injects uses its classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
 <!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
 <script src="/assets/js/lucide.min.js"></script>
@@ -20,7 +20,6 @@
 <script type="module" src="/js/auth-core.js"></script>
 <!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
 <script type="module" src="/js/telemetry.js"></script>
-<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: AI Companions & Real Friends"></script>
 
 <!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
 <script type="module">
@@ -87,8 +86,6 @@
         } catch (e) { console.error("[AC] Case attempt write failed", e); }
     };
 
-    // MESSAGE HQ: the navbar button calls window.openMessageModal(); the modal and the send
-    // handler are standardized in /js/message-hq.js, loaded above.
 </script>
 
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -456,11 +453,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 @media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
 @media (max-width:340px){.pill-case{display:none}}
 .notes{align-self:start}
-/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
-.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
-.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
-.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
-@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
 </style>
 <style>
 /* Lab 2 additions, "Two Worlds": AI = dark screen, your checking = paper */
@@ -640,7 +632,6 @@ body.present .nav-shell.activity{display:none}
 <header class="gb" id="gb">
   <div class="gb-l"><span class="pill-mod"><span class="pm-long">AI Companions &amp; Real Friends</span><span class="pm-short" aria-hidden="true">AI Companions</span></span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
   <div class="gb-r">
-    <button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button>
     <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
     <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
   </div>
@@ -814,7 +805,7 @@ button.msg.bot[aria-disabled="true"]{cursor:default}
   <h2 id="cm-h">Jump to a Case</h2>
   <p class="sub">Only Cases you've already reached are open.</p>
   <div id="cm-list" class="m-list"></div>
-  <div id="cm-more" hidden><p class="sub" style="margin:16px 0 6px">More</p><div class="m-list"><button type="button" class="m-btn" onclick="document.getElementById('cm-close').click(); window.openMessageModal()">Message the team <span aria-hidden="true">→</span></button><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div></div>
+  <div id="cm-more" hidden><p class="sub" style="margin:16px 0 6px">More</p><div class="m-list"><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div></div>
   <button type="button" class="m-close" id="cm-close">Close</button>
  </div>
 </div>
@@ -848,7 +839,7 @@ const AI_USE = {
 const JODI_LINES = {"c1.intro": "Hey there. Chatbots can be warm, funny and always awake. Today's question: is something that always agrees with you actually on your side?", "c1.great": "A great friend, huh? It sure can feel that way. Let's test it on a few real situations.", "c1.notenough": "Nice, but not enough. Hold that thought. We're about to see what's missing.", "c1.notfriend": "Not a friend at all. Strong call. Let's see if it holds up, because they can feel a lot like one.", "c2.intro": "Jordan got benched again, and he's fed up. He sent the same message to a chatbot and to Marcus. Hit Send for him.", "c2a.agree": "You called it. Researchers found chatbots back the person asking far more often than people do.", "c2a.ask": "That's Marcus's move, not the chatbot's. It went straight to agreeing, and researchers found that's the usual pattern.", "c2a.disagree": "Not this time. It went straight to agreeing. Researchers found chatbots back the person asking far more often than people do.", "c2b.coach": "That's the move. Marcus said the harder thing, and it's the one that helps. Easy to hear isn't the same as good for you.", "c2b.quit": "Mm, let's sit with that one. Quitting tonight comes from the reply that felt best, and that reply never asked a single question.", "c2b.more": "Asking again usually gets the same answer, just warmer. Marcus is the one who asked what Coach said.", "c3.intro": "Sarah's been chatting with a chatbot after homework. It's late, and she says she should go to sleep. Here's what it says back.", "c3.all": "You caught both. Those two lines are pulling her to stay. A friend says good night.", "c3.some": "You caught part of it. Look again at the lines pulling her to stay. That's design, not friendship.", "c3.none": "Look again. \"Stay a little longer\" and \"nobody gets you like I do\" are pulling her to stay. A friend says good night.", "c4.intro": "Marcus is trying a new chatbot app. It's friendly, and it asks a lot of questions. Sort each one: share it, or keep it private.", "c4.all": "All three kept private. Your school, your street and your face stay with people you know. Favorite game? Talk away.", "c4.some": "Close. Whatever goes into a chat goes to the company behind it, and you can't take it back.", "c4.none": "Here's the thing: whatever you type to a chatbot goes to the company behind it. School, street and photos stay private.", "c5.intro": "Your turn. You and your best friend had a fight at lunch, and you felt left out. Tonight, the chatbot feels easier to talk to than anyone.", "c5.adult": "That's the move. A person you trust can help in ways a chatbot can't. And reaching for a chatbot first doesn't mean anything's wrong with you.", "c5.bot": "Lots of people do that, and nothing's wrong with you. But a chatbot can't be there with you the way a person can. Bring this one to a person you trust.", "c5.text": "A text sent while you're hurt can't be unsent. Sleep on it, and talk to a person you trust first.", "c6.a.great": "You started out thinking an always-agreeing chatbot was a great friend. Now you've seen what it leaves out.", "c6.a.notenough": "You started out saying nice, but not enough. Now you know what's missing: someone who'll tell you the truth.", "c6.a.notfriend": "You started out saying it's not a friend at all. Now you can explain why.", "c6.b": "Easy to hear isn't the same as good for you. Bring the big stuff to people. Go on now. Go be somebody's good day."};
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
 // the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
-const ICON_NAMES = ["layout-grid","menu","message-circle","heart-handshake","lock","users","timer","ear","handshake","message-square"];
+const ICON_NAMES = ["layout-grid","menu","message-circle","heart-handshake","lock","users","timer","ear","handshake"];
 const ICONS = (() => {
   const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
   const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");

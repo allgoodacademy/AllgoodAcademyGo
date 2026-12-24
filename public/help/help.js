@@ -47,6 +47,9 @@ const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const isTeacherPage = () => document.documentElement.classList.contains('ag-sc-teacher');
 // A teacher preview (picked "I'm a teacher", no class yet): tours marked `needsClass` aren't
 // offered there (AA-132: "Your first 5 minutes" pointed at a class pill that doesn't exist yet).
+// Only teachers can message us (AA-193). On /help/ that is the For teachers tab.
+const canMessage = () => (MODE === 'panel' ? isTeacherPage() : S.who === 'teacher');
+const ASK_TEACHER = '<span class="agh-note">Still stuck? Ask your teacher.</span>';
 const isPreview = () => isTeacherPage() && !!window.agDash && window.agDash.teacherMode === 'preview';
 const SIGN_UP = '/mission-control/?new=1';
 const forWho = (a) => ({ teacher: 'Teachers', student: 'Students' }[a.who] || 'Everyone');
@@ -160,7 +163,8 @@ function articleHTML(a) {
         ? `<a class="agh-btn ghost" href="/?help-do=${id}">${esc(SHORTCUTS[id].label)}</a>`
         : `<button class="agh-btn ghost" type="button" data-agh-do="${id}">${esc(SHORTCUTS[id].label)}</button>`).join('');
     const acts = showMe + cuts;
-    const stuck = MODE === 'page' ? `<a class="agh-link" href="/?help-do=open-comms" data-agh-stuck="${a.id}">Still stuck? Message us</a>` : `<button class="agh-link" type="button" data-agh-stuck="${a.id}">Still stuck? Message us</button>`;
+    // Students can't message us (AA-193): their articles say to ask a teacher, with no button.
+    const stuck = a.who === 'student' || (MODE === 'panel' && !isTeacherPage()) ? ASK_TEACHER : MODE === 'page' ? `<a class="agh-link" href="/for-teachers/#message" data-agh-stuck="${a.id}">Still stuck? Message us</a>` : `<button class="agh-link" type="button" data-agh-stuck="${a.id}">Still stuck? Message us</button>`;
     return `<article class="agh-art" data-agh-current="${a.id}">
         <button class="agh-back" type="button" data-agh-home>← ${MODE === 'page' ? 'All help' : 'Help'}</button>
         <div><h3>${esc(a.title)}</h3><div class="agh-meta">${esc(a.read)} · ${forWho(a)}</div></div>
@@ -179,7 +183,7 @@ function homeHTML(who, q) {
     if (results) {
         const body = results.length
             ? `<p class="agh-k">${results.length} result${results.length === 1 ? '' : 's'}</p><ul class="agh-list">${results.map((a) => item(a, true)).join('')}</ul>`
-            : `<div class="agh-empty"><b>No answer for that yet.</b> We've noted it, so we know to write one. Meanwhile, <button class="agh-link" type="button" data-agh-stuck="search">message us</button> and we'll help.</div>`;
+            : `<div class="agh-empty"><b>No answer for that yet.</b> We've noted it, so we know to write one. ${canMessage() ? `Meanwhile, ${MODE === 'page' ? '<a class="agh-link" href="/for-teachers/#message" data-agh-stuck="search">message us</a>' : '<button class="agh-link" type="button" data-agh-stuck="search">message us</button>'} and we'll help.` : ASK_TEACHER}</div>`;
         return searchBox + body;
     }
     let onPage = '';
@@ -307,7 +311,7 @@ function openPanel(articleId) {
     panelEl = document.createElement('aside'); panelEl.className = 'agh-panel'; panelEl.setAttribute('role', 'dialog'); panelEl.setAttribute('aria-modal', 'true'); panelEl.setAttribute('aria-labelledby', 'agh-title');
     panelEl.innerHTML = `<div class="agh-ph"><h2 id="agh-title">Help on this page</h2><button class="agh-x" type="button" aria-label="Close help">×</button></div>
         <div class="agh-pb"></div>
-        <div class="agh-pf"><a href="/help/" target="_blank" rel="noopener">Open the Help Center ↗</a><button class="agh-link" type="button" data-agh-stuck="panel">Still stuck? Message us</button></div>`;
+        <div class="agh-pf"><a href="/help/" target="_blank" rel="noopener">Open the Help Center ↗</a>${canMessage() ? '<button class="agh-link" type="button" data-agh-stuck="panel">Still stuck? Message us</button>' : ASK_TEACHER}</div>`;
     document.body.append(scrimEl, panelEl);
     panelEl.querySelector('.agh-x').addEventListener('click', closePanel);
     panelEl.querySelector('.agh-pb').addEventListener('scroll', onScroll, { passive: true });
@@ -586,7 +590,7 @@ window.addEventListener('resize', () => { if (TOUR.active) position(); });
 
 /* ================= start-up ================= */
 if (MODE === 'page') {
-    PAGE.innerHTML = `<h1>How can we help?</h1><p class="agh-lede">Short answers for teachers and students. Stuck on something that's not here? Message us and we'll write it.</p><div id="agh-body"></div>`;
+    PAGE.innerHTML = `<h1>How can we help?</h1><p class="agh-lede">Short answers for teachers and students. Teachers: stuck on something that's not here? <a class="agh-link" href="/for-teachers/#message">Message us</a> and we'll write it.</p><div id="agh-body"></div>`;
     const params = new URLSearchParams(location.search);
     S.who = params.get('for') === 'student' ? 'student' : 'teacher';
     const route = () => {

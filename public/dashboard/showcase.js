@@ -401,7 +401,7 @@ function frame() {
             <button class="sc-mkpill" id="sc-asstu" type="button" hidden><span class="t">See it as a student</span></button>
             <div class="sc-srch" id="sc-srch"></div>
             <button class="sc-iconbtn" type="button" id="sc-help" aria-haspopup="dialog" aria-label="Help on this page">${UI.help}</button>
-            <button class="sc-iconbtn" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
+            <button class="sc-iconbtn sc-tonly" type="button" id="sc-comms" aria-haspopup="dialog" aria-label="Comms">${UI.comms}<span class="sc-ndot" id="sc-ndot" aria-hidden="true" hidden></span></button>
             <button class="sc-av" type="button" id="sc-av" aria-expanded="false" aria-controls="sc-acct" aria-label="Account menu">?</button>
         </div>
         <div class="sc-acct" id="sc-acct" role="group" aria-labelledby="sc-acct-name" hidden></div>
@@ -1540,7 +1540,7 @@ function start() {
         show(v) { const dlg = $('sc-detail'); if (dlg.open) dlg.close(); history.replaceState(null, '', `#${v}`); show(v, { focus: true }); },
     })).catch((e) => console.warn('[Showcase] search', e));
     if (isT()) loadTeacher();
-    // Comms in the drawer for everyone: students' messages from HQ, teachers' "Send a note to HQ".
+    // Comms, in the drawer. Its button is the teacher's side only (AA-193: students can't write to us).
     if (window.Comms) window.Comms.useDrawer($('comms-drawer'));
     if (window.Comms) setUnread(window.Comms.unread());
     show(viewFromHash(), { scroll: false });

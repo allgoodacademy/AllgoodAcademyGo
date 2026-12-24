@@ -15,8 +15,8 @@ Students never sign in (identity reset, 2026-11-23). Nothing is asked before a l
 there is no startup / power-up screen: the content is the first thing on the page.
 
 - [ ] Loads the shared modules before any inline module script:
-  `<script type="module" src="/js/auth-core.js"></script>`, then `telemetry.js` and
-  `message-hq.js`. There is no identity gate to load — `identity-gate.js` is deleted, and
+  `<script type="module" src="/js/auth-core.js"></script>`, then `telemetry.js`.
+  There is no identity gate to load — `identity-gate.js` is deleted, and
   `check:invariants` fails a page that references it.
 - [ ] Starts the student's session on load, with nothing in front of it:
   ```js
@@ -121,40 +121,13 @@ until a user reported it after cases were already live.
 - [ ] Completion is written **exactly once** — adding it to `advanceFromPage()` without
   removing it from `finalizeCaseRating()` double-writes for every student who does rate.
 
-## Message HQ ("Direct Line")
+## No way to write to us (AA-193, 2026-12-24)
 
-This used to be ~100 lines of copy-pasted button/modal/JS in every single module —
-which is exactly how Privacy & Security shipped with **no** Message HQ at all: nobody
-copied it forward. It's now standardized in `/js/message-hq.js`.
-
-- [ ] Add one script tag, after `auth-core.js`:
-  ```html
-  <script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: <Module Name>"></script>
-  ```
-  That's it — no modal markup, no `openMessageModal`/`closeMessageModal`/`submitHQMessage`
-  to write. The script injects the modal into the DOM at runtime and defines all three
-  as `window` functions.
-- [ ] Add a navbar button that calls `window.openMessageModal()` (copy the icon/button
-  markup from an existing module, e.g. Social Intelligence's navbar — the button itself
-  isn't shared since navbar layout/theming differs per module). **This step was written
-  down here already and still got skipped shipping Professional Brand** — the script tag
-  was added, the button never was, so the feature was silently unreachable. Run
-  `node scripts/check-modules.js` before calling any module done: it now fails if a module
-  loads `message-hq.js` without a matching `window.openMessageModal()` call anywhere on
-  the page. A checklist item nobody re-checks doesn't catch this; a script that runs before
-  ship does.
-- [ ] **Don't** re-implement the modal, the send handler, or the identity check —
-  `data-message-source` is the only per-module config. If a fix is needed (styling, copy,
-  a new field to capture), fix it once in `message-hq.js`, not in each module.
-- [ ] If a page needs a side effect on successful send (the main dashboard unlocks an
-  "Intel Badge" this way), listen for the `messagehq:sent` event on `document` rather than
-  editing the shared send logic:
-  ```js
-  document.addEventListener('messagehq:sent', () => { /* page-specific side effect */ });
-  ```
-- [ ] Writing to the team is for signed-in teachers only; a student (always anonymous)
-  can read every Comms item but sees "Writing a note to the team is for teachers" on
-  compose. That check lives in `message-hq.js` — don't re-implement it.
+- [ ] **No message button, comment box or text field that reaches us**, on any lesson, game,
+  simulation or story. Don't load `/js/message-hq.js` (Comms is the teacher's side of the
+  dashboard only). `check:modules` and `check:invariants` (`[no-student-messages]`) fail a page
+  that does, and `firestore.rules` #7 and #8 refuse a student's message or rating comment.
+- [ ] The rating is stars only (`docs/ratings.md`).
 
 ## Firestore rules
 

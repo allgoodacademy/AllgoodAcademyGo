@@ -1,5 +1,5 @@
-// UAT (AA-37 hotfix): Social Intelligence's rating still sends after Restart, and "Send my
-// rating" only appears once a star is picked. Runs the real page against the LOCAL emulators.
+// UAT (AA-37 hotfix): Social Intelligence's stars still save after Restart, on the same one document,
+// and there is nothing to type in (AA-193). Runs the real page against the LOCAL emulators.
 //
 //   node_modules/.bin/firebase emulators:start --only auth,firestore --project allgood-academy
 //   python3 -m http.server 5055 --bind 127.0.0.1 --directory public
@@ -7,7 +7,7 @@
 //
 // auth-core.js has no emulator switch, so it is served with connectAuthEmulator /
 // connectFirestoreEmulator added (see the browser-UAT note in docs). It plays to Case 7,
-// rates, restarts, plays again and rates again; each send must show the thank-you and write
+// rates, restarts, plays again and rates again; each star must show "Saved" and leave
 // exactly one course_feedback doc. Exits 1 on any failure.
 const fs = require('fs');
 const path = require('path');
@@ -38,17 +38,12 @@ async function playToCase7(page) {
   await step('c6', 'wait'); await page.waitForSelector('[data-q="c6b"] [data-v="calm"]', { timeout: 15000 }); await step('c6b', 'calm'); await next(6);
   await page.waitForSelector('#page-7:not([hidden])');
 }
-async function rate(page, label, uid, before) {
-  check(`${label}: Send hidden before a star`, !(await page.isVisible('#case7-submit-btn')));
-  await page.click('#stars [data-star="4"]');
-  check(`${label}: Send appears after a star`, await page.isVisible('#case7-submit-btn'));
-  await page.fill('#case7-feedback-text', `${label} comment`);
-  await page.click('#case7-submit-btn'); await sleep(2500);
-  check(`${label}: thanks shows`, await page.isVisible('#case7-thanks'));
+async function rate(page, label, uid, star) {
+  check(`${label}: nothing to type in`, await page.locator('#case7-rating textarea, #case7-rating input').count() === 0);
+  await page.click(`#stars [data-star="${star}"]`); await sleep(2500);
+  check(`${label}: saved line shows`, /Saved/.test(await page.textContent('#case7-saved')));
   const fb = await db.collection('artifacts/allgood-academy/course_feedback').where('uid', '==', uid).get();
-  const mine = fb.docs.map((d) => d.data()).filter((d) => d.feedback === `${label} comment` && d.rating === 4 && d.gameName === 'Social Intelligence');
-  check(`${label}: course_feedback doc written`, fb.size === before + 1 && mine.length === 1, `${fb.size} docs`);
-  return fb.size;
+  check(`${label}: one course_feedback doc, with this star`, fb.size === 1 && fb.docs[0].data().rating === star && !fb.docs[0].data().feedback, `${fb.size} docs`);
 }
 (async () => {
   const browser = await chromium.launch();
@@ -60,19 +55,11 @@ async function rate(page, label, uid, before) {
   await page.goto(BASE + '/jsh/digital-decisions-lab/social-intelligence/');
   let uid = null; for (let i = 0; i < 40 && !uid; i++) { uid = await page.evaluate(() => window.AuthCore && window.AuthCore.auth.currentUser && window.AuthCore.auth.currentUser.uid); await sleep(250); }
   await playToCase7(page);
-  let n = await rate(page, 'Fresh visit', uid, 0);
+  await rate(page, 'Fresh visit', uid, 4);
   await page.evaluate(() => window.restartModule()); await sleep(500);
   check('Restart returns to Case 1', (await page.textContent('#header-page-indicator')).trim() === '1 / 7' && await page.isHidden('#page-7'));
   await playToCase7(page);
-  n = await rate(page, 'After Restart', uid, n);
-  // Enter in the comment box also sends after a restart (delegated keydown)
-  await page.evaluate(() => window.restartModule()); await sleep(500);
-  await playToCase7(page);
-  await page.click('#stars [data-star="4"]');
-  await page.fill('#case7-feedback-text', 'Enter key comment');
-  await page.press('#case7-feedback-text', 'Enter'); await sleep(2500);
-  const fb = await db.collection('artifacts/allgood-academy/course_feedback').where('uid', '==', uid).get();
-  check('After a second Restart: Enter in the comment box sends', fb.size === n + 1 && await page.isVisible('#case7-thanks'));
+  await rate(page, 'After Restart', uid, 5);
   check('No page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);

@@ -9,8 +9,8 @@
      Professional Brand is. Read mode only: no audio manifest, no start card, no speaker toggle.
      No network call to any AI service: every "AI" reply in this lab is written into the page. -->
 
-<!-- Tailwind bundle: the page itself is styled below, but the Message HQ modal and the
-     save offer that /js/message-hq.js and /js/save-offer.js inject use its classes. -->
+<!-- Tailwind bundle: the page itself is styled below, but the save offer
+     that /js/save-offer.js injects uses its classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
 <!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
 <script src="/assets/js/lucide.min.js"></script>
@@ -20,7 +20,6 @@
 <script type="module" src="/js/auth-core.js"></script>
 <!-- Shared learning-analytics telemetry (sessions + events for Insider): /js/telemetry.js. -->
 <script type="module" src="/js/telemetry.js"></script>
-<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: Fact-Checking AI"></script>
 
 <!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
 <script type="module">
@@ -87,8 +86,6 @@
         } catch (e) { console.error("[FCA] Case attempt write failed", e); }
     };
 
-    // MESSAGE HQ: the navbar button calls window.openMessageModal(); the modal and the send
-    // handler are standardized in /js/message-hq.js, loaded above.
 </script>
 
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -456,11 +453,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 @media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
 @media (max-width:340px){.pill-case{display:none}}
 .notes{align-self:start}
-/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
-.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
-.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
-.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
-@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
 </style>
 <style>
 /* Lab 2 additions, "Two Worlds": AI = dark screen, your checking = paper */
@@ -640,7 +632,6 @@ body.present .nav-shell.activity{display:none}
 <header class="gb" id="gb">
   <div class="gb-l"><span class="pill-mod">Fact-Checking AI</span><span class="pill-case"><span class="cw">CASE</span> <b id="pg">1 / 6</b></span></div>
   <div class="gb-r">
-    <button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button>
     <button type="button" class="ic" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><svg class="lu" viewBox="0 0 24 24" data-icon="layout-grid"></svg></button>
     <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><svg class="lu" viewBox="0 0 24 24" data-icon="menu"></svg></button>
   </div>
@@ -794,7 +785,7 @@ Sources:
   <h2 id="cm-h">Jump to a Case</h2>
   <p class="sub">Only Cases you've already reached are open.</p>
   <div id="cm-list" class="m-list"></div>
-  <div id="cm-more" hidden><p class="sub" style="margin:16px 0 6px">More</p><div class="m-list"><button type="button" class="m-btn" onclick="document.getElementById('cm-close').click(); window.openMessageModal()">Message the team <span aria-hidden="true">→</span></button><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div></div>
+  <div id="cm-more" hidden><p class="sub" style="margin:16px 0 6px">More</p><div class="m-list"><button type="button" class="m-btn" id="restart">Restart Lab <span aria-hidden="true">↺</span></button><button type="button" class="m-btn" onclick="window.location.href = '/jsh/ai-decisions-lab/'">Back to the Lab Pack <span aria-hidden="true">→</span></button><button type="button" class="m-btn" onclick="window.location.href = '/'">My dashboard <span aria-hidden="true">→</span></button></div></div>
   <button type="button" class="m-close" id="cm-close">Close</button>
  </div>
 </div>
@@ -830,7 +821,7 @@ const AI_USE = {
 const JODI_LINES = {"c1.intro": "Hey there. AI answers show up everywhere now, and they always sound sure of themselves. Today's question: how do you know when one is actually right?", "c1.always": "Always, huh? Good habit. Let's see if it holds up when the answer looks this polished.", "c1.sometimes": "Sometimes. Honest, and pretty normal. By the end you'll know which times matter most.", "c1.never": "Never. I appreciate the honesty. Most folks don't, and that's exactly why we're here.", "c2.intro": "Sarah's doing her history project on the Battle of Lexington. She typed her question to Study Helper. Hit Send for her.", "c2a.l1": "Line 1, the start of the battle. Let's leave the AI and see what the Park Service says.", "c2a.l2": "Line 2, the number. Let's leave the AI and see what the Park Service says.", "c2a.l3": "Line 3, where the fighting went. Let's leave the AI and see what the Park Service says.", "c2b.fix": "That's the move. She kept what checked out and fixed what didn't, with a real source behind it.", "c2b.keep": "Mm, let's sit with that one. The AI named a source, but the source says something different. A name on it isn't the same as checking it.", "c2b.drop": "Totally fair to start over without AI. The trade-off: two of those lines were already right, so it takes longer. Your call.", "c3.intro": "Jordan's health report is due Friday. Study Helper answered his question and listed three sources. He's about to paste them in.", "c3a.all": "All three, you figure. That's what Jordan was about to do. Let's open them before he does.", "c3a.opened": "Only the ones he opens. That's it. You can't cite what you haven't seen.", "c3a.journal": "The journal one sounds the most official. That's exactly what a made-up source is built to sound like. Let's open them.", "c3.after": "One of those sources doesn't exist. It looked as real as the other two.", "c4.intro": "Marcus asked Study Helper about the Great Wall of China, and it sounded very sure. Marcus isn't. How should he check?", "c4a.ask": "Asking the same AI if it's sure is like asking someone to grade their own test. It said yes, and nothing got checked.", "c4a.friend": "Jordan's sure, but he saw it in a video. Now two people believe it, and nobody checked.", "c4a.lateral": "That's the move. He left the AI and looked at what NASA says. That's how fact-checkers do it.", "c5.intro": "Your turn. You're making slides about volcanoes, and Study Helper gave you four facts. Decide what to do with each one.", "c5.all": "Four for four. You kept the surprising one that's true, fixed the date, and dropped the one that's just an opinion.", "c5.overcautious": "Look at the one you dropped. It sounds made up, but the U.S. Geological Survey says it's true. Check it before you toss it.", "c5.trusting": "One of the ones you kept isn't right, or isn't a fact at all. That's the line to go back to.", "c6.a.always": "You started out saying you always check. Now you know where to look: numbers, sources, and anything that sounds too sure.", "c6.a.sometimes": "You started out saying you check sometimes. Now you know which times: numbers, sources, and anything that sounds too sure.", "c6.a.never": "You started out saying you never check. You just checked four different ways, and it didn't take long.", "c6.b": "Sounding sure isn't evidence. To check AI, leave the AI. Go on now. Go be somebody's good day.", "c5.dropped3": "Look at the Mount St. Helens line you dropped. The U.S. Geological Survey backs it up, so it stays."};
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
 // the only lightbulb in the lab is the brand SVG (/assets/brand/allgood-lightbulb.svg).
-const ICON_NAMES = ["layout-grid","menu","search","link","hash","list-checks","search-check","message-square"];
+const ICON_NAMES = ["layout-grid","menu","search","link","hash","list-checks","search-check"];
 const ICONS = (() => {
   const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
   const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");

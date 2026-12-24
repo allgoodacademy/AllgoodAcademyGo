@@ -1,14 +1,17 @@
 // COMMS — the shared typed inbox that replaced the old single-purpose "Direct Line"
 // modal. One script tag, nothing else:
 //
-//   <script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: <Module Name>"></script>
+//   <script src="/js/message-hq.js" data-message-source="Dashboard"></script>
+//
+// TEACHERS ONLY, AND ONLY ON THE DASHBOARD (AA-193, 2026-12-24). Students can't write to us, so
+// Comms left every lesson, game, simulation and hub, and the dashboard shows its button on the
+// teacher's side only (showcase.js, .sc-tonly). Writing needs a teacher account (canWrite below,
+// the same test as firestore.rules #7). Never load this file on a page a student uses.
 //
 // Load it after auth-core.js. Any navbar button just needs onclick="window.openComms()"
-// (window.openMessageModal is kept as an alias because ten pages already call it).
+// (window.openMessageModal is kept as an alias: Help's "Open the message box" calls it).
 //
-// The file name stays message-hq.js on purpose: renaming it would mean editing the
-// script tag on twelve pages in the same change that rewrites the module, and a typo in
-// one of them is a page that silently loses its inbox. The name is a path, not a claim.
+// The file name stays message-hq.js on purpose. The name is a path, not a claim.
 //
 // WHAT CHANGED FROM "DIRECT LINE": that modal was a send box dressed as an inbox — the
 // icon implied mail waiting, and every visit opened a form asking the student for
@@ -462,11 +465,11 @@
 
     // ------------------------------------------------------------------------ compose
 
-    // Only a signed-in account (a teacher) may write to the team. Every student session is
-    // anonymous, and a note is a child's free text leaving the device for a real person.
+    // Only a teacher's account may write to the team (AuthCore.canMessageTeam, the same test as
+    // firestore.rules #7): never a student, saved or not. A note is free text leaving the device.
     function canWrite() {
-        var u = window.AuthCore && window.AuthCore.auth && window.AuthCore.auth.currentUser;
-        return !!(u && !u.isAnonymous);
+        var C = window.AuthCore, u = C && C.auth && C.auth.currentUser;
+        return !!(u && u.uid === state.uid && C.canMessageTeam && C.canMessageTeam(u, state.account));
     }
 
     window.commsCompose = function () {
@@ -485,14 +488,11 @@
         }, 100);
     };
 
-    // Leads with what still works, not with the refusal. A student reads every item in
-    // Comms; the only thing they can't do is write TO the team, because that is the one
-    // path that carries a child's free text off the device.
+    // Someone on the teacher's side who hasn't signed in, or hasn't made a class yet.
     function showAccountNeeded() {
         showPanel(
-            '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">Everything else in Comms works the same for you</p>' +
-            '<p class="text-xs text-gray-500 leading-relaxed">You can open and read every message here, and pick a topic to jump into a lab — all of it, same as anyone.</p>' +
-            '<p class="text-xs text-gray-500 leading-relaxed mt-2">Writing a note to the team is for teachers, because a note goes off this device to a real person. If something’s wrong, tell your teacher.</p>'
+            '<p class="text-sm font-bold text-allgood-dark font-heading mb-2">Make your class first</p>' +
+            '<p class="text-xs text-gray-500 leading-relaxed">You can write to us here once you’re signed in with a class. Until then, <a class="underline font-bold" href="/for-teachers/#message">send us a message from the For teachers page</a>.</p>'
         );
     }
 
@@ -503,7 +503,7 @@
         var text = input.value.trim();
         if (!text) return;
         // Belt and braces: the compose view is unreachable without this, but the gate is
-        // re-checked at submit so a console call or a stale panel cannot post as a minor.
+        // re-checked at submit so a console call or a stale panel cannot post without one.
         if (!canWrite()) return showAccountNeeded();
 
         var originalText = btn.innerHTML;
@@ -511,7 +511,7 @@
         btn.textContent = 'Sending...';
         try {
             await window.AuthCore.sendMessage({ text: text, source: source });
-            // The student's own readable copy. Without it Comms cannot show an
+            // The teacher's own readable copy. Without it Comms cannot show an
             // acknowledgement, because artifacts/{appId}/messages is admin-read only.
             if (window.AuthCore.recordCommsReceipt) {
                 await window.AuthCore.recordCommsReceipt({ text: text, source: source });
@@ -685,8 +685,7 @@
         },
     };
 
-    // Aliases: ten pages call openMessageModal() from a navbar onclick. Keeping them is
-    // cheaper and safer than editing ten files to rename a function.
+    // Aliases: Help's "Open the message box" shortcut calls openMessageModal().
     window.openMessageModal = function () { return window.openComms(); };
     window.closeMessageModal = function () { return window.closeComms(); };
 })();

@@ -935,15 +935,11 @@ for (const page of ['public/home/index.html', 'public/404.html', 'public/about/i
   }
 }
 
-// --- Message HQ: loading message-hq.js with no navbar button wired to it is a silent no-op
-// (Privacy & Security shipped this way once already, and Professional Brand repeated it —
-// the checklist item existed but nothing enforced it). A module that never loads the script
-// at all is out of scope here; one that loads it MUST also call openMessageModal() somewhere.
+// --- Students can't write to us (AA-193): no module loads Comms or offers a box to type to us.
+// check-invariants.js [no-student-messages] holds the same for every page and shared file.
 for (const [id, page] of Object.entries(modulePages)) {
   const src = read(page);
-  const loadsMessageHQ = /src="\/js\/message-hq\.js"/.test(src);
-  const callsOpenModal = /window\.openMessageModal\(\)/.test(src);
-  if (loadsMessageHQ && !callsOpenModal) fail(`${page}: loads message-hq.js but no navbar button calls window.openMessageModal() — Message HQ is unreachable`);
+  if (/message-hq\.js|openMessageModal|openComms/.test(src)) fail(`${page}: loads or opens Comms (message-hq.js). Students can't message us (AA-193)`);
   // The `const unsub = onAuthStateChanged(...)` TDZ bug — see the integration checklist.
   if (/const unsub = window\.AuthCore\.onAuthStateChanged/.test(src) && !/let unsub;/.test(src)) fail(`${page}: uses "const unsub = onAuthStateChanged(...)" — must be "let unsub; unsub = ..." (see docs/goodblock-integration-checklist.md)`);
   // Absolute production URLs on exits throw a student off a preview channel.

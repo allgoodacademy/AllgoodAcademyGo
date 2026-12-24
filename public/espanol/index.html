@@ -31,7 +31,6 @@ html{scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;background:var(--ink);color:#EDEDED;font:16px/1.6 var(--font-ui);overflow-x:clip;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:20px 20px}
 h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.1}
 a{color:inherit}
-.ferr{color:#ffd0bd;font-size:14px;margin:0}.ferr a{color:inherit}
 .band{padding:clamp(28px,5vw,70px) max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
 /* hero */
@@ -106,20 +105,15 @@ a.post:hover{transform:translateY(-3px) rotate(-.4deg)}
 .tile b{display:block;font:700 20px var(--font-display);color:#fff;margin-bottom:4px}
 .tile span{font-size:13.5px;color:#bdbdbd}
 /* next */
-.next{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:center;background:#3b2a1a;border-radius:18px;padding:28px 30px;border:1px solid rgba(224,176,122,.35)}
+.next{background:#3b2a1a;border-radius:18px;padding:28px 30px;border:1px solid rgba(224,176,122,.35)}
 .next h2{font-size:30px;color:#ffe7c4}
 .next p{color:#e5d3bb;margin:8px 0 0}
 .stops{list-style:none;margin:18px 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:14px}
 .stops li{width:84px;height:84px;border-radius:50%;border:2.5px dashed var(--bronze2);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(var(--r,0deg));font:700 14px/1.1 var(--font-display);color:#F2CFA4}
 .stops small{font:400 10px var(--font-ui);letter-spacing:.1em;margin-top:4px}
 .sugg{font-weight:700;color:var(--bronze2)}.sugg:hover{color:#F2CFA4}
-form{display:grid;gap:10px}
-form input,form select{font:16px var(--font-ui);padding:12px 14px;border-radius:10px;border:1px solid #6b5236;background:#fffaf2;color:#2b2b2b;width:100%}
-form button{background:var(--orange);color:#fff;border:0;border-radius:999px;padding:12px;font:15px var(--font-ui);min-height:46px;cursor:pointer}
-.thanks{color:#ffe7c4;font:18px var(--font-display)}
-form .hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
 footer{text-align:center;color:var(--color-ink-soft);font-size:12px;padding:30px 16px 50px}
-@media (max-width:860px){.hero,.next{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.map figcaption,.maptip{padding-left:14px;padding-right:14px}.teach{grid-template-columns:1fr 1fr}.note{grid-template-columns:1fr}.photo{width:140px}}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.map figcaption,.maptip{padding-left:14px;padding-right:14px}.teach{grid-template-columns:1fr 1fr}.note{grid-template-columns:1fr}.photo{width:140px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media (max-width:600px){.map .lbl{display:none}}
 @media (max-width:420px){.stops li{width:72px;height:72px;font-size:13px}}
@@ -372,17 +366,9 @@ body.present .nav-shell.activity{display:none}
 
 <section class="band" id="despues">
   <div class="wrap next">
-    <div><h2>¿A dónde vamos después?</h2><p lang="en">These are the next stops on the map. Spanish teachers: tell us what your students struggle with, and where the next story should go. Your answer goes straight to William.</p>
+    <div><h2>¿A dónde vamos después?</h2><p lang="en">These are the next stops on the map. Spanish teachers can tell William what their students struggle with, and where the next story should go.</p>
       <ul class="stops" aria-label="Próximas paradas"><li style="--r:-6deg">Oaxaca<small>MÉXICO</small></li><li style="--r:4deg">Colombia<small>PRONTO</small></li><li style="--r:7deg">España<small>PRONTO</small></li></ul>
-      <a class="sugg" href="#ask-topic" lang="en">Suggest the next story →</a></div>
-    <form id="ask">
-      <input name="topic" id="ask-topic" required placeholder="What's hard to teach? (e.g. por vs. para)" aria-label="What's hard to teach">
-      <select name="level" aria-label="Level you teach"><option value="">Level you teach…</option><option>Spanish 1</option><option>Spanish 2</option><option>Spanish 3</option><option>Spanish 4</option><option>AP Spanish</option><option>Heritage speakers</option></select>
-      <input name="place" placeholder="A place you'd love a story set in (optional)" aria-label="Place">
-      <input name="email" type="email" maxlength="120" autocomplete="email" placeholder="Your email, so William can reply (optional)" aria-label="Your email (optional)">
-      <button>Enviar</button>
-      <p class="ferr" id="askErr" role="alert" hidden></p>
-    </form>
+      <a class="sugg" href="/for-teachers/#message" lang="en">Teachers: suggest the next story →</a></div>
   </div>
 </section>
 
@@ -460,9 +446,6 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
 </style>
 <!-- END GENERATED FOOTER -->
 
-<!-- Spam guards (AA-126): honeypot, minimum fill time, throttle. Loaded before the inline
-     script below, which uses it, and shared with /js/contact-form.js. -->
-<script src="/js/form-guard.js"></script>
 <script>
 {
 const tip=document.getElementById('tip');
@@ -473,32 +456,6 @@ document.querySelectorAll('.pin').forEach(p=>{const show=()=>tip.innerHTML=p.dat
 (()=>{const g=document.querySelector('.lvf');if(!g)return;g.hidden=false;const bs=[...g.querySelectorAll('button')];
   g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     document.querySelectorAll('.cards .post[data-level]').forEach(c=>{c.hidden=!!b.dataset.f&&c.dataset.level!==b.dataset.f})})})();
-// The answer goes to Insider's Inbox (messages, source "Español hub") and the
-// espanolIdeaEmail Cloud Function emails it to learning@. Firebase loads only on submit, so
-// a visit that never sends anything makes no request beyond this site.
-// Spam (AA-126): the same honeypot, minimum fill time and throttle as the other site forms,
-// from /js/form-guard.js. A bot gets the thank-you and nothing is written.
-const ask=document.getElementById('ask'),err=document.getElementById('askErr'),guard=FormGuard.create();
-const THANKS='<p class="thanks" role="status">¡Gracias! It\'s on its way to William. He reads every one of these.</p>';
-ask.insertAdjacentHTML('beforeend',FormGuard.honeypotHtml('ask-hp','hp'));
-ask.addEventListener('submit',async e=>{e.preventDefault();
-  const f=new FormData(ask),v=k=>String(f.get(k)||'').trim(),btn=ask.querySelector('button');
-  const verdict=guard.check(v(FormGuard.HONEYPOT_NAME));
-  if(verdict==='bot'){ask.outerHTML=THANKS;return}
-  if(verdict==='throttled'){err.hidden=false;err.innerHTML='You\'ve sent a few messages in the last few minutes. Please wait a little, or write to <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.';return}
-  const text=`What's hard to teach: ${v('topic')}\nLevel I teach: ${v('level')||'(not given)'}\nA place I'd love a story set in: ${v('place')||'(not given)'}`;
-  btn.disabled=true;btn.textContent='Enviando…';err.hidden=true;
-  try{
-    if(!window.AuthCore)await import('/js/auth-core.js');
-    const A=window.AuthCore;await A.anonymousSessionOnly();
-    await A.sendMessage({text,source:'Español hub',replyTo:v('email')});
-    guard.noteSend();
-    ask.outerHTML=THANKS;
-  }catch(_){
-    btn.disabled=false;btn.textContent='Enviar';err.hidden=false;
-    err.innerHTML='That didn\'t send. Check your connection and try again, or write to <a href="mailto:learning@allgoodacademy.com">learning@allgoodacademy.com</a>.';
-  }
-});
 }
 </script>
 <!-- One anonymous, cookie-free page-view count (no uid, no cookie): see /js/pageview.js. -->

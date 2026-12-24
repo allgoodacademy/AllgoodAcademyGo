@@ -676,7 +676,7 @@ await it('teacher CAN read a classroom student\'s scenario_attempts (the drill-d
 console.log('\nINSIDER — the admin allowlist can read every source loadEverything() asks for');
 // COURSE FEEDBACK (RT3, AA-105): one document per student per module, {uid}_{slug}, written
 // with set(…, merge); the last save wins. Create and update only your own id and uid; an
-// update may change only rating, feedback, source and updatedAt. Read and delete: admin only.
+// update may change only rating, source and updatedAt. Stars only (AA-193): no comment. Read and delete: admin only.
 console.log('\nCOURSE FEEDBACK — one rating per student per module, last save wins');
 const FB = (db, id) => doc(db, 'artifacts', APP, 'course_feedback', id);
 const fbRow = (uid, extra = {}) => ({ uid, name: 'Anonymous', gameName: 'El Mundial', rating: 4, feedback: '', source: 'lesson', timestamp: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });
@@ -686,8 +686,26 @@ await it('a student CAN create their own rating at {uid}_{slug}', async () => {
 await it('a student CAN change their own rating (4 → 5) on the same document', async () => {
   await assertSucceeds(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 5, source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
 });
-await it('a student CAN add a comment to their own rating', async () => {
-  await assertSucceeds(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 5, feedback: 'Me gustó', source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+await it('AA-193: a student CANNOT add a comment to their own rating', async () => {
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', gameName: 'El Mundial', rating: 5, feedback: 'Me gustó', source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(FB(student, 'student_1_el-mundial'), { uid: 'student_1', feedback: 'Me gustó' }, { merge: true }));
+});
+await it('AA-193: a student CANNOT create a rating that carries a comment, in any field', async () => {
+  const id = 'student_1_la-selva', g = { gameName: 'La selva' };
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, feedback: 'hello' }), { merge: true }));
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, feedback: 'hello', rating: null }), { merge: true }));
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, comment: 'hello' }), { merge: true }));
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, source: 'I liked it' }), { merge: true }));
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, name: 'x'.repeat(101) }), { merge: true }));
+  await assertFails(setDoc(FB(student, id), fbRow('student_1', { gameName: 'x'.repeat(101) }), { merge: true }));
+  for (const rating of [0, 6, 2.5, null, 'five']) await assertFails(setDoc(FB(student, id), fbRow('student_1', { ...g, rating }), { merge: true }));
+  await assertSucceeds(setDoc(FB(student, id), fbRow('student_1', g), { merge: true }));
+});
+await it('AA-193: a comment saved before is kept when the student changes the star, and cannot be edited', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(FB(ctx.firestore(), 'student_1_old-one'), { uid: 'student_1', name: 'A', gameName: 'Old One', rating: null, feedback: 'from before', source: 'lesson', timestamp: 1, updatedAt: 1 }));
+  await assertSucceeds(setDoc(FB(student, 'student_1_old-one'), { uid: 'student_1', gameName: 'Old One', rating: 3, source: 'lesson', updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(setDoc(FB(student, 'student_1_old-one'), { uid: 'student_1', rating: 3, feedback: 'new words' }, { merge: true }));
+  if ((await getDoc(FB(admin, 'student_1_old-one'))).data().feedback !== 'from before') throw new Error('the old comment changed');
 });
 await it('a guest (anonymous) CAN create and update their own', async () => {
   await assertSucceeds(setDoc(FB(guest, 'guest_1_take-the-bait'), fbRow('guest_1', { gameName: 'Take the Bait', source: 'end-prompt' }), { merge: true }));
@@ -732,7 +750,7 @@ await it('a student CANNOT read or delete their own rating; an admin can', async
   await assertFails(deleteDoc(FB(student, 'student_1_el-mundial')));
   await assertFails(getDocs(collection(student, 'artifacts', APP, 'course_feedback')));
   const got = await assertSucceeds(getDoc(FB(admin, 'student_1_el-mundial')));
-  if (got.data().rating !== 5 || got.data().feedback !== 'Me gustó') throw new Error('expected rating 5 with the comment');
+  if (got.data().rating !== 5 || got.data().feedback !== '') throw new Error('expected rating 5 and no comment');
 });
 await it('a signed-out visitor CANNOT write a rating', async () => {
   const anon = env.unauthenticatedContext().firestore();
@@ -2108,9 +2126,36 @@ console.log('\nPostcard rubric taps:');
     await assertFails(deleteDoc(SIG(admin)));
     for (const db of [teacher, student, guest]) await assertFails(setDoc(SIG(db), { ...ok, updatedBy: 't@school.org' }));
   });
+  // AA-193 (TO1): a student can't message us. Adults can: a visitor on a public form (an anonymous
+  // session with no profile), and a teacher.
+  const M = (db) => collection(db, 'artifacts', APP, 'messages');
+  const anon = (uid, ageMin = 0) => env.authenticatedContext(uid, { auth_time: Math.floor(Date.now() / 1000) - ageMin * 60, firebase: { sign_in_provider: 'anonymous', identities: {} } }).firestore();
+  await it('messages: a student CANNOT create one, however they are signed in and whatever source they claim', async () => {
+    const save = env.authenticatedContext('student_1', { email: 'abc@save.allgoodacademy.com', firebase: { sign_in_provider: 'password', identities: { email: ['abc@save.allgoodacademy.com'] } } }).firestore();
+    const google = env.authenticatedContext('student_1', { email: 'kid@gmail.com', firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['1'], email: ['kid@gmail.com'] } } }).firestore();
+    for (const [db, uid] of [[student, 'student_1'], [guest, 'guest_1'], [anon('student_1'), 'student_1'], [anon('guest_1'), 'guest_1'], [save, 'student_1'], [google, 'student_1']]) {
+      for (const source of ['Dashboard', 'Español hub', 'About', 'For teachers', 'Allgood OS landing page', "Jodi's Schoolhouse: Reading the Room"]) {
+        await assertFails(addDoc(M(db), { senderUid: uid, senderName: 'Sunny Bear', senderEmail: null, message: 'hi', source, timestamp: serverTimestamp(), isGuest: true }));
+      }
+    }
+  });
+  await it('messages: a session with no profile that has been open a while (a game or simulation) CANNOT create one', async () => {
+    for (const source of ['About', 'For teachers', 'Allgood OS landing page']) await assertFails(addDoc(M(anon('sim_player', 6)), { senderUid: 'sim_player', message: 'hi', source, timestamp: serverTimestamp(), isGuest: true }));
+  });
+  await it('messages: a teacher CAN still write to the team, with a class or with the terms accepted', async () => {
+    const tt = (uid) => env.authenticatedContext(uid, { email: `${uid}@school.org`, firebase: { sign_in_provider: 'password', identities: { email: [`${uid}@school.org`] } } }).firestore();
+    await env.withSecurityRulesDisabled((ctx) => setDoc(U(ctx.firestore(), 'msg_terms'), { role: 'student', isGuest: false, teacherConsent: { version: 'v1', acceptedAt: 1 } }));
+    for (const uid of ['teacher_1', 'msg_terms']) await assertSucceeds(addDoc(M(tt(uid)), { senderUid: uid, senderName: 'Ms Real', senderEmail: `${uid}@school.org`, message: 'A bug', source: 'Dashboard', timestamp: serverTimestamp(), isGuest: false }));
+    await assertFails(addDoc(M(tt('teacher_1')), { senderUid: 'msg_terms', message: 'x', source: 'Dashboard', timestamp: serverTimestamp() }));
+    await assertFails(addDoc(M(tt('nobody_yet')), { senderUid: 'nobody_yet', message: 'x', source: 'Dashboard', timestamp: serverTimestamp() }));
+  });
+  await it('messages: the Allgood OS contact form CAN still send (an adult visitor, no profile)', async () => {
+    await assertSucceeds(addDoc(M(anon('visitor_os')), { senderUid: 'visitor_os', senderName: 'A Buyer', senderEmail: 'buyer@example.com', message: 'Tell me more', source: 'Allgood OS landing page', page: 'https://allgoodacademy.com/allgoodos/', referrer: null, timestamp: serverTimestamp(), isGuest: true }));
+    await assertFails(addDoc(M(anon('visitor_os')), { senderUid: 'visitor_os', message: 'x', source: 'Dashboard', timestamp: serverTimestamp() }));
+  });
   await it('messages: an anonymous visitor CAN send a contact-form message with replyTo, teaches and pilot; malformed extras are refused', async () => {
-    const M = (db) => collection(db, 'artifacts', APP, 'messages');
-    const base = { senderUid: 'guest_1', senderName: 'Guest', senderEmail: null, message: 'Hi William', source: 'About', timestamp: serverTimestamp(), isGuest: true };
+    const guest = anon('visitor_1');
+    const base = { senderUid: 'visitor_1', senderName: 'Guest', senderEmail: null, message: 'Hi William', source: 'About', timestamp: serverTimestamp(), isGuest: true };
     await assertSucceeds(addDoc(M(guest), base));
     await assertSucceeds(addDoc(M(guest), { ...base, replyTo: 't@school.org', teaches: '7th grade science', pilot: true }));
     await assertFails(addDoc(M(guest), { ...base, senderUid: 'student_1' }));
@@ -2263,8 +2308,10 @@ console.log('\nTEACHER STREAM (AA-117) — teachers write their own path; only t
     await assertFails(addDoc(MSGS(me), m('CKIN01_nope')));
     await assertFails(addDoc(MSGS(me), { ...m('CKIN01_the-dig'), kind: 'other' }));
     await assertFails(addDoc(MSGS(student), { ...m('CKIN01_the-dig'), senderUid: 'student_1' }));
-    // A plain note (no kind) is unchanged.
-    await assertSucceeds(addDoc(MSGS(student), { senderUid: 'student_1', message: 'hello', source: 'Comms', timestamp: 1 }));
+    // A teacher's plain note (no kind) is unchanged; a visitor can't claim a check-in.
+    await assertSucceeds(addDoc(MSGS(me), { senderUid: 'ck_teacher', message: 'hello', source: 'Dashboard', timestamp: 1 }));
+    const v = env.authenticatedContext('ck_visitor', { auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertFails(addDoc(MSGS(v), { ...m('CKIN01_the-dig'), senderUid: 'ck_visitor', source: 'About' }));
   });
 }
 
@@ -2468,7 +2515,7 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
     ['event', () => setDoc(A(kid, 'events', `eo_${n}`), event)],
     ['launch', () => setDoc(A(kid, 'users', 'off_1', 'launches', `lo_${n}`), { courseName: 'x' })],
     ['answer', () => setDoc(A(kid, 'users', 'off_1', 'game_scores', 'g1', 'scenario_attempts', `ao_${n}`), { score: 1 })],
-    ['rating', () => setDoc(A(kid, 'course_feedback', `off_1_m${n}`), { uid: 'off_1', rating: 5 })],
+    ['rating', () => setDoc(A(kid, 'course_feedback', `off_1_m${n}`), { uid: 'off_1', gameName: 'The Dig', rating: 5 })],
   ];
   const progress = () => Promise.all([
     assertSucceeds(setDoc(PROGRESS(kid, 'off_1', 'ddc'), { highestUnlocked: 3 }, { merge: true })),

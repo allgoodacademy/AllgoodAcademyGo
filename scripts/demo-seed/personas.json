@@ -112,7 +112,7 @@
       "id": "s-new",
       "name": "New student, no class code",
       "who": "First time on any device. Nobody told them where to start.",
-      "tip": "Pick “I’m a student” and look around. The Comms bubble’s “1” is the “What do you want to get better at?” message. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
+      "tip": "Pick “I’m a student” and look around. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
       "user": null,
       "flags": {}
     },

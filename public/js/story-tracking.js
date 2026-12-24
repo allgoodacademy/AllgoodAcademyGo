@@ -24,9 +24,8 @@
 //     student's first star is saved (RT3), so a replay shows the thanks line. Resume state is untouched.
 //
 // PRIVACY. Nothing here reads or writes a name or any class-vote counts: a story passes only
-// fixed answer keys, indexes and 0/1 scores. The one piece of typed text is the rating box's
-// optional comment, which the student types into that box and sends to course_feedback
-// themselves (/js/story-rating.js); the start screen's name is never sent. No Google Analytics, no
+// fixed answer keys, indexes and 0/1 scores. No typed text at all: the rating box is stars only
+// (/js/story-rating.js), and the start screen's name is never sent. No Google Analytics, no
 // cookies, no third-party script: the only network calls are this site's own Firebase.
 (function () {
     var METHODS = ['init', 'plan', 'step', 'choice', 'complete', 'summary', 'track', 'restart'];
@@ -285,17 +284,16 @@
                     slug: slug,
                     gameName: gameName,
                     rated: !!(saved && saved.rated === true),
-                    // RT3 (AA-105): called on every star tap (feedback undefined, debounced in
-                    // AuthCore.saveCourseRating) and on Send comment (now: true). Every call
-                    // lands on the student's one course_feedback document for this story.
-                    submit: function (rating, feedback, now) {
+                    // RT3 (AA-105): called on every star tap (debounced in
+                    // AuthCore.saveCourseRating). Every call lands on the student's one course_feedback document for this story.
+                    submit: function (rating) {
                         // `ready` is null when the page's session did not start; AuthCore, if it
                         // loaded at all, still tries (and reports a failure) rather than the
                         // rating vanishing here without a word (RT1, AA-101).
                         return ready.then(function (core) {
                             core = core || window.AuthCore;
-                            var row = { gameName: gameName, rating: rating, feedback: feedback };
-                            if (core && core.saveCourseRating) return core.saveCourseRating(row, now ? { delayMs: 0 } : undefined);
+                            var row = { gameName: gameName, rating: rating };
+                            if (core && core.saveCourseRating) return core.saveCourseRating(row);
                             if (core && core.submitCourseFeedback) return core.submitCourseFeedback(row);
                             try { console.error('[StoryTrack] rating not saved: AuthCore did not load'); } catch (e) { /* ignore */ }
                             return false;

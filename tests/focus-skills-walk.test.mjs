@@ -344,8 +344,7 @@ test('FS1: a student sees "<Teacher> wants you to work on" first; a class with n
     // 5. A student never gets the focus ask, even when the page offers one.
     await page.evaluate(() => window.Comms.setTeacherAsk({ get: () => ({ id: 'focus-ask-FSFOC1', title: 'What is X working on this term?', body: 'b' }), open() {} }));
     assert.equal(await page.evaluate(() => window.AAFocus.commsAsk()), null);
-    const items = await commsItems(page);
-    assert.ok(!items.some((x) => x.startsWith('focus-ask-')), `a student's Comms has no focus ask (${items.join(', ')})`);
+    assert.equal(await page.locator('#sc-comms').isVisible(), false, 'a student has no Comms (AA-193)');
     assert.deepEqual(errors, [], 'no console errors');
     await ctx.close();
 

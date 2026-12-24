@@ -1,5 +1,5 @@
 // SPAM SCORE (AA-126 SG1, 2026-12-19). Scores a message one of the public site forms wrote
-// (the Español hub box, /js/contact-form.js) and says whether it looks like spam.
+// (/js/contact-form.js; until AA-193 also the Español hub's box) and says whether it looks like spam.
 //
 // Why: on 2026-12-19 a bot filled the Español hub form with random strings and a dotted Gmail
 // address; it reached the Inbox and read as a real person. The browser guards

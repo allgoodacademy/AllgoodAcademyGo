@@ -73,7 +73,7 @@ Not a full deletion: the child keeps their account, class, saved place, scores a
 
 1. Find the child and check the match exactly as in section 1. Never guess between two matches.
 2. Open their profile → **Account** → **Switch activity details off** (`adminSetActivityOff`). The
-   preview counts their sessions, events, launches, ratings with comments, answers
+   preview counts their sessions, events, launches, ratings (with any old comment), answers
    (`scenario_attempts`) and two retired collections (`topic_selections`, `continuity_bank`).
 3. Type `DELETE ACTIVITY` and press **Switch off and delete**. The flag is set first, so nothing new
    lands while it runs. A finish that was only in those sessions is saved to `module_progress` first.

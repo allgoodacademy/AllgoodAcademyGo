@@ -12,7 +12,6 @@
     <!-- Shared identity module — see /js/auth-core.js. The student's anonymous session
          starts on load (no screen), so this hub's progress badges have something to read. -->
     <script type="module" src="/js/auth-core.js"></script>
-    <script src="/js/message-hq.js" data-message-source="Real World Ready Hub"></script>
 
     <link rel="stylesheet" href="/assets/css/design-tokens.css">
     <script src="/js/reduced-motion.js"></script>
@@ -143,7 +142,6 @@ body.present .nav-shell.activity{display:none}
                 </div>
             </div>
             <div class="flex items-center space-x-1 shrink-0">
-                <button onclick="window.openMessageModal()" title="Comms" class="text-gray-200 hover:text-allgood-primary transition-colors p-2 rounded-full hover:bg-white/10"><i data-lucide="message-square" stroke-width="2.25" class="w-[22px] h-[22px]"></i></button>
                 <button onclick="window.openLabMenu()" title="Jump to a Lab" class="text-gray-200 hover:text-white transition-colors p-2 rounded-full hover:bg-white/10"><i data-lucide="menu" stroke-width="2.25" class="w-[22px] h-[22px]"></i></button>
             </div>
         </div>
@@ -303,7 +301,6 @@ footer.site-footer{display:block;background:var(--color-surface);color:var(--col
         </div>
     </div>
 
-    <!-- MESSAGE MODAL: standardized in /js/message-hq.js, injected at runtime -->
 
     <script>
         window.openLabMenu = () => {

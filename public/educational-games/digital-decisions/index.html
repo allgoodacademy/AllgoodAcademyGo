@@ -14,7 +14,6 @@
 
     <!-- Shared learning-analytics telemetry (sessions + events for Insider) — see /js/telemetry.js. -->
     <script type="module" src="/js/telemetry.js"></script>
-    <script src="/js/message-hq.js" data-message-source="Digital Decisions Challenge"></script>
 
     <!-- FIREBASE — Firestore query helpers only. Identity/init lives in auth-core.js. -->
     <script type="module">
@@ -106,7 +105,6 @@
             } catch (e) { console.error("[DB] Progress write failed", e); }
         };
 
-        // MESSAGE HQ send logic is standardized in /js/message-hq.js, loaded in <head>.
     </script>
 
     <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -154,10 +152,6 @@ h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.02em;line-h
 .m-btn small{font-weight:400;color:var(--ink-soft);font-size:13px;margin-left:auto}
 .m-btn .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 .m-sep{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin:16px 0 6px}
-/* Comms (/js/message-hq.js) toggles these on its own modal; a closed one must not block taps. */
-.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
-.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
-.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
 .m-close{display:block;width:100%;background:none;border:none;color:var(--ink-soft);font-weight:700;font-size:14px;padding:10px;margin-top:8px;cursor:pointer}
 main.ddc{max-width:1240px;margin:0 auto;padding:20px 24px 40px}
 .screen{display:none}.screen.on{display:block}
@@ -524,7 +518,6 @@ body.present .nav-shell.activity{display:none}
   <div class="gb-l"><span class="pill-mod" id="pillmod">Digital Decisions Challenge</span><span class="pill-case" id="pillcase" hidden><span id="pillword">SCENARIO</span> <b id="pillnum">1 / 7</b></span></div>
   <div class="gb-r">
     <button type="button" class="ic wide-only" id="home-toggle" aria-label="Home" title="Home"><i data-lucide="home" stroke-width="2.25"></i></button>
-    <button type="button" class="ic wide-only" id="msg-toggle" aria-label="Message the team" title="Message the team"><i data-lucide="message-square" stroke-width="2.25"></i></button>
     <button type="button" class="ic wide-only" id="topic-toggle" aria-label="Jump to a topic" title="Jump to a topic"><i data-lucide="layout-grid" stroke-width="2.25"></i></button>
     <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><i data-lucide="menu" stroke-width="2.25"></i></button>
   </div>
@@ -589,11 +582,8 @@ body.present .nav-shell.activity{display:none}
       <div id="rate-form">
         <h2 id="rate-h">Rate this Challenge <span>(optional)</span></h2>
         <div class="rstars" role="group" aria-labelledby="rate-h" id="stars"></div>
-        <label class="sr" for="feedback-text">What worked? What didn't? (optional)</label>
-        <textarea id="feedback-text" rows="2" placeholder="Optional: What worked? What didn't?"></textarea>
-        <button type="button" class="btn ghost" id="rate-send">Send</button>
       </div>
-      <p class="thanks" id="rate-thanks" hidden>Thanks. The team reads every one.</p>
+      <p class="thanks" id="rate-saved" aria-live="polite"></p>
     </div>
   </section>
 </main>
@@ -612,7 +602,7 @@ body.present .nav-shell.activity{display:none}
   <button type="button" class="m-close" data-close>Cancel</button>
  </div>
 </div>
-<!-- JUMP TO A TOPIC (grid) / MENU (hamburger: the same list plus Message, Dashboard and
+<!-- JUMP TO A TOPIC (grid) / MENU (hamburger: the same list plus Dashboard and
      Restart, which the phone bar hides) -->
 <div class="modal" id="topic-modal" role="dialog" aria-modal="true" aria-labelledby="topic-h" hidden>
  <div class="modal-card">
@@ -622,7 +612,6 @@ body.present .nav-shell.activity{display:none}
   <div id="topic-more" hidden>
    <div class="m-sep">More</div>
    <div class="m-list">
-    <button type="button" class="m-btn" data-act="msg">Message the team <span aria-hidden="true">→</span></button>
     <a class="m-btn" href="/">My dashboard <span aria-hidden="true">→</span></a>
     <button type="button" class="m-btn" data-act="restart">Restart Challenge <span aria-hidden="true">↺</span></button>
    </div>
@@ -630,7 +619,6 @@ body.present .nav-shell.activity{display:none}
   <button type="button" class="m-close" data-close>Close</button>
  </div>
 </div>
-<!-- MESSAGE MODAL: standardized in /js/message-hq.js, injected at runtime -->
 
 <script>
 // SCENARIO DATA — v3 (dd-v3), the board-approved bank of 2026-12-04, pasted verbatim from
@@ -2191,19 +2179,14 @@ $('breakbtn').onclick = () => { renderStart(); $('start-h').focus({preventScroll
 $('retakebtn').onclick = performHardReset;
 
 // ---- optional rating ----
-// ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once and Send sends the
-// comment, through /js/rating-core.js. A comment with no star stays a comment, never a 0 rating.
-const challengeRating = window.AgRating ? window.AgRating.create({ gameName: "Digital Decisions Challenge" }) : null;
+// ONE RATING STANDARD (AA-119, docs/ratings.md): a star tap saves at once,
+// through /js/rating-core.js. Stars only: a student can't type to us (AA-193).
+const challengeRating = window.AgRating ? window.AgRating.create({ gameName: "Digital Decisions Challenge", onFirstSave: () => { $('rate-saved').textContent = 'Saved. Change it anytime.'; } }) : null;
 $('stars').innerHTML = [1,2,3,4,5].map(v => `<button type="button" class="rstar" data-v="${v}" aria-pressed="false" aria-label="${v} star${v>1?'s':''}">${ICON.star}</button>`).join('');
 $('stars').querySelectorAll('.rstar').forEach(b => b.onclick = () => { currentStarRating = +b.dataset.v; if (challengeRating) challengeRating.pick(currentStarRating);
   $('stars').querySelectorAll('.rstar').forEach(x => { const on = +x.dataset.v <= currentStarRating; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on && +x.dataset.v===currentStarRating ? 'true' : 'false'); }); });
 // Never asked in Present mode or of a signed-in teacher (docs/ratings.md).
 if (challengeRating) window.AgRating.hideUnlessAskable($('rate'));
-$('rate-send').onclick = () => {
-  const text = $('feedback-text').value;
-  if (challengeRating) challengeRating.send(text);
-  $('rate-form').hidden = true; $('rate-thanks').hidden = false;
-};
 
 // ---- Lab bar menus (the Labs' cards) ----
 let modalReturn = null;
@@ -2220,9 +2203,7 @@ function topicMenu(withMore){
   $('topic-more').hidden = !withMore; $('topic-h').textContent = withMore ? 'Menu' : 'Jump to a topic';
   openM('topic-modal');
 }
-function openMessage(){ if (typeof window.openMessageModal === 'function') window.openMessageModal(); }
 $('home-toggle').onclick = () => openM('home-modal');
-$('msg-toggle').onclick = openMessage;
 $('topic-toggle').onclick = () => topicMenu(false);
 $('menu-toggle').onclick = () => topicMenu(true);
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', ev => { if (ev.target===m || ev.target.closest('[data-close]')) closeM(); }));
@@ -2239,7 +2220,7 @@ document.addEventListener('keydown', ev => {
   }
 });
 document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const a = b.dataset.act; closeM();
-  if (a==='topics') renderStart(); if (a==='msg') openMessage(); if (a==='restart') performHardReset(); });
+  if (a==='topics') renderStart(); if (a==='restart') performHardReset(); });
 
 // ---- start ----
 newDeal(); renderStart();

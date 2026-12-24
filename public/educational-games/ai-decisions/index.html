@@ -9,8 +9,7 @@
      Decisions Challenge is. Read mode only, no audio. No network call to any AI service: every
      "AI" reply in this Challenge is written into the page. -->
 
-<!-- Tailwind bundle: the Message HQ modal and the save offer that /js/message-hq.js and
-     /js/save-offer.js inject use its classes. -->
+<!-- Tailwind bundle: the save offer that /js/save-offer.js injects uses its classes. -->
 <link rel="stylesheet" href="/assets/css/tailwind.min.css">
 <!-- Lucide icons, bundled (never a CDN): the page draws its icons from it by name, see ICONS. -->
 <script src="/assets/js/lucide.min.js"></script>
@@ -18,7 +17,6 @@
 <script type="module" src="/js/auth-core.js"></script>
 <script src="/js/rating-core.js"></script>
 <script type="module" src="/js/telemetry.js"></script>
-<script src="/js/message-hq.js" data-message-source="Jodi's Schoolhouse: AI Decisions Challenge"></script>
 
 <!-- FIREBASE: Firestore writes only. Identity/init lives in auth-core.js. -->
 <script type="module">
@@ -77,7 +75,6 @@
         } catch (e) { console.error("[AIC] Progress write failed", e); }
     };
 
-    // MESSAGE HQ: the navbar button calls window.openMessageModal(); /js/message-hq.js.
 </script>
 
 <link rel="stylesheet" href="/assets/css/design-tokens.css">
@@ -439,11 +436,6 @@ svg.lu{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-
 @media (max-width:440px){.pill-mod{font-size:13px;padding:5px 10px}.pill-case .cw{display:none}.pill-case b{margin-left:0}.pill-case{padding:5px 9px}}
 @media (max-width:340px){.pill-case{display:none}}
 .notes{align-self:start}
-/* /js/message-hq.js opens and closes the Comms modal only by toggling these (check:js-classes). */
-.modal-transition{transition:opacity .2s ease-in-out,transform .2s ease-in-out}
-.hidden-modal{opacity:0;pointer-events:none;transform:translateY(-10px)}
-.visible-modal{opacity:1;pointer-events:auto;transform:translateY(0)}
-@media (prefers-reduced-motion:reduce){.modal-transition{transition:none}}
 </style>
 <style>
 /* ── Challenge: "Your Week" ── */
@@ -670,7 +662,7 @@ body.present .nav-shell.activity{display:none}
 </svg>
 <header class="gb" id="gb">
   <div class="gb-l"><span class="pill-mod">AI Decisions Challenge</span><span class="pill-case"><span class="cw" id="daylabel">Your week</span> <b id="pg"></b></span></div>
-  <div class="gb-r"><button type="button" class="ic" onclick="window.openMessageModal()" aria-label="Message the team" title="Message the team"><svg class="lu" viewBox="0 0 24 24" data-icon="message-square"></svg></button><button type="button" class="ic" id="restart" aria-label="Start a new week" title="Start a new week"><svg class="lu" viewBox="0 0 24 24" data-icon="rotate-ccw"></svg></button></div>
+  <div class="gb-r"><button type="button" class="ic" id="restart" aria-label="Start a new week" title="Start a new week"><svg class="lu" viewBox="0 0 24 24" data-icon="rotate-ccw"></svg></button></div>
 </header>
 <div class="hud" aria-label="Your four signals">
  <div class="hud-in" id="hud"></div>
@@ -959,7 +951,7 @@ const SOURCES = {
 const JODI_LINES = {"intro": "Hey there. This is your week: 24 moments where AI shows up. Homework, group chats, apps, health class. Make your calls and watch your four signals.", "day.high": "Now that's a day. You kept your thinking, checked what mattered and kept people in it.", "day.mid": "Solid day, with a couple worth another look. Tomorrow's a fresh start.", "day.low": "Rough day, and that's what practice is for. Look at the stronger moves and try them tomorrow.", "final.pass": "That's a pass. You know when to use AI, when to check it and when to bring in a person. Go on now. Go be somebody's good day.", "final.close": "So close. A couple of different calls and you're over the line. Run another week.", "final.retry": "Not this week. Try the lab for your lowest signal, then come back. You'll get there."};
 // Icons come from the bundled Lucide (/assets/js/lucide.min.js), by name. No Lucide "lightbulb":
 // the only lightbulb on the site is the brand SVG.
-const ICON_NAMES = ["brain","search","users","heart-handshake","flame","calendar-days","bell","message-circle","mail","smartphone","trophy","rotate-ccw","arrow-right","check","sparkles","sun","moon","message-square"];
+const ICON_NAMES = ["brain","search","users","heart-handshake","flame","calendar-days","bell","message-circle","mail","smartphone","trophy","rotate-ccw","arrow-right","check","sparkles","sun","moon"];
 const ICONS = (() => {
   const lu = window.lucide ? (window.lucide.icons || window.lucide) : {};
   const pascal = (n) => n.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");

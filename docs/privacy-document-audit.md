@@ -139,7 +139,7 @@ Added so a new collection is never invisible when the retention question comes b
 
 | Collection | Holds | ageTier stamped? | Student-readable? | Under the 90-day prune? |
 |---|---|---|---|---|
-| `artifacts/{appId}/course_feedback` | End-of-lab star rating and free-text comment | Yes | No — admin-read only | Yes |
+| `artifacts/{appId}/course_feedback` | End-of-lab star rating (free-text comments ended 2026-12-24, AA-193; old ones remain) | Yes | No — admin-read only | Yes |
 | `artifacts/{appId}/topic_selections` | **New (Comms pass one).** What a student picked in answer to "what do you want to get better at?" — a category, the module suggested, and whether they confirmed | Yes | No — admin-read only | Yes — listed in `scripts/prune-telemetry.js` |
 | `artifacts/{appId}/users/{uid}/comms_receipts` | **New (Comms pass one).** The student's own readable copy of a note they sent — a 140-character excerpt, not the full text | No — the doc lives under the student's own uid, so the tier is one read away on their profile | **Yes** — owner-readable, by design; it is the only way Comms can show that a note exists | **No — see below** |
 

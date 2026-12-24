@@ -761,13 +761,20 @@ service cloud.firestore {
         && classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid);
     }
 
-    // 7. NEW — Message HQ. Flat top-level collection (not nested per-user) so any portal —
-    //    dashboard, DDC, or any future module — writes here directly and Insider reads it
-    //    with a plain query, no collectionGroup gymnastics or per-module rule changes needed.
-    //    Optional fields from the adult-page forms (AA-32, /js/contact-form.js and the
-    //    Español hub): replyTo (an unverified address the sender typed), teaches ("What do you
+    // 7. Messages to the team. Flat top-level collection, read by Insider's Inbox.
+    //    A STUDENT CAN'T CREATE ONE (AA-193, 2026-12-24). Two senders can:
+    //    - a teacher: a teacher sign-in (never a student's save code) whose own profile has role
+    //      'teacher' or the accepted teacher terms. Comms on the dashboard, and check-ins;
+    //    - an adult visitor on a public form (/js/contact-form.js, /allgoodos/message.js): an
+    //      anonymous session with NO users/{uid} profile, signed in within the last 5 minutes, one
+    //      of the forms' own sources, no kind. The forms sign in a separate session for each send,
+    //      never the browser's own. A student has a profile from their first tap
+    //      (AuthCore.startSession); a game or simulation opened directly gives a session with no
+    //      profile, and the 5 minutes refuse that one. What no rule can tell apart is a session
+    //      minutes old and never used: that is any new visitor.
+    //    Optional fields from the adult-page forms (AA-32): replyTo (an unverified address the sender typed), teaches ("What do you
     //    teach?") and pilot (a checkbox). Each is checked only when present, so every older
-    //    writer (Comms, the dashboard) is unaffected; this only narrows what a create can carry.
+    //    writer (Comms) is unaffected; this only narrows what a create can carry.
     function messageExtrasOk() {
       let d = request.resource.data;
       return (!('replyTo' in d) || (d.replyTo is string && d.replyTo.size() <= 254))
@@ -787,8 +794,18 @@ service cloud.firestore {
             && existsAfter(/databases/$(database)/documents/artifacts/$(appId)/teacher_checkins/$(d.checkinId))
             && getAfter(/databases/$(database)/documents/artifacts/$(appId)/teacher_checkins/$(d.checkinId)).data.teacherUid == request.auth.uid);
     }
+    function isVisitorMessage(appId) {
+      let d = request.resource.data;
+      return request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous'
+        && request.time.toMillis() - request.auth.token.get('auth_time', 0) * 1000 < 5 * 60 * 1000
+        && !exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid))
+        && d.get('source', '') in ['Home', 'About', 'Contact', 'For teachers', 'Allgood OS landing page']
+        && !('kind' in d);
+    }
     match /artifacts/{appId}/messages/{msgId} {
-      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid && messageExtrasOk() && messageKindOk(appId);
+      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid
+        && messageExtrasOk() && messageKindOk(appId)
+        && ((hasTeacherSignIn() && isTeacherProfile(appId, request.auth.uid)) || isVisitorMessage(appId));
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -890,7 +907,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // 8. NEW — Course feedback (end-of-module rating + comment), also flat and top-level,
+    // 8. NEW — Course feedback (end-of-module star rating), also flat and top-level,
     //    kept separate from game_scores so that collection stays focused on progress/completion.
     //
     //    ONE DOCUMENT PER STUDENT PER MODULE (RT3, AA-105, 2026-12-11): the id is
@@ -898,23 +915,42 @@ service cloud.firestore {
     //    student's last save wins. A student may create or update only a document whose id
     //    is their own uid, an underscore and a slug of a-z, 0-9 and hyphens (so one uid can never
     //    squat on another's prefix), and whose uid field is theirs. An update
-    //    may change only rating, feedback, source and updatedAt: never uid, gameName, name or
-    //    the first-save timestamp. Rows written before RT3 have random ids; no student can
+    //    may change only rating, source and updatedAt: never uid, gameName, name or
+    //    the first-save timestamp.
+    //    STARS ONLY (AA-193, 2026-12-24): a rating can't carry anything typed. A create has only
+    //    these fields, `feedback` empty, and every other text field short and of a fixed shape
+    //    where it has one; an update can't touch `feedback`, so a comment saved before stays as it
+    //    was and none can be added. Rows written before RT3 have random ids; no student can
     //    update those (the id check), and they stay until the prune. Read and delete stay
     //    admin-only: a student never reads a rating back.
     match /artifacts/{appId}/course_feedback/{feedbackId} {
       function ownFeedbackId() {
         return feedbackId.matches('^' + request.auth.uid + '_[a-z0-9-]+$');
       }
+      function starsOnly() {
+        let d = request.resource.data;
+        return d.rating is int && d.rating >= 1 && d.rating <= 5
+          && (!('source' in d) || (d.source is string && d.source.matches('^[a-z0-9-]{1,40}$')));
+      }
+      function starsOnlyCreate() {
+        let d = request.resource.data;
+        return starsOnly()
+          && d.keys().hasOnly(['uid', 'name', 'gameName', 'rating', 'feedback', 'source', 'timestamp', 'updatedAt'])
+          && d.get('feedback', '') == ''
+          && d.get('name', '') is string && d.get('name', '').size() <= 100
+          && d.gameName is string && d.gameName.size() <= 100
+          && (!('timestamp' in d) || d.timestamp is timestamp)
+          && (!('updatedAt' in d) || d.updatedAt is timestamp);
+      }
       // AA-192: no new or changed rating while activityOff is set (activityOn).
-      allow create: if request.auth != null && ownFeedbackId()
+      allow create: if request.auth != null && ownFeedbackId() && starsOnlyCreate()
                     && request.resource.data.uid == request.auth.uid
                     && activityOn(appId, request.auth.uid);
-      allow update: if request.auth != null && ownFeedbackId()
+      allow update: if request.auth != null && ownFeedbackId() && starsOnly()
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
-                         .hasOnly(['rating', 'feedback', 'source', 'updatedAt'])
+                         .hasOnly(['rating', 'source', 'updatedAt'])
                     && activityOn(appId, request.auth.uid);
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();

@@ -63,16 +63,18 @@ export async function maybeOffer({ module: moduleId, gameName } = {}) {
 // lapses by itself, so a stuck one can only delay the card, never cancel it.
 //
 // SAVED ON TAP (RT3, AA-105): a star now saves the moment it is tapped, and the box stays open
-// so the student can change it or add a comment. Once saved, the box marks itself
-// `data-ag-rated`: it is answered, so it holds the card back only while it is on screen (the
-// card is pinned to the top and must never cover it). The corner card is fixed to the screen,
-// so it holds until it is closed.
+// so the student can change it. Once saved, the box marks itself `data-ag-rated`: it is
+// answered, so it holds the card back only while it is in the strip at the top of the screen
+// where the card opens (CARD_DEPTH), which it must never cover. Until AA-193 that was the whole
+// screen, and Send comment put the box away; with no Send, a one-screen ending would never have
+// offered to save. The corner card is fixed to the screen, so it holds until it is closed.
+const CARD_DEPTH = 220;   // the card's bottom edge at 320 px wide, with room to spare
 const RATING_UI = '[data-ag-rating], #ag-rating, #case6-rating, #case7-rating';
 function holdsCard(el) {
     if (!el.getClientRects().length || el.closest('[hidden]')) return false;
-    if (!el.hasAttribute('data-ag-rated')) return true;
+    if (el.id === 'ag-rating' || !el.hasAttribute('data-ag-rated')) return true;   // the corner card holds until closed
     const r = el.getBoundingClientRect();
-    return r.bottom > 0 && r.top < window.innerHeight;
+    return r.bottom > 0 && r.top < Math.min(CARD_DEPTH, window.innerHeight);
 }
 function ratingShowing() {
     const holds = window.__agRatingPending || {};

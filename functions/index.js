@@ -6,8 +6,8 @@
 // The behaviour lives in stripe-webhook.js; this file only wires it to an HTTPS endpoint.
 //
 // espanolIdeaEmail — when an adult-facing form writes a message (artifacts/allgood-academy/
-//   messages: the Español hub's "¿A dónde vamos después?" box, or /js/contact-form.js on Home,
-//   About and For teachers), email it to learning@. Student portals' messages are not emailed.
+//   messages: /js/contact-form.js on Home, About and For teachers), email it to learning@. Nothing
+//   else is emailed (students can't write to us, AA-193).
 //   AA-126: it scores each one first (spam-score.js); likely spam is flagged spam + isTest and not emailed.
 //   The name stays Español-only for history: renaming would delete and recreate the function.
 //   Sends through Gmail SMTP as learning@allgoodacademy.com with an app password:
