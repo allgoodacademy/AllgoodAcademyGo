@@ -53,7 +53,7 @@ export const PRO_PRICE_LABEL = PRO_PLANS.year.label;
 export const PRO_CHECKOUT_URL = PRO_PLANS.year.checkoutUrl;
 // Under the buy button, word for word (board decision, pro-pricing-and-refunds v1.1).
 export const PRO_PROMISE = "Try Pro for 30 days. If it isn't right for your classroom, we'll refund your first payment, no questions asked. Cancel any time.";
-export const PRO_REFUND_POLICY_URL = '/help/#a/pro';
+export const PRO_REFUND_POLICY_URL = '/help/#a/pro-billing';
 export const PRO_CONTACT_EMAIL = 'learning@allgoodacademy.com';
 // true once the Stripe webhook (functions/stripeWebhook) is deployed and its Stripe endpoint
 // is set up. Until then the Pro panel keeps the honest "by hand" line; flip it the same day.

@@ -115,13 +115,14 @@ test('every public page the policy names carries the tag', () => {
     for (const f of pages) assert.equal(read(f).split(GA_PUBLIC_TAG).length, 2, f);
 });
 
-test('the Privacy Policy says it, the footer links it, and the pages that repeat it agree', () => {
+test('the Privacy Policy says it and links it from the top, the footer links the policy, and the pages that repeat it agree', () => {
     const p = read('public/privacy.html');
     const text = p.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
     assert.ok(!text.includes('never loads unconditionally'), 'the sentence that was not true is gone');
     for (const s of ['Our own code sets none.', 'It loads for every visitor to our public pages', 'never load Google Analytics and never set an analytics cookie', 'Global Privacy Control', 'We do not sell personal data']) assert.ok(text.includes(s), s);
     assert.match(p, /id="cookies"/);
-    for (const f of ['public/home/index.html', 'public/policies/index.html', 'public/for-schools/index.html', 'public/how-i-build/index.html', 'public/privacy.html']) assert.match(read(f), /<a href="\/privacy\.html">Privacy<\/a><a href="\/privacy\.html#cookies">Cookies<\/a>/, f);
+    for (const f of ['public/home/index.html', 'public/for-schools/index.html', 'public/how-i-build/index.html', 'public/privacy.html']) assert.match(read(f), /<a href="\/privacy\.html">Privacy<\/a><a href="\/terms\.html">Terms<\/a>/, f);
+    assert.match(p, /<a href="#cookies">/);
     const schools = read('public/for-schools/index.html');
     assert.ok(schools.includes('Visit counts on our public pages, the teacher sign-in page and for signed-in teachers. Never on the pages students learn on.'));
 });

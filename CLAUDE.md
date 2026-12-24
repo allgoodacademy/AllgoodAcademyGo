@@ -35,6 +35,10 @@ If a PR changes how the pieces fit together (a new data file, a new shared scrip
 ### 6. After you merge
 Confirm the deploys succeed, walk the live site for what changed (and `/demo/` for the personas it touches), fix forward or revert if anything broke, then report in one line.
 
+## When something gets its own page (AA-191)
+
+A page gets its own address only if someone outside Allgood Academy needs it as a link or a formal document. Everything else is a Help article (`public/help/help-data.js`).
+
 ## Test accounts on the live site (AA-169)
 
 - Prefer the emulators or `/demo/` when they can prove the same thing.

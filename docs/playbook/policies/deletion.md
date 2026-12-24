@@ -16,4 +16,4 @@ A student, parent or teacher can ask us to delete a student's data by emailing l
 
 ## What's actually happening
 
-Steps: see "How to handle a data deletion request". A response time isn't set yet. Don't promise one until William picks it. The public version, /policies/#deleting-data, states none, and `tests/policies.test.mjs` fails if a public page starts to.
+Steps: see "How to handle a data deletion request". A response time isn't set yet. Don't promise one until William picks it. The public version, /help/#a/deleting-data, states none, and `tests/policies.test.mjs` fails if a public page starts to.

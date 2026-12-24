@@ -94,6 +94,7 @@ const OTHER_SURFACES = {
     'Inactive student accounts': 'public/insider/index.html',
     // The public Help Center page
     'Show me': 'public/help/help.js',
+    'Policies and privacy': 'public/help/help-data.js',
 };
 
 const HELP_IDS = (() => {

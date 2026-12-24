@@ -181,7 +181,7 @@ function mountOverlays() {
       <span class="meta" id="pro-soon" hidden>Monthly billing is coming soon. Choose <b>Yearly</b> for now, or email learning@allgoodacademy.com.</span>
       <span class="meta" id="pro-after">Schools can ask for an invoice.</span>
     </div>
-    <p class="promise" id="pro-promise"><span id="pro-promise-text"></span> <a id="pro-refund-link" href="/help/#a/pro" target="_blank" rel="noopener">Refund policy</a></p>
+    <p class="promise" id="pro-promise"><span id="pro-promise-text"></span> <a id="pro-refund-link" href="/help/#a/pro-billing" target="_blank" rel="noopener">Refund policy</a></p>
   </div>
 </div>
 

@@ -7,7 +7,7 @@
  *
  * ARTICLES
  *   id        stable slug: telemetry and deep links (/help/#a/<id>) use it. Never rename one.
- *   who       'teacher' | 'student'
+ *   who       'teacher' | 'student' | 'any' (both; today only the policies)
  *   group     the heading it sits under on /help/
  *   title     a "How do I…?" answer, in the words people search with
  *   steps     one sentence each. **Bold** is a button or label exactly as it appears on
@@ -21,6 +21,16 @@
  *             actually done, and help.js records help_success if that happens within
  *             10 minutes of reading this article or touring it. See SUCCESS below.
  *   words     extra search words (what people type that isn't in the title)
+ *   links     optional [{ label, href }] under the text: another article ('#a/<id>'), a page on
+ *             this site ('/privacy.html#deletion') or a mailto:
+ *   policy    true for a rule we keep (below): its steps are shown as paragraphs, not a list.
+ *
+ * POLICIES (AA-191): the group 'Policies and privacy' is the public, plain-English version of
+ * docs/playbook/policies/*.md. It replaced the page at /policies/, whose section anchors are these
+ * articles' ids, so /policies/#pro-billing still lands on the right one (firebase.json, help.js).
+ * Change a rule in its policy file first, then here. tests/policies.test.mjs holds the words to the
+ * policy files, plan-config.js and /privacy.html. Never state a response time for a deletion
+ * request: one isn't set (docs/playbook/policies/deletion.md).
  *
  * TOURS: each step rings `target` (a CSS selector on the dashboard, or a list tried in order)
  * and moves on when the person does the thing: clicks something matching `click`, or
@@ -57,9 +67,12 @@ export const SUCCESS = {
 };
 
 export const GROUPS = {
-    teacher: ['Getting started', 'Your class', 'Pro and guides', 'Students and privacy'],
-    student: ['Getting started', 'Saving your progress', 'More'],
+    teacher: ['Getting started', 'Your class', 'Pro and guides', 'Students and privacy', 'Policies and privacy'],
+    student: ['Getting started', 'Saving your progress', 'More', 'Policies and privacy'],
+    any: ['Policies and privacy'],
 };
+// Shown whole on /help/ whichever tab is picked, and what /policies/ redirects to (/help/#policies).
+export const POLICY_GROUP = 'Policies and privacy';
 
 export const ARTICLES = [
     /* ---------- teachers ---------- */
@@ -270,13 +283,12 @@ export const ARTICLES = [
             'Free: 1 class, and Mission Control shows the first 30 students. Every student can still join and play, and everyone\'s progress is saved.',
             'Pro is $49 a year or $7.17 a month: unlimited classes and students, every facilitator guide, and a CSV export of every choice. Yearly is the better value if you teach all year.',
             'Open your avatar menu and press **Plan & billing**. Choose **Yearly** or **Monthly**, then press **Get Pro**. Pro turns on by itself once you\'ve paid.',
-            'Our promise: try Pro for 30 days. If it isn\'t right for your classroom, email learning@allgoodacademy.com and we\'ll refund your first payment in full, no questions asked (once per teacher).',
             'Cancel any time from **Plan & billing**. That\'s also where you switch between monthly and yearly. You keep Pro until the end of the month or year you\'ve paid for.',
-            'If your yearly plan renews and you haven\'t used Pro since, email us within 30 days of the renewal and we\'ll refund it. After 30 days, payments aren\'t otherwise refunded, but write to us anyway if something\'s gone wrong. We\'ll always look.',
             'Paying by school invoice or purchase order? Email learning@allgoodacademy.com.',
         ],
+        links: [{ label: 'Our refund rules', href: '#a/pro-billing' }],
         success: 'pro',
-        words: 'price cost pay buy upgrade subscription invoice purchase order receipt plan free limit monthly yearly refund money back cancel renewal billing mission control pro',
+        words: 'price cost pay buy upgrade subscription invoice purchase order receipt plan free limit monthly yearly cancel renewal billing mission control pro',
     },
     {
         id: 'guides', who: 'teacher', group: 'Pro and guides', read: '20-second read',
@@ -354,6 +366,61 @@ export const ARTICLES = [
         words: 'tour welcome preview look around new teacher start show me first time student view as a student',
     },
 
+    /* ---------- policies: everyone (AA-191; see POLICIES at the top) ---------- */
+    {
+        id: 'student-data', who: 'any', policy: true, group: 'Policies and privacy', read: '20-second read',
+        title: 'Student data: what we keep and for how long',
+        steps: [
+            'Students never need an account. Student data is never sold, and we never show ads. We don\'t knowingly collect personal information from a student under 13 beyond a first name or nickname they choose, and that\'s optional.',
+            'Each month, we automatically delete student records that haven\'t been used in the past 2 years. After that we keep only anonymous totals, which can\'t be traced back to any student.',
+        ],
+        links: [{ label: 'The detail, in the Privacy Policy', href: '/privacy.html#retention' }],
+        words: 'policy policies privacy retention how long keep sold sell ads advertising under 13 children kids parent safe',
+    },
+    {
+        id: 'deleting-data', who: 'any', policy: true, group: 'Policies and privacy', read: '15-second read',
+        title: 'Ask us to delete data',
+        steps: [
+            'A student, parent or teacher can ask us to delete a student\'s data by emailing learning@allgoodacademy.com. We delete everything tied to that student and confirm by reply. You don\'t need an account to ask, and you don\'t need to say why.',
+        ],
+        links: [
+            { label: 'Email a deletion request', href: 'mailto:learning@allgoodacademy.com?subject=Data%20deletion%20request' },
+            { label: 'What to include, in the Privacy Policy', href: '/privacy.html#deletion' },
+        ],
+        words: 'policy delete data deletion deleting erase remove records request parent child privacy account',
+    },
+    {
+        id: 'accessibility', who: 'any', policy: true, group: 'Policies and privacy', read: '15-second read',
+        title: 'Accessibility',
+        steps: [
+            'Everything we build must meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, and we aim for 2.2 AA. If you hit a barrier, email learning@allgoodacademy.com and we\'ll fix it or offer another way in.',
+        ],
+        links: [{ label: 'Email us about a barrier', href: 'mailto:learning@allgoodacademy.com?subject=Accessibility%20barrier' }],
+        words: 'policy accessible wcag ada screen reader keyboard captions disability barrier accommodation contrast',
+    },
+    {
+        // A teacher's article: a student's dashboard never brings up Pro. /help/ shows it to everyone.
+        id: 'pro-billing', who: 'teacher', policy: true, group: 'Policies and privacy', read: '20-second read',
+        title: 'Pro billing and refunds',
+        steps: [
+            'Pro is an optional plan for teachers; learning is free for students. Pro is $49 a year or $7.17 a month. Try it for 30 days, and if it isn\'t right, we refund your first payment in full, no questions asked (once per teacher).',
+            'Cancel any time and Pro runs to the end of the month or year you paid for. If your yearly plan renews and you haven\'t used Pro since, email us within 30 days of the renewal and we\'ll refund it. Otherwise payments aren\'t refunded, but write to us anyway and we\'ll always look.',
+        ],
+        links: [
+            { label: 'Email us about a refund', href: 'mailto:learning@allgoodacademy.com?subject=Pro%20refund' },
+            { label: 'How to pay, cancel or switch plans', href: '#a/pro' },
+        ],
+        words: 'policy refund refunds money back cancel cancellation renewal renew charge charged billing price cost',
+    },
+    {
+        id: 'ai', who: 'any', policy: true, group: 'Policies and privacy', read: '10-second read',
+        title: 'How we use AI',
+        steps: [
+            'We say plainly what people decide, what AI helps with and what gets checked before anything ships.',
+        ],
+        links: [{ label: 'Read how I build, and how I use AI', href: '/how-i-build/ai/' }],
+        words: 'policy ai artificial intelligence chatgpt claude human review generated',
+    },
     /* ---------- students ---------- */
     {
         id: 'join', who: 'student', group: 'Getting started', read: '20-second read',

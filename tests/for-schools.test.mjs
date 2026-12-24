@@ -4,14 +4,15 @@
 //   - every script and connect address in the CSP (firebase.json) is on the page, and so is every
 //     other outside address the CSP or a page loads from, unless it is excused below with why;
 //   - prices are the ones in plan-config.js and the billing policy, limits are plan-config.js's;
-//   - the retention and accessibility sentences are /policies/'s, word for word;
+//   - the retention and accessibility sentences are the policy articles' in Help, word for word;
 //   - no claim of compliance, certification or results, no grade levels, no deletion deadline;
-//   - it is in the sitemap, the footer, For teachers, /policies/, Help and the Playbook.
+//   - it is in the sitemap, the footer, For teachers, Help and the Playbook.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ARTICLES } from '../public/help/help-data.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -119,13 +120,13 @@ test('prices and limits match plan-config.js and the billing policy', async () =
     assert.ok(cost.includes('one class') && cost.includes(`first ${FREE_STUDENT_LIMIT} students`));
 });
 
-test('student data and accessibility say what /policies/ says', () => {
-    const pol = read('public/policies/index.html');
+test('student data and accessibility say what the policy articles in Help say', () => {
+    const pol = (id) => ARTICLES.find((a) => a.id === id && a.policy).steps.join(' ');
     const data = text(section(page, 'student-data'));
-    const kept = /Each month, we automatically delete[\s\S]*?traced back to any student\./.exec(text(section(pol, 'student-data')))[0];
+    const kept = /Each month, we automatically delete[\s\S]*?traced back to any student\./.exec(pol('student-data'))[0];
     assert.ok(data.includes(kept), 'the retention sentences are the policy ones');
     assert.ok(data.includes('We delete everything tied to that student and confirm by reply.'));
-    assert.equal(text(section(page, 'accessibility')), text(section(pol, 'accessibility')));
+    assert.equal(text(section(page, 'accessibility')), `Accessibility ${pol('accessibility')}`);
     const TIME = /\b(within|in|under)\s+(\d+|one|two|three|five|seven|ten|thirty)\s+(business\s+|working\s+)?(hour|day|week)s?\b/i;
     assert.doesNotMatch(data, TIME, 'no response time is set for a deletion request');
 });
@@ -139,7 +140,8 @@ test('no claims we cannot back up, and William\'s copy rules', () => {
 
 test('people can find it', () => {
     assert.ok(read('public/sitemap.xml').includes('<loc>https://allgoodacademy.com/for-schools/</loc>'));
-    for (const f of ['public/for-teachers/index.html', 'public/policies/index.html']) {
+    // help.js: the introduction to Help's policies (AA-191).
+    for (const f of ['public/for-teachers/index.html', 'public/help/help.js']) {
         const body = read(f).replace(/<footer[\s\S]*?<\/footer>/g, '');
         assert.match(body, /href="\/for-schools\/(#it)?"/, `${f} links to it outside the footer`);
     }
