@@ -23,7 +23,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
     getAuth, signInAnonymously, onAuthStateChanged, updateProfile, signOut,
-    GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithPopup,
+    GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithPopup, updateCurrentUser,
     EmailAuthProvider, linkWithCredential, createUserWithEmailAndPassword,
     signInWithEmailAndPassword, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -238,6 +238,32 @@ function accountChange(change) {
     return run;
 }
 
+// A GOOGLE LINK CAN'T WAIT ITS TURN (AA-200): the browser blocks a popup that doesn't open on the
+// click itself, and nothing else may wait for it either (the window can sit open for minutes while
+// the student joins a class). So once Google's link has landed, any nickname write that crossed it is
+// left to finish. If one was refused and the SDK signed this person out, the account just linked
+// (same uid, its new tokens) is put back, and the nickname is sent again. Call it straight from the
+// click, before any await. Every Google link on this browser's session goes through here.
+let refusedName = null; // { uid, displayName }: a nickname write the server turned away
+async function linkGoogle(user, provider) {
+    const linked = (await linkWithPopup(user, provider)).user;
+    await accountQueue;   // a write that starts after this carries the new token
+    if (!auth.currentUser || auth.currentUser.uid !== linked.uid) await updateCurrentUser(auth, linked);
+    if (refusedName && refusedName.uid === linked.uid) setAccountName(auth.currentUser, refusedName.displayName);   // never holds up the save
+    return auth.currentUser;
+}
+
+// The nickname on the sign-in itself (the profile document has it already). Never throws.
+async function setAccountName(user, displayName) {
+    refusedName = null;
+    try {
+        await accountChange(() => updateProfile(user, { displayName }));
+    } catch (e) {
+        if (e.code === 'auth/user-token-expired') refusedName = { uid: user.uid, displayName };
+        console.error('[AuthCore] updateProfile failed', e);
+    }
+}
+
 async function doWriteStudentProfile(user, fields) {
     const ref = userRef(user.uid);
     const snap = await getDoc(ref);
@@ -254,9 +280,7 @@ async function doWriteStudentProfile(user, fields) {
         ...(!snap.exists() && user.isAnonymous && madeOnTestVisit(user.uid) ? { isTest: true } : {}),
         displayName,
     }, { merge: true });
-    if (user.displayName !== displayName) {
-        try { await accountChange(() => updateProfile(user, { displayName })); } catch (e) { console.error('[AuthCore] updateProfile failed', e); }
-    }
+    if (user.displayName !== displayName) await setAccountName(user, displayName);
     return displayName;
 }
 
@@ -292,9 +316,7 @@ async function finishTeacherSignIn(user) {
     const snap = await getDoc(ref);
     const data = snap.exists() ? snap.data() : {};
     const displayName = user.displayName || data.displayName || (user.email ? user.email.split('@')[0] : 'Teacher');
-    if (user.displayName !== displayName) {
-        try { await updateProfile(user, { displayName }); } catch (e) { console.error('[AuthCore] updateProfile failed', e); }
-    }
+    if (user.displayName !== displayName) await setAccountName(user, displayName);
     // SIGN-UP ATTRIBUTION (AA-41). A teacher account created in a browser session that read a
     // How I build article (/js/article.js keeps its slug in sessionStorage ag_article) is
     // marked signupSource "article:<slug>", once. "Created" = this profile has never finished
@@ -333,7 +355,7 @@ async function teacherGoogleSignIn() {
     let user;
     if (current && current.isAnonymous) {
         try {
-            user = (await linkWithPopup(current, provider)).user;
+            user = await linkGoogle(current, provider);
         } catch (e) {
             if (e.code !== 'auth/credential-already-in-use') throw e;
             user = (await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(e))).user;
@@ -845,7 +867,7 @@ async function loadModuleProgress(moduleSlug) {
 
 window.AuthCore = {
     auth, db, appId,
-    startSession, anonymousSessionOnly, waitForAuthReady, markEngaged, writeStudentProfile, accountChange, isGeneratedNickname,
+    startSession, anonymousSessionOnly, waitForAuthReady, markEngaged, writeStudentProfile, accountChange, linkGoogle, isGeneratedNickname,
     whenEngaged: () => engaged,
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,

@@ -66,9 +66,9 @@ before(async () => {
             // Google's popup needs apis.google.com, which the walk can't reach: the emulator
             // takes an unsigned Google credential instead, and the rest of teacherGoogleSignIn
             // (the link, finishTeacherSignIn) runs as it is.
-            .replace('(await linkWithPopup(current, provider)).user', '(await linkWithCredential(current, ts1GoogleCredential())).user')
+            .replace('(await linkWithPopup(user, provider)).user', '(await linkWithCredential(user, ts1GoogleCredential())).user')
             + "\nfunction ts1GoogleCredential() { return GoogleAuthProvider.credential(JSON.stringify({ sub: 'ts1-google-' + Date.now(), email: 'ts1-new-' + Date.now() + '@example.com', email_verified: true, name: 'Ms. New' })); }\n";
-    assert.match(authCore, /linkWithCredential\(current, ts1GoogleCredential\(\)\)/, 'auth-core.js still links a preview visitor with linkWithPopup(current, provider)');
+    assert.match(authCore, /linkWithCredential\(user, ts1GoogleCredential\(\)\)/, 'auth-core.js still links a preview visitor with linkWithPopup(user, provider)');
     assert.match(authCore, /connectAuthEmulator\(auth/, 'auth-core.js still has `const auth = getAuth(app);` to hook');
     assert.match(authCore, /connectFirestoreEmulator\(db/, 'auth-core.js still has `const db = getFirestore(app);` to hook');
     srv = createServer(async (req, res) => {
