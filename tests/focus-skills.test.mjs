@@ -19,9 +19,9 @@ const packs = [
 const ctx = { catalog, registry, packs };
 const NOW = Date.UTC(2026, 11, 19, 15);
 
-test('the picker: every tagged non-Spanish skill, in the four groups, none twice', () => {
+test('the picker: every tagged non-Spanish skill, in its groups, none twice', () => {
     const g = F.groups(catalog, registry);
-    assert.deepEqual(g.map((x) => x.name), ['Getting along', 'Staying safe online', 'Checking what\u2019s true', 'What you post', 'Using AI well']);
+    assert.deepEqual(g.map((x) => x.name), ['Getting along', 'Staying safe online', 'Checking what\u2019s true', 'What you post', 'Using AI well', 'Money', 'Handling conflict', 'Reading the room']);
     const ids = g.flatMap((x) => x.ids);
     assert.equal(new Set(ids).size, ids.length, 'no skill twice');
     assert.deepEqual([...ids].sort(), F.pickable(catalog, registry).sort(), 'every pickable skill is in a group');
@@ -31,13 +31,12 @@ test('the picker: every tagged non-Spanish skill, in the four groups, none twice
 
 test('More topics come from the registry: packs whose labs have no items yet', () => {
     const t = F.topics(registry, packs);
-    // AI Decisions' labs carry items since AA-142, so it is skills now, not a topic.
-    assert.deepEqual(t.map((x) => x.id), ['real-world-ready', 'room-to-think']);
-    assert.equal(t.find((x) => x.id === 'real-world-ready').lab, 'money-as-a-skill');
+    // AI Decisions' labs carry items since AA-142 and Real World Ready's since AA-204: skills now, not topics.
+    assert.deepEqual(t.map((x) => x.id), ['room-to-think']);
     assert.equal(t.find((x) => x.id === 'room-to-think').lab, 'ten-voices-one-source');
     // Once a pack's labs carry items, it drops out.
-    const tagged = registry.map((m) => (m.id === 'money-as-a-skill' ? { ...m, items: { 1: { skills: ['sel.self.pause-reply'] } } } : m));
-    assert.ok(!F.topics(tagged, packs).some((x) => x.id === 'real-world-ready'));
+    const tagged = registry.map((m) => (m.id === 'ten-voices-one-source' ? { ...m, items: { 1: { skills: ['sel.self.pause-reply'] } } } : m));
+    assert.ok(!F.topics(tagged, packs).some((x) => x.id === 'room-to-think'));
 });
 
 test('suggest: ranked by skills taught, ties by pack and registry order', () => {

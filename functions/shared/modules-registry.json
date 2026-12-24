@@ -952,7 +952,7 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
-      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:e6e96fa58032"},
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:abde1e2421fb"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -965,11 +965,18 @@
         "Money as a Skill"
       ],
       "topic": "Money",
-      "blurb": "Money is a skill you practise, not a personality you have.",
+      "blurb": "Splitting a cost, skipping the rush and knowing what's enough.",
       "durationMinutes": 15,
-      "events": ["module_complete", "module_open", "step"],
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["fin.money.fair-split"]},
+        "2": {"skills": ["fin.money.pressure-sale", "fin.money.real-price"]},
+        "3": {"skills": ["fin.money.terms-first"]},
+        "4": {"skills": ["fin.money.enough"]},
+        "5": {"skills": ["fin.money.ask"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
@@ -1025,8 +1032,6 @@
           "code": "Self-Management"
         }
       ],
-      "skillRole": "practices",
-      "practicesSkills": ["fin.money.fair-split", "fin.money.real-price", "fin.money.pressure-sale", "fin.money.terms-first", "fin.money.enough", "fin.money.ask"],
       "status": "reviewed",
       "hub": {
         "icon": "coins",
@@ -1039,7 +1044,7 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
-      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:6ae0669b098b"},
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:7731a35dd47f"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1054,15 +1059,22 @@
       "topic": "Handling conflict",
       "blurb": "Who actually wins an argument, and what it cost them.",
       "durationMinutes": 15,
-      "events": ["module_complete", "module_open", "step"],
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["sel.conflict.third-option"]},
+        "2": {"skills": ["sel.conflict.effective-over-right"]},
+        "3": {"skills": ["sel.conflict.name-pattern"]},
+        "4": {"skills": ["sel.conflict.stay-out"]},
+        "5": {"skills": ["sel.conflict.repair"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
           "code": "escalation-language",
           "status": "draft",
-          "evidence": "docs/goodblocks/real-world-ready-coverage-map.md — Conflict Has a Winner Case 3 (The Cost of Being Right: \"being right is a fact, being effective is a choice\") and Case 6 (When You're the One Who's Wrong). NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/real-world-ready-coverage-map.md — Conflict Has a Winner (AA-204 rebuild) Case 3 (Four messages in: send the proof once instead of arguing on) and Case 4 (Four canceled plans: name the pattern without \"You always do this\")."
         },
         {
           "framework": "CASEL",
@@ -1073,8 +1085,6 @@
           "code": "Self-Management"
         }
       ],
-      "skillRole": "practices",
-      "practicesSkills": ["sel.conflict.third-option", "sel.conflict.name-pattern", "sel.conflict.stay-out", "sel.conflict.effective-over-right", "sel.conflict.repair"],
       "status": "reviewed",
       "hub": {
         "icon": "merge",
@@ -1087,7 +1097,7 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
-      "shareCopy": {"what": "you'll make a first read of five people, then check each one.", "lookFor": "what you missed the first time.", "shareQuestion": "Which first read in the lesson was wrong, and what changed it?", "reviewedFor": "sha256:db3bcb729415"},
+      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:3ef9571227c9"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1100,25 +1110,30 @@
         "Reading the Room"
       ],
       "topic": "Reading the room",
-      "blurb": "Five first reads, and what checking one would have changed.",
+      "blurb": "What to do with your first guess about somebody.",
       "durationMinutes": 15,
-      "events": ["module_complete", "module_open", "step"],
+      "events": ["audio_mode", "choice", "module_complete", "module_open", "step"],
       "mastery": null,
       "evidence": [],
+      "items": {
+        "1": {"skills": ["sel.social.check-the-read"]},
+        "2": {"skills": ["sel.social.more-than-first-impression"]},
+        "3": {"skills": ["sel.social.not-about-me"]},
+        "4": {"skills": ["sel.social.adjust-live"]},
+        "5": {"skills": ["sel.social.check-in-gently"]}
+      },
       "skillTags": [
         {
           "framework": "internal",
           "code": "perspective-checking",
           "status": "draft",
-          "evidence": "docs/goodblocks/real-world-ready-coverage-map.md — Reading the Room Case 2 (Three Rungs Up: the inference ladder that separates what Mira was actually told from what she concluded, \"about three rungs wide\") is the primary evidence; all five interactive Cases (2 through 6) exercise it directly, which the coverage map calls the best-evidenced row of the seven GoodBlocks. NEW THIS SPRINT."
+          "evidence": "docs/goodblocks/real-world-ready-coverage-map.md — Reading the Room (AA-204 rebuild) Case 2 (Three short texts: what the texts say against what Marcus guessed) is the primary evidence; Cases 3 and 4 (The new kid, \"Books out. Now.\") check a first read against more signs."
         },
         {
           "framework": "CASEL",
           "code": "Social Awareness"
         }
       ],
-      "skillRole": "practices",
-      "practicesSkills": ["sel.social.check-the-read", "sel.social.more-than-first-impression", "sel.social.not-about-me", "sel.social.adjust-live", "sel.social.check-in-gently"],
       "status": "reviewed",
       "hub": {
         "icon": "glasses",
@@ -1131,10 +1146,15 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:78519ff2d566"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:e72a1821ae4f"},
+      "topics": [
+        { "id": "money", "name": "Money as a Skill" },
+        { "id": "conflict", "name": "Conflict Has a Winner" },
+        { "id": "reading-room", "name": "Reading the Room" }
+      ],
       "stepsTotal": 24,
       "stepLabel": "scenarios answered",
-      "blurb": "Real-world situations covering conflict, money and reading the room. No right answers — just better ones.",
+      "blurb": "What would you actually do? Three topics, 8 real situations in each: money, conflict and reading the room. Do one, or all three for the badge.",
       "type": "challenge",
       "classFormat": "solo",
       "icon": "challenge",
@@ -1146,34 +1166,35 @@
       ],
       "badgeThreshold": 64,
       "maxScore": 72,
-      "durationMinutes": 20,
+      "durationMinutes": 30,
+      "minutes": "About 10 min a topic",
       "events": ["choice", "module_complete", "module_open", "step"],
       "mastery": { "field": "finalScore", "atLeast": 64 },
       "evidence": [],
       "items": {
         "0": {"skills": ["fin.money.fair-split"]},
-        "1": {"skills": ["fin.money.fair-split"]},
-        "2": {"skills": ["fin.money.real-price"]},
+        "1": {"skills": ["sel.social.check-the-read"]},
+        "2": {"skills": ["sel.conflict.third-option"]},
         "3": {"skills": ["fin.money.pressure-sale"]},
-        "4": {"skills": ["fin.money.terms-first"]},
-        "5": {"skills": ["fin.money.terms-first"]},
-        "6": {"skills": ["fin.money.enough"]},
-        "7": {"skills": ["fin.money.ask"]},
-        "8": {"skills": ["sel.conflict.third-option"]},
-        "9": {"skills": ["sel.conflict.name-pattern"]},
-        "10": {"skills": ["sel.conflict.third-option"]},
-        "11": {"skills": ["sel.conflict.stay-out"]},
-        "12": {"skills": ["sel.conflict.repair"]},
-        "13": {"skills": ["sel.conflict.effective-over-right"]},
-        "14": {"skills": ["sel.conflict.effective-over-right"]},
-        "15": {"skills": ["sel.conflict.repair"]},
-        "16": {"skills": ["sel.social.check-the-read"]},
-        "17": {"skills": ["sel.social.check-the-read"]},
-        "18": {"skills": ["sel.social.more-than-first-impression"]},
-        "19": {"skills": ["sel.social.not-about-me"]},
-        "20": {"skills": ["sel.social.adjust-live"]},
-        "21": {"skills": ["sel.social.check-the-read"]},
-        "22": {"skills": ["sel.social.check-in-gently"]},
+        "4": {"skills": ["sel.social.adjust-live"]},
+        "5": {"skills": ["sel.conflict.effective-over-right"]},
+        "6": {"skills": ["fin.money.terms-first"]},
+        "7": {"skills": ["sel.social.more-than-first-impression"]},
+        "8": {"skills": ["sel.conflict.repair"]},
+        "9": {"skills": ["fin.money.real-price"]},
+        "10": {"skills": ["sel.social.check-the-read"]},
+        "11": {"skills": ["sel.conflict.name-pattern"]},
+        "12": {"skills": ["fin.money.enough"]},
+        "13": {"skills": ["sel.conflict.stay-out"]},
+        "14": {"skills": ["sel.social.check-in-gently"]},
+        "15": {"skills": ["fin.money.ask"]},
+        "16": {"skills": ["sel.social.not-about-me"]},
+        "17": {"skills": ["fin.money.fair-split"]},
+        "18": {"skills": ["sel.conflict.effective-over-right"]},
+        "19": {"skills": ["sel.social.check-the-read"]},
+        "20": {"skills": ["fin.money.terms-first"]},
+        "21": {"skills": ["sel.conflict.third-option"]},
+        "22": {"skills": ["sel.conflict.repair"]},
         "23": {"skills": ["sel.social.check-the-read"]}
       },
       "skillTags": [],

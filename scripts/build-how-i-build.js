@@ -440,6 +440,8 @@ function renderSitemap() {
         let u = '/' + p.file.replace(/^public\//, '').replace(/index\.html$/, '');
         if (u.includes('/how-i-build/')) continue;
         urls.push(u);
+        // AA-204: a print page with no site nav, so PAGES can't list it.
+        if (p.slug === 'for-teachers') urls.push('/for-teachers/real-world-ready-paper/');
     }
     urls.push('/how-i-build/', ...articles.map((a) => `/how-i-build/${a.slug}/`));
     const uniq = [...new Set(urls)];

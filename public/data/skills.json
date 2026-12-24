@@ -614,8 +614,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 0
+        "module": "money-as-a-skill",
+        "step": 1
       }
     },
     "fin.money.real-price": {
@@ -627,7 +627,7 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
+        "module": "money-as-a-skill",
         "step": 2
       }
     },
@@ -640,8 +640,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 3
+        "module": "money-as-a-skill",
+        "step": 2
       }
     },
     "fin.money.terms-first": {
@@ -653,8 +653,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 4
+        "module": "money-as-a-skill",
+        "step": 3
       }
     },
     "fin.money.enough": {
@@ -666,8 +666,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 6
+        "module": "money-as-a-skill",
+        "step": 4
       }
     },
     "fin.money.ask": {
@@ -679,8 +679,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 7
+        "module": "money-as-a-skill",
+        "step": 5
       }
     },
     "sel.conflict.third-option": {
@@ -692,8 +692,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 8
+        "module": "conflict-has-a-winner",
+        "step": 1
       }
     },
     "sel.conflict.name-pattern": {
@@ -705,8 +705,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 9
+        "module": "conflict-has-a-winner",
+        "step": 3
       }
     },
     "sel.conflict.stay-out": {
@@ -718,8 +718,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 11
+        "module": "conflict-has-a-winner",
+        "step": 4
       }
     },
     "sel.conflict.effective-over-right": {
@@ -731,8 +731,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 13
+        "module": "conflict-has-a-winner",
+        "step": 2
       }
     },
     "sel.conflict.repair": {
@@ -744,8 +744,8 @@
         "CASEL Self-Management"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 12
+        "module": "conflict-has-a-winner",
+        "step": 5
       }
     },
     "sel.social.check-the-read": {
@@ -756,8 +756,8 @@
         "CASEL Social Awareness"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 16
+        "module": "reading-the-room",
+        "step": 1
       }
     },
     "sel.social.more-than-first-impression": {
@@ -768,8 +768,8 @@
         "CASEL Social Awareness"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 18
+        "module": "reading-the-room",
+        "step": 2
       }
     },
     "sel.social.not-about-me": {
@@ -780,8 +780,8 @@
         "CASEL Social Awareness"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 19
+        "module": "reading-the-room",
+        "step": 3
       }
     },
     "sel.social.adjust-live": {
@@ -792,8 +792,8 @@
         "CASEL Social Awareness"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 20
+        "module": "reading-the-room",
+        "step": 4
       }
     },
     "sel.social.check-in-gently": {
@@ -804,8 +804,8 @@
         "CASEL Social Awareness"
       ],
       "reteach": {
-        "module": "rwr-challenge",
-        "step": 22
+        "module": "reading-the-room",
+        "step": 5
       }
     },
     "dc.info.count-origins": {
