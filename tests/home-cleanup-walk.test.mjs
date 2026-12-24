@@ -10,10 +10,11 @@
 //   4. The four AI Decisions Labs show four different pictures, each with its lead medal.
 //   5. An option marked with the arrow keys stays marked when the badges load late.
 //   6. A crowded top bar settles on one layout, however wide the text renders.
+//   7. The teacher's roster download gives a file with no email in it.
 // Skips (does not fail) without Playwright or without a built demo.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -166,5 +167,24 @@ test('a crowded top bar settles, however wide the text renders', { skip, timeout
         }));
         assert.ok(settled, `letter-spacing ${px.toFixed(1)}px: the bar never stops changing its layout`);
     }
+    await ctx.close();
+});
+
+test('the roster download gives a file, and no email is in it', { skip, timeout: 120000 }, async () => {
+    const { ctx, page } = await start('t-pro', 1366, 900);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.locator('.sc-tabs [data-sc-view="class"]').first().click();
+    await page.locator('.sc-ctabs [data-sc-view="students"]').click();
+    const button = page.locator('#btn-export-csv');
+    await button.waitFor({ state: 'visible', timeout: WAIT });
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), button.click()]);
+    assert.deepEqual(errors, [], 'the button raised no error');
+    assert.ok(file, 'the button downloads a file');
+    assert.match(file.suggestedFilename(), /-roster\.csv$/);
+    const text = readFileSync(await file.path(), 'utf8');
+    assert.match(text.split('\n')[0], /^"Name","Last Active"/);
+    assert.ok(text.trim().split('\n').length > 1, 'one row per student');
+    assert.ok(!/@|email/i.test(text), 'no email in the file');
     await ctx.close();
 });
