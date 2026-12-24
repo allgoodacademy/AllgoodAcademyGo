@@ -18,7 +18,7 @@
 //    progress, no tally, no student-stream event; only the teacher-stream video_present.
 // 5. The player: keys (K, arrows, M, C), the speed menu, captions on by default and remembered
 //    across a reload, 44 px targets and no sideways scroll, at 1366×768 and 390×844.
-// 6. AA-197: the teacher's Class tab comes up even when the page's first database call is dropped,
+// 6. AA-197: the teacher's Class tab comes up even when the database can't be reached at first,
 //    or the sign-in check is slow; closing the Assign sheet while it saves breaks nothing.
 // axe (WCAG 2.0–2.2 A/AA) finds nothing on the video page (player, start card, stop card, the
 // transcript) or the dashboard's Videos tab, at 1366 and 390 px.
@@ -563,10 +563,11 @@ test('5: the player: keys, speed, captions remembered, 44 px targets, axe at 136
 // in that state on the old code: the teacher's profile, read once, refused after one dropped
 // connection; and a new anonymous student made over her sign-in when checking it took over 8 seconds.
 for (const [what, fault] of [
-    ['the first database call is dropped', async (page) => {
-        let dropped = 0;
-        await page.route((u) => u.host === EMU && u.pathname.includes('Listen'), (r) => (dropped++ ? r.continue() : r.abort('connectionreset')));
-        return () => page.waitForEvent('console', { predicate: (m) => m.text().includes('[Dashboard] profile'), timeout: 20000 });
+    ['the database can\'t be reached at first', async (page) => {
+        // Every call is dropped until the profile read has failed, whichever call goes first.
+        let back = false;
+        await page.route((u) => u.host === EMU && u.pathname.includes('Listen'), (r) => (back ? r.continue() : r.abort('connectionreset')));
+        return () => page.waitForEvent('console', { predicate: (m) => m.text().includes('[Dashboard] profile'), timeout: 20000 }).then(() => { back = true; });
     }],
     ['the sign-in check takes over 8 seconds', async (page) => {
         let slow = 0;
