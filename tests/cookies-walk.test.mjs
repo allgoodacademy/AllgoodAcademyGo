@@ -45,7 +45,11 @@ const STUDENT_PAGES = {
     Historia: '/espanol/la-selva/', Estampa: '/espanol/estampas/heredia/n1/', Práctica: '/espanol/ser-o-estar/', Video: '/videos/why-your-brain/why-you-cant-make-yourself-start/',
 };
 const WAYS = { normal: {}, off: { off: true }, gpc: { gpc: true } };
-const GOOGLE_COUNTING = /googletagmanager\.com|google-analytics\.com|doubleclick\.net|^https:\/\/www\.google\.com\//;
+const GOOGLE_COUNTING = /googletagmanager\.com|google-analytics\.com|doubleclick\.net|^https:\/\/www\.google\.com\/(?!images\/cleardot\.gif\?)/;
+// Not counting: when a connection to the database fails, Google's Firestore library fetches this one
+// blank image to see whether the network is up. A slow CI machine sets it off. Every other
+// www.google.com address still counts (/g/collect is Analytics' fallback, /pagead and /ccm are ads).
+const NETWORK_PROBE = 'https://www.google.com/images/cleardot.gif';
 const STAND_IN = `(function () {
   var id = new URL(document.currentScript.src).searchParams.get('id');
   document.cookie = '_ga=GA1.1.1.1; path=/; max-age=63072000';
@@ -93,12 +97,14 @@ before(async () => {
 after(async () => { if (browser) await browser.close(); if (srv) srv.close(); });
 
 // A clean browser. `google` collects every request to Google's counting and advertising addresses.
-async function visitor({ off = false, gpc = false, width = 1366, height = 768 } = {}) {
+async function visitor({ off = false, gpc = false, dbDown = false, width = 1366, height = 768 } = {}) {
     const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 });
-    const google = [], errors = [];
+    const google = [], errors = [], probes = [];
     const emu = new Set([EMU, AUTH_EMU]);
     await ctx.route('**/*', (r) => {
         const url = r.request().url(), u = new URL(url);
+        if (url.startsWith(NETWORK_PROBE)) probes.push(url);
+        if (dbDown && u.host === EMU) return r.abort();
         if (GOOGLE_COUNTING.test(url)) {
             google.push(url);
             return u.host === 'www.googletagmanager.com' ? r.fulfill({ status: 200, contentType: 'text/javascript', body: STAND_IN }) : r.fulfill({ status: 204, body: '' });
@@ -112,7 +118,7 @@ async function visitor({ off = false, gpc = false, width = 1366, height = 768 } 
     }, { off, gpc });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
-    return { ctx, page, google, errors };
+    return { ctx, page, google, errors, probes };
 }
 const gaCookies = async (ctx) => (await ctx.cookies()).map((c) => c.name).filter((n) => n.startsWith('_g')).sort();
 const ids = (google) => google.filter((u) => u.includes('googletagmanager')).map((u) => new URL(u).searchParams.get('id'));
@@ -167,6 +173,17 @@ test('a student: Home and one lesson of each type ask Google Analytics for nothi
         assert.equal(await page.evaluate(() => typeof window.gtag), 'undefined', name);
         await ctx.close();
     });
+});
+
+test('a student whose database connection fails: only the network probe, still nothing to Google Analytics', { skip: skipEmu, timeout: 60000 }, async () => {
+    const { ctx, page, google, probes } = await visitor({ dbDown: true });
+    await page.goto(base + STUDENT_PAGES.Simulation, { waitUntil: 'load' });
+    for (let i = 0; i < 80 && !probes.length; i++) await page.waitForTimeout(500);
+    assert.ok(probes.length, 'the probe was set off');
+    assert.deepEqual(google, []);
+    assert.deepEqual((await ctx.cookies()).map((c) => c.name), []);
+    assert.equal(await page.evaluate(() => typeof window.gtag), 'undefined');
+    await ctx.close();
 });
 
 test('a signed-in teacher: the dashboard and the sign-in page count, unless turned off or Global Privacy Control', { skip: skipEmu, timeout: 120000 }, async () => {
