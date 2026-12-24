@@ -170,7 +170,12 @@ async function anonymousSessionOnly() {
     if (existing) return existing;
     if (auth.currentUser) return auth.currentUser;
     if (!anonSignIn) {
-        anonSignIn = signInAnonymously(auth).then((cred) => cred.user).finally(() => { anonSignIn = null; });
+        // AA-197: "no answer in 8 seconds" is not "nobody is signed in". A new student made then
+        // replaces the teacher, or the student with a save, whose session was still being checked.
+        // signInAnonymously() waits for that same check anyway, so asking first costs no time.
+        anonSignIn = auth.authStateReady()
+            .then(() => auth.currentUser || signInAnonymously(auth).then((cred) => cred.user))
+            .finally(() => { anonSignIn = null; });
     }
     return anonSignIn;
 }
@@ -184,6 +189,19 @@ let profileQueue = Promise.resolve();
 function writeStudentProfile(user, fields = {}) {
     const run = profileQueue.then(() => doWriteStudentProfile(user, fields));
     profileQueue = run.catch(() => {});
+    return run;
+}
+
+// --- ONE CHANGE TO THE SIGN-IN AT A TIME (AA-197). Linking a password (a save code, a teacher's
+// email account) ends the session's older tokens on the server. A nickname write (updateProfile)
+// sent with the old token but read after the link is refused (TOKEN_EXPIRED), and the SDK answers
+// that by signing the student out, just as their save landed. So a link waits for a nickname write
+// already on its way, and a nickname write waits for a link. No time limit here: the SDK gives up
+// on a hung call itself, and going ahead early is what loses the session.
+let accountQueue = Promise.resolve();
+function accountChange(change) {
+    const run = accountQueue.then(change);
+    accountQueue = run.catch(() => {});
     return run;
 }
 
@@ -202,7 +220,7 @@ async function doWriteStudentProfile(user, fields) {
         displayName,
     }, { merge: true });
     if (user.displayName !== displayName) {
-        try { await updateProfile(user, { displayName }); } catch (e) { console.error('[AuthCore] updateProfile failed', e); }
+        try { await accountChange(() => updateProfile(user, { displayName })); } catch (e) { console.error('[AuthCore] updateProfile failed', e); }
     }
     return displayName;
 }
@@ -300,7 +318,7 @@ async function teacherEmailSignIn(email, password, mode) {
     if (mode === 'create') {
         const current = auth.currentUser;
         user = current && current.isAnonymous
-            ? (await linkWithCredential(current, EmailAuthProvider.credential(email, password))).user
+            ? (await accountChange(() => linkWithCredential(current, EmailAuthProvider.credential(email, password)))).user
             : (await createUserWithEmailAndPassword(auth, email, password)).user;
     } else {
         user = (await signInWithEmailAndPassword(auth, email, password)).user;
@@ -791,7 +809,7 @@ async function loadModuleProgress(moduleSlug) {
 
 window.AuthCore = {
     auth, db, appId,
-    startSession, anonymousSessionOnly, waitForAuthReady, markEngaged, writeStudentProfile, isGeneratedNickname,
+    startSession, anonymousSessionOnly, waitForAuthReady, markEngaged, writeStudentProfile, accountChange, isGeneratedNickname,
     whenEngaged: () => engaged,
     teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
     markSignedIn, markAccount, clearSignedIn,

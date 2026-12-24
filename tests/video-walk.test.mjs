@@ -18,6 +18,8 @@
 //    progress, no tally, no student-stream event; only the teacher-stream video_present.
 // 5. The player: keys (K, arrows, M, C), the speed menu, captions on by default and remembered
 //    across a reload, 44 px targets and no sideways scroll, at 1366×768 and 390×844.
+// 6. AA-197: the teacher's Class tab comes up even when the page's first database call is dropped,
+//    or the sign-in check is slow; closing the Assign sheet while it saves breaks nothing.
 // axe (WCAG 2.0–2.2 A/AA) finds nothing on the video page (player, start card, stop card, the
 // transcript) or the dashboard's Videos tab, at 1366 and 390 px.
 //
@@ -555,4 +557,50 @@ test('5: the player: keys, speed, captions remembered, 44 px targets, axe at 136
         assert.deepEqual(errors, [], `no console errors at ${w}`);
         await ctx.close();
     }
+});
+
+// AA-197: this walk stuck in CI waiting for the Class tab (2026-12-24). Both of these leave a page
+// in that state on the old code: the teacher's profile, read once, refused after one dropped
+// connection; and a new anonymous student made over her sign-in when checking it took over 8 seconds.
+for (const [what, fault] of [
+    ['the first database call is dropped', async (page) => {
+        let dropped = 0;
+        await page.route((u) => u.host === EMU && u.pathname.includes('Listen'), (r) => (dropped++ ? r.continue() : r.abort('connectionreset')));
+        return () => page.waitForEvent('console', { predicate: (m) => m.text().includes('[Dashboard] profile'), timeout: 20000 });
+    }],
+    ['the sign-in check takes over 8 seconds', async (page) => {
+        let slow = 0;
+        await page.route(/accounts:lookup/, async (r) => { if (!slow++) await sleep(9500); await r.continue(); });
+        return () => page.waitForEvent('console', { predicate: (m) => m.text().includes('auth state did not resolve in time'), timeout: 20000 });
+    }],
+]) {
+    test(`6: the Class tab still comes up when ${what}`, { skip, timeout: 120000 }, async () => {
+        const T = await teacherPage();
+        const t = T.page;
+        // Away from the site first, so the fault meets the new page and not the old one's calls.
+        await t.goto('about:blank');
+        const happened = (await fault(t))();
+        await t.goto(`${base}/#class`);
+        await happened;
+        await t.waitForSelector('#btn-assign-several', { state: 'visible', timeout: 20000 });
+        assert.equal(await t.evaluate(() => window.AuthCore.auth.currentUser.uid), TEACHER.uid);
+        await T.ctx.close();
+    });
+}
+
+test('6: closing the Assign sheet while it saves: no error, and she is told it worked', { skip, timeout: 120000 }, async () => {
+    const T = await teacherPage();
+    const t = T.page;
+    await t.goto(`${base}/#videos`);
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 20000 });
+    await t.click(`#sc-videos-rows [data-id="${EP1.id}"]`);
+    await t.click(`#sc-detail [data-t="assign"][data-tid="${EP1.id}"]`);
+    await t.waitForSelector('#sc-assign[open] [data-asdone]', { timeout: 5000 });
+    await t.route((u) => u.host === EMU, async (r) => { await sleep(1000); await r.continue(); });
+    await t.click('#sc-assign [data-asdone]');
+    await t.keyboard.press('Escape');
+    assert.equal(await t.locator('#sc-assign[open]').count(), 0, 'closed while saving');
+    await t.getByText(`${EP1.name} assigned to the whole class`).first().waitFor({ state: 'attached', timeout: 20000 });
+    assert.deepEqual(T.errors, []);
+    await T.ctx.close();
 });

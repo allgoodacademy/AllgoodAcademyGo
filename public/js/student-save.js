@@ -252,7 +252,8 @@ async function linkNewCode() {
     for (let tries = 0; ; tries++) {
         keepPending({ uid: user.uid, code });
         try {
-            await linkWithCredential(user, EmailAuthProvider.credential(await saveEmail(code), code));
+            const credential = EmailAuthProvider.credential(await saveEmail(code), code);
+            await core().accountChange(() => linkWithCredential(user, credential));   // AA-197: never beside a nickname write
             return code;
         } catch (e) {
             // A code someone already has (vanishingly rare): draw another.
@@ -277,6 +278,10 @@ export async function saveWithCode(name) {
     // Only for the session it was asked for: checking it from another one would switch accounts.
     if (!code && attempt && (!now || now.uid === attempt.uid) && await wentThrough(attempt)) code = attempt.code;
     if (!code) code = await linkNewCode();
+    // AA-197: the session ended as the link landed (signed out in another tab, say). The code is
+    // saved, so sign back in with it. If that can't be done now, the code is still held in
+    // `attempt` and PENDING_KEY for the next press: it is let go only once there is a student.
+    if (!core().auth.currentUser && !(attempt && await wentThrough(attempt))) throw Object.assign(new Error('the session ended'), { code: 'save/session-ended' });
     const user = core().auth.currentUser;
     forgetCodes();
     made = { uid: user.uid, code };
