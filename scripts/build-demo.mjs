@@ -13,6 +13,7 @@
 //     every root folder → /demo/<folder>/) and mock/boot.js first in every page's <head>,
 //     plus <meta name="robots" content="noindex">, and takes out Google's tag scripts;
 //   - rewrites root-absolute src/href/action/poster and CSS url() to stay inside /demo/;
+//   - makes room for the "Viewing as" bar in every page's sizes (scripts/demo/room.mjs);
 //   - makes the demo's root index.html the dashboard (the site's "/" is the dashboard).
 // It then checks that every Firebase name a page imports is one the stand-ins export, and
 // that no page left in the demo still loads Google's tags. public/demo/ is generated and
@@ -20,6 +21,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { makeRoom, makeRoomCss } from './demo/room.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -50,7 +52,16 @@ const CSSURL = /url\((\s*["']?)\/(?!\/)/g;
 const GTAG_SRC = /<script\b[^>]*\bsrc\s*=\s*["']https:\/\/www\.googletagmanager\.com\/[^"']*["'][^>]*>\s*<\/script>\s*/gi;
 const ROBOTS = /<meta\s+name=["']robots["'][^>]*>\s*/gi;
 const HEAD = /<head(\s[^>]*)?>/i;
+const STYLE = /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi;
+
+// <style> blocks as stylesheets; style="" attributes and scripts that write styles, value by value.
+function roomHtml(s) {
+    let out = '', at = 0;
+    for (const m of s.matchAll(STYLE)) { out += makeRoom(s.slice(at, m.index)) + m[1] + makeRoomCss(m[2]) + m[3]; at = m.index + m[0].length; }
+    return out + makeRoom(s.slice(at));
+}
 export function rewriteHtml(s, importMap) {
+    s = roomHtml(s);
     s = s.replace(GTAG_SRC, '').replace(ROBOTS, '');
     s = s.replace(ATTR, (m, a, q) => `${a}${q}${BASE}`).replace(CSSURL, (m, q) => `url(${q}${BASE}`);
     const head = `<script type="importmap">${JSON.stringify(importMap)}</script><script src="${BASE}mock/boot.js"></script><meta name="robots" content="noindex, nofollow">`;
@@ -104,7 +115,9 @@ function build() {
         let s = readFileSync(join(MOCK_SRC, f), 'utf8');
         if (f === 'boot.js') {
             if (!s.includes('__PERSONAS__')) throw new Error('boot.js has no __PERSONAS__ placeholder');
-            s = s.replace('__PERSONAS__', JSON.stringify(personas));
+            if (!s.includes('/*__ROOM__*/')) throw new Error('boot.js has no __ROOM__ placeholder');
+            const room = readFileSync(join(ROOT, 'scripts/demo/room.mjs'), 'utf8').replace(/^export /gm, '');
+            s = s.replace('__PERSONAS__', () => JSON.stringify(personas)).replace('/*__ROOM__*/', () => room);
         }
         writeFileSync(join(OUT, 'mock', f), s);
     }

@@ -253,7 +253,7 @@
     {
       "id": "read-the-signal",
       "name": "Read the Signal",
-      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:b8b562d5947b"},
+      "shareCopy": {"what": "you'll sort real messages and app requests into safe or not safe.", "lookFor": "the clues that give a scam away.", "shareQuestion": "What is one sign that told you a message was not safe?", "reviewedFor": "sha256:7587167bd4dc"},
       "stepsTotal": 10,
       "stepLabel": "rounds played",
       "blurb": "Safe or not safe? Ten real DMs, app permissions and follow requests a round.",

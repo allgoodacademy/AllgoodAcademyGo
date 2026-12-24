@@ -56,7 +56,7 @@ async function asPersona(id, check) {
     const { ctx, page, errors } = await open(`/demo/?persona=${id}`);
     try {
         await page.waitForSelector('#aa-bar', { timeout: WAIT });
-        const bar = await page.textContent('#aa-bar');
+        const bar = await page.textContent('#aa-bar .bar');
         assert.match(bar, new RegExp(`Viewing as: ${PERSONAS.find((p) => p.id === id).name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
         assert.match(bar, /Demo with sample students\. Nothing here is real or saved\./);
         await check(page);
