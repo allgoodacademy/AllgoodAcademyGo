@@ -2562,6 +2562,62 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
   });
 }
 
+// ------------------------------------------------------------------------------------------
+// THE TOTALS ACCOUNT (AA-193, rules 17d and 19): reads insider_totals and uses the Channels
+// forms. Everything else is refused, its own profile, session, rating and message too.
+{
+  console.log('\nTHE TOTALS ACCOUNT (AA-193)');
+  const A = (db, ...p) => doc(db, 'artifacts', APP, ...p);
+  const C = (db, ...p) => collection(db, 'artifacts', APP, ...p);
+  const TOKEN = { email: 'totals@example.com', firebase: { sign_in_provider: 'password', identities: { email: ['totals@example.com'] } } };
+  const bot = env.authenticatedContext('totals_1', { ...TOKEN, totals: true }).firestore();
+  const plain = env.authenticatedContext('totals_2', { ...TOKEN, email: 'someone@example.com' }).firestore();
+  // Made-up rows in every place a person's data lives, some of them the account's own.
+  const HOLDS = ['users', 'sessions', 'events', 'messages', 'course_feedback', 'classrooms', 'classroom_members', 'classroom_assignments', 'class_summary', 'insider_summary', 'insider_people', 'insider_daily',
+    'insider_alltime', 'config', 'insider', 'teacher_plans', 'teacher_free_class', 'teacher_pro_use', 'teacher_checkins', 'teacher_contacts', 'teacher_notices', 'rescue_notes', 'stripe_events', 'stripe_unmatched',
+    'admin_audit', 'topic_selections', 'recruit_codes', 'pageviews_daily', 'article_daily', 'channels_daily', 'channel_config'];
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    for (const c of HOLDS) for (const id of ['tot_x', 'totals_1']) await setDoc(A(db, c, id), { uid: 'totals_1', teacherUid: 'totals_1', senderUid: 'totals_1', toUid: 'totals_1', rating: 4, feedback: 'made up', timestamp: 1 });
+    await setDoc(A(db, 'users', 'totals_1', 'game_scores', 'g'), { gameName: 'x' });
+    await setDoc(A(db, 'users', 'totals_1', 'game_scores', 'g', 'scenario_attempts', '0'), { score: 3 });
+    await setDoc(A(db, 'users', 'totals_1', 'module_progress', 'ddc'), { step: 1 });
+    await setDoc(A(db, 'users', 'totals_1', 'launches', 'l'), { courseName: 'x' });
+    for (const k of ['overview', 'modules', 'questions']) await setDoc(A(db, 'insider_totals', k), { asOf: 1 });
+  });
+  await it('it reads the totals documents; so does the admin', async () => {
+    for (const db of [bot, admin]) { await assertSucceeds(getDoc(A(db, 'insider_totals', 'overview'))); await assertSucceeds(getDocs(C(db, 'insider_totals'))); }
+  });
+  await it('nobody else reads them, the same login without the claim included, and nobody writes them', async () => {
+    for (const db of [plain, teacher, student, guest, env.unauthenticatedContext().firestore()]) await assertFails(getDoc(A(db, 'insider_totals', 'overview')));
+    for (const db of [bot, admin]) await assertFails(setDoc(A(db, 'insider_totals', 'overview'), { asOf: 2 }));
+  });
+  for (const c of HOLDS) await it(`it can't read ${c}: not one, not its own, not the list`, async () => {
+    await assertFails(getDoc(A(bot, c, 'tot_x'))); await assertFails(getDoc(A(bot, c, 'totals_1'))); await assertFails(getDocs(C(bot, c)));
+    await assertFails(getDocs(query(C(bot, c), where('uid', '==', 'totals_1')))); await assertFails(getDocs(query(C(bot, c), where('teacherUid', '==', 'totals_1'))));
+  });
+  await it("it can't read scores, answers, progress or launches, by path or as a group", async () => {
+    for (const p of [['game_scores', 'g'], ['game_scores', 'g', 'scenario_attempts', '0'], ['module_progress', 'ddc'], ['launches', 'l']]) await assertFails(getDoc(A(bot, 'users', 'totals_1', ...p)));
+    for (const g of ['game_scores', 'scenario_attempts', 'module_progress', 'launches']) await assertFails(getDocs(collectionGroup(bot, g)));
+  });
+  await it("it can't make itself a profile, a class, a session, an event, a rating or a message", async () => {
+    await assertFails(setDoc(U(bot, 'totals_1'), { role: 'student', displayName: 'x' })); await assertFails(createClass(bot, 'totals_1', 'TOTBOT', {}));
+    await assertFails(setDoc(A(bot, 'sessions', 'tb'), { uid: 'totals_1', module: 'ddc', startedAt: 1 })); await assertFails(setDoc(A(bot, 'events', 'tb'), { uid: 'totals_1', event: 'x', ts: 1 }));
+    await assertFails(setDoc(A(bot, 'course_feedback', 'totals_1_ddc'), { uid: 'totals_1', rating: 5, feedback: '', gameName: 'x', source: 'ddc' }));
+    await assertFails(addDoc(C(bot, 'messages'), { senderUid: 'totals_1', text: 'hi', source: 'About' }));
+    await assertFails(setDoc(MEMBER(bot, 'KM7QPD', 'totals_1'), { classroomCode: 'KM7QPD', uid: 'totals_1' }));
+    await assertFails(setDoc(A(bot, 'channel_config', 'main'), { ga4Product: '1' }));
+  });
+  const SNAP = { date: '2026-12-22', schemaVersion: 1, source: 'agent', listings: 1, pageviews: 2, downloads: 1, wishlists: 0, sales: 0, reviews: 0, followers: 1, actions: [], savedAt: Timestamp.now(), savedBy: 'totals@example.com' };
+  const FORMS = [['social_weekly', '2026-W51', { week: '2026-W51', platforms: { facebook: { posts: 2 } } }], ['tpt_monthly', '2026-11', { month: '2026-11', units: 1, gross: 5, net: 3 }], ['tpt_snapshots', '2026-12-22', SNAP],
+    ['tpt_listings', '123', { schemaVersion: 1, title: 'x', hub: 'Labs', paid: false, aliases: [], notes: [], firstSeen: '2026-12-22', lastSeen: '2026-12-22', removedOn: null, updatedAt: Timestamp.now() }]];
+  for (const [c, id, data] of FORMS) await it(`Channels: it reads and saves ${c}, within the same limits, and can't delete`, async () => {
+    await assertSucceeds(setDoc(A(bot, c, id), data)); await assertSucceeds(setDoc(A(bot, c, id), data)); await assertSucceeds(getDocs(C(bot, c)));
+    await assertFails(setDoc(A(bot, c, id), { ...data, student: 'x' })); await assertFails(deleteDoc(A(bot, c, id)));
+    await assertFails(setDoc(A(plain, c, id), data)); await assertSucceeds(deleteDoc(A(admin, c, id)));
+  });
+}
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

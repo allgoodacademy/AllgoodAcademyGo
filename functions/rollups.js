@@ -53,6 +53,7 @@
 'use strict';
 
 const { latestPerStudent, savedMs } = require('./ratings');
+const TOTALS = require('./totals');   // AA-193: insider_totals, what an AI tool may read
 
 const DAY = 86400000;
 const RANGES = [7, 30, 90, 0];
@@ -1067,7 +1068,26 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     Object.values(classSummaries).forEach((c) => { c.checkinAgain = path.againByModule; });
     delete path.againByModule;
 
-    return { overview, path, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, daysError, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
+    // ---- TOTALS (AA-193): the exact figures behind functions/totals.js, which rounds and hides
+    // before anything is written. Never written as they are. Everyone who learned, visitors with
+    // no profile too (games and simulations make none); teachers and test accounts are out.
+    // RETURNING: learned in the range, and on two or more different days ever.
+    const totals = (() => {
+        const acts = [...U.values()].filter((u) => u.orphan || isLearner(u)).map((u) => {
+            const at = [...u.rec.sessions.map((s) => ({ ms: s.startMs || s.lastMs, done: M.isFinished(s) })), ...u.rec.scores.map((s) => ({ ms: toMs(s.lastUpdated), done: M.isFinished(s) }))].filter((x) => x.ms > 0);
+            return { at, last: Math.max(0, ...at.map((x) => x.ms)), days: new Set(at.map((x) => dayKey(x.ms))).size };
+        }).filter((x) => x.last > 0);
+        const overall = Object.fromEntries(RANGES.map((r) => {
+            const a = since(r), ls = acts.filter((x) => x.last >= a), rated = feedback.filter((f) => f.uid && isRating(f.rating) && f.ms >= a);
+            return [r, {
+                learners: ls.length, finished: ls.filter((x) => x.at.some((y) => y.done && y.ms >= a)).length, returning: ls.filter((x) => x.days >= 2).length,
+                raters: new Set(rated.map((f) => f.uid)).size, rating: rated.length ? mean(rated.map((f) => f.rating)) : null,
+            }];
+        }));
+        const real2 = raw.classrooms.filter((c) => !testUids.has(c.teacherUid));
+        return { overall, teachers: overview.users.byType.Teacher || 0, classes: real2.length, classesOfFive: real2.filter((c) => classSummaries[c.code].students >= MIN_CLASS).length };
+    })();
+    return { totals, overview, path, games, simulations, espanol, sources, teachers, learning, blog, today, modules, growth, days: daysOut, daysError, learners: learnersOut, classSummaries, daily, teacherHidden, people: people2 };
 }
 
 /* PEOPLE ROWS (ON1, AA-100, 2026-12-11). One row per non-test profile (users/{uid}), for
@@ -1490,6 +1510,15 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         }
         return errs.length ? errs.join(' | ').slice(0, 300) : null;
     }
+    async function writeTotals(o, catalog, asOf) {
+        try {
+            const docs = TOTALS.buildTotals(o);
+            const bad = TOTALS.problems(docs, TOTALS.ourWords(o.modules, catalog.moduleData));
+            if (bad.length) return `${bad.length} problem(s): ${bad.slice(0, 3).join('; ')}`.slice(0, 300);
+            for (const [k, d] of Object.entries(docs)) await root.collection('insider_totals').doc(k).set({ ...d, asOf });
+            return null;
+        } catch (e) { return String(e.message || e).slice(0, 300); }
+    }
     async function run({ full = false, by = 'schedule' } = {}) {
         const t0 = now();
         const catalog = { ...(await loadCatalog()), ARTICLES: await loadArticles() };
@@ -1542,15 +1571,19 @@ function createRollups({ db, appId, FieldValue, loadCatalog, loadArticles = defa
         // failure here is recorded in meta.daysError (Ops → Data health) and never fails the run.
         const daysError = await writeDays(S, out, '', meta) || await writeDays(S, outTest, TEST_PREFIX, metaTest);
         if (daysError) log.error(`insiderRollup: the per-day documents were not written: ${daysError}`);
+        // Totals only (AA-193): what an AI tool may read. Checked before it is written: a set with
+        // any problem is not written at all, the last good one stays, and Data health says so.
+        const totalsError = await writeTotals(out, catalog, t0);
+        if (totalsError) log.error(`insiderRollup: the totals documents were not written: ${totalsError}`);
         // Last, and only when everything else is in: meta is what tells Insider a rollup exists.
         await S.doc(TEST_PREFIX + 'meta').set({ ...metaTest, tookMs, ...(daysError ? { daysError } : {}) });
         // The run-time baseline (ON1): the first run that writes People sets it, and Data health
         // warns when a run takes more than a minute longer than that.
         const prevMeta = (await S.doc('meta').get()).data() || null;
         const baselineMs = prevMeta && typeof prevMeta.baselineMs === 'number' ? prevMeta.baselineMs : tookMs;
-        await S.doc('meta').set({ ...meta, tookMs, baselineMs, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, accountDates: !acc.error, ...(acc.error ? { accountDatesError: String(acc.error).slice(0, 300) } : {}), ...(daysError ? { daysError } : {}) });
+        await S.doc('meta').set({ ...meta, tookMs, baselineMs, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, accountDates: !acc.error, ...(totalsError ? { totalsError } : {}), ...(acc.error ? { accountDatesError: String(acc.error).slice(0, 300) } : {}), ...(daysError ? { daysError } : {}) });
         log.info(`insiderRollup: ${docsRead} docs read, ${days.length} day(s), ${Object.keys(out.classSummaries).length} class(es), ${tookMs} ms (${by})`);
-        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, tookMs, ...(daysError ? { daysError } : {}) };
+        return { asOf: t0, docsRead, days: days.length, classes: Object.keys(out.classSummaries).length, people: out.people.length, tookMs, ...(daysError ? { daysError } : {}), ...(totalsError ? { totalsError } : {}) };
     }
     return { run };
 }

@@ -986,6 +986,26 @@ function isScheduled(file) {
   }
 }
 
+// 23. [totals] (AA-193): the documents an AI tool may read hold no person and no figure about 1 to
+//     4 students (scripts/lib/totals-check.mjs, on the real rollup), the page over them reads
+//     nothing else, and firestore.rules leaves its account out of every other rule.
+{
+  const c = 'totals';
+  const { spawnSync } = require('child_process');
+  const run = spawnSync(process.execPath, ['--no-warnings', path.join(root, 'scripts', 'lib', 'totals-check.mjs')], { cwd: root, encoding: 'utf8' });
+  let res = null;
+  try { res = JSON.parse((run.stdout || '').trim().split('\n').pop()); } catch (e) { /* below */ }
+  if (!res) fail(c, `scripts/lib/totals-check.mjs did not run: ${(run.stderr || '').trim().split('\n').slice(0, 3).join(' ')}`);
+  else {
+    if (!res.checked) fail(c, 'scripts/lib/totals-check.mjs checked nothing: the check proves nothing.');
+    for (const b of res.breaks) fail(c, `${b}. See THE RULE in functions/totals.js.`);
+  }
+  const bare = !exists('firestore.rules') ? [] : read('firestore.rules').split('\n').filter((l) => !l.trim().startsWith('//') && l.includes('request.auth != null'));
+  if (exists('firestore.rules') && bare.length !== 3) fail(c, `firestore.rules: ${bare.length} lines test "request.auth != null"; only isAllowlistedAdmin, isTotalsAccount and signedIn may. Use signedIn(), or the totals account (an AI tool's login) gets in.`);
+  const keys = (read('public/insider/totals.js').match(/TOTALS_KEYS = \[([^\]]*)\]/) || [])[1] || '';
+  if (keys.replace(/[\s']/g, '') !== 'totals@overview,totals@modules,totals@questions') fail(c, 'public/insider/totals.js: the Totals page must read only insider_totals (TOTALS_KEYS).');
+}
+
 // --- Report -----------------------------------------------------------------------
 if (!problems.length) {
   console.log('check-invariants: all invariants hold.');

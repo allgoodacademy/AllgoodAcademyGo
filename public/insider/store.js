@@ -204,6 +204,9 @@ export function createStore({ db, appId, fs, owner, limitOverride = 0, classUids
         if (sm) {
             return { map: (d) => d.data(), run: async () => { const snap = await getDoc(doc(db, 'artifacts', appId, 'insider_summary', sm[1])); return { docs: snap.exists() ? [snap] : [] }; } };
         }
+        // AA-193: one totals-only document (functions/totals.js), 'totals@overview' and so on.
+        const tot = /^totals@(overview|modules|questions)$/.exec(key);
+        if (tot) return { map: (d) => d.data(), run: () => oneDoc('insider_totals', tot[1]) };
         const a = /^scenario_attempts@days=(\d+)$/.exec(key);
         if (a) {
             const since = Timestamp.fromMillis(Date.now() - Number(a[1]) * 86400000);

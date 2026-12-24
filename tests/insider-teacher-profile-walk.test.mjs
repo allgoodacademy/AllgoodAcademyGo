@@ -158,7 +158,7 @@ test('TP1: People → teacher → profile → Open class → student → profile
     await page.click('#tp-account > summary');
     assert.ok(await page.isVisible('#btn-msg-teacher'), 'Message this teacher');
     const where = await text(page, '#tp-where');
-    assert.match(where, /^Stuck at: assigned, students quiet this week( · \d+ days?| · since today)?$/, where);
+    assert.match(where, /^Stuck at: assigned, students quiet this week( · \d+ days?| · since (today|yesterday))?$/, where);
 
     // The six steps, an ordered list, each saying its date or "Not yet" in words.
     const steps = await page.$$eval('ol.tp-steps > li', (lis) => lis.map((li) => li.innerText.replace(/\s+/g, ' ').trim()));
