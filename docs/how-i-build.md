@@ -1,9 +1,9 @@
 # How I build: the hub and its articles (AA-41)
 
-`/how-i-build/` is a blog-style hub of founder articles, grouped by topic. The page that used
-to live there (how Allgood Academy is built and how AI is used) moved unchanged to
-`/how-i-build/ai/` and is the hub's pinned "Start here" card. The footer link "How I build it
-(and use AI)" points at the hub.
+`/how-i-build/` is a blog-style hub of founder articles, grouped by topic. How William uses
+AI is three sentences on the About page (`/about/#ai`), repeated in the Help topic "How we use AI";
+the old `/how-i-build/ai/` page is gone and redirects there (AA-194). The hub has no "Start here"
+card, so it differs from the approved mockup there. The footer link "Articles" points at the hub.
 
 ## Where things live
 

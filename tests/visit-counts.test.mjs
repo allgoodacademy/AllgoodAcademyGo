@@ -111,7 +111,7 @@ test('every public page the policy names carries the tag', () => {
         if (e.isDirectory()) { if (!['demo', 'assets'].includes(e.name)) walk(`${d}/${e.name}`); } else if (GA_PUBLIC_PAGES(`${d}/${e.name}`)) pages.push(`${d}/${e.name}`);
     });
     walk('public');
-    assert.ok(pages.length >= 8, `found ${pages.length}`);
+    assert.ok(pages.length >= 7, `found ${pages.length}`);
     for (const f of pages) assert.equal(read(f).split(GA_PUBLIC_TAG).length, 2, f);
 });
 
