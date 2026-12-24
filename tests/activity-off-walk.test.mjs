@@ -240,7 +240,8 @@ const EACH = 'Press it on each browser your child uses.';
 const EMAIL = "In a teacher's class, or want old records deleted? Email us your child's nickname, the class code and the teacher's name.";
 const START = { status: '', btn: 'Turn off activity tracking on this device', each: EACH, email: EMAIL };
 const ON = 'Activity tracking is on in this browser.', OFF = /^Activity tracking is off in this browser\.$/;
-const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+// A resize lands over a frame or two, so this waits for the layout to settle; an overflow that stays fails.
+const noOverflow = (page) => page.waitForFunction(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth, null, { timeout: 3000 }).then(() => true, () => false);
 
 for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
     test(`P-07 at ${vp.width}px: a parent turns it off; lessons finish and record nothing; back on starts fresh`, { skip, timeout: 420000 }, async () => {
