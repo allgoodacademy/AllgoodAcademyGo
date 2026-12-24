@@ -14,10 +14,12 @@ import {
     doc, collection, query, where, getDoc, getDocs, getDocsFromServer, onSnapshot, writeBatch, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import {
-    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, hereOf, answeredOf, paceOf, reportRows, endMeta,
+    LETTERS, MIN_SHOW, newRecord, moves, isLive, sum, tally, cleanHands, isSplit, isBefore, hereOf, answeredOf, paceOf, reportRows, endMeta,
 } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// An answer's words, and its second line if the lesson gives one (docs/live-kit.md).
+const words = (o) => `${esc(o[1])}${o[3] ? `<small class="lk-sub">${esc(o[3])}</small>` : ''}`;
 const at = (code, ...rest) => { const c = window.AuthCore; return ['artifacts', c.appId, 'classrooms', code, ...rest]; };
 const liveRef = (code) => doc(window.AuthCore.db, ...at(code, 'live', 'now'));
 const ballotsOf = (code) => collection(window.AuthCore.db, ...at(code, 'live_ballots'));
@@ -113,7 +115,7 @@ export async function openBoard(lesson, { uid, code, group }) {
         clearInterval(tick);
         const s = stop();
         ctl.querySelector('[data-lk="own"]').hidden = rec.phase === 'own';
-        ({ lobby: drawLobby, film: () => lesson.film(() => go(moves.ask(rec, 0, 1))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
+        ({ lobby: drawLobby, film: () => (isBefore(rec) ? drawBefore(s) : lesson.film(() => openStop(0))), vote: () => drawVote(s), count: () => drawVote(s), bars: () => drawBars(s), talk: () => drawTalk(s), rock: () => drawRock(s), own: drawOwn })[rec.phase]();
         body.scrollTop = 0;
     }
     function drawLobby() {
@@ -125,11 +127,23 @@ export async function openBoard(lesson, { uid, code, group }) {
         say(`Lobby. Students join at allgoodacademy.com/join with the code ${[...code].join(' ')}.`);
         update();
     }
+    // A stop's first vote, or the activity that comes before it.
+    const openStop = (i) => go(lesson.stops(rec.group)[i].before ? moves.before(rec, i) : moves.ask(rec, i, 1));
+    // Something to tap on the board first (AA-205): the teacher does it with the class, then opens the
+    // vote. A view of this screen only, so a reload starts it over; students see "Eyes on the board".
+    function drawBefore(s) {
+        lesson.scene('before', s, rec.stop);
+        body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p>${s.before.setup}</p><p class="lk-q">${esc(s.before.todo)}</p>${s.before.note ? `<p class="lk-hint">${esc(s.before.note)}</p>` : ''}`;
+        foot.innerHTML = '<button class="lk-cta" id="lk-vote" type="button" disabled>Open the vote</button>';
+        $('lk-vote').onclick = () => go(moves.ask(rec, rec.stop, 1));
+        say(`${s.title}. ${s.before.todo}`);
+        lesson.before(s, () => { const b = $('lk-vote'); if (b && b.disabled) { b.disabled = false; say('All done. Open the vote when you\'re ready.'); } });
+    }
     function drawVote(s) {
         const two = rec.round === 2;
         lesson.scene('vote', s, rec.stop);
         body.innerHTML = `${head(s)}${!two && lesson.hear ? lesson.hear(s) : ''}<h2>${esc(s.title)}</h2><p>${two ? 'You\'ve heard each other\'s reasons. Keep your answer or change it.' : s.setup}</p><p class="lk-q">${two ? 'Vote again: ' : ''}${esc(s.q)}</p>
-            <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${esc(o[1])}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
+            <ol class="lk-big" aria-label="Choices">${opts(s).map((o, k) => `<li><i>${LETTERS[k]}</i><span>${words(o)}</span></li>`).join('')}</ol><div id="lk-hands"></div>`;
         foot.innerHTML = '<div class="lk-tally"><b id="lk-n" role="status"></b><span aria-hidden="true"><i id="lk-bar"></i></span></div><p class="lk-few" id="lk-few" hidden></p><button class="lk-ghost" id="lk-count" type="button">Count hands</button><button class="lk-cta" id="lk-show" type="button">Show answers</button>';
         $('lk-count').onclick = () => { hands = hands ? null : {}; keepHands(); drawHands(s, true); };
         $('lk-show').onclick = show;
@@ -142,7 +156,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     function readHands() { try { const h = JSON.parse(sessionStorage.getItem(HANDS_KEY)); return h && h.k === handsFor() ? h.hands : null; } catch (e) { return null; } }
     function drawHands(s, focus) {
         $('lk-count').textContent = hands ? 'Use devices' : 'Count hands';
-        $('lk-hands').innerHTML = !hands ? '' : `<fieldset class="lk-hands"><legend>No devices? Type the hands you count.</legend><div>${opts(s).map((o, k) => `<label>${LETTERS[k]}<input type="number" min="0" max="99" inputmode="numeric" data-h="${esc(o[0])}" value="${hands[o[0]] == null ? '' : hands[o[0]]}" aria-label="Hands for ${LETTERS[k]}: ${esc(o[1])}"></label>`).join('')}</div></fieldset>`;
+        $('lk-hands').innerHTML = !hands ? '' : `<fieldset class="lk-hands"><legend>No devices? Type the hands you count.</legend><div>${opts(s).map((o, k) => `<label>${LETTERS[k]}<input type="number" min="0" max="99" inputmode="numeric" data-h="${esc(o[0])}" value="${hands[o[0]] == null ? '' : hands[o[0]]}" aria-label="Hands for ${LETTERS[k]}: ${esc(o[1])}${o[3] ? ` ${esc(o[3])}` : ''}"></label>`).join('')}</div></fieldset>`;
         $('lk-hands').querySelectorAll('input').forEach((i) => { i.oninput = () => { hands[i.dataset.h] = i.value; keepHands(); update(); }; });
         if (focus) { const i = $('lk-hands').querySelector('input'); (i || $('lk-count')).focus(); }
         update();
@@ -196,7 +210,7 @@ export async function openBoard(lesson, { uid, code, group }) {
         body.innerHTML = `${head(s)}<h2>${esc(s.title)}</h2><p class="lk-q">${esc(s.q)}</p>
             <ol class="lk-big" aria-label="${two ? 'First vote and second vote' : 'Votes'} for each choice">${opts(s).map((o, k) => {
                 const v = now[o[0]] || 0, was = two ? (c.r1 || {})[o[0]] || 0 : null;
-                return `<li><u data-w="${(v / tot) * 100}"></u><i>${LETTERS[k]}</i><span>${esc(o[1])}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
+                return `<li><u data-w="${(v / tot) * 100}"></u><i>${LETTERS[k]}</i><span>${words(o)}</span><strong>${two ? `<small><span class="sr">First vote </span>${was}<span aria-hidden="true"> → </span><span class="sr">, second vote </span></small>` : ''}${v}<span class="sr"> ${v === 1 ? 'vote' : 'votes'}</span></strong></li>`;
             }).join('')}</ol>
             <p class="lk-nudge">${two ? 'First vote on the left, second vote on the right. Ask someone who changed: what convinced you?' : split ? 'The room is split. That\'s a good time to talk it over.' : `Most of the class agrees. Ask one student for a reason, then ${esc(lesson.checkWord.toLowerCase())}.`}</p>`;
         const ck = (main) => `<button class="${main ? 'lk-cta' : 'lk-ghost'}" id="lk-check" type="button">${esc(lesson.checkWord)}</button>`;
@@ -225,9 +239,9 @@ export async function openBoard(lesson, { uid, code, group }) {
         const c = rec.counts[s.id] || {}, a = answer(s), last = rec.stop === rec.stops.length - 1;
         const of = (r) => `${(r || {})[a] || 0} of ${sum(r)}`;
         const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
-        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2><div class="lk-ans"><b>${esc(lesson.answerWord)}</b><span>${esc(s.opts.find((o) => o[2])[1])}</span></div>${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
+        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2><div class="lk-ans"><b>${esc(lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
         foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
-        $('lk-next').onclick = () => (last ? own() : go(moves.ask(rec, rec.stop + 1, 1)));
+        $('lk-next').onclick = () => (last ? own() : openStop(rec.stop + 1));
         lesson.scene('rock', s, rec.stop);
         say(s.head);
     }
