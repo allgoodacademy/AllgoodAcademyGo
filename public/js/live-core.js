@@ -2,7 +2,7 @@
 //
 // One live kit for every lesson that is taught live: the story runs on the teacher's board, every
 // student answers on their own device, the board shows how many picked each answer, the class
-// talks and votes again, then checks the answer. The Dig is the first. Four files:
+// talks and votes again, then checks the answer. The Dig was the first; Privacy & Security is the second. Four files:
 //   live-core.js   this one: the record's shape, every move the board can make, the counting
 //   live-board.js  the teacher's side (the board)
 //   live-seat.js   a student's side (one question, big buttons)
@@ -32,6 +32,7 @@ export const PHASES = ['lobby', 'film', 'vote', 'count', 'bars', 'talk', 'rock',
 // Every lesson that can be taught live, by registry id. The page's address comes from here, never
 // from the record. tests/live-core.test.mjs holds it equal to the registry's `classFormat: "live"` rows.
 export const LIVE_LESSONS = {
+    'privacy-security': { name: 'Privacy & Security', url: '/jsh/digital-decisions-lab/privacy-security/' },
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
 };
 

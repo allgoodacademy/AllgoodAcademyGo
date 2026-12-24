@@ -45,7 +45,8 @@
                 // Restore real progress for a returning visit, from the canonical
                 // module_progress doc, so leaving mid-lab doesn't restart it from Case 1
                 // (and a reload keeps the same shuffled order: the deal is saved with it).
-                if (window.AuthCore && window.AuthCore.loadModuleProgress) {
+                // (A student in a live class: /jsh/shared/lab-live.js reads their place instead.)
+                if (window.AuthCore && window.AuthCore.loadModuleProgress && !window.LabLive.joined) {
                     const progress = await window.AuthCore.loadModuleProgress('privacy-security');
                     if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
                 }
@@ -106,6 +107,12 @@
     <link rel="stylesheet" href="/jsh/shared/lab-end.css">
     <script src="/js/rating-core.js"></script>
     <script src="/jsh/shared/lab-end.js"></script>
+    <!-- TEACH IT LIVE (AA-189): the shared live kit, through the lab's own shell. docs/live-kit.md -->
+    <link rel="stylesheet" href="/assets/css/live-kit.css">
+    <link rel="stylesheet" href="/jsh/shared/lab-live.css">
+    <script src="/js/site-config.js"></script>
+    <script src="/js/present-mode.js"></script>
+    <script src="/jsh/shared/lab-live.js"></script>
     <style>
         /* Privacy & Security v2 (AA-38): the Social Intelligence v2 chassis (one full-width card
            per Case, Jodi teaches, recurring cast), laid out from privacy-security-v1.3-lesson.html
@@ -489,7 +496,7 @@ body.present .nav-shell.activity{display:none}
 <header class="gb" id="gb">
   <div class="gb-l"><span class="pill-mod">Privacy &amp; Security</span><span class="pill-case">CASE <b id="header-page-indicator">1 / 7</b></span></div>
   <div class="gb-r">
-    <button type="button" class="ic snd" id="voice" aria-pressed="false" aria-label="Jodi reads out loud: off" title="Jodi reads out loud" hidden><span class="on"><i data-lucide="volume-2" stroke-width="2.25"></i></span><span class="off"><i data-lucide="volume-x" stroke-width="2.25"></i></span><span class="snd-lab" id="sndlab">Read</span></button>
+    <button type="button" class="ic snd" id="voice" aria-pressed="false" aria-label="Read. Jodi reads out loud: off" title="Jodi reads out loud" hidden><span class="on"><i data-lucide="volume-2" stroke-width="2.25"></i></span><span class="off"><i data-lucide="volume-x" stroke-width="2.25"></i></span><span class="snd-lab" id="sndlab">Read</span></button>
     <button type="button" class="ic wide-only" id="home-toggle" aria-label="Home" title="Home"><i data-lucide="home" stroke-width="2.25"></i></button>
     <button type="button" class="ic wide-only" id="case-toggle" aria-label="Jump to a Case" title="Jump to a Case"><i data-lucide="layout-grid" stroke-width="2.25"></i></button>
     <button type="button" class="ic" id="menu-toggle" aria-label="Menu" title="Menu"><i data-lucide="menu" stroke-width="2.25"></i></button>
@@ -984,6 +991,8 @@ body.present .nav-shell.activity{display:none}
     let passwordHabit = null;                     // kept in module_progress: Case 1 (one/few/each)
     let passwordPrediction = null;                // kept in module_progress: Case 4a (clever/words/same)
     let busy = false;                             // a Case's reveal sequence is still running
+    let LIVE = [];                                // stops this student's class did together (Teach it live, AA-189)
+    const fresh = () => !Object.keys(S).length && highestUnlocked === 0;
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
     function takeaway(ico, head, body, src) {
@@ -1016,6 +1025,21 @@ body.present .nav-shell.activity{display:none}
         }).join('')}</div>`;
     }
 
+    // What a Case ends on. The Case shows it, and so does the board in a live class.
+    const TAKE = {
+        c2: () => takeaway('hourglass', 'The hurry is the con.', 'Not the prize, not the timer, not the link. Anything that needs you to act before you check is telling on itself.', 'The FTC, the government’s consumer protection agency, lists pressure to act right away as one of its four signs of a scam.'),
+        c3: () => takeaway('flashlight', 'Does it match the job?', 'Not "is this app shady." Allow what it needs to do its one job, and nothing else. You can change these in Settings anytime.', 'CISA, the government’s cybersecurity agency, says to install only the apps you need and deny access they don’t.'),
+        c4: () => takeaway('key-round', 'Length beats clever.', 'Five or more random words, plus whatever the box asks for. A different set for every account, and two-step login on.', 'CISA suggests five to seven unrelated words. NIST tells websites to stop requiring symbols.'),
+        c5: () => takeaway('fish', 'Name what it’s fishing for.', 'Then block, report, and tell an adult you trust.', 'Homeland Security’s Know2Protect lists asking for your phone number or where you live as a warning sign.'),
+    };
+    const BARS = {
+        c4: () => bars([[PW.clever, '#B4371B'], [PW.words, '#C98A1A']]) + '<p class="fine reveal">Estimated time for a fast computer guessing offline, 10 billion guesses a second.</p>',
+        c4b: () => bars([[PW.words, '#C98A1A'], [PW.more, '#2F7D4F']]),
+    };
+    const OUT_C5B = { who: ['Ask who he is', '"oh im jaydn lol 😊 so where u at?" Now it’s a conversation, which was the point.'],
+                      block: ['Block, report, tell Mom', 'Jordan’s mom takes a look and reports it, too. The account’s gone by Monday.'],
+                      ignore: ['Ignore it', 'Quiet for a day. Then a new account sends the same message, and nobody else knows.'] };
+
     // ── LISTEN / READ ──────────────────────────────────────────────────────────────
     // Pre-rendered Jodi v1.0 mp3s, self-hosted. Nothing calls ElevenLabs at runtime.
     // No manifest (or an empty one) → no start card, no speaker toggle, no Hear buttons:
@@ -1033,7 +1057,7 @@ body.present .nav-shell.activity{display:none}
             this.on = !!on;
             const b = $('#voice');
             b.setAttribute('aria-pressed', String(this.on));
-            b.setAttribute('aria-label', 'Jodi reads out loud: ' + (this.on ? 'on' : 'off'));
+            b.setAttribute('aria-label', (this.on ? 'Listen' : 'Read') + '. Jodi reads out loud: ' + (this.on ? 'on' : 'off'));   // starts with the word on it (WCAG 2.5.3)
             $('#sndlab').textContent = this.on ? 'Listen' : 'Read';
             if (how) {
                 this.remember(this.on);
@@ -1061,6 +1085,7 @@ body.present .nav-shell.activity{display:none}
             const p = this.el.play();
             this.begin(row);
             if (p && p.catch) p.catch((err) => {
+                if (this.row !== row) return;               // a newer line cut this one off: leave that one alone
                 this.end();
                 // Autoplay before any tap (a remembered Listen on reload): play it on the
                 // student's first tap or key instead.
@@ -1114,9 +1139,12 @@ body.present .nav-shell.activity{display:none}
             ['talk-ah', 'talk-ee', 'talk-oo'].forEach((f) => { const i = new Image(); i.src = JODI(f); });
             // A fresh start always gets the card (a saved choice is marked on it); a
             // mid-lab resume skips it and keeps the saved mode.
+            // In a live class a student's page is quiet: Jodi plays from the board only.
             const saved = this.saved();
-            if (saved === 'listen' || saved === 'read') this.set(saved === 'listen');
-            if (!Object.keys(S).length && highestUnlocked === 0) StartCard.open();
+            if ((saved === 'listen' || saved === 'read') && !window.LabLive.joined) this.set(saved === 'listen');
+            window.LabLive.voiceReady();
+            if (window.LabLive.joined || window.LabLive.holds()) return;
+            if (fresh()) StartCard.open();
             else if (this.on) this.playRows(this.current());
         }
     };
@@ -1147,7 +1175,7 @@ body.present .nav-shell.activity{display:none}
             if ($('#start').hidden) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
             if (e.key === 'Tab') {
-                const f = $$('#start .start-btn');
+                const f = $$('#start .start-btn, #start [data-teach-live]');
                 const i = f.indexOf(document.activeElement);
                 e.preventDefault();
                 f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
@@ -1190,10 +1218,13 @@ body.present .nav-shell.activity{display:none}
     // The whole run is one JSON string: module_progress is written with merge, and a string
     // replaces cleanly where a nested map would keep a restarted run's old answers.
     function saveProgress() {
+        // Opened in a live class: nothing is written until their saved place has been read.
+        if (window.LabLive.joined && !window.LabLive.placed) return;
         if (window.AuthCore && window.AuthCore.saveModuleProgress) {
             window.AuthCore.saveModuleProgress('privacy-security', {
                 v: 2, highestUnlocked, pageCompletion, passwordHabit, passwordPrediction,
-                state: JSON.stringify({ answers: S, deal: DEAL }),
+                // `live`: the Cases the class did together. A place only: never an answer, a score or a finish.
+                state: JSON.stringify({ answers: S, deal: DEAL, ...(LIVE.length ? { live: LIVE } : {}) }),
             });
         }
     }
@@ -1243,6 +1274,7 @@ body.present .nav-shell.activity{display:none}
             // Completion is recorded here, on reaching the final Case, never inside
             // finalizeCaseRating(): the rating is optional and must not gate completion.
             if (pageNum === TOTAL_PAGES - 1 && window.logModuleCompletion) window.logModuleCompletion();
+            window.LabLive.at(pageNum + 1, 6);
         }
         const n = $(`#page-${pageNum} .next`); if (n) n.hidden = true;
         Voice.stop();
@@ -1270,11 +1302,11 @@ body.present .nav-shell.activity{display:none}
     };
 
     // Case 2: call each message before being told anything. One at a time, in the dealt order.
+    const sortIcon = (it) => (it.cast ? av(it.cast) : `<div class="av sq" aria-hidden="true">${icon(it.ico)}</div>`);
     function sortState() { if (!S.c2) S.c2 = { calls: {}, at: 0 }; return S.c2; }
     function showMessage(restoring) {
         const st = S.c2 || { calls: {}, at: 0 }, id = DEAL.c2[st.at], it = SORT[id];
-        const ico = it.cast ? av(it.cast) : `<div class="av sq" aria-hidden="true">${icon(it.ico)}</div>`;
-        $('#sort-card').innerHTML = `<div class="nc${restoring ? '' : ' reveal'}" tabindex="-1">${ico}<div><b>${it.from}</b><div>${it.text}</div></div></div>`;
+        $('#sort-card').innerHTML = `<div class="nc${restoring ? '' : ' reveal'}" tabindex="-1">${sortIcon(it)}<div><b>${it.from}</b><div>${it.text}</div></div></div>`;
         $('#sort-n').textContent = `${st.at + 1} of 5`;
         $('#sort-out').innerHTML = '';
         $$('#sort-btns [data-call]').forEach((b) => { b.removeAttribute('aria-disabled'); b.setAttribute('aria-pressed', 'false'); });
@@ -1304,7 +1336,7 @@ body.present .nav-shell.activity{display:none}
         const out = $('#c2-out');
         out.insertAdjacentHTML('beforeend', `<p class="score reveal">You called <b>${right} of 5</b>.</p>`);
         say(out, 'c2.wrap', right === 5 ? 'proud' : 'encouraging', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('hourglass', 'The hurry is the con.', 'Not the prize, not the timer, not the link. Anything that needs you to act before you check is telling on itself.', 'The FTC, the government’s consumer protection agency, lists pressure to act right away as one of its four signs of a scam.'));
+        out.insertAdjacentHTML('beforeend', TAKE.c2());
         if (!r) commitCase(1, right, callsScore(right), { right, calls: { ...st.calls }, order: DEAL.c2.slice() });
         ready(1);
     }
@@ -1343,7 +1375,7 @@ body.present .nav-shell.activity{display:none}
         const out = $('#c3-out');
         const id = right === 5 ? 'c3.right' : st.calls.torch === 'deny' ? 'c3.torch' : 5 - right === 1 ? 'c3.one' : 'c3.few';
         say(out, id, right === 5 ? 'proud' : 'thinking', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('flashlight', 'Does it match the job?', 'Not "is this app shady." Allow what it needs to do its one job, and nothing else. You can change these in Settings anytime.', 'CISA, the government’s cybersecurity agency, says to install only the apps you need and deny access they don’t.'));
+        out.insertAdjacentHTML('beforeend', TAKE.c3());
         if (!r) {
             commitCase(2, right, callsScore(right), { right, calls: { ...st.calls } });
             saveProgress();
@@ -1361,7 +1393,7 @@ body.present .nav-shell.activity{display:none}
         }
         say(out, `c4a.${v}`, v === 'words' ? 'proud' : 'thinking', { silent: r });
         await w(600);
-        out.insertAdjacentHTML('beforeend', bars([[PW.clever, '#B4371B'], [PW.words, '#C98A1A']]) + '<p class="fine reveal">Estimated time for a fast computer guessing offline, 10 billion guesses a second.</p>');
+        out.insertAdjacentHTML('beforeend', BARS.c4());
         await w(500);
         say(out, 'c4.after', 'encouraging', { silent: r });
         await w(300);
@@ -1369,12 +1401,12 @@ body.present .nav-shell.activity{display:none}
     };
     CASES.c4b = async (v, r) => {
         const out = $('#c4b-out'), w = (ms) => (r ? null : wait(ms));
-        out.insertAdjacentHTML('beforeend', bars([[PW.words, '#C98A1A'], [PW.more, '#2F7D4F']]));
+        out.insertAdjacentHTML('beforeend', BARS.c4b());
         await w(500);
         say(out, v === 'way' ? 'c4b.way' : 'c4b.other', v === 'way' ? 'proud' : 'surprised', { silent: r });
         await w(300);
         say(out, 'c4.tips', 'neutral', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('key-round', 'Length beats clever.', 'Five or more random words, plus whatever the box asks for. A different set for every account, and two-step login on.', 'CISA suggests five to seven unrelated words. NIST tells websites to stop requiring symbols.'));
+        out.insertAdjacentHTML('beforeend', TAKE.c4());
         if (!r) commit('c4', S.c4, 3, { oneMoreWord: v });
         ready(3);
     };
@@ -1416,13 +1448,10 @@ body.present .nav-shell.activity{display:none}
     }
     CASES.c5b = async (v, r) => {
         const out = $('#c5b-out'), w = (ms) => (r ? null : wait(ms));
-        const O = { who: ['Ask who he is', '"oh im jaydn lol 😊 so where u at?" Now it’s a conversation, which was the point.'],
-                    block: ['Block, report, tell Mom', 'Jordan’s mom takes a look and reports it, too. The account’s gone by Monday.'],
-                    ignore: ['Ignore it', 'Quiet for a day. Then a new account sends the same message, and nobody else knows.'] };
-        out.insertAdjacentHTML('beforeend', outs(DEAL.c5b, O, v, 'block'));
+        out.insertAdjacentHTML('beforeend', outs(DEAL.c5b, OUT_C5B, v, 'block'));
         await w(500);
         say(out, `c5b.${v}`, v === 'block' ? 'proud' : 'encouraging', { silent: r });
-        out.insertAdjacentHTML('beforeend', takeaway('fish', 'Name what it’s fishing for.', 'Then block, report, and tell an adult you trust.', 'Homeland Security’s Know2Protect lists asking for your phone number or where you live as a warning sign.'));
+        out.insertAdjacentHTML('beforeend', TAKE.c5());
         if (!r) {
             const st = fishState();
             const hits = st.flagged.filter((f) => FISH_REAL[f]).length;
@@ -1454,6 +1483,14 @@ body.present .nav-shell.activity{display:none}
     function buildDebrief() {
         const box = $('#c7-jodi');
         box.innerHTML = '';
+        // Cases 1 and 4 were done with the class, so there's no answer of theirs to call back.
+        const a1 = S.c1 || passwordHabit, b4 = S.c4 || passwordPrediction;
+        if (LIVE.length && !(a1 && b4)) {
+            if (a1) say(box, `c7.a.${a1}`, 'proud', { big: true, silent: true });
+            box.insertAdjacentHTML('beforeend', quietJodi(a1 ? GO_ON : b4 ? HOMEWORK : `${HOMEWORK} ${GO_ON}`, 'happy'));
+            if (b4) say(box, `c7.b.${b4}`, 'happy', { big: true, silent: true });
+            return;
+        }
         const [a, b] = debriefIds();
         say(box, a, 'proud', { big: true, silent: true });
         say(box, b, 'happy', { big: true, silent: true });
@@ -1518,7 +1555,7 @@ body.present .nav-shell.activity{display:none}
     // Rehydrates a returning visit with its saved deal: every answered Case re-renders
     // instantly in the same order, and the page jumps to wherever the student left off.
     // Only v2 progress is read (a v1 Priya run can't be replayed here).
-    window.restoreModuleProgress = async function (data) {
+    window.restoreModuleProgress = async function (data, seated) {
         if (!data || data.v !== 2 || typeof data.state !== 'string' || Object.keys(S).length) return;
         let saved;
         try { saved = JSON.parse(data.state); } catch (e) { return; }
@@ -1551,11 +1588,15 @@ body.present .nav-shell.activity{display:none}
         }
         if (answers.c5b) { await answer('c5b', answers.c5b, true); caseCommitted[4] = true; }
         if (answers.c6) { await answer('c6', answers.c6, true); caseCommitted[5] = true; }
+        LIVE = Object.keys(LIVE_CASE).filter((id) => LIVE.includes(id) || (Array.isArray(saved.live) && saved.live.includes(id)));
+        withClass();
         if (highestUnlocked === TOTAL_PAGES - 1) buildDebrief();
         if (data.rated) window.LabEnd.showRated();
+        if (seated) return;                         // in a live class, the class decides what's on screen
         if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
+                if (window.LabLive.holds()) return;     // a teacher's live board is up
                 if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
                 if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
@@ -1566,7 +1607,7 @@ body.present .nav-shell.activity{display:none}
     window.restartModule = () => {
         Voice.stop();
         $('#lab').innerHTML = MAIN_HTML;
-        S = {}; highestUnlocked = 0; passwordHabit = null; passwordPrediction = null; busy = false;
+        S = {}; LIVE = []; highestUnlocked = 0; passwordHabit = null; passwordPrediction = null; busy = false;
         pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
         window.LabEnd.reset();
         DEAL = newDeal();                           // a new playthrough gets a new deal
@@ -1576,6 +1617,7 @@ body.present .nav-shell.activity{display:none}
         window.scrollTo({ top: 0 });
         const h = $('#h-1'); if (h) h.focus({ preventScroll: true });
         saveProgress();
+        window.LabLive.at(1, 6);
         if (Voice.available) StartCard.open();      // a fresh start: Listen or Read again
     };
     function renderIntros() {
@@ -1584,6 +1626,183 @@ body.present .nav-shell.activity{display:none}
         });
         fillIcons($('#lab'));
         applyDeal();
+    }
+
+    // ── TEACH IT LIVE (AA-189, TL2) ────────────────────────────────────────────────
+    // The live kit runs the class (/js/live-board.js, /js/live-seat.js) and /jsh/shared/lab-live.js
+    // puts it on a scrolling lab. This is what they know about Privacy & Security. The board plays
+    // Case 1; the class votes once in each of Cases 2 to 5; Case 6 is always done alone, on each
+    // student's own device; the debrief plays on the board. A live vote is never this student's
+    // answer: only the place is kept (LIVE), apart from S. Every word is the lab's own.
+    // Cases 2 and 3 vote on the call most likely to split a room (Instructional Designer): Sarah's
+    // playlist link, which is real and looks like the scams around it, and the camera, whose reason
+    // sounds technical. The other four calls are walked through on the board with no vote.
+    const LIVE_CASE = { playlist: 1, camera: 2, password: 3, tell: 4 };          // stop → its Case, 0-based
+    const ALONE = 5;                                                             // Case 6
+    const from = (id, words) => lineText(id).slice(lineText(id).indexOf(words));
+    const HOMEWORK = from('c7.a.one', "Here's your homework"), GO_ON = from('c7.b.words', 'Go on now.');
+    // A line with no clip of its own: Jodi's words, on screen only.
+    const quietJodi = (text, mood) => `<div class="jodi small"><div class="face"><img src="${JODI(mood)}" alt=""></div><div class="line"><div class="who"><span>Jodi</span></div><p>${text}</p></div></div>`;
+    const autoJodi = (n, id, mood) => jodiRow(id, mood).replace('<div ', `<div data-auto="${n}" `);
+
+    const ownDone = (i) => [!!S.c1, !!S.c2 && Object.keys(S.c2.calls).length === 5, !!S.c3 && S.c3.checked, !!S.c4b, !!S.c5b, !!S.c6][i];
+    const classDone = (i) => (i === 0 ? LIVE.length > 0 : LIVE.some((id) => LIVE_CASE[id] === i));
+    const nextOfTheirs = () => { let i = 0; while (i < ALONE && (ownDone(i) || classDone(i))) i++; return i; };
+
+    // The page as the lab wrote it, before anyone answered: where the board's pictures come from.
+    let blank = null;
+    function bit(sel) {
+        if (!blank) { blank = document.createElement('template'); blank.innerHTML = MAIN_HTML; fillIcons(blank.content); }
+        const n = $(sel, blank.content).cloneNode(true);
+        [n, ...$$('[id]', n)].forEach((x) => x.removeAttribute('id'));
+        return n;
+    }
+    const words = (q, v) => { const b = bit(`[data-q="${q}"] [data-v="${v}"]`); $$('small', b).forEach((x) => x.remove()); return b.textContent.trim(); };
+    const callWords = (v) => bit(`#sort-btns [data-call="${v}"] span`).firstChild.textContent;
+    const permBit = (p) => { const r = bit(`.prow[data-p="${p}"]`); $('.seg', r).remove(); return r; };
+    const message = (id) => `${sortIcon(SORT[id])}<div><b>${SORT[id].from}</b><div>${SORT[id].text}</div></div>`;
+    const permAnswer = (p) => (PERMS[p].need ? 'Allow' : 'Deny');
+    const why = (it) => `<p class="ll-why"><b>${it.t}</b>${it.d}</p>`;
+
+    let STOPS = null;
+    function stops() {
+        if (STOPS) return STOPS;
+        const cam = permBit('camera');
+        const at = (id) => ({ id, title: CASE_TITLES[LIVE_CASE[id]], tag: `Case ${LIVE_CASE[id] + 1}` });
+        STOPS = [
+            { ...at('playlist'), setup: 'Five messages came in overnight. Start with this one.', q: 'The playlist message from Sarah: legit or scam?',
+              opts: [['legit', callWords('legit'), 1], ['scam', callWords('scam')]],
+              head: SORT.sarah.t, body: why({ t: 'Why it’s legit', d: SORT.sarah.d }), hit: SORT.sarah.d, miss: `Careful is good. Checking is better. ${SORT.sarah.d}` },
+            { ...at('camera'), setup: 'FlashLite turns your phone light on and off. That’s the whole app. It asks for five things. Start with this one.', q: `Camera, ${$('small', cam).textContent}: allow or deny?`,
+              opts: [['allow', 'Allow'], ['deny', 'Deny', 1]],
+              head: PERMS.camera.t, body: `<p class="ll-why">${PERMS.camera.d}</p>`, hit: PERMS.camera.d, miss: PERMS.camera.d },
+            { ...at('password'), setup: 'Sarah needs a password for her student council page.', q: bit('#q-c4').textContent,
+              opts: [['clever', words('c4', 'clever')], ['words', words('c4', 'words'), 1], ['same', words('c4', 'same')]],
+              head: 'Plain words win on length.', body: `${BARS.c4()}${autoJodi(1, 'c4.after', 'encouraging')}`, hit: 'Plain words win on length.', miss: 'Swapping the letter a for an @ sign fools people, not machines. Plain words win on length.' },
+            { ...at('tell'), setup: 'A stranger messaged Jordan, and Jordan asks you what to do.', q: bit('#q-c5b').textContent,
+              opts: [['who', words('c5b', 'who')], ['block', words('c5b', 'block'), 1], ['ignore', words('c5b', 'ignore')]],
+              head: 'That’s not small talk.', body: `${outs(DEALT.c5b, OUT_C5B, null, 'block')}${autoJodi(1, 'c5b.block', 'proud')}`, hit: lineText('c5b.block'), miss: lineText('c5b.block') },
+        ];
+        return STOPS;
+    }
+    // Calls the class makes out loud, opened one at a time; `after` shows once all of them are open.
+    const walk = (head, items, after, lead = '') => `<h2 class="ll-h">${head}</h2>${lead}<div class="ll-walk" data-walk>${items.map(([front, back]) => `<details class="ll-call"><summary>${front}</summary><div class="ll-back">${back}</div></details>`).join('')}</div>`
+        + `${items.length > 1 ? '<button type="button" class="lk-ghost" data-open-all>Open them all</button>' : ''}<div data-after hidden>${after}</div>`;
+    const verdict = (word, it) => `<b>${word}.</b> ${it.t.replace(/([^.?!])$/, '$1.')} ${it.d}`;
+    // The picture side of the board, per Case: before the reveal, and at it.
+    const PICTURE = {
+        playlist: () => `${autoJodi(1, 'c2.intro', 'neutral')}<div class="phone-scene"><div class="ph-top"><span>Jordan's phone</span><span>1 of 5</span></div><div class="nc">${message('sarah')}</div></div>`,
+        camera: () => `${bit('#page-3 .scene').outerHTML}${autoJodi(1, 'c3.intro', 'thinking')}${bit('#page-3 .app-card').outerHTML}${permBit('camera').outerHTML}`,
+        password: () => `${autoJodi(1, 'c4.intro', 'neutral')}${bit('#page-4 .scene').outerHTML}`,
+        // No Jodi here: her Case 5 line says not to decide yet, and the class is about to.
+        tell: () => `${bit('#page-5 .scene').outerHTML}${bit('#c5-more .scene').outerHTML}`,
+    };
+    const REVEAL = {
+        playlist: () => walk('Now the other four. Call each one out loud, then open it.',
+            SORT_IDS.filter((id) => id !== 'sarah').map((id) => [message(id), verdict(callWords(SORT[id].ans), SORT[id])]), `${autoJodi(1, 'c2.wrap', 'encouraging')}${TAKE.c2()}`),
+        camera: () => walk('Now the other four. Call each one out loud, then open it.',
+            Object.keys(PERMS).filter((p) => p !== 'camera').map((p) => [permBit(p).innerHTML, verdict(permAnswer(p), PERMS[p])]), `${autoJodi(1, 'c3.torch', 'thinking')}${TAKE.c3()}`),
+        password: () => walk('One more word', [['<span></span><b>The answer</b>', BARS.c4b()]], `${autoJodi(1, 'c4b.way', 'proud')}${autoJodi(2, 'c4.tips', 'neutral')}${TAKE.c4()}`,
+            `<p class="ask">${bit('#q-c4b').innerHTML}</p><p>Hands up for each one, then open the answer.</p><ul class="ll-think">${['x2', 'x10', 'way'].map((v) => `<li>${words('c4b', v)}</li>`).join('')}</ul>`),
+        tell: () => {
+            const dm = bit('#page-5 .scene'); $$('[data-k]', dm).forEach((s) => s.classList.add('hl'));
+            return `<h2 class="ll-h">What the message is fishing for</h2>${dm.outerHTML}<ul class="ll-three">${FISH_IDS.filter((f) => FISH_REAL[f]).map((f) => `<li>${bit(`#fish [data-f="${f}"]`).textContent}</li>`).join('')}</ul>${autoJodi(2, 'c5.three', 'concerned')}${TAKE.c5()}`;
+        },
+    };
+
+    // A Case the class did, in this student's own lab: what the class found out, and nothing to answer.
+    const RECAP = {
+        1: () => `<div class="verdict good"><div class="vh">The playlist from Sarah: ${callWords('legit')}</div><b>${SORT.sarah.t}</b><span>${SORT.sarah.d}</span></div>${TAKE.c2()}`,
+        2: () => `<div class="verdict good"><div class="vh">Camera: ${permAnswer('camera')}</div><b>${PERMS.camera.t}</b><span>${PERMS.camera.d}</span></div>${TAKE.c3()}`,
+        3: () => `${BARS.c4()}${TAKE.c4()}`,
+        4: () => `${outs(DEAL.c5b, OUT_C5B, null, 'block')}${TAKE.c5()}`,
+    };
+    function withClass() {
+        let last = -1;
+        for (let i = 0; i < ALONE; i++) {
+            if (!classDone(i)) continue;
+            last = i; pageCompletion[i] = true;
+            const sec = $(`#page-${i + 1}`);
+            // (Their own work can arrive after the class's: then the Case is theirs again.)
+            if (ownDone(i)) { sec.classList.remove('with-class'); const r = $('.ll-recap', sec); if (r) r.remove(); continue; }
+            if (sec.classList.contains('with-class')) continue;
+            sec.classList.add('with-class');
+            $('.next', sec).insertAdjacentHTML('beforebegin', `<div class="ll-recap"><p class="ll-with">You did this one with your class.</p>${RECAP[i] ? RECAP[i]() : ''}</div>`);
+        }
+        highestUnlocked = Math.max(highestUnlocked, last + 1);
+        for (let i = 0; i < highestUnlocked; i++) $(`#page-${i + 1} .next`).hidden = true;
+        window.renderLocks();
+    }
+
+    function startLive() {
+        window.LabLive.init({
+            id: 'privacy-security', name: 'Privacy & Security', voice: Voice,
+            begin() { if (Voice.available && fresh()) StartCard.open(); },
+            clear() { StartCard.close(); window.closeSystemMenu(); window.closeCaseMenu(); },
+            lesson: {
+                stopWord: 'Case', checkWord: 'Show the answer', answerWord: 'The answer', agreeWord: 'Good call', hitWord: 'called it that way',
+                talkAsk: 'What on the board made you pick your answer?', talkSeat: 'What on the board made you pick it?',
+                paceWords: ['Still on earlier Cases', 'On Case 6, alone'], aloneButton: 'Send them to Case 6 on their own',
+                ownText: `Each student picks up where the class stopped. <b>Case 6, ${CASE_TITLES[ALONE]},</b> is theirs alone, with no help from the room.`,
+                debriefHint: 'The debrief gives away Case 6, so play it when they\'re done.',
+                reportHead: 'How your class called it', reportHits: 'Votes that matched the answer',
+                reportAlone: `<b>Case 6, ${CASE_TITLES[ALONE]},</b> is the part each student did alone, so it's the better sign of who's got it. It's in your class report with everyone's own work.`,
+                stops, order() { const d = newDeal(); return { playlist: ['legit', 'scam'], camera: ['allow', 'deny'], password: d.c4, tell: d.c5b }; },
+                take: (s, hit) => quietJodi(hit ? s.hit : s.miss, hit ? 'happy' : 'encouraging'),
+            },
+            film: () => ({
+                body: `<span class="lk-tag">Case 1</span><h2>${CASE_TITLES[0]}</h2>${autoJodi(1, 'c1.intro', 'happy')}<p class="ask">${bit('#q-c1').innerHTML}</p><ul class="ll-think">${['one', 'few', 'each'].map((v) => `<li>${words('c1', v)}</li>`).join('')}</ul><p><b>No vote and no hands for this one.</b> Think of your answer and keep it to yourself.</p>`,
+                next: "Next: Jordan's phone",
+            }),
+            scene(phase, s) {
+                if (phase === 'lobby' || phase === 'film') return `<h2 class="ll-h">The crew</h2>${bit('#page-1 .crew').outerHTML}`;
+                if (phase === 'own') return `<h2 class="ll-h">Case 6: ${CASE_TITLES[ALONE]}</h2>${bit('#page-6 .split2').outerHTML}`;
+                return s ? (phase === 'rock' ? REVEAL : PICTURE)[s.id]() : '';
+            },
+            // Jodi calls back the class's first password vote when one answer led it.
+            debrief(counts) {
+                const r = (counts.password || {}).r1 || {}, top = Math.max(0, ...Object.values(r)), led = Object.keys(r).filter((k) => r[k] === top);
+                return `<span class="lk-tag">Case 7</span><h2 tabindex="-1">${$('h2', bit('#page-7')).textContent}</h2>`
+                    + (top && led.length === 1 ? quietJodi(HOMEWORK, 'proud') + autoJodi(1, `c7.b.${led[0]}`, 'happy') : quietJodi(`${HOMEWORK} ${GO_ON}`, 'proud')) + bit('#page-7 .cards5').outerHTML;
+            },
+            // ---- a student's own page ----
+            async place(data) {
+                if (!Object.keys(S).length) await window.restoreModuleProgress(data, true);
+                else if (data && data.v === 2) {             // they had already begun when it arrived: keep both
+                    while (busy) await new Promise((r) => setTimeout(r, 100));
+                    let old = null; try { old = JSON.parse(data.state); } catch (e) { old = null; }
+                    if (old) {
+                        const both = { answers: { ...old.answers, ...S }, deal: DEAL, live: [...LIVE, ...(old.live || [])] };
+                        const at = Math.max(highestUnlocked, Number(data.highestUnlocked) || 0);
+                        S = {}; $('#lab').innerHTML = MAIN_HTML; renderIntros();
+                        await window.restoreModuleProgress({ ...data, highestUnlocked: at, state: JSON.stringify(both) }, true);
+                        if (window.LabLive.alone()) this.solo();
+                    }
+                }
+                withClass();
+                if (!fresh()) saveProgress();
+            },
+            savePlace({ done }) {
+                const n = LIVE.length;
+                LIVE = Object.keys(LIVE_CASE).filter((id) => LIVE.includes(id) || done.includes(id));
+                if (LIVE.length === n) return;
+                withClass(); saveProgress();
+            },
+            async solo() {
+                await Promise.race([window.LabLive.whenPlaced, new Promise((r) => setTimeout(r, 3000))]);
+                if (!window.LabLive.alone()) return;         // the teacher brought everyone back
+                const n = Math.max(nextOfTheirs(), highestUnlocked === TOTAL_PAGES - 1 ? highestUnlocked : 0);
+                highestUnlocked = Math.max(highestUnlocked, n);
+                window.renderLocks(); saveProgress();
+                $$('.ll-pickup').forEach((x) => x.remove());
+                const t = `Your turn, on your own. ${LIVE.length ? 'You pick up right where the class stopped.' : 'Go at your own pace.'}`;
+                $(`#page-${n + 1} .kicker`).insertAdjacentHTML('beforebegin', `<p class="ll-pickup" role="status">${t}</p>`);
+                if (window.Telemetry) window.Telemetry.step(n + 1);
+                window.LabLive.at(n + 1, ALONE + 1);
+                requestAnimationFrame(() => scrollToCase(n + 1, true));
+            },
+            pause() { Voice.stop(); Voice.set(false); this.clear(); },
+        });
     }
 
     // ── RATING (optional): /jsh/shared/lab-end.js (RT2). Completion is NOT logged there: it was
@@ -1667,6 +1886,7 @@ body.present .nav-shell.activity{display:none}
         });
 
         window.renderLocks();
+        startLive();
         Voice.load();
     });
 </script>

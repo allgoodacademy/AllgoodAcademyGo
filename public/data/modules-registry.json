@@ -732,11 +732,17 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:db7411180ce2"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:3f381842ff1c"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStops": [
+        {"id": "playlist", "title": "Jordan's phone", "choices": ["legit", "scam"], "answer": "legit", "skill": "dc.safety.spot-scam"},
+        {"id": "camera", "title": "Marcus's new app", "choices": ["allow", "deny"], "answer": "deny", "skill": "dc.privacy.app-permissions"},
+        {"id": "password", "title": "Sarah's campaign page", "choices": ["clever", "words", "same"], "answer": "words", "skill": "dc.security.passwords"},
+        {"id": "tell", "title": "The friendly message", "choices": ["who", "block", "ignore"], "answer": "block", "skill": "dc.safety.data-grab"}
+      ],
       "icon": "privacy",
       "thumb": "/assets/thumbs/privacy-security-v1.svg",
       "audio": true,
@@ -1799,7 +1805,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
-      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:cdf9319df6d9"},
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:8462753f46e2"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [

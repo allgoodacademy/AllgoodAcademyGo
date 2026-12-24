@@ -1,0 +1,91 @@
+/* TEACH IT LIVE in a scrolling lab (AA-189): styles for ./lab-live.js. The kit's own parts (lk-*) are
+   in /assets/css/live-kit.css; the colours are the lab's custom properties. */
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* ---- the lab steps aside for the board, and for a student's seat ---- */
+html.lk-live, html.lk-live body { height: 100%; overflow: hidden; }
+html.lk-live body > :not(.ll-board) { display: none !important; }
+html.lk-seated .gb, html.lk-seated #lab, html.lk-seated .lab-foot, html.lk-seated .start, html.lk-seated .modal { display: none !important; }
+html.lk-seated body { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ---- the button on the start card ---- */
+.ll-start { width: 100%; justify-content: center; margin-top: 12px; }
+
+/* ---- the board: the picture side and the panel side ---- */
+.ll-board { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; background: var(--cream); font-size: 17px; line-height: 1.45; }
+.ll-bar { flex: none; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; background: #fff; border-bottom: 1px solid var(--border); padding: 7px 18px; }
+.ll-name { font-family: var(--display); font-size: 18px; color: var(--teal-deep); }
+.ll-ctl { margin-left: auto; }
+.ll-voice { background: #fff; border: 1.5px solid var(--border); border-radius: 999px; padding: .38rem .9rem; min-height: 2.75rem; font-weight: 600; font-size: .85rem; }
+.ll-voice[aria-pressed="true"] { border-color: var(--teal-deep); background: var(--color-teal-wash); }
+.ll-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ll-scene { min-width: 0; min-height: 0; overflow-y: auto; padding: 16px 22px; }
+.ll-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border-left: 1px solid var(--border); }
+.ll-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 22px; }
+.ll-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 22px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: #fff; }
+.ll-scene:focus-visible, .ll-body:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+.ll-board h2 { font-size: 27px; margin: 8px 0 6px; } .ll-board h2:focus { outline: none; }
+.ll-board fieldset { border: 0; margin: 0; padding: 0; }
+.ll-board .deep { margin-top: 10px; }
+.ll-wide .ll-scene { display: none; }
+.ll-wide .ll-main { grid-template-columns: minmax(0, 1fr); }
+.ll-wide .ll-panel { border-left: 0; }
+.ll-board.ll-wide .ll-body > :is(*, .jodi.small) { max-width: 62rem; margin-left: auto; margin-right: auto; }
+.ll-board.ll-wide .ll-body > .lk-tag:is(.lk-tag, .jodi.small) { display: table; margin-left: max(0px, calc((100% - 62rem) / 2)); }
+
+/* the lab's own pieces, sized for the board */
+.ll-board .jodi { grid-template-columns: 72px 1fr; gap: 12px; margin: 0 0 14px; }
+.ll-board .jodi .face { width: 72px; height: 72px; }
+.ll-board .jodi .line { font-size: 16.5px; padding: 9px 14px 11px; background: #fff; }
+.ll-panel .jodi .line { background: var(--cream); }
+.ll-board .jodi.small { margin: 12px 0 14px; }
+.ll-board .ll-scene > .jodi.small:first-child { margin-top: 0; }
+.ll-board .scene { margin-bottom: 14px; padding: 12px 16px; }
+.ll-board .scene .hd { padding-bottom: 5px; margin-bottom: 8px; }
+.ll-board .app-card { margin-bottom: 10px; padding: 9px 14px; }
+.ll-board .phone-scene { margin: 0 0 12px; max-width: none; padding: 12px; border-radius: 22px; }
+.ll-board .crew { grid-template-columns: repeat(2, 1fr); margin: 0; } .ll-board .mate { padding: 9px; } .ll-board .mate img { width: 72px; height: 72px; margin-bottom: 4px; }
+.ll-board .outs { grid-template-columns: 1fr; gap: 8px; margin-top: 8px; } .ll-board .out { padding: 8px 12px; }
+.ll-board .pwbars { margin: 8px 0 0; padding: 10px 14px; background: var(--cream); }
+.ll-board .pwrow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; } .ll-board .pwrow .pwtrack { grid-column: 1 / -1; grid-row: 2; }
+.ll-board .take { margin-top: 12px; padding: 12px 16px; }
+.ll-board .cards5 { margin: 14px auto 0; }
+.ll-panel .ask { margin: 10px 0 8px; }
+.ll-h { font-size: 20px; margin: 0 0 8px; }
+.ll-think { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.ll-think li { border: 2px solid var(--border); border-radius: 12px; padding: 9px 14px; font-weight: 700; background: #fff; }
+.ll-why b { font-family: var(--display); font-size: 18px; display: block; }
+.ll-walk { display: grid; gap: 8px; margin-bottom: 10px; }
+.ll-call { background: #fff; border: 2px solid var(--border); border-radius: 14px; }
+.ll-call summary { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; cursor: pointer; padding: 8px 12px; min-height: 48px; list-style: none; overflow-wrap: anywhere; }
+.ll-call summary::-webkit-details-marker { display: none; }
+.ll-call summary::after { content: "Open"; font-size: 14px; font-weight: 700; color: var(--teal-deep); }
+.ll-call[open] summary::after { content: ""; }
+.ll-call summary b { display: block; font-size: 14px; }
+.ll-call summary .pi { font-size: 24px; display: flex; color: var(--teal-deep); }
+.ll-call summary:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 12px; }
+.ll-call .ll-back { padding: 8px 12px 10px; border-top: 1px dashed var(--border); font-size: 16px; }
+.ll-call .ll-back b { color: var(--ok); }
+.ll-three { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.ll-three li { border: 2px solid #7CB893; background: var(--ok-bg); border-radius: 12px; padding: 7px 12px; font-weight: 700; }
+
+/* ---- a Case the class did together, in a student's own lab ---- */
+.with-class .inner > :not(.kicker):not(h2):not(.jodi):not(.scene):not(.crew):not(.app-card):not(.ll-recap):not(.next) { display: none; }
+.ll-with { font-weight: 700; color: var(--teal-deep); margin: 0 0 10px; }
+.ll-pickup { background: var(--color-teal-wash); border-radius: 14px; padding: 12px 16px; margin: 0 0 20px; font-weight: 700; }
+
+@media (max-width: 820px) {
+    .ll-bar { padding: 6px 12px; }
+    .ll-ctl { margin-left: 0; }
+    /* One column that scrolls as one; the buttons stay at the bottom. */
+    .ll-main { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 0; }
+    .ll-main > *, .ll-body, .ll-foot { flex: none; }
+    /* At the answer: the answer first, then what comes after it. */
+    .ll-answer .ll-body { order: -1; border-top: 0; border-bottom: 1px solid var(--border); }
+    .ll-scene, .ll-body { overflow: visible; padding: 14px; }
+    .ll-panel { display: contents; }
+    .ll-body { background: #fff; border-top: 1px solid var(--border); }
+    .ll-foot { position: sticky; bottom: 0; margin-top: auto; padding-left: 14px; padding-right: 14px; }
+    .ll-board h2 { font-size: 24px; }
+}
+@media (max-width: 480px) { .ll-board .crew { grid-template-columns: 1fr 1fr; } }

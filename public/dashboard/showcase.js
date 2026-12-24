@@ -170,6 +170,7 @@ function buildItems() {
         id: m.id, type: m.type, name: m.name, url: m.url, blurb: m.blurb || '', pack: m.pack, icon: m.icon,
         topic: m.topic || '', minutes: d.minutesOf(m), added: m.added || '', maxScore: m.maxScore, order: m.type === 'game' ? games++ : 0,
         thumb: m.thumb || '', practiceFor: (m.type === 'game' && m.practiceFor) || '', src: m,
+        classFormat: m.classFormat || 'solo',   // AA-189: a Lab can be 'live' too
         // A video (AA-129): its series ({ id, name, episode }) draws the Videos tab's rows.
         ...(m.type === 'video' ? { series: m.series || null } : {}),
     }));
