@@ -10,9 +10,12 @@
 // wherever the class is. A vote is one letter in the student's own ballot document; it never
 // becomes a score, a first try or a finish.
 import { doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-import { LETTERS, isLive, choiceOf, doneStops } from '/js/live-core.js';
+import { LETTERS, isLive, isBefore, choiceOf, doneStops } from '/js/live-core.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// An answer's words, and its second line if the lesson gives one (docs/live-kit.md).
+const words = (o) => `${esc(o[1])}${o[3] ? `<small class="lk-sub">${esc(o[3])}</small>` : ''}`;
 
 export function takeSeat(lesson, { code }) {
     const el = document.createElement('div');
@@ -49,7 +52,7 @@ export function takeSeat(lesson, { code }) {
         const picked = (l) => `You picked <b>${l}</b>.`;
         switch (rec.phase) {
         case 'lobby': return put(mid('You\'re in.', 'Eyes on the board. It starts soon.'), 'You\'re in. Eyes on the board. It starts soon.');
-        case 'film': return put(mid('Eyes on the board', 'Your first question comes right after this.'), 'Eyes on the board.');
+        case 'film': return put(mid('Eyes on the board', isBefore(rec) ? 'The next question comes right after this.' : 'Your first question comes right after this.'), 'Eyes on the board.');
         case 'vote': return drawVote(s, p1, fresh);
         case 'count':
         case 'bars': {
@@ -59,7 +62,7 @@ export function takeSeat(lesson, { code }) {
         case 'talk': return put(mid('Talk it over', `${p1 ? `${picked(p1)} ` : ''}${esc(lesson.talkSeat)}`, '<p class="lk-note">You\'ll vote again in a minute.</p>'), 'Talk it over with someone near you.');
         case 'rock': {
             const right = s.opts.find((o) => o[2]), id = pick && choiceOf(rec, rec.stopId, pick), hit = id === right[0], w = id && s.opts.find((o) => o[0] === id);
-            return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${esc(w[1])}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(lesson.answerWord)}</small>${esc(right[1])}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : lesson.answerWord}: ${right[1]}`);
+            return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : lesson.answerWord}: ${right[1]}${right[3] ? ` ${right[3]}` : ''}`);
         }
         default: return undefined;
         }
@@ -67,7 +70,7 @@ export function takeSeat(lesson, { code }) {
     function drawVote(s, p1, fresh) {
         const order = rec.order[rec.stopId], two = rec.round === 2;
         if (fresh) {
-            put(`${two ? `<p class="lk-note"><b>Vote again.</b> ${p1 ? `Your first pick was ${p1}. ` : ''}Keep it or change it.</p>` : ''}<h1>${esc(s.q)}</h1><div class="lk-opts" role="group" aria-label="Answers">${order.map((id, i) => `<button type="button" data-l="${LETTERS[i]}"><i>${LETTERS[i]}</i><span>${esc((s.opts.find((o) => o[0] === id) || [])[1])}</span></button>`).join('')}</div><p class="lk-note" id="lk-st" role="status"></p>`, two ? 'Vote again.' : `Your turn. ${s.q}`);
+            put(`${two ? `<p class="lk-note"><b>Vote again.</b> ${p1 ? `Your first pick was ${p1}. ` : ''}Keep it or change it.</p>` : ''}<h1>${esc(s.q)}</h1><div class="lk-opts" role="group" aria-label="Answers">${order.map((id, i) => `<button type="button" data-l="${LETTERS[i]}"><i>${LETTERS[i]}</i><span>${words(s.opts.find((o) => o[0] === id) || [])}</span></button>`).join('')}</div><p class="lk-note" id="lk-st" role="status"></p>`, two ? 'Vote again.' : `Your turn. ${s.q}`);
             scr.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => vote(b.dataset.l); });
         }
         const l = mine[at(rec.round)];

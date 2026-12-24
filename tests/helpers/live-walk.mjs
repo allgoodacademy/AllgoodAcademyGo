@@ -1,7 +1,7 @@
 // THE LIVE KIT'S WALKS, the shared part (AA-189, TL2; the code is AA-188's): a server for public/, the
 // real pages against the LOCAL auth + Firestore emulators, a teacher, students on their own devices,
-// axe on every screen. tests/teach-live-walk.test.mjs (The Dig) and tests/privacy-live-walk.test.mjs
-// use it. LIVE_SHOTS=<dir> saves screenshots.
+// axe on every screen. tests/teach-live-walk.test.mjs (The Dig), tests/privacy-live-walk.test.mjs
+// and tests/rwr-live-walk.test.mjs use it. LIVE_SHOTS=<dir> saves screenshots.
 //
 //   before(async () => { if (!skip) await setUp(); }); after(tearDown);
 import assert from 'node:assert/strict';

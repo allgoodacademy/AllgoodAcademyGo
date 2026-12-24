@@ -952,11 +952,17 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
-      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:abde1e2421fb"},
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:0c6ce3f143e9"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStops": [
+        {"id": "c2", "title": "The speaker", "choices": ["fine", "five", "tell"], "answer": "five", "skill": "fin.money.fair-split"},
+        {"id": "c3", "title": "Ten minutes left", "choices": ["now", "only", "wait"], "answer": "wait", "skill": "fin.money.pressure-sale"},
+        {"id": "c4", "title": "Holding the money", "choices": ["got", "when", "terms"], "answer": "terms", "skill": "fin.money.terms-first"},
+        {"id": "c5", "title": "The $45 backpack", "choices": ["last", "like", "fits"], "answer": "fits", "skill": "fin.money.enough"}
+      ],
       "icon": "money",
       "thumb": "/assets/thumbs/money-as-a-skill-v1.svg",
       "pack": "real-world-ready",
@@ -1044,11 +1050,17 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
-      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:7731a35dd47f"},
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:9d1c0ecc5273"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStops": [
+        {"id": "c2", "title": "Space or oceans", "choices": ["half", "coin", "sat"], "answer": "sat", "skill": "sel.conflict.third-option"},
+        {"id": "c3", "title": "Four messages in", "choices": ["argue", "leave", "photo"], "answer": "photo", "skill": "sel.conflict.effective-over-right"},
+        {"id": "c4", "title": "Four canceled plans", "choices": ["mad", "fine", "true"], "answer": "true", "skill": "sel.conflict.name-pattern"},
+        {"id": "c5", "title": "Both sides", "choices": ["both", "read", "same"], "answer": "same", "skill": "sel.conflict.stay-out"}
+      ],
       "icon": "conflict",
       "thumb": "/assets/thumbs/conflict-has-a-winner-v1.svg",
       "pack": "real-world-ready",
@@ -1097,11 +1109,17 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
-      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:3ef9571227c9"},
+      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:da6039818993"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
-      "classFormat": "solo",
+      "classFormat": "live",
+      "liveStops": [
+        {"id": "c2", "title": "Three short texts", "choices": ["mad", "cold", "ask"], "answer": "ask", "skill": "sel.social.check-the-read"},
+        {"id": "c3", "title": "The new kid", "choices": ["stuck", "shy", "never"], "answer": "shy", "skill": "sel.social.more-than-first-impression"},
+        {"id": "c4", "title": "“Books out. Now.”", "choices": ["yes", "no", "sorry"], "answer": "no", "skill": "sel.social.not-about-me"},
+        {"id": "c5", "title": "The joke", "choices": ["go", "big", "later"], "answer": "later", "skill": "sel.social.adjust-live"}
+      ],
       "icon": "perspective",
       "thumb": "/assets/thumbs/reading-the-room-v1.svg",
       "pack": "real-world-ready",

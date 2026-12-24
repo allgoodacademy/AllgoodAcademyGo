@@ -2,7 +2,7 @@
 //
 // One live kit for every lesson that is taught live: the story runs on the teacher's board, every
 // student answers on their own device, the board shows how many picked each answer, the class
-// talks and votes again, then checks the answer. The Dig was the first; Privacy & Security is the second. Four files:
+// talks and votes again, then checks the answer. The Dig was the first; Privacy & Security is the first lab, then the three Real World Ready labs. Four files:
 //   live-core.js   this one: the record's shape, every move the board can make, the counting
 //   live-board.js  the teacher's side (the board)
 //   live-seat.js   a student's side (one question, big buttons)
@@ -15,6 +15,7 @@
 //   v, run (random id of this live class), lesson, teacherUid, group (the lesson's own level id),
 //   stops [ids], order { stop: [choice ids, A first] }, stop (index), stopId, phase, round,
 //   done (how many stops the class has checked), counts { stop: { r1: { choice: n }, r2, hands: [rounds] } },
+//   (round 0 of phase 'film': the stop's activity on the board, before its vote opens; AA-205),
 //   until (when the talk ends, on the teacher's clock), startedAt, changedAt
 // Ids and numbers only: never a name, and never a word a page would show as it is.
 //
@@ -33,6 +34,9 @@ export const PHASES = ['lobby', 'film', 'vote', 'count', 'bars', 'talk', 'rock',
 // from the record. tests/live-core.test.mjs holds it equal to the registry's `classFormat: "live"` rows.
 export const LIVE_LESSONS = {
     'privacy-security': { name: 'Privacy & Security', url: '/jsh/digital-decisions-lab/privacy-security/' },
+    'money-as-a-skill': { name: 'Money as a Skill', url: '/jsh/real-world-ready-lab/money-as-a-skill/' },
+    'conflict-has-a-winner': { name: 'Conflict Has a Winner', url: '/jsh/real-world-ready-lab/conflict-has-a-winner/' },
+    'reading-the-room': { name: 'Reading the Room', url: '/jsh/real-world-ready-lab/reading-the-room/' },
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
 };
 
@@ -67,6 +71,9 @@ export function newRecord({ run, lesson, teacherUid, group, stops, order }) {
 const at = (rec, stop, phase, round, more) => ({ ...rec, stop, stopId: rec.stops[stop], phase, round, until: 0, ...more });
 export const moves = {
     film: (r) => at(r, 0, 'film', 1),
+    // A stop with something to do on the board first (`before`, docs/live-kit.md): no vote is open yet.
+    // It is the 'film' phase again, so students keep "Eyes on the board"; round 0 tells the two apart.
+    before: (r, stop) => { const counts = { ...r.counts }; delete counts[r.stops[stop]]; return at(r, stop, 'film', 0, { counts }); },
     // A new stop, or the same one again after talking. Voting again on a stop drops that round's old count.
     ask: (r, stop, round) => {
         const counts = { ...r.counts }, id = r.stops[stop], c = { ...(counts[id] || {}) };
@@ -89,6 +96,7 @@ export const moves = {
     // Everyone back: the same stop, at the point the class had reached in it.
     back: (r) => {
         if (r.done > r.stop) return at(r, r.stop, 'rock', r.round);
+        if (r.round === 0) return at(r, r.stop, 'film', 0);
         const c = r.counts[r.stopId] || {};
         return at(r, r.stop, c[`r${r.round}`] ? 'bars' : 'vote', r.round);
     },
@@ -99,6 +107,7 @@ export const moves = {
 export const sum = (o) => Object.values(o || {}).reduce((a, n) => a + (Number(n) || 0), 0);
 export const letterOf = (rec, stopId, choice) => LETTERS[((rec.order || {})[stopId] || []).indexOf(choice)] || '';
 export const choiceOf = (rec, stopId, letter) => ((rec.order || {})[stopId] || [])[LETTERS.indexOf(letter)] || null;
+export const isBefore = (rec) => rec.phase === 'film' && rec.round === 0;
 const mine = (rec, b) => !!b && b.run === rec.run;
 const voted = (rec, b) => mine(rec, b) && b.stop === rec.stopId && b.round === rec.round && !!choiceOf(rec, rec.stopId, b.pick);
 export const hereOf = (rec, ballots) => ballots.filter((b) => mine(rec, b)).length;

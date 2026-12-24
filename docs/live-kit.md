@@ -1,12 +1,12 @@
 # The live kit: Teach it live (TL1, AA-188, 2026-12-23)
 
-One shared kit lets a teacher run a lesson with the whole class: the story is on the board, every student answers on their own device, the board shows counts, the class talks, votes again, then checks the answer. **The Dig is the first lesson; Privacy & Security (TL2, AA-189) is the first lab.** A lesson joins by handing the kit one object; it never gets its own copy.
+One shared kit lets a teacher run a lesson with the whole class: the story is on the board, every student answers on their own device, the board shows counts, the class talks, votes again, then checks the answer. **The Dig is the first lesson; Privacy & Security (TL2, AA-189) is the first lab; the three Real World Ready labs (TL3, AA-205) share one adapter.** A lesson joins by handing the kit one object; it never gets its own copy.
 
 The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **The Dig and Privacy & Security: both on since 2026-12-24.** Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **The Dig and Privacy & Security: both on since 2026-12-24. Reading the Room, Conflict Has a Winner and Money as a Skill: off until their live check.** Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## The files
 
@@ -17,6 +17,7 @@ The approved mockup and the words are on the Notion row for AA-188.
 | `public/js/live-seat.js` | One student's screen. |
 | `public/js/live-watch.js` | "Is this class live now?" for the student's Home and `/join/`. |
 | `public/jsh/shared/lab-live.js`, `lab-live.css` | What a scrolling lab needs and The Dig already had: the board over the page, the buttons, a student's seat and their saved place. |
+| `public/jsh/real-world-ready-lab/rwr-live.js` | The one `cfg` for Reading the Room, Conflict Has a Winner and Money as a Skill: their stops, pictures and class recap, read from each page's own words. |
 | `public/assets/css/live-kit.css` | The look of both screens (`lk-*`). |
 | `functions/live-sweep.js` | Deletes ballots a class left behind, once a day, inside `channelPull`. |
 
@@ -32,7 +33,7 @@ A class is over when the teacher presses **End class**, or after 3 hours with no
 
 **Counts are exact** because voting closes first (phase `count`, and the rules refuse a ballot in it), then the board reads every ballot from the server, then it writes the counts.
 
-**Live votes are never a student's own work.** They don't reach skills, first tries, scores or finishes. The lesson saves only the student's place: The Dig keeps the class's cases in `state.live`, apart from `state.picks`; Privacy & Security keeps its stops in `state.live`, apart from `state.answers`.
+**Live votes are never a student's own work.** They don't reach skills, first tries, scores or finishes. The lesson saves only the student's place: The Dig keeps the class's cases in `state.live`, apart from `state.picks`; the labs keep their stops in `state.live`, apart from `state.answers`.
 
 ## Reads and writes
 
@@ -60,20 +61,21 @@ Nothing here grows with the size of the database: every read is one document in 
 |---|---|
 | `id`, `name` | The registry id and name. |
 | `groups`, `groupAsk` | The levels, and the question that asks for one. |
-| `stops(group)` | The stops, in order: `{ id, title, setup, q, opts: [[id, words, right?]], head, body, deep, hit, miss, challenge, tag }`. `tag` replaces "Case 1 of 6" when the lesson numbers its own cases. |
+| `stops(group)` | The stops, in order: `{ id, title, setup, q, opts: [[id, words, right?]], head, body, deep, hit, miss, challenge, tag, before }`. A choice may carry a second line: `[id, words, right?, second line]`. `tag` replaces "Case 1 of 6" when the lesson numbers its own cases. |
 | `order(group)` | The answer order for this class, `{ stop: [choice ids] }`. |
 | words | `stopWord`, `checkWord`, `answerWord`, `agreeWord`, `hitWord`, `deepWord`, `talkAsk`, `talkSeat`, `paceWords`, `aloneButton`, `ownText`, `reportHead`, `reportHits`, `reportAlone`. |
 | `debrief(counts)`, `debriefHint` | Optional. An ending for the board, as HTML with an `h2 tabindex="-1"`. It adds **Play the debrief** while students work alone, and it is the main button once everyone here is done. The hint says when to play it. |
 | `host` | Where the board draws: `{ body, foot, bar }`. |
 | `enter(what)`, `leave()`, `resume(record)`, `remember(code)` | The page going in and out of live. |
 | `film(done)`, `scene(phase, stop, index)` | The intro, and what the lesson's own scene shows in each phase. |
+| `before(stop, ready)` | Only if a stop has `before: { setup, todo, note }`: something to do on the board first. The picture side draws it (`scene('before', stop)`), and the page calls `ready()` when it is all done, which turns on **Open the vote**. |
 | `say(text)`, `hear(stop)` | The page's screen-reader line, and a Hear button if it has a voice. |
 | `take(stop, hit)` | What a student sees at the reveal, under the answer. |
 | `savePlace({ group, done })`, `solo({ group, done })`, `pause()` | The student's place, their own pace from the next stop, and back to the class. |
 
 ### A Digital Decisions lab
 
-A lab is a page that scrolls, so `/jsh/shared/lab-live.js` builds the board and calls the kit. The page loads `live-kit.css`, `lab-live.css`, `site-config.js`, `present-mode.js` and `lab-live.js`, then calls `LabLive.init(cfg)`; the header of `lab-live.js` lists what `cfg` holds, and `startLive()` in Privacy & Security is the example. Four things the page itself must do:
+A lab is a page that scrolls, so `/jsh/shared/lab-live.js` builds the board and calls the kit. The page loads `live-kit.css`, `lab-live.css`, `site-config.js`, `present-mode.js` and `lab-live.js`, then calls `LabLive.init(cfg)`; the header of `lab-live.js` lists what `cfg` holds, and `startLive()` in Privacy & Security is the example. A lab with no voice recordings has no start card, so it gives the button a place at the top of the page: an empty `<div data-teach-spot>`. Four things the page itself must do:
 
 - Save nothing while `LabLive.joined && !LabLive.placed`: a student's saved place is read first, so a slow read is never written over.
 - Stay quiet while `LabLive.holds()`: no start card, no scrolling, no voice.
@@ -81,6 +83,10 @@ A lab is a page that scrolls, so `/jsh/shared/lab-live.js` builds the board and 
 - Say where a student working alone is, with `LabLive.at(case, lastCase)`.
 
 Open the page at `#teach` (or `#teach=CODE`) for a teacher and `#live=CODE` for a student. The code stays after the `#`, which browsers never send to a server.
+
+### Something to tap before the vote (TL3, AA-205)
+
+The new kid's five days, the teacher's desks, two messages: the teacher does it on the board with the class, and the vote opens after. The record says phase `film`, with that stop and **round 0** (`moves.before`), so it needed no new rule: no ballot is accepted, and students see "Eyes on the board". What was tapped is a view of the board only. A reload starts that step over, and it is never saved.
 
 ## Rules that don't bend
 
@@ -91,4 +97,4 @@ Open the page at `#teach` (or `#teach=CODE`) for a teacher and `#live=CODE` for 
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. Both share `tests/helpers/live-walk.mjs`.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). All share `tests/helpers/live-walk.mjs`.

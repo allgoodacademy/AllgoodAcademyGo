@@ -10,6 +10,10 @@ html.lk-seated body { height: 100vh; height: 100dvh; display: flex; flex-directi
 
 /* ---- the button on the start card ---- */
 .ll-start { width: 100%; justify-content: center; margin-top: 12px; }
+/* a lab with no start card: one line at the top, for a teacher only */
+.ll-spot { background: var(--cream); padding: 16px 24px 0; text-align: center; } .ll-spot:empty { display: none; }
+.ll-top { background: #fff; border: 2px solid var(--teal-deep); color: var(--teal-deep); border-radius: 999px; padding: .55rem 1.4rem; min-height: 2.75rem; font-weight: 700; font-size: 1rem; }
+.ll-top:hover { background: var(--color-teal-wash); }
 
 /* ---- the board: the picture side and the panel side ---- */
 .ll-board { position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column; background: var(--cream); font-size: 17px; line-height: 1.45; }
@@ -69,8 +73,19 @@ html.lk-seated body { height: 100vh; height: 100dvh; display: flex; flex-directi
 .ll-three { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .ll-three li { border: 2px solid #7CB893; background: var(--ok-bg); border-radius: 12px; padding: 7px 12px; font-weight: 700; }
 
+/* A Case's own full-width picture fills the picture side (Real World Ready, AA-205). */
+.ll-scene:has(> .band) { padding: 0; display: flex; }
+.ll-board .ll-scene > .band { flex: 1; margin: 0; min-height: 100%; height: max-content; padding: 20px 18px; }
+.ll-board .band .crew { width: min(440px, 100%); }
+.ll-end { width: 100%; } .ll-end .outs { margin-top: 0; } .ll-end .take { box-shadow: 0 14px 40px rgba(23,39,44,.38); }
+.ll-board .ll-end .outs { grid-auto-flow: row; }
+.ll-board .ll-end .out { background: #fff; } .ll-board .ll-end .out.works { background: var(--ok-bg); border-color: var(--ok-border); }
+.ll-end .legend { gap: 6px; margin-top: 6px; } .ll-end .legend div { padding: 6px 10px; line-height: 1.35; } .ll-board .ll-end .anno { margin-top: 8px; line-height: 1.55; } .ll-board .ll-end .take { margin-top: 8px; } .ll-end .anno { padding: 10px 14px; font-size: 16.5px; line-height: 1.7; }
+.ll-end .after { background: #fff; border-radius: 14px; padding: 10px 14px; margin-top: 10px; }
+.ll-board .ctx { margin: 0 0 14px; }
+
 /* ---- a Case the class did together, in a student's own lab ---- */
-.with-class .inner > :not(.kicker):not(h2):not(.jodi):not(.scene):not(.crew):not(.app-card):not(.ll-recap):not(.next) { display: none; }
+.with-class .inner > :not(.kicker):not(h2):not(.jodi):not(.ctx):not(.scene):not(.crew):not(.app-card):not(.ll-recap):not(.next) { display: none; }
 .ll-with { font-weight: 700; color: var(--teal-deep); margin: 0 0 10px; }
 .ll-pickup { background: var(--color-teal-wash); border-radius: 14px; padding: 12px 16px; margin: 0 0 20px; font-weight: 700; }
 
@@ -83,9 +98,11 @@ html.lk-seated body { height: 100vh; height: 100dvh; display: flex; flex-directi
     /* At the answer: the answer first, then what comes after it. */
     .ll-answer .ll-body { order: -1; border-top: 0; border-bottom: 1px solid var(--border); }
     .ll-scene, .ll-body { overflow: visible; padding: 14px; }
+    .ll-spot { padding: 12px 16px 0; }
     .ll-panel { display: contents; }
     .ll-body { background: #fff; border-top: 1px solid var(--border); }
     .ll-foot { position: sticky; bottom: 0; margin-top: auto; padding-left: 14px; padding-right: 14px; }
     .ll-board h2 { font-size: 24px; }
 }
+@media (max-width: 700px) { .ll-recap .outs { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .ll-board .crew { grid-template-columns: 1fr 1fr; } }

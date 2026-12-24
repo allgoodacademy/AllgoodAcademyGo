@@ -1,10 +1,12 @@
 // TEACH IT LIVE, for a scrolling lab (AA-189, TL2, 2026-12-24): what sits between a v2 Digital
 // Decisions lab and the live kit (/js/live-board.js, /js/live-seat.js; docs/live-kit.md).
-// Styles: ./lab-live.css. Privacy & Security is the first lab; the other three hand it their own cfg.
+// Styles: ./lab-live.css. Privacy & Security is the first lab; the three
+// Real World Ready labs share one cfg (/jsh/real-world-ready-lab/rwr-live.js); the others hand it their own.
 //
 // The Dig already is a board with a panel. A lab is a page that scrolls, so this file adds the parts
 // a lab doesn't have: the board itself (a picture side and a panel side, over the page), the
-// "Teach it live" button on the start card, the Home pop-up and the Menu, a student's seat, and
+// "Teach it live" button on the start card (or at the top, `data-teach-spot`, in a lab with no voice and
+// so no start card), the Home pop-up and the Menu, a student's seat, and
 // their saved place, read before anything is written over it.
 //
 //   <script src="/jsh/shared/lab-live.js"></script>     in <head>: a student's page never flashes
@@ -14,6 +16,7 @@
 //   id, name           the registry's
 //   lesson             the kit's words, stops() and order() (docs/live-kit.md)
 //   scene(phase, stop) the picture side, as HTML; '' for a full-width panel
+//   before(stop, scene, ready)   optional: a stop with something to tap first; wire it, call ready() when done
 //   film()             { body, next }: Case 1 on the board, and the words on its button
 //   debrief(counts)    the lab's ending, as HTML
 //   voice              the lab's Voice. A `.jodi[data-auto="1"]` row plays by itself on the board, in order
@@ -83,7 +86,7 @@
     }
     function scene(phase, stop) {
         // The vote, the answers and the talk share one picture, so it stays put.
-        var key = stop ? (phase === 'rock' ? 'rock|' : 'ask|') + stop.id : phase, fresh = key !== shown;
+        var key = stop ? (phase === 'rock' || phase === 'before' ? phase + '|' : 'ask|') + stop.id : phase, fresh = key !== shown;
         if (fresh || phase === 'debrief') {
             shown = key;
             var html = cfg.scene(phase, stop);
@@ -123,6 +126,7 @@
                 scene('film');
             },
             scene: scene,
+            before: function (s, ready) { cfg.before(s, B.scene, ready); },
             debrief: cfg.debrief,
             savePlace: cfg.savePlace,
             solo: function (r) { root.classList.remove('lk-seated'); mode = r ? 'solo' : ''; if (r) cfg.solo(r); else cfg.begin(); },
@@ -133,7 +137,7 @@
     // ── A TEACHER ──────────────────────────────────────────────────────────────────
     // Only a signed-in teacher with a class ever sees the button (and only where the lesson's switch,
     // PRODUCTION_TEACH_LIVE in /js/site-config.js, is on).
-    var PLACES = [['#start .start-opts', 'afterend', 'cont ll-start'], ['#system-menu-modal .m-list', 'afterbegin', 'm-btn'], ['#case-menu-more .m-list', 'afterbegin', 'm-btn']];
+    var PLACES = [['#start .start-opts', 'afterend', 'cont ll-start'], ['[data-teach-spot]', 'beforeend', 'll-top'], ['#system-menu-modal .m-list', 'afterbegin', 'm-btn'], ['#case-menu-more .m-list', 'afterbegin', 'm-btn']];
     function buttons() {
         $$('[data-teach-live]').forEach(function (b) { b.remove(); });
         if (!classes.length) return;
