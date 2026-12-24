@@ -58,7 +58,7 @@ import { recordAction, gaParams } from './track.js';
 // The teacher check-in (TF1, AA-123): when to ask, the three rows, the stored values.
 import * as CK from './checkin.js';
 // Start a new semester (AA-185, RK1): the results file.
-import { resultsCsv, resultsFileName } from './results-file.js';
+import { resultsCsv, resultsFileName, rosterCsv } from './results-file.js';
 
 // Embarque → Aduana (the growth view and the postcard rubric) is behind a flag, and the flag
 // is ON everywhere, production included, since the item bank's review on 2026-11-27

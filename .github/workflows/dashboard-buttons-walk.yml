@@ -2,7 +2,8 @@
 # buttons stay at least 44px, the orange buttons stay readable, the top bar still fits, and the
 # account menu and Comms open and close. Headless Chromium on the BUILT /demo/ (sample data).
 # Also Home's layout (tests/home-cleanup-walk.test.mjs, AA-177): mixed rows, the slide controls, the
-# logo beside the menu, the AI Decisions pictures, and search keeping its marked result.
+# logo beside the menu, the AI Decisions pictures, search keeping its marked
+# result, and the teacher's roster download.
 # It saves top-bar screenshots as the "dashboard-buttons-shots" artifact.
 name: Dashboard buttons walk
 
@@ -10,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'public/dashboard/**'
+      - 'public/mission-control/**'
       - 'public/assets/css/**'
       - 'public/help/help.css'
       - 'public/js/message-hq.js'
