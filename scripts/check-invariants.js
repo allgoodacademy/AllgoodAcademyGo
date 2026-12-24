@@ -305,7 +305,7 @@ if (exists('public/mission-control/index.html')) {
 }
 
 // --- 3. No third-party CDN for layout or icons (school firewalls) ------------------
-const CDN = [/unpkg\.com/, /cdn\.tailwindcss\.com/];
+const CDN = [/unpkg\.com/, /cdn\.tailwindcss\.com/, /cdnjs\.cloudflare\.com/, /images\.unsplash\.com/];
 // public/demo/ (AA-133) is a generated copy of public/ (scripts/build-demo.mjs): never checked twice.
 const GENERATED = path.join('public', 'demo');
 function walk(dir, out = []) {

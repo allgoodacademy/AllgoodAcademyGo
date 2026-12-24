@@ -447,7 +447,7 @@ async function recordTeacherConsent(uid) {
     }, { merge: true });
 }
 
-// A teacher's choice about occasional product-update emails (privacy policy section 5).
+// A teacher's choice about occasional product-update emails (/privacy.html, "How we use it").
 // Opt-in only: a teacher with no productUpdates field has not been asked and is NOT opted in.
 // Lives on the teacher's own profile, which only they can write (firestore.rules #2).
 async function setProductUpdates(uid, optedIn, source) {

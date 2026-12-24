@@ -14,7 +14,7 @@ Every Firestore path below sits under `artifacts/{appId}/` (`appId` is `allgood-
   - **Admin**: the allowlisted owner account, in Insider (`public/insider/`), or a Cloud Function with the Admin SDK.
   - **Teacher**: the teacher *of the student's class* (a class they own, through `classroom_members` or the legacy `users.classroomCode`), in Mission Control. Read-only, always.
   - **Student**: the student who wrote it (their own anonymous uid), on the dashboard or the page itself.
-- **Retention**, unless a row says otherwise: kept while in use, **deleted after 2 years (730 days) with no activity, and any one student's data on request** (`public/privacy.html` §8; the yearly run is in `docs/insider-analytics.md` §2). The per-collection clock is in each table's heading. A student account idle for 2 years is deleted with everything under it (`functions/upkeep.js` / `scripts/delete-guest-accounts.js`).
+- **Retention**, unless a row says otherwise: kept while in use, **deleted after 2 years (730 days) with no activity, and any one student's data on request** (`public/privacy.html#retention`; the yearly run is in `docs/insider-analytics.md` §2). The per-collection clock is in each table's heading. A student account idle for 2 years is deleted with everything under it (`functions/upkeep.js` / `scripts/delete-guest-accounts.js`).
 - **⚠** marks a known problem: logged here, not fixed by AA-70.
 
 ---

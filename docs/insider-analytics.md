@@ -373,7 +373,7 @@ auth and no `telemetry.js`.
 
 Everything above is kept while it is in use and deleted once it has had **no activity for 2
 years (730 days)**, plus any one student's data on request. The policy, its owner and the yearly
-run are under *Who owns this* below; `public/privacy.html` §8 is the published wording. (Until
+run are under *Who owns this* below; `public/privacy.html#retention` is the published wording. (Until
 2026-11-27 this section described a 90-day window; the founder's 2-year policy replaced it.) Each record's "last activity" clock:
 
 | Collection | Clock starts from | Window |
@@ -409,7 +409,7 @@ already removed it.
 
 **OWNER: William (founder decision, 2026-11-27).**
 
-**The policy** (public/privacy.html §8): we keep a student's progress while it's in use. Each
+**The policy** (public/privacy.html#retention): we keep a student's progress while it's in use. Each
 month, automatically, we delete student records with no learning action in the past 2 years (730
 days), and we delete a specific student's data anytime a parent, teacher or school asks. After
 deleting student data we keep only anonymous totals.

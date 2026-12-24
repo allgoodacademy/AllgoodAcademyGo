@@ -220,10 +220,10 @@ for (const [width, height] of [[1366, 768], [390, 780]]) {
         const status = page.locator('#counts-status'), btn = page.locator('#counts-btn');
         await page.goto(`${base}/home/`);
         await page.waitForFunction(() => document.cookie.includes('_ga='));
-        // AA-191: Cookies is a section of Privacy, linked from the top of it, not from the footer.
+        // AA-191: Cookies is a section of Privacy, not a footer link. Other pages link to #cookies.
         await page.locator('footer.site-footer a', { hasText: 'Privacy' }).click();
         await page.waitForURL('**/privacy.html');
-        await page.locator('main a[href="#cookies"], .note a[href="#cookies"]').first().click();
+        await page.evaluate(() => { location.hash = 'cookies'; });
         await page.waitForURL('**/privacy.html#cookies');
         const gap = await page.evaluate(() => document.getElementById('cookies').getBoundingClientRect().top - document.querySelector('.nav-shell').getBoundingClientRect().bottom);
         assert.ok(gap >= -20 && gap < height / 2, `the heading is not under the bar (${gap}px)`);

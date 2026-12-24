@@ -205,7 +205,7 @@ Help and Playbook land **in the same PR as the label change** (`CONTRIBUTING.md`
    - **Verify** with screenshots at 1366×650, 1280×720 at 125% zoom, 1920×1080 and 390×844 (the bottom tab bar). Also check WCAG reflow at 320 px wide and focus not hidden behind the sticky top bar or bottom tab bar (2.4.11, a 2.2 target).
 2. **School filters (no outside requests).**
    - The mockup makes none: its only URLs are embedded images. Keep it that way: self-hosted thumbnails, fonts, icons (Lucide is already self-hosted) and photo (`/assets/dashboard/orbit.jpg`, 184 KB; consider a smaller hero crop).
-   - `check-tokens` already blocks Google Fonts. `check-invariants` blocks unpkg / cdn.tailwindcss but **not image hosts**: the four games hotlink `images.unsplash.com` today (section 5, Steward notes).
+   - `check-tokens` already blocks Google Fonts. `check-invariants` blocks unpkg / cdn.tailwindcss but **not image hosts**: the four games hotlinked `images.unsplash.com` until AA-198 (section 5, Steward notes).
    - The page's existing outside requests are the Firebase SDK from gstatic (all students) and GA4 (signed-in teachers only). Add nothing.
 3. **Telemetry's `'dashboard'` referrer.**
    - `detectEntry()` returns `'dashboard'` when the referrer path is `/` or `/dashboard…`. Insider's entry figures depend on it.

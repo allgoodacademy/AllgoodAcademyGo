@@ -434,7 +434,7 @@ handful of students.
 
 ## Teacher email choices (2026-11-25)
 
-- **Product updates (opt-in).** `users/{uid}.productUpdates = { optedIn, source: 'setup'|'settings', updatedAt }`, written by the teacher only (`AuthCore.setProductUpdates`). Offered unchecked on the setup screen and as a toggle at the bottom of Mission Control. No field means "not asked yet", which is **not** opted in. Privacy policy section 5 describes it.
+- **Product updates (opt-in).** `users/{uid}.productUpdates = { optedIn, source: 'setup'|'settings', updatedAt }`, written by the teacher only (`AuthCore.setProductUpdates`). Offered unchecked on the setup screen and as a toggle at the bottom of Mission Control. No field means "not asked yet", which is **not** opted in. Privacy policy, "How we use it" describes it.
 - **Counting teachers.** `scripts/report-teacher-accounts.js` (or Actions → "Teacher accounts report") is read-only and prints counts only; per-account detail goes to the gitignored `reports/` folder. The same workflow's second step, `scripts/report-teacher-funnel.js`, breaks down who Insider's teacher funnel counts as a teacher (counts only; the rule is `isTeacherAccount` in `functions/rollups.js`).
 - **Refunds.** A full Stripe refund takes back only the time the refunded payment bought: `proUntil` goes back one year for a yearly payment and one month for a monthly one, whatever plan the teacher is on today (AA-36), never earlier than now. A Founding Teacher who paid and was refunded keeps their free months; a teacher who switched monthly → yearly and is refunded an old monthly charge keeps the year.
 
