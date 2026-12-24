@@ -170,9 +170,14 @@ const CHECKS = {
         await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
         // AA-206 (IC1): the My skills bar, closed, on Rae's goal; open, 4 and 3, as My badges says.
         await page.waitForSelector('.mk-bar[data-state="goal"]', { timeout: WAIT });
-        assert.match(await page.textContent('.mk-bar'), /sign out of my accounts.*My goal, 1 of 2 lessons/s);
+        assert.match(await page.textContent('.mk-bar'), /sign out of my accounts.*My mission\s+1 of 2 lessons\./s);
         await page.click('#mk-toggle');
-        assert.match(await page.textContent('.mk-ins'), /^You can say 4 things now\. 3 more are one lesson away\./);
+        assert.match(await page.textContent('.mk-ins'), /^Staying safe\. You've earned 4 of its \d+ skills\./);
+        await page.click('#mk-tab-growth');
+        assert.equal(await page.getAttribute('.mk-ch path[data-last]', 'data-last'), '4', 'Growth: the line ends at 4');
+        assert.ok(await page.locator('.mk-dot').count() >= 3, 'on dates of their own');
+        await page.click('#mk-tab-cards');
+        assert.match(await page.textContent('.mk-ins'), /^4 skills earned\. 3 more are one lesson away\.$/);
         await page.click('.mk [data-sc-view="badges"]');
         await page.waitForSelector('#sc-skills .ms-card', { timeout: WAIT });
         await page.locator('.sc-view[data-v="badges"]').getByText('4 of ').first().waitFor({ state: 'visible', timeout: WAIT });

@@ -112,7 +112,7 @@
       "id": "s-new",
       "name": "New student, no class code",
       "who": "First time on any device. Nobody told them where to start.",
-      "tip": "Pick “I’m a student” and look around. AA-206: the cream bar on Home asks “What do you want to be able to say?”: pick one, or press More, and Start opens its lesson. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
+      "tip": "Pick “I’m a student” and look around. AA-206: the My skills bar on Home asks “What do you want to be able to do?”: pick one, and Start opens its lesson. Press “My skills” to see Chart, Growth and Cards with nothing earned yet. Every skill medal on a Lab or game tile says Not yet. Open one: “You'll practice” lists its skills.",
       "user": null,
       "flags": {}
     },
@@ -130,7 +130,7 @@
       "id": "s-return",
       "name": "Student back on the same Chromebook",
       "who": "Faith O., Ms. Rivera’s 4th period. Never saved: her progress lives on this device.",
-      "tip": "Home leads with the My skills bar (she has a goal), then “Up next”: what Ms. Rivera wants her to work on, what’s from Ms. Rivera, and what’s done. The avatar menu shows “This device only” until she saves. AA-159: most Digital Decisions skills are Badge earned: open any Lab tile and look at “Badges earned”.",
+      "tip": "Home leads with the My skills bar (she has a mission), then “Up next”: what Ms. Rivera wants her to work on, what’s from Ms. Rivera, and what’s done. The avatar menu shows “This device only” until she saves. AA-159: most Digital Decisions skills are Badge earned: open any Lab tile and look at “Badges earned”.",
       "user": {
         "uid": "mk_s05",
         "isAnonymous": true,
@@ -189,7 +189,7 @@
       "id": "s-badges",
       "name": "Student with skill badges",
       "who": "Rae K., Ms. Adeyemi's Advisory. Finished Privacy & Security, then played part of the Digital Decisions Challenge.",
-      "tip": "AA-206: the cream My skills bar shows her goal (1 of 2 lessons). Press “My skills” for the chart, tap a row, then a line; “Change my goal” offers three. “See my badges” opens one page, two sections. Skill badges: four Badge earned (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
+      "tip": "AA-206: the My skills bar shows her mission (1 of 2 lessons). Press “My skills: 4” and switch between Chart, Growth and Cards; tap an area, then a skill; “Change my mission” offers three. “See my badges” opens one page, two sections. Skill badges: four Badge earned (she got each right the first time in the Lab and again in its Challenge), three On its way with the lesson that finishes them, and what's Not yet. Milestone badges below: what she's finished. Press an On its way button: it opens that lesson.",
       "user": {
         "uid": "mk_sb00",
         "isAnonymous": true,

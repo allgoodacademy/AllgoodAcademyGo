@@ -518,14 +518,14 @@ export const ARTICLES = [
         id: 'skills-and-badges', who: 'student', group: 'More', read: '20-second read',
         title: 'Skills and badges',
         steps: [
-            'On **Home**, press **My skills**. Each box is one skill. Press a row to read what you can say, then a line to see its two lessons.',
-            'Press **Help me pick a goal** to choose a skill to work on. **Start** opens the lesson for it. If you\'re in a class, your teacher can see your goal. You can change or remove it any time.',
+            'On **Home**, press **My skills**. Switch between **Chart**, **Growth** and **Cards** to see your skills three ways. Press an area, then a skill, to read what it means and see its next lesson.',
+            'Press **Help me pick a mission** to choose a skill to work on. **Start** opens the lesson for it. If you\'re in a class, your teacher can see your mission. You can change or remove it any time.',
             'You earn a skill badge when you get the skill right on the first try in two different lessons, like a Lab and its Challenge. After one, it says **On its way · 1 of 2 lessons**.',
             'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
             'A **Badge earned** stays yours for good. Finishing things earns milestone badges, never a skill badge. Your badges aren\'t a grade.',
         ],
-        words: 'goal goals pick a goal can say skills my skills my badges badge milestone shown on its way not yet next lesson first try',
-        dynamic: ['Help me pick a goal', 'My skills', 'See my badges', 'Start'],
+        words: 'mission goal goals pick a mission chart growth cards can say skills my skills my badges badge milestone shown on its way not yet next lesson first try',
+        dynamic: ['Help me pick a mission', 'My skills', 'See my badges', 'Start', 'Chart', 'Growth', 'Cards'],
     },
 ];
 

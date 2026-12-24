@@ -62,7 +62,7 @@ Case 1, 1 never logged in) · **Ms. Rivera** (Pro, 4th period and Spanish 2).
 Students: new with no code · new with code `BELL3P` · Faith O., returning on the same device ·
 Jada B., saved with a save code · Jada on a new device with `ACORN-BADGER-BEACON-4821` (she answers "Yes, I have a save code" to the new-device question, AA-140, then joins `BELL3P` as herself) ·
 **Mia**, in two classes (AA-151): Mr. Chen's Math 7 (`CHN7MA`, The Snowball, nickname "Mia T.") and Ms. Adeyemi's Advisory (`ADV6B`, Privacy & Security and a focus skill, nickname "Mia"). ·
-**Rae K.**, skill badges (AA-141, `s-badges`): also in Advisory; finished Privacy & Security and played part of the Digital Decisions Challenge, and picked signing out as her goal (AA-206), so Home's My skills bar shows it, and My badges shows 4 Earned skill badges, 3 On its way and the Not yet cards, then her milestone badges (First Steps among them). Her answers are written straight into `base-seed.mjs` (the bot does not play her).
+**Rae K.**, skill badges (AA-141, `s-badges`): also in Advisory; finished Privacy & Security and played part of the Digital Decisions Challenge, and picked signing out as her mission (AA-206), so Home's My skills bar shows it (her four earned skills are spread over about five weeks, for Growth), and My badges shows 4 Earned skill badges, 3 On its way and the Not yet cards, then her milestone badges (First Steps among them). Her answers are written straight into `base-seed.mjs` (the bot does not play her).
 
 Demo accounts (`fb-auth.js`): Mr. Bell and Mr. Diaz sign in with `mr.bell@example.com` /
 `mr.diaz@example.com` and `demo-password-1`; Ms. Rivera and Ms. Okafor with "Continue with

@@ -85,9 +85,10 @@ export function baseSeed() {
     ['Ari K.', 'Ben O.'].forEach((n, i) => member(CM, `mk_m0${i + 1}`, n, { joinedDays: 6, lastLoginDays: 1 }));
 
     // AA-141 (SB1): Rae K., Ms. Adeyemi's Advisory, has skill badges. She finished Privacy &
-    // Security three days ago (every Case right the first time) and played part of the Digital
-    // Decisions Challenge yesterday: right the first time on the scam text, the app permissions,
-    // the password and the data grab (so those four are Earned: a lab and its Challenge). She has
+    // Security about six weeks ago (every Case right the first time) and has played the Digital
+    // Decisions Challenge a scenario at a time since: right the first time on the app permissions, the
+    // scam text, the data grab and the password, 34, 21, 13 and 6 days ago (so those four are Earned,
+    // a lab and its Challenge, on dates spread over two months: Growth in her My skills panel, AA-206). She has
     // not reached the library computer yet, so signing out is On its way, and its button opens the
     // Challenge. (A skill whose every item is already answered has no button.) Social Intelligence:
     // right on the group chat and asking clearly (On its way), wrong on standing up and pausing
@@ -96,19 +97,19 @@ export function baseSeed() {
     const R = 'mk_sb00';
     const DDC_Q = MODULE_DATA.ddc.steps.map((x) => x.title);   // the Challenge writes each scenario's words as `question`
     add(`users/${R}`, { role: 'student', classroomCode: CA, displayName: 'Rae K.', isGuest: true, lastLogin: rel(0.1) });
-    add(`classroom_members/${CA}_${R}`, { uid: R, classroomCode: CA, nickname: 'Rae K.', joinedAt: rel(9) });
+    add(`classroom_members/${CA}_${R}`, { uid: R, classroomCode: CA, nickname: 'Rae K.', joinedAt: rel(45) });
     const play = (sid, gameName, days, extra, answers) => {
         add(`users/${R}/game_scores/${sid}`, { gameName, lastUpdated: rel(days), user: { uid: R, displayName: 'Rae K.', email: null }, ...extra });
-        answers.forEach(([i, score, question], k) => add(`users/${R}/game_scores/${sid}/scenario_attempts/scenario_${i}`,
-            { scenarioIndex: i, choiceIndex: score === 3 ? 0 : 1, ...(score == null ? {} : { score, effectiveness: score === 3 ? 'Best' : score === 1 ? 'Fair' : 'Missed' }), question, ...extra.attempt, timestamp: rel(days + 0.01 - k * 0.001) }));
+        answers.forEach(([i, score, question, ago = days], k) => add(`users/${R}/game_scores/${sid}/scenario_attempts/scenario_${i}`,
+            { scenarioIndex: i, choiceIndex: score === 3 ? 0 : 1, ...(score == null ? {} : { score, effectiveness: score === 3 ? 'Best' : score === 1 ? 'Fair' : 'Missed' }), question, ...extra.attempt, timestamp: rel(ago + 0.01 - k * 0.001) }));
     };
-    play('session_sb_ps', 'Privacy & Security', 3, { completed: true, attempt: { labVersion: 2 } },
+    play('session_sb_ps', 'Privacy & Security', 42, { completed: true, attempt: { labVersion: 2 } },
         [[0, null, 'Check before you trust'], [1, 3, 'Scam or legit?'], [2, 3, 'What does it need?'], [3, 3, 'How long to crack it?'], [4, 3, 'Why so curious?'], [5, 3, 'The shared laptop'], [6, null, 'Debrief']]);
-    play('session_sb_ddc', 'Digital Decisions Challenge', 1, { completed: false, challengeVersion: 'dd-v3', attempt: { labVersion: 3, challengeVersion: 'dd-v3' } },
-        [[8, 3, DDC_Q[7]], [9, 3, DDC_Q[8]], [10, 3, DDC_Q[9]], [11, 3, DDC_Q[10]]]);   // 1-based: step + 1
+    play('session_sb_ddc', 'Digital Decisions Challenge', 6, { completed: false, challengeVersion: 'dd-v3', attempt: { labVersion: 3, challengeVersion: 'dd-v3' } },
+        [[8, 3, DDC_Q[7], 34], [9, 3, DDC_Q[8], 21], [10, 3, DDC_Q[9], 13], [11, 3, DDC_Q[10], 6]]);   // 1-based: step + 1
     play('session_sb_si', 'Social Intelligence', 5, { completed: true, attempt: { labVersion: 2 } },
         [[0, null, 'Hey there'], [1, 3, 'The group chat'], [2, 3, 'Same words, two rooms'], [3, 3, 'What do you actually say?'], [4, 0, "Sarah's big day"], [5, 0, 'Three seconds']]);
-    add(`users/${R}/module_progress/privacy-security`, { v: 2, highestUnlocked: 6, completed: true, finishedCount: 1, lastFinishedAt: rel(3), lastUpdated: rel(3) });
+    add(`users/${R}/module_progress/privacy-security`, { v: 2, highestUnlocked: 6, completed: true, finishedCount: 1, lastFinishedAt: rel(42), lastUpdated: rel(42) });
     add(`users/${R}/module_progress/social-intelligence`, { v: 2, highestUnlocked: 6, completed: true, finishedCount: 1, lastFinishedAt: rel(5), lastUpdated: rel(5) });
 
     // AA-159 (ST1): every skill tile state reachable on /demo/. Written as the pages write them (like

@@ -1,7 +1,7 @@
-# My skills bar walk (IC1, AA-206): a new student picks a goal from the bar on Home and Start opens
-# its lesson; the demo's Rae sees 4 and 3, as My badges does; an earned goal is said once; a goal set
-# on one device shows on another; the class's teacher sees it and another teacher is refused; with
-# activity tracking off nothing is written. axe on every state, 1366 down to 390 and 200% zoom.
+# My skills bar walk (IC1, AA-206): a new student picks a mission from the bar on Home and Start opens
+# its lesson; the demo's Rae sees 4 and 3 in Chart, Growth, Cards and My badges; a view that breaks
+# never takes Home with it; an earned mission is said once; one set on one device shows on another; the
+# class's teacher sees it and another teacher is refused; with activity tracking off nothing is written. axe on every state, 1366 down to 390 and 200% zoom.
 # Headless Chromium against the LOCAL auth + Firestore emulators, so firestore.rules are the real ones.
 name: My skills bar walk
 
@@ -12,6 +12,7 @@ on:
       - 'public/js/auth-core.js'
       - 'public/js/activity-off.js'
       - 'public/js/telemetry.js'
+      - 'public/js/site-config.js'
       - 'public/js/skill-*.js'
       - 'public/dashboard/**'
       - 'public/mission-control/**'

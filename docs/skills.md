@@ -112,12 +112,15 @@ A student sees their own skills as badges: in the first section of **My badges**
 
 ### The My skills bar, and a student's goal (AA-206, IC1)
 
-The bar under the hero on student Home (`public/dashboard/my-skills.js`; its rules, pure, in `my-skills-core.js`). It counts with the same `loadBadges()` read as My badges and the lesson tiles, so the three never disagree.
+The bar under the hero on student Home (`public/dashboard/my-skills.js`; its rules, pure, in `my-skills-core.js`; what each view draws in `my-skills-views.js`). It opens to one panel with three views, **Chart, Growth and Cards**. All of them count with the one `loadBadges()` read My badges and the lesson tiles use, through `chart()`, so they never disagree (`tests/my-skills.test.mjs` draws every view for made-up students and compares). Students read **mission**; the stored field, the events and teachers' screens say **goal**.
 
 - **Which skills it shows:** only badgeable skills that at least two different badge-counting lessons check (`earnableSkills()` in the badges core, worked out from the registry), plus any already earned. "4 of 68" on My badges counts the same ones. An area with none says "Lessons to try. No badges yet."
+- **Chart:** three questions sort the areas and answer in one sentence worked out from the numbers. **Growth:** skills earned over time, from `earnedAt` only; a skill with no date counts from the start of the line; months are the student's own time zone. **Cards:** a card an area, its skills beside it.
+- **The next mark** goes up by 5, and the last one is every skill there is. Never a percent, a rank or another student.
+- **Which views are on** is `SKILL_VIEWS` in `public/js/site-config.js`; with one left the tabs hide. The last view used is remembered on the device only. `skills_view` counts which view is used, in totals.
 - **A goal** is one of those skills, picked by the student: `users/{uid}.skillGoal { skill, at }`. Never a hard-feelings or `classTotalsOnly` skill, and never offered when no unanswered lesson could still count toward it.
 - **Order offered:** the class's focus skills, then On its way, then a mix of areas, three at a time.
-- **Earned** since they were last here: "Now you can say it:" for that visit, and the goal is cleared. **Missed** on the first try since it was picked: "Not there yet, and that's okay. Here's another way.", with the other lesson.
+- **Earned** since they were last here: "Now you can say it:" for that visit, and the mission is cleared. **Missed** on the first try since it was picked: "Not there yet, and that's okay. Here's another way.", with the other lesson.
 - **Teachers** see the goal (Students, the student's panel, Reports → Skills → "Goals students picked") and can't set or change one. **Activity tracking off:** the goal stays in that browser; no profile field, no events.
 
 ### The 8 areas (badge colour and icon, by id prefix)
