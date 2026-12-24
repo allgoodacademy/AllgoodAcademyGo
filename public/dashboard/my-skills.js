@@ -26,7 +26,7 @@
 //
 // EVENTS (Telemetry.note, one event each, no visit; docs/data-dictionary.md): skills_bar_show
 // (once per visit), skills_bar_open, skills_view (which view: once per visit for the one the panel
-// opens on, then on each switch; OFF while site-config.js COUNT_SKILL_VIEWS is false), goal_set, goal_start, goal_earned, goal_cleared.
+// opens on, then on each switch), goal_set, goal_start, goal_earned, goal_cleared.
 import * as ST from '/dashboard/skill-tiles.js';
 import { nextFor, moduleName } from '/js/skill-badges.js';
 import { badgeStates, areaOf } from '/js/skill-badges-core.js';
@@ -234,8 +234,7 @@ function close(redraw = true) {
     if (redraw) draw('mk-toggle');
 }
 // The view the panel opens on is counted once a visit, whichever way it opened.
-const COUNTS = !!window.AG_CONFIG && window.AG_CONFIG.COUNT_SKILL_VIEWS === true;
-function countView() { if (COUNTS && open && !picking && M && H.onScreen() && !offRecord() && firstTime(VIEWED_KEY)) note('skills_view', { view }); }
+function countView() { if (open && !picking && M && H.onScreen() && !offRecord() && firstTime(VIEWED_KEY)) note('skills_view', { view }); }
 function openTo(pick) {
     const was = open;
     open = true;
@@ -249,7 +248,7 @@ function switchTo(v) {
     if (!ON.includes(v)) return;
     const moved = v !== view;
     view = v; ui.area = ''; ui.line = '';
-    if (moved) { put(VIEW_KEY, v); if (COUNTS) note('skills_view', { view: v }); }
+    if (moved) { put(VIEW_KEY, v); note('skills_view', { view: v }); }
     draw(`mk-tab-${v}`);
 }
 

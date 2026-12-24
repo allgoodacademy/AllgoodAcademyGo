@@ -52,9 +52,8 @@ const tab = async (page, v) => { await page.click(`#mk-tab-${v}`); await page.wa
 const views = async (uid) => of(await events(uid), 'skills_view').map((e) => e.meta);
 const top = (page, sel = '.mk') => page.locator(sel).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80); });
 // A fresh guest who is the demo's Rae, on Home.
-async function raeHome(size, extra = {}, init = null, count = false) {
+async function raeHome(size, extra = {}, init = null) {
     const d = await device(size);
-    if (count) await d.ctx.route('**/js/site-config.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(new URL('../public/js/site-config.js', import.meta.url), 'utf8').replace('COUNT_SKILL_VIEWS = false', 'COUNT_SKILL_VIEWS = true') }));
     if (init) await d.ctx.addInitScript(init);
     await d.page.goto(`${base}/privacy/`);
     await d.page.addScriptTag({ url: `${base}/js/auth-core.js`, type: 'module' });
@@ -141,14 +140,13 @@ test('a new student picks a goal from the bar, and Start opens the right lesson'
     assert.deepEqual(of(ev, 'goal_set').map((e) => e.meta), [{ skill, from: 'bar' }]);
     assert.deepEqual(of(ev, 'goal_start').map((e) => e.meta), [{ skill, moduleId: mod }]);
     assert.equal(of(ev, 'skills_bar_show').length, 1, 'shown once a visit');
-    assert.ok(of(ev, 'skills_bar_open').length >= 1, 'the panel was opened, and every tab pressed');
-    assert.deepEqual(of(ev, 'skills_view'), [], 'which view is used is not counted: the switch is off as shipped');
+    assert.deepEqual(of(ev, 'skills_view').map((e) => e.meta.view).sort(), ['cards', 'chart', 'growth'], 'the one it opened on, then each switch');
     assert.deepEqual(errors, []);
     await ctx.close();
 });
 
 test('Rae: 4 and 3 in every view, on the bar and in My badges; every tab, question, range, area and skill', { skip, timeout: 300000 }, async () => {
-    const { ctx, page, errors, uid } = await raeHome(WIDE, {}, null, true);   // skills_view switched on, to prove what it would send
+    const { ctx, page, errors, uid } = await raeHome(WIDE);
     assert.equal(await state(page), 'has');
     assert.equal((await page.textContent('#mk-toggle')).trim(), 'My skills: 4');
     const closed = await page.locator('.mk').evaluate((e) => e.getBoundingClientRect().height);

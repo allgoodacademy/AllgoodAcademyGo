@@ -31,7 +31,7 @@ The My skills bar (AA-206) is the slim dark bar under the big picture on a stude
 - Teachers see goals in three places: under the name on the **Students** list ("Goal: Spot a scam"), in the student's panel (with "1 of 2 lessons" and the date), and in **Reports**, on the Skills card, under "Goals students picked". A teacher can't set or change a goal.
 - Teachers don't see badges (the class's skills are on Mission Control's Skills card).
 - With activity tracking off, the mission stays on that device and the teacher doesn't see it.
-- The panel opens on the view the student used last, on that device only. We don't count which view a student uses. The code for a count is there, switched off (`COUNT_SKILL_VIEWS` in `public/js/site-config.js`), until the privacy page covers it.
+- The panel opens on the view the student used last, on that device only. We count which view students use, only as totals: no screen shows a teacher or anyone else one student's choice.
 - To drop a view, take it out of `SKILL_VIEWS` in `public/js/site-config.js`.
 
 ## Reply to a customer
