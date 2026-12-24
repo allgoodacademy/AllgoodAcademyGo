@@ -900,7 +900,7 @@ Three options, in order of effort:
    |---|---|---|
    | `G-EN4M7T3BLQ` (product) | `/dashboard/` only | `ag_account === '1'` (a signed-in teacher; students never are) |
    | `G-P6DZJ685W6` (public marketing) | `/home/`, `/for-teachers/`, `/about/` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
-   | `G-P6DZJ685W6` (public marketing) | `/how-i-build/`, `/how-i-build/ai/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
+   | `G-P6DZJ685W6` (public marketing) | `/how-i-build/` and every article (AA-41): `article_read`, `article_vote`, `try_it_click` | signed-out pages; off with "Turn off visit counts" or Global Privacy Control |
    | `G-P6DZJ685W6` (public marketing) | `/mission-control/` (since 2026-11-25) | `ag_account === '1'` AND load() confirmed `role: 'teacher'`; fails closed |
    | `G-P6DZJ685W6` (public marketing) | `/dashboard/`, a signed-in teacher's six Mission Control events only (since 2026-11-28) | `ag_account === '1'` (no gtag exists without it) AND `users/{uid}.role === 'teacher'` (`startTeacher()` → `enableTeacherFunnelGA()`); fails closed |
 

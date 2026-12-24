@@ -27,7 +27,7 @@ Students start on their dashboard, which is allgoodacademy.com itself. A new dev
 - /espanol/: the Spanish stories, labeled by ACTFL level (Novato, Intermedio).
 - /join/: join a class with a code.
 - /help/: teacher and student help articles and tours.
-- /how-i-build/: articles on how we build, including AI and human review (the **Articles** link at the top of the site).
+- /how-i-build/: articles on how we build (the **Articles** link at the top of the site).
 - /privacy.html and /terms.html: the legal pages. The plain-English version is **Policies and privacy** in Help, /help/#policies.
 - /for-schools/: one page for principals and IT (what it is, cost, student data, web addresses to allow).
 - TPT store (teacherspayteachers.com/store/the-allgood-academy): facilitator guides one at a time.

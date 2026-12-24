@@ -36,7 +36,7 @@ const APP = 'allgood-academy';
 const PUBLIC_GA = 'G-P6DZJ685W6', PRODUCT_GA = 'G-EN4M7T3BLQ';
 
 const ARTICLES = JSON.parse(readFileSync(new URL('../content/articles.json', import.meta.url), 'utf8')).articles;
-const PUBLIC_PAGES = ['/home/', '/for-teachers/', '/about/', '/how-i-build/', '/how-i-build/ai/', ...ARTICLES.map((a) => `/how-i-build/${a.slug}/`)];
+const PUBLIC_PAGES = ['/home/', '/for-teachers/', '/about/', '/how-i-build/', ...ARTICLES.map((a) => `/how-i-build/${a.slug}/`)];
 // Public, but with no analytics in any of the three.
 const NO_GA_PAGES = ['/for-schools/', '/privacy.html', '/terms.html', '/help/', '/join/'];
 const STUDENT_PAGES = {

@@ -18,6 +18,8 @@
       { "source": "/policies", "destination": "/help/?policies", "type": 301 },
       { "source": "/policies/", "destination": "/help/?policies", "type": 301 },
       { "source": "/policies/**", "destination": "/help/?policies", "type": 301 },
+      { "source": "/how-i-build/ai", "destination": "/about/#ai", "type": 301 },
+      { "source": "/how-i-build/ai/", "destination": "/about/#ai", "type": 301 },
       { "source": "/educational-games/takethebait-3d", "destination": "/educational-games/takethebait/", "type": 301 },
       { "source": "/educational-games/takethebait-3d/**", "destination": "/educational-games/takethebait/", "type": 301 },
       { "source": "/jsh/rage-revenue/**", "destination": "/", "type": 301 },

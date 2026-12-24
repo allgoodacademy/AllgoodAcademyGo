@@ -297,8 +297,7 @@ const PAGES = [
     // same nav and footer, and build:nav / check:nav keep both regions in step afterwards.
     { file: 'public/how-i-build/index.html',       slug: 'how-i-build',  skin: 'light', footer: true },
     // How I build (AA-41): the hub above and its articles are generated from
-    // content/articles.json by scripts/build-how-i-build.js; the AI page moved to /ai/.
-    { file: 'public/how-i-build/ai/index.html',    slug: 'how-i-build',  skin: 'light', footer: true },
+    // content/articles.json by scripts/build-how-i-build.js.
     { file: 'public/how-i-build/mistakes-that-teach/index.html',         slug: 'how-i-build', skin: 'light', footer: true },
     { file: 'public/how-i-build/digital-citizenship-lessons/index.html', slug: 'how-i-build', skin: 'light', footer: true },
     { file: 'public/how-i-build/teaching-ser-vs-estar/index.html',       slug: 'how-i-build', skin: 'light', footer: true },

@@ -416,9 +416,9 @@ export const ARTICLES = [
         id: 'ai', who: 'any', policy: true, group: 'Policies and privacy', read: '10-second read',
         title: 'How we use AI',
         steps: [
-            'We say plainly what people decide, what AI helps with and what gets checked before anything ships.',
+            'I set the vision, and AI tools help me build it. I check research claims and anything about student safety, and I play every new lesson through once. AI never chats with your students or grades anyone.',
         ],
-        links: [{ label: 'Read how I build, and how I use AI', href: '/how-i-build/ai/' }],
+        links: [{ label: 'About Allgood Academy', href: '/about/#ai' }],
         words: 'policy ai artificial intelligence chatgpt claude human review generated',
     },
     /* ---------- students ---------- */

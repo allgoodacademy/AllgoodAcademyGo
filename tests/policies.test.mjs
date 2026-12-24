@@ -43,7 +43,7 @@ test('the five policies are one Help group, open to everyone, with their legal s
     assert.ok(links('student-data').includes('/privacy.html#retention'));
     assert.ok(links('deleting-data').includes('/privacy.html#deletion'));
     assert.ok(links('pro-billing').includes('#a/pro'));
-    assert.ok(links('ai').includes('/how-i-build/ai/'));
+    assert.ok(links('ai').includes('/about/#ai'));
     const privacy = read('public/privacy.html');
     for (const id of ['retention', 'deletion']) assert.ok(privacy.includes(`id="${id}"`), `/privacy.html#${id}`);
     const help = read('public/help/help.js');

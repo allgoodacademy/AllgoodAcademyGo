@@ -140,3 +140,34 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
         await ctx.close();
     });
 }
+
+// AA-194 (AI1): the retired AI page's address, and the Help topic's link, land on the three sentences on About.
+for (const [w, h] of [[1366, 768], [390, 780]]) {
+    test(`/how-i-build/ai/ lands on the three AI sentences on About at ${w}px, clear of the menu`, { skip, timeout: 60000 }, async () => {
+        const { ctx, page, errors } = await open(w, h);
+        const landed = async (from) => {
+            assert.equal(page.url(), `${base}/about/#ai`, from);
+            await page.evaluate(() => document.fonts.ready);
+            const spot = await page.evaluate(() => ({ nav: document.querySelector('.nav-shell').getBoundingClientRect().bottom, top: document.getElementById('ai').getBoundingClientRect().top, bottom: document.getElementById('ai').getBoundingClientRect().bottom, view: innerHeight }));
+            assert.ok(spot.top >= spot.nav && spot.bottom <= spot.view, `${from}: on screen, below the menu (${JSON.stringify(spot)})`);
+        };
+        for (const from of ['/how-i-build/ai', '/how-i-build/ai/']) {
+            await page.goto('about:blank');
+            await page.goto(base + from);
+            await landed(from);
+        }
+        assert.deepEqual(await axe(page), []);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'no sideways scroll');
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `about-ai-${w}.png`) });
+        await page.goto(`${base}/help/#a/ai`);
+        await page.locator('.agh-links a', { hasText: 'About Allgood Academy' }).click();
+        await page.waitForURL(`${base}/about/#ai`);
+        await landed('Help');
+        await page.goto(`${base}/how-i-build/`);
+        assert.equal(await page.locator('.pinned').count(), 0, 'no AI card on the hub');
+        assert.deepEqual(await axe(page), []);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `hub-${w}.png`) });
+        assert.deepEqual(errors, []);
+        await ctx.close();
+    });
+}
