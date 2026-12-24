@@ -100,6 +100,7 @@ export async function onFinish({ module, since, slot, all: given, wait = WAIT_MS
     try {
         const c = window.AuthCore;
         const u = c && c.auth && c.auth.currentUser;
+        if (c && c.activityAllowed && !(await c.activityAllowed(u))) return null;   // AA-192: no answers recorded, no badges
         if (u && !u.isAnonymous && c.getAccount) { const a = await c.getAccount(u.uid).catch(() => null); if (a && a.role === 'teacher') return null; }
     } catch (e) { /* a student */ }
     if (wait) await new Promise((r) => setTimeout(r, wait));

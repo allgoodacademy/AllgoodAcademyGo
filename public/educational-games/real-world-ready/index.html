@@ -77,8 +77,7 @@
             const user = auth.currentUser;
             if (!user) return;
             if (window.Telemetry) window.Telemetry.choice({ scenarioIndex: data.scenarioIndex, choiceIndex: data.choiceIndex, score: data.score, effectiveness: data.effectiveness || null, question: data.question || null });
-            const attemptRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId, 'scenario_attempts', `scenario_${data.scenarioIndex}`);
-            try { await setDoc(attemptRef, { ...data, timestamp: serverTimestamp() }); } catch (e) { console.error("Attempt log failed", e); }
+            try { await window.AuthCore.saveAttempt(window.sessionId, `scenario_${data.scenarioIndex}`, data); } catch (e) { console.error("Attempt log failed", e); }
         };
 
         window.logFinalScoreToFirestore = async (scoreData) => {

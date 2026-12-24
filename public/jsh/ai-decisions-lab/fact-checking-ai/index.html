@@ -83,9 +83,7 @@
                 lastUpdated: serverTimestamp(),
                 user: { uid: user.uid, displayName: window.currentUserName, email: window.currentUserEmail || null }
             }, { merge: true });
-            await setDoc(doc(scoreRef, 'scenario_attempts', data.attemptKey || `scenario_${data.scenarioIndex}`), {
-                ...data, timestamp: serverTimestamp()
-            });
+            await window.AuthCore.saveAttempt(window.sessionId, data.attemptKey || `scenario_${data.scenarioIndex}`, data);
         } catch (e) { console.error("[FCA] Case attempt write failed", e); }
     };
 

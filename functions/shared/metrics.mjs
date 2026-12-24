@@ -91,6 +91,17 @@ export function firstActionMs(rec) {
     return first === Infinity ? 0 : first;
 }
 
+/* WHAT PROGRESS SAYS WHEN ACTIVITY ISN'T RECORDED (AA-192). A student with activity details off has
+   no sessions, so their saved places and finishes (module_progress) stand in as score-shaped rows:
+   without them every figure would read a working student as quiet, or as one who never started.
+   Empty for everyone else, whose sessions already say it. The rows carry no gameName, so they
+   count toward "active" and "finished something" and never toward a module's own scores. */
+export function progressAsScores(profile, progress = []) {
+    if (!profile || (profile.activityOff !== true && profile.activityOffDevice !== true)) return [];
+    return list(progress).filter((p) => p && (toMs(p.lastUpdated) || toMs(p.lastFinishedAt)))
+        .map((p) => ({ fromProgress: true, completed: p.completed === true || p.finished === true, lastUpdated: p.lastUpdated || p.lastFinishedAt }));
+}
+
 /* THE RECORD AS IT STOOD AT `t` (AA-72): only the sessions started and the scores saved
    before `t`. Insider's Today compares each figure with last week's by computing the SAME
    definition (isActive, isNew) on this record with `now` set to a week ago, so "last week"

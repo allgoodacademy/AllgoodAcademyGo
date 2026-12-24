@@ -1,5 +1,6 @@
 // A per-student "I finished this game" record (2026-11-25). Loaded by telemetry.js when a
-// module calls Telemetry.complete(). It writes only for registry GAMES.
+// module calls Telemetry.complete(). It writes only for registry GAMES and (AA-192) SIMULATIONS,
+// whose finish used to live only in telemetry: with activity tracking off it was lost.
 //
 // Why: games report through telemetry, and a student can't read telemetry back (sessions
 // and events are admin-read), so a student's dashboard could never show a game as done or
@@ -19,7 +20,7 @@ export async function recordGameFinish({ module: moduleId, gameName } = {}) {
     let game = null;
     try {
         const reg = await fetch('/data/modules-registry.json').then((r) => r.json());
-        game = (reg.modules || []).find((m) => m.type === 'game' && !m.hidden && !m.retired
+        game = (reg.modules || []).find((m) => (m.type === 'game' || m.type === 'sim') && !m.hidden && !m.retired
             && (m.id === moduleId || m.name === gameName)) || null;
     } catch (e) { return; }
     if (!game) return;

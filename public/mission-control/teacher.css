@@ -404,6 +404,7 @@
 .mcx .tag.flag{border:1px solid currentColor}
 .mcx .tag.flag.quiet{background:#ECE8F5;color:#3F3270}
 .mcx .tag.flag.struggling{background:#FBE9E2;color:#7A2A0C}
+.mcx .tag.flag.off{background:#EEF1F2;color:#33444B}
 .mcx .pflags{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
 .mcx .pflags .why{color:var(--soft)}
 

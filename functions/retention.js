@@ -10,6 +10,9 @@
 //   no learning action at all and the account older than 730 days (the account's age is
 //   the earliest of the sign-in account's creation, the profile's createdAt and the oldest
 //   record that names the uid).
+// A record that looks expired is kept while its saved progress (module_progress) is newer than
+// that (AA-192): with activity details off a student has no sessions, so their progress is the
+// only sign they are still here.
 // users.lastLogin is NEVER read here: a sign-in alone neither keeps nor expires anyone
 // (AA-70 found that the old guests() job kept or dropped students by it). Teachers (a
 // teacher profile, or any row written as role 'teacher'), admins (the allowlist) and test
@@ -277,10 +280,20 @@ function createRetention({ db, auth, appId, FieldValue, purgeUser, adminEmails =
         return { contacts: old.size, contactsDeleted };
     }
 
+    // Did this student save a place, or finish something, since the cutoff? Read only for those
+    // classify() calls expired.
+    async function savedSince(uid, cutoffMs) {
+        const snap = await root.collection('users').doc(uid).collection('module_progress').get();
+        return snap.docs.some((d) => Math.max(toMs(d.get('lastUpdated')), toMs(d.get('lastFinishedAt'))) >= cutoffMs);
+    }
+
     async function sweep({ dryRun = true, by = 'schedule' } = {}) {
         const S = await shared();
         const { records } = await read();
         const c = classify(records, S.M);
+        const expired = [];
+        for (const x of c.expired) { if (await savedSince(x.r.uid, c.cutoff)) c[x.kind]--; else expired.push(x); }
+        c.expired = expired;
         let documents = 0, deleted = 0, foldedStudents = 0, failed = 0;
         for (const { r } of c.expired) {
             if (dryRun) { documents += (await purgeUser(r.uid, { dryRun: true })).documents; continue; }

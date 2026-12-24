@@ -7,7 +7,7 @@
 // firstRounds). A question shown as class totals only (AA-142) is left out of a student's count.
 // Never an email, a uid, or anything a student typed besides the nickname she already sees.
 import {
-    itemStatus, topicsLabel, gradedFirstPass, firstRounds, storyCheckRounds, roundKeyFor, isRoundItems, skillTotalsOnly,
+    ACTIVITY_OFF, itemStatus, topicsLabel, gradedFirstPass, firstRounds, storyCheckRounds, roundKeyFor, isRoundItems, skillTotalsOnly,
 } from './derive.js';
 
 // One cell, always quoted. A value a spreadsheet would run as a formula (= + - @, their full-width
@@ -54,7 +54,7 @@ export function resultsCsv({ students = [], itemOf, rowOf = () => null, moduleDa
             const it = itemOf(id);
             const st = itemStatus(s, it);
             const f = firstTryCount(s, id, rowOf(id), { moduleData, catalog: catalog || {} });
-            lines.push([s.name, it.name, st.done ? 'Finished' : st.started ? (st.topics ? `Started: ${topicsLabel(st.topics)}` : 'Started') : 'Not started', f.tries ? `${f.right} of ${f.tries}` : '']);
+            lines.push([s.name, it.name, st.done ? 'Finished' : st.started ? (st.topics ? `Started: ${topicsLabel(st.topics)}` : 'Started') : st.unknown ? ACTIVITY_OFF.label : 'Not started', f.tries ? `${f.right} of ${f.tries}` : '']);
         }
     }
     return `\ufeff${lines.map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;
@@ -77,12 +77,12 @@ export function rosterCsv({ students = [], cols = [], itemOf, moduleData = {} })
         const m = s.modules[id];
         if (!m) return moduleData[id] ? 'not_started' : 'assigned_no_progress_data';
         if (m.completed) return 'completed';
-        return m.maxStep > 0 ? `in_progress_step_${m.maxStep}_of_${m.meta.stepsTotal}` : 'not_started';
+        return m.maxStep > 0 ? `in_progress_step_${m.maxStep}_of_${m.meta.stepsTotal}` : (s.activityOff ? 'activity_details_off' : 'not_started');
     };
     const lines = [['Name', 'Last Active', ...cols.map((id) => itemOf(id).name)]];
     for (const s of students) {
         const mine = new Set(s.mine.modules);
-        lines.push([s.name, s.lastActive ? new Date(s.lastActive).toISOString() : 'never',
+        lines.push([s.name, s.activityOff ? 'activity_details_off' : s.lastActive ? new Date(s.lastActive).toISOString() : 'never',
             ...cols.map((id) => (mine.has(id) ? statusOf(s, id) : 'not_assigned'))]);
     }
     return `${lines.map((l) => l.map(q).join(',')).join('\n')}\n`;

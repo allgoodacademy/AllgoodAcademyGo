@@ -637,3 +637,23 @@ test('integrity (AA-119): raters ≤ solo finishers ≤ finished ≤ learners an
         'El Mundial: an average rating of 0.4 in 30 days (must be 1 to 5)',
     ]);
 });
+
+test('activity details off (AA-192): finished work still counts, and nobody reads as never started', async () => {
+    const catalog = await loadCatalog();
+    const d = (n) => ts(NOW - n * DAY);
+    const raw = (off) => ({
+        users: [{ uid: 'k', role: 'student', classroomCode: 'K1', ...(off ? { [off]: true } : {}) }, { uid: 't', role: 'teacher' }],
+        sessions: [], scores: [], launches: [], feedback: [], assignments: [], plans: [], presented: [], rubrics: [], events: [], pageviews: [], articleDaily: [],
+        classrooms: [{ code: 'K1', teacherUid: 't', assignedSims: ['water-cycle'] }], members: [{ classroomCode: 'K1', uid: 'k', joinedAt: d(9) }],
+        progress: [{ uid: 'k', slug: 'water-cycle', completed: true, lastFinishedAt: d(2), lastUpdated: d(2) }],
+    });
+    for (const flag of ['activityOff', 'activityOffDevice']) {
+        const out = compute(raw(flag), catalog, NOW);
+        assert.equal(out.classSummaries.K1.completed, 1, flag);
+        assert.equal(out.classSummaries.K1.active7, 1, flag);
+        const row = out.people.rows ? out.people.rows.find((r) => r.uid === 'k') : out.people.find((r) => r.uid === 'k');
+        assert.equal(row.activityOff, true); assert.equal(row.steps.start, NOW - 2 * DAY); assert.equal(row.steps.finish, NOW - 2 * DAY); assert.equal(row.visits30, 0);
+        const wc = out.modules.rows.find((m) => m.registryId === 'water-cycle').ranges['0'];
+        assert.equal(wc.finished, 1); assert.equal(wc.soloFinishers, 0, 'no rating is expected of them');
+    }
+});

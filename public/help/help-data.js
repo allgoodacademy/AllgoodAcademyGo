@@ -252,6 +252,19 @@ export const ARTICLES = [
         words: 'kick out wrong student take off roster list left moved unenroll drop duplicate twice extra name',
     },
     {
+        // AA-192 (PO1). Never says who asked, here or on the dashboard.
+        id: 'activity-off', who: 'teacher', group: 'Your class', read: '20-second read',
+        title: 'What "Activity details are off" means',
+        steps: [
+            'Open **Class** → **Students**. The note is on that student\'s row.',
+            'Press their name. You see the work they finished, and nothing about answers or time.',
+            'Keep assigning as usual. Lessons work the same for them.',
+        ],
+        tip: 'we don\'t record this student\'s answers, time or visits. They\'re never marked **Quiet** or **Needs support** because of it, and they can\'t earn skill badges or leave star ratings. We can\'t say who asked or why.',
+        shortcuts: ['open-students'],
+        words: 'activity details off tracking parent privacy opt out no data missing answers time blank dash student',
+    },
+    {
         // AA-186 (IC1): the sheet is /dashboard/invite.js.
         id: 'invite-colleague', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Share a lesson with another teacher',

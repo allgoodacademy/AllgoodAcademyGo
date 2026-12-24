@@ -13,6 +13,9 @@
 //                          includeStudents, the data of members who are in no other class.
 //                          A preview (dryRun) unless the caller sends dryRun: false AND
 //                          confirm: 'DELETE <code>'. Runbook: docs/data-deletion.md
+//   adminSetActivityOff    (AA-192) one student: stop recording their activity and delete the
+//                          activity record already kept. A preview unless the caller sends
+//                          dryRun: false AND confirm: 'DELETE ACTIVITY'. See its comment below.
 //   teacherDeleteClass     (AA-75) NOT an admin function: Mission Control's "Delete class", for
 //                          the class's own teacher only. adminDeleteClass's class-level deletes,
 //                          never a student's own records. See its comment below.
@@ -46,6 +49,7 @@ const STORY_IDS = REGISTRY.modules.filter((m) => m.type === 'story').map((m) => 
 const ADMIN_EMAILS = ['balgood93@gmail.com', 'learning@allgoodacademy.com'];
 const SAVE_DOMAIN = 'save.allgoodacademy.com';
 const MAX_DELETE = 100;
+const ACTIVITY_CONFIRM = 'DELETE ACTIVITY';   // adminSetActivityOff's typed confirmation (AA-192)
 const EMAIL_RE = /^[^\s@<>()",;:\\[\]]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$/;
 const CODE_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -119,7 +123,7 @@ function saveEmail(code) {
     return `s${crypto.createHash('sha256').update(`allgood-save-v1:${code}`).digest('hex').slice(0, 40)}@${SAVE_DOMAIN}`;
 }
 
-function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, from, now = Date.now, log = console, storyIds = STORY_IDS }) {
+function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, from, now = Date.now, log = console, storyIds = STORY_IDS, loadMetrics = () => import('./shared/metrics.mjs') }) {
     const root = db.collection('artifacts').doc(appId);
     const users = root.collection('users');
     const ts = (ms) => Timestamp.fromMillis(ms);
@@ -414,6 +418,93 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
         }
         return { uid, documents: refs.length };
     }
+    // ---- adminSetActivityOff (AA-192) ---------------------------------------------------
+    // A parent asked us to stop recording their child's activity. Off: users/{uid}.activityOff is
+    // set first (from then on every page stops, and firestore.rules refuses the writes), then the
+    // record already kept is deleted. ACTIVITY is what describes a visit: sessions, events,
+    // launches, ratings, each answer (scenario_attempts), and two retired collections, topic
+    // answers and continuity_bank. KEPT: the account, module_progress, game_scores, the class
+    // membership, the nickname and the save code (docs/data-dictionary.md).
+    // On again: the flag goes, new records start, and nothing comes back.
+    async function activityOf(uid) {
+        const mine = async (col) => (await root.collection(col).where('uid', '==', uid).get()).docs;
+        const under = (sub) => users.doc(uid).collection(sub).listDocuments();
+        const [sessions, events, ratings, topics, launches, oldNotes, scores] = await Promise.all([
+            mine('sessions'), mine('events'), mine('course_feedback'), mine('topic_selections'), under('launches'), under('continuity_bank'), under('game_scores'),
+        ]);
+        const answers = (await Promise.all(scores.map((s) => s.collection('scenario_attempts').listDocuments()))).flat();
+        const refs = (docs) => docs.map((x) => x.ref);
+        return { sessions: sessions.map((x) => x.data()), refs: { sessions: refs(sessions), events: refs(events), launches, ratings: refs(ratings), answers, topics: refs(topics), oldNotes } };
+    }
+    // Finishes that exist ONLY in the sessions about to go: a simulation's, before AA-192 started
+    // saving them (public/js/game-finish.js), and a game's from before that file existed. Each is
+    // written to module_progress/{module}, in game-finish.js's own shape, so finished work stays.
+    async function finishesToKeep(uid, sessions) {
+        const { isFinished } = await loadMetrics();
+        const ms = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : 0);
+        const by = new Map();
+        sessions.filter((s) => isFinished(s)).forEach((s) => {
+            const m = REGISTRY.modules.find((x) => ['game', 'sim'].includes(x.type) && (x.id === s.module || (x.type === 'sim' && x.stream && x.stream === s.stream) || x.name === s.gameName));
+            if (!m) return;
+            const f = by.get(m.id) || by.set(m.id, { n: 0, at: 0 }).get(m.id);
+            f.n++; f.at = Math.max(f.at, ms(s.lastActionAt) || ms(s.lastSeenAt) || ms(s.startedAt));
+        });
+        const keep = [];
+        for (const [id, f] of by) {
+            const ref = users.doc(uid).collection('module_progress').doc(id);
+            const old = (await ref.get()).data() || {};
+            if (old.completed === true) continue;
+            const at = f.at ? ts(f.at) : FieldValue.serverTimestamp();
+            keep.push({ ref, data: { completed: true, finishedCount: f.n, lastFinishedAt: at, ...(ms(old.lastUpdated) >= f.at && old.lastUpdated ? {} : { lastUpdated: at }) } });
+        }
+        return keep;
+    }
+    // Insider's stored People row (functions/rollups.js) is a summary of the deleted visits, so it
+    // is blanked now, not at the next hourly run, which rebuilds it from what is left.
+    async function blankPeopleRow(uid) {
+        for (const d of (await root.collection('insider_people').get()).docs) {
+            const rows = Array.isArray(d.data().rows) ? d.data().rows : [];
+            if (!rows.some((r) => r && r.uid === uid)) continue;
+            await d.ref.update({ rows: rows.map((r) => (r && r.uid === uid ? { ...r, activityOff: true, startModule: null, visits30: 0, days30: 0, weeks: new Array(8).fill(0) } : r)) });
+        }
+    }
+    async function setActivityOff(request) {
+        const d = guard(request);
+        const uid = cleanUid(d.uid);
+        if (typeof d.off !== 'boolean') throw bad('off must be true or false.');
+        const ref = users.doc(uid), snap = await ref.get();
+        if (!snap.exists) throw new AdminError('not-found', 'There is no student with that id.');
+        const rec = await auth.getUser(uid).catch(() => null);
+        if (snap.data().role === 'teacher' || (rec && rec.email && ADMIN_EMAILS.includes(rec.email.toLowerCase()))) throw new AdminError('failed-precondition', 'Activity details can only be switched off for a student.');
+        if (!d.off) {
+            await ref.update({ activityOff: FieldValue.delete() });
+            await audit(request, 'adminSetActivityOff', [uid], ['activityOff'], { off: false });
+            return { uid, off: false };
+        }
+        const dryRun = d.dryRun !== false;
+        if (!dryRun && d.confirm !== ACTIVITY_CONFIRM) throw new AdminError('failed-precondition', `Type ${ACTIVITY_CONFIRM} to run this for real.`);
+        // The flag goes first, so nothing new can land between the count and the delete.
+        if (!dryRun) await ref.update({ activityOff: true });
+        const found = await activityOf(uid);
+        const keep = await finishesToKeep(uid, found.sessions);
+        const counts = Object.fromEntries(Object.entries(found.refs).map(([k, list]) => [k, list.length]));
+        const refs = Object.values(found.refs).flat();
+        if (!dryRun) {
+            // Finishes are saved before the sessions that prove them are deleted.
+            for (const k of keep) await k.ref.set(k.data, { merge: true });
+            const writer = db.bulkWriter();
+            const writes = refs.map((r) => writer.delete(r));
+            const [results] = await Promise.all([Promise.allSettled(writes), writer.close()]);
+            const failed = results.find((x) => x.status === 'rejected');
+            if (failed) throw failed.reason;   // tracking is off already; running it again deletes the rest
+            await blankPeopleRow(uid);
+        }
+        // Counts and the uid only: never who asked, or why.
+        await audit(request, 'adminSetActivityOff', [uid], ['activityOff'], { off: true, dryRun, documents: refs.length, counts, finishesKept: keep.length });
+        if (!dryRun) log.info(`adminSetActivityOff: ${refs.length} document(s) deleted`);
+        return { uid, off: true, dryRun, documents: refs.length, counts, finishesKept: keep.length, confirm: ACTIVITY_CONFIRM };
+    }
+
     // ---- adminDeleteClass (AA-69) -------------------------------------------------------
     // Everything that names one class code. Mission Control's teacher-facing "Delete class"
     // removes only the class document and its extras (a teacher may not delete a student's
@@ -703,7 +794,7 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // Writes one audit row for an admin action that lives outside this file.
     const auditFor = (request, action, fields, extra) => audit(request, action, [], fields, extra);
 
-    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, deleteClass, teacherDeleteClass, teacherRemoveStudent, purgeUser, auditFor };
+    return { createUser, updateUser, setPassword, sendPasswordReset, deleteUsers, setActivityOff, deleteClass, teacherDeleteClass, teacherRemoveStudent, purgeUser, auditFor };
 }
 
 module.exports = { createAdminUsers, scrubCode, AdminError, isAdmin, ADMIN_EMAILS, generatePassword, generateSaveCode, saveEmail, MAX_DELETE, STORY_IDS };

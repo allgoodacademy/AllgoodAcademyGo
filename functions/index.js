@@ -225,6 +225,8 @@ exports.adminUpdateUser = adminCallable('updateUser');
 exports.adminSetPassword = adminCallable('setPassword');
 exports.adminSendPasswordReset = adminCallable('sendPasswordReset', { secrets: [GMAIL_APP_PASSWORD] });
 exports.adminDeleteUsers = adminCallable('deleteUsers', { timeoutSeconds: 300, memory: '512MiB' });
+// Insider > People > a student > Activity details (AA-192). A preview unless the caller types DELETE ACTIVITY.
+exports.adminSetActivityOff = adminCallable('setActivityOff', { timeoutSeconds: 300, memory: '512MiB' });
 // Insider > Tools > Delete a class (AA-69). A preview unless the caller types DELETE <code>.
 exports.adminDeleteClass = adminCallable('deleteClass', { timeoutSeconds: 540, memory: '512MiB' });
 // Mission Control > Delete class (AA-75). NOT admin-only: the class's own teacher, checked

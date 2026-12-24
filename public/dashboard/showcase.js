@@ -1061,7 +1061,7 @@ function renderProfile() {
     const inClass = !!d.profile.classroomCode && !d.classGone;
     const done = (list) => list.filter((i) => d.isDone(i.src)).length;
     const labs = of('lab'); const chs = of('challenge'); const games = of('game'); const sims = of('sim'); const stories = of('story');
-    const tried = sims.filter((i) => LAUNCHED.has(i.name)).length;
+    const tried = sims.filter((i) => LAUNCHED.has(i.name) || d.status.has(i.id)).length;
     const tile = (n, total, label, lang) => `<div class="sc-st"><b>${n}<small> / ${total}</small></b><span${lang ? ` lang="${lang}"` : ''}>${label}</span></div>`;
     const badges = d.badges();
     const earned = badges.filter((b) => b.earned).length;
@@ -1234,8 +1234,8 @@ function render() {
 // Don't redraw Profile under a student who is typing a code or a name.
 const profileBusy = () => { const a = document.activeElement; return !!(a && a.matches && a.matches('#sc-profile input')); };
 
-// Simulations keep no progress a student can read (their telemetry is admin-only), so the
-// Profile tile counts the ones opened from the dashboard: this student's own launch log.
+// Most simulations save only a finish, so the Profile tile also counts the ones opened from the
+// dashboard: this student's own launch log (none with activity tracking off, AA-192).
 async function loadLaunches() {
     const d = D();
     if (!d || !d.uid) return;

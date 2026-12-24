@@ -241,6 +241,9 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     users.forEach((u) => U.set(u.uid, { ...u, orphan: false, lastLoginMs: toMs(u.lastLogin), rec: { sessions: [], scores: [] }, st: {} }));
     sessionsAll.forEach((s) => ensure(s.uid).rec.sessions.push(s));
     scoresAll.forEach((s) => ensure(s.uid).rec.scores.push(s));
+    const progressBy = new Map();
+    progress.forEach((p) => { if (!progressBy.has(p.uid)) progressBy.set(p.uid, []); progressBy.get(p.uid).push(p); });
+    users.forEach((u) => U.get(u.uid).rec.scores.push(...M.progressAsScores(u, progressBy.get(u.uid))));   // AA-192
     const st = (u, c) => (u.st[c.id] || (u.st[c.id] = { status: 'not_started', best: null, step: 0, lastMs: 0, scores: [] }));
     launches.forEach((l) => { const u = ensure(l.uid); if (l.course) { const x = st(u, l.course); x.lastMs = Math.max(x.lastMs, l.ms); } });
     scores.forEach((s) => {
@@ -470,6 +473,9 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
     sessionsAll.filter((s) => (s.stream || 'core') !== 'core').forEach((s) => { const k = `${s.uid}|${s.module}`; offDone.set(k, offDone.get(k) || M.isFinished(s)); });
     const storyByName = {}; ESPANOL.forEach((s) => s.gameNames.forEach((n) => { storyByName[n] = s.module; }));
     scoresAll.forEach((s) => { const m = storyByName[s.gameName]; if (m && M.isFinished(s)) offDone.set(`${s.uid}|${m}`, true); });
+    // A game's, simulation's, story's or video's own finish record counts too (AA-192: it is all
+    // there is for a student with activity details off). Mission Control's rule, finishRecord().
+    progress.forEach((p) => { if (p.completed === true || p.finished === true) offDone.set(`${p.uid}|${p.slug}`, true); });
     const courseByRegId = {}; COURSES.forEach((c) => { courseByRegId[c.registryId] = c; });
     const extrasByClass = new Map();
     raw.assignments.forEach((x) => { if (!extrasByClass.has(x.classroomCode)) extrasByClass.set(x.classroomCode, 0); if ((x.modules || []).length + (x.games || []).length + (x.sims || []).length) extrasByClass.set(x.classroomCode, extrasByClass.get(x.classroomCode) + 1); });
@@ -715,7 +721,8 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         ...OFF_FUNNEL_COURSES.filter((c) => !c.retired).map((c) => { const g = new Set(c.gameNames); return { c, id: c.id, type: c.practiceFor ? 'practice' : 'game', link: c.id === 'take-the-bait' ? '#/takethebait' : `#/games/${c.id}`,
             ss: sessionsAll.filter((s) => s.module === c.id), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === c.id) }; }),
         ...SIMS.map((x) => ({ c: { id: x.stream, registryId: x.id, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames || [x.name], mastery: null }, id: x.stream, type: 'sim', link: `#/simulations/${x.stream}`, sim: x,
-            ss: sessionsAll.filter((s) => s.stream === x.stream), sc: [], pr: [] })),
+            // pr: a simulation's saved place and finish, all there is with activity details off (AA-192).
+            ss: sessionsAll.filter((s) => s.stream === x.stream), sc: [], pr: progress.filter((p) => p.slug === x.id) })),
         ...ESPANOL.map((x) => { const g = new Set(x.gameNames); return { c: { id: x.module, registryId: x.module, name: x.name, pack: null, stepsTotal: x.stepsTotal, gameNames: x.gameNames, mastery: x.mastery || null }, id: x.module, type: 'story', link: `#/espanol/${x.module}`,
             ss: sessionsAll.filter((s) => s.stream === 'espanol' && s.module === x.module), sc: scoresAll.filter((s) => g.has(s.gameName)), pr: progress.filter((p) => p.slug === x.module) }; }),
         // Watch + Answer videos (AA-129): stream 'video', one module id per episode. A step is a
@@ -745,7 +752,7 @@ function compute(raw, catalog, now, { withTest = false } = {}) {
         const L = (uid) => per.get(uid) || per.set(uid, { last: 0, done: false, step: 0, scores: [], sessions: [] }).get(uid);
         d.ss.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.startMs, s.lastMs || 0); x.sessions.push(s); if (M.isFinished(s)) x.done = true; x.step = Math.max(x.step, s.maxStep || 0); });
         d.sc.forEach((s) => { if (!s.uid) return; const x = L(s.uid); x.last = Math.max(x.last, s.ms); x.scores.push(s); if (M.isFinished(s)) x.done = true; });
-        d.pr.forEach((p) => { if (!p.uid) return; const x = L(p.uid); x.last = Math.max(x.last, p.ms); if (p.finished === true) x.done = true; if (c.progressStep) x.step = Math.max(x.step, c.progressStep(p)); });
+        d.pr.forEach((p) => { if (!p.uid) return; const x = L(p.uid); x.last = Math.max(x.last, p.ms); if (p.finished === true || p.completed === true) x.done = true; if (c.progressStep) x.step = Math.max(x.step, c.progressStep(p)); });
         // Teachers are already out of every source above; a profile that is not a learner
         // (a test account in the plain variant) never got here either.
         per.forEach((x) => { if (x.done && N) x.step = N; });
@@ -1191,6 +1198,7 @@ function peopleRows({ raw, users, U, T, M, now, classesByTeacher, classUids, ext
             const via = viaOf(u, acct);
             row = {
                 uid: u.uid, role: 'student', via, createdMs, lastSignInMs,
+                ...(u.activityOff === true || u.activityOffDevice === true ? { activityOff: true } : {}),   // AA-192
                 lastActiveMs: M.lastActionMs(rec) || null,
                 startModule: firstHit ? moduleName(firstHit) : null,
                 visits30: starts.filter((ms) => ms >= D30 && ms <= now).length,
@@ -1292,6 +1300,9 @@ function happyPath({ raw, real, testUids, U, T, M, now, people, classesByTeacher
     const students = [];
     U.forEach((x, uid) => {
         if (T.uids.has(uid) || testUids.has(uid) || x.role === 'teacher') return;
+        // Activity details off (AA-192): this path is made of visits, and theirs aren't recorded.
+        // Counted, they would sit at "started" for ever, so they are left out of it.
+        if (x.activityOff === true || x.activityOffDevice === true) return;
         const mine = assignedTo.get(uid) || new Set();
         let unassigned = null;
         x.rec.sessions.forEach((s) => {

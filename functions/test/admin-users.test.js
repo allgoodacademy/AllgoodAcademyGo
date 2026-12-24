@@ -48,6 +48,7 @@ test('only an allowlisted, verified admin may call anything', async () => {
         await denied(call('setPassword', { uid: 'u1' }, who));
         await denied(call('sendPasswordReset', { uid: 'u1' }, who));
         await denied(call('deleteUsers', { uids: ['u1'] }, who));
+        await denied(call('setActivityOff', { uid: 'u1', off: true, dryRun: false, confirm: 'DELETE ACTIVITY' }, who));
     }
     assert.equal((await root.collection('admin_audit').get()).size, before, 'a refused caller leaves no audit row and changes nothing');
 });
@@ -733,4 +734,91 @@ test('teacherRemoveStudent: a student from before the join table (only their pro
     assert.equal((await removeCall(t, { code: CODE, uid: s })).documents, 2);
     assert.ok(!('classroomCode' in await profileOf(s)));
     await assert.rejects(removeCall(t, { code: CODE, uid: s }), (e) => e.code === 'not-found');
+});
+
+/* ── AA-192: adminSetActivityOff ───────────────────────────────────────────── */
+// One student with one of everything, and a classmate whose records must not move.
+async function seedActivity(uid) {
+    const at = Timestamp.fromMillis(Date.now() - 86400000), U = root.collection('users').doc(uid);
+    await U.set({ role: 'student', displayName: 'Quiet Fox 12', isGuest: true, classroomCode: 'ROOM9' });
+    await root.collection('classroom_members').doc(`ROOM9_${uid}`).set({ classroomCode: 'ROOM9', uid });
+    const s = (id, d) => root.collection('sessions').doc(`${uid}_${id}`).set({ uid, sessionId: `${uid}_${id}`, startedAt: at, lastSeenAt: at, ...d });
+    await s('lab', { module: 'privacy-security', gameName: 'Privacy & Security', stream: 'core', completed: true });
+    await s('sim', { module: 'water-cycle', stream: 'water-cycle', completed: true });     // finished, saved nowhere else
+    await s('sim2', { module: 'snowball', stream: 'snowball', completed: false });          // never finished
+    await s('game', { module: 'money-moves', gameName: 'Money Moves', stream: 'core', completed: true });   // finish already saved
+    for (let i = 0; i < 3; i++) await root.collection('events').add({ uid, event: 'step', step: i });
+    await root.collection('course_feedback').doc(`${uid}_privacy-security`).set({ uid, rating: 2, feedback: 'words' });
+    await root.collection('topic_selections').add({ uid, category: 'Money' });
+    await U.collection('launches').add({ courseName: 'x' });
+    await U.collection('continuity_bank').doc('c1').set({ a: 1 });
+    await U.collection('module_progress').doc('money-moves').set({ completed: true, finishedCount: 4 });
+    await U.collection('module_progress').doc('privacy-security').set({ highestUnlocked: 7 });
+    await U.collection('game_scores').doc('g1').set({ gameName: 'Privacy & Security', completed: true, finalScore: 9 });
+    for (let i = 0; i < 2; i++) await U.collection('game_scores').doc('g1').collection('scenario_attempts').doc(String(i)).set({ score: 1 });
+}
+async function everythingOf(uid) {
+    const U = root.collection('users').doc(uid), n = async (q) => (await q.get()).size;
+    const by = (c) => n(root.collection(c).where('uid', '==', uid));
+    return { sessions: await by('sessions'), events: await by('events'), ratings: await by('course_feedback'), topics: await by('topic_selections'), launches: await n(U.collection('launches')), oldNotes: await n(U.collection('continuity_bank')), answers: await n(U.collection('game_scores').doc('g1').collection('scenario_attempts')) };
+}
+const COUNTS = { sessions: 4, events: 3, launches: 1, ratings: 1, answers: 2, topics: 1, oldNotes: 1 };
+
+test('setActivityOff: the preview changes nothing, and its counts are what the real run deletes', async () => {
+    await seedActivity('act1'); await seedActivity('act2');
+    await root.collection('insider_people').doc('p0').set({ rows: [{ uid: 'act1', startModule: 'Privacy & Security', visits30: 4, days30: 1, weeks: [0, 0, 0, 0, 0, 0, 0, 1] }, { uid: 'act2', visits30: 4 }] });
+    const U = root.collection('users').doc('act1');
+    const preview = await call('setActivityOff', { uid: 'act1', off: true });   // no dryRun sent: a preview
+    assert.equal(preview.dryRun, true);
+    assert.deepEqual(preview.counts, COUNTS);
+    assert.equal(preview.documents, 13);
+    assert.equal(preview.finishesKept, 1);
+    assert.deepEqual(await everythingOf('act1'), COUNTS, 'nothing deleted');
+    assert.equal((await U.get()).data().activityOff, undefined, 'nothing switched');
+    assert.equal((await U.collection('module_progress').doc('water-cycle').get()).exists, false);
+
+    await assert.rejects(call('setActivityOff', { uid: 'act1', off: true, dryRun: false }), (e) => e.code === 'failed-precondition');
+    await assert.rejects(call('setActivityOff', { uid: 'act1', off: true, dryRun: false, confirm: 'yes' }), (e) => e.code === 'failed-precondition');
+    assert.deepEqual(await everythingOf('act1'), COUNTS, 'a wrong phrase deletes nothing');
+
+    const done = await call('setActivityOff', { uid: 'act1', off: true, dryRun: false, confirm: 'DELETE ACTIVITY' });
+    assert.deepEqual(done.counts, preview.counts);
+    assert.equal(done.documents, preview.documents);
+    assert.deepEqual(Object.values(await everythingOf('act1')), [0, 0, 0, 0, 0, 0, 0]);
+    assert.deepEqual(await everythingOf('act2'), COUNTS, 'a classmate keeps everything');
+
+    // What stays: account, class, place, score, and the simulation finish only the visit had.
+    const p = (await U.get()).data();
+    assert.equal(p.activityOff, true); assert.equal(p.displayName, 'Quiet Fox 12'); assert.equal(p.classroomCode, 'ROOM9');
+    assert.ok((await root.collection('classroom_members').doc('ROOM9_act1').get()).exists);
+    assert.equal((await U.collection('game_scores').doc('g1').get()).data().finalScore, 9);
+    assert.equal((await U.collection('module_progress').doc('privacy-security').get()).data().highestUnlocked, 7);
+    assert.equal((await U.collection('module_progress').doc('money-moves').get()).data().finishedCount, 4, 'a saved finish is not touched');
+    const wc = (await U.collection('module_progress').doc('water-cycle').get()).data();
+    assert.equal(wc.completed, true); assert.equal(wc.finishedCount, 1); assert.ok(wc.lastFinishedAt);
+    assert.equal((await U.collection('module_progress').doc('snowball').get()).exists, false, 'an unfinished one is not made a finish');
+    const rows = (await root.collection('insider_people').doc('p0').get()).data().rows;
+    assert.equal(rows[0].visits30, 0); assert.equal(rows[0].startModule, null); assert.equal(rows[1].visits30, 4);
+
+    // Run again: nothing left, no error.
+    assert.equal((await call('setActivityOff', { uid: 'act1', off: true, dryRun: false, confirm: 'DELETE ACTIVITY' })).documents, 0);
+});
+
+test('setActivityOff: the audit rows hold the uid and counts, never a name or a reason, even when one is sent', async () => {
+    await call('setActivityOff', { uid: 'act2', off: true, reason: 'mum asked', parentEmail: 'parent@example.org' });
+    const rows = (await audits('adminSetActivityOff')).filter((r) => r.off === true);
+    const allowed = ['action', 'targetUids', 'fieldsChanged', 'by', 'at', 'off', 'dryRun', 'documents', 'counts', 'finishesKept'];
+    for (const r of rows) assert.ok(Object.keys(r).every((k) => allowed.includes(k)), Object.keys(r).join());
+    assert.ok(!/mum|parent@|Quiet Fox/.test(JSON.stringify(rows)));
+    assert.equal(rows.filter((r) => r.dryRun === false).length, 2);
+});
+
+test('setActivityOff: on again clears the flag and restores nothing; only a real student can be switched', async () => {
+    assert.deepEqual(await call('setActivityOff', { uid: 'act1', off: false }), { uid: 'act1', off: false });
+    assert.equal('activityOff' in (await root.collection('users').doc('act1').get()).data(), false);
+    assert.deepEqual(Object.values(await everythingOf('act1')), [0, 0, 0, 0, 0, 0, 0]);
+    await root.collection('users').doc('act_teacher').set({ role: 'teacher' });
+    await assert.rejects(call('setActivityOff', { uid: 'act_teacher', off: true }), (e) => e.code === 'failed-precondition');
+    await assert.rejects(call('setActivityOff', { uid: 'nobody', off: true }), (e) => e.code === 'not-found');
+    await assert.rejects(call('setActivityOff', { uid: 'act1' }), (e) => e.code === 'invalid-argument');
 });

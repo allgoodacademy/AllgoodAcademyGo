@@ -163,6 +163,7 @@ export async function trackJoinQ(answer) {
     try {
         const user = c.auth.currentUser || await c.anonymousSessionOnly();
         if (!user) return false;
+        if (c.activityAllowed && !(await c.activityAllowed(user))) return false;   // AA-192
         if (!visitId) visitId = `join_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
         await addDoc(collection(c.db, 'artifacts', c.appId, 'events'), {
             ...joinQEvent(answer, { uid: user.uid, sessionId: visitId, clientTs: Date.now() }),

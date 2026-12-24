@@ -120,9 +120,11 @@
     function cur() { try { return find(localStorage.getItem(PKEY)); } catch (e) { return null; } }
     // Every start is a clean slate: the site's own keys (aa_/ag_/ag-/mc_, which include the
     // demo's data and accounts) and this tab's session storage, then a reload as that person.
+    // A family's own choices on /privacy.html (ag_no_counts, ag_no_activity) belong to the real
+    // site and share this storage: they stay (AA-192).
     function startPersona(p, hash) {
         try {
-            Object.keys(localStorage).forEach(function (k) { if (/^(aa_|ag_|ag-|mc_)/.test(k)) localStorage.removeItem(k); });
+            Object.keys(localStorage).forEach(function (k) { if (/^(aa_|ag_(?!no_(?:counts|activity)$)|ag-|mc_)/.test(k)) localStorage.removeItem(k); });
             sessionStorage.clear();
             localStorage.setItem('aa_mockup_user_v1', p.user ? JSON.stringify(p.user) : 'out');
             if (p.user && p.user.provider === 'google.com') localStorage.setItem('aa_mockup_google', p.user.email);

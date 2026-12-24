@@ -54,8 +54,7 @@
         if (window.Telemetry) window.Telemetry.choice({ scenarioIndex: data.scenarioIndex, scenarioId: data.scenarioId, category: data.category, choiceIndex: data.choiceIndex, score: data.score, effectiveness: data.effectiveness || null, noAI: data.noAI, question: data.question || null, labVersion: data.labVersion || null });
         const user = auth.currentUser;
         if (!user) return;
-        const attemptRef = doc(db, 'artifacts', appId, 'users', user.uid, 'game_scores', window.sessionId, 'scenario_attempts', `scenario_${data.scenarioIndex}`);
-        try { await setDoc(attemptRef, { ...data, timestamp: serverTimestamp() }); } catch (e) { console.error("[AIC] Attempt log failed", e); }
+        try { await window.AuthCore.saveAttempt(window.sessionId, `scenario_${data.scenarioIndex}`, data); } catch (e) { console.error("[AIC] Attempt log failed", e); }
     };
 
     window.logFinalScoreToFirestore = async (scoreData) => {

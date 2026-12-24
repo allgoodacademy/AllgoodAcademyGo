@@ -148,10 +148,14 @@
         }).then(function (c) {
             if (!c) return false;
             return Promise.resolve(c.waitForAuthReady ? c.waitForAuthReady() : c.auth.currentUser).then(function (user) {
-                if (!user || user.isAnonymous || !c.getAccount) return !projected();
-                return c.getAccount(user.uid).then(function (a) { return !(a && a.role === 'teacher') && !projected(); }, function () { return !projected(); });
+                // AA-192: never when activity tracking is off (this browser, or this student).
+                return Promise.resolve(c.activityAllowed ? c.activityAllowed(user) : true).then(function (ok) { return ok ? ask(c, user) : false; });
             });
         }).catch(function () { return false; });
+        function ask(c, user) {
+            if (!user || user.isAnonymous || !c.getAccount) return !projected();
+            return c.getAccount(user.uid).then(function (a) { return !(a && a.role === 'teacher') && !projected(); }, function () { return !projected(); });
+        }
     }
     // Hide a box the page may not ask with. onHidden() lets a page show what the box was holding
     // back (a lab's badge behind its Case 6 box).

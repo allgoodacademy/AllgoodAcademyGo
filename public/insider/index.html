@@ -333,7 +333,7 @@
         import { questionSplits, answerNotes, attemptsByStep, skillSplits, FEW_ANSWERS, PACK_NAMES } from '/mission-control/derive.js';
         import { MODULE_DATA } from '/mission-control/module-data.js';
         // The metric definitions (AA-77): the same file the rollup, Mission Control and the Friday email use.
-        import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs, masteryRule } from '/js/metrics.js';
+        import { isActive, isFinished, isMastered, timeOnScreen, lastActionMs, progressAsScores, masteryRule } from '/js/metrics.js';
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
@@ -1215,6 +1215,8 @@
             // Each learner's record for metrics.js: sessions and scores of every stream.
             [...D.sessions, ...D.offFunnel.sessions].forEach(s => { if (s.uid) ensure(s.uid).rec.sessions.push(s); });
             [...D.scores, ...D.offFunnel.scores].forEach(s => { if (s.uid) ensure(s.uid).rec.scores.push(s); });
+            // AA-192: a student with activity details off is as active as their saved progress says.
+            D.users.forEach(u => { const x = userIndex[u.uid]; x.rec.scores.push(...progressAsScores(u, x.progress)); });
             D.messages.forEach(m => { if (m.senderUid) ensure(m.senderUid).messages.push(m); });
             D.feedback.forEach(f => { if (f.uid) ensure(f.uid).feedback.push(f); });
 
@@ -4016,7 +4018,7 @@
             const seen = new Set(), sessions = [];
             [...((D.personSessions || {})[u.uid] || []), ...u.rec.sessions, ...own.sessions].forEach(x => { const k = x.sessionId || x.id; if (k && seen.has(k)) return; if (k) seen.add(k); sessions.push(x); });
             const sSeen = new Set(), scores = [];
-            [...u.rec.scores, ...own.scores].forEach(x => { const k = x.sessionId || x.id; if (k && sSeen.has(k)) return; if (k) sSeen.add(k); scores.push(x); });
+            [...u.rec.scores.filter(x => !x.fromProgress), ...own.scores].forEach(x => { const k = x.sessionId || x.id; if (k && sSeen.has(k)) return; if (k) sSeen.add(k); scores.push(x); });
             return { sessions, scores, progress: [...u.progress, ...(own.progress || [])], launches: [...u.launches, ...own.launches], own };
         }
         // A game_scores row's module: its course, else an off-funnel game's or a story's gameName.
@@ -4289,7 +4291,7 @@
                 : u.classroomCode ? `<span class="font-mono">${esc(u.classroomCode)}</span> <span class="v2-soft">(no class with this code)</span>` : 'Not in a class';
             const header = `<section class="v2-card p-5 mb-4" aria-labelledby="sp-name">
                 <div class="min-w-0"><h2 id="sp-name" class="text-2xl font-bold v2-ink break-words">${esc(u.name)}</h2>
-                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Student</span>${u.isTest ? testBadge() : ''}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
+                    <div class="flex flex-wrap items-center gap-2 mt-2"><span class="pchip bg-slate-100 text-slate-800">Student</span>${u.activityOff === true || u.activityOffDevice === true ? '<span class="pchip bg-slate-100 text-slate-800" id="sp-activity-off">Activity details are off</span>' : ''}${u.isTest ? testBadge() : ''}${u.disabled ? '<span class="pchip bg-red-100 text-red-800">Sign-in off</span>' : ''}</div></div>
                 <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
                     ${factHtml('Class', classLinks)}
                     ${factHtml('Joined', p && p.createdMs ? fmtDate(p.createdMs) : 'Unknown', p && p.createdMs ? `${fmtAgo(p.createdMs)} · ${ROLLUP_WORD()}` : '')}
@@ -4306,7 +4308,7 @@
             </section>`;
             // Their work: each class, what it was assigned with this student's status and due day.
             const work = studentWork({ record: { uid, name: u.name, sessions: rec.sessions, scores: rec.scores, progress: rec.progress }, classes: classes.map(c => ({ cl: c, teacherName: teacherRealNameOf(c) })), registryById, moduleData: MODULE_DATA, now });
-            const STATUS_CHIP = { Finished: ['check-circle-2', 'bg-emerald-100 text-emerald-900'], 'In progress': ['clock', 'bg-amber-100 text-amber-900'], 'Not started': ['circle', 'bg-slate-100 text-slate-800'] };
+            const STATUS_CHIP = { 'No details': ['circle-slash', 'bg-slate-100 text-slate-800'], Finished: ['check-circle-2', 'bg-emerald-100 text-emerald-900'], 'In progress': ['clock', 'bg-amber-100 text-amber-900'], 'Not started': ['circle', 'bg-slate-100 text-slate-800'] };
             const chip = (st, label) => { const [icon, cls] = STATUS_CHIP[st]; return `<span class="pchip ${cls}"><i data-lucide="${icon}" class="w-3 h-3" aria-hidden="true"></i>${esc(st)}${label && label !== st ? ` <span class="font-normal">(${esc(label)})</span>` : ''}</span>`; };
             const classCards = work.length ? work.map(w => `<article class="v2-card p-4" aria-labelledby="sw-${esc(w.code)}" data-class="${esc(w.code)}">
                     <div class="flex flex-wrap items-start justify-between gap-2 mb-2"><h3 id="sw-${esc(w.code)}" class="text-base font-bold v2-ink">${esc(w.label.name)}${w.label.code ? ` <span class="font-mono text-xs v2-soft">· ${esc(w.label.code)}</span>` : ''}</h3><a class="pill pill-quiet" href="#/classrooms/${encodeURIComponent(w.code)}" data-open-class="${esc(w.code)}">Open class →</a></div>
@@ -5387,7 +5389,7 @@
             D.offFunnel.scores.forEach(x => { const m = storyByGameName[x.gameName]; if (m && isFinished(x)) mark(x.uid, m, true); });
             // A story's own module_progress counts too (Mission Control's rule): finished, or begun.
             const storyIdSet = new Set(ESPANOL.map(x => x.module));
-            D.progress.forEach(p => { if (storyIdSet.has(p.slug)) mark(p.uid, p.slug, p.finished === true); });
+            D.progress.forEach(p => { if (storyIdSet.has(p.slug)) mark(p.uid, p.slug, p.finished === true || p.completed === true); else if (p.completed === true) mark(p.uid, p.slug, true); });
             const storyList = ESPANOL.map(st => ({ id: st.module, gameNames: st.gameNames }));
             const offIds = new Set([...SIMS.map(x => x.id), ...ESPANOL.map(x => x.module), ...OFF_FUNNEL_COURSES.map(c => c.id)]);
             const nameOf = (id) => moduleNameById[id] || id;
@@ -6126,7 +6128,47 @@
                     <div class="flex gap-2"><button class="${BTN_PRIMARY}" id="ed-save">Save changes</button><button class="${BTN}" id="ed-cancel">Cancel</button></div>
                 </div>
                 <p id="acct-status" class="text-[11px] mt-2"></p>
+                ${u.role === 'teacher' ? '' : activityOffControl(u)}
             </div>`;
+        }
+        /* ACTIVITY DETAILS (AA-192). A parent asked us to stop recording: docs/playbook/activity-off.md.
+           The switch works on every device. The browser switch on /privacy.html (activityOffDevice)
+           is the parent's own and is only reported here. */
+        function activityOffControl(u) {
+            const off = u.activityOff === true;
+            return `<div class="border-t border-slate-200 mt-3 pt-3" id="acct-activity">
+                <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wide">Activity details</h4>
+                <p class="text-xs text-slate-700 mt-1" id="acct-activity-state">${off ? '<strong>Off</strong> on every device. No visits, answers, launches or ratings are recorded.' : `<strong>On.</strong> Visits, answers, launches and ratings are recorded.${u.activityOffDevice === true ? ' A browser they use has the switch on the privacy page turned off, so that browser records nothing.' : ''}`}</p>
+                <button class="${BTN} mt-2" id="acct-activity-btn">${off ? 'Switch activity details on' : 'Switch activity details off'}</button>
+                <p class="text-[11px] text-slate-600 mt-1">${off ? 'Switching it on starts new records. Nothing deleted comes back.' : 'For a parent\'s request. You see what would be deleted first. Their account, progress and finished work stay.'}</p>
+            </div>`;
+        }
+        async function confirmActivityOff(u) {
+            const title = `<h2 class="font-bold text-slate-800 text-sm uppercase tracking-wide mb-2">Switch activity details off for ${esc(u.name)}</h2>`;
+            openModal(`${title}<p id="ao-preview" class="text-xs text-slate-600" role="status">Counting what would be deleted…</p>`);
+            let out;
+            try { out = await callFn('adminSetActivityOff', { uid: u.uid, off: true, dryRun: true }); } catch (e) {
+                openModal(`${title}<p class="text-xs text-red-700" role="alert">${esc(fnError(e))}</p><div class="flex justify-end mt-3"><button class="${BTN}" data-close>Close</button></div>`); return;
+            }
+            const KIND = { sessions: 'Visits (sessions)', events: 'Steps and clicks (events)', launches: 'Lessons opened (launches)', ratings: 'Ratings and comments', answers: 'Answers to each question', topics: 'Old topic answers', oldNotes: 'Old continuity notes' };
+            openModal(`${title}
+                <p class="text-xs text-slate-700">Uid <span class="font-mono">${esc(u.uid)}</span>. Check it is the right child: two students can share a nickname.</p>
+                <table class="w-full text-xs mt-3"><caption class="text-left font-bold text-slate-800 pb-1">This will be deleted for good</caption>
+                    <tbody>${Object.entries(out.counts).map(([k, n]) => `<tr class="border-t border-slate-200"><th scope="row" class="text-left font-normal py-1">${esc(KIND[k] || k)}</th><td class="text-right font-bold py-1" data-ao="${esc(k)}">${n.toLocaleString()}</td></tr>`).join('')}
+                    <tr class="border-t border-slate-300"><th scope="row" class="text-left font-bold py-1">Total</th><td class="text-right font-bold py-1" id="ao-total">${out.documents.toLocaleString()}</td></tr></tbody></table>
+                <p class="text-xs text-slate-700 mt-2">Their account, saved places, finished work and class stay.${out.finishesKept ? ` ${out.finishesKept} finish${out.finishesKept === 1 ? '' : 'es'} found only in these visits will be saved to their progress first.` : ''} Nothing new is recorded on any device. The teacher sees "Activity details are off", never who asked.</p>
+                <div class="mt-3">${field(`Type ${out.confirm} to confirm`, `<input id="ao-phrase" type="text" class="${INPUT} font-mono mt-1" autocomplete="off">`)}</div>
+                <p id="ao-status" class="text-[11px] mt-2" role="status"></p>
+                <div class="flex justify-end gap-2 mt-3"><button class="${BTN}" data-close>Cancel</button><button id="ao-go" class="${BTN_DANGER}" disabled>Switch off and delete</button></div>`);
+            $('ao-phrase').oninput = () => { $('ao-go').disabled = $('ao-phrase').value.trim() !== out.confirm; };
+            $('ao-go').onclick = async () => {
+                $('ao-go').disabled = true; $('ao-phrase').disabled = true; $('ao-status').textContent = 'Switching off and deleting…';
+                try {
+                    const done = await callFn('adminSetActivityOff', { uid: u.uid, off: true, dryRun: false, confirm: out.confirm });
+                    closeModal(); afterChange();
+                    $('sr-live').textContent = `Activity details are off. ${done.documents} records deleted.`;
+                } catch (e) { $('ao-status').textContent = `${fnError(e)} Open this again to see what is left.`; $('ao-status').className = 'text-[11px] mt-2 text-red-700'; store.invalidate(); }
+            };
         }
         function bindAccountCard(u) {
             if (!$('account-card')) return;
@@ -6163,6 +6205,11 @@
                 afterChange();
             });
             $('acct-delete').onclick = () => confirmDelete([u.uid]);
+            const act = $('acct-activity-btn'); if (act) act.onclick = () => (u.activityOff !== true ? confirmActivityOff(u) : run('Switching activity details on…', async () => {
+                if (!await askConfirm({ title: 'Switch activity details on?', body: `New visits by ${u.name} will be recorded again. Only do this if the parent asked. Nothing deleted comes back.`, confirmLabel: 'Switch on' })) { say(''); return; }
+                await callFn('adminSetActivityOff', { uid: u.uid, off: false });
+                afterChange();
+            }));
         }
         const testBadge = () => '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-fuchsia-100 text-fuchsia-700">Test</span>';
 

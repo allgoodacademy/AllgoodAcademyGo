@@ -102,6 +102,7 @@ import {
     doc, setDoc, addDoc, collection, serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 import { cleanMeta } from './event-meta.js';
+import { deviceOff } from './activity-off.js';
 
 // The schema every session and event written here carries (the contract above).
 const SCHEMA = 1;
@@ -128,7 +129,7 @@ const state = {
     sessionSeq: 0,
     uid: null,
     account: null,        // { role, isGuest }
-    accountReady: false,  // the account for state.uid has been read (or failed to read)
+    accountReady: false,  // the account for state.uid has been read (never set on a failed read)
     sessionOpen: false,   // session doc exists for the current uid
     opening: null,        // the one in-flight openSession() write, if any
     actionPending: false, // a learning action not yet written as lastActionAt
@@ -149,6 +150,30 @@ const state = {
 };
 
 function core() { return window.AuthCore || null; }
+
+// --- ACTIVITY TRACKING OFF (AA-192, PO1): the one gate. A parent said no, on this browser (the
+// button on /privacy.html, /js/activity-off.js) or for this account (users/{uid}.activityOff, set
+// by an admin). Every Telemetry.* call stays safe and does nothing. Checked before every write,
+// not once per page, so a switch turned on in another tab stops this one too.
+//   - The account isn't read yet, or can't be: nothing is written; events wait in `pending`.
+//   - Off: nothing is written and nothing waits.
+// Finishing still works: complete() records the finish in module_progress (game-finish.js), which
+// is progress, not activity.
+const PENDING_MAX = 500;
+function isOff() { return deviceOff() !== false || !!(state.account && state.account.activityOff === true); }
+function mayWrite() { return !isOff() && state.accountReady; }
+
+// The rules refused a write: the account may have been switched off since it was read.
+let rechecking = false;
+async function onRefused(e) {
+    if (!e || e.code !== 'permission-denied' || rechecking || !state.uid) return;
+    rechecking = true;
+    try {
+        const uid = state.uid, c = core();
+        const acct = c && c.getAccount ? await c.getAccount(uid) : null;
+        if (acct && acct.activityOff === true && state.uid === uid && state.account) { state.account.activityOff = true; state.pending = []; }
+    } catch (err) { /* still unknown: the next refusal asks again */ } finally { rechecking = false; }
+}
 
 function detectEntry() {
     try {
@@ -229,6 +254,7 @@ function accountFlags() {
 // Opens the visit's session doc. Single-flight: while one open is in flight every other
 // caller gets the same promise, so one visit can never write two docs (see ONE VISIT above).
 function openSession() {
+    if (!mayWrite()) return Promise.resolve();
     if (!state.uid || !state.configured || !state.engaged || !state.accountReady || state.sessionOpen) return Promise.resolve();
     if (state.opening) return state.opening;
     const uid = state.uid;
@@ -246,6 +272,7 @@ function openSession() {
         } catch (e) {
             if (action) state.actionPending = true;
             console.warn('[Telemetry] could not open session doc', e);
+            onRefused(e);
         } finally {
             state.opening = null;
         }
@@ -290,6 +317,7 @@ function takeAction() {
 }
 
 async function flushSession(force) {
+    if (!mayWrite()) return;
     if (!state.sessionOpen || state.flushing) return;
     // Unforced (the 5-second tick): write only what changed, and no more than once per
     // FLUSH_INTERVAL_MS. There is deliberately no "nothing changed but it has been a while,
@@ -313,12 +341,14 @@ async function flushSession(force) {
     } catch (e) {
         if (action) state.actionPending = true;
         console.warn('[Telemetry] session flush failed', e);
+        onRefused(e);
     } finally {
         state.flushing = false;
     }
 }
 
 async function writeEvent(evt) {
+    if (!mayWrite()) return;
     try {
         await addDoc(eventsCol(), {
             schema: SCHEMA,
@@ -338,6 +368,7 @@ async function writeEvent(evt) {
         });
     } catch (e) {
         console.warn('[Telemetry] event write failed', evt.event, e);
+        onRefused(e);
     }
 }
 
@@ -357,9 +388,10 @@ function enqueue(event, meta) {
     const clean = cleanMeta(meta, (key, why) => console.warn(`[Telemetry] ${event}: meta.${key} left out: ${why}`));
     const evt = { event, meta: clean, step: state.maxStep, clientTs: Date.now() };
     forwardToGA(event, meta);
+    if (isOff()) { state.pending = []; return; }
     if (state.uid && state.sessionOpen) {
         writeEvent(evt);
-    } else {
+    } else if (state.pending.length < PENDING_MAX) {
         state.pending.push(evt);
     }
 }
@@ -444,6 +476,27 @@ function startClock() {
 // (silent anonymous power-up → real Google sign-in on a different account). When it
 // does, the old session doc is left as-is (its update rule is owner-only) and a new
 // one is opened for the new uid, carrying the same in-memory counters forward.
+//
+// The account is read before anything is written (it says whether activity is off, and whether
+// this is a test account). A read that fails is tried again, further and further apart, for as long
+// as the page is open: until it answers, nothing is recorded.
+const ACCOUNT_RETRY_MS = [1000, 3000, 10000, 30000, 60000];
+async function readAccount(user) {
+    for (let n = 0; ; n++) {
+        try {
+            const c = core();
+            const acct = c && c.getAccount ? await c.getAccount(user.uid) : null;
+            // A student who saved their progress signs in with a save code or Google but is
+            // still a guest (profile isGuest: true) — recorded, and kept away from GA, as before.
+            return acct ? { role: acct.role, isGuest: !!user.isAnonymous || acct.isGuest, isTest: acct.isTest === true, activityOff: acct.activityOff === true } : { isGuest: !!user.isAnonymous };
+        } catch (e) {
+            const wait = ACCOUNT_RETRY_MS[Math.min(n, ACCOUNT_RETRY_MS.length - 1)];
+            console.warn(`[Telemetry] account not read; nothing is recorded until it is (next try in ${wait / 1000} s)`, e && e.code);
+            await new Promise((r) => { const t = setTimeout(r, wait); if (t && t.unref) t.unref(); });
+            if (state.uid !== user.uid) return null;
+        }
+    }
+}
 async function handleUser(user) {
     if (!user) return;
     if (state.uid === user.uid) return;
@@ -453,17 +506,12 @@ async function handleUser(user) {
     // An open for the previous uid still in flight finishes first (it will not mark this
     // uid's session open), so the open below is never handed that promise.
     if (state.opening) await state.opening;
-    try {
-        const c = core();
-        const acct = c && c.getAccount ? await c.getAccount(user.uid) : null;
-        // A student who saved their progress signs in with a save code or Google but is
-        // still a guest (profile isGuest: true) — recorded, and kept away from GA, as before.
-        state.account = acct ? { role: acct.role, isGuest: !!user.isAnonymous || acct.isGuest, isTest: acct.isTest === true } : { isGuest: !!user.isAnonymous };
-    } catch (e) {
-        state.account = { isGuest: !!user.isAnonymous };
-    }
+    state.account = null;
+    const account = await readAccount(user);
     if (state.uid !== user.uid) return;   // another sign-in overtook this one
+    state.account = account;
     state.accountReady = true;
+    if (isOff()) { state.pending = []; return; }
     maybeTeacherPreview(user);
     await openSession();
     await drainPending();
@@ -546,6 +594,7 @@ function teacherWrite(event, meta, { module = 'teacher', gameName, sessionId, ac
     // The time it happened, taken now: the account check below is async, and a view's
     // t_view_end must not land after the next t_view.
     const clientTs = Date.now();
+    if (deviceOff() !== false) return Promise.resolve(false);   // AA-192: off on this browser, for whoever uses it
     const visit = sessionId || teacherVisitId();
     const seq = (teacherState.seq = (teacherState.seq || 0) + 1);   // order within this page, for events in the same ms
     const p = (async () => {
@@ -849,8 +898,10 @@ async function note(event, meta) {
         const c = core();
         const user = c && c.auth && c.auth.currentUser;
         if (!user) return false;
-        let acct = null;
-        try { acct = c.getAccount ? await c.getAccount(user.uid) : null; } catch (e) { acct = null; }
+        if (deviceOff() !== false) return false;                // AA-192: off on this browser
+        // A read that fails lands in the catch below: not recorded (the account may be off).
+        const acct = c.getAccount ? await c.getAccount(user.uid) : null;
+        if (acct && acct.activityOff === true) return false;    // AA-192: off for this student
         if (acct && acct.role === 'teacher') return false;   // a teacher's own clicks are not a student's
         const clean = cleanMeta(meta || {}, (key, why) => console.warn(`[Telemetry] ${event}: meta.${key} left out: ${why}`));
         await addDoc(eventsCol(), {

@@ -667,14 +667,16 @@ const [registryData, simsData, espanolData] = await Promise.all([
 // Español stories (type 'story') are in the registry too, for tracking and assigning; their
 // cards come from espanol.json (STORIES below), so they are left out of MODULES as well.
 const MODULES = (registryData.modules || []).filter((m) => m.url && !m.retired && !m.hidden && m.type !== 'sim' && m.type !== 'story');
-const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...s, type: 'simulation' }));
+// A simulation's finish, and The Dig's place (AA-180), are in the student's own module_progress
+// (AA-192, /js/game-finish.js) under its registry id, which can differ from
+// its simulations.json id. The status map and the Showcase's cards go by the registry id.
+const SIM_REG = new Map((registryData.modules || []).filter((m) => m.type === 'sim').map((m) => [m.simulationId || m.id, m.id]));
+const SIMS = (simsData.simulations || []).filter((s) => s.url).map((s) => ({ ...s, type: 'simulation', progressId: SIM_REG.get(s.id) || s.id }));
 // Español stories: the card text from espanol.json, joined to the registry entry (same id) for
 // gameNames, so a finished story (game_scores) reads Done like everything else.
 // Skills Labs (AA-166): the registry rows on a shelf. Unlike the simulations, their progress shows
 // on the tile, from the student's own module_progress (step of stepsTotal), so loadStatus reads them.
 const SHELF = (registryData.modules || []).filter((m) => m.shelf && m.url && !m.retired && !m.hidden);
-// The one simulation that saves its place (AA-180): its step of stepsTotal is read the same way.
-const DIG = SIMS.filter((s) => s.id === 'the-dig');
 const STORY_REG = new Map((registryData.modules || []).filter((m) => m.type === 'story').map((m) => [m.id, m]));
 const STORIES = (espanolData.stories || []).filter((s) => s.url).map((s) => ({ ...s, type: 'story', gameNames: (STORY_REG.get(s.id) || {}).gameNames || [s.name] }));
 // AA-118 (ES1b): one row per series place (Estampas · Heredia). The Showcase draws each as ONE
@@ -735,7 +737,7 @@ const START_CHALLENGE = 'ddc';
 // student's place on it: "Earned", "2 of 5", "Not yet", "8 points to go"), progress 0..1 }.
 // BD1 added three (Five Historias, Heredia: Every Nivel, A Video to the End): Español and the
 // videos had none.
-const isDone = (m) => (STATUS.get(m.id) || {}).state === 'done';
+const isDone = (m) => (STATUS.get(m.progressId || m.id) || {}).state === 'done';
 const countOf = (n, of) => `${n} of ${of}`;
 function badgeList() {
     const labs = MODULES.filter((m) => m.type === 'lab');
@@ -809,12 +811,14 @@ async function loadStatus(uid) {
         getDocs(collection(db, 'artifacts', appId, 'users', uid, 'module_progress')).catch(() => ({ docs: [] })),
         getDocs(collection(db, 'artifacts', appId, 'users', uid, 'game_scores')).catch(() => ({ docs: [] })),
     ]);
-    const TRACKED = [...MODULES, ...STORIES, ...SHELF, ...DIG];
+    const TRACKED = [...MODULES, ...STORIES, ...SHELF, ...SIMS];
     for (const d of progress.docs) {
-        const m = TRACKED.find((x) => x.id === d.id);
+        const m = TRACKED.find((x) => (x.progressId || x.id) === d.id);
         if (!m) continue;
         const data = d.data();
-        const sim = m.shelf || DIG.includes(m);
+        // Only The Dig resumes at its saved place (AA-180); any other simulation counts once finished.
+        if (m.type === 'simulation' && m.id !== 'the-dig' && data.completed !== true) continue;
+        const sim = m.shelf || m.type === 'simulation';
         // A finished game writes { completed: true } here (/js/game-finish.js), and so does a
         // finished video (/js/watch-answer.js, AA-129), with `pct` watched so far.
         const gameDone = (m.type === 'game' || m.type === 'video' || sim) && data.completed === true;
@@ -1388,18 +1392,21 @@ async function openNudge(name, lang) {
 
 // --- Launch log: what Insider's "dashboard launches" counts. Never blocks the navigation (the
 // landing lead's own button waits for its save, briefly: see below). --
+// AA-192: a launch is activity, so it asks AuthCore.activityAllowed first. Asked once on load too, so
+// the answer is already here when a click is about to leave the page.
+window.AuthCore.onAuthStateChanged(auth, (u) => { if (u) window.AuthCore.activityAllowed(u); });
 document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-name]');
     const user = auth.currentUser;
     if (!a || !user) return;
     if (typeof window.gtag === 'function') window.gtag('event', 'launch_module', { module_name: a.dataset.name, send_to: 'G-EN4M7T3BLQ' });
     const lead = a.dataset.place === 'lead';
-    const saved = addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
+    const saved = window.AuthCore.activityAllowed(user).then((ok) => ok && addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'launches'), {
         courseName: a.dataset.name, targetUrl: a.getAttribute('href'), timestamp: serverTimestamp(),
         // AA-174: opened with the landing lead's own button. `preview` marks a teacher looking
         // around (the preview, or its "See it as a student"), so Insider counts only students.
         ...(lead ? { place: 'lead', ...(isPreview() || asStudentLook() ? { preview: true } : {}) } : {}),
-    }).catch(() => {});
+    })).catch(() => {});
     // The lead's launch is what the 50/50 decision counts, and a write still on its way when the
     // page goes can be lost: a plain click waits for it, 0.8 s at the very most, then goes.
     if (lead && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
