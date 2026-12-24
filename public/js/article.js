@@ -142,7 +142,11 @@ function init() {
     document.querySelectorAll('[data-try]').forEach((a) => a.addEventListener('click', () => {
         bump(slug, 'try_clicks');
         ga('try_it_click', { slug });
-        try { sessionStorage.setItem('ag_src', JSON.stringify({ src: 'blog', utmSource: '', utmMedium: '', utmCampaign: slug, refHost: '' })); } catch (e) { /* storage blocked: the URL still carries the tags */ }
+        try {
+            // Our own test visit stays one (AA-199).
+            if (/^test(-|$)/.test((JSON.parse(sessionStorage.getItem('ag_src') || 'null') || {}).src || '')) return;
+            sessionStorage.setItem('ag_src', JSON.stringify({ src: 'blog', utmSource: '', utmMedium: '', utmCampaign: slug, refHost: '' }));
+        } catch (e) { /* storage blocked: the URL still carries the tags */ }
     }));
 }
 

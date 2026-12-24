@@ -113,6 +113,7 @@
     "test:badges-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/skill-badges-walk.test.mjs\"",
     "test:for-schools-walk": "node --test tests/for-schools-walk.test.mjs",
     "test:policies-walk": "node --test tests/policies-walk.test.mjs",
+    "test:test-visit": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test tests/test-visit-walk.test.mjs\"",
     "test:cookies-walk": "firebase emulators:exec --only auth,firestore --project allgood-academy \"node --test --test-concurrency=4 tests/cookies-walk.test.mjs\""
   },
   "devDependencies": {

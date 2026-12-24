@@ -132,6 +132,39 @@ async function recordContinuityEntry(moduleSlug, key, value) {
     }
 }
 
+// --- TEST VISITS (AA-199, UT2). A visit opened with ?src=test is ours (CLAUDE.md, "Test accounts on
+// the live site"). An account MADE during one is remembered here, by uid, and its first profile is
+// written with isTest: true, whatever its name, so Insider hides it. Only the account itself
+// counts: a returning student (even one with no profile yet), a saved student or a teacher who
+// opens a test link was made elsewhere, so nothing about them changes. Nothing here ever clears a mark.
+//   - The tag lives in ag_src (the nav's visit source), so it lasts as the tester moves around. It
+//     is put there here too: some pages have no nav, and a tab first opened without the tag
+//     already holds another source.
+//   - The uid is in localStorage, so a first tap in a new tab, which has no ag_src, still marks.
+// Exactly "test" or "test-…": a campaign called "testimonials" is a real visit.
+const TEST_ACCOUNT_KEY = 'ag_test_account';
+const TEST_VISIT = (() => {
+    const isTest = (v) => /^test(-|$)/i.test(String(v || ''));
+    let tagged = false;
+    try {
+        tagged = isTest(new URLSearchParams(window.location.search).get('src'));
+        const from = JSON.parse(sessionStorage.getItem('ag_src') || 'null') || {};
+        if (isTest(from.src)) return true;
+        if (tagged) sessionStorage.setItem('ag_src', JSON.stringify({ ...from, src: 'test' }));
+    } catch (e) { /* storage blocked: this page's own address still counts */ }
+    return tagged;
+})();
+let testAccount = null;
+function noteNewAccount(user) {
+    if (!TEST_VISIT) return;
+    testAccount = user.uid;
+    try { localStorage.setItem(TEST_ACCOUNT_KEY, user.uid); } catch (e) { /* this page still knows */ }
+}
+function madeOnTestVisit(uid) {
+    if (testAccount === uid) return true;
+    try { return localStorage.getItem(TEST_ACCOUNT_KEY) === uid; } catch (e) { return false; }
+}
+
 // --- AUTH READY: await Firebase's first onAuthStateChanged callback. Bounded so a dropped
 // network during state determination degrades to "no session yet", never a hung page.
 function waitForAuthReady(timeoutMs = 8000) {
@@ -174,7 +207,7 @@ async function anonymousSessionOnly() {
         // replaces the teacher, or the student with a save, whose session was still being checked.
         // signInAnonymously() waits for that same check anyway, so asking first costs no time.
         anonSignIn = auth.authStateReady()
-            .then(() => auth.currentUser || signInAnonymously(auth).then((cred) => cred.user))
+            .then(() => auth.currentUser || signInAnonymously(auth).then((cred) => { noteNewAccount(cred.user); return cred.user; }))
             .finally(() => { anonSignIn = null; });
     }
     return anonSignIn;
@@ -217,6 +250,8 @@ async function doWriteStudentProfile(user, fields) {
         lastLogin: serverTimestamp(),
         ...fields,
         ...(teacherShouldKnow(data, fields) ? { activityOffDevice: true } : {}),   // AA-192
+        // AA-199: a new guest made on a test visit. Only as the profile is created, never later.
+        ...(!snap.exists() && user.isAnonymous && madeOnTestVisit(user.uid) ? { isTest: true } : {}),
         displayName,
     }, { merge: true });
     if (user.displayName !== displayName) {
@@ -344,7 +379,8 @@ async function getAccount(uid) {
         // Firebase user but is still a guest: their profile keeps isGuest: true, so
         // telemetry and analytics treat them exactly as before they saved.
         isGuest: data.isGuest === true,
-        // An account an admin marked as a test account in Insider (Users). Telemetry copies
+        // A test account: marked by an admin in Insider (Users), by its UAT-TEST name
+        // (functions/test-mark.js), or as made on a test visit (above). Telemetry copies
         // it onto sessions and events so Insider can leave test visits out of its figures.
         isTest: data.isTest === true,
         // AA-192: activity tracking is off for this student (admin only, firestore.rules #2), or
