@@ -42,7 +42,9 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
   background:linear-gradient(to bottom,rgba(15,25,35,.94),rgba(15,25,35,.72) 70%,rgba(15,25,35,0))}
 .sc-top.solid{background:rgba(15,25,35,.96);box-shadow:0 1px 0 var(--sc-line)}
 .sc-brand{display:flex;align-items:center;gap:10px;text-decoration:none;justify-self:start;border-radius:10px}
-.sc-brand img{width:26px;height:26px}
+/* flex and max-width: without them the bulb shrinks, the logo's column with it, and the words run
+   into the menu (AA-177). */
+.sc-brand img{width:26px;height:26px;flex:none;max-width:none}
 .sc-brand span{font-family:var(--font-display);font-size:19px;letter-spacing:-.01em;white-space:nowrap}
 /* AA-161: 44px is the floor for tabs, chips, switches and top-bar buttons (tests/dashboard-buttons-walk.test.mjs).
    The pill's inset is 2px so 44px tabs leave the bar as tall as it was. */
@@ -72,8 +74,8 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc-hero::after{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(90deg,rgba(15,25,35,.96) 0%,rgba(15,25,35,.84) 36%,rgba(15,25,35,.3) 64%,rgba(15,25,35,.12) 100%),
              linear-gradient(0deg,var(--sc-night) 0%,rgba(15,25,35,0) 40%)}
-.sc-hero-in{width:100%;padding:118px var(--sc-pad) 34px}
-.sc-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:40px;align-items:end}
+.sc-hero-in{width:100%;padding:100px var(--sc-pad) 34px}
+.sc-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:end}
 .sc-slide[hidden]{display:none}
 .sc-eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#FFD9CA}
 .sc-eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--color-orange-light);display:inline-block}
@@ -98,8 +100,9 @@ html.ag-showcase.ag-welcome body{overflow:hidden}
 .sc-btn.sm{padding:9px 16px;font-size:14px;border-radius:10px}
 .sc-btn[disabled]{opacity:.6;cursor:progress}
 .sc-link{background:none;border:0;padding:4px 2px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.sc-hero-art{justify-self:end;width:100%;aspect-ratio:16/9;border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08)}
-.sc-hero-nav{position:absolute;right:var(--sc-pad);top:100px;display:flex;align-items:center;gap:8px}
+/* The slide controls sit under the art, in the 52px it leaves free, never on it (AA-177). */
+.sc-hero-art{justify-self:end;width:100%;margin-bottom:52px;aspect-ratio:16/9;border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08)}
+.sc-hero-nav{position:absolute;right:var(--sc-pad);bottom:34px;display:flex;align-items:center;gap:8px}
 .sc-dots{display:flex;gap:4px;margin-right:6px}
 .sc-dot{width:24px;height:24px;border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
 .sc-dot::before{content:"";display:block;width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.45);transition:width .25s}
@@ -327,7 +330,7 @@ dialog.sc-drawer::backdrop{background:rgba(3,7,12,.6);backdrop-filter:blur(6px)}
   .sc-slide{grid-template-columns:1fr}
   .sc-hero-art{display:none}
   .sc-hero::after{background:linear-gradient(0deg,var(--sc-night) 0%,rgba(15,25,35,.84) 45%,rgba(15,25,35,.62) 100%)}
-  .sc-hero-nav{top:auto;bottom:28px}
+  .sc-hero-nav{bottom:28px}
   .sc-d-head,.sc-d-info{grid-template-columns:1fr;padding-left:20px;padding-right:20px}
   .sc-d-head{padding-top:64px}
   .sc-d-more .sc-shelf-h{padding:0 20px}.sc-d-more .sc-row{padding-left:20px;padding-right:20px}
@@ -905,6 +908,9 @@ dialog.fx-sheet{width:min(760px,calc(100vw - 24px))}
 .st-lead{position:relative;z-index:2;display:block;line-height:0;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 .st-mini{position:relative;z-index:1;display:block;line-height:0;flex:none;margin:26px -10px 0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
 .sc-d-head .st-mini{margin-top:36px;margin-left:-14px;margin-right:-14px}
+/* AA-177: a lesson with `tilePicture` in the registry keeps its thumbnail, with the lead medal small
+   in the corner above the progress bar. */
+.st-pin{position:absolute;right:10px;bottom:18px;z-index:2;display:block;line-height:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
 .st-flag{position:absolute;left:10px;bottom:10px;z-index:2;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:#F7D98B;color:#3D2A05}
 .st-chip{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#F7D98B;color:#3D2A05;vertical-align:1px;white-space:nowrap}
 .sc-d-skills{padding:6px 36px 26px;border-top:1px solid var(--sc-line)}
@@ -944,7 +950,7 @@ dialog.sc-detail{overflow-x:hidden}
    under the bar (position: fixed, placed by search.js), the dashboard's night card. Where the bar
    has no room for the box it is a magnifying-glass button (.sc-srch-btn) that opens the box across
    the top of the screen (.sc-srch.open): always at 420px and under, and wherever search.js's fit()
-   measures the bar too crowded for the box (data-fit: wide, mid, btn, and tight: the button with the wordmark's words hidden). Nothing here may push the bar
+   measures the bar too crowded for the box (data-fit: wide, mid, btn, word: the button with the wordmark's words hidden, and tight: the pills' words too). Nothing here may push the bar
    past the screen (TR1, "THE TOP BAR FITS" above; tests/search-walk.test.mjs measures it).
    Contrast (WCAG 2.1 AA): text #F4F1EA and #C3CED5 on #1C2E3A and on the bar, both over 7:1; the
    marked option has a white 2px outline as well as its fill, so it never depends on color. */
@@ -1003,10 +1009,11 @@ dialog.sc-detail{overflow-x:hidden}
 @media (hover:none){.sc-srch-keys,.sc-srch-k{display:none}}
 /* Where the bar has no room: the button, and the box across the top once it's pressed. */
 .sc-srch[data-fit="mid"]{--srch-w:170px}
-.sc-srch:is([data-fit="btn"],[data-fit="tight"]) .sc-srch-btn{display:grid}
-.sc-srch:is([data-fit="btn"],[data-fit="tight"]) .sc-srch-box{display:none}
+.sc-srch:is([data-fit="btn"],[data-fit="word"],[data-fit="tight"]) .sc-srch-btn{display:grid}
+.sc-srch:is([data-fit="btn"],[data-fit="word"],[data-fit="tight"]) .sc-srch-box{display:none}
 /* "tight": the bar's own next collapse steps (TR1), all at once, where text renders wider (CI's
    Linux runners: about 5%). Hidden words are clipped, so they stay the buttons' names. */
+.sc-top.sc-srch-word .sc-brand span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sc-top.sc-srch-tight :is(.sc-brand span,.sc-savepill span,.sc-clsbtn .cn,.sc-clsbtn .cc,#sc-mkclass .t){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .sc-top.sc-srch-tight .sc-savepill{padding:9px 11px}
 .sc-top.sc-srch-tight .sc-clsbtn{padding:9px}

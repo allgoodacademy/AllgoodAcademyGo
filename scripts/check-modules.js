@@ -288,6 +288,7 @@ const checkThumb = (m) => {
   if (!/^\s*<svg\b[^>]*\sxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(head)) fail(`${where} thumb ${m.thumb} must start with <svg xmlns="http://www.w3.org/2000/svg" …> or it will not draw as an <img>`);
 };
 for (const m of REGISTRY.filter((x) => x.url && !x.retired && !x.hidden)) checkThumb(m);
+for (const m of REGISTRY) if (m.tilePicture !== undefined && (m.tilePicture !== true || !m.thumb || !['lab', 'challenge', 'game'].includes(m.type))) fail(`registry: "${m.id}" tilePicture must be true, on a lab, Challenge or game with a thumb, or absent`);
 // teacher (AID1, 2026-12-12): optional teacher facts { objective, grades, cases, note (string
 // or null), standards }. The dashboard product page shows them in teacher view only, in place
 // of the student blurb. cases matches stepsTotal (a lab's Cases, a Challenge's scenarios) and

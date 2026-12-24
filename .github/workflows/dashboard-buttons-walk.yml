@@ -1,6 +1,8 @@
 # Dashboard buttons walk (CB1, AA-161): tabs, filter chips, settings switches and round top-bar
 # buttons stay at least 44px, the orange buttons stay readable, the top bar still fits, and the
 # account menu and Comms open and close. Headless Chromium on the BUILT /demo/ (sample data).
+# Also Home's layout (tests/home-cleanup-walk.test.mjs, AA-177): mixed rows, the slide controls, the
+# logo beside the menu, the AI Decisions pictures, and search keeping its marked result.
 # It saves top-bar screenshots as the "dashboard-buttons-shots" artifact.
 name: Dashboard buttons walk
 
@@ -15,6 +17,9 @@ on:
       - 'scripts/demo-seed/**'
       - 'scripts/build-demo.mjs'
       - 'tests/dashboard-buttons-walk.test.mjs'
+      - 'tests/home-cleanup-walk.test.mjs'
+      - 'public/data/modules-registry.json'
+      - 'public/assets/thumbs/**'
       - '.github/workflows/dashboard-buttons-walk.yml'
 
 permissions:

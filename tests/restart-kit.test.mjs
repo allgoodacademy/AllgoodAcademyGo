@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { WINDOWS, windowAt, restartCard, canStart, firstLessons, freshName, SUBJECT_FOCUS, NAME_MAX } from '../public/dashboard/restart-core.js';
 import { SUBJECTS } from '../public/dashboard/focus-core.js';
-import { csvCell, firstTryCount, resultsCsv, resultsFileName } from '../public/mission-control/results-file.js';
+import { csvCell, firstTryCount, resultsCsv, resultsFileName, rosterCsv } from '../public/mission-control/results-file.js';
 import { studentFromRaw, itemFromRegistry } from '../public/mission-control/derive.js';
 import { MODULE_DATA } from '../public/mission-control/module-data.js';
 import { T_ACTION_META } from '../public/mission-control/track.js';
@@ -141,4 +141,27 @@ test('the file name says the class and the day', () => {
 
 test('telemetry carries the step and the lesson, nothing else', () => {
     assert.deepEqual(T_ACTION_META.restart_kit, ['event', 'itemId']);
+});
+
+/* AA-177: the class list's Export CSV. A 13+ student who saved with Google has an email on file. */
+test('the roster file has no Email column and no email, even when the student record holds one', () => {
+    const itemOf = (id) => itemFromRegistry(registry.find((m) => m.id === id));
+    const id = 'privacy-security';
+    const students = [
+        { name: 'Ana', lastActive: at(2026, 12, 1), mine: { modules: [id] }, modules: { [id]: { completed: true, maxStep: 6, meta: { stepsTotal: 6 } } }, raw: { row: { email: 'ana@example.com' } }, email: 'ana@example.com' },
+        { name: 'Ben "B"', lastActive: 0, mine: { modules: [] }, modules: {}, raw: { row: { email: 'ben@example.com' } } },
+    ];
+    const csv = rosterCsv({ students, cols: [id], itemOf, moduleData: MODULE_DATA });
+    const [head, ana, ben] = csv.split('\n');
+    assert.equal(head, '"Name","Last Active","Privacy & Security"');
+    assert.equal(ana, `"Ana","${new Date(at(2026, 12, 1)).toISOString()}","completed"`);
+    assert.equal(ben, '"Ben ""B""","never","not_assigned"');
+    assert.doesNotMatch(csv, /email|@/i);
+});
+
+test('Mission Control drops a student\'s email where it reads the class, and names no other', () => {
+    const src = readFileSync(new URL('../public/mission-control/teacher.js', import.meta.url), 'utf8');
+    assert.match(src, /const \{ email, \.\.\.row \} = snap\.data\(\);\s*return \{ uid, \.\.\.row,/, 'the class read leaves the email behind');
+    const uses = [...src.matchAll(/[\w.()[\]]*\.email\b/g)].map((m) => m[0]).filter((s) => !/state\.user\.email|^user\.email/.test(s));
+    assert.deepEqual(uses, [], 'the only email Mission Control reads is the signed-in teacher\'s own');
 });

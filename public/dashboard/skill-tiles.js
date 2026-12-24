@@ -11,6 +11,9 @@
 //                      .22) from ~52% across, the lead medal (badgeHTML, never a new drawing) and up
 //                      to two smaller ones, other areas first. Decorative: the words are the tile's
 //                      accessible name and the pop-up's rows.
+//                      A registry row with `tilePicture: true` (AA-177: the four AI Decisions Labs,
+//                      whose skills share one area, so their medal pictures all looked alike) shows
+//                      its own thumbnail instead, with the lead medal small in the corner.
 //   Lead skill         student: first skill, in item order, that is On its way, else first Not yet,
 //                      else first. Teacher: first of the class's focus skills (AA-134), else first.
 //   Words              statusLine() from /js/skill-badge.js, nothing else. Never a score or a rank.
@@ -89,6 +92,9 @@ export function artHTML(item, { teacher = false, focus = [], scale = 1 } = {}) {
     const px = (n) => Math.round(n * scale);
     const mini = (id) => `<span class="st-mini">${badgeHTML(id, v.stateFor(id).state, { size: px(46) })}</span>`;
     const [m1, m2] = v.minis;
+    if (item.thumb && (REG.get(item.id) || {}).tilePicture) {
+        return `<img src="${esc(item.thumb)}" alt="" decoding="async" width="320" height="180"><span class="st-pin">${badgeHTML(v.lead, v.stateFor(v.lead).state, { size: px(40) })}</span>`;
+    }
     return `<span class="st-art" style="--st-c:${a.shade}">`
         + `<span class="st-band"></span><span class="st-row">${m2 ? mini(m1) : ''}<span class="st-lead">${badgeHTML(v.lead, v.stateFor(v.lead).state, { size: px(86) })}</span>${m2 ? mini(m2) : (m1 ? mini(m1) : '')}</span></span>`;
 }
