@@ -280,7 +280,7 @@ export const ARTICLES = [
             'You see when they were active and for how long.',
             'You can add a due date; students see it on the card.',
             'The gradebook CSV holds only what your reports show: never anything a student typed.',
-            'You don\'t see emails or accounts, because students don\'t have them. You never see another teacher\'s class.',
+            'You never see a student\'s email, on screen or in a file you download. You never see another teacher\'s class.',
             'Allgood Academy has no ads, and student data is never sold or shared.',
         ],
         words: 'privacy data ferpa coppa safe what can i see student information parents gradebook csv due date',

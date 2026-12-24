@@ -319,11 +319,13 @@ function estampaCard(i, opts = {}) {
         const s = t ? 'later' : nivState(i, k);
         return `<span class="nv ${t ? 'plain' : s}"><span class="m">${t ? '' : NIV_MARK[s]}</span><b lang="es">Nivel ${nv.n}</b> <span lang="es">${esc(nv.focus)}</span></span>`;
     }).join('');
+    // In a row of mixed kinds (AA-177) the card is the size of its neighbours: the bar, the badge and
+    // the hidden words say the same thing as the list, which its own row and its page still show.
     const where = t ? '' : `: ${i.niveles.map((nv, k) => `Nivel ${nv.n} ${NIV_WORD[nivState(i, k)]}`).join(', ')}`;
-    return `<button class="sc-card sc-ecard" type="button" data-id="${esc(i.id)}">
+    return `<button class="sc-card${opts.compact ? '' : ' sc-ecard'}" type="button" data-id="${esc(i.id)}">
         <span class="sc-art" aria-hidden="true">${artHTML(i)}<span class="sc-kind">${KIND.estampa}</span>${badge}${t ? '' : estBar(i)}</span>
         <span class="sc-cap"><span class="t" lang="es">${esc(i.name)}</span><span class="s">${esc(sub(i))}</span>
-            <span class="sc-nlist" aria-hidden="true">${list}</span><span class="sr">, ${KIND.estampa}${said ? `, ${esc(said)}` : ''}${esc(where)}</span></span>
+            ${opts.compact ? '' : `<span class="sc-nlist" aria-hidden="true">${list}</span>`}<span class="sr">, ${KIND.estampa}${said ? `, ${esc(said)}` : ''}${esc(where)}</span></span>
     </button>`;
 }
 function card(i, opts = {}) {
@@ -350,7 +352,7 @@ function card(i, opts = {}) {
     const words = medal && !t ? `. ${ST.tileWords(i)}` : '';
     return `<button class="sc-card" type="button" data-id="${esc(i.id)}"${medal ? ' data-medal' : ''}>
         <span class="sc-art" aria-hidden="true">${art}<span class="sc-kind">${KIND[i.type]}</span>${badge}${flag}${bar}</span>
-        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
+        <span class="sc-cap"><span class="t"${es}>${esc(i.name)}</span><span class="s">${esc(meta)}</span>${opts.compact ? '' : focusLine(i)}<span class="sr">${esc(words)}, ${KIND[i.type]}${said ? `, ${esc(said)}` : ''}</span></span>
     </button>`;
 }
 let rowN = 0;
@@ -358,10 +360,13 @@ function row(title, items, { note = '', all = '', wide = false, opts = {}, lang 
     if (!items.length) return '';
     const id = `sc-r${rowN++}`;
     const h = hid || `${id}-h`;
+    // AA-177: one tall card (an Estampa's list of niveles, a Historia's focus pill) stretched the
+    // whole row and left a gap under the rest, so a row of mixed kinds draws every card the same size.
+    const compact = new Set(items.map((x) => x.type)).size > 1;
     return `<section class="sc-shelf" aria-labelledby="${h}">
         <div class="sc-shelf-h"><h2 id="${h}"${lang ? ` lang="${lang}"` : ''}>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}${all ? `<a class="all" href="#${all}" data-sc-view="${all}">See all<span class="sr"> ${esc(title)}</span></a>` : ''}</div>
         <button class="sc-scroll l" type="button" data-row="${id}" data-dir="-1" tabindex="-1" aria-hidden="true">${UI.left}</button>
-        <div class="sc-row${wide ? ' wide' : ''}" id="${id}">${items.map((x) => card(x, opts[x.id] || {})).join('')}</div>
+        <div class="sc-row${wide ? ' wide' : ''}${compact ? ' mixed' : ''}" id="${id}">${items.map((x) => card(x, { ...opts[x.id], compact })).join('')}</div>
         <button class="sc-scroll r" type="button" data-row="${id}" data-dir="1" tabindex="-1" aria-hidden="true">${UI.right}</button>
     </section>`;
 }
