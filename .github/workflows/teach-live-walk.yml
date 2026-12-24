@@ -1,4 +1,4 @@
-# Teach it live (TL1, AA-188; Privacy & Security, TL2, AA-189): 30 students at once, both screen sizes, a class nobody ends, and who
+# Teach it live (TL1, AA-188; Privacy & Security, TL2, AA-189; the three Real World Ready labs, TL3, AA-205): 30 students at once, both screen sizes, a class nobody ends, and who
 # sees the button. docs/live-kit.md.
 # Headless Chromium against the LOCAL auth + Firestore emulators.
 name: Teach it live walk
@@ -8,6 +8,7 @@ on:
     paths:
       - 'public/simulations/the-dig/**'
       - 'public/jsh/digital-decisions-lab/privacy-security/**'
+      - 'public/jsh/real-world-ready-lab/**'
       - 'public/jsh/shared/**'
       - 'public/js/live-*.js'
       - 'public/assets/css/live-kit.css'
@@ -22,6 +23,7 @@ on:
       - 'firestore.rules'
       - 'tests/teach-live-walk.test.mjs'
       - 'tests/privacy-live-walk.test.mjs'
+      - 'tests/rwr-live-walk.test.mjs'
       - 'tests/helpers/live-walk.mjs'
       - 'tests/helpers/lab-walk.mjs'
       - '.github/workflows/teach-live-walk.yml'
@@ -35,6 +37,10 @@ jobs:
       fail-fast: false
       matrix:
         lesson: [teach-live, privacy-live]
+        include:
+          - { lesson: rwr-live, lab: reading-the-room }
+          - { lesson: rwr-live, lab: conflict-has-a-winner }
+          - { lesson: rwr-live, lab: money-as-a-skill }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -52,3 +58,5 @@ jobs:
       - run: npm install --no-save @google-cloud/firestore playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run test:${{ matrix.lesson }}
+        env:
+          RWR_LAB: ${{ matrix.lab }}

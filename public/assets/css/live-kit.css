@@ -63,6 +63,7 @@ html.lk-live .pfoot{flex-wrap:wrap}
 .panel .lk-rhead{margin-top:.5rem}
 .lk-ans{display:flex;gap:.5rem;align-items:baseline;border-radius:10px;padding:.4rem .6rem;background:var(--lk-ok-wash);margin:.1rem 0 .7rem}
 .lk-ans b{flex:none;color:var(--lk-ok)}
+.lk-sub{display:block;font-size:.92em;font-weight:400}
 .lk-prow{display:flex;justify-content:space-between;font-weight:700;margin:.6rem 0 .2rem}
 .lk-pbar{height:.95rem;border-radius:99px;background:var(--color-cream-border);overflow:hidden}
 .lk-pbar i{display:block;height:100%;background:var(--color-teal);transition:width .6s}
@@ -100,6 +101,7 @@ html.lk-seated .nav-shell,html.lk-seated .simbar,html.lk-seated #stage{display:n
 .lk-you small{display:block;font-size:14px;font-weight:700;color:var(--color-ink-soft)}
 .lk-you.rock{background:var(--lk-ok-wash);border-color:transparent}
 .lk-you.rock small{color:var(--lk-ok)}
+.lk-you .lk-sub.lk-sub{font-size:.95em;font-weight:400;color:inherit}
 #lk-scr .jodi{margin:0}
 
 @media(max-width:820px){

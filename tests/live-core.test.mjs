@@ -27,6 +27,13 @@ test('a class goes lobby, film, vote, count, answers, talk, second vote, rock, n
     assert.equal(L.moves.back(own).phase, 'vote', 'back to the vote the class left');
     assert.equal(L.moves.end(own).phase, 'end');
 });
+test('something to tap first: a stop waits in film, round 0, and no vote is open until the board opens it', () => {
+    let r = L.moves.before(L.moves.film(start()), 1);
+    assert.deepEqual([r.phase, r.stopId, r.round, L.isBefore(r), L.isLive(r)], ['film', 'cut', 0, true, true]);
+    assert.equal(L.isBefore(L.moves.film(start())), false, 'the intro is not a stop');
+    r = L.moves.back(L.moves.own(r)); assert.deepEqual([r.phase, r.stopId, r.round], ['film', 'cut', 0], 'everyone back lands on the same step');
+    r = L.moves.ask(r, 1, 1); assert.deepEqual([r.phase, r.round, r.done], ['vote', 1, 0]);
+});
 test('back from their own pace lands where the class was in the stop', () => {
     const v = L.moves.ask(start(), 0, 1), shown = L.moves.show(v, { no: 5 }, false);
     assert.equal(L.moves.back(L.moves.own(shown)).phase, 'bars');
@@ -98,6 +105,20 @@ test('Privacy & Security (AA-189): its four stops are Cases 2 to 5, as the regis
     row.liveStops.forEach((s) => assert.ok(JSON.stringify({ ...row, liveStops: 0 }).includes(s.skill), s.skill));
     assert.doesNotMatch(lab + read('public/jsh/shared/lab-live.js') + read('public/js/live-board.js') + read('public/js/live-seat.js').replace('anonymousSessionOnly', ''), /anonymous (?:vote|answer|poll)|votes? (?:is|are) anonymous/i);
     assert.doesNotMatch(read('public/jsh/shared/lab-live.js'), /<input|<textarea|contenteditable|prompt\(/);
+});
+test('Real World Ready (AA-205): four stops in each lab, Cases 2 to 5, as the registry has them', () => {
+    const adapter = read('public/jsh/real-world-ready-lab/rwr-live.js');
+    assert.match(adapter, /STOP_IDS = \['c2', 'c3', 'c4', 'c5'\], ALONE = 5;/);
+    for (const id of ['reading-the-room', 'conflict-has-a-winner', 'money-as-a-skill']) {
+        const lab = read(`public/jsh/real-world-ready-lab/${id}/index.html`), row = registry.modules.find((m) => m.id === id);
+        const own = (name) => JSON.parse(new RegExp(`const ${name} = (.*);\\n`).exec(lab)[1]);
+        const titles = own('CASE_TITLES'), dealt = own('DEALT'), best = own('BEST');
+        assert.deepEqual(row.liveStops.map(({ id: q, title, choices, answer }) => ({ q, title, choices, answer })), ['c2', 'c3', 'c4', 'c5'].map((q, i) => ({ q, title: titles[i + 1], choices: dealt[q], answer: best[q] })));
+        row.liveStops.forEach((s, i) => assert.ok(row.items[String(i + 1)].skills.includes(s.skill), `${id} ${s.skill}`));
+        assert.doesNotMatch(lab + adapter, /anonymous (?:vote|answer|poll)|votes? (?:is|are) anonymous/i);
+    }
+    // 988 is each student's own screen: the board never has Case 6's reply. Nothing takes typed text.
+    assert.doesNotMatch(adapter, /c6\.extra|<input|<textarea|contenteditable|prompt\(/);
 });
 test('the switch is per lesson: on the live site a lesson that is off shows only to a tester who asked', () => {
     const cfg = (host, search = '') => { const w = { location: { hostname: host, search, href: '', pathname: '/' }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }; w.window = w; new Function('window', 'location', 'sessionStorage', 'localStorage', 'document', 'URLSearchParams', read('public/js/site-config.js'))(w, w.location, w.sessionStorage, w.localStorage, { documentElement: { dataset: {}, classList: { add() {} } }, addEventListener() {} }, URLSearchParams); return w.AG_CONFIG; };

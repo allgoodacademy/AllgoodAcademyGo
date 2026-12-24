@@ -45,7 +45,7 @@
                 // Restore real progress for a returning visit, from the canonical
                 // module_progress doc, so leaving mid-lab doesn't restart it from Case 1
                 // (and a reload keeps the same shuffled order: the deal is saved with it).
-                if (window.AuthCore && window.AuthCore.loadModuleProgress) {
+                if (window.AuthCore && window.AuthCore.loadModuleProgress && !window.LabLive.joined) {
                     const progress = await window.AuthCore.loadModuleProgress('money-as-a-skill');
                     if (progress && window.restoreModuleProgress) window.restoreModuleProgress(progress);
                 }
@@ -106,6 +106,13 @@
     <link rel="stylesheet" href="/jsh/shared/lab-end.css">
     <script src="/js/rating-core.js"></script>
     <script src="/jsh/shared/lab-end.js"></script>
+    <!-- Teach it live (AA-205): docs/live-kit.md. -->
+    <link rel="stylesheet" href="/assets/css/live-kit.css">
+    <link rel="stylesheet" href="/jsh/shared/lab-live.css">
+    <script src="/js/site-config.js"></script>
+    <script src="/js/present-mode.js"></script>
+    <script src="/jsh/shared/lab-live.js"></script>
+    <script src="/jsh/real-world-ready-lab/rwr-live.js"></script>
     <style>
         /* Money as a Skill v2 (AA-204): the lab on the house chassis (one full-width card per
            Case, Jodi teaches, recurring cast). Brand values come from design-tokens.css;
@@ -532,6 +539,8 @@ body.present .nav-shell.activity{display:none}
      /assets/audio/money-as-a-skill/ and looked up by line id in manifest.json. -->
 <audio id="jodi-audio" preload="none"></audio>
 
+<!-- Where a teacher's "Teach it live" button goes: these labs have no voice yet, so no start card. -->
+<div class="ll-spot" data-teach-spot></div>
 <main id="lab">
 <section class="case odd" id="page-1" data-n="1" aria-labelledby="h-1">
  <div class="inner">
@@ -785,6 +794,8 @@ body.present .nav-shell.activity{display:none}
     let DEAL = newDeal();                         // this playthrough's shuffles (saved with progress)
     let creditStory = null;                       // kept in module_progress: Case 1 (yep/kinda/nope)
     let busy = false;                             // a Case's reveal sequence is still running
+    let LIVE = [];                                // Cases this student's class did together (Teach it live, AA-205)
+    const fresh = () => !Object.keys(S).length && highestUnlocked === 0;
 
     function av(k) { return `<div class="av"><img src="${castSrc(k)}" alt=""></div>`; }
     function msg(k, name, text, me) { return `<div class="msg ${me ? 'me' : ''} reveal">${av(k)}<div class="bub"><b class="nm">${name}</b>${text}</div></div>`; }
@@ -857,6 +868,7 @@ body.present .nav-shell.activity{display:none}
             const p = this.el.play();
             this.begin(row);
             if (p && p.catch) p.catch((err) => {
+                if (this.row !== row) return;               // a newer line cut this one off: leave that one alone
                 this.end();
                 // Autoplay before any tap (a remembered Listen on reload): play it on the
                 // student's first tap or key instead.
@@ -911,8 +923,11 @@ body.present .nav-shell.activity{display:none}
             // A fresh start always gets the card (a saved choice is marked on it); a
             // mid-lab resume skips it and keeps the saved mode.
             const saved = this.saved();
-            if (saved === 'listen' || saved === 'read') this.set(saved === 'listen');
-            if (!Object.keys(S).length && highestUnlocked === 0) StartCard.open();
+            // In a live class a student's page is quiet: Jodi plays from the board only.
+            if ((saved === 'listen' || saved === 'read') && !window.LabLive.joined) this.set(saved === 'listen');
+            window.LabLive.voiceReady();
+            if (window.LabLive.joined || window.LabLive.holds()) return;
+            if (fresh()) StartCard.open();
             else if (this.on) this.playRows(this.current());
         }
     };
@@ -943,7 +958,7 @@ body.present .nav-shell.activity{display:none}
             if ($('#start').hidden) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; }
             if (e.key === 'Tab') {
-                const f = $$('#start .start-btn');
+                const f = $$('#start .start-btn, #start [data-teach-live]');
                 const i = f.indexOf(document.activeElement);
                 e.preventDefault();
                 f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
@@ -986,10 +1001,13 @@ body.present .nav-shell.activity{display:none}
     // The whole run is one JSON string: module_progress is written with merge, and a string
     // replaces cleanly where a nested map would keep a restarted run's old answers.
     function saveProgress() {
+        // Opened in a live class: nothing is written until their saved place has been read.
+        if (window.LabLive.joined && !window.LabLive.placed) return;
         if (window.AuthCore && window.AuthCore.saveModuleProgress) {
             window.AuthCore.saveModuleProgress('money-as-a-skill', {
                 v: 2, highestUnlocked, pageCompletion, creditStory,
-                state: JSON.stringify({ answers: S, deal: DEAL }),
+                // `live`: the Cases the class did together. A place only: never an answer, a score or a finish.
+                state: JSON.stringify({ answers: S, deal: DEAL, ...(LIVE.length ? { live: LIVE } : {}) }),
             });
         }
     }
@@ -1048,6 +1066,7 @@ body.present .nav-shell.activity{display:none}
             // Completion is recorded here, on reaching the final Case, never inside
             // finalizeCaseRating(): the rating is optional and must not gate completion.
             if (pageNum === TOTAL_PAGES - 1 && window.logModuleCompletion) window.logModuleCompletion();
+            window.LabLive.at(pageNum + 1, 6);
         }
         const n = $(`#page-${pageNum} .next`); if (n) n.hidden = true;
         Voice.stop();
@@ -1164,6 +1183,10 @@ body.present .nav-shell.activity{display:none}
       }
 };
 
+    // What a Case adds between its outcomes and its takeaway. The board in a live class shows it too.
+    const extras = (c) => (c.anno ? `<div class="anno reveal">${c.anno.map((a, k) => `<span class="hl ${'abc'[k]}">${a[0]}</span>`).join(' ')}</div><div class="legend reveal">${c.anno.map((a, k) => `<div class="${'abc'[k]}"><b>${k + 1} · ${a[1]}</b>${a[2]}</div>`).join('')}</div>` : '')
+        + (c.after ? `<p class="after reveal">${c.after}</p>` : '');
+
     // Case 1: warm-up, ungraded; the answer comes back in the debrief.
     CASES.c1 = async (v, r) => {
         const L = { yep: 'encouraging', kinda: 'listening', nope: 'happy' };
@@ -1177,8 +1200,7 @@ body.present .nav-shell.activity{display:none}
             const out = $(`#${q}-out`), w = pause(r), c = CASE_DATA[q], good = v === BEST[q];
             say(out, `${q}.${good ? 'best' : 'other'}`, good ? 'proud' : 'thinking', { silent: r }); await w(600);
             out.insertAdjacentHTML('beforeend', outs(good ? [v] : [v, BEST[q]], c.outs, v, BEST[q])); await w(500);
-            if (c.anno) out.insertAdjacentHTML('beforeend', `<div class="anno reveal">${c.anno.map((a, k) => `<span class="hl ${'abc'[k]}">${a[0]}</span>`).join(' ')}</div><div class="legend reveal">${c.anno.map((a, k) => `<div class="${'abc'[k]}"><b>${k + 1} · ${a[1]}</b>${a[2]}</div>`).join('')}</div>`);
-            if (c.after) out.insertAdjacentHTML('beforeend', `<p class="after reveal">${c.after}</p>`);
+            out.insertAdjacentHTML('beforeend', extras(c));
             if (c.extra) say(out, `${q}.extra`, c.extra, { silent: r });
             out.insertAdjacentHTML('beforeend', takeaway(c.take, c.body, c.src));
             if (!r) commit(q, v, i + 1);
@@ -1188,11 +1210,12 @@ body.present .nav-shell.activity{display:none}
     // One activity at a time: the question under the picture waits until it is done.
     const DAYS = [['Monday', 'He sits by the door. He doesn’t look up or say hi.'], ['Tuesday', 'He eats alone with his headphones in.'], ['Wednesday', 'He holds the door for the custodian. He knows her name.'], ['Thursday', 'He laughs at one of Marcus’s jokes.'], ['Friday', 'He asks Sarah which bus goes past the library.']];
     let dayPicks = [];
-    function drawDays() {
-        const box = $('[data-days]'); if (!box) return; const n = dayPicks.length;
-        box.innerHTML = n < 5 ? `<p class="ak">${DAYS[n][0]}</p><h3 tabindex="-1">${DAYS[n][1]}</h3><p>Does that fit “stuck-up”?</p><div class="two"><button type="button" class="pk" data-day="1">It fits</button><button type="button" class="pk" data-day="0">It doesn’t fit</button></div><p class="dots" aria-label="Day ${n + 1} of 5">${DAYS.map((_, i) => `<i class="${i < n ? 'on' : i === n ? 'now' : ''}"></i>`).join('')}</p>`
-            : `<h3 tabindex="-1">Here’s how you sorted his week</h3><div class="lst">${DAYS.map((d, i) => `<div><b>${d[0]}</b><span>${d[1]} <em>${dayPicks[i] === null ? '' : dayPicks[i] ? 'Fits' : 'Doesn’t fit'}</em></span></div>`).join('')}</div>`;
+    function daysHtml(picks) {
+        const n = picks.length;
+        return n < 5 ? `<p class="ak">${DAYS[n][0]}</p><h3 tabindex="-1">${DAYS[n][1]}</h3><p>Does that fit “stuck-up”?</p><div class="two"><button type="button" class="pk" data-day="1">It fits</button><button type="button" class="pk" data-day="0">It doesn’t fit</button></div><p class="dots" role="img" aria-label="Day ${n + 1} of 5">${DAYS.map((_, i) => `<i class="${i < n ? 'on' : i === n ? 'now' : ''}"></i>`).join('')}</p>`
+            : `<h3 tabindex="-1">Here’s how you sorted his week</h3><div class="lst">${DAYS.map((d, i) => `<div><b>${d[0]}</b><span>${d[1]} <em>${picks[i] === null ? '' : picks[i] ? 'Fits' : 'Doesn’t fit'}</em></span></div>`).join('')}</div>`;
     }
+    function drawDays() { const box = $('[data-days]'); if (box) box.innerHTML = daysHtml(dayPicks); }
     function openQuestion(el, quiet) {
         const qa = $('.qa', el.closest('section')); if (!qa || !qa.hidden) return; qa.hidden = false; qa.closest('section').classList.add('asked');
         if (!quiet) { qa.classList.add('reveal'); qa.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); }
@@ -1265,7 +1288,7 @@ body.present .nav-shell.activity{display:none}
     // ── RESTORE / RESTART ──────────────────────────────────────────────────────────
     // Rehydrates a returning visit with its saved deal: every answered Case re-renders
     // instantly in the same order, and the page jumps to wherever the student left off.
-    window.restoreModuleProgress = async function (data) {
+    window.restoreModuleProgress = async function (data, seated) {
         if (!data || data.v !== 2 || Object.keys(S).length) return;
         let saved = null;
         if (typeof data.state === 'string') { try { saved = JSON.parse(data.state); } catch (e) { return; } }
@@ -1278,11 +1301,14 @@ body.present .nav-shell.activity{display:none}
         creditStory = data.creditStory || a.c1 || null;
         window.renderLocks();
         for (const q of Object.keys(COMMIT)) if (a[q]) { finishActivity(q); await answer(q, a[q], true); caseCommitted[Number(q.slice(1)) - 1] = true; }
+        window.RwrLive.withClass(saved.live);
         if (highestUnlocked === TOTAL_PAGES - 1) buildDebrief();
         if (data.rated) window.LabEnd.showRated();
+        if (seated) return;                         // in a live class, the class decides what's on screen
         if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
+                if (window.LabLive.holds()) return;     // a teacher's live board is up
                 if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
                 if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
@@ -1293,7 +1319,7 @@ body.present .nav-shell.activity{display:none}
     window.restartModule = () => {
         Voice.stop();
         $('#lab').innerHTML = MAIN_HTML;
-        S = {}; highestUnlocked = 0; creditStory = null; busy = false;
+        S = {}; LIVE = []; highestUnlocked = 0; creditStory = null; busy = false;
         pageCompletion = { 0: false, 1: false, 2: false, 3: false, 4: false, 5: false, 6: true };
         window.LabEnd.reset();
         dayPicks = []; DEAL = newDeal();                           // a new playthrough gets a new deal
@@ -1303,6 +1329,7 @@ body.present .nav-shell.activity{display:none}
         window.scrollTo({ top: 0 });
         const h = $('#h-1'); if (h) h.focus({ preventScroll: true });
         saveProgress();
+        window.LabLive.at(1, 6);
         if (Voice.available) StartCard.open();      // a fresh start: Listen or Read again
     };
     function renderIntros() {
@@ -1394,6 +1421,7 @@ body.present .nav-shell.activity{display:none}
         });
 
         window.renderLocks();
+        window.RwrLive.start({ id: 'money-as-a-skill', name: 'Money as a Skill', setup: { c3: 3, c5: 2 } });
         Voice.load();
     });
 </script>
