@@ -12,7 +12,8 @@ const files = (dir = '') => fs.readdirSync(path.join(ROOT, dir), { withFileTypes
     const p = path.posix.join(dir, e.name);
     return e.isDirectory() ? files(p) : /\.(html|m?js)$/.test(e.name) ? [p] : [];
 });
-const ALL = files().map((f) => [f, read(f)]);
+// public/demo/ is a built copy of these pages (scripts/build-demo.mjs), never committed.
+const ALL = files().filter((f) => !f.startsWith('demo/')).map((f) => [f, read(f)]);
 const { KEY, deviceOff, setDeviceOff } = await import('../public/js/activity-off.js');
 const store = (over = {}) => {
     const m = new Map();
@@ -65,4 +66,11 @@ test('no page writes an activity record around the gate', () => {
     assert.deepEqual(writers('events').filter((f) => f !== 'js/telemetry.js'), ['js/join-question.js']);
     assert.match(read('js/join-question.js'), /activityAllowed/);
     assert.match(read('js/telemetry.js'), /activity-off\.js/);
+});
+
+test('starting a demo person keeps the choices made on /privacy.html', () => {
+    const boot = fs.readFileSync(fileURLToPath(new URL('../scripts/demo/mock/boot.js', import.meta.url)), 'utf8');
+    const wipes = new RegExp(boot.match(/if \(\/(.+)\/\.test\(k\)\) localStorage\.removeItem/)[1]);
+    for (const k of [KEY, 'ag_no_counts']) assert.ok(!wipes.test(k), `${k} stays`);
+    for (const k of ['ag_role', 'ag_account', 'aa_mockup_persona', 'mc_x', 'ag-x']) assert.ok(wipes.test(k), `${k} goes`);
 });

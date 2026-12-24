@@ -172,7 +172,9 @@ footer{background:var(--surface);padding:0 0 44px}
   .nav-signin{padding:6px 2px;white-space:normal;line-height:1.15;max-width:5.6em;text-align:center} /* "Teacher sign in" wraps to two lines so the button still fits */
   .nav-cta{padding:10px 15px;margin-left:0}
 }
-.hb-link{margin:32px 0 0;font-family:var(--font-ui);font-size:15px}
+/* The retired AI page redirects here (firebase.json): stop clear of the sticky nav. */
+.stance .ai-note{margin:44px 0 0;scroll-margin-top:120px}
+.hb-link{margin:20px 0 0;font-family:var(--font-ui);font-size:15px}
 .hb-link a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .hb-link a:hover{color:var(--color-teal-wash)}
 </style>
@@ -347,7 +349,8 @@ body.present .nav-shell.activity{display:none}
         <p>COPPA, FERPA and SOPPA are the floor we build on, not a compliance box. No ads, no data sold, no email collected from anyone under 13. There's no growth number that changes this.</p>
       </div>
     </div>
-    <p class="hb-link"><a href="/how-i-build/">How I build Allgood Academy, including exactly how I use AI →</a></p>
+    <p class="say ai-note" id="ai">I set the vision, and AI tools help me build it. I check research claims and anything about student safety, and I play every new lesson through once. AI never chats with your students or grades anyone.</p>
+    <p class="hb-link"><a href="/how-i-build/">How I build Allgood Academy →</a></p>
   </div>
 </section>
 

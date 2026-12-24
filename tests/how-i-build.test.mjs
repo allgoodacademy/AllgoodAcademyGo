@@ -2,7 +2,8 @@
 // Run: node --test tests/how-i-build.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -45,9 +46,9 @@ test('the pillar links down to its related article, and that article links back 
 test('the hub: mockup copy, topics in order, launch state, no dates or counts', () => {
     const hub = read('public/how-i-build/index.html'), mock = read('docs/mockups/how-i-build-hub-v1.9.html');
     assert.equal(text(between(hub, '<header class="wrap intro">', '</header>')), text(between(mock, '<section class="wrap intro">', '</section>')));
-    for (const [a, b] of [['<article class="pinned">', '</article>'], ['<section class="try">', '</section>']]) {
-        assert.equal(text(between(hub, a, b)), text(between(mock, a, b)));
-    }
+    assert.equal(text(between(hub, '<section class="try">', '</section>')), text(between(mock, '<section class="try">', '</section>')));
+    // AA-194: the mockup's "Start here" card (the AI page) is gone, with its list and its CSS.
+    assert.ok(!/pinned|class="never"|Start here|AI never/.test(hub), 'no AI card on the hub');
     const order = [...hub.matchAll(/data-topic="([a-z-]+)"/g)].map((m) => m[1]);
     assert.deepEqual(order, ['instructional-design', 'jodis-schoolhouse', 'spanish'], 'Simulations stays hidden until it has an article');
     assert.deepEqual([...hub.matchAll(/data-f="([a-z-]+)"/g)].map((m) => m[1]), ['all', ...order]);
@@ -122,14 +123,34 @@ test('feed and sitemap list every article by its H1 and canonical URL', () => {
         assert.ok(feed.includes(`<title>${a.title.replace(/&/g, '&amp;').replace(/'/g, '&#39;')}</title>`), a.slug);
         assert.ok(map.includes(`<loc>https://allgoodacademy.com/how-i-build/${a.slug}/</loc>`));
     }
-    assert.ok(map.includes('<loc>https://allgoodacademy.com/how-i-build/ai/</loc>'));
+    assert.ok(map.includes('<loc>https://allgoodacademy.com/how-i-build/</loc>'));
+    assert.ok(!map.includes('/how-i-build/ai/'), 'the retired AI page is not listed');
 });
 
-test('the AI page moved unchanged; the footer link still points at the hub', () => {
-    const ai = read('public/how-i-build/ai/index.html');
-    assert.ok(ai.includes('<h1>One founder. A <span style="white-space:nowrap">full-stack</span> team.</h1>'));
+// AA-194 (AI1): the AI page is three sentences on About. Copy approved by William, word for word.
+const AI_NOTE = 'I set the vision, and AI tools help me build it. I check research claims and anything about student safety, and I play every new lesson through once. AI never chats with your students or grades anyone.';
+
+test('the AI page is retired: its address goes to the three sentences on About, and Help says the same', async () => {
+    for (const gone of ['public/how-i-build/ai', 'public/assets/founder/william-spirit-week.jpg']) assert.ok(!existsSync(new URL(`../${gone}`, import.meta.url)), gone);
+    const { redirects } = JSON.parse(read('firebase.json')).hosting;
+    for (const source of ['/how-i-build/ai', '/how-i-build/ai/']) {
+        assert.deepEqual(redirects.find((r) => r.source === source), { source, destination: '/about/#ai', type: 301 });
+    }
+    const about = read('public/about/index.html');
+    assert.equal(/<p class="[^"]*" id="ai">([^<]*)<\/p>\s*<p class="hb-link"><a href="\/how-i-build\/">How I build Allgood Academy →<\/a>/.exec(about)?.[1], AI_NOTE);
+    const { ARTICLES } = await import('../public/help/help-data.js');
+    assert.deepEqual(ARTICLES.find((a) => a.id === 'ai').steps, [AI_NOTE]);
+});
+
+test('no page links to the retired AI page, uses its photo or repeats its promises', () => {
+    const left = readdirSync(new URL('../public', import.meta.url), { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile() && /\.(html|js|mjs|json|xml|css)$/.test(f.name)).map((f) => join(f.parentPath, f.name))
+        .filter((f) => /how-i-build\/ai\b|william-spirit-week|nothing ships unchecked|before anything ships|no copied voices|no fake people|make fake people/i.test(readFileSync(f, 'utf8')));
+    assert.deepEqual(left, []);
+});
+
+test('the footer link still points at the hub', () => {
     // AA-42: the shared footer (nav/footer.js) labels the hub link "Articles".
-    assert.ok(ai.includes('<a href="/how-i-build/">Articles</a>'));
     for (const a of data.articles) assert.ok(read(`public/how-i-build/${a.slug}/index.html`).includes('<a href="/how-i-build/">Articles</a>'));
 });
 
