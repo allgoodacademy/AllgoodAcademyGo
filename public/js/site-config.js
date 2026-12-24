@@ -17,7 +17,7 @@
 //
 // TEACH IT LIVE (AA-188, 2026-12-23): the switch for the live kit's button (docs/live-kit.md).
 // PRODUCTION_TEACH_LIVE lists the lessons, by registry id, whose "Teach it live" every teacher
-// sees on the live site. The Dig: ON since 2026-12-24, after a live check with 12 browser
+// sees on the live site. Both ON since 2026-12-24, each after a live check with browser
 // students. One switch per lesson since AA-189, so a new lesson can pass its own live check first.
 // A lesson that is false or not listed: the button is on for staging, previews and local work; on
 // the live site only a UAT-TEST account or an admin sees it, and only after opening a page with
@@ -25,7 +25,7 @@
 // write is firestore.rules.
 (function () {
     var PRODUCTION_ESPANOL_CHECKS = true;
-    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': false };
+    var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true };
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }
