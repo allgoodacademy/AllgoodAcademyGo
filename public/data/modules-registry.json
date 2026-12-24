@@ -1164,7 +1164,7 @@
     {
       "id": "rwr-challenge",
       "name": "Real World Ready Challenge",
-      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:e72a1821ae4f"},
+      "shareCopy": {"what": "you'll make choices about money, fights and reading people.", "lookFor": "the better answer, not just a right one.", "shareQuestion": "Which situation was the hardest to decide, and why?", "reviewedFor": "sha256:d9e9c690be9b"},
       "topics": [
         { "id": "money", "name": "Money as a Skill" },
         { "id": "conflict", "name": "Conflict Has a Winner" },
