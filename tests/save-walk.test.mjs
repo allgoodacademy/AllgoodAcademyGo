@@ -12,9 +12,11 @@
 //   - AA-197: a nickname write that reaches the server just after the link, or a session that ends
 //     at that moment, never costs the student the code (nor signs out a teacher making an account);
 //     nor does a sign-in check that takes longer than the page waits for it.
-//   - Google, with a STAND-IN for the Google window (the popup call in student-save.js is
+//   - Google, with a STAND-IN for the Google window (the popup call in auth-core.js is
 //     replaced; the link itself is a real one against the Auth emulator): waiting label, window
 //     closed, failure, slow, first save's confirmation, and an account that already has a save.
+//   - AA-200: Google again, for a student and a teacher, with a nickname write that crosses the link,
+//     whether or not the link ends older sign-in tokens, and an account that already has a save.
 //   - The checkmark's fade is off under reduced motion and Motion: Less; new buttons are 44px.
 //
 // auth-core.js is served pointed at the emulators (as in tours-walk). Skips (does not fail)
@@ -57,11 +59,10 @@ before(async () => {
     assert.match(authCore, /connectAuthEmulator\(auth/);
     assert.match(authCore, /connectFirestoreEmulator\(db/);
     // The stand-in: window.__google() is "the Google window" (resolve = the student picked an
-    // account, reject = closed or failed). Everything else in student-save.js is the real code.
-    const real = await readFile(join(ROOT, 'js/student-save.js'), 'utf8');
-    assert.match(real, /linkWithCredential, linkWithPopup,/);
-    studentSave = real.replace('linkWithCredential, linkWithPopup,', 'linkWithCredential,')
-        + `\nasync function linkWithPopup(user) {
+    // account, reject = closed or failed). Everything else is the real code.
+    const standIn = (src) => {
+        assert.match(src, /\blinkWithPopup,/);
+        return src.replace(/\blinkWithPopup,/, '') + `\nasync function linkWithPopup(user) {
             const who = await window.__google();
             const idToken = JSON.stringify({ sub: who, email: who + '@example.com', email_verified: true });
             try {
@@ -72,6 +73,10 @@ before(async () => {
                 throw e;
             }
         }\n`;
+    };
+    authCore = standIn(authCore);
+    studentSave = await readFile(join(ROOT, 'js/student-save.js'), 'utf8');
+    assert.doesNotMatch(studentSave, /linkWithPopup/, 'a Google link goes through AuthCore.linkGoogle (AA-200)');
     srv = createServer(async (req, res) => {
         try {
             let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -362,6 +367,158 @@ test('a teacher making an account with an email, with that same late write, stay
     assert.equal(await page.evaluate(() => (window.AuthCore.auth.currentUser || {}).uid), me);
     await ctx.close();
 });
+
+// --- AA-200: the same late nickname write and a GOOGLE link ------------------------------------
+// The Google window has to open on the click, so this link can't wait its turn. The Auth emulator
+// does not end older tokens on a Google link. Firebase documents that an email change ends them, and
+// a first Google link gives the account its email, so these run both ways: as the emulator does it,
+// and `ends`: every older token ended as the link lands (the emulator's own admin call).
+const IDP = /accounts:signInWithIdp/;
+const isLink = (r) => !!(r.request().postDataJSON() || {}).idToken;
+async function endOlderTokens({ localId, idToken }) {
+    const { iat } = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url'));
+    const res = await fetch(`http://${AUTH_EMU}/identitytoolkit.googleapis.com/v1/projects/allgood-academy/accounts:update`, {
+        method: 'POST', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+        body: JSON.stringify({ localId, validSince: String(iat) }),
+    });
+    assert.ok(res.ok, await res.text());
+}
+// Holds each nickname write until Google's answer is in (`after`: the link, or for an account that
+// already has a save, the sign-in that follows it). `refused` counts the ones the server turned away.
+async function lateNickname(page, { ends, after = 'link' }) {
+    const seen = { updates: 0, refused: 0, done: 0 };
+    let landed;
+    const google = new Promise((ok) => { landed = ok; });
+    await page.route(IDP, async (r) => {
+        const link = isLink(r);
+        const res = await r.fetch();
+        const body = await res.json();
+        if (link && ends && body.idToken) await endOlderTokens(body);
+        if (link === (after === 'link')) { landed(); await new Promise((ok) => setTimeout(ok, 300)); }
+        await r.fulfill({ response: res });
+    });
+    await page.route(/accounts:update/, async (r) => {
+        seen.updates += 1;
+        await Promise.race([google, new Promise((ok) => setTimeout(ok, 3000))]);
+        const res = await r.fetch();
+        if (!res.ok()) seen.refused += 1;
+        await r.fulfill({ response: res });
+        seen.done += 1;
+    });
+    await page.waitForTimeout(1100);   // tokens are ended by the second
+    return seen;
+}
+const rename = (page, name) => page.evaluate((n) => { window.AuthCore.writeStudentProfile(window.AuthCore.auth.currentUser, { displayName: n }); }, name);
+const nameNow = (page) => page.evaluate(() => (window.AuthCore.auth.currentUser || {}).displayName);
+
+for (const ends of [false, true]) {
+    const how = ends ? 'older tokens ended' : 'as the emulator links';
+    test(`Google save, a nickname write already on its way (${how}): saved, same student, no error`, { skip }, async () => {
+        const { ctx, page, errors } = await student();
+        await finishSomething(page);
+        const me = await uid(page);
+        const seen = await lateNickname(page, { ends });
+        await openSheet(page, 'o13');   // the first tap starts the nickname write
+        await until(() => seen.updates > 0);
+        await holdGoogle(page);
+        await page.locator('[data-a="gsave"]').click();
+        assert.equal(await page.evaluate(() => window.__onClick), true, 'the window opens on the click itself');
+        await page.evaluate((w) => window.__pick(w), `uat-test-late-${Date.now()}-${Math.random()}`);
+        await page.locator('#save-title', { hasText: SAVED_GOOGLE }).waitFor({ timeout: WAIT });
+        await until(() => seen.done === seen.updates);
+        await page.waitForTimeout(300);
+        assert.equal(seen.refused > 0, ends, 'the write really was refused only when the link ends tokens');
+        assert.equal(await page.evaluate(() => (window.AuthCore.auth.currentUser || {}).uid), me, 'still the same student');
+        assert.deepEqual(errors, []);
+        assert.ok(await nameNow(page), 'and the nickname got there in the end');
+        await page.reload();
+        await page.waitForFunction(() => window.agDash && window.agDash.settled, null, { timeout: WAIT });
+        assert.equal(await uid(page), me, 'and after a reload');
+        assert.equal(await page.evaluate(() => window.agDash.saveState), 'google');
+        assert.equal(await page.evaluate(async () => (await window.AuthCore.loadModuleProgress('uat-test-walk')).done), 'yes');
+        await ctx.close();
+    });
+
+    test(`Google save, a nickname write that starts while the window is open (${how}): saved, same student, name kept`, { skip }, async () => {
+        const { ctx, page } = await student();
+        await openSheet(page, 'o13');
+        await page.waitForFunction(() => window.AuthCore.auth.currentUser.displayName, null, { timeout: WAIT });
+        const me = await uid(page);
+        const seen = await lateNickname(page, { ends });
+        await holdGoogle(page);
+        await page.locator('[data-a="gsave"]').click();
+        await rename(page, 'Uat-Test-Late');
+        await page.waitForTimeout(700);
+        await page.evaluate((w) => window.__pick(w), `uat-test-open-${Date.now()}-${Math.random()}`);
+        await page.locator('#save-title', { hasText: SAVED_GOOGLE }).waitFor({ timeout: WAIT });
+        await until(() => seen.updates > 0 && seen.done === seen.updates);
+        await page.waitForTimeout(300);
+        assert.equal(await page.evaluate(() => (window.AuthCore.auth.currentUser || {}).uid), me);
+        assert.equal(seen.refused > 0, ends);
+        assert.equal(await nameNow(page), 'Uat-Test-Late');
+        await ctx.close();
+    });
+
+    test(`teacher Google sign-in with that same late write (${how}): stays signed in, same account`, { skip }, async () => {
+        const { ctx, page } = await student();
+        const me = await uid(page);
+        const seen = await lateNickname(page, { ends });
+        await page.evaluate(() => window.AuthCore.markEngaged());
+        await until(() => seen.updates > 0);
+        const got = await page.evaluate(async (w) => { window.__google = async () => w; return (await window.AuthCore.teacherGoogleSignIn()).uid; }, `uat-test-teacher-${Date.now()}-${Math.random()}`);
+        await until(() => seen.done === seen.updates);
+        await page.waitForTimeout(300);
+        assert.equal(got, me);
+        assert.equal(seen.refused > 0, ends);
+        assert.equal(await page.evaluate(() => (window.AuthCore.auth.currentUser || {}).uid), me);
+        const profile = await page.evaluate((id) => window.AuthCore.getAccount(id), me);
+        assert.equal(profile.isGuest, false, 'the teacher sign-in finished');
+        await ctx.close();
+    });
+}
+
+test('a Google window left open holds nothing else up: a nickname still lands, and closing it changes nothing', { skip }, async () => {
+    const { ctx, page } = await student();
+    const me = await uid(page);
+    await openSheet(page, 'o13');
+    await holdGoogle(page);
+    await page.locator('[data-a="gsave"]').click();
+    await rename(page, 'Uat-Test-Meanwhile');
+    await page.waitForFunction(() => window.AuthCore.auth.currentUser.displayName === 'Uat-Test-Meanwhile', null, { timeout: 5000 });
+    await page.evaluate(() => window.__fail('auth/popup-closed-by-user'));
+    await page.waitForSelector('[data-a="gsave"]:not([disabled])');
+    assert.equal(await uid(page), me);
+    assert.equal(await page.evaluate(() => window.AuthCore.auth.currentUser.isAnonymous), true);
+    await ctx.close();
+});
+
+for (const who of ['student', 'teacher']) {
+    test(`a Google account that already has a save, with that late write (${who}): its own account opens`, { skip }, async () => {
+        const id = `uat-test-has-${who}-${Date.now()}`;
+        const first = await student();
+        const go = (page) => page.evaluate(async ([w, t]) => {
+            window.__google = async () => w;
+            if (t) return { uid: (await window.AuthCore.teacherGoogleSignIn()).uid };
+            const { existing } = await window.StudentSave.saveWithGoogle();
+            return { existing, uid: window.AuthCore.auth.currentUser.uid };
+        }, [id, who === 'teacher']);
+        const { uid: owner } = await go(first.page);
+        await first.ctx.close();
+
+        const { ctx, page } = await student();
+        assert.notEqual(await uid(page), owner);
+        const seen = await lateNickname(page, { ends: true, after: 'sign-in' });
+        await page.evaluate(() => window.AuthCore.markEngaged());
+        await until(() => seen.updates > 0);
+        const got = await go(page);
+        assert.equal(got.uid, owner);
+        if (who === 'student') assert.equal(got.existing, true);
+        await until(() => seen.done === seen.updates);
+        await page.waitForTimeout(300);
+        assert.equal(await uid(page), owner, 'the late write touches only the student it was for');
+        await ctx.close();
+    });
+}
 
 test('a sign-in check slower than 8 seconds never swaps a saved student for a new one', { skip }, async () => {
     const { ctx, page } = await student();

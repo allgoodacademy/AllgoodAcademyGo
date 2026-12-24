@@ -38,7 +38,7 @@ import { SAVE_WORDS } from '/js/save-words.js';
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
     initializeAuth, inMemoryPersistence, connectAuthEmulator,
-    GoogleAuthProvider, EmailAuthProvider, linkWithCredential, linkWithPopup,
+    GoogleAuthProvider, EmailAuthProvider, linkWithCredential,
     signInWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut,
     getAdditionalUserInfo, updateCurrentUser,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
@@ -303,7 +303,7 @@ export async function saveWithGoogle() {
     let existing = false;
     if (current && current.isAnonymous) {
         try {
-            await linkWithPopup(current, provider);
+            await core().linkGoogle(current, provider);   // AA-200: opens now, and keeps the session
         } catch (e) {
             if (e.code !== 'auth/credential-already-in-use') throw e;
             // That Google account already has a save: sign into it (same as teacher sign-in).
