@@ -1,0 +1,43 @@
+# Switches the totals account on or off (AA-193): the login an AI tool uses to read
+# insider_totals and fill in Channels, and nothing else. docs/totals-account.md has the steps.
+# By hand, on main only. The email is masked in the log; nothing here sees a password.
+name: Totals account
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "The totals account's email (created in the Firebase console first)"
+        required: true
+      switch:
+        description: 'Turn it on or off'
+        type: choice
+        options: ['on', 'off']
+        default: 'on'
+
+permissions:
+  contents: read
+
+jobs:
+  switch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install firebase-admin (not a repo dependency)
+        run: npm install firebase-admin@13 --no-save --no-package-lock
+      - name: Switch
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_ALLGOOD_ACADEMY }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          MODE: ${{ inputs.switch }}
+        shell: bash
+        run: |
+          TOTALS_EMAIL="$(jq -r '.inputs.email' "$GITHUB_EVENT_PATH")"; export TOTALS_EMAIL
+          echo "::add-mask::$TOTALS_EMAIL"
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node scripts/totals-account.js "$MODE" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

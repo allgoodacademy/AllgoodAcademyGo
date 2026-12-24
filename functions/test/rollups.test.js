@@ -142,6 +142,19 @@ test('the rollup reads every document (no caps) and writes the summaries, the da
     assert.equal((await get('games')).ranges['0'].games['digital-decisions'].players, 2);
 });
 
+test('totals only (AA-193): written by the same run, rounded down, 1 to 4 hidden, no test account and no typed text', async () => {
+    const get = async (id) => (await root.collection('insider_totals').doc(id).get()).data();
+    const [o, m, q] = [await get('overview'), await get('modules'), await get('questions')];
+    assert.equal((await root.collection('insider_summary').doc('meta').get()).data().totalsError || null, null);
+    assert.equal(o.asOf, NOW);
+    assert.equal(o.teachers, 2, 'the test teacher is not one of ours');
+    assert.ok(o.ranges['0'].learners >= 400 && o.ranges['0'].learners % 5 === 0);
+    const ps = m.modules.find((x) => x.id === 'privacy-security').ranges['0'], si = m.modules.find((x) => x.id === 'social-intelligence').ranges['0'];
+    assert.equal(ps.started, 400);
+    assert.equal(si.finished, null, '3 finishers are too few to show');
+    assert.ok(!/s0|v1|tester|CLASS1/.test(JSON.stringify([o, m, q]).replace(/"s\d+":/g, '')), 'no uid or class code');
+});
+
 test('the with-test-data variant (AA-77): insider_summary/test_*, test data in, same as-of', async () => {
     const S = root.collection('insider_summary');
     const [plain, withTest, meta, metaTest] = await Promise.all(['overview', 'test_overview', 'meta', 'test_meta'].map(async (id) => (await S.doc(id).get()).data()));

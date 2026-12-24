@@ -23,5 +23,6 @@ const t = Date.now();
 rollups.run({ by: 'ci' }).then((r) => {
     const parts = 4;
     console.log(`Rollup finished in ${((Date.now() - t) / 1000).toFixed(1)} s (compute ${(r.tookMs / 1000).toFixed(1)} s): ${r.docsRead.toLocaleString()} documents read; wrote the summary documents, ${parts * 2} per-day parts, ${r.days} insider_daily day(s), ${r.classes} class summaries, ${r.people.toLocaleString()} People rows.`);
+    if (r.totalsError) console.log(`Totals documents (insider_totals) NOT written: ${mask(r.totalsError)}`);
     if (r.daysError) { console.log(`Per-day documents NOT written: ${mask(r.daysError)}`); process.exit(2); }
 }).catch((e) => { console.log('Rollup FAILED:', mask((e && e.stack) || e)); process.exit(1); });

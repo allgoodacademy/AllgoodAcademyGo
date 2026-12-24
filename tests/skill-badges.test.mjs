@@ -170,7 +170,7 @@ test('wiring: the finish slots, the meta key, the rule, and the events in the di
     assert.ok(META.keys.includes('skill'));
     const rules = read('firestore.rules');
     assert.match(rules, /\|sim\|skill\|skill_level\|slideImage\|/);
-    assert.match(rules, /11c\. NEW \(AA-141[\s\S]{0,900}allow read: if request\.auth != null\s+&& resource\.data\.get\('uid', NONE\(\)\) == request\.auth\.uid\s+&& resource\.data\.get\('event', NONE\(\)\) == 'choice'\s+&& resource\.data\.get\('stream', NONE\(\)\) == 'espanol';/);
+    assert.match(rules, /11c\. NEW \(AA-141[\s\S]{0,900}allow read: if signedIn\(\)\s+&& resource\.data\.get\('uid', NONE\(\)\) == request\.auth\.uid\s+&& resource\.data\.get\('event', NONE\(\)\) == 'choice'\s+&& resource\.data\.get\('stream', NONE\(\)\) == 'espanol';/);
     assert.match(read('public/jsh/shared/lab-end.js'), /data-skill-finish/);
     for (const f of ['digital-decisions', 'ai-decisions', 'real-world-ready', 'room-to-think']) assert.match(read(`public/educational-games/${f}/index.html`), /data-skill-finish/, f);
     assert.match(read('public/js/estampas-player.js'), /data-skill-finish/);

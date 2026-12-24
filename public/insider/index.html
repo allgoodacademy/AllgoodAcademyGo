@@ -242,7 +242,14 @@
                 <svg class="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                 Sign in with Google
             </button>
-            <p id="signin-error" class="text-xs text-red-500 mt-4 hidden"></p>
+            <!-- AA-193: the totals account (an AI tool's) signs in with an email and a password. -->
+            <details class="mt-4 text-left"><summary class="text-xs font-bold text-slate-700 cursor-pointer min-h-[24px]">Totals account</summary>
+                <form id="totals-signin" class="grid gap-2 mt-2 text-xs text-slate-700">
+                    <label class="grid gap-1 font-bold">Email<input id="totals-email" type="email" autocomplete="username" required class="border border-slate-500 rounded px-2 py-2 font-normal"></label>
+                    <label class="grid gap-1 font-bold">Password<input id="totals-password" type="password" autocomplete="current-password" required class="border border-slate-500 rounded px-2 py-2 font-normal"></label>
+                    <button type="submit" class="bg-[#2b616f] text-white font-bold py-2 rounded">Sign in to totals</button>
+                </form></details>
+            <p id="signin-error" role="alert" class="text-xs text-red-700 mt-4 hidden"></p>
         </div>
     </div>
 
@@ -324,7 +331,7 @@
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
         import { ARTICLES as HELP_ARTICLES, TOURS as HELP_TOURS, SHORTCUTS as HELP_SHORTCUTS } from '/help/help-data.js';
         import { tourFunnel, tourAlarms, nsFunnel, nxFunnel } from './help-funnel.js';
-        import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getAuth, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
         import { getFirestore, initializeFirestore, doc, getDoc, collection, collectionGroup, getDocs, setDoc, deleteDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
         import { buildCatalog } from './registry.js';
@@ -337,6 +344,8 @@
         // Mission Control's rule for "this class played a story" (read only, shared on purpose).
         import { playedStoryIds } from '/mission-control/espanol-report.js';
         import { createStore } from './store.js';
+        // AA-193: the totals-only page, and all an AI tool's account can open here with Channels.
+        import { renderTotals, TOTALS_KEYS } from './totals.js';
         import { classSummary, whereSentence, teacherSource, isTeacherFilter, isTeacherPage, missionStudent, itemMaker, calendarDays } from './teacher-profile.js';
         import { displayNameOf, realNameOf, secondLineOf, isGeneratedNickname, autoNicknameOf, classLabel, classLabelText, profileHref, studentWhere, studentWork, openedModules, crumbs, realEmail, possibleDuplicates, shownPeople, withoutTestAccounts } from './people.js';
         import { fromSessions, fromScores, fromHelp, fromMessages, renderActivity, renderVisits } from './activity.js';
@@ -495,6 +504,13 @@
             try { await signInWithPopup(auth, new GoogleAuthProvider()); }
             catch (e) { console.error('Sign-in failed', e); errEl.textContent = 'Sign-in failed — please try again.'; errEl.classList.remove('hidden'); }
         };
+        $('totals-signin').onsubmit = async (e) => {
+            e.preventDefault();
+            const errEl = $('signin-error'); errEl.classList.add('hidden');
+            try { await signInWithEmailAndPassword(auth, $('totals-email').value.trim(), $('totals-password').value); }
+            catch (err) { errEl.textContent = "That email and password didn't work. Check them and try again."; errEl.classList.remove('hidden'); }
+            finally { $('totals-password').value = ''; }
+        };
         $('btn-signout').onclick = () => signOutAndClear();
         $('btn-signout-mobile').onclick = () => signOutAndClear();
         $('btn-denied-signout').onclick = () => signOut(auth);
@@ -503,7 +519,13 @@
             [signinScreen, deniedScreen, mainView].forEach(el => el.classList.add('hidden'));
             if (!user) { signinScreen.classList.remove('hidden'); return; }
             const email = (user.email || '').toLowerCase();
-            if (!ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(email)) {
+            // AA-193: the totals account (custom claim `totals`) opens Totals and Channels only. The
+            // page follows firestore.rules (isTotalsAccount); the rules are what refuse the rest.
+            const owner = ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(email);
+            const totals = !owner && await user.getIdTokenResult().then(t => t.claims.totals === true, () => false);
+            if (auth.currentUser !== user) return;   // signed out, or someone else, while asking
+            setTotalsOnly(totals);
+            if (!owner && !totals) {
                 deniedScreen.classList.remove('hidden'); if (window.lucide) lucide.createIcons(); return;
             }
             mainView.classList.remove('hidden');
@@ -515,6 +537,15 @@
 
         // Once per sign-in: read the module registry, open the data store, show the page.
         let bootedFor = null;
+        let totalsOnly = false;
+        const TOTALS_PAGES = ['totals', 'channels'];
+        const NAV_HTML = $('nav').innerHTML;
+        function setTotalsOnly(on) {
+            if (on === totalsOnly) return;
+            totalsOnly = on;
+            $('nav').innerHTML = on ? [['totals', 'Totals'], ['channels', 'Channels']].map(([p, label]) => `<a href="#/${p}" data-page="${p}" class="nav-link flex items-center gap-2 px-4 md:px-3 py-3 md:py-2 rounded text-xs font-bold uppercase tracking-wide whitespace-nowrap">${label}</a>`).join('') : NAV_HTML;
+            $('show-test').closest('label').classList.toggle('hidden', on);
+        }
         async function boot(user) {
             // Firebase can report the same sign-in twice (saved session, then a token refresh).
             if (bootedFor === user.uid && store) { route(); return; }
@@ -533,6 +564,7 @@
             });
             derivedFor = '';
             if (USE_EMULATORS) window.__insiderStore = store;   // local testing only
+            if (totalsOnly) { route(); return; }
             // One small read: has the rollup ever run? (insider_summary/meta, or test_meta)
             await store.hydrate([S('meta')]);
             // A saved "yes" is trusted (and re-checked behind the page); a saved "no" is re-read
@@ -850,7 +882,10 @@
         }
         function pageNeeds(page, arg) {
             const M = S('meta');
+            // AA-193: what the totals account may read, and all it asks for.
+            if (totalsOnly) return page === 'channels' ? ['social_weekly', 'tpt_monthly', 'tpt_snapshots'] : TOTALS_KEYS;
             switch (page) {
+                case 'totals': return TOTALS_KEYS;
                 case 'today': return [M, S('today'), ...DAYS_KEYS(), S('modules'), S('learners'), ...ATTENTION_KEYS, 'insider_people', 'teacher_checkins', ...(rangeChoice.today.kind === 'all' ? ALLTIME_KEYS : [])];
                 case 'modules': return [M, S('modules'), ...(RG.fixedKey(rangeChoice.learning) ? [] : DAYS_KEYS()), ...(rangeDays < 0 ? ALLTIME_KEYS : [])];
                 // The "who picked it" list (an answer is picked) reads the saved answers live,
@@ -1347,7 +1382,7 @@
         // ------------------------------------------------------------------
         // ROUTER
         // ------------------------------------------------------------------
-        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', path: 'Happy path', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', demand: 'Teacher demand', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…' };
+        const TITLES = { modules: 'Learning', module: 'Learning', growth: 'Growth', path: 'Happy path', today: 'Today', users: 'People', courses: 'Courses', games: 'Games', takethebait: 'Take the Bait', simulations: 'Simulations', espanol: 'Español', help: 'Help Center', playbook: 'Playbook', sources: 'Where visits come from', blog: 'Blog · How I build articles', channels: 'Channels and revenue', tpt: 'TPT', teachers: 'Teachers', demand: 'Teacher demand', teacher: 'Teacher', student: 'Student', learning: 'Learning', classrooms: 'Class', inbox: 'Inbox', feedback: 'Course Feedback', tools: 'Tools', health: 'Data health', audit: 'Audit log', questions: 'Questions', numbers: 'What the numbers mean', demo: 'Demo · Experience as…', totals: 'Totals' };
         /* FIVE SECTIONS (AA-72). Insider had 17 top-level pages; it now has five, each holding
            its pages as sub-tabs. Every old hash still opens: #/users and #/people are People,
            #/classrooms is People filtered to classes (#/classrooms/CODE one class), #/overview
@@ -1364,7 +1399,7 @@
             // MH1 (AA-138): Happy path, the teacher and student stage funnels, right after Growth.
             { key: 'growth', label: 'Growth', tabs: [['growth', 'Growth'], ['path', 'Happy path'], ['channels', 'Channels'], ['tpt', 'TPT'], ['blog', 'Blog']] },
             { key: 'people', label: 'People', tabs: [] },
-            { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help'], ['demo', 'Demo']] },
+            { key: 'ops', label: 'Ops', tabs: [['health', 'Data health'], ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['tools', 'Tools'], ['audit', 'Audit log'], ['playbook', 'Playbook'], ['help', 'Help'], ['demo', 'Demo'], ['totals', 'Totals']] },
         ];
         // The tab a page sits under, when it is not its own tab (a drill-down).
         const TAB_OF = { takethebait: 'games', classrooms: 'users', sources: 'growth', module: 'modules', courses: 'modules', games: 'modules', simulations: 'modules', espanol: 'modules', learning: 'modules' };
@@ -1405,6 +1440,7 @@
                 else if (OLD_LIST[page] !== undefined) { if (arg) { arg = encodeURIComponent(arg); page = 'module'; } else page = 'modules'; }
                 else if (page === 'sources' && !arg) page = 'growth';
             }
+            if (totalsOnly) return { page: TOTALS_PAGES.includes(page) ? page : 'totals', arg: undefined, legacy: false };
             return { page: TITLES[page] ? page : 'today', arg, legacy };
         }
         // The sub-tabs of the current section, as a tablist (arrow keys move, Enter or Space opens).
@@ -1412,7 +1448,7 @@
             const sec = SECTIONS.find(x => x.key === SECTION_OF[page]) || SECTIONS[0];
             const wrap = $('subnav-wrap'), bar = $('subnav'), main = $('page');
             const hadFocus = bar.contains(document.activeElement);
-            if (!sec.tabs.length) { wrap.classList.add('hidden'); bar.innerHTML = ''; main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); return; }
+            if (totalsOnly || !sec.tabs.length) { wrap.classList.add('hidden'); bar.innerHTML = ''; main.removeAttribute('role'); main.removeAttribute('aria-labelledby'); return; }
             const on = TAB_OF[page] || page;
             bar.setAttribute('aria-label', `${sec.label} pages`);
             bar.innerHTML = sec.tabs.map(([r, label]) => `<a role="tab" id="tab-${r}" href="${tabHref(r)}" class="subtab" aria-selected="${r === on}"${r === on ? ' aria-current="page"' : ''} aria-controls="page" tabindex="${r === on ? 0 : -1}">${label}</a>`).join('');
@@ -1433,7 +1469,7 @@
         function markNav(page) {
             const sec = SECTION_OF[page] || 'today';
             document.querySelectorAll('#nav .nav-link').forEach(a => {
-                const on = a.dataset.section === sec;
+                const on = a.dataset.page ? a.dataset.page === page : a.dataset.section === sec;
                 a.classList.toggle('active', on);
                 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
             });
@@ -1456,7 +1492,7 @@
             if ((page === 'users' && arg) || wrongRole) { history.replaceState(null, '', personHref(arg)); route(); return; }
             const ownKeys = pageNeeds(page, arg).filter(k => !k.startsWith('summary@'));
             pageCaps = OWN_QUERY_PAGES.has(page) ? cap(ownKeys) : '';
-            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, path: renderPath, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), demand: renderDemand, teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
+            const render = { modules: renderModules, module: () => learnHead() + renderModule(arg), growth: renderGrowth, path: renderPath, today: renderToday, health: renderHealth, audit: () => errorStrip() + auditCard(), users: renderPeople, courses: () => arg ? renderCourseDetail(arg) : renderCourses, games: () => renderGames(arg), takethebait: () => gamesBackLink() + renderTakeTheBait(), simulations: () => renderSimulations(arg), espanol: () => renderEspanol(arg), help: renderHelp, playbook: () => renderPlaybook(arg), sources: () => renderSources(arg), blog: renderBlog, channels: renderChannels, tpt: renderTpt, learning: renderLearning, classrooms: () => renderClassrooms(arg), demand: renderDemand, teacher: () => renderTeacher(arg), student: () => renderStudent(arg), inbox: renderInbox, feedback: renderFeedback, tools: renderTools, demo: renderDemo, totals: renderTotalsPage, questions: () => learnHead() + renderQuestions(), numbers: () => renderNumbers(arg) }[page];
             // Keep the caret where it was when a background refresh redraws the page.
             const active = document.activeElement, keepId = active && active.id && $('page').contains(active) ? active.id : null;
             const pos = keepId && typeof active.selectionStart === 'number' ? active.selectionStart : null;
@@ -1465,7 +1501,7 @@
             $('page').innerHTML = typeof out === 'function' ? out() : out;
             if (window.lucide) lucide.createIcons();
             bindPage(page, arg);
-            updateOpsBadge();
+            if (!totalsOnly) updateOpsBadge();
             if (page === 'tpt' && tptView.open) openTptPanel(tptView.open, false); else if (page === 'blog' && blogView.open) openBlogPanel(blogView.open, false); else closeDrawer();
             if (keepId && $(keepId)) { $(keepId).focus(); if (pos !== null) { try { $(keepId).setSelectionRange(pos, pos); } catch (e) { /* not a text input */ } } }
             if (wantFocus && Date.now() - wantFocus.at < 10000 && (document.activeElement === document.body || !document.activeElement)) { const el = $('page').querySelector(wantFocus.sel); if (el) el.focus(); }
@@ -1521,7 +1557,7 @@
         // Refresh also asks again whether a rollup exists. Until 2026-11-28 that was only read when
         // the page opened, so an Insider tab opened before the first rollup kept showing live
         // queries however often Refresh was pressed.
-        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); newUsers.at = 0; setLoading('Refreshing…'); await store.load([S('meta')], { force: true }); route(); };
+        $('btn-refresh').onclick = async () => { if (!store) return; store.invalidate(); newUsers.at = 0; setLoading('Refreshing…'); if (!totalsOnly) await store.load([S('meta')], { force: true }); route(); };
         $('show-test').checked = showTest;
         $('show-test').onchange = (e) => { showTest = e.target.checked; try { localStorage.setItem('insider_show_test', showTest ? '1' : '0'); } catch (err) { /* storage blocked */ } route(); };
         $('modal').addEventListener('click', (e) => { if (e.target === $('modal') && !$('cred-done')) closeModal(); });
@@ -1876,6 +1912,8 @@
                 warn.push({ text: `A tour's Finished is higher than its last step: "${a.title}" has ${a.doneRaw} finish${a.doneRaw === 1 ? '' : 'es'} but ${a.last} reached step ${a.steps} (last 30 days). The Help page counts the extra as skips; check what records help_tour in public/help/help.js.`, href: '#/help', act: 'Open Help' }));
             // HF3 (AA-131): the per-day documents are written last and on their own; when they fail
             // the rest of the run still lands, and this says the ranges are out of date.
+            if (meta && meta.totalsError)
+                warn.push({ text: `The last rollup did not write the totals an AI tool reads (${meta.totalsError}), so Totals shows the run before.`, href: '#/totals', act: 'Open Totals' });
             if (meta && meta.daysError)
                 warn.push({ text: `The last rollup could not write its figures by day (${meta.daysError}), so ranges other than All time show the run before. Everything else is current.`, href: '#/health', act: 'Refresh' });
             // MH1 (AA-138): the teacher check-in's response rate (rollup, insider_summary/path).
@@ -2552,6 +2590,11 @@
             });
             return out;
         }
+        // PAGE: TOTALS (AA-193): what an AI tool sees. ./totals.js draws it from insider_totals.
+        function renderTotalsPage() {
+            const one = (k) => store.rows(`totals@${k}`)[0] || null;
+            return errorStrip() + renderTotals({ overview: one('overview'), modules: one('modules'), questions: one('questions'), range: rangeDays, esc, stamp: (v) => stampLabel(toMs(v)) });
+        }
         function renderChannels() {
             const manual = Object.fromEntries(store.rows('social_weekly').map(w => [w.week, w.platforms || {}]));
             const auto = autoByWeek(), tagged = taggedByWeek();
@@ -2563,20 +2606,20 @@
             const cell = (x) => (x ? `${x.v.toLocaleString()}${x.auto ? ' <span class="text-[9px] text-emerald-600 font-bold" title="Pulled automatically">AUTO</span>' : ''}` : '<span class="text-slate-300">—</span>');
             const th = 'text-right font-bold py-1 px-2';
             const hasDaily = store.rows('insider_daily').length > 0;
-            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}<th class="${th}">Tagged sessions</th></tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr class="border-t border-slate-50"><td class="py-1.5 font-bold text-slate-700">${label} <span class="font-mono font-normal text-[10px] text-slate-400">?src=${p}</span></td>${METRICS.map(([m]) => `<td class="text-right px-2">${cell(val(wk, p, m))}</td>`).join('')}<td class="text-right px-2 font-bold">${hasDaily ? ((tagged[wk] || {})[p] || 0) : '<span class="text-slate-300">—</span>'}</td></tr>`).join('')}</tbody></table></div>`;
-            const trend = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Week</th>${PLATFORMS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}</tr></thead><tbody>${weeks.map(w => `<tr class="border-t border-slate-50 ${w === wk ? 'bg-slate-50' : ''}"><td class="py-1.5"><a href="#/channels" data-week="${w}" class="font-mono font-bold text-slate-700 hover:underline">${w}</a></td>${PLATFORMS.map(([p]) => { const r = val(w, p, 'reach'), s = (tagged[w] || {})[p] || 0; return `<td class="text-right px-2">${r ? r.v.toLocaleString() : '<span class="text-slate-300">—</span>'}${s ? ` <span class="text-slate-400">→ ${s}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="text-[10px] text-slate-400 mt-2">Reach (or views) → sessions tagged with that platform's <span class="font-mono">?src=</span>. Click a week to see or edit it.</p>`;
+            const table = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}${totalsOnly ? '' : `<th class="${th}">Tagged sessions</th>`}</tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr class="border-t border-slate-50"><td class="py-1.5 font-bold text-slate-700">${label} <span class="font-mono font-normal text-[10px] text-slate-400">?src=${p}</span></td>${METRICS.map(([m]) => `<td class="text-right px-2">${cell(val(wk, p, m))}</td>`).join('')}${totalsOnly ? '' : `<td class="text-right px-2 font-bold">${hasDaily ? ((tagged[wk] || {})[p] || 0) : '<span class="text-slate-300">—</span>'}</td>`}</tr>`).join('')}</tbody></table></div>`;
+            const trend = `<div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Week</th>${PLATFORMS.map(([, l]) => `<th class="${th}">${l}</th>`).join('')}</tr></thead><tbody>${weeks.map(w => `<tr class="border-t border-slate-50 ${w === wk ? 'bg-slate-50' : ''}"><td class="py-1.5"><a href="#/channels" data-week="${w}" class="font-mono font-bold text-slate-700 hover:underline">${w}</a></td>${PLATFORMS.map(([p]) => { const r = val(w, p, 'reach'), s = (tagged[w] || {})[p] || 0; return `<td class="text-right px-2">${r ? r.v.toLocaleString() : '<span class="text-slate-300">—</span>'}${s ? ` <span class="text-slate-400">→ ${s}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="text-[10px] ${totalsOnly ? 'v2-ink' : 'text-slate-400'} mt-2">${totalsOnly ? 'Reach (or views).' : `Reach (or views) → sessions tagged with that platform's <span class="font-mono">?src=</span>.`} Click a week to see or edit it.</p>`;
             const form = `<form id="social-form" class="text-xs"><div class="overflow-x-auto"><table class="w-full"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Platform</th>${METRICS.map(([, l]) => `<th class="text-left font-bold py-1 px-1">${l}</th>`).join('')}</tr></thead><tbody>${PLATFORMS.map(([p, label]) => `<tr><td class="py-1 pr-2 font-bold text-slate-700">${label}</td>${METRICS.map(([m]) => { const t = ((manual[wk] || {})[p] || {})[m]; return `<td class="px-1 py-1"><input type="number" min="0" step="1" inputmode="numeric" data-p="${p}" data-m="${m}" value="${typeof t === 'number' ? t : ''}" class="${INPUT} w-24" aria-label="${label} ${m}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><div class="flex items-center gap-2 mt-3"><button class="${BTN_PRIMARY}" type="submit">Save week ${wk}</button><span id="social-status" class="text-[11px]"></span></div><p class="text-[10px] text-slate-400 mt-2">Leave a box empty for "not recorded". Followers is the total at the end of the week; the others are that week's totals. Numbers only: nothing here is about a person.</p></form>`;
             return `${errorStrip()}
-                ${revenueCard()}
+                ${totalsOnly ? tptMonthlyCard() : revenueCard()}
                 ${tptSnapshotsCard()}
                 <div class="flex flex-wrap items-center gap-2 my-4"><label class="text-[10px] uppercase text-slate-400 font-bold">Week</label><input id="channel-week" type="week" value="${wk}" max="${thisWeek}" class="${INPUT}"><span class="text-[11px] text-slate-500">${wk === thisWeek ? 'this week (so far)' : ''}</span></div>
                 <div class="grid lg:grid-cols-2 gap-4 mb-4">
-                    ${card(`By platform · ${wk}`, table + (hasDaily ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the rollup has run.</p>'))}
+                    ${card(`By platform · ${wk}`, table + (hasDaily || totalsOnly ? '' : '<p class="text-[10px] text-slate-400 mt-2">Tagged sessions appear once the rollup has run.</p>'))}
                     ${card(`Type in ${wk}`, form)}
                 </div>
-                ${websiteCard(wk)}
-                <div class="mb-4">${card('Reach → tagged sessions · last 12 weeks', trend, '', cap('social_weekly'))}</div>
-                ${pullsCard()}`;
+                ${totalsOnly ? '' : websiteCard(wk)}
+                <div class="mb-4">${card(totalsOnly ? 'Reach · last 12 weeks' : 'Reach → tagged sessions · last 12 weeks', trend, '', cap('social_weekly'))}</div>
+                ${totalsOnly ? '' : pullsCard()}`;
         }
         async function saveSocialWeek(wk) {
             const st = $('social-status');
@@ -2670,9 +2713,26 @@
             store.rows('tpt_monthly').forEach(t => { const row = m(t.month); row.tptNet = t.net; row.tptUnits = t.units; row.tptGross = t.gross; });
             return months;
         }
+        const last12Months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7); });
+        const tptMonthForm = (keys) => `<form id="tpt-form" class="text-xs grid gap-2 content-start">
+                        <p class="text-[10px] uppercase text-slate-400 font-bold">TPT, typed in monthly</p>
+                        ${field('Month', `<input id="tpt-month" type="month" value="${keys[1]}" max="${keys[0]}" class="${INPUT}">`)}
+                        <div class="grid grid-cols-3 gap-2">${field('Units sold', `<input id="tpt-units" type="number" min="0" step="1" class="${INPUT}">`)}${field('Gross $', `<input id="tpt-gross" type="number" min="0" step="0.01" class="${INPUT}">`)}${field('Your earnings $', `<input id="tpt-net" type="number" min="0" step="0.01" class="${INPUT}">`)}</div>
+                        ${field('Note (optional)', `<input id="tpt-note" type="text" maxlength="300" class="${INPUT}">`)}
+                        <div><button class="${BTN_PRIMARY}" type="submit">Save TPT month</button> <span id="tpt-status" class="text-[11px]"></span></div>
+                        <p class="text-[10px] text-slate-400">From TPT → My Sales → monthly report. Saving a month again replaces it.</p>
+                    </form>`;
+        // AA-193: the totals account types TPT's months in and never reads Stripe's (a payment
+        // carries a teacher's email), so its card has no Stripe column to show as zero.
+        function tptMonthlyCard() {
+            const keys = last12Months(), by = Object.fromEntries(store.rows('tpt_monthly').map(t => [t.month, t]));
+            const usd = (n) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            const th = 'text-right font-bold py-1 px-2';
+            return card('TPT by month', `<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 overflow-x-auto"><table class="w-full text-xs v2-ink"><thead><tr><th scope="col" class="text-left font-bold py-1">Month</th><th scope="col" class="${th}">Units</th><th scope="col" class="${th}">Earnings</th></tr></thead><tbody>${keys.map(k => `<tr class="border-t border-slate-50"><th scope="row" class="py-1.5 text-left font-mono">${k}</th><td class="text-right px-2">${by[k] ? by[k].units : '—'}</td><td class="text-right px-2">${by[k] ? usd(by[k].net) : '—'}</td></tr>`).join('')}</tbody></table></div>${tptMonthForm(keys)}</div>`);
+        }
         function revenueCard() {
             const months = revenueByMonth();
-            const keys = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7); });
+            const keys = last12Months();
             const usd = (cents) => `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             const tot = keys.reduce((a, k) => { const r = months[k]; if (!r) return a; return { stripe: a.stripe + r.stripe, tpt: a.tpt + (r.tptNet || 0) * 100 }; }, { stripe: 0, tpt: 0 });
             const cur = months[keys[0]] || { stripe: 0, tptNet: null };
@@ -2687,14 +2747,7 @@
                 </div>
                 <div class="grid lg:grid-cols-3 gap-4">
                     <div class="lg:col-span-2 overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 uppercase tracking-wide text-[10px]"><tr><th class="text-left font-bold py-1">Month</th><th class="${th}">Stripe payments</th><th class="${th}">Refunds</th><th class="${th}">Stripe net</th><th class="${th}">TPT units</th><th class="${th}">TPT earnings</th><th class="${th}">Total</th></tr></thead><tbody>${keys.map(k => { const r = months[k]; return `<tr class="border-t border-slate-50"><td class="py-1.5 font-mono font-bold text-slate-700">${k}</td><td class="text-right px-2">${r ? r.payments : 0}${r && r.noAmount ? ` <span class="text-amber-600" title="Recorded before amounts were kept">+${r.noAmount}?</span>` : ''}</td><td class="text-right px-2">${r && r.refunds ? r.refunds : dash}</td><td class="text-right px-2">${r ? usd(r.stripe) : dash}</td><td class="text-right px-2">${r && r.tptUnits != null ? r.tptUnits : dash}</td><td class="text-right px-2">${r && r.tptNet != null ? usd(r.tptNet * 100) : dash}</td><td class="text-right px-2 font-bold">${r ? usd(r.stripe + (r.tptNet || 0) * 100) : dash}</td></tr>`; }).join('')}</tbody></table></div>
-                    <form id="tpt-form" class="text-xs grid gap-2 content-start">
-                        <p class="text-[10px] uppercase text-slate-400 font-bold">TPT, typed in monthly</p>
-                        ${field('Month', `<input id="tpt-month" type="month" value="${keys[1]}" max="${keys[0]}" class="${INPUT}">`)}
-                        <div class="grid grid-cols-3 gap-2">${field('Units sold', `<input id="tpt-units" type="number" min="0" step="1" class="${INPUT}">`)}${field('Gross $', `<input id="tpt-gross" type="number" min="0" step="0.01" class="${INPUT}">`)}${field('Your earnings $', `<input id="tpt-net" type="number" min="0" step="0.01" class="${INPUT}">`)}</div>
-                        ${field('Note (optional)', `<input id="tpt-note" type="text" maxlength="300" class="${INPUT}">`)}
-                        <div><button class="${BTN_PRIMARY}" type="submit">Save TPT month</button> <span id="tpt-status" class="text-[11px]"></span></div>
-                        <p class="text-[10px] text-slate-400">From TPT → My Sales → monthly report. Saving a month again replaces it.</p>
-                    </form>
+                    ${tptMonthForm(keys)}
                 </div>
                 <p class="text-[10px] text-slate-400 mt-3">Stripe figures are what the payment webhook recorded: payments and renewals, less refunds, in US dollars, before Stripe's fees.${missing ? ` <span class="text-amber-700">${missing} payment${missing === 1 ? '' : 's'} from before 2026-11-28 ${missing === 1 ? 'has' : 'have'} no amount on record and ${missing === 1 ? 'is' : 'are'} not in the totals.</span>` : ''} Stripe's own dashboard is the record for tax and payouts.</p>`;
             return card('Revenue', body, '', cap('stripe_events'));
@@ -2784,7 +2837,7 @@
                 <p class="text-[10px] text-slate-600">From TPT → Dashboard → Product Statistics. Whole numbers only; rating to one decimal. Saving a date again replaces that date's snapshot (ticks on the same next action are kept).</p>
             </form>`;
             const rowsTable = cur && Array.isArray(cur.rows) && cur.rows.length && Array.isArray(cur.columns) ? `<details class="mt-4 text-[11px]"><summary class="cursor-pointer text-slate-600">Per-listing rows from the ${esc(cur.date)} CSV (${cur.rows.length})</summary><div class="overflow-x-auto"><table class="w-full mt-1"><thead class="text-slate-500 text-[10px] uppercase"><tr>${cur.columns.map(c => `<th scope="col" class="text-left px-1 py-1">${esc(c)}</th>`).join('')}</tr></thead><tbody>${cur.rows.map(r => `<tr class="border-t border-slate-50">${cur.columns.map((c, i) => `<td class="px-1 py-1">${esc((r.c || [])[i] == null ? '' : r.c[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : '';
-            const perListing = `<p class="text-xs mb-3"><a class="tlink" href="#/tpt" id="tpt-see-listings">See growth per listing →</a></p>`;
+            const perListing = totalsOnly ? '' : `<p class="text-xs mb-3"><a class="tlink" href="#/tpt" id="tpt-see-listings">See growth per listing →</a></p>`;
             return `<div class="mb-4">${card('TPT snapshots · lifetime totals (TPT)', `${perListing}${latest}<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 grid gap-4 content-start">${tptLineChart(snaps)}${deltas}${checklist}</div>${form}</div>${rowsTable}`, '', cap('tpt_snapshots'))}</div>`;
         }
         // CSV → { columns, rows: [{ c: [...] }] }. Quoted fields and "" escapes; numbers kept as numbers.
@@ -5955,8 +6008,8 @@
                 p.querySelector('#tpt-form').onsubmit = (e) => { e.preventDefault(); saveTptMonth(); };
                 p.querySelector('#tpt-snap-form').onsubmit = (e) => { e.preventDefault(); saveTptSnapshot(); };
                 p.querySelectorAll('[data-tpt-act]').forEach(b => b.onchange = () => tickTptAction(Number(b.dataset.tptAct), b.checked));
-                p.querySelector('#ga-form').onsubmit = (e) => { e.preventDefault(); saveGaIds(); };
-                p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
+                if (!totalsOnly) p.querySelector('#ga-form').onsubmit = (e) => { e.preventDefault(); saveGaIds(); };
+                if (!totalsOnly) p.querySelector('#btn-pull-now').onclick = pullChannelsNow;
             }
             if (page === 'tpt') bindTpt();
             if (page === 'blog') bindBlog();

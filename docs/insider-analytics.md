@@ -876,6 +876,10 @@ Account User** role on that one service account.
   awards the badge at 68 (the registry's `badgeThreshold`), so its completions were
   undercounted. Dashboard launches of a lab are now counted for that lab too.
 
+### Totals (AA-193)
+
+Ops → Totals draws `insider_totals` and nothing else. Its figures are Insider Learning's (started = learners, finished, ratings), rounded down to 5 with 1 to 4 hidden, so they read a little lower than Learning's on purpose. See `functions/totals.js` and `docs/totals-account.md`.
+
 ## 4. Getting this into a BI tool
 
 Three options, in order of effort:

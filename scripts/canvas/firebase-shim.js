@@ -62,6 +62,7 @@ export function onAuthStateChanged(auth, cb) { setTimeout(() => cb(auth.currentU
 export async function signOut() { note('sign out'); }
 export class GoogleAuthProvider { setCustomParameters() {} }
 export async function signInWithPopup() { return { user: USER }; }
+export async function signInWithEmailAndPassword() { return { user: USER }; }
 export async function signInWithCredential() { return { user: USER }; }
 export function connectAuthEmulator() {}
 

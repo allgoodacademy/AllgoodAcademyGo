@@ -19,8 +19,22 @@ service cloud.firestore {
         request.auth.token.email_verified == true;
     }
 
+    // AA-193 (TO1): the TOTALS ACCOUNT, for an AI tool. A custom claim only the Admin SDK can set
+    // (scripts/totals-account.js), so nobody can sign up as one. It reads insider_totals (rule
+    // 17d) and uses the Channels forms (rule 19), and nothing else.
+    function isTotalsAccount() {
+      return request.auth != null && request.auth.token.get('totals', false) == true;
+    }
+
+    // Every other rule asks signedIn(), never `request.auth != null`, so the totals account counts
+    // as nobody there: no profile, class, session, rating or message, not even its own.
+    // scripts/check-invariants.js [totals] holds this.
+    function signedIn() {
+      return request.auth != null && request.auth.token.get('totals', false) != true;
+    }
+
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return signedIn() && request.auth.uid == userId;
     }
 
     // Ownership of a classroom is proven by the CLASSROOM document, never by a field on
@@ -364,7 +378,7 @@ service cloud.firestore {
       //    classroom_members join table, OR the legacy single-field fallback), not from
       //    role/classroomCode asserted some other way on the requester's own profile — those
       //    are self-written and were trivially forgeable (see rule #2).
-      allow get: if request.auth != null
+      allow get: if signedIn()
         && (isMemberOfClassroom(appId, userId, myTaughtClassroomCode(appId, request.auth.uid))
             || isLegacySingleClassroomStudent(appId, userId, request.auth.uid));
 
@@ -397,7 +411,7 @@ service cloud.firestore {
       //        at a DIFFERENT classroom they also joined, is discovered from
       //        classroom_members (#6b) and read with a per-document get above — the wildcard
       //        is bound there, so the join-table branch still authorizes them.
-      allow list: if request.auth != null
+      allow list: if signedIn()
         && resource.data.get('role', NONE()) == 'student'
         && classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid);
     }
@@ -422,7 +436,7 @@ service cloud.firestore {
     //    - LIST is denied to everyone except the admin allowlist (Insider's classrooms overview) —
     //      codes are otherwise shared out-of-band, no student/teacher should browse all classrooms
     match /artifacts/{appId}/classrooms/{code} {
-      allow get: if request.auth != null;
+      allow get: if signedIn();
       // Creating a class is the teacher step, so it needs a teacher sign-in (Google or email),
       // never an anonymous student session. Updating your own class (assignments) does not:
       // existing teachers keep working as they are.
@@ -430,7 +444,7 @@ service cloud.firestore {
       // THE CLASS LIMIT (Pro plan, 2026-11-25): a Pro teacher may create any number; a free
       // teacher may create one, and that create must write their free-class marker (#14) in
       // the same batch, naming this code. See freeMarkerPath() above.
-      allow create: if request.auth != null && hasTeacherSignIn()
+      allow create: if signedIn() && hasTeacherSignIn()
         && request.resource.data.teacherUid == request.auth.uid
         // firstAssignedAt (ON1) is set by the first assignment, never at creation.
         && !('firstAssignedAt' in request.resource.data)
@@ -440,7 +454,7 @@ service cloud.firestore {
                 && getAfter(freeMarkerPath(appId, request.auth.uid)).data.get('firstClassCode', NONE()) == code));
       // Updating is the class's own teacher, and only while the class is writable on their
       // plan: an extra class becomes read-only when Pro lapses (classWritable).
-      allow update: if request.auth != null && resource.data.teacherUid == request.auth.uid
+      allow update: if signedIn() && resource.data.teacherUid == request.auth.uid
         && classWritable(appId, code, request.auth.uid)
         && firstAssignedAtOk();
       // DELETING A CLASS (Mission Control, 2026-11-25): the same, and never the class the
@@ -448,7 +462,7 @@ service cloud.firestore {
       // teacher, so deleting that class would leave a free teacher with no class and no way
       // to create one, and every other class read-only if Pro lapsed. Mission Control offers
       // Rename for it instead.
-      allow delete: if request.auth != null && resource.data.teacherUid == request.auth.uid
+      allow delete: if signedIn() && resource.data.teacherUid == request.auth.uid
         && classWritable(appId, code, request.auth.uid)
         && !(exists(freeMarkerPath(appId, request.auth.uid))
              && get(freeMarkerPath(appId, request.auth.uid)).data.get('firstClassCode', NONE()) == code);
@@ -458,7 +472,7 @@ service cloud.firestore {
       // wildcard, which is null on a list (see #4). A query that is not filtered to the
       // requester's own uid returns a document this denies, so the whole query fails.
       allow list: if isAllowlistedAdmin()
-        || (request.auth != null && resource.data.teacherUid == request.auth.uid);
+        || (signedIn() && resource.data.teacherUid == request.auth.uid);
     }
 
     // 6d. NEW (2026-11-27) — PRESENTED SESSIONS (Presentar en clase, /js/story-presentar.js).
@@ -473,8 +487,8 @@ service cloud.firestore {
     //       it; nobody else can.
     //     - UPDATE: never. DELETE: the class's own teacher (deleting a class's records).
     match /artifacts/{appId}/classrooms/{code}/presented_sessions/{sessionId} {
-      allow read, delete: if request.auth != null && classroomOwnedBy(appId, code, request.auth.uid);
-      allow create: if request.auth != null
+      allow read, delete: if signedIn() && classroomOwnedBy(appId, code, request.auth.uid);
+      allow create: if signedIn()
         && classroomOwnedBy(appId, code, request.auth.uid)
         && classWritable(appId, code, request.auth.uid)
         && request.resource.data.keys().hasOnly(['v', 'story', 'classroomCode', 'teacherUid', 'createdAt', 'puertas', 'forks', 'checks'])
@@ -495,8 +509,8 @@ service cloud.firestore {
     //     student, at the id the uid + story pair requires. A student cannot read their own or
     //     a classmate's; nobody else can read or write any of it.
     match /artifacts/{appId}/classrooms/{code}/rubric_scores/{scoreId} {
-      allow read, delete: if request.auth != null && classroomOwnedBy(appId, code, request.auth.uid);
-      allow create, update: if request.auth != null
+      allow read, delete: if signedIn() && classroomOwnedBy(appId, code, request.auth.uid);
+      allow create, update: if signedIn()
         && classroomOwnedBy(appId, code, request.auth.uid)
         && classWritable(appId, code, request.auth.uid)
         && request.resource.data.keys().hasOnly(['uid', 'story', 'classroomCode', 'teacherUid', 'levels', 'updatedAt'])
@@ -525,10 +539,10 @@ service cloud.firestore {
     //       counts are a class discussion aid, never a grade.
     //     - DELETE: the class's own teacher (deleting a class's records).
     match /artifacts/{appId}/classrooms/{code}/video_tallies/{tallyId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && (classroomOwnedBy(appId, code, request.auth.uid) || isMemberOfClassroom(appId, request.auth.uid, code));
-      allow delete: if request.auth != null && classroomOwnedBy(appId, code, request.auth.uid);
-      allow create, update: if request.auth != null
+      allow delete: if signedIn() && classroomOwnedBy(appId, code, request.auth.uid);
+      allow create, update: if signedIn()
         && isMemberOfClassroom(appId, request.auth.uid, code)
         && request.resource.data.keys().hasOnly(['video', 'stop', 'n', 'counts', 'updatedAt'])
         && request.resource.data.video is string
@@ -557,8 +571,8 @@ service cloud.firestore {
     //     Every helper is inside this block on purpose: the ruleset is near Firebase's compile
     //     limit, which counts the functions declared in one scope.
     match /artifacts/{appId}/classrooms/{code} {
-      function mine() { return request.auth != null && classroomOwnedBy(appId, code, request.auth.uid); }
-      function member() { return request.auth != null && isMemberOfClassroom(appId, request.auth.uid, code); }
+      function mine() { return signedIn() && classroomOwnedBy(appId, code, request.auth.uid); }
+      function member() { return signedIn() && isMemberOfClassroom(appId, request.auth.uid, code); }
       // The teacher's own write, stamped with the server's time, in a class her plan lets her change.
       function board(r) {
         return mine() && classWritable(appId, code, request.auth.uid)
@@ -600,7 +614,7 @@ service cloud.firestore {
               || (d.phase == 'own' && b.pace in ['cases', 'mesa', 'done']
                 && b.diff(resource.data).affectedKeys().hasOnly(['pace', 'at'])));
         }
-        allow get, delete: if (request.auth != null && request.auth.uid == uid) || mine();
+        allow get, delete: if (signedIn() && request.auth.uid == uid) || mine();
         allow list: if mine();
         allow create, update: if member() && request.auth.uid == uid
           && ballotOk(request.resource.data, get(/databases/$(database)/documents/artifacts/$(appId)/classrooms/$(code)/live/now).data);
@@ -630,7 +644,7 @@ service cloud.firestore {
       //    Same pivot as #4: the teacher is identified by the classroom document (via
       //    myClassroomCode + classroom_members, OR the legacy fallback), never by fields the
       //    requester wrote onto their own profile.
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && (isMemberOfClassroom(appId, userId, myTaughtClassroomCode(appId, request.auth.uid))
             || isLegacySingleClassroomStudent(appId, userId, request.auth.uid));
     }
@@ -654,7 +668,7 @@ service cloud.firestore {
     //       their own memberships (uid == me) or a teacher listing their roster
     //       (classroomCode == my classroom) both work without a separate admin grant
     match /artifacts/{appId}/classroom_members/{membershipId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && (resource.data.uid == request.auth.uid
             || classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid));
       // create AND update share one condition — joining a classroom you're already in is a
@@ -662,7 +676,7 @@ service cloud.firestore {
       // the doc exists, not a second create. Nothing about a membership doc is ever supposed
       // to change after the fact (that is what "leave and rejoin" is for), so both operations
       // are held to exactly the same shape rather than letting update be a separate, looser door.
-      allow create, update: if request.auth != null
+      allow create, update: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'joinedAt', 'joinSource', 'nickname'])
         // joinSource (AA-150, MH2): 'gc' when this join came from a teacher's Google Classroom
@@ -677,7 +691,7 @@ service cloud.firestore {
         && request.resource.data.classroomCode.matches('^[A-Za-z0-9_-]{1,64}$')
         && membershipId == (request.resource.data.classroomCode + '_' + request.auth.uid)
         && exists(/databases/$(database)/documents/artifacts/$(appId)/classrooms/$(request.resource.data.classroomCode));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // 6c. NEW — PER-STUDENT EXTRA ASSIGNMENTS. What one named student was given ON TOP OF
@@ -708,7 +722,7 @@ service cloud.firestore {
       //    classroom's assignments with where('classroomCode','==',code), and because every
       //    returned document resolves classroomOwnedBy against the SAME classroom path,
       //    document access stays O(1) rather than O(students).
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && (resource.data.uid == request.auth.uid
             || classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid));
 
@@ -731,7 +745,7 @@ service cloud.firestore {
       //  `mode` (AA-129, 2026-12-19) is an optional map of video id -> how the student should use
       //  it ('answer' | 'watch' | 'choose'), the same map the classroom keeps in assignedMode. A
       //  teacher's choice from the Assign sheet, not student data; capped like `due`.
-      allow create, update: if request.auth != null
+      allow create, update: if signedIn()
         && classroomOwnedBy(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
         && classWritable(appId, request.resource.data.get('classroomCode', NONE()), request.auth.uid)
         && request.resource.data.keys().hasOnly(['classroomCode', 'uid', 'modules', 'games', 'sims', 'due', 'mode', 'updatedAt'])
@@ -757,7 +771,7 @@ service cloud.firestore {
       //    DELETE: the teacher, so "clear this student's extras" is a real delete rather than
       //    an empty document left behind. The student cannot delete their own — unassigning
       //    yourself is not a thing.
-      allow delete: if request.auth != null
+      allow delete: if signedIn()
         && classroomOwnedBy(appId, resource.data.get('classroomCode', NONE()), request.auth.uid);
     }
 
@@ -803,7 +817,7 @@ service cloud.firestore {
         && !('kind' in d);
     }
     match /artifacts/{appId}/messages/{msgId} {
-      allow create: if request.auth != null && request.resource.data.senderUid == request.auth.uid
+      allow create: if signedIn() && request.resource.data.senderUid == request.auth.uid
         && messageExtrasOk() && messageKindOk(appId)
         && ((hasTeacherSignIn() && isTeacherProfile(appId, request.auth.uid)) || isVisitorMessage(appId));
       allow read: if isAllowlistedAdmin();
@@ -842,7 +856,7 @@ service cloud.firestore {
           && (!('comment' in d) || (d.comment is string && d.comment.size() >= 1 && d.comment.size() <= 500))
           && d.createdAt == request.time;
       }
-      allow create: if request.auth != null && hasTeacherSignIn() && checkinOk()
+      allow create: if signedIn() && hasTeacherSignIn() && checkinOk()
         && classroomOwnedBy(appId, request.resource.data.classCode, request.auth.uid);
       allow read, delete: if isAllowlistedAdmin();
       allow update: if false;
@@ -857,12 +871,12 @@ service cloud.firestore {
     //     can, even one whose uid a notice somehow named. The admin may read them; nobody
     //     writes or deletes one from a browser.
     function isSignedInTeacher(appId) {
-      return request.auth != null && hasTeacherSignIn()
+      return signedIn() && hasTeacherSignIn()
         && get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)).data.get('role', NONE()) == 'teacher';
     }
     match /artifacts/{appId}/teacher_notices/{noticeId} {
       allow read: if isAllowlistedAdmin()
-        || (request.auth != null && resource.data.toUid == request.auth.uid && isSignedInTeacher(appId));
+        || (signedIn() && resource.data.toUid == request.auth.uid && isSignedInTeacher(appId));
       allow write: if false;
     }
 
@@ -943,10 +957,10 @@ service cloud.firestore {
           && (!('updatedAt' in d) || d.updatedAt is timestamp);
       }
       // AA-192: no new or changed rating while activityOff is set (activityOn).
-      allow create: if request.auth != null && ownFeedbackId() && starsOnlyCreate()
+      allow create: if signedIn() && ownFeedbackId() && starsOnlyCreate()
                     && request.resource.data.uid == request.auth.uid
                     && activityOn(appId, request.auth.uid);
-      allow update: if request.auth != null && ownFeedbackId() && starsOnly()
+      allow update: if signedIn() && ownFeedbackId() && starsOnly()
                     && resource.data.uid == request.auth.uid
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
@@ -971,7 +985,7 @@ service cloud.firestore {
     //     because every student is now treated as a child and a deletion request is answered
     //     by uid. It is listed in scripts/prune-telemetry.js.
     match /artifacts/{appId}/topic_selections/{selectionId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -989,7 +1003,7 @@ service cloud.firestore {
     //    - DELETE: admin only (Insider's deletion-request tool)
     //    The data itself is kept; deleting it is a separate, later decision.
     match /artifacts/{appId}/recruit_codes/{code} {
-      allow get: if request.auth != null;
+      allow get: if signedIn();
       allow list: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -1024,9 +1038,9 @@ service cloud.firestore {
       return !('isTest' in request.resource.data) || request.resource.data.isTest is bool;
     }
     match /artifacts/{appId}/sessions/{sessionId} {
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk()
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk()
         && activityOn(appId, request.auth.uid);   // AA-192
-      allow update: if request.auth != null
+      allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.get('source', null) == resource.data.get('source', null)
@@ -1051,7 +1065,7 @@ service cloud.firestore {
     //      lookup per document and would start failing once a classroom passed a handful of
     //      students — quietly, and only in the classrooms big enough to hit it.
     match /artifacts/{appId}/sessions/{sessionId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid);
     }
 
@@ -1116,7 +1130,7 @@ service cloud.firestore {
     //     an excluded stream can be filtered without unpacking every event's meta map, and
     //     so this allowlist is the one place that records which streams exist.
     match /artifacts/{appId}/events/{eventId} {
-      allow create: if request.auth != null
+      allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly([
              'schema', 'uid', 'role', 'ageTier', 'isGuest', 'isTest', 'module', 'gameName', 'stream',
@@ -1159,7 +1173,7 @@ service cloud.firestore {
     //      returns, so it stays inside Firestore's ten-document-access budget however many
     //      events the student has. A class-wide query would not.
     match /artifacts/{appId}/events/{eventId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && sessionOwnerIsMyStudent(appId, resource.data.get('uid', NONE()), request.auth.uid)
         && eventOwnerIsNotATeacher(appId, resource.data.get('uid', NONE()));
     }
@@ -1172,7 +1186,7 @@ service cloud.firestore {
     //      'choice' and its `stream` 'espanol' (the query pins all three with where()), so every
     //      other event, a teacher's own teacher stream included (AA-117), stays admin and teacher.
     match /artifacts/{appId}/events/{eventId} {
-      allow read: if request.auth != null
+      allow read: if signedIn()
         && resource.data.get('uid', NONE()) == request.auth.uid
         && resource.data.get('event', NONE()) == 'choice'
         && resource.data.get('stream', NONE()) == 'espanol';
@@ -1295,13 +1309,20 @@ service cloud.firestore {
       allow read: if isAllowlistedAdmin();
       allow write: if false;
     }
+    // 17d. NEW (2026-12-24, AA-193): insider_totals/overview, modules and questions, the totals an
+    //      AI tool may read (functions/totals.js: no name, uid, class code or typed text, and no
+    //      figure about 1 to 4 students). Written by the rollup only.
+    match /artifacts/{appId}/insider_totals/{docId} {
+      allow read: if isAllowlistedAdmin() || isTotalsAccount();
+      allow write: if false;
+    }
     match /artifacts/{appId}/insider_daily/{day} {
       allow read: if isAllowlistedAdmin();
       allow write: if false;
     }
     match /artifacts/{appId}/class_summary/{code} {
       allow get: if isAllowlistedAdmin()
-        || (request.auth != null && classroomOwnedBy(appId, code, request.auth.uid));
+        || (signedIn() && classroomOwnedBy(appId, code, request.auth.uid));
       allow list: if isAllowlistedAdmin();
       allow write: if false;
     }
@@ -1443,10 +1464,12 @@ service cloud.firestore {
     //       channels_daily/{id}       the same kind of numbers pulled automatically (phase E),
     //                                 written by a Cloud Function only
     //     Numbers only. Admin allowlist reads; the admin writes the manual collections.
+    //     AA-193: the totals account types these in too (canUseChannels). Only the admin deletes.
+    function canUseChannels() { return isAllowlistedAdmin() || isTotalsAccount(); }
     function numOk(v) { return (v is int || v is float) && v >= 0 && v < 1000000000; }
     match /artifacts/{appId}/social_weekly/{week} {
-      allow read: if isAllowlistedAdmin();
-      allow create, update: if isAllowlistedAdmin()
+      allow read: if canUseChannels();
+      allow create, update: if canUseChannels()
         && week.matches('^20[0-9]{2}-W[0-5][0-9]$')
         && request.resource.data.keys().hasOnly(['week', 'platforms', 'updatedAt', 'updatedBy'])
         && request.resource.data.week == week
@@ -1455,8 +1478,8 @@ service cloud.firestore {
       allow delete: if isAllowlistedAdmin();
     }
     match /artifacts/{appId}/tpt_monthly/{month} {
-      allow read: if isAllowlistedAdmin();
-      allow create, update: if isAllowlistedAdmin()
+      allow read: if canUseChannels();
+      allow create, update: if canUseChannels()
         && month.matches('^20[0-9]{2}-[01][0-9]$')
         && request.resource.data.keys().hasOnly(['month', 'units', 'gross', 'net', 'note', 'updatedAt', 'updatedBy'])
         && request.resource.data.month == month
@@ -1493,8 +1516,8 @@ service cloud.firestore {
         && d.savedAt is timestamp && d.savedBy is string;
     }
     match /artifacts/{appId}/tpt_snapshots/{day} {
-      allow read: if isAllowlistedAdmin();
-      allow create, update: if isAllowlistedAdmin()
+      allow read: if canUseChannels();
+      allow create, update: if canUseChannels()
         && day.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
         && tptSnapOk(request.resource.data, day);
       allow delete: if isAllowlistedAdmin();
@@ -1532,11 +1555,11 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
     match /artifacts/{appId}/tpt_listings/{key} {
-      allow read: if isAllowlistedAdmin();
-      allow create: if isAllowlistedAdmin()
+      allow read: if canUseChannels();
+      allow create: if canUseChannels()
         && key.matches('^([0-9]{1,15}|t-[a-z0-9-]{1,80})$')
         && tptListingOk(request.resource.data) && request.resource.data.notes == [];
-      allow update: if isAllowlistedAdmin()
+      allow update: if canUseChannels()
         && tptListingOk(request.resource.data) && tlNotesUpdateOk(request.resource.data.notes, resource.data.notes);
       allow delete: if isAllowlistedAdmin();
     }
