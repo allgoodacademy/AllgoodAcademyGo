@@ -31,7 +31,7 @@ html.lk-seated body { height: 100vh; height: 100dvh; display: flex; flex-directi
 .ll-wide .ll-main { grid-template-columns: minmax(0, 1fr); }
 .ll-wide .ll-panel { border-left: 0; }
 .ll-board.ll-wide .ll-body > :is(*, .jodi.small) { max-width: 62rem; margin-left: auto; margin-right: auto; }
-.ll-board.ll-wide .ll-body > .lk-tag { display: table; margin-left: max(0px, calc((100% - 62rem) / 2)); }
+.ll-board.ll-wide .ll-body > .lk-tag:is(.lk-tag, .jodi.small) { display: table; margin-left: max(0px, calc((100% - 62rem) / 2)); }
 
 /* the lab's own pieces, sized for the board */
 .ll-board .jodi { grid-template-columns: 72px 1fr; gap: 12px; margin: 0 0 14px; }
