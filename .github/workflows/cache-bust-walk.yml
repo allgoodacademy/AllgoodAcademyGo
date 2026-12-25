@@ -16,6 +16,7 @@ on:
       - 'public/jsh/shared/**'
       - 'tests/cache-bust-walk.test.mjs'
       - 'tests/asset-versions.test.mjs'
+      - 'tests/page-headers.test.mjs'
       - '.github/workflows/cache-bust-walk.yml'
       - '.github/workflows/firebase-hosting-*.yml'
       - '.github/workflows/staging-deploy.yml'
@@ -37,4 +38,6 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/asset-versions.test.mjs
+      # Every page's headers, by its clean URL and its file (AA-211). Here because it needs superstatic.
+      - run: node --test tests/page-headers.test.mjs
       - run: npm run test:cache-bust-walk
