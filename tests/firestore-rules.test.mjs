@@ -13,7 +13,7 @@ import { updateDoc,
   doc, getDoc, setDoc, deleteDoc, collection, collectionGroup, getDocs, query, where, orderBy, limit,
   writeBatch, Timestamp, serverTimestamp, addDoc, deleteField,
 } from 'firebase/firestore';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const APP = 'allgood-academy';
 const U = (db, uid) => doc(db, 'artifacts', APP, 'users', uid);
@@ -764,13 +764,13 @@ await it('a signed-out visitor CANNOT write a rating', async () => {
 console.log('\nTOPIC SELECTIONS — create for yourself, read by nobody but an admin');
 const TOPICS = (db) => collection(db, 'artifacts', APP, 'topic_selections');
 await it('a student CAN file a topic selection under their own uid', async () => {
-  await assertSucceeds(setDoc(doc(TOPICS(student), 'mine'), { uid: 'student_1', category: 'Money', ageTier: 'under13', timestamp: 2 }));
+  await assertSucceeds(setDoc(doc(TOPICS(student), 'mine'), { uid: 'student_1', category: 'Money', timestamp: 2 }));
 });
 await it('a student CANNOT file one under someone ELSE uid', async () => {
-  await assertFails(setDoc(doc(TOPICS(student), 'forged'), { uid: 'teacher_1', category: 'Money', ageTier: null, timestamp: 2 }));
+  await assertFails(setDoc(doc(TOPICS(student), 'forged'), { uid: 'teacher_1', category: 'Money', timestamp: 2 }));
 });
 await it('a guest CANNOT file one under another uid either', async () => {
-  await assertFails(setDoc(doc(TOPICS(guest), 'forged2'), { uid: 'student_1', category: 'Money', ageTier: null, timestamp: 2 }));
+  await assertFails(setDoc(doc(TOPICS(guest), 'forged2'), { uid: 'student_1', category: 'Money', timestamp: 2 }));
 });
 await it('a student CANNOT read back their OWN topic selection', async () => {
   await assertFails(getDoc(doc(TOPICS(student), 't1')));
@@ -1512,7 +1512,7 @@ console.log('\nESPAÑOL — a class member plays El Mundial / El Viaje; their te
       await assertSucceeds(setDoc(SESS(kid, sid), {
         uid: 'member_1', role: 'student', isGuest: true, module, gameName, stream: 'espanol', sessionId: sid,
         stepsTotal: steps, startedAt: Timestamp.now(), lastSeenAt: Timestamp.now(), activeMs: 0, maxStep: 2,
-        completed: false, device: 'desktop', entry: 'dashboard', source: { src: 'test' }, path: `/espanol/${module}/`,
+        completed: false, device: 'desktop', entry: 'dashboard', source: { src: 'test' },
       }));
       await assertSucceeds(setDoc(SESS(kid, sid), { maxStep: steps, completed: true, activeMs: 1800000, summary: { gates, path, mode: 'solo', score: 4 } }, { merge: true }));
     });
@@ -2719,6 +2719,144 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
     await assertSucceeds(setDoc(A(bot, c, id), data)); await assertSucceeds(setDoc(A(bot, c, id), data)); await assertSucceeds(getDocs(C(bot, c)));
     await assertFails(setDoc(A(bot, c, id), { ...data, student: 'x' })); await assertFails(deleteDoc(A(bot, c, id)));
     await assertFails(setDoc(A(plain, c, id), data)); await assertSucceeds(deleteDoc(A(admin, c, id)));
+  });
+}
+
+// ------------------------------------------------------------------------------------------
+// SIZE LIMITS (AA-212): messages, sessions and topic_selections take only their writers' fields,
+// each capped. Every current writer's row still saves, at its largest; an oversized one doesn't.
+// ------------------------------------------------------------------------------------------
+{
+  console.log('\nSIZE LIMITS (AA-212) — every current writer still saves; an oversized row does not');
+  const BIG = 'x'.repeat(20000);
+  const C = (db, c) => collection(db, 'artifacts', APP, c);
+  const tok = (uid) => ({ email: `${uid}@school.org`, firebase: { sign_in_provider: 'password', identities: { email: [`${uid}@school.org`] } } });
+  const visitor = (uid) => env.authenticatedContext(uid, { auth_time: Math.floor(Date.now() / 1000), firebase: { sign_in_provider: 'anonymous', identities: {} } }).firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(CLASS(ctx.firestore(), 'SIZE01'), { teacherUid: 'size_t', teacherName: 'Ms Size', createdAt: 1 });
+    await setDoc(U(ctx.firestore(), 'size_t'), { role: 'teacher', classroomCode: 'SIZE01', displayName: 'Ms Size' });
+  });
+  const t = env.authenticatedContext('size_t', tok('size_t')).firestore();
+
+  // ---- messages: AuthCore.messageRow (Comms, the contact form), /allgoodos/message.js, a check-in.
+  const comms = { senderUid: 'size_t', senderName: 'Ms Size', senderEmail: 'size_t@school.org', message: 'A bug', source: 'Dashboard', timestamp: serverTimestamp(), isGuest: false };
+  const typed = 'ñ'.repeat(4000);
+  const form = { senderUid: 'size_v', senderName: 'Guest', senderEmail: null, source: 'Contact', timestamp: serverTimestamp(), isGuest: true,
+    message: `${typed}\n\nWhat I teach: ${'x'.repeat(200)}\nI'd pilot this with my class: yes`, replyTo: `${'a'.repeat(108)}@example.com`, teaches: 'x'.repeat(200), pilot: true };
+  const os = { senderUid: 'size_o', senderName: 'x'.repeat(100), senderEmail: 'x'.repeat(200), message: 'x'.repeat(4000), source: 'Allgood OS landing page', page: 'x'.repeat(500), referrer: 'x'.repeat(500), timestamp: serverTimestamp(), isGuest: true };
+  await it('messages: Comms, the contact form and the Allgood OS form still send, at the longest each allows', async () => {
+    await assertSucceeds(addDoc(C(t, 'messages'), comms));
+    await assertSucceeds(addDoc(C(t, 'messages'), { ...comms, message: typed }));
+    await assertSucceeds(addDoc(C(t, 'messages'), { ...form, senderUid: 'size_t', senderEmail: 'size_t@school.org', isGuest: false }));   // a signed-in teacher on the contact form
+    await assertSucceeds(addDoc(C(visitor('size_v'), 'messages'), form));
+    await assertSucceeds(addDoc(C(visitor('size_o'), 'messages'), os));
+    await assertSucceeds(addDoc(C(visitor('size_o'), 'messages'), { ...os, referrer: null }));
+  });
+  await it('messages: a check-in\'s Inbox copy still sends, with the longest comment', async () => {
+    const b = writeBatch(t);
+    const checkinId = 'SIZE01_the-question-decides-the-answer';
+    b.set(doc(t, 'artifacts', APP, 'teacher_checkins', checkinId), { teacherUid: 'size_t', classCode: 'SIZE01', moduleId: 'the-question-decides-the-answer', level: 'right', comment: 'x'.repeat(500), createdAt: serverTimestamp() });
+    b.set(doc(C(t, 'messages')), { senderUid: 'size_t', senderName: 'Ms Size', senderEmail: 'size_t@school.org', source: 'Teacher check-in', kind: 'checkin', checkinId, moduleId: 'the-question-decides-the-answer', classCode: 'SIZE01',
+      message: `Check-in: The Question Decides the Answer with Period 4\nLevel: Just right\n\n${'x'.repeat(500)}`, timestamp: serverTimestamp(), isGuest: false });
+    await assertSucceeds(b.commit());
+  });
+  await it('messages: a message over the limit, any other oversized field, or a field no writer sends is refused', async () => {
+    await assertFails(addDoc(C(t, 'messages'), { ...comms, message: 'x'.repeat(4301) }));
+    await assertFails(addDoc(C(visitor('size_v'), 'messages'), { ...form, message: BIG }));
+    for (const k of ['senderName', 'senderEmail', 'source', 'page', 'referrer', 'moduleId', 'classCode', 'checkinId']) await assertFails(addDoc(C(t, 'messages'), { ...comms, [k]: BIG }));
+    for (const extra of [{ note: 'x' }, { isGuest: BIG }, { timestamp: BIG }, { message: ['a'] }, { message: null }]) await assertFails(addDoc(C(t, 'messages'), { ...comms, ...extra }));
+  });
+
+  // ---- topic_selections: AuthCore.recordTopicSelection (kept, not called).
+  const topic = { uid: 'student_1', category: 'Money', moduleId: 'money-moves', moduleName: 'Money Moves', source: 'comms', timestamp: serverTimestamp() };
+  await it('topic_selections: a normal pick saves; an oversized one, or one with another field, does not', async () => {
+    await assertSucceeds(addDoc(C(student, 'topic_selections'), topic));
+    await assertSucceeds(addDoc(C(student, 'topic_selections'), { ...topic, moduleId: null, moduleName: null }));
+    for (const k of ['category', 'moduleId', 'moduleName', 'source', 'timestamp']) await assertFails(addDoc(C(student, 'topic_selections'), { ...topic, [k]: BIG }));
+    await assertFails(addDoc(C(student, 'topic_selections'), { ...topic, note: 'x' }));
+  });
+
+  // ---- sessions: telemetry.js sessionFields() on open, flushSession() after.
+  const open = (module, stream = 'core') => ({ schema: 1, uid: 'student_1', role: 'student', isGuest: true, module, gameName: `The ${module} page`, stream, sessionId: `session_1766600000000_${module}`,
+    stepsTotal: 10, startedAt: serverTimestamp(), lastSeenAt: serverTimestamp(), activeMs: 0, maxStep: 0, completed: false, device: 'desktop', entry: 'dashboard',
+    source: { src: 'x'.repeat(40), utmSource: 'x'.repeat(40), utmMedium: 'x'.repeat(40), utmCampaign: 'x'.repeat(40), refHost: 'x'.repeat(40) } });
+  const flush = (summary) => ({ lastSeenAt: serverTimestamp(), activeMs: 123456, maxStep: 10, completed: true, lastActionAt: serverTimestamp(), ...(summary ? { summary } : {}) });
+  const ten = (row) => Array.from({ length: 10 }, (_, i) => row(i));
+  const cats = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`A long category name ${i}`, { played: 1, correct: 1 }]));
+  const why = { signal: 'behavior-pattern', category: 'tone-under-emotion', matchedModuleId: 'conflict-has-a-winner', matchedPack: 'real-world-ready', tagStatus: 'reviewed', destination: '/jsh/real-world-ready-lab/conflict-has-a-winner/', behaviorPattern: 'spread-misinformation', resolverReason: 'resolver-unavailable' };
+  const checks = { form: 'A', emb: [1, 0, 1, 1, 0], adu: [1, 1, 1, 1, 1] };
+  const tally = { served: 9, correct: 4 };
+  // One sample per page that sends a summary, its fullest: path under public/ -> [module, stream, summary].
+  const sim = { predictionsMatched: 2, hintsUsed: 1, attemptsStep3: 4, explanationBest: true, transferBest: false };
+  const SAMPLES = {
+    'simulations/watercycle/index.html': ['water-cycle', 'water-cycle', sim],
+    'simulations/wolves-and-deer/index.html': ['wolves-and-deer', 'wolves-and-deer', sim],
+    'simulations/snowball/index.html': ['snowball', 'snowball', sim],
+    'simulations/seasons/index.html': ['reasons-for-the-seasons', 'seasons', { predictionsMatched: 3, hintsUsed: 0, attemptsStep4: 2, explanationBest: true, transferBestA: true, transferBestB: false, v: '1.2' }],
+    'simulations/the-dig/index.html': ['the-dig', 'dig', { predictionsMatched: 5, cases: 7, checkPassed: true }],
+    'educational-games/jolenes-lemonade-challenge/index.html': ['jolenes-lemonade', 'lemon', { predictionsMatched: 5, days: 7, checksMatched: 2 }],
+    'espanol/el-viaje/index.html': ['el-viaje', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 0 }, path: { f1: 'taxi', f2: 'museo', f3: 'a+b+c' }, mode: 'solo', score: 3, confianza: 4, checks }],
+    'espanol/la-selva/index.html': ['la-selva', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1 }, path: { f1: 'colibries' }, mode: 'class', score: 3, checks }],
+    'espanol/la-habana/index.html': ['la-habana', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1 }, path: { f1: null }, mode: 'solo', score: 3, checks: { ...checks, tr: [1, 0, 1, 1, 1] } }],
+    'espanol/el-mundial/index.html': ['el-mundial', 'espanol', { gates: { 1: 1, 2: 0, 3: 1, 4: 1, 5: 1 }, path: { f1: 'metro' }, mode: 'solo', score: 4, checks }],
+    'js/espanol-checks.js': ['el-mundial', 'espanol', { checks: { form: 'B', emb: [], adu: [] } }],
+    'espanol/el-amanecer/index.html': ['el-amanecer', 'espanol', { score: 6, repaso: 9 }],
+    'espanol/ser-o-estar/index.html': ['ser-o-estar', 'espanol', { scenariosPlayed: 10, correct: 7, clickedDeeperLink: true,
+      soe: { v: 1, items: ten((i) => `p${i}a`), picks: ten((i) => (i % 2 ? 'ser' : 'estar')), matched: ten((i) => i % 2), pairsShown: ['p1', 'p2', 'p3'], pairsBoth: ['p1'], classMode: false } }],
+    'js/estampas-player.js': ['estampas-heredia-n1', 'espanol', { firstTryCorrect: 8, itemsTotal: 10, mode: 'class' }],
+    'js/watch-answer.js': ['video-one', 'video', { watchedPct: 100, mode: 'answer', stopsAnswered: 3 }],
+    'educational-games/before-you-send/index.html': ['before-you-send', 'core', { game: 'before-you-send', finalScore: 80, scenariosPlayed: 10, choices: { send: 3, edit: 5, delete: 2 }, correct: 8, categories: cats(5), routingReason: why, clickedDeeperLink: true,
+      scenarios: ten((i) => ({ id: `bys-long-id-${i}`, category: 'escalation-language', choice: 'delete', bestChoice: 'edit', correct: false, timeUsed: 12.5, readsUsed: 2 })) }],
+    'educational-games/the-rumor-mill/index.html': ['the-rumor-mill', 'core', { game: 'the-rumor-mill', finalScore: 80, scenariosPlayed: 10, correct: 8, choices: { forward: 3, verify: 5, stop: 2 }, misinfoForwarded: 1, truthStopped: 1, verifyUsed: 5, categories: cats(3), routingReason: why, clickedDeeperLink: true,
+      scenarios: ten((i) => ({ id: `rm-long-id-${i}`, category: 'misinformation', truth: false, choice: 'forward', correct: false, verifyUsed: true, timeUsed: 12.5 })) }],
+    'educational-games/money-moves/index.html': ['money-moves', 'core', { game: 'money-moves', finalScore: 80, scenariosPlayed: 10, correct: 8, categories: cats(10), routingReason: why, clickedDeeperLink: true }],
+    'educational-games/read-the-signal/index.html': ['read-the-signal', 'core', { game: 'read-the-signal', outcome: 'completed', scenariosPlayed: 10, correct: 8, wrong: 2, livesLost: 2, categories: cats(6), routingReason: why, clickedDeeperLink: true,
+      scenarios: ten((i) => ({ id: `rts-long-id-${i}`, answer: 'not-safe', correct: true, category: 'safe-recognition' })) }],
+    'educational-games/pattern-lab/index.html': ['pattern-lab', 'pattern-lab', { stream: 'pattern-lab', grade: 6, itemsAnswered: 27, bySubtest: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`subtest-name-${i}`, { ...tally, l11: tally, l12: tally, l13: tally }])) }],
+    'educational-games/takethebait/index.html': ['take-the-bait', 'take-the-bait', { scenariosPlayed: 6, correct: 5, categories: cats(6), ttb: { level: 5, won: true, luresSeen: 4, luresDodged: 3, baitTechniques: ['Fake Urgency', 'Too Good to Be True'], stars: 3 } }],
+  };
+  const S = (id) => doc(student, 'artifacts', APP, 'sessions', id);
+  await it('sessions: a visit with no summary opens, is rewritten and finishes (every lesson and Challenge)', async () => {
+    await assertSucceeds(setDoc(S('sz_plain'), open('social-intelligence')));
+    await assertSucceeds(setDoc(S('sz_plain'), flush(), { merge: true }));
+    await assertSucceeds(setDoc(S('sz_test'), { ...open('help', 'help'), isTest: true, stepsTotal: null, source: {} }));   // Help has no steps; a test account
+    await assertSucceeds(setDoc(S('sz_whole'), { ...open('the-dig', 'dig'), ...flush(SAMPLES['simulations/the-dig/index.html'][2]) }));   // opened after a sign-in change: counters carried over
+  });
+  for (const [page, [module, stream, summary]] of Object.entries(SAMPLES)) await it(`sessions: ${page} saves its fullest visit`, async () => {
+    const id = `sz_${page.replace(/\W+/g, '_')}`;
+    await assertSucceeds(setDoc(S(id), open(module, stream)));
+    await assertSucceeds(setDoc(S(id), flush(summary), { merge: true }));
+  });
+  await it('sessions: every page that sends a summary has a sample here (add one, and its rule, with a new page)', async () => {
+    const root = new URL('../public/', import.meta.url);
+    const found = readdirSync(root, { recursive: true }).map((f) => f.replace(/\\/g, '/'))
+      .filter((f) => /\.(js|mjs|html)$/.test(f) && !/^(insider|help|demo|mission-control)\//.test(f) && f !== 'js/telemetry.js')
+      .filter((f) => /(complete\w*['"]?\s*[(,][^;]{0,400}?[{,\s]summary\s*[:}])|(\b(?:Telemetry|TM|tm|t)\.summary\()/.test(readFileSync(new URL(f, root), 'utf8')));
+    const missing = found.filter((f) => !SAMPLES[f]), gone = Object.keys(SAMPLES).filter((f) => !found.includes(f));
+    if (missing.length || gone.length) throw new Error(`no sample for: ${missing.join(', ') || 'none'}; no longer sends one: ${gone.join(', ') || 'none'}`);
+  });
+  await it('sessions: an oversized field, or one telemetry.js does not send, is refused when it opens and after', async () => {
+    const bad = [...['role', 'module', 'gameName', 'stream', 'sessionId', 'device', 'entry', 'schema', 'activeMs', 'maxStep', 'stepsTotal', 'completed', 'isGuest', 'startedAt', 'lastSeenAt', 'lastActionAt', 'summary', 'note'].map((k) => ({ [k]: BIG })), { note: 'x' }];
+    for (const b of bad) {
+      await assertFails(setDoc(S('sz_bad'), { ...open('ddc'), ...b }));
+      await assertFails(setDoc(S('sz_plain'), b, { merge: true }));
+    }
+  });
+  await it('sessions: an oversized or oddly shaped summary is refused, at every depth', async () => {
+    const list = Array(3000).fill('x');
+    const bad = [{ outcome: BIG }, { [BIG.slice(0, 1200)]: 1 }, { anything: { a: 1 } }, { anything: ['a'] }, Object.fromEntries(list.map((_, i) => [`k${i}`, i])),
+      { gates: { 1: BIG } }, { gates: { [BIG.slice(0, 1200)]: 1 } }, { gates: Object.fromEntries(list.map((_, i) => [i, 1])) }, { gates: BIG }, { path: { f1: BIG } }, { path: { f1: { a: BIG } } },
+      { checks: { form: BIG } }, { checks: { emb: Array(20).fill('x'.repeat(200)) } }, { checks: { emb: Array(5000).fill(1) } }, { checks: { emb: [BIG] } },
+      { categories: { a: { played: BIG } } }, { categories: { [BIG.slice(0, 1200)]: { played: 1 } } }, { categories: cats(11) }, { categories: BIG }, { categories: { a: BIG } },
+      { bySubtest: { a: { l11: { served: BIG } } } }, { bySubtest: { a: { l11: BIG } } }, { bySubtest: { a: { served: { a: BIG } } } }, { bySubtest: cats(10) },
+      { scenarios: ten(() => ({ id: BIG })) }, { scenarios: list }, { scenarios: ten(() => BIG) }, { scenarios: [...ten(() => ({ id: 'a' })), { id: 'b' }] }, { scenarios: ten(() => ({ id: { a: BIG } })) }, { scenarios: BIG },
+      { choices: { send: BIG } }, { choices: BIG }, { routingReason: { signal: BIG } }, { routingReason: { signal: [BIG] } },
+      { soe: { items: [BIG] } }, { soe: { picks: list } }, { soe: { items: [{ a: BIG }] } }, { soe: { matched: [BIG] } },
+      { ttb: { baitTechniques: [BIG] } }, { ttb: { level: BIG } }];
+    for (const summary of bad) {
+      try { await assertFails(setDoc(S('sz_bad2'), { ...open('ddc'), summary })); } catch (e) { throw new Error(`saved: ${JSON.stringify(summary).slice(0, 90)}`); }
+      await assertFails(setDoc(S('sz_plain'), { summary }, { merge: true }));
+    }
   });
 }
 
