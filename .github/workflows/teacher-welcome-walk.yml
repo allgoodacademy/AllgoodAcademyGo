@@ -1,0 +1,36 @@
+# Teacher welcome walk (SE3, AA-213): the teacher sign-in screen, a new email teacher (short
+# password refused, long one works, the confirm-your-email reminder), and a teacher from before with a
+# short password. Headless Chromium against the LOCAL auth + Firestore emulators.
+name: Teacher welcome walk
+
+on:
+  pull_request:
+    paths:
+      - 'public/mission-control/**'
+      - 'public/js/auth-core.js'
+      - 'public/assets/css/design-tokens.css'
+      - 'tests/helpers/live-walk.mjs'
+      - 'tests/teacher-welcome-walk.test.mjs'
+      - '.github/workflows/teacher-welcome-walk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:teacher-welcome

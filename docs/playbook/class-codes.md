@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A teacher presses **Teacher sign in**, signs in with Google or email, and names their first class, which gives it a code. The class and its code are in the class pill at the top right of the dashboard: they share the code with **Copy**, or with **Show the code on screen** for the projector. Students type it at allgoodacademy.com/join, or press their initial at the top right and choose **Join a class**, with the first name or nickname their teacher will see. From then on, the teacher's **Class** tab (Mission Control) shows that student's work.
+A teacher presses **Teacher sign in**, signs in with Google or email, and names their first class, which gives it a code. The class and its code are in the class pill at the top right of the dashboard: they share the code with **Copy**, or with **Show the code on screen** for the projector. Students type it at allgoodacademy.com/join, or press their initial at the top right and choose **Join a class**, with the first name or nickname their teacher will see. From then on, the teacher's **Class** tab (Mission Control) shows that student's work. A new email account needs a password of at least 12 characters (older, shorter ones still work) and gets a link to confirm the email. Until it's opened, **Class** shows a reminder with **Email me the link**. Nothing is locked, but a new account's Friday report waits for it.
 
 ## Reply to a customer
 

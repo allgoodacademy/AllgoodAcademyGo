@@ -42,6 +42,9 @@
 .mcx .cbanner[data-tone="ok"]{background:var(--sage-wash)}
 .mcx .cbanner[data-tone="wait"]{background:var(--teal-wash)}
 .mcx .cbanner + .cbanner{margin-top:8px}
+.mcx .cbanner .addr{overflow-wrap:anywhere}
+.mcx #confirm-email{margin-bottom:10px}
+.mcx #confirm-email .btn{min-height:40px}
 .mcx h2,.mcx h3{font-family:var(--font-display);font-weight:400;letter-spacing:-.02em;margin:0;color:var(--ink)}
 /* Dashboard rules a pane must not inherit. */
 .mcx .empty{border:0;border-radius:0;padding:10px 0}

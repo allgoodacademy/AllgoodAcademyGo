@@ -13,7 +13,7 @@ const { initializeApp, getApps } = require('firebase-admin/app');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { createTeacherEmails, firstNameOf } = require('../teacher-emails');
-const { createWeeklyReport, createWeeklyReportOff, offLink, verifyOff } = require('../weekly-report');
+const { createWeeklyReport, createWeeklyReportOff, waitsForConfirm, CONFIRM_FROM, offLink, verifyOff } = require('../weekly-report');
 const { welcomeEmail, classCodeEmail } = require('../email-templates');
 const { createPostmarkSender, NotConfigured } = require('../postmark');
 
@@ -294,6 +294,7 @@ const report = (send, extra = {}) => createWeeklyReport({ db, auth, appId: APP, 
    water-cycle session (step 3) and one prediction at step 2 that did not match. */
 async function classWith({ n, daysAgo = 1, name = 'Period 2', email, pro = false }) {
     const uid = await account('password', { email: email || `${uniq('t')}@school.org`, name: 'Sam Ortiz' });
+    await auth.updateUser(uid, { emailVerified: true });
     const code = uniq('W').slice(-6).toUpperCase();
     await U(uid).set({ role: 'teacher', classroomCode: code, displayName: 'Sam Ortiz', teacherConsent: { version: 'v1', acceptedAt: Timestamp.fromMillis(NOW - 30 * DAY) } });
     await root.collection('classrooms').doc(code).set({ teacherUid: uid, teacherName: 'Sam Ortiz', name, assignedSims: ['water-cycle'], createdAt: Timestamp.fromMillis(NOW - 30 * DAY) });
@@ -420,6 +421,37 @@ test('the off link works without signing in, the next Friday sends nothing, and 
     await U(t.uid).set({ weeklyReport: true }, { merge: true });
     await report(send, { now: () => NOW + 7 * DAY }).run({ only: [t.uid] });
     assert.equal(sent.length, 0, 'nobody played in the week after');
+});
+
+test('AA-213: a new email account gets the Friday report only once its email is confirmed; a teacher from before keeps getting it', async () => {
+    const { sent, send } = mailer();
+    const from = Date.now() - 60 * 60 * 1000;   // "new" starts an hour ago, so an account made now is new
+    const t = await classWith({ n: 2 });
+    await play(t.code, 0, t.at);
+    await auth.updateUser(t.uid, { emailVerified: false });
+    let out = await report(send, { confirmFrom: from }).run({ only: [t.uid] });
+    assert.deepEqual([out.sent, out.unconfirmed, sent.length], [0, 1, 0]);
+    // The same account, from before: "new" starts tomorrow. Unconfirmed, and still sent.
+    out = await report(send, { confirmFrom: Date.now() + DAY }).run({ only: [t.uid] });
+    assert.deepEqual([out.sent, out.unconfirmed, sent.length], [1, 0, 1]);
+    // New and now confirmed: sent.
+    const u = await classWith({ n: 2 });
+    await play(u.code, 0, u.at);
+    out = await report(send, { confirmFrom: from }).run({ only: [u.uid] });
+    assert.deepEqual([out.sent, out.unconfirmed, sent.length], [1, 0, 2]);
+});
+
+test('AA-213: which accounts wait: any one new date is enough, and never Google or a confirmed address', () => {
+    const pw = (o = {}) => ({ emailVerified: false, providerData: [{ providerId: 'password' }], metadata: { creationTime: 'Tue, 01 Dec 2026 00:00:00 GMT' }, ...o });
+    const at = (ms) => ({ teacherConsent: { version: 'v1', acceptedAt: Timestamp.fromMillis(ms) } });
+    const before = CONFIRM_FROM - DAY, after = CONFIRM_FROM + DAY;
+    assert.equal(waitsForConfirm(pw(), at(before)), false, 'a teacher from before');
+    assert.equal(waitsForConfirm(pw(), {}), false, 'a legacy teacher with no consent on file');
+    assert.equal(waitsForConfirm(pw(), at(after)), true, 'linked onto an old anonymous session');
+    assert.equal(waitsForConfirm(pw(), { ...at(before), welcomeSentAt: Timestamp.fromMillis(after) }), true, 'a consent date that was made up');
+    assert.equal(waitsForConfirm(pw({ metadata: { creationTime: new Date(after).toUTCString() } }), at(before)), true);
+    assert.equal(waitsForConfirm(pw({ emailVerified: true }), at(after)), false);
+    assert.equal(waitsForConfirm(pw({ providerData: [{ providerId: 'password' }, { providerId: 'google.com' }] }), at(after)), false);
 });
 
 test('the Friday report never goes to a student, a save-code account or an anonymous account, and needs the link key', async () => {

@@ -3,8 +3,9 @@
 // its one-click off link (weeklyReportOff).
 //
 // SKIPPED: a teacher whose students did nothing this week (no empty reports), a teacher who
-// turned the report off (users/{uid}.weeklyReport === false; default on), and anyone
-// teacher-emails.js recipientFor() refuses (students, anonymous, save codes, no email).
+// turned the report off (users/{uid}.weeklyReport === false; default on), anyone
+// teacher-emails.js recipientFor() refuses (students, anonymous, save codes, no email), and a NEW
+// email-and-password account whose address isn't confirmed yet (AA-213, waitsForConfirm).
 //
 // THE FIGURES ARE MISSION CONTROL'S. Students are built with the same code the dashboard
 // runs (public/mission-control/derive.js, synced to functions/shared/mc-derive.mjs) from the
@@ -29,6 +30,18 @@ const DAY = 86400000;
 const toMs = (t) => (!t ? 0 : typeof t === 'number' ? t : typeof t.toMillis === 'function' ? t.toMillis() : t instanceof Date ? t.getTime() : t.seconds ? t.seconds * 1000 : 0);
 // The school term a date falls in (Mission Control reads events from the term's start too).
 const termStart = (ms) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() >= 7 ? 7 : 0, 1); };
+
+// AA-213: an email-and-password account made from CONFIRM_FROM on gets this report only once its
+// address is confirmed; anyone could have typed it. Teachers from before keep getting theirs. "New" is
+// any of three dates, since each alone can mislead: an account linked onto an old anonymous
+// session keeps that session's creation date, and the consent date is written by the browser
+// (welcomeSentAt is ours). A Google account's address is Google's to vouch for.
+const CONFIRM_FROM = Date.UTC(2026, 11, 25, 5);   // midnight in New York, the night this shipped
+function waitsForConfirm(account, profile, from = CONFIRM_FROM) {
+    if (account.emailVerified || (account.providerData || []).some((p) => p.providerId === 'google.com')) return false;
+    const made = Date.parse((account.metadata && account.metadata.creationTime) || '') || 0;
+    return Math.max(made, toMs(profile.teacherConsent && profile.teacherConsent.acceptedAt), toMs(profile.welcomeSentAt)) >= from;
+}
 
 // ---- the one-click off link ---------------------------------------------------------------
 // ?u=<uid>&s=<HMAC-SHA256(key, "<kind>-off:" + uid), base64url, 32 chars>. No sign-in: the
@@ -154,7 +167,7 @@ async function loadClassStudents(root, code, classroom, mc, now, itemFor = null)
 
 // ---- the Friday run ---------------------------------------------------------------------
 // loadShared: async () => ({ mc: derive + MODULE_DATA, registry: [...], FREE_STUDENT_LIMIT }).
-function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLinkKey, now = Date.now, log = console }) {
+function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLinkKey, now = Date.now, log = console, confirmFrom = CONFIRM_FROM }) {
     const root = db.collection('artifacts').doc(appId);
 
     async function isPro(uid, t) {
@@ -185,7 +198,7 @@ function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLink
         const week = new Date(t).toISOString().slice(0, 10);
         const shared = await loadShared();
         const teachers = await root.collection('users').where('role', '==', 'teacher').get();
-        const out = { week, teachers: teachers.size, sent: 0, quiet: 0, off: 0, skipped: 0, failed: 0 };
+        const out = { week, teachers: teachers.size, sent: 0, quiet: 0, off: 0, unconfirmed: 0, skipped: 0, failed: 0 };
         for (const doc of teachers.docs) {
             const uid = doc.id;
             if (only && !only.includes(uid)) continue;
@@ -195,6 +208,7 @@ function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLink
             if (!key || key === 'unset') { log.warn('weekly report: EMAIL_LINK_KEY is not set up yet; no report can carry an off link, so none is sent.'); out.skipped++; continue; }
             const r = await recipientFor(auth, uid, profile);
             if (!r.to) { out.skipped++; continue; }
+            if (waitsForConfirm(r.account, profile, confirmFrom)) { out.unconfirmed++; continue; }
             let classes;
             try { classes = await reportFor(uid, profile, shared, t); } catch (e) { log.error(`weekly report: could not read ${uid}'s classes`, e); out.failed++; continue; }
             if (!classes.length) { out.quiet++; continue; }
@@ -220,4 +234,4 @@ function createWeeklyReport({ db, auth, appId, send, loadShared, offUrl, getLink
     return { run, reportFor };
 }
 
-module.exports = { createWeeklyReport, createWeeklyReportOff, offLink, verifyOff, sign, termStart };
+module.exports = { createWeeklyReport, createWeeklyReportOff, waitsForConfirm, CONFIRM_FROM, offLink, verifyOff, sign, termStart };

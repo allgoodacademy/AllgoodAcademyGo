@@ -39,7 +39,7 @@ class DemoUser {
     constructor(d) {
         this.uid = d.uid; this.email = d.email || null; this.displayName = d.displayName || null;
         this.isAnonymous = !!d.isAnonymous; this.provider = d.provider || null;
-        this.photoURL = null; this.emailVerified = !this.isAnonymous;
+        this.photoURL = null; this.emailVerified = !this.isAnonymous && d.emailVerified !== false;
         this.metadata = { creationTime: new Date().toUTCString(), lastSignInTime: new Date().toUTCString() };
     }
     get providerData() { return this.isAnonymous || !this.provider ? [] : [{ providerId: this.provider, uid: this.email, email: this.email, displayName: this.displayName }]; }
@@ -47,7 +47,7 @@ class DemoUser {
     async getIdToken() { return 'demo-id-token'; }
     async getIdTokenResult() { return { token: 'demo-id-token', claims: {}, signInProvider: this.isAnonymous ? 'anonymous' : this.provider }; }
     async reload() {}
-    toJSON() { return { uid: this.uid, email: this.email, displayName: this.displayName, isAnonymous: this.isAnonymous, provider: this.provider }; }
+    toJSON() { return { uid: this.uid, email: this.email, displayName: this.displayName, isAnonymous: this.isAnonymous, provider: this.provider, emailVerified: this.emailVerified }; }
 }
 function readUser() {
     const raw = get(USER_KEY);
@@ -87,11 +87,12 @@ export async function signInWithEmailAndPassword(auth, email, password) {
 export async function createUserWithEmailAndPassword(auth, email, password) {
     if (byEmail(email)) throw fail('auth/email-already-in-use');
     if (String(password || '').length < 6) throw fail('auth/weak-password');
-    const a = { uid: newUid(), email, displayName: null, provider: 'password', password };
+    const a = { uid: newUid(), email, displayName: null, provider: 'password', password, emailVerified: false };
     saveAccounts([...accounts(), a]);
     return result(setUser(a), 'password', true);
 }
 export async function sendPasswordResetEmail() {}
+export async function sendEmailVerification() {}   // nothing is sent: a new demo account keeps its reminder
 export async function fetchSignInMethodsForEmail(auth, email) { const a = byEmail(email); return a ? [a.provider] : []; }
 export async function setPersistence() {}
 export const browserLocalPersistence = { type: 'LOCAL' }, browserSessionPersistence = { type: 'SESSION' }, inMemoryPersistence = { type: 'NONE' }, indexedDBLocalPersistence = { type: 'LOCAL' };
@@ -143,7 +144,7 @@ function link(user, cred) {
     const isGoogle = cred.providerId === 'google.com';
     const email = isGoogle ? cred._pick.email : cred.email;
     if (byEmail(email)) throw Object.assign(fail(isGoogle ? 'auth/credential-already-in-use' : 'auth/email-already-in-use'), { _cred: cred });
-    const a = { uid: user.uid, email, displayName: user.displayName || (isGoogle ? cred._pick.displayName : null) || null, provider: cred.providerId, ...(isGoogle ? {} : { password: cred.password }) };
+    const a = { uid: user.uid, email, displayName: user.displayName || (isGoogle ? cred._pick.displayName : null) || null, provider: cred.providerId, ...(isGoogle ? {} : { password: cred.password, emailVerified: false }) };
     saveAccounts([...accounts(), a]);
     return result(setUser(a), cred.providerId, true, 'link');
 }

@@ -25,7 +25,7 @@ import {
     getAuth, signInAnonymously, onAuthStateChanged, updateProfile, signOut,
     GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithPopup, updateCurrentUser,
     EmailAuthProvider, linkWithCredential, createUserWithEmailAndPassword,
-    signInWithEmailAndPassword, sendPasswordResetEmail,
+    signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification,
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import {
     getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, serverTimestamp, deleteField,
@@ -370,9 +370,14 @@ async function teacherGoogleSignIn() {
 // onto this browser's anonymous session when there is one); mode 'signin' signs into an
 // existing one. Firebase's own errors (auth/email-already-in-use, auth/invalid-credential,
 // auth/weak-password, ...) are thrown to the caller, which words them for a person.
+// AA-213: a NEW account's password has at least MIN_PASSWORD characters. Signing in never checks
+// the length, so a shorter password made before this keeps working. A student's save code goes
+// through student-save.js, not here.
+const MIN_PASSWORD = 12;
 async function teacherEmailSignIn(email, password, mode) {
     let user;
     if (mode === 'create') {
+        if (String(password || '').length < MIN_PASSWORD) throw Object.assign(new Error(`The password needs at least ${MIN_PASSWORD} characters.`), { code: 'auth/weak-password' });
         const current = auth.currentUser;
         user = current && current.isAnonymous
             ? (await accountChange(() => linkWithCredential(current, EmailAuthProvider.credential(email, password)))).user
@@ -380,7 +385,29 @@ async function teacherEmailSignIn(email, password, mode) {
     } else {
         user = (await signInWithEmailAndPassword(auth, email, password)).user;
     }
-    return finishTeacherSignIn(user);
+    await finishTeacherSignIn(user);
+    // Never holds up or fails the sign-up: Mission Control's reminder can send it again.
+    if (mode === 'create') sendTeacherConfirmEmail().catch((e) => console.warn('[AuthCore] confirm-your-email link not sent', e && e.code));
+    return user;
+}
+
+// CONFIRM YOUR EMAIL (AA-213). A teacher's email-and-password account gets a link by email when it
+// is made. Until it's opened, Mission Control shows a reminder (teacher.js paintConfirm). Nothing is
+// locked; only a new account's Friday report waits for it (functions/weekly-report.js).
+// The address still to confirm, or null: Google has already confirmed its own, and a student's save
+// code is no mailbox.
+function emailToConfirm(user = auth.currentUser) {
+    if (!user || user.isAnonymous || !user.email || user.emailVerified || /@save\.allgoodacademy\.com$/i.test(user.email)) return null;
+    const providers = user.providerData.map((p) => p.providerId);
+    return providers.includes('password') && !providers.includes('google.com') ? user.email : null;
+}
+async function sendTeacherConfirmEmail() {
+    if (emailToConfirm()) await sendEmailVerification(auth.currentUser, { url: 'https://allgoodacademy.com/mission-control/' });
+}
+// Asks the server again, for a teacher coming back from the link. True once nothing is left to confirm.
+async function recheckTeacherEmail() {
+    if (auth.currentUser) await auth.currentUser.reload();
+    return !emailToConfirm();
 }
 
 function teacherPasswordReset(email) {
@@ -880,7 +907,8 @@ window.AuthCore = {
     auth, db, appId,
     startSession, anonymousSessionOnly, waitForAuthReady, markEngaged, writeStudentProfile, accountChange, linkGoogle, isGeneratedNickname,
     whenEngaged: () => engaged,
-    teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount,
+    teacherGoogleSignIn, teacherEmailSignIn, teacherPasswordReset, getAccount, MIN_PASSWORD,
+    emailToConfirm, sendTeacherConfirmEmail, recheckTeacherEmail,
     markSignedIn, markAccount, clearSignedIn,
     hasAcceptedTeacherConsent, recordTeacherConsent, setProductUpdates, setWeeklyReport, setHelpNotes,
     sendMessage, sendVisitorMessage, canMessageTeam, submitCourseFeedback, saveCourseRating, isRating, flushCourseRatings, feedbackDocId, recordTopicSelection,

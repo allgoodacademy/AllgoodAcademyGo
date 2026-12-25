@@ -85,11 +85,12 @@ export const ARTICLES = [
             'Students go to allgoodacademy.com/join and type the code. They don\'t need accounts or email.',
             'Open anything in **Labs**, **Games**, **Simulations** or **Español** and press **Assign…**. Leave **Whole class** picked and press the button at the bottom (**Assign to the whole class**, or **Save to the whole class** if it\'s already assigned).',
             'Open **Class** to see who joined, who is done and who could use a check-in.',
+            'Signed up with email? Your password needs at least 12 characters, and we send you a link to confirm your email. Lost it? Press **Email me the link** in **Class**. A new account gets the Friday report only after that.',
             'No one joined after three school days? We send you one short note with your code. Turn these notes off in **Class**, under **Emails from us**.',
         ],
         tip: 'the **?** at the top of every page shows help for that page. Mission Control (your teacher dashboard: the **Class** tab and your class pill) is where your class lives.',
         tour: 'first5', shortcuts: ['copy-code', 'show-code'], success: 'assign',
-        words: 'mission control setup start begin new class code join share projector where is',
+        words: 'confirm verify email link password length friday report mission control setup start begin new class code join share projector where is',
         dynamic: ['Assign to the whole class', 'Save to the whole class'],
     },
     {
