@@ -1124,6 +1124,8 @@ service cloud.firestore {
     // expressions on a ten-question game.
     match /artifacts/{appId}/sessions/{sessionId} {
       function flat(l, chars) { return l.join(',').size() <= chars; }
+      // One plain value: a list or a map is an error here, so the check after it decides.
+      function one(v) { return flat([v], 1000); }
       function flatMap(m) { return flat(m.keys().concat(m.values()), 1000); }
       // Up to 10 flat maps (a game's rounds, or its categories), all joined at once; {} stands in
       // for the missing ones.
@@ -1169,20 +1171,20 @@ service cloud.firestore {
         return flat(s.keys().concat(s.values().removeAll([s.get('gates', 0), s.get('path', 0), s.get('choices', 0),
                s.get('routingReason', 0), s.get('checks', 0), s.get('categories', 0), s.get('scenarios', 0),
                s.get('soe', 0), s.get('ttb', 0)])), 1000)
-          && (!('gates' in s) || flatMap(s.gates))
-          && (!('path' in s) || flatMap(s.path))
-          && (!('choices' in s) || flatMap(s.choices))
-          && (!('routingReason' in s) || flatMap(s.routingReason))
-          && (!('checks' in s) || listsOk(s.checks, s.checks.get('emb', []), s.checks.get('adu', []), s.checks.get('tr', []), [], []))
-          && (!('categories' in s) || (flat(s.categories.keys(), 1000) && rowsOk(s.categories.values())))
-          && (!('scenarios' in s) || rowsOk(s.scenarios))
-          && (!('soe' in s) || listsOk(s.soe, s.soe.get('items', []), s.soe.get('picks', []), s.soe.get('matched', []),
+          && (!('gates' in s) || one(s.gates) || flatMap(s.gates))
+          && (!('path' in s) || one(s.path) || flatMap(s.path))
+          && (!('choices' in s) || one(s.choices) || flatMap(s.choices))
+          && (!('routingReason' in s) || one(s.routingReason) || flatMap(s.routingReason))
+          && (!('checks' in s) || one(s.checks) || listsOk(s.checks, s.checks.get('emb', []), s.checks.get('adu', []), s.checks.get('tr', []), [], []))
+          && (!('categories' in s) || one(s.categories) || (flat(s.categories.keys(), 1000) && rowsOk(s.categories.values())))
+          && (!('scenarios' in s) || one(s.scenarios) || rowsOk(s.scenarios))
+          && (!('soe' in s) || one(s.soe) || listsOk(s.soe, s.soe.get('items', []), s.soe.get('picks', []), s.soe.get('matched', []),
                                        s.soe.get('pairsShown', []), s.soe.get('pairsBoth', [])))
-          && (!('ttb' in s) || listsOk(s.ttb, s.ttb.get('baitTechniques', []), [], [], [], []));
+          && (!('ttb' in s) || one(s.ttb) || listsOk(s.ttb, s.ttb.get('baitTechniques', []), [], [], [], []));
       }
       function sessionSizeOk() {
         return fieldsOk() && (!('summary' in request.resource.data)
-          || ('bySubtest' in request.resource.data.summary
+          || (request.resource.data.summary.get('bySubtest', 0) is map
                 ? patternOk(request.resource.data.summary, request.resource.data.summary.bySubtest)
                 : summaryOk(request.resource.data.summary)));
       }

@@ -2835,6 +2835,15 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
     const missing = found.filter((f) => !SAMPLES[f]), gone = Object.keys(SAMPLES).filter((f) => !found.includes(f));
     if (missing.length || gone.length) throw new Error(`no sample for: ${missing.join(', ') || 'none'}; no longer sends one: ${gone.join(', ') || 'none'}`);
   });
+  await it('sessions: a plain figure saves under any name, the ones that usually hold a list or a map included; a long string does not', async () => {
+    for (const k of ['gates', 'path', 'choices', 'routingReason', 'checks', 'categories', 'scenarios', 'soe', 'ttb', 'bySubtest', 'anythingElse']) {
+      const ref = S(`plain_${k}`);
+      await assertSucceeds(setDoc(ref, { ...open('the-dig'), summary: { [k]: 1 } }));
+      for (const v of ['short', true, null, 2.5]) await assertSucceeds(setDoc(ref, flush({ [k]: v }), { merge: true }));
+      await assertFails(setDoc(ref, flush({ [k]: 'x'.repeat(1001) }), { merge: true }));
+      await assertFails(setDoc(ref, flush({ [k]: [{ a: ['b'] }] }), { merge: true }));
+    }
+  });
   await it('sessions: an oversized field, or one telemetry.js does not send, is refused when it opens and after', async () => {
     const bad = [...['role', 'module', 'gameName', 'stream', 'sessionId', 'device', 'entry', 'schema', 'activeMs', 'maxStep', 'stepsTotal', 'completed', 'isGuest', 'startedAt', 'lastSeenAt', 'lastActionAt', 'summary', 'note'].map((k) => ({ [k]: BIG })), { note: 'x' }];
     for (const b of bad) {
