@@ -199,20 +199,25 @@ body.present .nav-shell.activity{display:none}
 <!-- TEACHER SIGN IN: the one place anyone signs in. Google, or email and password for a
      teacher without Google. Students never see this: they join at /join/. -->
 <div class="screen" id="screen-signin" hidden>
-  <div class="eyebrow">Mission Control</div>
-  <div class="screen-title" id="signin-title">Teacher sign in</div>
+  <div class="welcome">
+    <img src="/assets/brand/allgood-lightbulb.svg" alt="" width="50" height="72">
+    <h1 class="screen-title">Welcome to Allgood Academy</h1>
+  </div>
+  <h2 class="signin-title" id="signin-title">Teacher sign in</h2>
   <div class="screen-body">Sign in to Mission Control, your teacher dashboard: your classes and what you've assigned. Students don't sign in. They join your class with your class code at allgoodacademy.com/join.</div>
   <button class="screen-link" id="btn-teacher-google" type="button">Continue with Google</button>
   <div class="signin-or">or</div>
   <form class="email-form" id="email-form" novalidate>
     <input type="email" id="teacher-email" autocomplete="email" placeholder="Email" aria-label="Email">
     <input type="password" id="teacher-password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <p class="pw-hint" id="pw-hint" hidden></p>
+    <!-- Beside the fields, not under the buttons, where a short laptop screen hid it (AA-213). -->
+    <div class="screen-error" id="signin-error" role="alert" hidden></div>
+    <div class="screen-ok" id="signin-ok" role="status" hidden></div>
     <button class="screen-link" id="btn-email-submit" type="submit">Sign in with email</button>
     <button class="text-btn" id="btn-email-mode" type="button">New here? Create a teacher account</button>
     <button class="text-btn" id="btn-email-reset" type="button">Forgot your password?</button>
   </form>
-  <div class="screen-error" id="signin-error" hidden></div>
-  <div class="screen-ok" id="signin-ok" hidden></div>
 </div>
 
 <!-- FIRST CLASS: a signed-in teacher with no class yet. The consent notice is shown once,
@@ -362,7 +367,7 @@ const SIGNIN_ERRORS = {
     'auth/email-already-in-use': 'That email already has a teacher account. Sign in instead.',
     'auth/credential-already-in-use': 'That email already has a teacher account. Sign in instead.',
     'auth/invalid-email': "That email address doesn't look right.",
-    'auth/weak-password': 'Use a password of at least 6 characters.',
+    'auth/weak-password': `That password is too short. It needs at least ${window.AuthCore.MIN_PASSWORD} characters.`,
     'auth/invalid-credential': "That email and password don't match an account.",
     'auth/wrong-password': "That email and password don't match an account.",
     'auth/user-not-found': "That email and password don't match an account.",
@@ -385,6 +390,10 @@ function showSignIn() {
         submit.textContent = mode === 'create' ? 'Create teacher account' : 'Sign in with email';
         modeBtn.textContent = mode === 'create' ? 'Already have an account? Sign in' : 'New here? Create a teacher account';
         pwEl.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
+        // AA-213: the length is for a new account only. An older, shorter password still signs in.
+        $('pw-hint').textContent = `At least ${window.AuthCore.MIN_PASSWORD} characters. A few words together work well.`;
+        $('pw-hint').hidden = mode !== 'create';
+        if (mode === 'create') pwEl.setAttribute('aria-describedby', 'pw-hint'); else pwEl.removeAttribute('aria-describedby');
         // WL1: the screen says which one it is. Google works the same either way: a new Google
         // account goes on to the first-class screen.
         $('signin-title').textContent = mode === 'create' ? 'Create a teacher account' : SIGNIN_TITLE;

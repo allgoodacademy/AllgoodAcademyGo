@@ -90,6 +90,7 @@ function mountShowcase() {
     const sub = [['class', 'Overview'], ['students', 'Students'], ['reports', 'Reports'], ['guides', 'Teacher guides']];
     host.innerHTML = `<div class="mcx sc-mcx" data-teacher>
         <div id="class-banner"></div>
+        <div id="confirm-email" hidden></div>
         <nav class="sc-ctabs" aria-label="Class sections">${sub.map(([v, l]) => `<a class="sc-chip" href="#${v}" data-sc-view="${v}">${l}${v === 'students' ? '<span class="n" id="cnt-students"></span>' : ''}</a>`).join('')}</nav>
         <section class="sc-cpane" data-pane="class" aria-labelledby="cls-title">
           <h2 class="sr" id="cls-title" tabindex="-1">Overview</h2>
@@ -371,6 +372,41 @@ function showGate(title, body, linkText, linkHref) {
         <a class="btn sm" href="${esc(linkHref)}">${esc(linkText)}</a></div>`;
 }
 
+/* CONFIRM YOUR EMAIL (AA-213): a quiet line above the Class tabs for an email-and-password teacher
+   whose address isn't confirmed. It locks nothing. Coming back to this tab after opening the link
+   takes it away. */
+function paintConfirm() {
+    const el = $('confirm-email');
+    const email = window.AuthCore.emailToConfirm();
+    el.hidden = !email;
+    if (!email) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="cbanner" data-tone="wait"><span><strong>Confirm your email.</strong> Open the link we send to <span class="addr">${esc(email)}</span>. New accounts need this to get the Friday report. <span id="confirm-said" role="status"></span></span>
+        <button class="btn ghost sm" type="button" id="btn-confirm-email">Email me the link</button></div>`;
+    $('btn-confirm-email').onclick = async () => {
+        const btn = $('btn-confirm-email'), said = $('confirm-said');
+        if (btn.getAttribute('aria-disabled') === 'true') return;
+        btn.setAttribute('aria-disabled', 'true');   // not `disabled`, which would drop keyboard focus
+        said.textContent = 'Sending…';
+        try {
+            if (await window.AuthCore.recheckTeacherEmail()) { confirmDone(); return; }   // opened on another device
+            await window.AuthCore.sendTeacherConfirmEmail();
+            said.textContent = 'Sent. If you don\'t see it in a few minutes, check your spam folder.';
+        } catch (e) {
+            console.warn('[Mission Control] confirm-your-email link not sent', e && e.code);
+            said.textContent = e && e.code === 'auth/too-many-requests' ? 'We sent one a moment ago. Check your spam folder, or try again in a few minutes.' : "Couldn't send it. Try again.";
+        }
+        btn.removeAttribute('aria-disabled');
+    };
+}
+function confirmDone() {
+    paintConfirm();
+    toast('Your email is confirmed. Thank you.');
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || $('confirm-email').hidden) return;
+    window.AuthCore.recheckTeacherEmail().then((ok) => { if (ok && !$('confirm-email').hidden) confirmDone(); }).catch(() => { /* offline: the reminder stays */ });
+});
+
 /* Analytics: the dashboard's own GA4 (loaded only behind its ag_account gate, i.e. for a
    signed-in teacher) receives these events; with no gtag on the page, nothing is sent.
    Events carry NO uid, email, class code, nickname or student data — only the event name
@@ -611,6 +647,7 @@ async function load() {
     // Her last class was deleted (another tab, or Insider): Home with no class.
     if (!me.classroomCode) { await goHomeWithNoClass(); return; }
     $('loading-note').textContent = 'Loading your class…';
+    paintConfirm();
 
     state.code = me.classroomCode;
     const classSnap = await getDoc(doc(db, 'artifacts', appId, 'classrooms', state.code));
