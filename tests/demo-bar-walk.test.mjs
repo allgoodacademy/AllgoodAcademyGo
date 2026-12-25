@@ -69,6 +69,9 @@ async function setBar(page, state) {
         if (want !== 'min' && b.classList.contains('open') !== (want === 'tip')) press('tip');
     }, state);
     await page.waitForTimeout(80);
+    // With less motion a lesson's own styles make every change a .01ms transition, so the room for the
+    // bar arrives with the next frame drawn: on a busy machine that can be later than 80ms.
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 }
 
 // What the bar covers: each control is brought as far into view as the page lets it.
