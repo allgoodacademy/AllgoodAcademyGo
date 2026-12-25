@@ -62,6 +62,14 @@ a{color:inherit}
 @media (max-width:860px){.hero .wrap{grid-template-columns:1fr;padding-top:28px}.scene{min-height:300px}}
 @media (max-width:460px){.scene{grid-template-columns:1fr}.scene .paper{min-height:230px}}
 
+.feat{padding:4px 0 26px}
+.feat a{display:flex;gap:20px;align-items:center;max-width:720px;background:#fff;color:inherit;text-decoration:none;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px rgba(23,39,44,.12)}
+.feat a:hover{box-shadow:0 8px 26px rgba(23,39,44,.2)}
+.feat img{width:200px;height:auto;flex:none;display:block}
+.feat span{display:block;padding:14px 18px 14px 0;line-height:1.45}
+.feat small{display:block;font-size:14px;font-weight:700;color:var(--soft)}
+.feat b{display:block;font-family:var(--font-display);font-size:23px;line-height:1.25}
+@media(max-width:560px){.feat a{gap:14px}.feat img{width:118px;height:118px;object-fit:cover}.feat b{font-size:19px}}
 .labs{padding:10px 0 56px}
 .labs h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:6px}
 .labs .sub{color:var(--soft);margin:0 0 24px}
@@ -234,6 +242,13 @@ body.present .nav-shell.activity{display:none}
    <div class="msg me">wait. who did the thinking?</div>
   </div>
  </div>
+</div></section>
+
+<!-- FEATURED (AA-216): a simulation on the same subject. Hand-written and outside the registry's pack, so it is
+     not a fifth lab and never counts toward the pack's progress or badge. -->
+<section class="feat"><div class="wrap">
+ <a href="/simulations/what-did-you-just-tell-it/"><img src="/assets/thumbs/what-did-you-just-tell-it-v1.svg" alt="" width="320" height="180">
+  <span><small>Simulation, about 15 minutes</small><b>What Did You Just Tell It?</b>Message a made-up chatbot, then see what it kept.</span></a>
 </div></section>
 
 <section class="labs"><div class="wrap">

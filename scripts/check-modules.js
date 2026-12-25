@@ -1261,6 +1261,14 @@ const STANDARD_CODE = [
         if (it.level !== Number(key[1])) fail(`${where}: Skills Lab item "${key}" needs level ${key[1]} (got ${JSON.stringify(it.level)})`);
         continue;
       }
+      // AA-216: a sim whose items name catalog skills, as a Skills Lab's do. Its page sends each one as sim_check.
+      if (/^mon-[a-z]+$/.test(key)) {
+        if (!it || !Array.isArray(it.skills) || !it.skills.length) { fail(`${where}: sim item "${key}" names no skills`); continue; }
+        for (const k of it.skills) if (!SK[k]) fail(`${where}: sim item "${key}" names skill "${k}", which is not in ${FILE}`);
+        if (!it.label) fail(`${where}: sim item "${key}" needs a \`label\`, its words in a teacher's report`);
+        if (page && !page.includes(key)) fail(`${where}: sim item "${key}" is not a check the page sends`);
+        continue;
+      }
       if (!SIM_ITEM.test(key)) fail(`${where}: sim item "${key}" must be day-<n>, check-<n> or stand-<dial>`);
       if (!it || !SKILL_ID.test(String(it.skill))) fail(`${where}: sim item "${key}" needs a skill id (got ${JSON.stringify(it && it.skill)})`);
       if (!it || !Number.isInteger(it.level) || it.level < 1 || it.level > 3) fail(`${where}: sim item "${key}" needs level 1, 2 or 3 (got ${JSON.stringify(it && it.level)})`);

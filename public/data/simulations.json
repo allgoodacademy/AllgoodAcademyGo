@@ -108,6 +108,23 @@
       }
     },
     {
+      "id": "what-did-you-just-tell-it",
+      "name": "What Did You Just Tell It?",
+      "url": "/simulations/what-did-you-just-tell-it/",
+      "present": true,
+      "steps": ["Tuesday's chat", "Who could see it", "Tuesday again", "Thursday's bake sale", "Monday's new app"],
+      "subject": "AI and privacy",
+      "topic": "What a chatbot keeps",
+      "grades": "Grades 6–8",
+      "minutes": "About 15 min",
+      "added": "2026-12-25",
+      "standard": "CASEL Responsible Decision-Making, ISTE 1.2.d",
+      "blurb": "Jordan needs help with a quiz, an essay and a friend. Pick what gets sent to the chatbot, see what it kept, then try it again in an app that asks for more.",
+      "learn": ["A chatbot can keep what you send, and people may read it", "Good help rarely needs who you are or where you are", "A friend's name, photo or words are theirs"],
+      "note": "Both chat apps are made up. Nothing is typed, and no real AI is used.",
+      "hub": {"icon": "message"}
+    },
+    {
       "id": "jolenes-lemonade",
       "name": "Jolene's Lemonade",
       "url": "/educational-games/jolenes-lemonade-challenge/",

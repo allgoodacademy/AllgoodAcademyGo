@@ -120,7 +120,7 @@ export async function openBoard(lesson, { uid, code, group }) {
     }
     function drawLobby() {
         lesson.scene('lobby');
-        body.innerHTML = `<div class="lk-lob"><span class="lk-tag">Live with your class</span><h2 class="sr">Join this class</h2><p class="lk-url">allgoodacademy.com/join</p><p class="lk-code" aria-label="Class code ${esc([...code].join(' '))}">${esc(code)}</p><p class="lk-here" id="lk-here" role="status"></p><div class="lk-seats" id="lk-seats" aria-hidden="true"></div><p class="lk-hint">Students already in your class don't need the code. They see it on their Home.</p></div>`;
+        body.innerHTML = `<div class="lk-lob"><span class="lk-tag">Live with your class</span><h2 class="sr">Join this class</h2><p class="lk-url">allgoodacademy.com/join</p><p class="lk-code" aria-label="Class code ${esc([...code].join(' '))}">${esc(code)}</p><p class="lk-here" id="lk-here" role="status"></p><div class="lk-seats" id="lk-seats" aria-hidden="true"></div><p class="lk-hint">Students already in your class don't need the code. They see it on their Home.</p>${lesson.lobbyText ? `<p class="lk-q">${esc(lesson.lobbyText)}</p>` : ''}</div>`;
         foot.innerHTML = '<button class="lk-ghost" id="lk-back" type="button">Back</button><button class="lk-cta" id="lk-go" type="button">Start the intro</button>';
         $('lk-back').onclick = () => end({ quiet: true });
         $('lk-go').onclick = () => { track('live_start', { itemId: rec.lesson, count: hereOf(rec, ballots) }); go(moves.film(rec)); };
@@ -239,7 +239,7 @@ export async function openBoard(lesson, { uid, code, group }) {
         const c = rec.counts[s.id] || {}, a = answer(s), last = rec.stop === rec.stops.length - 1;
         const of = (r) => `${(r || {})[a] || 0} of ${sum(r)}`;
         const line = c.r2 ? `First vote: ${of(c.r1)} ${esc(lesson.hitWord)}. After talking: ${of(c.r2)}.` : c.r1 ? `${of(c.r1)} of you ${esc(lesson.hitWord)}.` : '';
-        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2><div class="lk-ans"><b>${esc(lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
+        body.innerHTML = `${head(s)}<h2 class="lk-rhead">${esc(s.head)}</h2><div class="lk-ans"><b>${esc(s.answerWord || lesson.answerWord)}</b><span>${words(s.opts.find((o) => o[2]))}</span></div>${s.body}${line ? `<p class="lk-nudge">${line}</p>` : ''}${s.deep ? `<details class="deep"><summary>${esc(lesson.deepWord)}</summary>${s.deep}</details>` : ''}`;
         foot.innerHTML = `<button class="lk-cta" id="lk-next" type="button">${last ? esc(lesson.aloneButton) : `Next ${esc(lesson.stopWord.toLowerCase())}`}</button>`;
         $('lk-next').onclick = () => (last ? own() : openStop(rec.stop + 1));
         lesson.scene('rock', s, rec.stop);

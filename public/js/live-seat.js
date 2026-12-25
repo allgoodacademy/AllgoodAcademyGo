@@ -23,7 +23,7 @@ export function takeSeat(lesson, { code }) {
     el.innerHTML = `<header><b>${esc(lesson.name)}</b><span>Live with your class</span></header><main id="lk-scr" tabindex="-1"></main><p class="sr" id="lk-say" role="status" aria-live="polite"></p>`;
     document.body.appendChild(el);
     const scr = el.querySelector('#lk-scr');
-    let rec = null, uid = null, off = false, solo = false, over = false, key = '', slow = 0, pace = '', sentPace = '', stop = () => {};
+    let rec = null, uid = null, off = false, solo = false, over = false, lobbied = false, key = '', slow = 0, pace = '', sentPace = '', stop = () => {};
     // This student's letters, by "stop|round": what they tapped, and what the class has on record.
     const mine = {}, kept = {};
     const say = (t) => { const s = el.querySelector('#lk-say'); if (s.textContent !== t) s.textContent = t; };
@@ -51,7 +51,7 @@ export function takeSeat(lesson, { code }) {
         const p1 = mine[at(1)], pick = lastPick();
         const picked = (l) => `You picked <b>${l}</b>.`;
         switch (rec.phase) {
-        case 'lobby': return put(mid('You\'re in.', 'Eyes on the board. It starts soon.'), 'You\'re in. Eyes on the board. It starts soon.');
+        case 'lobby': put(mid('You\'re in.', 'Eyes on the board. It starts soon.'), 'You\'re in. Eyes on the board. It starts soon.'); return lobby();
         case 'film': return put(mid('Eyes on the board', isBefore(rec) ? 'The next question comes right after this.' : 'Your first question comes right after this.'), 'Eyes on the board.');
         case 'vote': return drawVote(s, p1, fresh);
         case 'count':
@@ -62,10 +62,21 @@ export function takeSeat(lesson, { code }) {
         case 'talk': return put(mid('Talk it over', `${p1 ? `${picked(p1)} ` : ''}${esc(lesson.talkSeat)}`, '<p class="lk-note">You\'ll vote again in a minute.</p>'), 'Talk it over with someone near you.');
         case 'rock': {
             const right = s.opts.find((o) => o[2]), id = pick && choiceOf(rec, rec.stopId, pick), hit = id === right[0], w = id && s.opts.find((o) => o[0] === id);
-            return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : lesson.answerWord}: ${right[1]}${right[3] ? ` ${right[3]}` : ''}`);
+            return put(`<h1 class="sr">${esc(s.title)}</h1>${w ? `<div class="lk-you${hit ? ' rock' : ''}"><small>${hit ? esc(lesson.agreeWord) : 'You picked'}</small>${words(w)}</div>` : ''}${hit ? '' : `<div class="lk-you rock"><small>${esc(s.answerWord || lesson.answerWord)}</small>${words(right)}</div>`}${lesson.take(s, hit)}<p class="lk-note">Eyes on the board for the rest.</p>`, `${hit ? lesson.agreeWord : s.answerWord || lesson.answerWord}: ${right[1]}${right[3] ? ` ${right[3]}` : ''}`);
         }
         default: return undefined;
         }
+    }
+    // Optional (AA-216): something the student does alone while the class joins. `lesson.lobby()` gives
+    // (box, done) => {}, or null when there is nothing (more) to do. What they do stays with the lesson,
+    // in their own saved place: never on the class's record or a ballot. When the class moves on, the
+    // screen does too, done or not.
+    async function lobby() {
+        if (!lesson.lobby || lobbied) return;
+        const run = rec.run, open = await lesson.lobby();
+        if (!open || lobbied || over || solo || off || !rec || rec.run !== run || rec.phase !== 'lobby' || scr.querySelector('.lk-lobby')) return;
+        put('<div class="lk-lobby"></div>', 'You\'re in. There\'s something to do on your screen while the class joins.');
+        open(scr.querySelector('.lk-lobby'), () => { lobbied = true; if (rec && rec.phase === 'lobby') draw(true); });
     }
     function drawVote(s, p1, fresh) {
         const order = rec.order[rec.stopId], two = rec.round === 2;

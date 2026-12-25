@@ -1445,8 +1445,9 @@ export const SKILL_RETEACH_BELOW = 0.7;
                       them. The two phases are two items of the same skill, so El Mundial's
                       Embarque → Aduana reads as growth per skill.
    Estampas niveles are keyed by item id and keep their own report (skillItemsFor). */
-/*   l<level>-<move>  one on-your-own answer of a Skills Lab (AA-166): sim_check's item. */
-export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+)$/i;
+/*   l<level>-<move>  one on-your-own answer of a Skills Lab (AA-166): sim_check's item.
+     mon-<rule>       one of Monday's three results in What Did You Just Tell It? (AA-216), also sim_check's. */
+export const ROUND_KEY = /^(?:(?:cat|scn|stop|puerta|part|emb|adu):[a-z0-9][a-z0-9_.-]*|l\d-[a-z]+|mon-[a-z]+)$/i;
 export const STORY_KEY = /^(puerta|part|emb|adu):/i;
 /* "¿Qué tenemos que hacer con la basura?" -> "que-tenemos-que-hacer-con-la-basura". Mirrored in
    scripts/check-modules.js, which holds every part: key to a real stop. */
@@ -1908,13 +1909,14 @@ export function drillSim(sim, students = []) {
     const checks = Object.entries((isRoundItems(sim.items) && sim.items) || {}).map(([key]) => {
         const rs = students.map((s) => firstRounds(s, sim.id).find((r) => r.key === key)).filter(Boolean);
         const right = rs.filter((r) => r.correct).length;
-        return { key, answered: rs.length, right, rate: rs.length ? Math.round((right / rs.length) * 100) : null };
+        return { key, label: skillLabItem(key, sim.items), answered: rs.length, right, rate: rs.length ? Math.round((right / rs.length) * 100) : null };
     });
     return { kind: 'sim', skillLab: sim.kind === 'skill-lab', checks, n, played, finished, steps, predictions, eventsKnown, presentSessions: presentSessions.size };
 }
 
-/* A Skills Lab item in a teacher's words: 'l2-plan' -> "Level 2, Plan it". */
-export const skillLabItem = (key) => String(key).replace(/^l(\d)-([a-z])([a-z]*)$/i, (x, n, a, b) => `Level ${n}, ${a.toUpperCase()}${b} it`);
+/* A graded sim answer in a teacher's words: the registry item's own `label`, or for a Skills Lab
+   'l2-plan' -> "Level 2, Plan it". */
+export const skillLabItem = (key, items) => (items && items[key] && items[key].label) || String(key).replace(/^l(\d)-([a-z])([a-z]*)$/i, (x, n, a, b) => `Level ${n}, ${a.toUpperCase()}${b} it`);
 
 /* "Worth five minutes tomorrow": ONE sentence, built from a template and real labels,
    naming the step or scenario with the weakest result. No AI. Null when nothing has been
@@ -1941,9 +1943,9 @@ export function worthFiveMinutes(drill, { name = '', lessonName = '' } = {}) {
         if (!drill.low.length) return null;
         return `${drill.low.length} student${drill.low.length === 1 ? '' : 's'} scored under ${GAME_LOW_PCT}% in ${name || 'this game'}.${lessonName ? ` ${lessonName} teaches what it checks.` : ''}`;
     }
-    if (drill.kind === 'sim' && drill.skillLab) {
+    if (drill.kind === 'sim' && (drill.skillLab || (drill.checks || []).length)) {
         const w = drill.checks.filter((c) => c.answered).sort((a, b) => a.rate - b.rate || b.answered - a.answered)[0];
-        return w && w.rate < 100 ? `Only ${w.rate}% got "${skillLabItem(w.key)}" right on the first try. Open it in Present mode and do that part together.` : null;
+        return w && w.rate < 100 ? `Only ${w.rate}% got "${w.label || skillLabItem(w.key)}" right on the first try. Open it in Present mode and do that part together.` : null;
     }
     if (drill.kind === 'sim') {
         const weakest = drill.predictions.slice().sort((a, b) => a.rate - b.rate || b.revealed - a.revealed)[0];
@@ -2137,7 +2139,8 @@ export function itemFromRegistry(entry, id, moduleData = {}) {
         mastery: masteryRule(entry),
         ...(video ? { series: entry.series || null } : {}),
         // A Skills Lab (AA-166): its report counts each on-your-own item.
-        ...(entry.shelf ? { items: entry.items || null, present: entry.present === true } : {}),
+        // So does a sim whose items name catalog skills (AA-216).
+        ...(entry.shelf || (entry.type === 'sim' && isRoundItems(entry.items)) ? { items: entry.items || null, present: entry.present === true } : {}),
     };
 }
 

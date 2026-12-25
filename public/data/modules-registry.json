@@ -1871,6 +1871,39 @@
       "status": "reviewed"
     },
     {
+      "id": "what-did-you-just-tell-it",
+      "name": "What Did You Just Tell It?",
+      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:fae5adc65a39"},
+      "type": "sim",
+      "classFormat": "live",
+      "liveStops": [
+        {"id": "all-three", "title": "Quiz on Friday", "choices": ["school", "phone", "photo", "none"], "answer": "none", "skill": null},
+        {"id": "who-reads", "title": "After you hit send", "choices": ["nobody", "computer", "people"], "answer": "people", "skill": null},
+        {"id": "one-safe", "title": "The English essay", "choices": ["teacher", "login", "safe"], "answer": "safe", "skill": null},
+        {"id": "friend", "title": "A text from a friend", "choices": ["shot", "name", "friend"], "answer": "friend", "skill": null}
+      ],
+      "icon": "lesson",
+      "thumb": "/assets/thumbs/what-did-you-just-tell-it-v1.svg",
+      "pack": null,
+      "url": "/simulations/what-did-you-just-tell-it/",
+      "simulationId": "what-did-you-just-tell-it",
+      "present": true,
+      "stream": "tell",
+      "eventPrefix": "sim",
+      "stepsTotal": 5,
+      "durationMinutes": 15,
+      "events": ["module_complete", "module_open", "present_mode", "sim_check", "sim_finish", "sim_predict", "sim_run", "sim_score", "sim_start", "step"],
+      "mastery": null,
+      "evidence": [],
+      "skillTags": [],
+      "items": {
+        "mon-details": {"skills": ["dc.privacy.chatbot-details"], "label": "Kept their own details out"},
+        "mon-enough": {"skills": ["dc.privacy.enough-to-help"], "label": "Gave the app enough to help"},
+        "mon-friends": {"skills": ["dc.privacy.friends-info"], "label": "Kept a friend's details out"}
+      },
+      "status": "reviewed"
+    },
+    {
       "id": "el-viaje",
       "name": "El Viaje",
       "shareCopy": {"what": "you'll handle a lost bag and a job interview in Spanish.", "lookFor": "what was going on versus what happened once.", "shareQuestion": "What helped you understand when a word was new?", "skills": ["es.grammar.past.background-event"], "reviewedFor": "sha256:873bc07c7b7b"},

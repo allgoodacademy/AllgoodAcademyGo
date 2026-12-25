@@ -534,6 +534,31 @@
         "step": 3
       }
     },
+    "dc.privacy.enough-to-help": {
+      "name": "Give a chatbot only what it needs",
+      "studentName": "Just enough to help",
+      "canDo": "I can give a chatbot enough to help me without telling it who or where I am.",
+      "standards": [
+        "CASEL Responsible Decision-Making",
+        "ISTE 1.2.d"
+      ],
+      "reteach": {
+        "module": "what-did-you-just-tell-it",
+        "step": "mon-enough"
+      }
+    },
+    "dc.privacy.friends-info": {
+      "name": "Keep friends' details out of chatbots",
+      "studentName": "Keep friends out of bots",
+      "canDo": "I can ask a chatbot about a friend without sharing their name, photos or messages.",
+      "standards": [
+        "CASEL Responsible Decision-Making"
+      ],
+      "reteach": {
+        "module": "what-did-you-just-tell-it",
+        "step": "mon-friends"
+      }
+    },
     "sel.self.trusted-adult": {
       "name": "Bring it to a person",
       "studentName": "Bring it to a person",

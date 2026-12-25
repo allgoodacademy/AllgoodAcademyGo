@@ -29,7 +29,7 @@ export const GROUPS = [
     { name: 'What you post', ids: ['dc.brand.audience', 'dc.brand.fix-at-source'] },
     // AA-142: the AI Decisions labs' skills (Check AI sources stays under Checking what's true).
     { name: 'Using AI well', ids: ['dc.ai.hints-not-answers', 'dc.ai.task-purpose', 'sel.self.quiz-yourself', 'dc.ai.follow-class-rule', 'dc.ai.check-claims', 'dc.ai.keep-fix-drop',
-        'dc.ai.agreeable-vs-helpful', 'dc.ai.built-to-keep-you', 'dc.privacy.chatbot-details', 'sel.self.trusted-adult', 'dc.ai.likeness-consent', 'dc.ai.say-how-ai-helped', 'dc.ai.include-with-check'] },
+        'dc.ai.agreeable-vs-helpful', 'dc.ai.built-to-keep-you', 'dc.privacy.chatbot-details', 'dc.privacy.enough-to-help', 'dc.privacy.friends-info', 'sel.self.trusted-adult', 'dc.ai.likeness-consent', 'dc.ai.say-how-ai-helped', 'dc.ai.include-with-check'] },
     // AA-204: the Real World Ready labs' skills, under each lab's own topic name (registry `topic`).
     { name: 'Money', ids: ['fin.money.fair-split', 'fin.money.pressure-sale', 'fin.money.real-price', 'fin.money.terms-first', 'fin.money.enough', 'fin.money.ask'] },
     { name: 'Handling conflict', ids: ['sel.conflict.third-option', 'sel.conflict.effective-over-right', 'sel.conflict.name-pattern', 'sel.conflict.stay-out', 'sel.conflict.repair'] },

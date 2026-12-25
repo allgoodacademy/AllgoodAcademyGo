@@ -71,6 +71,7 @@ A parent can turn **activity** off; **progress** stays, because lessons need it.
 | `highestUnlocked`, `pageCompletion`, `state` (JSON string), `v` | A lab's resume point and per-page state (`AuthCore.saveModuleProgress`). | Resume where the student left off; Mission Control's "Step N of M". | Admin · Teacher · Student | With the account |
 | `step`, `stepsTotal` | A story's position (`story-tracking.js`). | Same, for the Español stories. | Admin · Teacher · Student | With the account |
 | `v`, `step`, `stepsTotal`, `state`, `completed` in `the-dig` (AA-180, 2026-12-23) | The Dig's saved place, in the fields Start It uses. `step`: Cases done (a skipped Challenge counts), then Red Mesa, of `stepsTotal` (7, or 6 for Grades 3 to 5). `state`: `{ level, picks: {caseId: optionId}, sat }`, option ids only, never typed text; `sat` 1 = the Challenge skipped. `completed` once the dig report is ready; never written over after that. Never saved in Present mode, for a signed-in teacher or in a teacher's preview. Reports still read The Dig from its sessions. | Keep going and Resume on Home, on any device. | Admin · Teacher · Student | With the account |
+| `v`, `step`, `stepsTotal`, `state`, `completed` in `what-did-you-just-tell-it` (AA-216, 2026-12-25) | That simulation's saved place, in the same fields. `step`: parts done, of 5. `state`: `{ f1, f2, sent, off, first, why, live }`: which numbered parts of a made-up message the student cut before and after, the ids of what they tapped, what they took off the app's memory list, each skill's first Monday (`[1 or 0, when]`), their pick at the last question, and the votes their class did together (a place, never an answer). Ids and numbers only: nothing on the page can be typed. Never saved in Present mode, for a signed-in teacher or in a teacher's preview; never written over once `completed`. | Keep going and Resume on Home, on any device; before and after on the student's own ending. | Admin · Teacher · Student | With the account |
 | `checks` | A story's Embarque / Aduana check results (`story-tracking.js`). | Mission Control's Español report. | Admin · Teacher · Student | With the account |
 | `completed`, `finishedCount`, `lastFinishedAt` | A finished game (`game-finish.js`). | The dashboard's "finished" tick for games. | Admin · Teacher · Student | With the account |
 | `video`, `pct`, `mode`, `answers`, `skipped`, `tallied`, `stopsAnswered`, `completed`, `finishedAt` | A Watch + Answer video (AA-129, `watch-answer.js`): `video: true`; `pct` the furthest point reached by playing (0–100; seeking doesn't count); `mode` how it was last watched (`answer`, `watch`, `think`); `answers` `{stopId: [optionId]}` (**option ids only: no typed answer exists anywhere**); `skipped` `{stopId: true}`; `tallied` `{stopId: true}` (this answer is in the class tally, so it is counted once); `completed` once finished (Answer to finish: every stop answered and the end reached; Just watch: 95% watched; Watch + think: 95% watched with every stop answered or skipped). | Resume and the end card; Mission Control's video report (who started, % watched, finished, each student's picks). | Admin · Teacher · Student | With the account |
@@ -298,6 +299,19 @@ Its first tries are also kept in `module_progress/start-it` (`state`), the share
 | `sim_finish` | Jordan's story is over, every time (`rounds`, `correct` of 3, `minutes`, `replay`). | Finish rate and time on task. |
 
 Its first tries are also kept in `module_progress/make-the-call` (`state`), as above.
+
+**What Did You Just Tell It?** (`sim_*`, stream `tell`, AA-216, WT1, 2026-12-25): the shared sim kit. Every event carries `sim: "what-did-you-just-tell-it"` and `v: "1"`; no new event or meta key. They carry item ids and choices, never a word the student saw or sent, and nothing on the page can be typed. A vote in a live class sends nothing. Admin · Teacher. 2 years.
+
+| Event | When, and its meta | Decision it serves |
+|---|---|---|
+| `sim_start` | The first screen was passed, once a run (`mode` solo / live). | How many students start. |
+| `sim_predict` | A message was sent (`item` its scene, `try`, `choices`: part ids, `count` of private parts), or a practice question was answered (`item` `who-sees`, `r2`, `why` and the tap-to-find ones; `choice` or `choices`, `right`, `wrong`, `total`, `match`), or the app's Memory was opened (`item` `memory-open`, `count`). Practice, never evidence. | Which messages students overshare in, and whether practice is needed. |
+| `sim_run` | The first practice pick, where every choice gives something away (`item` `r1`, `choice`). | Which slip is most common. |
+| `sim_score` | The before and after messages (`item` `before` / `after`, `run` cold / beat, `right`, `total`, `choices`: the parts cut), and what Tuesday left in memory (`item` `tuesday`, `count`). | Growth from before the lesson to after it. |
+| `sim_check` | Each of the three skills, once Monday is over (`item` `mon-details` / `mon-enough` / `mon-friends`, `match`, `firstTry`). Only `firstTry: true`, the first Monday, counts toward a skill. | What each student can do alone. |
+| `sim_finish` | The ending opened, once a run. | Finish rate. |
+
+`present_mode` is the shared event. The first tries are also kept in `module_progress/what-did-you-just-tell-it` (`state`), as above.
 
 ### Help Center (`help_*`, stream `help`)
 
