@@ -2556,6 +2556,55 @@ console.log('\nSKILL BADGES (11c, AA-141) — a student reads back their own Esp
   });
 }
 
+// TRY IT AGAIN (AA-208): users/{uid}/second_tries/{question id}, the student's own, written once.
+{
+  console.log('\nTRY IT AGAIN (AA-208)');
+  const as = (uid, claims = { firebase: { sign_in_provider: 'anonymous' } }) => env.authenticatedContext(uid, claims).firestore();
+  const kid = as('try_kid'), stranger = as('try_other'), teacher2 = as('try_teacher_2', { email: 'try-other@school.org' });
+  const T = (db, id, uid = 'try_kid') => doc(db, 'artifacts', APP, 'users', uid, 'second_tries', id);
+  const good = () => ({ skill: 'dc.security.sign-out', lesson: 'ddc', choice: 1, right: true, at: serverTimestamp() });
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(CLASS(db, 'TRYS22'), { teacherUid: 'try_teacher_2', teacherName: 'Mr Other', createdAt: 1 });
+    await setDoc(U(db, 'try_teacher_2'), { role: 'teacher', classroomCode: 'TRYS22' });
+    await setDoc(U(db, 'try_kid'), { role: 'student', classroomCode: 'KM7QPD', displayName: 'Try Kid' });
+    await setDoc(MEMBER(db, 'KM7QPD', 'try_kid'), { classroomCode: 'KM7QPD', uid: 'try_kid', joinedAt: 1 });
+  });
+  await it('a student saves their own answer, once: no second write, no change, no delete', async () => {
+    await assertSucceeds(setDoc(T(kid, 'security-sign-out-1'), good()));
+    await assertFails(setDoc(T(kid, 'security-sign-out-1'), good()));
+    await assertFails(setDoc(T(kid, 'security-sign-out-1'), { right: false }, { merge: true }));
+    await assertFails(deleteDoc(T(kid, 'security-sign-out-1')));
+    await assertSucceeds(setDoc(T(kid, 'security-sign-out-2'), { ...good(), choice: 0, right: false }));
+  });
+  await it('exactly those fields and shapes, nothing typed, nothing under it', async () => {
+    const { right, ...noRight } = good();
+    for (const bad of [{ ...good(), note: 'typed words' }, noRight, { ...good(), skill: 'I want to sign out' }, { ...good(), skill: 7 }, { ...good(), lesson: 'My lesson!' }, { ...good(), lesson: 'a'.repeat(61) },
+      { ...good(), choice: 3 }, { ...good(), choice: -1 }, { ...good(), choice: '1' }, { ...good(), choice: 1.5 }, { ...good(), right: 'yes' }, { ...good(), at: 5 }, { ...good(), at: Timestamp.fromMillis(1) }]) await assertFails(setDoc(T(kid, 'money-fair-split-1'), bad));
+    await assertFails(setDoc(T(kid, 'Some typed words'), good()));
+    await assertFails(setDoc(doc(kid, 'artifacts', APP, 'users', 'try_kid', 'second_tries', 'x', 'more', 'y'), { a: 1 }));
+  });
+  await it('nobody else writes one: a stranger, the class\'s teacher, another teacher', async () => {
+    for (const db of [stranger, teacher, teacher2]) {
+      await assertFails(setDoc(T(db, 'money-fair-split-1'), good()));
+      await assertFails(deleteDoc(T(db, 'security-sign-out-1')));
+    }
+  });
+  await it('the student and the class\'s teacher read them; a stranger and another teacher cannot', async () => {
+    for (const db of [kid, teacher]) {
+      await assertSucceeds(getDoc(T(db, 'security-sign-out-1')));
+      await assertSucceeds(getDocs(collection(db, 'artifacts', APP, 'users', 'try_kid', 'second_tries')));
+    }
+    for (const db of [stranger, teacher2]) await assertFails(getDoc(T(db, 'security-sign-out-1')));
+  });
+  await it('with activityOff none can be saved; everything else under the profile still can', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(U(ctx.firestore(), 'try_kid'), { activityOff: true }, { merge: true }));
+    await assertFails(setDoc(T(kid, 'money-fair-split-1'), good()));
+    await assertSucceeds(setDoc(doc(kid, 'artifacts', APP, 'users', 'try_kid', 'module_progress', 'ddc'), { completed: true }));
+    await assertSucceeds(deleteDoc(doc(kid, 'artifacts', APP, 'users', 'try_kid', 'module_progress', 'ddc')));
+  });
+}
+
 // ACTIVITY DETAILS OFF (AA-192). activityOff is server-only; with it on, the activity record
 // can't be written (an old tab or a cached script included), and progress still can.
 {

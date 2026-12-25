@@ -44,6 +44,7 @@ export function placeName(s, all) {
     const row = all.registry.find((m) => m.id === s.module);
     const meta = all.moduleData[s.module];
     const name = row ? moduleName(row) : s.module;
+    if (s.second) return `${name}, a new question`;   // AA-208: a second chance
     if (!meta || !/^\d+$/.test(s.key)) return name;
     return meta.kind === 'challenge' ? `${name}, scenario ${Number(s.key) + 1}` : `${name}, Case ${Number(s.key) + 1}`;
 }
@@ -51,6 +52,7 @@ export function placeName(s, all) {
 /* Jodi names what they did; she never grades. */
 export function jodiLine(b, all) {
     const there = all.registry.find((m) => m.id === b.shownIn[0].module);
+    if (b.shownIn[0].second) return `You went back for ${there ? there.name : 'an earlier lesson'}, and here you made the strong call the first time. That's not luck, honey. That's you.`;
     return `You made the strong call the first time, in ${there ? there.name : 'an earlier lesson'} and again here. That's not luck, honey. That's you.`;
 }
 

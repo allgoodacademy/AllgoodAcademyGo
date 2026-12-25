@@ -511,7 +511,7 @@ export const ARTICLES = [
         steps: [
             'Press your initial at the top right, then **My badges**. Or open **My skills** on Home and press **See my badges**.',
             'Milestone badges are for finishing things: lessons, games, whole Lab Packs, Challenges, historias and videos.',
-            'Every badge says how to earn it, right on the badge.',
+            'Every badge says how to earn it, right on the badge. Missed a skill? Some give you a new question on another day.',
         ],
         words: 'badges awards earn unlock see all profile',
     },
@@ -522,11 +522,12 @@ export const ARTICLES = [
             'On **Home**, press **My skills**. Switch between **Chart**, **Growth** and **Cards** to see your skills three ways. Press an area, then a skill, to read what it means and see its next lesson.',
             'Press **Help me pick a mission** to choose a skill to work on. **Start** opens the lesson for it. If you\'re in a class, your teacher can see your mission. You can change or remove it any time.',
             'You earn a skill badge when you get the skill right on the first try in two different lessons, like a Lab and its Challenge. After one, it says **On its way · 1 of 2 lessons**.',
+            'Missed one? For some skills a new question opens the next day. Press **Try it again**, on Home or in **My skills**. Get it right and it counts for the lesson you missed.',
             'A skill that\'s On its way or Not yet has a button to the lesson where you can show it next.',
             'A **Badge earned** stays yours for good. Finishing things earns milestone badges, never a skill badge. Your badges aren\'t a grade.',
         ],
-        words: 'mission goal goals pick a mission chart growth cards can say skills my skills my badges badge milestone shown on its way not yet next lesson first try',
-        dynamic: ['Help me pick a mission', 'My skills', 'See my badges', 'Start', 'Chart', 'Growth', 'Cards'],
+        words: 'mission goal goals pick a mission chart growth cards can say skills my skills my badges badge milestone shown on its way not yet next lesson first try try it again missed wrong second chance new question tomorrow',
+        dynamic: ['Try it again', 'Help me pick a mission', 'My skills', 'See my badges', 'Start', 'Chart', 'Growth', 'Cards'],
     },
 ];
 

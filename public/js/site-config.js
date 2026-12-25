@@ -26,7 +26,12 @@
 //
 // MY SKILLS VIEWS (AA-206, 2026-12-24): which views the My skills panel on student Home offers.
 // Take one out of SKILL_VIEWS and its tab is gone; with one left, the tabs hide. The same everywhere.
+//
+// TRY IT AGAIN (AA-208, 2026-12-25): SECOND_TRIES offers a student one new question, on a later day,
+// about a skill they missed. false: nothing is offered and the question file is never loaded. Badges
+// already earned this way stay earned. The same everywhere.
 (function () {
+    var SECOND_TRIES = true;
     var SKILL_VIEWS = ['chart', 'growth', 'cards'];
     var PRODUCTION_ESPANOL_CHECKS = true;
     var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true };
@@ -68,6 +73,7 @@
         teachLiveFor: function (user, lesson) { return PRODUCTION_TEACH_LIVE[lesson] === true || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         staging: staging || local,
         SKILL_VIEWS: Object.freeze(SKILL_VIEWS),
+        SECOND_TRIES: SECOND_TRIES,
         ESPANOL_CHECKS_ON: CHECKS_ON,
         // True only when ?checks=preview is on the URL. On its own it turns nothing on.
         checksPreviewAsked: previewAsked,

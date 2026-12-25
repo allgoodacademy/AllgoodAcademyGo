@@ -7,7 +7,9 @@
 //
 //   the bar    no mission     "What do you want to be able to do?", three skills, My skills
 //              a mission      the medal, the canDo line, "My mission, 1 of 2 lessons", Start, My skills
-//              missed it      "Not there yet, and that's okay. Here's another way.", the other lesson
+//              missed it      "Not there yet, and that's okay. A new question opens tomorrow.", and on a
+//                             later day "Try it again" (below). A skill with no questions: "Here's
+//                             another way.", the other lesson
 //              earned         "Now you can say it:", once, then the mission is cleared
 //   the panel  tabs: Chart, Growth, Cards (which are on: site-config.js SKILL_VIEWS; one left, no
 //              tabs) > one area's skills > one skill; or the pick view, three missions at a time.
@@ -24,14 +26,20 @@
 // (ag_skill_goal), nothing is written to the profile and no event is sent. A teacher looking at
 // the student side (aa_asstu) is kept off the record the same way.
 //
+// TRY IT AGAIN (AA-208, TA1; design "Try it again v1.0"): one new question about a missed skill, in
+// the panel, on a later day. When it is offered and what a right answer counts for is
+// skill-badges-core.js secondChance() and badgeStates(); the questions are /data/second-questions.json;
+// the answer is stored once by skill-badges.js saveSecondTry(), and nothing on the page changes until
+// it is. Never offered with activity tracking off, to a teacher looking, or with SECOND_TRIES off.
+//
 // EVENTS (Telemetry.note, one event each, no visit; docs/data-dictionary.md): skills_bar_show
 // (once per visit), skills_bar_open, skills_view (which view: once per visit for the one the panel
-// opens on, then on each switch), goal_set, goal_start, goal_earned, goal_cleared.
+// opens on, then on each switch), second_try_open, second_try_answer, goal_set, goal_start, goal_earned, goal_cleared.
 import * as ST from '/dashboard/skill-tiles.js';
-import { nextFor, moduleName } from '/js/skill-badges.js';
-import { badgeStates, areaOf } from '/js/skill-badges-core.js';
-import { studentFacts, chart, finishesAll, goalOrder, picks, readGoal, missedSince, canStillEarn, goalable, viewsOn, openingView, answer, PICKS, NEED } from '/dashboard/my-skills-core.js';
-import { DRAW, CAP, esc, medal, pips, markHTML, areaHTML, lineChart } from '/dashboard/my-skills-views.js';
+import { nextFor, moduleName, saveSecondTry } from '/js/skill-badges.js';
+import { badgeStates, areaOf, dayKey } from '/js/skill-badges-core.js';
+import { studentFacts, chart, finishesAll, goalOrder, picks, readGoal, missedSince, canFinish, secondChance, reviewOf, nextMark, goalable, viewsOn, openingView, answer, PICKS, NEED } from '/dashboard/my-skills-core.js';
+import { DRAW, CAP, NOT_YET, NO_MORE, againSays, reviewLink, tryHTML, esc, medal, pips, markHTML, areaHTML, lineChart } from '/dashboard/my-skills-views.js';
 
 const OPEN_KEY = 'ag_skills_bar';            // '1' while the bar is left open, on this device only
 const VIEW_KEY = 'ag_skills_view';           // the last view used, on this device only
@@ -53,6 +61,7 @@ const START = { ask: 'strongest', range: 'all', sel: '', all: false, area: '', l
 let ui = { ...START };
 let page = 0;                // which three missions the pick view shows
 let picking = false;         // the pick view was asked for
+let trying = null;           // Try it again: { skill, q, lesson, mine, busy, say, done }
 let won = null;              // the goal earned since last time, shown for this visit
 let allowed = false;         // AuthCore.activityAllowed(), asked before every draw
 let M = null;                // this draw's model
@@ -115,12 +124,14 @@ function model(d) {
     let all = ST.badges();
     // Tracking off: no answers are kept, so there is nothing to count. Every skill reads Not yet.
     if (!allowed) all = { ...all, firstTries: [], answered: new Set(), states: badgeStates({ registry: all.registry, catalog: all.catalog }) };
+    if (offRecord() || !all.questions) all = { ...all, questions: [] };
     const f = studentFacts(d);
     const c = chart(all);
     const goal = readGoal(storedGoal(d), all);
     const fin = finishesAll(c.near, all, f);
     return { all, f, c, goal, off: !allowed, seen: f.inClass && !offRecord(), finisher: fin ? moduleName(fin) : '',
-        name, canDo, lesson: moduleName, next: (b) => nextFor(b, all, f), can: (b) => goalable(b.id, all.catalog) && canStillEarn(b, all.registry, all.answered) };
+        name, canDo, lesson: moduleName, next: (b) => nextFor(b, all, f), can: (b) => goalable(b.id, all.catalog) && canFinish(b, all),
+        again: (b) => secondChance(b, all), review: (q) => reviewOf(q, all), triedToday: (b) => (all.secondTries || []).some((t) => t.skill === b.id && dayKey(t.ms) === dayKey(Date.now())) };
 }
 
 // ---------------------------------------------------------------- the bar ------------------
@@ -130,19 +141,46 @@ const toggle = () => `<button type="button" class="mk-btn" id="mk-toggle" aria-e
 const OFF_SAYS = 'Skill badges aren\'t available right now. You can still pick a mission and play every lesson.';
 const modName = (id) => { const r = M.all.registry.find((m) => m.id === id); return r ? moduleName(r) : id; };
 
+const names_ = (l) => l.map((s) => esc(modName(s.module))).join(' and ');
+// "on the first try in X and Y", or "on the first try in X and on a new question about Y".
+function shownWords(b) {
+    const first = b.shownIn.filter((s) => !s.second), again = b.shownIn.filter((s) => s.second);
+    return [first.length ? `on the first try in ${names_(first)}` : '', again.length ? `on a new question for ${names_(again)}` : ''].filter(Boolean).join(' and ');
+}
+/* The bar while a question is open: the skill it is about, whether or not it is the mission. */
+function tryBar(lay) {
+    const b = M.all.states.find((x) => x.id === trying.skill);
+    const { done } = trying;
+    const c = done && M.again(b);
+    const won_ = done && b.state === 'earned';
+    const says = done && !won_ && c && c.left ? ' <span>A different question opens tomorrow.</span>' : '';
+    const words = `<p class="t">${esc(canDo(b.id))}</p><p class="s">${won_ ? 'Now you can say it.' : trying.mine ? 'My mission' : ''} ${pips(b.have)} ${b.have} of ${NEED} lessons.${says}</p>`;
+    const pick = (w) => `<button type="button" class="mk-btn mk-go" data-mk="pick">${w}</button>`;
+    const pic = medal(areaId(b.id), b.state, 44);
+    if (won_) return lay('try', pic, words, M.goal ? '' : pick('Pick my next mission'), `<button type="button" class="mk-btn" data-mk="skills">My skills: ${M.c.earned.length}</button>`);
+    return lay('try', pic, words, done && !(c && c.left) && !M.next(b) ? pick('Pick another mission') : '');
+}
+
 function barHTML() {
     const { goal, c, off } = M;
-    const lay = (state, pic, words, act) => `<div class="mk-bar" data-state="${state}"><div class="mk-pic">${pic}</div><div class="mk-say">${words}</div><div class="mk-act">${act}${toggle()}</div></div>`;
+    const lay = (state, pic, words, act, end = toggle()) => `<div class="mk-bar" data-state="${state}"><div class="mk-pic">${pic}</div><div class="mk-say">${words}</div><div class="mk-act">${act}${end}</div></div>`;
+    if (trying) return tryBar(lay);
     if (won) {
         return lay('won', medal(areaId(won.skill), 'earned', 48),
-            `<p class="s">Now you can say it:</p><p class="t">${said(won.skill)}</p><p class="s">You got it right on the first try in ${won.b.shownIn.map((s) => esc(modName(s.module))).join(' and ')}. It's yours to keep.</p>`,
+            `<p class="s">Now you can say it:</p><p class="t">${said(won.skill)}</p><p class="s">You got it right ${shownWords(won.b)}. It's yours to keep.</p>`,
             '<button type="button" class="mk-btn mk-go" data-mk="pick">Pick my next one</button>');
     }
     if (goal) {
         const pic = medal(areaId(goal.skill), goal.b.state, 44);
         const n = M.next(goal.b);
+        const c2 = M.again(goal.b);
         const line = `<p class="t">${esc(canDo(goal.skill))}</p><p class="s">${off ? 'My mission, kept on this device.' : `My mission ${pips(goal.b.have)} ${goal.b.have} of ${NEED} lessons.`}${M.seen ? ' <span>Your teacher can see this.</span>' : ''}</p>`;
-        if (!n) return lay('stuck', pic, `${line}<p class="s">No other lesson checks this one yet.</p>`, '<button type="button" class="mk-btn mk-go" data-mk="pick">Pick another mission</button>');
+        if (c2 && c2.left) {
+            const says = `${line}<p class="s">${againSays(c2, M.triedToday(goal.b))}</p>`;
+            if (c2.ready) return lay('again', pic, says, `<button type="button" class="mk-btn mk-go" data-mk-try="${esc(goal.skill)}" data-from="bar">Try it again</button>`);
+            return lay('wait', pic, says, n ? goLink(n, goal.skill) : reviewLink(M.review(c2.question), undefined, 'mk-btn'));
+        }
+        if (!n) return lay('stuck', pic, `${line}<p class="s">${c2 ? NO_MORE : 'No other lesson checks this one yet.'}</p>`, '<button type="button" class="mk-btn mk-go" data-mk="pick">Pick another mission</button>');
         if (missedSince(goal, M.all)) return lay('missed', pic, `<p class="s"><b>Not there yet, and that's okay. Here's another way.</b></p>${line}`, goLink(n, goal.skill));
         return lay('goal', pic, line, goLink(n, goal.skill));
     }
@@ -167,6 +205,10 @@ function viewHTML() {
     return safely(() => (ui.area && view !== 'cards' && M.c.areas.some((a) => a.area.id === ui.area) ? areaHTML(M, ui) : DRAW[view](M, ui)));
 }
 function panelHTML() {
+    if (trying) {
+        const b = M.all.states.find((x) => x.id === trying.skill), c = M.again(b), count = M.c.earned.length;
+        return tryHTML(M, { ...trying, b, count, onMark: nextMark(count, M.c.skills.length).from === count, left: c ? c.left : 0 });
+    }
     if (picking) return pickHTML();
     const tabs = ON.length > 1 ? `<div class="mk-tabs" role="tablist" aria-label="How to see my skills">${ON.map((v) => `<button type="button" role="tab" id="mk-tab-${v}" aria-controls="mk-vw" data-mk-tab="${v}" aria-selected="${v === view}" tabindex="${v === view ? 0 : -1}">${TAB[v]}</button>`).join('')}</div>` : '';
     return `<div class="mk-top">${tabs}${safely(() => markHTML(M.c))}</div>
@@ -180,10 +222,10 @@ function pickHTML() {
     const three = picks(order, page);
     const cards = three.map((b) => {
         const n = M.next(b);
-        const bits = H.label(n.module);
+        const bits = n ? H.label(n.module) : {};
         const mins = bits.minutes ? (/^about/i.test(bits.minutes) ? bits.minutes.toLowerCase() : `about ${bits.minutes}`) : '';
         return `<li class="mk-card"><div class="mk-ct">${medal(b.area, b.state, 40)}<h4 id="mk-c-${esc(b.id)}">${esc(canDo(b.id))}</h4></div>
-            <p>${b.have ? 'One lesson to go: ' : 'Starts with '}<b>${esc(moduleName(n.row))}</b>${[bits.kind === 'Challenge' ? '' : bits.kind, mins].filter(Boolean).map((x) => `, ${esc(x)}`).join('')}</p>
+            <p>${!n ? againSays(M.again(b), M.triedToday(b)) : `${b.have ? 'One lesson to go: ' : 'Starts with '}<b>${esc(moduleName(n.row))}</b>`}${[bits.kind === 'Challenge' ? '' : bits.kind, mins].filter(Boolean).map((x) => `, ${esc(x)}`).join('')}</p>
             <button type="button" class="mk-btn" data-mk-goal="${esc(b.id)}" data-from="pick" aria-describedby="mk-c-${esc(b.id)}">Make it my mission</button></li>`;
     }).join('');
     return `<div class="mk-dh"><button type="button" class="mk-btn" data-mk="back"><span aria-hidden="true">‹</span> Back</button><h3 id="mk-view" tabindex="-1">Pick a mission</h3></div>
@@ -218,31 +260,67 @@ function draw(focusId = '') {
     if (out !== html) {
         // A redraw keeps focus where it was: the same control, found again by what it does.
         const a = host.contains(document.activeElement) ? document.activeElement : null;
-        const at = a && (a.id ? `#${a.id}` : ['mk', 'mkGoal', 'mkLine', 'mkArea', 'mkAsk', 'mkRange', 'mkCard', 'mkStart'].filter((k) => a.dataset[k]).map((k) => `[data-${k.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${CSS.escape(a.dataset[k])}"]`)[0]);
+        const at = a && (a.id ? `#${a.id}` : ['mk', 'mkTry', 'mkPick', 'mkGoal', 'mkLine', 'mkArea', 'mkAsk', 'mkRange', 'mkCard', 'mkStart'].filter((k) => a.dataset[k]).map((k) => `[data-${k.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}="${CSS.escape(a.dataset[k])}"]`)[0]);
         html = out;
         host.innerHTML = out;
         drawLine();
         const again = !focusId && at && host.querySelector(at);
         if (again) again.focus({ preventScroll: true });
     }
-    if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus({ preventScroll: true }); if (el.scrollIntoView && el.getBoundingClientRect().top < 80) el.scrollIntoView({ block: 'center' }); } }
+    if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus({ preventScroll: true }); if (el.scrollIntoView && (el.getBoundingClientRect().top < 80 || el.getBoundingClientRect().top > window.innerHeight - 260)) el.scrollIntoView({ block: 'center' }); } }
 }
 function close(redraw = true) {
-    open = false; picking = false; page = 0;
+    open = false; picking = false; trying = null; page = 0;
     ui = { ...START };
     put(OPEN_KEY, null);
     if (redraw) draw('mk-toggle');
 }
 // The view the panel opens on is counted once a visit, whichever way it opened.
-function countView() { if (open && !picking && M && H.onScreen() && !offRecord() && firstTime(VIEWED_KEY)) note('skills_view', { view }); }
+function countView() { if (open && !picking && !trying && M && H.onScreen() && !offRecord() && firstTime(VIEWED_KEY)) note('skills_view', { view }); }
 function openTo(pick) {
     const was = open;
     open = true;
     put(OPEN_KEY, '1');
-    picking = pick;
+    picking = pick; trying = null;
     if (!was) note('skills_bar_open');
     draw(pick ? 'mk-view' : 'mk-toggle');
     countView();
+}
+// ---------------------------------------------------------------- Try it again (AA-208) ----
+function openTry(skill, from) {
+    const b = M.all.states.find((x) => x.id === skill);
+    const c = b && M.again(b);
+    if (!c || !c.left || !c.ready) { draw(); return; }
+    trying = { skill, q: c.question, lesson: c.lesson, mine: !!M.goal && M.goal.skill === skill, busy: false, say: '', done: null };
+    won = null; picking = false; open = true;
+    draw('mk-sit');
+    note('second_try_open', { skill, itemId: c.question.id, from });
+}
+const SAVE_MS = 12000;
+async function answerTry(k) {
+    const t = trying;
+    const choice = t && !t.busy && !t.done && t.q.choices[k];
+    if (!choice) return;                     // a second tap, or one already answered
+    t.busy = true; t.say = 'Saving your answer…';
+    draw();
+    const one = { id: t.q.id, skill: t.skill, lesson: t.lesson, choice: k, right: choice.score === 3 };
+    let kept = null;
+    try {
+        kept = await Promise.race([saveSecondTry(one), new Promise((_, no) => setTimeout(() => no(new Error('too slow')), SAVE_MS))]);
+    } catch (e) { console.warn('[MySkills] answer not saved', e && (e.code || e.message)); }
+    t.busy = false;
+    if (!kept) {
+        t.say = 'Your answer didn\'t save. Try again in a minute.';
+        if (trying === t) draw();
+        return;
+    }
+    t.say = '';
+    t.done = kept;                           // another tab may have answered first: that one counts
+    ST.addSecondTry(kept);
+    if (!kept.already) note('second_try_answer', { skill: t.skill, itemId: t.q.id, right: kept.right });
+    if (trying !== t) { draw(); return; }
+    draw('mk-fb');
+    H.announce(t.q.choices[kept.choice].jodi);
 }
 function switchTo(v) {
     if (!ON.includes(v)) return;
@@ -252,7 +330,7 @@ function switchTo(v) {
     draw(`mk-tab-${v}`);
 }
 
-const PRESS = '#mk-toggle, [data-mk], [data-mk-goal], [data-mk-area], [data-mk-line], [data-mk-start], [data-mk-tab], [data-mk-ask], [data-mk-range], [data-mk-card]';
+const PRESS = '#mk-toggle, [data-mk], [data-mk-goal], [data-mk-area], [data-mk-line], [data-mk-start], [data-mk-tab], [data-mk-ask], [data-mk-range], [data-mk-card], [data-mk-try], [data-mk-pick]';
 function onClick(e) {
     const dot = e.target.closest('.mk-dot');
     if (dot) { caption(dot); return; }
@@ -260,6 +338,8 @@ function onClick(e) {
     if (!t || !M) return;
     const k = t.dataset;
     if (k.mkStart) { onStart(e, t); return; }
+    if (k.mkTry) { openTry(k.mkTry, k.from); return; }
+    if (k.mkPick) { answerTry(Number(k.mkPick)); return; }
     if (k.mkGoal) { setGoal(k.mkGoal, k.from); return; }
     if (k.mkTab) { switchTo(k.mkTab); return; }
     if (k.mkAsk) { ui.ask = k.mkAsk; draw(); const a = answer(M.c, ui.ask, M.finisher); H.announce(`${a.lead} ${a.rest}`.trim()); return; }
@@ -275,6 +355,7 @@ function onClick(e) {
     }
     if (t.id === 'mk-toggle') { if (open) close(); else openTo(false); return; }
     if (k.mk === 'pick') { page = 0; openTo(true); return; }
+    if (k.mk === 'skills') { trying = null; openTo(false); return; }
     if (k.mk === 'all') { ui.all = !ui.all; draw(); return; }
     if (k.mk === 'back') {
         const from = picking ? '' : `mk-a-${ui.area}`;
@@ -334,6 +415,7 @@ export async function render(el, helpers) {
     // Asked on every draw: an account that couldn't be read is asked about again (it fails closed).
     const core = window.AuthCore;
     allowed = core && core.activityAllowed ? await core.activityAllowed() : false;
+    if (offRecord()) trying = null;
     if (!offRecord()) put(GOAL_KEY, null);
     if (!H.onScreen() && !host.dataset.ready) return;
     draw();

@@ -23,8 +23,8 @@
 // Records myskills_open (the event keeps its AA-141 name: it now means "opened My badges") and
 // badge_next_click { skill, moduleId } with Telemetry.note() (one event, no visit: the dashboard is
 // not a module).
-import { mySkillsList, AREAS, areaOf, earnableSkills, countable } from '/js/skill-badges-core.js';
-import { loadBadges, nextFor, goLabel, moduleName } from '/js/skill-badges.js';
+import { mySkillsList, AREAS, areaOf, earnableSkills, countable, secondChance } from '/js/skill-badges-core.js';
+import { loadBadges, loadQuestions, nextFor, goLabel, moduleName } from '/js/skill-badges.js';
 import { badgeHTML, statusLine } from '/js/skill-badge.js';
 import { studentFacts as facts } from '/dashboard/my-skills-core.js';
 
@@ -50,8 +50,10 @@ function card(b, all, f) {
         tail = `<p class="ms-where">Earned in ${esc(names.join(' + '))}</p>`;
     } else {
         const n = nextFor(b, all, f);
-        tail = `<p class="ms-how">${b.state === 'on-its-way' ? 'Right on the first try in 1 of 2 lessons. One more earns the badge.' : 'Get it right on the first try in 2 different lessons.'}</p>`;
+        const c = secondChance(b, all);       // AA-208: the question itself opens on Home
+        tail = `<p class="ms-how">${b.state === 'on-its-way' ? `Right ${b.shownIn[0].second ? '' : 'on the first try '}in 1 of 2 lessons. One more earns the badge.` : 'Get it right on the first try in 2 different lessons.'}</p>`;
         if (n) tail += `<a class="ms-go" href="${esc(n.row.url)}" data-ms-go="${esc(b.id)}" data-ms-mod="${esc(n.module)}">${esc(goLabel(n.row))} <span aria-hidden="true">→</span></a>`;
+        if (c && c.left) tail += `<p class="ms-how">${c.ready ? 'A new question for this one is ready in My skills, on Home.' : 'A new question for this one opens tomorrow in My skills, on Home.'}</p>`;
     }
     return `<li class="ms-card" data-skill="${esc(b.id)}" data-state="${b.state}" data-area="${area.id}">
         <div class="ms-top">${badgeHTML(b.id, b.state, { size: 72, extraClass: 'sb-night' })}
@@ -99,7 +101,7 @@ export async function render(host, d) {
     }
     if (!last) host.innerHTML = '<p class="bd-lede">Looking at what you\'ve done…</p>';
     let all;
-    try { all = await loadBadges(); } catch (e) {
+    try { all = await loadBadges(); all.questions = await loadQuestions(all); } catch (e) {
         host.innerHTML = '<p class="bd-lede">Your skill badges couldn\'t load just now. Try again in a minute.</p>';
         return;
     }

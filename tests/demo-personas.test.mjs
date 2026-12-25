@@ -88,6 +88,12 @@ const CHECKS = {
         // AA-206: her students' goals are in the sample data (Reports and the Students list draw them).
         const goals = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path, d]) => /\/users\/[^/]+$/.test(path) && d.classroomCode === 'RVR4TH' && d.skillGoal).length);
         assert.equal(goals, 5);
+        // AA-208: a remade seed must not leave a sample skill at 0% with an empty bar.
+        await page.evaluate(() => { location.hash = '#reports'; });
+        await page.waitForSelector('.sk-list .sk-p', { timeout: WAIT });
+        const skills = await page.$$eval('.sk-list .sk-row', (els) => els.map((e) => `${e.querySelector('b').textContent}: ${((e.querySelector('.sk-p') || {}).textContent || 'not enough yet').replace(' right on the first try', '')}`));
+        if (process.env.DEMO_SHOTS) console.log(skills.join('\n'));
+        assert.deepEqual(skills.filter((x) => / 0%/.test(x)), [], 'no skill in 4th period is at 0%');
     },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
@@ -169,8 +175,8 @@ const CHECKS = {
         await page.keyboard.press('Escape');
         await page.waitForSelector('#save-modal', { state: 'hidden', timeout: WAIT });
         // AA-206 (IC1): the My skills bar, closed, on Rae's goal; open, 4 and 3, as My badges says.
-        await page.waitForSelector('.mk-bar[data-state="goal"]', { timeout: WAIT });
-        assert.match(await page.textContent('.mk-bar'), /sign out of my accounts.*My mission\s+1 of 2 lessons\./s);
+        await page.waitForSelector('.mk-bar[data-state="again"]', { timeout: WAIT });
+        assert.match(await page.textContent('.mk-bar'), /sign out of my accounts.*My mission\s+1 of 2 lessons\..*A new question is ready\..*Try it again/s);
         await page.click('#mk-toggle');
         assert.match(await page.textContent('.mk-ins'), /^Staying safe\. You've earned 4 of its \d+ skills\./);
         await page.click('#mk-tab-growth');
@@ -189,7 +195,7 @@ const CHECKS = {
         assert.ok(cards.every((c) => c.name.trim()), 'a text name beside every badge');
         assert.ok(!cards.some((c) => /trusted-adult|reach-out/.test(c.id)), 'no badge for the two hard-feelings skills');
         const way = cards.find((c) => c.id === 'dc.security.sign-out');
-        assert.match(way.go, /^Play Digital Decisions Challenge/, 'signing out: one more in the Challenge');
+        assert.equal(way.go, '', 'signing out: missed in the Challenge, so the way is the new question (AA-208)');
         const both = async (w) => {
             await page.setViewportSize({ width: w, height: w < 400 ? 720 : 900 });
             await page.waitForTimeout(300);
@@ -205,6 +211,12 @@ const CHECKS = {
         assert.ok(await page.locator('#sc-milestones .bd-medal[data-badge="first-steps"][data-earned="true"]').count(), 'First Steps: Rae finished a lesson');
         await both(320);
         await page.setViewportSize({ width: 1366, height: 900 });
+        // AA-208 (TA1): she answers it, and the badge is hers. Reset (a reload here) puts it back.
+        await page.evaluate(() => { location.hash = '#home'; });
+        await page.click('.mk-bar [data-mk-try]');
+        await page.click('[data-mk-pick="1"]');
+        await page.waitForSelector('#mk-fb', { timeout: WAIT });
+        assert.match(await page.textContent('.mk'), /Now you can say it\..*My skills: 5.*That's the one\..*That's 5 skills\./s);
         await page.evaluate(() => { location.hash = '#skills'; });
         await page.waitForFunction(() => location.hash === '#badges', null, { timeout: WAIT });
         assert.ok(await page.isVisible('#sc-badges-t'), 'the old My skills link lands on My badges');

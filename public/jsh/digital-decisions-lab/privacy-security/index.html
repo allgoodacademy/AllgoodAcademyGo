@@ -1597,7 +1597,7 @@ body.present .nav-shell.activity{display:none}
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
                 if (window.LabLive.holds()) return;     // a teacher's live board is up
-                if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
+                if (highestUnlocked > 0) scrollToCase(window.LabEnd.caseAsked(highestUnlocked + 1), false);
                 if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
         }

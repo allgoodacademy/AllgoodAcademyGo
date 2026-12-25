@@ -1255,7 +1255,7 @@ window.restoreModuleProgress = async function (data) {
       await sleep(0);
     }
   } finally { REPLAYING = false; restoring = false; }
-  const n = Math.min(reachedMax + 1, TOTAL);
+  const n = window.LabEnd.caseAsked(Math.min(reachedMax + 1, TOTAL));
   if (n > 1) { setProgress(n); scrollToCase(n); }
 };
 
