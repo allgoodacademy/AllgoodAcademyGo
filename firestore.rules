@@ -358,14 +358,36 @@ service cloud.firestore {
     //     consulted to decide authorization. Writing is two rules, one per depth (AA-192), because
     //     launches and scenario_attempts are activity: no new one while activityOff is set. The
     //     profile is read for those two only, so saving a place or a score costs no extra read.
+    //     second_tries is left out of all of it: 2c is the only way to write one.
     match /artifacts/{appId}/users/{userId}/{subcollection}/{docId} {
-      allow create, update: if isOwner(userId) && (subcollection != 'launches' || activityOn(appId, userId));
+      allow create, update: if isOwner(userId) && subcollection != 'second_tries'
+        && (subcollection != 'launches' || activityOn(appId, userId));
     }
     match /artifacts/{appId}/users/{userId}/{subcollection}/{docId}/{inner}/{innerId} {
-      allow create, update: if isOwner(userId) && (inner != 'scenario_attempts' || activityOn(appId, userId));
+      allow create, update: if isOwner(userId) && subcollection != 'second_tries'
+        && (inner != 'scenario_attempts' || activityOn(appId, userId));
+    }
+    // 2c. TRY IT AGAIN (AA-208): one answer to one question, users/{uid}/second_tries/{question id}.
+    //     The student's own, written once: no update and no delete, so the first pick is final and a
+    //     used question stays used. Ids, a choice number, true or false and the server's time: no
+    //     typed text fits. Their class's teacher reads it (#6), like the rest of their answers.
+    match /artifacts/{appId}/users/{userId}/second_tries/{questionId} {
+      allow create: if isOwner(userId) && activityOn(appId, userId)
+        && questionId.matches('^[a-z]+(-[a-z0-9]+)*$') && questionId.size() <= 60
+        && request.resource.data.keys().hasOnly(['skill', 'lesson', 'choice', 'right', 'at'])
+        && request.resource.data.keys().hasAll(['skill', 'lesson', 'choice', 'right', 'at'])
+        && request.resource.data.skill is string && request.resource.data.skill.size() <= 60
+        && request.resource.data.skill.matches('^[a-z]+([.][a-z0-9]+(-[a-z0-9]+)*)+$')
+        && request.resource.data.lesson is string && request.resource.data.lesson.size() <= 60
+        && request.resource.data.lesson.matches('^[a-z0-9]+(-[a-z0-9]+)*$')
+        && request.resource.data.choice is int
+        && request.resource.data.choice >= 0 && request.resource.data.choice <= 2
+        && request.resource.data.right is bool
+        && request.resource.data.at == request.time;
     }
     match /artifacts/{appId}/users/{userId}/{subcollection}/{document=**} {
-      allow read, delete: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isOwner(userId) && subcollection != 'second_tries';
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }

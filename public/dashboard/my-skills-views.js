@@ -4,7 +4,7 @@
 // page, one at a time, each inside a try/catch: a view that throws never takes the bar with it.
 //
 // Every function takes the draw's model, M (my-skills.js model()): c (my-skills-core.js chart()),
-// goal, name(id), canDo(id), next(b), finisher; and ui, what the student pressed: ask, range, sel,
+// goal, name(id), canDo(id), next(b), again(b) (secondChance(), AA-208), review(question), finisher; and ui, what the student pressed: ask, range, sel,
 // all, line.
 //
 // STATES are never color alone: gold is earned, half gold is one lesson to go, a solid muted box is
@@ -42,21 +42,51 @@ export function markHTML(c) {
     return `<p class="mk-next"><span class="mk-five" aria-hidden="true">${dots}</span><span><b>${m.left} more</b> to reach ${m.at} skills</span></p>`;
 }
 
+// ---------------------------------------------------------------- Try it again (AA-208) ----
+export const NOT_YET = 'Not there yet, and that\'s okay.';
+export const NO_MORE = 'That\'s every question we have for this one. Pick another mission and keep going.';
+export const againSays = (c, today) => (c.ready ? 'A new question is ready.' : today ? 'A different question opens tomorrow.' : `${NOT_YET} A new question opens tomorrow.`);
+export const reviewLink = (r, words = 'Review the lesson part', cls = 'mk-link') => (r ? `<a class="${cls}" href="${esc(r.href)}" data-mk-review>${words}</a>` : '');
+/* One question, and what Jodi says once it is answered. t: { q, done (the stored answer, or null),
+   b (the skill's badge now), busy, say, count, onMark, left }. */
+export function tryHTML(M, t) {
+    const { q, done } = t;
+    const ops = q.choices.map((c, k) => (done
+        ? `<div class="mk-op ${k === done.choice ? 'pick' : 'dim'}">${esc(c.text)}${k === done.choice ? '<small>Your answer</small>' : ''}</div>`
+        : `<button type="button" class="mk-op" data-mk-pick="${k}"${t.busy ? ' aria-disabled="true"' : ''}>${esc(c.text)}</button>`)).join('');
+    let after = `<p class="mk-sub" id="mk-say" role="status">${esc(t.say || '')}</p>`;
+    if (done) {
+        const won = t.b.state === 'earned';
+        const more = done.right
+            ? `<p>${won ? `<b>${t.count === 1 ? 'That\'s your first skill.' : `That's ${t.count} skills.`}</b>${t.onMark ? ' You hit your next mark.' : ''}` : '<b>That\'s one lesson.</b> One more and you can say it.'}</p>`
+            : `<p>${t.left ? 'Come back another day for a different question.' : NO_MORE}</p>${reviewLink(M.review(q), undefined, 'mk-btn')}`;
+        after = `<div class="mk-jo"><img src="/assets/jodi/${done.right ? 'jodi-proud' : 'jodi-encouraging'}.svg" alt="Jodi" width="72" height="72"><div><h3 id="mk-fb" tabindex="-1">${done.right ? 'That\'s the one.' : NOT_YET}</h3><p>${esc(q.choices[done.choice].jodi)}</p>${more}</div></div>`;
+    }
+    return `<div class="mk-qh"><span>One new question. About a minute.</span>${done ? '' : reviewLink(M.review(q), 'Review it first')}</div>
+        <p class="mk-sit" id="mk-sit" tabindex="-1">${esc(q.situation)}</p>
+        <div class="mk-ops" role="group" aria-labelledby="mk-sit">${ops}</div>${after}`;
+}
+
 // ---------------------------------------------------------------- one skill, one area ------
 export function lineHTML(b, M, ui) {
     const on = ui.line === b.id;
+    const again = b.state === 'earned' ? null : M.again(b);
+    const pickIt = (cls) => `<button type="button" class="mk-btn${cls}" data-mk-goal="${esc(b.id)}" data-from="line">Make it my mission</button>`;
     let more = '';
     if (on) {
         const n = b.state === 'earned' ? null : M.next(b);
         const mine = M.goal && M.goal.skill === b.id;
         const lesson = n ? `<span class="mk-nx">Next lesson: <a class="mk-link" href="${esc(n.row.url)}" data-name="${esc(n.row.name)}" data-mk-start="${esc(b.id)}" data-mk-mod="${esc(n.module)}">${esc(M.lesson(n.row))}</a></span>` : '';
+        const chance = again && again.left ? `<span>${againSays(again, M.triedToday(b))}</span>${again.ready ? '' : reviewLink(M.review(again.question))}` : '';
         const act = b.state === 'earned' ? '<span>This one\'s yours for good.</span>'
-            : !n ? '<span>No other lesson checks this one yet.</span>'
+            : chance ? `${chance}${mine ? '<span>This is your mission right now.</span>' : M.can(b) ? pickIt('') : ''}${lesson}`
+            : !n ? `<span>${again ? NO_MORE : 'No other lesson checks this one yet.'}</span>`
                 : mine ? `<span>This is your mission right now.</span>${lesson}`
-                    : `${M.can(b) ? `<button type="button" class="mk-btn mk-go" data-mk-goal="${esc(b.id)}" data-from="line">Make it my mission</button>` : ''}${lesson}${M.seen && M.can(b) ? '<span>Your teacher can see your mission.</span>' : ''}`;
+                    : `${M.can(b) ? pickIt(' mk-go') : ''}${lesson}${M.seen && M.can(b) ? '<span>Your teacher can see your mission.</span>' : ''}`;
         more = `<div class="mk-more" id="mk-more"><p>${esc(M.canDo(b.id))}</p>${act}</div>`;
     }
-    return `<li><button type="button" class="mk-line" data-mk-line="${esc(b.id)}" aria-expanded="${on}"${on ? ' aria-controls="mk-more"' : ''}><span class="n">${esc(M.name(b.id))}</span>${pips(b.have)}<span class="s">${words(b)}</span></button>${more}</li>`;
+    const ready = again && again.left && again.ready;
+    return `<li${ready ? ' class="mk-two"' : ''}><button type="button" class="mk-line" data-mk-line="${esc(b.id)}" aria-expanded="${on}"${on ? ' aria-controls="mk-more"' : ''}><span class="n">${esc(M.name(b.id))}</span>${pips(b.have)}<span class="${ready ? 'sr' : 's'}">${words(b)}</span></button>${ready ? `<button type="button" class="mk-btn" data-mk-try="${esc(b.id)}" data-from="line" aria-label="Try it again: ${esc(M.name(b.id))}">Try it again</button>` : ''}${more}</li>`;
 }
 export function areaHTML(M, ui) {
     const a = M.c.areas.find((x) => x.area.id === ui.area);
@@ -124,6 +154,11 @@ export function lineChart(M, ui, width) {
 
 // ---------------------------------------------------------------- Cards --------------------
 export const ROWS = 4;
+/* The first few, and always one with a question ready: it must not wait behind "Show all". */
+const short = (skills, M) => {
+    const ready = skills.filter((b) => { const c = b.state === 'earned' ? null : M.again(b); return c && c.left && c.ready; }).slice(0, ROWS);
+    return [...ready, ...skills.filter((b) => !ready.includes(b))].slice(0, ROWS);
+};
 function cardsView(M, ui) {
     const { c } = M;
     const e = c.earned.length, n = c.near.length;
@@ -133,7 +168,7 @@ function cardsView(M, ui) {
     const s = c.areas.find((a) => a.area.id === ui.sel) || c.areas[0];
     return `<p class="mk-ins mk-alone">${sentence(...says)}</p>
         <div class="mk-split"><ul class="mk-tiles" role="list">${c.areas.map((a) => `<li><button type="button" class="mk-tile" data-mk-card="${a.area.id}" aria-pressed="${a === s}"><span class="h"><span class="num">${a.done} <small>of ${a.total}</small>${andSays(a)}</span>${areaMedal(a, 44)}</span><span class="n">${esc(a.area.name)}</span>${segs(a)}</button></li>`).join('')}</ul>
-        <div class="mk-side"><h3 id="mk-side">${esc(s.area.name)}</h3>${s.total ? `<ul role="list">${(ui.all ? s.skills : s.skills.slice(0, ROWS)).map((b) => lineHTML(b, M, ui)).join('')}</ul>` : '<p>Lessons to try. No badges yet.</p>'}${s.total > ROWS ? `<button type="button" class="mk-btn" data-mk="all" aria-expanded="${!!ui.all}">${ui.all ? 'Show fewer' : `Show all ${s.total}`}</button>` : ''}</div></div>${KEY}`;
+        <div class="mk-side"><h3 id="mk-side">${esc(s.area.name)}</h3>${s.total ? `<ul role="list">${(ui.all ? s.skills : short(s.skills, M)).map((b) => lineHTML(b, M, ui)).join('')}</ul>` : '<p>Lessons to try. No badges yet.</p>'}${s.total > ROWS ? `<button type="button" class="mk-btn" data-mk="all" aria-expanded="${!!ui.all}">${ui.all ? 'Show fewer' : `Show all ${s.total}`}</button>` : ''}</div></div>${KEY}`;
 }
 
 export const DRAW = { chart: chartView, growth: growthView, cards: cardsView };

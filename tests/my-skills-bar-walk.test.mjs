@@ -16,6 +16,9 @@
 //   5. A saved student: the mission set on one device shows on another. Their class's teacher sees it
 //      (Students, the student's panel, Reports); another teacher can't.
 //   6. Activity tracking off: the mission stays in the browser, the profile and the events hold nothing.
+//   7. Try it again (AA-208): Rae's missed "Sign out". By keyboard, right: the badge, its date, My
+//      badges, the teacher's panel. Not yet: tomorrow, then no questions left. A save that fails, a
+//      double tap, two tabs, a question file that won't load, the switch off, tracking off.
 // axe (WCAG 2.1/2.2 AA) runs on every state. LIVE_SHOTS=<dir> saves screenshots.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +38,7 @@ const CODE = `MK${RUN}`, OTHER = `MX${RUN}`;
 before(async () => { if (!skip) await setUp(); });
 after(tearDown);
 
-const events = async (uid) => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((x) => x.data()).filter((e) => /^(goal_|skills_)/.test(e.event));
+const events = async (uid) => (await db.collection(`artifacts/${APP}/events`).where('uid', '==', uid).get()).docs.map((x) => x.data()).filter((e) => /^(goal_|skills_|second_try_)/.test(e.event));
 const of = (list, name) => list.filter((e) => e.event === name);
 const goalIn = async (uid) => ((await D(`users/${uid}`).get()).data() || {}).skillGoal;
 const ready = (page) => page.waitForSelector('#sc-skillbar[data-ready] .mk', { timeout: 30000 });
@@ -175,7 +178,7 @@ test('Rae: 4 and 3 in every view, on the bar and in My badges; every tab, questi
     assert.equal(await page.evaluate(() => document.activeElement.dataset.mkAsk), 'strongest');
     await page.keyboard.press('Tab'); await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.mkAsk), 'closest', 'focus stays on the question');
-    assert.equal((await page.textContent('.mk-ins')).trim(), '3 skills are one lesson away. Digital Decisions Challenge covers all 3.');
+    assert.equal((await page.textContent('.mk-ins')).trim(), '3 skills are one lesson away.');
     await page.focus('#mk-a-safe'); await page.keyboard.press('Enter');
     assert.equal(await active(page), 'mk-view', 'focus goes to the area');
     await page.focus(`[data-mk-line="${OUT}"]`); await page.keyboard.press('Enter');
@@ -206,7 +209,7 @@ test('Rae: 4 and 3 in every view, on the bar and in My badges; every tab, questi
                 assert.equal(await page.locator('.mk-more').count(), 1, 'one skill open at a time');
                 const more = await page.textContent('.mk-more');
                 assert.ok(more.includes(CAT[id].canDo), id);
-                assert.match(more, /yours for good|Make it my mission|No other lesson|Next lesson/, id);
+                assert.match(more, /yours for good|Make it my mission|No other lesson|Next lesson|A new question/, id);
                 seen.push(id);
             }
             if (a === 'safe') { await page.click(`[data-mk-line="${OUT}"]`); await axe(page, `${v}, an area with a skill open`); await shot(page, `5-area-${v}`); }
@@ -306,8 +309,8 @@ test('a view that breaks, a bad saved view, blocked storage and a view switched 
     await ctx.route('**/dashboard/my-skills-views.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: source.replace(breaks || /$^/, (x) => `${x}\n    throw new Error('made to fail');`) }));
     await ctx.route('**/js/site-config.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: on ? config.replace(/SKILL_VIEWS = \[.*?\]/, `SKILL_VIEWS = ${JSON.stringify(on)}`) : config }));
     const works = async (why) => {
-        assert.equal(await state(page), 'goal', why);
-        assert.match(await page.getAttribute('.mk-bar .mk-go', 'href'), /\//, `${why}: Start`);
+        assert.equal(await state(page), 'again', why);
+        assert.equal(await page.textContent('.mk-bar .mk-go'), 'Try it again', why);
         assert.ok(await page.locator('#sc-home-rows .sc-shelf').count() >= 1, `${why}: Home's rows`);
     };
     for (const [v, at] of [['chart', 'function chartView(M, ui) {'], ['growth', 'function growthView(M, ui) {'], ['growth', 'export function lineChart(M, ui, width) {'], ['cards', 'function cardsView(M, ui) {']]) {
@@ -346,7 +349,7 @@ test('a view that breaks, a bad saved view, blocked storage and a view switched 
     await b.page.click('#mk-toggle');
     assert.equal(await b.page.getAttribute('#mk-vw', 'data-view'), 'chart');
     await tab(b.page, 'cards');
-    assert.equal(await state(b.page), 'goal');
+    assert.equal(await state(b.page), 'again');
     assert.deepEqual(b.errors, []);
     await b.ctx.close();
 });
@@ -389,14 +392,14 @@ test('a saved student\'s goal follows them; their teacher sees it, another teach
     assert.match(await a.page.textContent('.mk-panel'), /Your teacher can see your mission\./);
     await a.page.click('.mk-dh [data-mk="back"]'); await a.page.click('#mk-a-safe');
     await a.page.click(`[data-mk-line="${OUT}"]`); await a.page.click(`.mk-more [data-mk-goal="${OUT}"]`);
-    await a.page.waitForSelector('.mk-bar[data-state="goal"]');
+    await a.page.waitForSelector('.mk-bar[data-state="again"]');
     assert.match(await a.page.textContent('.mk-bar'), /My mission\s+1 of 2 lessons\..*Your teacher can see this\./s);
     await until(async () => ((await goalIn(uid)) || {}).skill === OUT, 'the goal is saved');
     await shot(a.page, '13-mission-in-class');
 
     const b = await device({ width: 390, height: 780 });
     await signIn(b, email); await home(b.page); await closeSave(b.page);
-    assert.equal(await state(b.page), 'goal', 'the other device shows it');
+    assert.equal(await state(b.page), 'again', 'the other device shows it');
     assert.ok((await b.page.textContent('.mk-bar')).includes(CAT[OUT].canDo));
     await axe(b.page, 'the goal at 390');
 
@@ -431,6 +434,194 @@ test('a saved student\'s goal follows them; their teacher sees it, another teach
     assert.equal(got, 'permission-denied');
     for (const d of [a, b, T1]) { assert.deepEqual(d.errors, []); }
     for (const d of [a, b, T1, T2]) await d.ctx.close();
+});
+
+// ---------------------------------------------------------------- Try it again (AA-208) ----
+const Q = JSON.parse(readFileSync(new URL('../public/data/second-questions.json', import.meta.url), 'utf8')).questions.filter((q) => q.skill === OUT);
+const rightOf = (q) => q.choices.findIndex((c) => c.score === 3);
+const VERIFY = 'dc.info.verify-before-acting';
+const mission = (skill, days) => ({ skillGoal: { skill, at: new Date(Date.now() - days * 864e5) } });
+const kept = async (uid) => (await D(`users/${uid}`).collection('second_tries').get()).docs.map((x) => ({ id: x.id, ...x.data() }));
+const words = async (page, sel) => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
+// The same student a day later: every stored second answer moves back a day.
+const tomorrow = async (uid) => { for (const k of await kept(uid)) await D(`users/${uid}/second_tries/${k.id}`).update({ at: new Date(k.at.toMillis() - 864e5) }); };
+async function sizes(page, name) {
+    for (const [w, h] of [[1366, 650], [1024, 700], [720, 700], [390, 780], [683, 325]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(150);
+        assert.deepEqual(await sideways(page), [0], `${name} at ${w}: nothing is cut off or scrolls sideways`);
+        assert.deepEqual(await small(page, '.mk button, .mk a'), [], `${name} at ${w}: 44 px targets`);
+        if (w === 390) await axe(page, `${name} at 390`);
+        if (w !== 683) { await top(page); await shot(page, `30-${name}-${w}`); }
+    }
+    await page.setViewportSize(WIDE);
+}
+
+test('Try it again, right, by keyboard: the badge is earned, everywhere, and the teacher sees how', { skip, timeout: 240000 }, async () => {
+    const C = `MA${RUN}`;
+    const T = await teacher('mkt4', [C], WIDE, { assignedModules: ['privacy-security'], assignedGames: [], assignedSims: [] });
+    const { ctx, page, errors, uid } = await raeHome(WIDE, mission(OUT, 4));
+    await join(uid, C, 'Rae K.');
+    assert.equal(await state(page), 'again');
+    assert.match(await words(page, '.mk-bar'), /My mission 1 of 2 lessons\. A new question is ready\. ?Try it again ?My skills: 4$/);
+    assert.equal(await page.isVisible('#mk-panel'), false, 'offered, never opened for them');
+    await axe(page, 'a question is ready'); await sizes(page, 'ready');
+    // In the skill's own line, in Chart, Growth and Cards.
+    await page.click('#mk-toggle');
+    for (const v of ['chart', 'growth']) { await tab(page, v); await page.click('#mk-a-safe'); assert.equal(await page.locator(`.mk-ls [data-mk-try="${OUT}"]`).count(), 1, v); await axe(page, `${v}: Try it again in the line`); await page.click('.mk-dh [data-mk="back"]'); }
+    await tab(page, 'cards'); await page.click('[data-mk-card="safe"]');
+    assert.equal(await page.locator(`.mk-side [data-mk-try="${OUT}"]`).count(), 1, 'cards, without Show all');
+    await sizes(page, 'line');
+    await page.click('#mk-toggle');
+
+    await page.focus('.mk-bar [data-mk-try]'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#mk-sit');
+    assert.equal(await active(page), 'mk-sit', 'focus goes to the situation');
+    assert.equal(await words(page, '#mk-sit'), Q[0].situation, 'the words William approved');
+    assert.deepEqual(await page.$$eval('[data-mk-pick]', (els) => els.map((e) => e.textContent)), Q[0].choices.map((c) => c.text));
+    assert.match(await page.getAttribute('.mk-qh a', 'href'), /privacy-security\/#case=6$/);
+    assert.equal(await page.locator('.mk-tabs').count(), 0);
+    await axe(page, 'the question'); await sizes(page, 'question');
+    // The save fails: it says so, and nothing is filled.
+    await ctx.route(/documents:commit/, (r) => r.abort());
+    await page.focus(`[data-mk-pick="${rightOf(Q[0])}"]`); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /didn't save/.test(document.getElementById('mk-say').textContent), null, { timeout: 30000 });
+    assert.equal(await page.getAttribute('#mk-say', 'role'), 'status');
+    assert.deepEqual(await kept(uid), []);
+    assert.match(await words(page, '.mk-bar'), /1 of 2 lessons/);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.mkPick), String(rightOf(Q[0])), 'focus stays on the choice');
+    await axe(page, 'a save that failed'); await shot(page, '31-failed');
+    await ctx.unroute(/documents:commit/);
+    // A double tap saves once.
+    await page.evaluate((k) => { for (let i = 0; i < 3; i++) document.querySelector(`[data-mk-pick="${k}"]`).click(); }, rightOf(Q[0]));
+    await page.waitForSelector('#mk-fb', { timeout: 30000 });
+    assert.equal(await active(page), 'mk-fb', 'focus goes to what Jodi says');
+    const got = await kept(uid);
+    assert.deepEqual(got.map(({ at, ...x }) => x), [{ id: Q[0].id, skill: OUT, lesson: 'ddc', choice: rightOf(Q[0]), right: true }]);
+    assert.ok(Math.abs(got[0].at.toMillis() - Date.now()) < 60000, 'the server\'s time');
+    const says = await words(page, '#mk-panel');
+    assert.ok(says.includes('That\'s the one.') && says.includes(Q[0].choices[rightOf(Q[0])].jodi) && says.includes('That\'s 5 skills. You hit your next mark.'), says);
+    assert.match(await words(page, '.mk-bar'), /Now you can say it\. 2 of 2 lessons\. ?Pick my next mission ?My skills: 5$/);
+    assert.equal(await page.locator('.mk-op.pick').count(), 1);
+    assert.equal(await page.locator('[data-mk-pick]').count(), 0, 'the first pick is final');
+    await axe(page, 'right'); await sizes(page, 'right');
+    await until(async () => of(await events(uid), 'second_try_answer').length === 1, 'the answer is counted once');
+    const ev = await events(uid);
+    assert.deepEqual(of(ev, 'second_try_open').map((e) => [e.meta.skill, e.meta.itemId]), [[OUT, Q[0].id]]);
+    assert.deepEqual(of(ev, 'second_try_answer').map((e) => e.meta), [{ skill: OUT, itemId: Q[0].id, right: true }]);
+    await until(async () => !(await goalIn(uid)), 'the mission is cleared');
+    await page.click('[data-mk="skills"]');
+    for (const v of ['growth', 'chart', 'cards']) { await tab(page, v); }
+    assert.match(await page.textContent('.mk-ins'), /^5 skills earned\./);
+    await page.reload(); await ready(page); await closeSave(page);
+    if (!(await page.isVisible('#mk-panel'))) await page.click('#mk-toggle');
+    await tab(page, 'growth');
+    assert.equal(await page.getAttribute('.mk-ch path[data-last]', 'data-last'), '5', 'still 5 after a reload');
+    await page.click('.mk [data-sc-view="badges"]');
+    await page.waitForSelector('#sc-skills .ms-card');
+    assert.match(await page.textContent('#sc-skills .bd-lede'), /^5 of /);
+
+    // The teacher, if it was still their goal: the count the student sees, and how.
+    await D(`users/${uid}`).set({ skillGoal: { skill: OUT, at: new Date() } }, { merge: true });
+    const t = T.page;
+    await t.goto(`${base}/mission-control/`);
+    await t.waitForFunction(() => window.agTeacher && window.agTeacher.ready, null, { timeout: 30000 });
+    await t.goto(`${base}/#students`); await t.reload();
+    await t.click(`#pane-students [data-open="${uid}"]`);
+    await t.waitForSelector('#drawer .sgoal');
+    assert.match(await words(t, '#drawer .sgoal'), /2 of 2 lessons, one on a second question · picked /);
+    await axe(t, 'the student panel, a second question'); await shot(t, '32-teacher-second');
+    assert.deepEqual([...errors.filter((e) => !/ERR_FAILED|Failed to load|commit/i.test(String(e))), ...T.errors], []);
+    await ctx.close(); await T.ctx.close();
+});
+
+test('not yet: tomorrow, another question, then none left; two tabs keep one answer', { skip, timeout: 240000 }, async () => {
+    const { ctx, page, errors, uid } = await raeHome(WIDE, mission(OUT, 4));
+    const two = await ctx.newPage();
+    await two.goto(`${base}/#home`); await ready(two); await closeSave(two);
+    const no = Q[0].choices.findIndex((c) => c.score !== 3);
+    for (const p of [page, two]) { await p.click('.mk-bar [data-mk-try]'); await p.waitForSelector('#mk-sit'); }
+    await page.click(`[data-mk-pick="${no}"]`); await page.waitForSelector('#mk-fb');
+    const says = await words(page, '#mk-panel');
+    assert.ok(says.includes('Not there yet, and that\'s okay.') && says.includes(Q[0].choices[no].jodi) && says.includes('Come back another day for a different question.') && says.includes('Review the lesson part'), says);
+    assert.match(await words(page, '.mk-bar'), /1 of 2 lessons\. A different question opens tomorrow\. ?Close$/);
+    await axe(page, 'not yet'); await sizes(page, 'not-yet');
+    // The other tab picks the right one, too late: the first pick is final.
+    await two.click(`[data-mk-pick="${rightOf(Q[0])}"]`); await two.waitForSelector('#mk-fb');
+    assert.match(await words(two, '#mk-panel'), /Not there yet, and that's okay\./);
+    assert.deepEqual((await kept(uid)).map((k) => [k.id, k.right]), [[Q[0].id, false]]);
+    await until(async () => of(await events(uid), 'second_try_answer').length === 1, 'counted once');
+    await two.close();
+    await page.click('#mk-toggle');
+    assert.equal(await state(page), 'wait');
+    assert.match(await words(page, '.mk-bar'), /A different question opens tomorrow\. ?Review the lesson part/);
+    await axe(page, 'waiting'); await sizes(page, 'wait');
+    // Review opens the Case that teaches it.
+    await page.click('.mk-bar [data-mk-review]');
+    await page.waitForURL(/privacy-security\/#case=6$/);
+    await page.waitForSelector('#page-6', { state: 'visible', timeout: 30000 });
+    await page.waitForFunction(() => { const r = document.getElementById('page-6').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, null, { timeout: 15000 });
+
+    await tomorrow(uid); await home(page);
+    assert.equal(await state(page), 'again');
+    await page.click('.mk-bar [data-mk-try]');
+    assert.equal(await words(page, '#mk-sit'), Q[1].situation, 'a different question');
+    const no2 = Q[1].choices.findIndex((c) => c.score !== 3);
+    await page.click(`[data-mk-pick="${no2}"]`); await page.waitForSelector('#mk-fb');
+    assert.match(await words(page, '#mk-panel'), /That's every question we have for this one\. Pick another mission and keep going\./);
+    await axe(page, 'no questions left, just answered'); await shot(page, '33-none');
+    await tomorrow(uid); await home(page);
+    assert.equal(await state(page), 'stuck');
+    assert.match(await words(page, '.mk-bar'), /That's every question we have for this one\./);
+    assert.equal(await page.locator('.mk-bar [data-mk-try]').count(), 0);
+    assert.equal(await page.locator('.mk-bar [data-mk="pick"]').count(), 1, 'another mission');
+    await axe(page, 'no questions left'); await sizes(page, 'none-left');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+});
+
+test('missed today says tomorrow; a file that will not load, the switch off and tracking off offer nothing', { skip, timeout: 240000 }, async () => {
+    const { ctx, page, errors, uid } = await raeHome(WIDE, mission(VERIFY, 1));
+    assert.equal(await state(page), 'wait');
+    assert.match(await words(page, '.mk-bar'), /0 of 2 lessons\. Not there yet, and that's okay\. A new question opens tomorrow\./);
+    await axe(page, 'missed today'); await sizes(page, 'missed-today');
+    const nothing = async (why, st) => {
+        await D(`users/${uid}`).set(mission(OUT, 4), { merge: true });
+        await page.reload(); await ready(page); await closeSave(page);
+        assert.equal(await page.locator('[data-mk-try]').count(), 0, why);
+        assert.equal(await state(page), st, why);
+        await page.click('#mk-toggle');
+        for (const v of ['growth', 'cards', 'chart']) { await tab(page, v); assert.equal(await page.locator('[data-mk-try]').count(), 0, `${why}: ${v}`); }
+        await page.click('#mk-toggle');
+        assert.ok(await page.locator('#sc-home-rows .sc-shelf').count() >= 1, `${why}: Home's rows`);
+    };
+    await ctx.route('**/data/second-questions.json', (r) => r.fulfill({ status: 500, body: 'no' }));
+    await nothing('the file will not load', 'stuck');
+    await ctx.unroute('**/data/second-questions.json');
+    const config = readFileSync(new URL('../public/js/site-config.js', import.meta.url), 'utf8');
+    assert.match(config, /SECOND_TRIES = true/);
+    await ctx.route('**/js/site-config.js*', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: config.replace('SECOND_TRIES = true', 'SECOND_TRIES = false') }));
+    await nothing('switched off', 'stuck');
+    // Off keeps a badge already earned on a second question.
+    await D(`users/${uid}/second_tries/${Q[0].id}`).set({ skill: OUT, lesson: 'ddc', choice: rightOf(Q[0]), right: true, at: new Date(Date.now() - 36e5) });
+    await page.reload(); await ready(page);
+    assert.match(await words(page, '.mk'), /My skills: 5/);
+    await D(`users/${uid}/second_tries/${Q[0].id}`).delete();
+    await ctx.unroute('**/js/site-config.js*');
+    // Tracking off, for the account and then for the browser: not offered, nothing written, nothing sent.
+    const before_ = (await events(uid)).length;
+    await D(`users/${uid}`).set({ activityOff: true }, { merge: true });
+    await page.reload(); await ready(page);
+    assert.equal(await page.locator('[data-mk-try]').count(), 0, 'the account is off');
+    await D(`users/${uid}`).set({ activityOff: false }, { merge: true });
+    await page.evaluate(() => localStorage.setItem('ag_no_activity', '1'));
+    await page.reload(); await ready(page);
+    assert.equal(await page.locator('[data-mk-try]').count(), 0, 'the browser is off');
+    assert.equal(await page.evaluate((o) => import('/js/skill-badges.js').then((m) => m.saveSecondTry(o)).then(() => 'saved', () => 'refused'), { id: Q[0].id, skill: OUT, lesson: 'ddc', choice: 0, right: false }), 'refused');
+    await page.waitForTimeout(1500);
+    assert.deepEqual([await kept(uid), (await events(uid)).length], [[], before_]);
+    assert.deepEqual(errors.filter((e) => !/500|Failed to load/.test(String(e))), []);
+    await ctx.close();
 });
 
 test('Reports shows the goals in a class with nothing assigned, once it has a student', { skip, timeout: 120000 }, async () => {

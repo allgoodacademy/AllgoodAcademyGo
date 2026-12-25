@@ -422,19 +422,19 @@ function createAdminUsers({ db, auth, appId, FieldValue, Timestamp, sendMail, fr
     // A parent asked us to stop recording their child's activity. Off: users/{uid}.activityOff is
     // set first (from then on every page stops, and firestore.rules refuses the writes), then the
     // record already kept is deleted. ACTIVITY is what describes a visit: sessions, events,
-    // launches, ratings, each answer (scenario_attempts), and two retired collections, topic
-    // answers and continuity_bank. KEPT: the account, module_progress, game_scores, the class
+    // launches, ratings, each answer (scenario_attempts, and second_tries since AA-208), and two
+    // retired collections, topic answers and continuity_bank. KEPT: the account, module_progress, game_scores, the class
     // membership, the nickname and the save code (docs/data-dictionary.md).
     // On again: the flag goes, new records start, and nothing comes back.
     async function activityOf(uid) {
         const mine = async (col) => (await root.collection(col).where('uid', '==', uid).get()).docs;
         const under = (sub) => users.doc(uid).collection(sub).listDocuments();
-        const [sessions, events, ratings, topics, launches, oldNotes, scores] = await Promise.all([
-            mine('sessions'), mine('events'), mine('course_feedback'), mine('topic_selections'), under('launches'), under('continuity_bank'), under('game_scores'),
+        const [sessions, events, ratings, topics, launches, oldNotes, scores, secondTries] = await Promise.all([
+            mine('sessions'), mine('events'), mine('course_feedback'), mine('topic_selections'), under('launches'), under('continuity_bank'), under('game_scores'), under('second_tries'),
         ]);
         const answers = (await Promise.all(scores.map((s) => s.collection('scenario_attempts').listDocuments()))).flat();
         const refs = (docs) => docs.map((x) => x.ref);
-        return { sessions: sessions.map((x) => x.data()), refs: { sessions: refs(sessions), events: refs(events), launches, ratings: refs(ratings), answers, topics: refs(topics), oldNotes } };
+        return { sessions: sessions.map((x) => x.data()), refs: { sessions: refs(sessions), events: refs(events), launches, ratings: refs(ratings), answers: answers.concat(secondTries), topics: refs(topics), oldNotes } };
     }
     // Finishes that exist ONLY in the sessions about to go: a simulation's, before AA-192 started
     // saving them (public/js/game-finish.js), and a game's from before that file existed. Each is

@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { badgeStates, answeredSet, modulesBySkill, earnableSkills, countable, badgeable, skipsBadges, NO_BADGE, NEED } from '../public/js/skill-badges-core.js';
+import { badgeStates, answeredSet, modulesBySkill, earnableSkills, countable, badgeable, skipsBadges, NO_BADGE, NEED, secondChance } from '../public/js/skill-badges-core.js';
 import { nextForSkill } from '../public/mission-control/derive.js';
 import { META } from '../public/js/event-meta.js';
-import { chart, answer, growth, months, group, nextMark, viewsOn, openingView, finishesAll, goalOrder, picks, readGoal, missedSince, studentFacts, goalable, AREA_ORDER, VIEWS, DAY, PICKS } from '../public/dashboard/my-skills-core.js';
+import { reviewOf, chart, answer, growth, months, group, nextMark, viewsOn, openingView, finishesAll, goalOrder, picks, readGoal, missedSince, studentFacts, goalable, AREA_ORDER, VIEWS, DAY, PICKS } from '../public/dashboard/my-skills-core.js';
 import { DRAW, markHTML, lineChart, areaHTML } from '../public/dashboard/my-skills-views.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -54,6 +54,15 @@ function student(dates, way = 0) {
     return { ...all, states: all.states.map((b) => got.get(b.id) || b) };
 }
 const NOW = Date.UTC(2026, 11, 24, 18);
+// Second chances (AA-208): signing out, right in the Lab (or missed there too), missed in the Challenge
+// 20 days ago, then these answers [right, days ago], in the questions' order.
+const OUT = 'dc.security.sign-out';
+const QUESTIONS = JSON.parse(read('public/data/second-questions.json')).questions;
+function again(answers, lab = true) {
+    const firstTries = [...tryAt('privacy-security', OUT, lab, NOW - 30 * DAY), ...tryAt('ddc', OUT, false, NOW - 20 * DAY)];
+    const secondTries = answers.map(([right, d], k) => ({ id: `security-sign-out-${k + 1}`, skill: OUT, lesson: lab ? 'ddc' : 'privacy-security', choice: 0, right, ms: NOW - d * DAY }));
+    return { ...world(firstTries), secondTries, questions: QUESTIONS, states: badgeStates({ firstTries, secondTries, registry, catalog }) };
+}
 const ago = (d) => NOW - d * DAY;
 const STUDENTS = {
     'nothing yet': student([]), 'one skill': student([ago(3)], 2), 'four skills': student([ago(34), ago(21), ago(13), ago(6)], 3),
@@ -61,8 +70,9 @@ const STUDENTS = {
     'every skill': student(EARNABLE.map((_, k) => ago(400 - k * 7))),
     'two the same day': student([ago(9), ago(2), ago(2) + 60000]), 'only on its way': student([], 3),
     'a missing date': student([ago(20), null, NaN, ago(1)], 1),
+    'one earned on a second chance': again([[true, 1]]), 'one lesson on a second chance': again([[true, 1]], false), 'missed twice, questions gone': again([[false, 3], [false, 1]]), 'a question waiting': again([[false, 0]]),
 };
-const model = (all, goal = null) => ({ all, c: chart(all), goal, finisher: '', seen: false, name: (id) => catalog[id].studentName, canDo: (id) => catalog[id].canDo, lesson: (r) => r.name, next: (b) => nextFor(b, all), can: () => true });
+const model = (all, goal = null) => ({ all, c: chart(all), goal, finisher: '', seen: false, name: (id) => catalog[id].studentName, canDo: (id) => catalog[id].canDo, lesson: (r) => r.name, next: (b) => nextFor(b, all), can: () => true, again: (b) => secondChance(b, all, { now: NOW, tz: 'UTC' }), review: (q) => reviewOf(q, all), triedToday: () => false });
 const UI = { ask: 'strongest', range: 'all', sel: 'safe', all: false, area: '', line: '' };
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 

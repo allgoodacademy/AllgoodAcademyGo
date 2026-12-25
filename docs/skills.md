@@ -98,7 +98,7 @@ A GoodBlock's **Phase 0** (the goodblock-builder skill) already writes the evide
 
 ## Skill badges, for the student (AA-141, SB1)
 
-A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Profile, "See my badges" in the My skills bar on Home, **My badges** in the avatar menu; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored, except the goal a student picks (below).
+A student sees their own skills as badges: in the first section of **My badges** (the dashboard, `#badges`; a "My badges →" link on Profile, "See my badges" in the My skills bar on Home, **My badges** in the avatar menu; AA-154 folded the old My skills page in, and `#skills` lands there) and on a module's finish card. The second section, **milestone badges**, is for finishing (lessons, games, packs, Challenges, historias, Estampas niveles, a video): it is drawn from progress (`badgeList()` in `public/dashboard/index.html`) and **never changes a skill badge**; skill badges come from first tries only (check-invariants `[badges]` holds both). Worked out on their device from answers already collected (`public/js/skill-badges.js` reads them; the rules are `public/js/skill-badges-core.js`); nothing new is stored, except the goal a student picks and the answer to a second question (both below).
 
 - **Earned** ("Badge earned"): right on the first try in **two different moments**, which means two different modules: two labs, a lab and its Challenge, two Estampas niveles. Two items in one module are one moment. Only counted items (`items` here) prove a skill: graded Cases, Challenge scenarios, Estampas items. A `practices` lab never does.
 - **On its way** ("1 of 2"): one moment. **Not yet**: none. My badges shows at most 4 Not yet skill badges, from modules the student's class has or they opened.
@@ -120,8 +120,20 @@ The bar under the hero on student Home (`public/dashboard/my-skills.js`; its rul
 - **Which views are on** is `SKILL_VIEWS` in `public/js/site-config.js`; with one left the tabs hide. The last view used is remembered on the device only. `skills_view` counts which view is used, in totals.
 - **A goal** is one of those skills, picked by the student: `users/{uid}.skillGoal { skill, at }`. Never a hard-feelings or `classTotalsOnly` skill, and never offered when no unanswered lesson could still count toward it.
 - **Order offered:** the class's focus skills, then On its way, then a mix of areas, three at a time.
-- **Earned** since they were last here: "Now you can say it:" for that visit, and the mission is cleared. **Missed** on the first try since it was picked: "Not there yet, and that's okay. Here's another way.", with the other lesson.
+- **Earned** since they were last here: "Now you can say it:" for that visit, and the mission is cleared. **Missed**: "Not there yet, and that's okay. A new question opens tomorrow." (Try it again, below); a skill with no questions says "Here's another way.", with the other lesson.
 - **Teachers** see the goal (Students, the student's panel, Reports → Skills → "Goals students picked", which shows in any class with students, even with no skill-tagged work yet) and can't set or change one. **Activity tracking off:** the goal stays in that browser; no profile field, no events.
+
+### Try it again: a second chance (AA-208, TA1)
+
+A skill missed in a lesson gets one new question on a later day. The rules are `secondChance()`, `missedLessons()` and `badgeStates()` in `public/js/skill-badges-core.js`, so the bar, Chart, Growth, Cards, My badges and the finish card count the same way.
+
+- **Offered when** the badge isn't earned, the skill has an unused question, and a lesson that checks it was answered with nothing right on the first try. In the bar when it's the mission, and in the skill's own line. Never a pop-up.
+- **A later day** is a later calendar date where the student is than their latest miss of that skill, in a lesson or here. One question a skill a day.
+- **The first pick is final.** Right (score 3) counts as the missed lesson's moment, the one missed first, dated the day it was answered. The other two choices both read "Not there yet, and that's okay." One right answer fills one lesson; a badge still takes two different lessons. A lesson that already counts is never added to.
+- **Teachers' numbers don't move.** Second chances are never first tries: no percent, "Reteach first", Skills card or gradebook number reads them (`tests/second-tries.test.mjs`). Only the student's panel does, for a goal: "2 of 2 lessons, one on a second question".
+- **The questions** are `public/data/second-questions.json`, approved by William, two for each of five skills. To add some: get his yes on the words, add them with a new id, and update the hash in `tests/second-tries.test.mjs`. `check-modules` holds each to the catalog, to lessons that really check the skill, and to exactly one choice that scores 3. An id that has been live is never reused.
+- **Review it first** opens the Lab's Case that teaches the skill (`#case=N`, `jsh/shared/lab-end.js`). A student who hasn't reached that Case lands where they left off.
+- **Off switch:** `SECOND_TRIES` in `public/js/site-config.js`. Off, nothing is offered and badges already earned stay. Tracking off, nothing is offered, written or sent.
 
 ### The 8 areas (badge colour and icon, by id prefix)
 

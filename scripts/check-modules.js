@@ -1410,6 +1410,37 @@ const STANDARD_CODE = [
   }
 }
 
+// --- SECOND QUESTIONS (AA-208, TA1) --------------------------------------------------------
+// public/data/second-questions.json: the new question a student gets, on a later day, about a skill
+// they missed (Try it again). William approves the words; this holds the facts: the skill is in the
+// catalog and can have a badge, every lesson named really checks it, one choice is right (score 3),
+// and the ids are ones firestore.rules #2c accepts, each used once.
+{
+  const FILE = 'public/data/second-questions.json';
+  let qs = [];
+  try { qs = JSON.parse(read(FILE)).questions; } catch (e) { fail(`${FILE}: missing or not valid JSON`); }
+  if (!Array.isArray(qs) || !qs.length) fail(`${FILE}: no questions`);
+  const ids = new Set();
+  const text = (v) => typeof v === 'string' && v.trim().length > 0;
+  for (const q of Array.isArray(qs) ? qs : []) {
+    const at = `${FILE}: "${q && q.id}"`;
+    if (!q || !/^[a-z]+(-[a-z0-9]+)*$/.test(String(q.id)) || String(q.id).length > 60) { fail(`${at}: an id is lowercase words and dashes, 60 characters at most`); continue; }
+    if (ids.has(q.id)) fail(`${at}: used twice`);
+    ids.add(q.id);
+    const k = SKILL_CATALOG[q.skill];
+    if (!k) fail(`${at}: skill "${q.skill}" is not in public/data/skills.json`);
+    else if (k.classTotalsOnly || ['sel.self.trusted-adult', 'sel.self.reach-out'].includes(q.skill)) fail(`${at}: "${q.skill}" has no badge, so no second question`);
+    if (!Array.isArray(q.lessons) || !q.lessons.length) fail(`${at}: names no lesson`);
+    for (const id of q.lessons || []) {
+      const row = REGISTRY.find((m) => m.id === id);
+      if (!row || row.retired || !Object.values(row.items || {}).some((it) => ((it && it.skills) || []).includes(q.skill))) fail(`${at}: "${id}" does not check ${q.skill} (its \`items\` in modules-registry.json)`);
+    }
+    if (!text(q.situation)) fail(`${at}: no situation`);
+    if (!Array.isArray(q.choices) || q.choices.length !== 3 || !q.choices.every((c) => c && text(c.text) && text(c.jodi) && [0, 1, 3].includes(c.score))) fail(`${at}: needs three choices, each with text, what Jodi says and a score of 0, 1 or 3`);
+    else if (q.choices.filter((c) => c.score === 3).length !== 1) fail(`${at}: exactly one choice must score 3`);
+  }
+}
+
 // --- SERIES niveles (Estampas, AA-115, ES1, 2026-12-18) ---------------------------------
 // A series nivel is a story row with `series: { id, place, level }`, played by one shared player
 // from its data file, public<url>level.json (schema 1, docs/estampas.md). The data file names its

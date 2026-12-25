@@ -49,7 +49,7 @@ import {
 // The registry loader the games already share: one cached fetch of /data/modules-registry.json.
 import { loadRegistry } from '/js/skill-routing.js';
 import { reportRows } from '/js/live-core.js';
-import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, skipsBadges, NEED } from '/js/skill-badges-core.js';
+import { badgeStates, firstTriesFromAttempts, firstTriesFromEvents, firstTriesFromRecord, secondTriesFrom, skipsBadges, NEED } from '/js/skill-badges-core.js';
 import { createClass as createClassShared } from './classes.js';
 import { storyReport, studentStory, playedStoryIds, growthReport, presentedGrowth, presentedVote, endSentence } from './espanol-report.js';
 // The teacher channel (AA-117): window.Telemetry.teacher. Loading it starts no session and
@@ -840,7 +840,7 @@ async function readPerStudent(coll, uid, flag, all = false) {
 async function loadStudent(row, all = false) {
     const gap = (e) => { if (all) throw e; return null; };
     const scoresCol = collection(db, 'artifacts', appId, 'users', row.uid, 'game_scores');
-    const [scoreSnap, progressSnap, sessions, events] = await Promise.all([
+    const [scoreSnap, progressSnap, sessions, events, secondSnap] = await Promise.all([
         getDocs(scoresCol).catch(gap),
         getDocs(collection(db, 'artifacts', appId, 'users', row.uid, 'module_progress')).catch(gap),
         readPerStudent('sessions', row.uid, 'sessionsReadable', all),
@@ -848,6 +848,9 @@ async function loadStudent(row, all = false) {
         // student answers to show, and firestore.rules 11b refuses their events (AA-117): asking
         // would latch eventsReadable off for the whole class.
         row.role === 'teacher' ? Promise.resolve(null) : readPerStudent('events', row.uid, 'eventsReadable', all),
+        // Second chances (AA-208), only for a student with a goal: the one place that shows them is
+        // goalPanel(). No report, percent or gradebook number reads them. null: couldn't be read.
+        row.skillGoal && !all ? getDocs(collection(db, 'artifacts', appId, 'users', row.uid, 'second_tries')).catch(() => null) : null,
     ]);
     const sess = sessions || [];
     const scores = scoreSnap ? scoreSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
@@ -867,7 +870,8 @@ async function loadStudent(row, all = false) {
     // ¿Ser o estar? also writes game_scores: count those the sessions do not already hold.
     const gameSessions = fromSessions.concat(soeSessionsFromScores(scores, fromSessions));
     // events: null when unreadable; everything below falls back to attempts.
-    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions, events };
+    const raw = { row, scores, attempts, progress, sessions: sess, gameSessions, events,
+        secondTries: secondSnap ? secondTriesFrom(secondSnap.docs.map((d) => ({ ...d.data(), id: d.id }))) : null };
     return build(raw);
 }
 
@@ -1788,8 +1792,10 @@ function goalOf(s) {
     const k = g && state.skillCatalog && typeof g.skill === 'string' ? state.skillCatalog[g.skill] : null;
     return k && !skillTotalsOnly({ id: g.skill }, state.skillCatalog) ? { id: g.skill, name: k.studentName || k.name, canDo: k.canDo || '', at: toMillis(g.at) } : null;
 }
-// "1 of 2 lessons": the student's own count (/js/skill-badges.js), from the answers read here.
+// "1 of 2 lessons": the student's own count (/js/skill-badges.js), from the answers read here, second
+// chances included (AA-208). '' when those couldn't be read: no number rather than a wrong one.
 function goalHave(s, id) {
+    if (!s.raw.secondTries) return '';
     const registry = [...state.registryById.values()];
     let tries = [];
     for (const m of registry) {
@@ -1798,15 +1804,16 @@ function goalHave(s, id) {
         else if (m.type === 'sim') tries = tries.concat(firstTriesFromRecord(m.id, s.raw.progress[m.id]));
         else if (m.series) tries = tries.concat(firstTriesFromEvents((s.raw.events || []).filter((e) => e.module === m.id)));
     }
-    const b = badgeStates({ firstTries: tries, registry, catalog: state.skillCatalog }).find((x) => x.id === id);
-    return b ? b.have : 0;
+    const b = badgeStates({ firstTries: tries, secondTries: s.raw.secondTries, registry, catalog: state.skillCatalog }).find((x) => x.id === id);
+    if (!b) return `0 of ${NEED} lessons`;
+    const again = b.shownIn.filter((x) => x.second).length;
+    return `${b.have >= NEED ? 'Badge earned: ' : ''}${b.have} of ${NEED} lessons${!again ? '' : again === b.have ? `, on ${again === 1 ? 'a second question' : 'second questions'}` : ', one on a second question'}`;
 }
 function goalPanel(s) {
     const g = goalOf(s);
     if (!g) return '';
-    const have = goalHave(s, g.id);
     return `<div class="sec">Goal</div>
-      <div class="sgoal"><b>${esc(g.canDo)}</b><p class="meta">${have >= NEED ? 'Badge earned' : `${have} of ${NEED} lessons`}${g.at ? ` · picked ${esc(fmtDate(g.at))}` : ''}</p></div>`;
+      <div class="sgoal"><b>${esc(g.canDo)}</b><p class="meta">${[goalHave(s, g.id), g.at ? `picked ${esc(fmtDate(g.at))}` : ''].filter(Boolean).join(' · ')}</p></div>`;
 }
 /* "Goals students picked", in Reports' Skills card: most picked first, with who. */
 function goalsHtml() {

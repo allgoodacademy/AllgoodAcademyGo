@@ -2,6 +2,7 @@
 # its lesson; the demo's Rae sees 4 and 3 in Chart, Growth, Cards and My badges; a view that breaks
 # never takes Home with it; an earned mission is said once; one set on one device shows on another; the
 # class's teacher sees it and another teacher is refused; with activity tracking off nothing is written. axe on every state, 1366 down to 390 and 200% zoom.
+# Try it again (AA-208): right, not yet, none left, a failed save, a double tap, two tabs, tracking off.
 # Headless Chromium against the LOCAL auth + Firestore emulators, so firestore.rules are the real ones.
 name: My skills bar walk
 
@@ -17,6 +18,7 @@ on:
       - 'public/dashboard/**'
       - 'public/mission-control/**'
       - 'public/data/**'
+      - 'public/jsh/shared/lab-end.js'
       - 'scripts/demo-seed/base-seed.mjs'
       - 'tests/my-skills-bar-walk.test.mjs'
       - 'tests/helpers/live-walk.mjs'

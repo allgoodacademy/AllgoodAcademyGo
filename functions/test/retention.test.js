@@ -157,6 +157,8 @@ test('delete mode: the 3-year student goes, totals rise by exactly their contrib
     const uids = await seedScenario(root, now);
     retention.read = onlyMine(retention, uids);
     await root.collection('users').doc(uids.old3y).set({ skillGoal: { skill: 'dc.safety.spot-scam', at: new Date(now) } }, { merge: true });   // AA-206: a goal keeps no one, and goes with them
+    const tries = root.collection('users').doc(uids.old3y).collection('second_tries');   // AA-208: so do their second chances
+    await tries.doc('security-sign-out-1').set({ skill: 'dc.security.sign-out', lesson: 'ddc', choice: 1, right: true, at: new Date(now) });
     // The contribution of the 3-year student, from their records before anything is deleted.
     const M = await import('../shared/metrics.mjs');
     const { firstPass } = await import('../shared/mc-derive.mjs');
@@ -171,6 +173,7 @@ test('delete mode: the 3-year student goes, totals rise by exactly their contrib
     assert.ok(out.documents >= 5);
     await assert.rejects(auth.getUser(uids.old3y), (e) => e.code === 'auth/user-not-found');
     assert.equal((await root.collection('users').doc(uids.old3y).get()).exists, false);
+    assert.equal((await tries.get()).size, 0);
     assert.equal((await root.collection('sessions').where('uid', '==', uids.old3y).get()).size, 0);
     assert.equal((await root.collection('events').where('uid', '==', uids.old3y).get()).size, 0);
     assert.equal((await root.collection('course_feedback').where('uid', '==', uids.old3y).get()).size, 0);

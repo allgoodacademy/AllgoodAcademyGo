@@ -1,0 +1,266 @@
+{
+ "version": 1,
+ "approved": "William, Dec 24, 2026",
+ "questions": [
+  {
+   "id": "security-sign-out-1",
+   "skill": "dc.security.sign-out",
+   "lessons": [
+    "privacy-security",
+    "ddc"
+   ],
+   "situation": "Your family is checking out of a vacation rental. You signed in to your streaming account on the TV there. What do you do?",
+   "choices": [
+    {
+     "text": "Turn the TV off and put the remote back where we found it",
+     "score": 1,
+     "jodi": "Turning it off doesn't sign you out. The next family could turn it on and be watching as you."
+    },
+    {
+     "text": "Sign out on the TV before we go",
+     "score": 3,
+     "jodi": "It takes a minute, and your account goes home with you."
+    },
+    {
+     "text": "Leave it. They're just shows",
+     "score": 0,
+     "jodi": "It's more than shows. It's your name, your list and what you've watched, open to whoever stays there next."
+    }
+   ]
+  },
+  {
+   "id": "security-sign-out-2",
+   "skill": "dc.security.sign-out",
+   "lessons": [
+    "privacy-security",
+    "ddc"
+   ],
+   "situation": "You're home from your cousin's house. You remember you're still signed in to your email on the family computer there. What do you do?",
+   "choices": [
+    {
+     "text": "Forget it. It's family",
+     "score": 0,
+     "jodi": "You trust your cousin. Other people use that computer too, and your email is open to all of them."
+    },
+    {
+     "text": "Ask my cousin to close the window for me next time they're on it",
+     "score": 1,
+     "jodi": "That hides it. Your account could still be signed in the next time somebody opens it."
+    },
+    {
+     "text": "Sign that computer out from my own device",
+     "score": 3,
+     "jodi": "Many email accounts let you do that from anywhere. Look in your settings for the list of devices. If you can't find it, ask your cousin to sign you out."
+    }
+   ]
+  },
+  {
+   "id": "ai-hints-not-answers-1",
+   "skill": "dc.ai.hints-not-answers",
+   "lessons": [
+    "thinking-with-ai",
+    "aic"
+   ],
+   "situation": "You're writing five sentences in Spanish for practice. You're stuck on the second one. Your teacher said AI help is okay. What do you ask it?",
+   "choices": [
+    {
+     "text": "“Write all five for me.”",
+     "score": 0,
+     "jodi": "You'd have five sentences, and the practice would be the AI's, not yours."
+    },
+    {
+     "text": "“What rule am I missing in this one?”",
+     "score": 3,
+     "jodi": "You get unstuck, and you still write it yourself. That's the practice."
+    },
+    {
+     "text": "“Just write the second one so I can keep going.”",
+     "score": 1,
+     "jodi": "One down. You still don't know what tripped you up, so it could happen again."
+    }
+   ]
+  },
+  {
+   "id": "ai-hints-not-answers-2",
+   "skill": "dc.ai.hints-not-answers",
+   "lessons": [
+    "thinking-with-ai",
+    "aic"
+   ],
+   "situation": "You're studying for a science quiz. You have a guess about why the moon seems to change shape, but you're not sure. What do you ask the AI?",
+   "choices": [
+    {
+     "text": "“Here's my guess. What should I look at again?”",
+     "score": 3,
+     "jodi": "You did the thinking first. Now you've got a part to check in your notes before the quiz."
+    },
+    {
+     "text": "“What's the answer? I'll put it in my own words.”",
+     "score": 1,
+     "jodi": "The words would be yours. The thinking wouldn't, and the quiz asks for the thinking."
+    },
+    {
+     "text": "“Give me an answer I can memorize.”",
+     "score": 0,
+     "jodi": "It might get you through one question. If the quiz asks it another way, you're on your own."
+    }
+   ]
+  },
+  {
+   "id": "money-fair-split-1",
+   "skill": "fin.money.fair-split",
+   "lessons": [
+    "money-as-a-skill",
+    "rwr-challenge"
+   ],
+   "situation": "Three of you order 9 tacos for $18. You had one. Your two friends had four each. Somebody says, “$6 each!” What do you say?",
+   "choices": [
+    {
+     "text": "“I had one, so I'll pay $2. You two had four, so $8 each?”",
+     "score": 3,
+     "jodi": "You said what you had and gave them real numbers. Each taco was $2, so it adds up to $18."
+    },
+    {
+     "text": "“I had less than you two did. How about I pay $4, and you pay $7 each?”",
+     "score": 1,
+     "jodi": "That adds up to $18, and it's closer. You had one taco, though, and each taco was $2."
+    },
+    {
+     "text": "“You ate everything. I'm not paying.”",
+     "score": 0,
+     "jodi": "You did have one. Paying for it is what makes the rest of your point fair."
+    }
+   ]
+  },
+  {
+   "id": "money-fair-split-2",
+   "skill": "fin.money.fair-split",
+   "lessons": [
+    "money-as-a-skill",
+    "rwr-challenge"
+   ],
+   "situation": "You and two friends share a craft box that costs $15 every month. You each pay $5. Dev hasn't used anything from it in three months, and he's still paying. What do you do?",
+   "choices": [
+    {
+     "text": "Say nothing. It keeps my share at $5",
+     "score": 0,
+     "jodi": "Your share stays low because he's paying for something he doesn't use."
+    },
+    {
+     "text": "Wait and see. He'll probably say something if it bothers him",
+     "score": 1,
+     "jodi": "He might. It's easier for him if somebody else brings it up first."
+    },
+    {
+     "text": "Ask if he wants to stop, then make a new plan",
+     "score": 3,
+     "jodi": "Now it's his choice. If he stops, two of you would pay $7.50 each, or you could pick a cheaper box."
+    }
+   ]
+  },
+  {
+   "id": "conflict-repair-1",
+   "skill": "sel.conflict.repair",
+   "lessons": [
+    "conflict-has-a-winner",
+    "rwr-challenge"
+   ],
+   "situation": "Priya told you something private. You told Dev. Now she knows you did. What do you say to her?",
+   "choices": [
+    {
+     "text": "“I'm sorry! I thought he already knew.”",
+     "score": 1,
+     "jodi": "You said sorry, and then you gave a reason. She's still waiting to hear that you shouldn't have told him."
+    },
+    {
+     "text": "“It's really not that big a deal.”",
+     "score": 0,
+     "jodi": "That's for her to decide. It was private to her."
+    },
+    {
+     "text": "“I told Dev, and I shouldn't have. I'm sorry.”",
+     "score": 3,
+     "jodi": "You said what you did, without an excuse. Now she knows you get it. Forgiving you is up to her."
+    }
+   ]
+  },
+  {
+   "id": "conflict-repair-2",
+   "skill": "sel.conflict.repair",
+   "lessons": [
+    "conflict-has-a-winner",
+    "rwr-challenge"
+   ],
+   "situation": "Marcus forgot his half of the project, and you both lost points. He says, “Sorry, okay?” What do you say?",
+   "choices": [
+    {
+     "text": "“Thanks. We lost points because your half wasn't there. Can we ask for a redo together?”",
+     "score": 3,
+     "jodi": "You took the apology, said what it left out, and asked for a way to fix it."
+    },
+    {
+     "text": "“It's fine.” It isn't",
+     "score": 1,
+     "jodi": "He'll think it's settled, and you'll still be carrying it. He never heard what the problem was."
+    },
+    {
+     "text": "“Whatever. I'm never working with you again.”",
+     "score": 0,
+     "jodi": "You've got a reason to be upset. This doesn't tell him what would make it right."
+    }
+   ]
+  },
+  {
+   "id": "info-verify-before-acting-1",
+   "skill": "dc.info.verify-before-acting",
+   "lessons": [
+    "digital-citizenship",
+    "ddc"
+   ],
+   "situation": "A post says school is closed tomorrow. It has your school's logo and 200 shares. What do you do?",
+   "choices": [
+    {
+     "text": "Share it so everybody knows",
+     "score": 0,
+     "jodi": "If it's fake, somebody could miss school because of your share."
+    },
+    {
+     "text": "Look on the school or district website",
+     "score": 3,
+     "jodi": "Anybody can copy a logo. The school or district site is where the real news would be."
+    },
+    {
+     "text": "Ask the group chat if anybody knows whether it's true",
+     "score": 1,
+     "jodi": "They probably saw the same post you did. You need somebody who'd actually know."
+    }
+   ]
+  },
+  {
+   "id": "info-verify-before-acting-2",
+   "skill": "dc.info.verify-before-acting",
+   "lessons": [
+    "digital-citizenship",
+    "ddc"
+   ],
+   "situation": "Your aunt shared a post about a lost dog. You want to help. What do you do first?",
+   "choices": [
+    {
+     "text": "Share it right away. Every minute counts",
+     "score": 0,
+     "jodi": "You mean well. If the dog was found last year, or lives three states away, your share can't help."
+    },
+    {
+     "text": "Scroll past. Somebody who lives closer will probably see it and help",
+     "score": 1,
+     "jodi": "No harm done. If it's real and it's nearby, though, you could have helped."
+    },
+    {
+     "text": "Open the original post and check the date, town and updates",
+     "score": 3,
+     "jodi": "Now you know if it's recent and close by, and if somebody already found the dog. Then your share can really help."
+    }
+   ]
+  }
+ ]
+}

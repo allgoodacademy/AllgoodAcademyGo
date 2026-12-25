@@ -55,7 +55,7 @@ One document per account (student, teacher, admin). Written by `auth-core.js` `w
 
 A parent can turn **activity** off; **progress** stays, because lessons need it.
 
-- **Activity** (stops; deleted when an admin switches it off): `sessions`, `events`, `users/{uid}/launches`, `users/{uid}/game_scores/{id}/scenario_attempts` (each answer), `course_feedback` (ratings, and any old comment), and the retired `topic_selections` and `continuity_bank`.
+- **Activity** (stops; deleted when an admin switches it off): `sessions`, `events`, `users/{uid}/launches`, `users/{uid}/game_scores/{id}/scenario_attempts` (each answer), `users/{uid}/second_tries` (each second-question answer), `course_feedback` (ratings, and any old comment), and the retired `topic_selections` and `continuity_bank`.
 - **Progress** (stays): `module_progress`, `game_scores`, class membership, nickname, save code. Some lessons keep answers inside progress because resuming needs them: story checks, video answers, Skills Labs first tries and a Challenge's topic answers. Messages a student sent us also stay. So does a live vote (`live_ballots`, AA-188) for as long as the class is live: one letter, needed to take part, deleted when class ends.
 - The gate is `public/js/activity-off.js` (this browser) and `AuthCore.activityAllowed()` (this account); it records nothing when it can't tell.
 
@@ -77,6 +77,10 @@ A parent can turn **activity** off; **progress** stays, because lessons need it.
 | `rated` | The student already rated this module. | Never ask twice. | Admin · Teacher · Student | With the account |
 | `state` in the AI Decisions modules (AID1, 2026-12-12) | One JSON string. A lab: `{ deal, answers, log }`: the shuffled option order, the canonical answers per Case, and the clicks to replay (selectors only, never typed text). The Challenge (`aic`): `{ deal, picks }`, plus `answeredScenarioScores`, `totalChallengeScore`, `completed`, `challengeVersion`. | Resume on the same deal after a reload. | Admin · Teacher · Student | With the account |
 | Continuity answers (e.g. `passwordHabit`, `passwordPrediction`) | A Digital Decisions lab's own copy of the answers it used to also put in `continuity_bank` (retired 2026-12-09). | Shows the student's earlier answer back later in the same lab. | Admin · Teacher · Student | With the account |
+
+### `second_tries/{questionId}`: one answer to a second question (AA-208)
+
+`skill` (catalog id), `lesson` (the missed lesson it counts for), `choice` (0, 1 or 2), `right`, `at` (the server's time). Nothing typed. Written once by the student through `skill-badges.js` `saveSecondTry()`, only while activity tracking is on; `firestore.rules` #2c refuses a second write, any other field, and a change or delete by the student. Decision: whether a missed skill was shown on another day (the student's badges; the goal's count in the teacher's student panel). **No report, percent or gradebook number reads it.** Admin · Teacher · Student. With the account.
 
 ### `game_scores/{sessionId}`: one finished (or scored) play
 
@@ -324,7 +328,7 @@ On a device with nothing on it yet (no session, or an anonymous one with no clas
 
 ### Skill badges (AA-141, SB1, 2026-12-20)
 
-A badge is worked out on the student's own device from answers already collected (the `scenario_attempts` of labs and Challenges, and the Estampas `choice` events with `firstTry`); see §11. **Nothing new is stored about a student's skills: the events below only count how badges are used.** The one exception is the goal a student picks (`users/{uid}.skillGoal`, §1, AA-206). Each carries at most a catalog skill id and a registry module id: constants, nothing typed.
+A badge is worked out on the student's own device from answers already collected (the `scenario_attempts` of labs and Challenges, and the Estampas `choice` events with `firstTry`); see §11. **Nothing new is stored about a student's skills: the events below only count how badges are used.** The two exceptions are the goal a student picks (`users/{uid}.skillGoal`, §1, AA-206) and their answer to a second question (`second_tries`, §1, AA-208). Each carries at most a catalog skill id and a registry module id: constants, nothing typed.
 
 | Event | Meaning (meta) | Decision it serves | Who sees it | Retention |
 |---|---|---|---|---|
@@ -333,6 +337,8 @@ A badge is worked out on the student's own device from answers already collected
 | `skills_bar_show` | (AA-206) The My skills bar was on the screen on Home. Once per visit. No meta. | How many students see the bar. | Admin · Teacher (rule #11b) | 2 years |
 | `skills_bar_open` | (AA-206) The student opened the bar's panel. No meta. | Whether the bar is worth opening. | Admin · Teacher (rule #11b) | 2 years |
 | `skills_view` | (AA-206) Which view of the My skills panel was used (`view`: `chart`, `growth` or `cards`): once per visit for the one the panel opens on, then on each switch. Nothing else. | Which views are worth keeping (`SKILL_VIEWS` in `site-config.js`). Read as totals only: no screen shows one student's choice, to a teacher or in Insider. | Admin, as totals (rule #11b would let their own teacher read the event; no page does) | 2 years |
+| `second_try_open` | (AA-208) Try it again was pressed and the question opened (`skill`; `itemId`: the question's id in `public/data/second-questions.json`; `from`: `bar` or `line`). | Whether students come back for a second chance, and from where. | Admin · Teacher (rule #11b) | 2 years |
+| `second_try_answer` | (AA-208) The answer was saved (`skill`, `itemId`, `right`). Sent once, by the tab whose answer counts. | Whether a question is too easy or too hard, and which skills need more questions. | Admin · Teacher (rule #11b) | 2 years |
 | `goal_set` | (AA-206) A skill was picked as a goal (`skill`; `source`: the skill it replaced, if any; `from`: `bar`, `pick` or `line`, where it was picked). | Whether students set goals, which ones, and where from. | Admin · Teacher (rule #11b) | 2 years |
 | `goal_start` | (AA-206) The goal's Start was pressed (`skill`, `moduleId`: the lesson it opens). | Whether a goal leads to a lesson. | Admin · Teacher (rule #11b) | 2 years |
 | `goal_earned` | (AA-206) The goal's badge was earned, sent when the bar says so and clears the goal (`skill`). | Whether goals are reached. | Admin · Teacher (rule #11b) | 2 years |

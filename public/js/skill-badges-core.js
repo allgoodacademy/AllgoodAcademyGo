@@ -3,7 +3,7 @@
 // [badges]) import this exact file. The page code is /js/skill-badges.js (reading the student's
 // own answers) and /js/skill-badge.js (drawing a badge).
 //
-// NOTHING NEW IS COLLECTED OR STORED. A badge is worked out at read time from answers the student
+// A badge is never stored: it is worked out at read time from answers the student
 // already has: a lab's or Challenge's scenario_attempts under their own game_scores, and an
 // Estampa's `choice` events (their own, firestore.rules #11c). Each answered item is joined to its
 // skills through the registry row's `items` (docs/skills.md), exactly as Mission Control's Skills
@@ -14,9 +14,13 @@
 //      different modules (a lab and its Challenge are two modules). Only "Proves" items count:
 //      the items a registry row tags (`items`), never a Practices-only lab (`skillRole`).
 //      One lucky answer never earns it, and two in the same module are still one moment.
+//      THE ONE OTHER WAY to a moment is a SECOND CHANCE (AA-208, TA1, approved 2026-12-24; below): a
+//      lesson that checked the skill was missed, and on a later day the student gets a NEW question
+//      about it right, first pick. That counts as the missed lesson's moment, dated that day. It never
+//      adds to a lesson that counts already, and a badge still takes two different lessons.
 //   2. ON ITS WAY: one such moment so far ("1 of 2"). NOT YET: none.
 //   3. Never lost, never ranked. Once earned, always earned: a later wrong answer changes nothing
-//      (only first tries count, and a first try never changes).
+//      (only first tries count, and a first try never changes; a second chance never changes one).
 //   4. No badge for the hard-feelings skills (NO_BADGE, and anything the catalog marks
 //      classTotalsOnly): they never appear on My badges.
 //   5. Words: "Badge earned", "On its way · n of 2 lessons", "Not yet". Never "mastered", a grade or a score.
@@ -148,13 +152,38 @@ export function firstTriesFromRecord(module, data) {
         .map(([key, v]) => ({ module, key, right: v[0] === 1, ms: Number(v[1]) || 0 }));
 }
 
-/* EVERY BADGE'S STATE. firstTries: [{ module, key, right, ms }] (both kinds above, together).
+/* A SECOND CHANCE'S ANSWER (AA-208): the student's own users/{uid}/second_tries/{question id}
+   documents ({ skill, lesson, choice, right, at }) as [{ id, skill, lesson, choice, right, ms }],
+   oldest first. Kept apart from first tries on purpose: they are never in firstTries or answeredSet,
+   and Mission Control's numbers never read them. */
+export function secondTriesFrom(docs = [], now = Date.now()) {
+    return docs.filter((d) => d && d.id && typeof d.skill === 'string' && typeof d.lesson === 'string')
+        .map((d) => ({ id: String(d.id), skill: d.skill, lesson: d.lesson, choice: Number(d.choice) || 0, right: d.right === true, ms: ms(d.at) || now }))
+        .sort((a, b) => a.ms - b.ms);
+}
+
+/* The lessons that checked this skill and were missed: at least one of its items for the skill was
+   answered and none was right on the first try. Returns [{ lesson, ms }], ms the first miss there,
+   the one missed first at the front. */
+export function missedLessons(skill, firstTries = [], items = new Map()) {
+    const by = new Map();
+    for (const f of firstTries) {
+        if (!f || !(items.get(`${f.module}|${f.key}`) || []).includes(skill)) continue;
+        const l = by.get(f.module) || by.set(f.module, { lesson: f.module, ms: f.ms, right: false }).get(f.module);
+        l.right = l.right || f.right;
+        l.ms = Math.min(l.ms, f.ms);
+    }
+    return [...by.values()].filter((l) => !l.right).sort((a, b) => a.ms - b.ms).map(({ lesson, ms: t }) => ({ lesson, ms: t }));
+}
+
+/* EVERY BADGE'S STATE. firstTries: [{ module, key, right, ms }] (both kinds above, together);
+   secondTries: secondTriesFrom(). A shownIn moment from a second chance carries `second: <question id>`.
    Returns one entry per badgeable skill any counted item names:
      { id, area, state: 'earned' | 'on-its-way' | 'not-yet', have: 0..NEED, earnedAt (ms, or null),
        shownIn: [{ module, key, ms }] (the earliest right first try in each module, oldest first,
        at most NEED: where it was shown) }
    Sorted: earned (newest first), then on its way (newest first), then not yet (catalog order). */
-export function badgeStates({ firstTries = [], registry = [], catalog = {} } = {}) {
+export function badgeStates({ firstTries = [], secondTries = [], registry = [], catalog = {} } = {}) {
     const items = itemSkills(registry);
     const order = Object.keys(catalog);
     const per = new Map();
@@ -169,6 +198,15 @@ export function badgeStates({ firstTries = [], registry = [], catalog = {} } = {
             const had = mods.get(f.module);
             if (!had || f.ms < had.ms) mods.set(f.module, { module: f.module, key: f.key, ms: f.ms });
         }
+    }
+    // A right second chance is the moment of the lesson it was for, if that lesson was answered. The
+    // earliest right answer in a lesson is the one that counts, so an earned date never moves later.
+    for (const t of secondTries) {
+        const mods = t && t.right ? per.get(t.skill) : null;
+        if (!mods) continue;
+        const f = firstTries.find((x) => x && x.module === t.lesson && (items.get(`${x.module}|${x.key}`) || []).includes(t.skill));
+        const had = mods.get(t.lesson);
+        if (f && (!had || t.ms < had.ms)) mods.set(t.lesson, { module: t.lesson, key: f.key, ms: t.ms, second: t.id });
     }
     const out = [...per.entries()].map(([id, mods]) => {
         const shown = [...mods.values()].sort((a, b) => a.ms - b.ms);
@@ -192,7 +230,7 @@ export function answeredSet(firstTries = []) {
    NEW when it is earned, its earning moment is in this module, and that moment is from this visit.
    It is ON ITS WAY NOW when its one moment is in this module, from this visit. */
 export function finishNews(states = [], module, since = 0) {
-    const fresh = (s) => s && s.module === module && s.ms >= since;
+    const fresh = (s) => s && !s.second && s.module === module && s.ms >= since;   // a second chance is Home's moment, not a finish
     return {
         earned: states.filter((b) => b.state === 'earned' && fresh(b.shownIn[NEED - 1])),
         onItsWay: states.filter((b) => b.state === 'on-its-way' && fresh(b.shownIn[0])),
@@ -242,3 +280,40 @@ export function openModules(b, registry = [], answered = new Set()) {
     return out;
 }
 export const canStillEarn = (b, registry, answered) => b.state !== 'earned' && b.have + openModules(b, registry, answered).length >= NEED;
+
+/* TRY IT AGAIN (AA-208, TA1): is there a second chance for this skill, and is it today?
+     b     a badgeStates() entry
+     all   { firstTries, secondTries, questions, registry } (loadBadges(); questions from
+           public/data/second-questions.json). No questions or no readable second tries: never.
+     tz    a time zone name; left out on the page, which means the student's own
+   null          nothing to offer: earned, no question about it, or no missed lesson left to fill
+   { left: 0 }   every question about it is used
+   { left, lesson, question, ready }   the next question, for the lesson missed first. ready: today is a
+                 later calendar date than the newest miss of the skill, in a lesson or here (and than
+                 any second chance at it: one question per skill per day). */
+export const dayKey = (t, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+export function secondChance(b, all, { now = Date.now(), tz } = {}) {
+    if (!b || b.state === 'earned' || !all || !Array.isArray(all.secondTries)) return null;
+    const mine = (all.questions || []).filter((q) => q.skill === b.id);
+    const items = itemSkills(all.registry);
+    const shown = new Set(b.shownIn.map((s) => s.module));
+    const missed = missedLessons(b.id, all.firstTries, items).filter((l) => !shown.has(l.lesson) && mine.some((q) => q.lessons.includes(l.lesson)));
+    if (!missed.length) return null;
+    const used = new Set(all.secondTries.map((t) => t.id));
+    const fresh = mine.filter((q) => !used.has(q.id));
+    const { lesson } = missed[0];
+    const question = fresh.find((q) => q.lessons.includes(lesson));
+    if (!question) return { left: 0 };
+    const last = Math.max(...all.firstTries.filter((f) => !f.right && (items.get(`${f.module}|${f.key}`) || []).includes(b.id)).map((f) => f.ms),
+        ...all.secondTries.filter((t) => t.skill === b.id).map((t) => t.ms));
+    return { left: fresh.length, lesson, question, ready: dayKey(now, tz) > dayKey(last, tz) };
+}
+/* canStillEarn, with second chances: a missed lesson counts while there is a question for it. */
+export function canFinish(b, all) {
+    if (b.state === 'earned') return false;
+    const open = openModules(b, all.registry, all.answered);
+    const c = secondChance(b, all);
+    const shown = new Set([...open, ...b.shownIn.map((s) => s.module)]);
+    const again = c && c.left ? missedLessons(b.id, all.firstTries, itemSkills(all.registry)).filter((l) => !shown.has(l.lesson)).length : 0;
+    return b.have + open.length + Math.min(again, c ? c.left : 0) >= NEED;
+}

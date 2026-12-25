@@ -10,7 +10,7 @@
 //
 // WHICH SKILLS: earnableSkills() (two lessons that count for badges check them, worked out from
 // the registry), plus any the student already earned. A hard-feelings skill is never one of them.
-import { NEED, AREAS, NO_BADGE, badgeable, earnableSkills, countable, openModules, canStillEarn, itemSkills } from '../js/skill-badges-core.js';
+import { NEED, AREAS, NO_BADGE, badgeable, earnableSkills, countable, openModules, canFinish, secondChance, itemSkills } from '../js/skill-badges-core.js';
 
 export const PICKS = 3;                      // goals offered at a time
 export const VIEWS = ['chart', 'growth', 'cards'];
@@ -38,12 +38,12 @@ const RANK = { earned: 0, 'on-its-way': 1, 'not-yet': 2 };
 
 /* The whole chart: { skills, earned, near, areas }.
      skills   every skill that counts (badgeStates entries), earned first
-     near     on its way, with a lesson left that can finish it ("one lesson away")
+     near     on its way, with a lesson or a second chance left that can finish it ("one lesson away")
      areas    [{ area, skills (earned, then on its way, then not yet), done, near, total }], in AREA_ORDER */
 export function chart(all) {
     const skills = countable(all.states, earnableSkills(all.registry, all.catalog));
     const earned = skills.filter((b) => b.state === 'earned');
-    const near = skills.filter((b) => b.state === 'on-its-way' && canStillEarn(b, all.registry, all.answered));
+    const near = skills.filter((b) => b.state === 'on-its-way' && canFinish(b, all));
     const areas = AREA_ORDER.map((id) => AREAS.find((a) => a.id === id)).concat(AREAS.filter((a) => !AREA_ORDER.includes(a.id))).map((area) => {
         const mine = skills.filter((b) => b.area === area.id).sort((a, b) => RANK[a.state] - RANK[b.state]);
         return { area, skills: mine, done: mine.filter((b) => b.state === 'earned').length, near: mine.filter((b) => near.includes(b)).length, total: mine.length };
@@ -153,10 +153,10 @@ export const openingView = (saved, on) => (on.includes(saved) ? saved : on.inclu
 /* May this skill be a goal at all (the hard-feelings skills never), and be offered as a new one? */
 export const goalable = (id, catalog) => !NO_BADGE.has(id) && badgeable(id, catalog);
 /* Every goal worth offering, best first: the class's focus skills, then on its way, then a mix of
-   areas. Never one that is earned, or that no unanswered lesson could finish. */
+   areas. Never one that is earned, or that no unanswered lesson or question could finish. */
 export function goalOrder(all, f = {}, not = '') {
     const c = chart(all);
-    const ok = c.skills.filter((b) => b.id !== not && goalable(b.id, all.catalog) && canStillEarn(b, all.registry, all.answered));
+    const ok = c.skills.filter((b) => b.id !== not && goalable(b.id, all.catalog) && canFinish(b, all));
     const has = new Map(ok.map((b) => [b.id, b]));
     const out = [];
     const add = (b) => { if (b && !out.includes(b)) out.push(b); };
@@ -186,4 +186,11 @@ export function missedSince(goal, all) {
     const tries = all.firstTries.filter((t) => t.ms >= goal.at && (items.get(`${t.module}|${t.key}`) || []).includes(goal.skill)).sort((a, b) => b.ms - a.ms);
     return tries.length > 0 && !tries[0].right;
 }
-export { canStillEarn, NEED };
+/* "Review the lesson part": the Case that teaches a second question's skill, in the Lab among the
+   lessons it is about. { row, href } or null. A returning student lands on that Case (lab-end.js). */
+export function reviewOf(question, all) {
+    const row = ((question && question.lessons) || []).map((id) => all.registry.find((m) => m.id === id)).find((m) => m && m.type === 'lab' && !m.hidden && !m.retired);
+    const key = row && Object.keys(row.items || {}).find((k) => (row.items[k].skills || []).includes(question.skill));
+    return key == null ? null : { row, href: `${row.url}#case=${Number(key) + 1}` };
+}
+export { canFinish, secondChance, NEED };

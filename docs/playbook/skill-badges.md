@@ -2,7 +2,7 @@
 id: skill-badges
 title: Skill badges (a student's skills, shown, on its way, not yet)
 type: how
-summary: A student shows a skill by getting it right the first time in two different lessons; five rules, never lost, never ranked.
+summary: A student shows a skill by getting it right the first time in two different lessons, or on a new question after a miss; never lost, never ranked.
 verified: 2026-12-24
 help: skills-and-badges
 draft: false
@@ -18,7 +18,7 @@ The My skills bar (AA-206) is the slim dark bar under the big picture on a stude
 ## Steps
 
 - The five rules follow, one per line.
-- 1, earned means twice: right on the first try in two different moments: two modules, or a lesson and its Challenge. Only graded items count: Lab Cases, Challenge scenarios, Estampas items (the skill tags). A Lab that only practices a skill never counts.
+- 1, earned means twice: right on the first try, or on a second chance (below), in two different moments: two modules, or a lesson and its Challenge. Only graded items count: Lab Cases, Challenge scenarios, Estampas items (the skill tags). A Lab that only practices a skill never counts.
 - 2, on its way means once: one moment shows "On its way · 1 of 2". None shows "Not yet".
 - 3, never lost, never ranked: a later wrong answer takes nothing away. No leaderboard, no streak, no "you'll lose it".
 - 4, no badge for the two hard-feelings skills: bringing it to a trusted adult (`sel.self.trusted-adult`) and reaching out (`sel.self.reach-out`, not in the catalog yet) never get one.
@@ -30,14 +30,18 @@ The My skills bar (AA-206) is the slim dark bar under the big picture on a stude
 - The mission (a goal on teachers' screens): one at a time, picked from our list, never typed. The student can change or remove it any time. When its badge is earned the bar says "Now you can say it" once and the mission clears.
 - Teachers see goals in three places: under the name on the **Students** list ("Goal: Spot a scam"), in the student's panel (with "1 of 2 lessons" and the date), and in **Reports**, on the Skills card, under "Goals students picked". That card shows as soon as a class has a student, even with nothing assigned. A teacher can't set or change a goal.
 - Teachers don't see badges (the class's skills are on Mission Control's Skills card).
+- Try it again (AA-208): a skill missed in a lesson gets one new question on a later day, in the bar if it's their mission and in the skill's own line. Right fills that lesson's box. Anything else says "Not there yet, and that's okay." and offers a different question another day. The first pick is final, one question a day for each skill, and when the questions run out it says so. Five skills have two questions each today: signing out, asking AI for hints, splitting fairly, repairing a conflict, and checking before acting.
+- A second chance never changes a teacher's numbers: Reports, percents and the gradebook keep the original first try. The student's panel says it: "2 of 2 lessons, one on a second question".
+- With activity tracking off, Try it again isn't offered.
+- To turn Try it again off for everyone, set `SECOND_TRIES` to false in `public/js/site-config.js`. Badges already earned stay.
 - With activity tracking off, the mission stays on that device and the teacher doesn't see it.
 - The panel opens on the view the student used last, on that device only. We count which view students use, only as totals: no screen shows a teacher or anyone else one student's choice.
 - To drop a view, take it out of `SKILL_VIEWS` in `public/js/site-config.js`.
 
 ## Reply to a customer
 
-My badges shows the skill badges your student has earned so far, and below them the milestones for what they've finished. A skill earns its badge when they got it right the first time in two different lessons, so one lucky answer doesn't count. Earned badges never go away and nobody is ranked. Each skill that isn't earned yet has a button straight to the lesson where they can earn it next.
+My badges shows the skill badges your student has earned so far, and below them the milestones for what they've finished. A skill earns its badge when they got it right the first time in two different lessons, so one lucky answer doesn't count. If they miss one, some skills give them a new question to try on another day. Earned badges never go away and nobody is ranked. Each skill that isn't earned yet has a button straight to the lesson where they can earn it next.
 
 ## What's actually happening
 
-The rules are `public/js/skill-badges-core.js`; `public/js/skill-badges.js` reads the student's own answers (their `game_scores` → `scenario_attempts`, and their Estampas `choice` events under firestore.rules #11c) and the skill tags in `public/data/modules-registry.json`. The only thing stored is the goal: `users/{uid}.skillGoal { skill, at }`, a skill id and a date (`firestore.rules` `skillGoalOk`; it goes with the student's record, and with the class if it was their only one). The bar is `public/dashboard/my-skills.js`, its rules `my-skills-core.js`, its views `my-skills-views.js`. My badges is the dashboard's `#badges` view (`public/dashboard/showcase.js`): its skill badges are drawn by `public/dashboard/mybadges.js`, its milestones from `badgeList()` in `public/dashboard/index.html` (progress only, never answers); `#skills` redirects there; the finish card is `public/js/skill-finish.js`, loaded by `telemetry.js` at a module's finish into the page's `[data-skill-finish]` slot. The next lesson is `derive.js` `nextForSkill()`, the same function the What's next card uses for its rule 2. Three events count use, never which student: `badge_earned { skill }`, `badge_next_click { skill, moduleId }`, `myskills_open`; Insider → Growth → Happy path shows their 30-day counts under stage 5, "Own my growth". The area colours and icons are in `docs/skills.md`.
+The rules are `public/js/skill-badges-core.js`; `public/js/skill-badges.js` reads the student's own answers (their `game_scores` → `scenario_attempts`, and their Estampas `choice` events under firestore.rules #11c) and the skill tags in `public/data/modules-registry.json`. A second chance is one record, `users/{uid}/second_tries/{question id}`: the skill, the lesson it counts for, which choice, right or not, and when (`firestore.rules` #2c: written once by the student, never changed; it goes with the student's record). The other thing stored is the goal: `users/{uid}.skillGoal { skill, at }`, a skill id and a date (`firestore.rules` `skillGoalOk`; it goes with the student's record, and with the class if it was their only one). The bar is `public/dashboard/my-skills.js`, its rules `my-skills-core.js`, its views `my-skills-views.js`. My badges is the dashboard's `#badges` view (`public/dashboard/showcase.js`): its skill badges are drawn by `public/dashboard/mybadges.js`, its milestones from `badgeList()` in `public/dashboard/index.html` (progress only, never answers); `#skills` redirects there; the finish card is `public/js/skill-finish.js`, loaded by `telemetry.js` at a module's finish into the page's `[data-skill-finish]` slot. The next lesson is `derive.js` `nextForSkill()`, the same function the What's next card uses for its rule 2. Three events count use, never which student: `badge_earned { skill }`, `badge_next_click { skill, moduleId }`, `myskills_open`; Insider → Growth → Happy path shows their 30-day counts under stage 5, "Own my growth". The area colours and icons are in `docs/skills.md`.
