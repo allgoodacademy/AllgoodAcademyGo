@@ -1,12 +1,12 @@
 # The live kit: Teach it live (TL1, AA-188, 2026-12-23)
 
-One shared kit lets a teacher run a lesson with the whole class: the story is on the board, every student answers on their own device, the board shows counts, the class talks, votes again, then checks the answer. **The Dig is the first lesson; Privacy & Security (TL2, AA-189) is the first lab; the three Real World Ready labs (TL3, AA-205) share one adapter.** A lesson joins by handing the kit one object; it never gets its own copy.
+One shared kit lets a teacher run a lesson with the whole class: the story is on the board, every student answers on their own device, the board shows counts, the class talks, votes again, then checks the answer. **The Dig is the first lesson; Privacy & Security (TL2, AA-189) is the first lab; the three Real World Ready labs (TL3, AA-205) share one adapter; What Did You Just Tell It? (WT1, AA-216) is the second simulation.** A lesson joins by handing the kit one object; it never gets its own copy.
 
 The approved mockup and the words are on the Notion row for AA-188.
 
 ## The switch
 
-`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
+`PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** What Did You Just Tell It? is off until its live check passes (AA-216). Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
 ## The files
 
@@ -33,7 +33,7 @@ A class is over when the teacher presses **End class**, or after 3 hours with no
 
 **Counts are exact** because voting closes first (phase `count`, and the rules refuse a ballot in it), then the board reads every ballot from the server, then it writes the counts.
 
-**Live votes are never a student's own work.** They don't reach skills, first tries, scores or finishes. The lesson saves only the student's place: The Dig keeps the class's cases in `state.live`, apart from `state.picks`; the labs keep their stops in `state.live`, apart from `state.answers`.
+**Live votes are never a student's own work.** They don't reach skills, first tries, scores or finishes. The lesson saves only the student's place: The Dig keeps the class's cases in `state.live`, apart from `state.picks`; the labs keep their stops in `state.live`, apart from `state.answers`; What Did You Just Tell It? keeps its votes in `state.live`, apart from `state.first`.
 
 ## Reads and writes
 
@@ -61,7 +61,7 @@ Nothing here grows with the size of the database: every read is one document in 
 |---|---|
 | `id`, `name` | The registry id and name. |
 | `groups`, `groupAsk` | The levels, and the question that asks for one. |
-| `stops(group)` | The stops, in order: `{ id, title, setup, q, opts: [[id, words, right?]], head, body, deep, hit, miss, challenge, tag, before }`. A choice may carry a second line: `[id, words, right?, second line]`. `tag` replaces "Case 1 of 6" when the lesson numbers its own cases. |
+| `stops(group)` | The stops, in order: `{ id, title, setup, q, opts: [[id, words, right?]], head, body, deep, hit, miss, challenge, tag, before }`. A stop may carry its own `answerWord` ("What's true" for a question of fact). A choice may carry a second line: `[id, words, right?, second line]`. `tag` replaces "Case 1 of 6" when the lesson numbers its own cases. |
 | `order(group)` | The answer order for this class, `{ stop: [choice ids] }`. |
 | words | `stopWord`, `checkWord`, `answerWord`, `agreeWord`, `hitWord`, `deepWord`, `talkAsk`, `talkSeat`, `paceWords`, `aloneButton`, `ownText`, `reportHead`, `reportHits`, `reportAlone`. |
 | `debrief(counts)`, `debriefHint` | Optional. An ending for the board, as HTML with an `h2 tabindex="-1"`. It adds **Play the debrief** while students work alone, and it is the main button once everyone here is done. The hint says when to play it. |
@@ -69,6 +69,7 @@ Nothing here grows with the size of the database: every read is one document in 
 | `enter(what)`, `leave()`, `resume(record)`, `remember(code)` | The page going in and out of live. |
 | `film(done)`, `scene(phase, stop, index)` | The intro, and what the lesson's own scene shows in each phase. |
 | `before(stop, ready)` | Only if a stop has `before: { setup, todo, note }`: something to do on the board first. The picture side draws it (`scene('before', stop)`), and the page calls `ready()` when it is all done, which turns on **Open the vote**. |
+| `lobby()`, `lobbyText` | Optional (WT1, AA-216). Something a student does alone while the class joins: see below. `lobbyText` is the one line the board shows about it. |
 | `say(text)`, `hear(stop)` | The page's screen-reader line, and a Hear button if it has a voice. |
 | `take(stop, hit)` | What a student sees at the reveal, under the answer. |
 | `savePlace({ group, done })`, `solo({ group, done })`, `pause()` | The student's place, their own pace from the next stop, and back to the class. |
@@ -88,6 +89,12 @@ Open the page at `#teach` (or `#teach=CODE`) for a teacher and `#live=CODE` for 
 
 The new kid's five days, the teacher's desks, two messages: the teacher does it on the board with the class, and the vote opens after. The record says phase `film`, with that stop and **round 0** (`moves.before`), so it needed no new rule: no ballot is accepted, and students see "Eyes on the board". What was tapped is a view of the board only. A reload starts that step over, and it is never saved.
 
+### Something to do alone in the lobby (WT1, AA-216)
+
+`lesson.lobby()` is asked once, when a student lands in the lobby. It returns `null` (nothing to do, or already done) or `(box, done) => {}`: the lesson draws in `box` and calls `done()`. The kit then shows "You're in" as usual. What the student did is the lesson's own to keep, in that student's own saved place. The kit never puts it on the live record or a ballot, so it needed no new rule. When the class moves on, it's put away, finished or not. A student who joins after the lobby never sees it.
+
+What Did You Just Tell It? uses it for the "before" message, so its ending can compare before and after. No lobby message means the ending shows Monday only.
+
 ## Rules that don't bend
 
 - No typed text, on either side. The one input is a hand count.
@@ -97,4 +104,4 @@ The new kid's five days, the teacher's desks, two messages: the teacher does it 
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). All share `tests/helpers/live-walk.mjs`.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`.

@@ -39,6 +39,10 @@ A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page'
 - **Badges read the progress record** (`skill-badges-core.js` `firstTriesFromRecord()`), not events, so they follow the student to another device.
 - **A badge needs two different lessons.** Each lab is the only one feeding its three skills today, so they can reach "On its way", not Earned, until a second lesson does.
 
+## A simulation with skills (AA-216)
+
+What Did You Just Tell It? is the first simulation outside the Skills Labs whose `items` count: `mon-details` → `dc.privacy.chatbot-details`, `mon-enough` → `dc.privacy.enough-to-help`, `mon-friends` → `dc.privacy.friends-info`. The page sends one `sim_check` for each once Monday is over, and only the first Monday has `firstTry: true`. Tuesday, the practice and every live vote never count.
+
 ## Historias (AA-145)
 
 The five Español stories answer in shapes no lab or game uses, so their `items` use four more key forms, the ones their answers already carry:

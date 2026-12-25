@@ -1805,7 +1805,7 @@ function skillItems() {
 function skillWhere(row, step) {
     const key = String(step);
     if (ROUND_KEY.test(key)) {
-        if (/^l\d-/.test(key)) return { where: skillLabItem(key), title: '' };
+        if (/^(l\d|mon)-/.test(key)) return { where: skillLabItem(key, row && row.items), title: '' };
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         if (kind === 'stop') {
             const n = Number(String(id).replace(/\D+/g, ''));
@@ -1878,7 +1878,8 @@ function itemWords(mods) {
     if (types.has('challenge')) words.push('scenario');
     if (types.has('game')) words.push('game round');
     if (types.has('video')) words.push('video check');
-    if (types.has('sim')) words.push('Skills Lab answer');   // AA-166
+    if (mods.some((id) => (state.registryById.get(id) || {}).shelf)) words.push('Skills Lab answer');   // AA-166
+    if (mods.some((id) => { const r = state.registryById.get(id) || {}; return r.type === 'sim' && !r.shelf; })) words.push('simulation answer');   // AA-216
     if (types.has('story')) words.push('story question');   // a historia's Puerta, stop or check (AA-145)
     return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0];
 }
@@ -2120,8 +2121,8 @@ function drillSimHtml(it, who) {
         : `<p class="empty">${d.eventsKnown ? 'No predictions recorded yet.' : 'Prediction detail appears once the teacher read grant for activity events is live.'}</p>`;
     // A Skills Lab (AA-166): the on-your-own answers stand where a simulation's guesses do. Its steps
     // count in any order, so a step is a number done, never a place.
-    const own = d.skillLab ? `<div class="box"><h3>On their own, first try</h3><p class="sub">After a practice story with help, students do the same three moves alone. Later tries don't count here.</p>${
-        d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(skillLabItem(c.key))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
+    const own = d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
+        d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
     return reteachHtml(it, worthFiveMinutes(d)) + liveClassHtml(it)
       + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>

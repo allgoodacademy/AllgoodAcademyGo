@@ -232,6 +232,7 @@ const ACTIVITY_PAGES = [
     'public/simulations/wolves-and-deer/index.html',
     'public/simulations/snowball/index.html',
     'public/simulations/the-dig/index.html',
+    'public/simulations/what-did-you-just-tell-it/index.html',
     'public/educational-games/jolenes-lemonade-challenge/index.html',
     'public/jsh/digital-decisions-lab/digital-citizenship/index.html',
     'public/jsh/digital-decisions-lab/privacy-security/index.html',

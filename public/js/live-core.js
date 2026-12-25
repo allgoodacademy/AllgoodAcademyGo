@@ -38,6 +38,7 @@ export const LIVE_LESSONS = {
     'conflict-has-a-winner': { name: 'Conflict Has a Winner', url: '/jsh/real-world-ready-lab/conflict-has-a-winner/' },
     'reading-the-room': { name: 'Reading the Room', url: '/jsh/real-world-ready-lab/reading-the-room/' },
     'the-dig': { name: 'The Dig', url: '/simulations/the-dig/' },
+    'what-did-you-just-tell-it': { name: 'What Did You Just Tell It?', url: '/simulations/what-did-you-just-tell-it/' },
 };
 
 const CODE = /^[A-Z0-9_-]{1,64}$/;

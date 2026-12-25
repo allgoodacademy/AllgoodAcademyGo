@@ -2,8 +2,8 @@
 id: teach-it-live
 title: Teach it live, and Present mode
 type: how
-summary: How a teacher runs The Dig, Privacy & Security or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
-verified: 2026-12-24
+summary: How a teacher runs The Dig, Privacy & Security, What Did You Just Tell It? or a Real World Ready lab with every student answering on their own device, what is kept, and how Present mode is different.
+verified: 2026-12-25
 help: teach-live
 draft: false
 public: false
@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-A teacher opens The Dig, Privacy & Security or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab.
+A teacher opens The Dig, Privacy & Security, What Did You Just Tell It? or one of the three Real World Ready labs (Reading the Room, Conflict Has a Winner, Money as a Skill), presses **Teach it live**, and puts the screen on the board. Students join from their Home or with the class code, and each answers on their own device. The board shows only counts. The class talks, votes again, then sees the answer. The last case is always done alone: Red Mesa in The Dig, Case 6 in a lab, Monday in What Did You Just Tell It?
 
 Present mode is the older, simpler way: the lesson gets big for the projector and students raise hands. Nobody joins, and nothing is saved.
 
@@ -22,15 +22,16 @@ Present mode is the older, simpler way: the lesson gets big for the projector an
 - If no answer gets 70% of the votes, the board suggests talking first. She can always skip it.
 - In a lab the class votes once in each of Cases 2 to 5. Case 1's warm-up question gets no vote and no hands, because it's personal. In Privacy & Security Cases 2 and 3, the other four calls are opened on the board one at a time.
 - In the Real World Ready labs, some cases have something to tap first: the new kid's five days, the teacher's desks, two messages. She does it on the board with the class, then presses **Open the vote**. Student screens never show it.
+- In What Did You Just Tell It?, students have a message to fix on their own screen while the class joins. Nobody else sees what they cut: it isn't on the board or in the report. A student who joins late skips it, and their ending shows Monday only. The class votes four times, then each student does Monday alone.
 - No devices? She can run a whole lesson with **Count hands**.
 - **Let them finish on their own** sends each student into the full lesson at the next case.
-- **Play the debrief** (labs) shows the ending on the board. It gives away Case 6, so she waits until they're done.
+- **Play the debrief** (labs and What Did You Just Tell It?) shows the ending on the board. In a lab it gives away Case 6, so she waits until they're done.
 - **End class** deletes every vote and keeps the counts. They're in **Class** → **Reports**, under the lesson, with one case to look at again.
 - If she closes the laptop instead, the class is over after 3 hours, and a daily cleanup deletes the votes.
 
 ## Reply to a customer
 
-To teach The Dig, Privacy & Security or a Real World Ready lab live, sign in, open it and press "Teach it live". Put that screen on your board. Students already in your class press "Join now" on their Home; anyone else goes to allgoodacademy.com/join and types the code. Everyone answers on their own device, and the board shows how many picked each answer, never who. If your students don't have devices, press "Count hands" and type how many raise a hand for each answer. When you're done, press "End class". Your class's counts are in Class, then Reports, under the lesson's name.
+To teach The Dig, Privacy & Security, What Did You Just Tell It? or a Real World Ready lab live, sign in, open it and press "Teach it live". Put that screen on your board. Students already in your class press "Join now" on their Home; anyone else goes to allgoodacademy.com/join and types the code. Everyone answers on their own device, and the board shows how many picked each answer, never who. If your students don't have devices, press "Count hands" and type how many raise a hand for each answer. When you're done, press "End class". Your class's counts are in Class, then Reports, under the lesson's name.
 
 If your computer goes to sleep or reloads, open the lesson again and press "Back to your live class". You'll be right where you were.
 

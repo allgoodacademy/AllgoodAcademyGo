@@ -817,8 +817,8 @@ async function loadStatus(uid) {
         const m = TRACKED.find((x) => (x.progressId || x.id) === d.id);
         if (!m) continue;
         const data = d.data();
-        // Only The Dig resumes at its saved place (AA-180); any other simulation counts once finished.
-        if (m.type === 'simulation' && m.id !== 'the-dig' && data.completed !== true) continue;
+        // The Dig (AA-180) and What Did You Just Tell It? (AA-216) resume at their saved place; any other simulation counts once finished.
+        if (m.type === 'simulation' && !['the-dig', 'what-did-you-just-tell-it'].includes(m.id) && data.completed !== true) continue;
         const sim = m.shelf || m.type === 'simulation';
         // A finished game writes { completed: true } here (/js/game-finish.js), and so does a
         // finished video (/js/watch-answer.js, AA-129), with `pct` watched so far.

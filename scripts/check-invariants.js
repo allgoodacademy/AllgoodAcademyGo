@@ -128,6 +128,7 @@ const LEARNER_SURFACES = [
   'public/simulations/wolves-and-deer/index.html',
   'public/simulations/snowball/index.html',
   'public/simulations/the-dig/index.html',
+  'public/simulations/what-did-you-just-tell-it/index.html',
   'public/educational-games/jolenes-lemonade-challenge/index.html',
   'public/jsh/skills-labs/start-it-plan-it-finish-it/index.html',
   'public/jsh/skills-labs/make-the-call/index.html',

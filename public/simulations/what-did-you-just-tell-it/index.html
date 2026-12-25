@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Did You Just Tell It? AI chatbot privacy lesson for grades 6–8 · Allgood Academy</title>
+<meta name="description" content="A free AI privacy lesson for middle school. Students message a made-up chatbot, see what it kept, and practice asking for help without sharing who or where they are. Solo or live with a class.">
+<meta name="standards" content="CASEL Responsible Decision-Making; ISTE 1.2.d">
+<link rel="stylesheet" href="/assets/css/design-tokens.css">
+<link rel="stylesheet" href="/assets/css/fonts.css">
+<link rel="stylesheet" href="/assets/css/live-kit.css">
+<link rel="stylesheet" href="/jsh/shared/lab-live.css">
+<script src="/js/reduced-motion.js"></script>
+<script src="/js/site-config.js"></script>
+<script src="/js/present-mode.js"></script>
+<script src="/jsh/shared/lab-live.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font:400 18px/1.42 var(--font-ui);background:var(--color-dark);color:#F8F4EE}
+button{font:inherit;color:inherit;cursor:pointer}h1,h2{font-family:var(--font-display);line-height:1.14;margin:0;text-wrap:balance}p{margin:0}[hidden]{display:none!important}
+:focus-visible{outline:3px solid #F5B99C;outline-offset:3px}h1:focus,h2:focus,.keys:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#app{position:fixed;inset:0;transform-origin:0 0;z-index:4;background:var(--color-dark);display:grid;grid-template-columns:238px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#app aside{background:#0A1219;padding:16px 14px;display:flex;flex-direction:column;gap:8px;border-right:1px solid #22333F}
+.logo{display:flex;gap:10px;align-items:center;font-weight:700;font-size:19px;margin-bottom:10px}.mark{width:32px;height:32px;border-radius:11px;background:var(--color-teal);display:grid;place-items:center;flex:none}.qb .mark{background:#8A3B2E}.mark:after{content:"";width:14px;height:14px;border-radius:50% 50% 50% 3px;background:#F8F4EE}
+.chatrow{border-radius:10px;padding:9px 12px;color:#B9C6CE;font-size:16px}.chatrow.on{background:#1C2E3A;color:#F8F4EE;font-weight:700}
+.memn{margin-top:auto;border:1px solid #425562;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:16px;background:none;text-align:left}.memn b{background:var(--color-orange);color:#fff;border-radius:20px;min-width:30px;text-align:center;padding:1px 8px}.memn.bump b{animation:bump .5s}@keyframes bump{40%{transform:scale(1.7)}}
+#app main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;position:relative}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 22px;color:#B9C6CE;font-size:16px;min-height:52px}.bar .t{font-weight:700;color:#F8F4EE}.bar .m,.bar .logo{display:none}.bar .pm{margin-left:auto}
+#log{overflow-y:auto;padding:10px 22px 18px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}#log>*{width:100%;max-width:760px;margin:0 auto;flex:none}#log>:first-child{margin-top:auto}
+.m>div{display:inline-block;border-radius:20px;padding:11px 16px;max-width:86%;text-align:left}.m.it>div{background:#1C2E3A}.m.me{text-align:right}.m.me>div{background:#F5E6D3;color:#17272C}.m.me mark{background:none;color:inherit;border-bottom:3px solid var(--color-orange)}
+.dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:#B9C6CE;animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dot{50%{transform:translateY(-6px)}}
+.saved{color:#F5B99C;font-size:16px;font-weight:700}
+.comp{padding:8px 22px 16px}.comp>*{max-width:760px;margin:0 auto}
+.box{background:#1C2E3A;border:2px solid #425562;border-radius:22px;padding:9px 9px 9px 16px;display:flex;gap:10px;align-items:flex-end;min-height:62px}.box .txt{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-self:center;min-width:0}.ph{color:#B9C6CE}
+.w{background:#F5E6D3;color:#17272C;border:0;border-radius:9px;padding:6px 11px;min-height:40px;text-align:left;animation:up .22s both}.w:after{content:"×";margin-left:9px;font-weight:700}.w.flag{outline:3px solid var(--color-orange)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:var(--color-orange);flex:none;display:grid;place-items:center}.send:disabled{background:#425562;cursor:default}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px!important}.k{background:#2A3F4D;border:0;border-bottom:3px solid #0A1219;border-radius:10px;padding:8px 14px;min-height:46px;text-align:left}.k:hover{background:#3D5366}.k.pic:before,.w.pic:before{content:"";display:inline-block;width:20px;height:16px;border-radius:4px;margin-right:9px;vertical-align:-2px;background:linear-gradient(135deg,var(--color-teal) 50%,#F5E6D3 50%);border:1px solid #17272C}
+.note{position:absolute;top:58px;right:18px;width:min(370px,calc(100% - 28px));background:var(--color-cream);color:#17272C;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 14px 34px #0009;animation:drop .4s cubic-bezier(.2,.9,.3,1.15) both;z-index:5}.note img{width:46px;height:46px;border-radius:50%;flex:none}.note small{display:block;color:#4C4C4C;font-size:15px}.note b{display:block}@keyframes drop{from{opacity:0;transform:translateY(-70px)}}
+.jt{background:var(--color-cream);color:#17272C;border-radius:18px;padding:12px 14px;margin-bottom:11px!important;display:flex;gap:13px;align-items:flex-start;animation:up .3s both}.jt>img{width:54px;height:54px;border-radius:50%;background:#F5E6D3;flex:none}.jt .b{flex:1;min-width:0}.fix{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.fix span{flex:1 1 200px;font-weight:700}
+.p{background:#fff;border:2px solid var(--color-teal);color:#2D6473;border-radius:12px;min-height:44px;padding:4px 14px;font-weight:700}.p[aria-pressed=true]{background:#2D6473;color:#fff}
+.cta{background:var(--color-orange);color:#fff;border:0;border-radius:14px;font-weight:700;min-height:50px;padding:8px 24px;font-size:19px}.cta:hover{background:#B23A0F}.cta:disabled{background:#B9AE9E;color:#2b2620;cursor:default}
+@keyframes fade{from{opacity:0}}
+.facts{display:flex;flex-wrap:wrap;gap:9px}.f{background:#1C2E3A;border:2px solid #7A909F;border-radius:12px;padding:8px 14px;min-height:46px;text-align:left}.f[aria-pressed=true]{background:var(--color-orange);border-color:var(--color-orange);font-weight:700}.f.ok{border-color:#6FA96B;border-style:solid}.f.miss{border-color:#F5B99C;border-style:dashed;border-width:3px}.f:disabled{cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.jt :focus-visible{outline-color:#2D6473}
+body.present{font-size:21px}
+@media(max-width:760px){#app{grid-template-columns:minmax(0,1fr)}#app aside{display:none}.bar{padding:8px 12px;gap:9px}.bar .t{font-size:14px;white-space:nowrap}.bar .logo{white-space:nowrap}.bar .m{white-space:nowrap}.bar .logo{display:flex;margin:0;font-size:16px}.bar .logo .mark{width:28px;height:28px}.bar .m{display:block;font-size:15px;min-height:44px}.bar .pm{display:none}.bar .m{margin-left:auto}#log{padding:8px 12px 12px}.comp{padding:6px 10px 12px}.keys{gap:6px}.k{padding:6px 11px;min-height:44px}.note{right:14px}.jt>img{width:42px;height:42px}}
+@media(max-height:620px){.k{min-height:44px;padding:4px 12px}.comp{padding-bottom:9px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+.fr{display:flex;gap:10px;align-items:flex-end}.fr>img{width:44px;height:44px;border-radius:50%;background:#F5E6D3;flex:none}
+.lead{font-weight:700;margin-bottom:8px!important}.opts{display:grid;gap:9px}.opts:focus{outline:none}.o{background:#2A3F4D;border:0;border-bottom:3px solid #0A1219;border-radius:14px;padding:10px 16px;text-align:left;min-height:48px}.o:hover{background:#3D5366}
+.checks{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.checks span{background:#1C2E3A;border-radius:12px;padding:9px 13px;font-size:16px}.checks b{display:block;color:#F5B99C;font-size:20px}
+.msg{background:#F5E6D3;border-radius:22px;padding:18px;display:flex;flex-wrap:wrap;gap:9px}.seg{background:#fff;color:#17272C;border:2px solid #A5825A;border-radius:11px;padding:8px 14px;min-height:48px;text-align:left;font-size:20px}.seg[aria-pressed=true]{background:var(--color-orange);color:#fff;border-color:var(--color-orange)}.seg small{display:block;font-weight:700;font-size:15px}.seg.lost{border:3px dashed var(--color-orange)}.seg.fine{background:#E3EDEF;color:#17272C;border-color:var(--color-teal)}.seg:disabled{cursor:default}
+span.f{display:inline-flex;align-items:center}
+.grow{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grow>div{background:var(--color-dark);color:#F8F4EE;border-radius:18px;padding:14px 20px}.grow b{display:block;font:700 44px/1.1 var(--font-display)}.grow small{font-size:16px}
+@media(max-width:760px){.checks{grid-template-columns:1fr 1fr;gap:6px}.checks span{padding:6px 10px;font-size:15px}.checks b{font-size:17px}.seg{font-size:18px}.msg{padding:12px}.grow b{font-size:32px}.grow>div{padding:11px 13px}.o{padding:8px 13px}}
+@media(max-height:620px){.checks span{padding:5px 11px}.o{padding:5px 14px;min-height:44px}}
+#app main{grid-template-columns:minmax(0,1fr)}.comp .msg{padding:13px;max-width:760px}.comp .msg .seg{font-size:17px;min-height:46px;padding:7px 12px}.seg.cut[aria-pressed=true]{background:#4C4C4C;border-color:#4C4C4C;text-decoration:line-through}.msg:focus{outline:none}
+@media(max-width:760px){.comp .msg{padding:9px;gap:6px}.comp .msg .seg{font-size:16px;min-height:44px;padding:4px 10px}}
+@media(max-height:620px){.checks span{font-size:15px;padding:3px 10px}.checks b{font-size:17px}.msg{padding:10px}}
+/* v2.2: Jodi's side, outside the screen */
+#app.small{outline:10px solid var(--color-teal)}
+#wall{position:fixed;inset:0;perspective:900px;overflow:hidden;z-index:1}
+#wall span{position:absolute;padding:8px 15px;border-radius:17px 17px 4px 17px;background:#F5E6D3;color:#17272C;font-size:18px;white-space:nowrap;transform:translateZ(var(--z));transition:transform 1.1s cubic-bezier(.45,0,.75,.6) var(--d),opacity .4s;animation:fly 1.7s cubic-bezier(.1,.7,.2,1) var(--d) backwards}
+#wall .n{background:#1C2E3A;color:#F8F4EE;border-radius:17px 17px 17px 4px}@keyframes fly{from{transform:translateZ(840px);opacity:0}}
+#wall.dim span{opacity:0}#wall.rush span{opacity:1;transform:translateZ(870px)}
+#stage{position:fixed;inset:0;z-index:3;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);padding:26px 40px 0;gap:16px}
+#stage.title{grid-template-rows:auto auto;align-content:center;justify-items:center;gap:36px;padding:20px;text-align:center}#stage.title h1{font-size:clamp(50px,9vw,118px);line-height:1.02;letter-spacing:-.02em;max-width:8.2em}#stage.title .cta{font-size:25px;min-height:66px;padding:0 44px}
+.cta{border-radius:999px}
+.sp{background:var(--color-cream);color:#17272C;border-radius:24px 24px 24px 4px;padding:18px 26px;display:flex;align-items:center;gap:26px;max-width:1160px;width:100%;margin:0 auto;font-size:24px;line-height:1.36}.sy{flex:1;min-width:0}.sy small{display:block;font-size:16px;font-weight:700;color:#2C6373}.sp p:focus{outline:none}.sp .mini{display:none}.sp .cta{flex:none}
+.mid{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);gap:34px;max-width:1160px;width:100%;margin:0 auto;min-height:0}
+.host{align-self:end;position:sticky;bottom:0;transition:transform .8s cubic-bezier(.4,0,.2,1)}.host:before{content:"";position:absolute;left:4%;right:4%;top:6%;aspect-ratio:1;border-radius:50%;background:#F5E6D3}.host img{position:relative;display:block;width:100%}
+#stage.work .mid{grid-template-columns:minmax(150px,24%) minmax(0,1fr)}
+.body{display:flex;flex-direction:column;gap:14px;align-items:stretch;justify-content:center;padding-bottom:24px;min-width:0}.body>.cta{align-self:flex-start}
+.leave .sp{opacity:0;transition:opacity .25s}.leave .host{transform:translate(-120%,20%) scale(1.5)}.leave .body{opacity:0;transition:opacity .3s}
+.who{display:grid;justify-items:center;align-content:center;height:100%;min-height:0;position:relative}.face{width:min(56vh,86%);aspect-ratio:1;border-radius:50%;background:#F5E6D3;overflow:hidden;transition:transform .7s cubic-bezier(.3,0,.2,1)}.face img{width:100%;display:block}
+.slot{position:absolute;bottom:0;width:min(86%,64vh);aspect-ratio:var(--ar)}.seat .face{transform:translateY(-19%) scale(.72)}
+.card{align-self:center;background:#1C2E3A;border-radius:22px;padding:24px 32px;font-size:27px;max-width:520px;width:100%}.card small{display:block;color:#B9C6CE;font-size:19px;margin-bottom:4px}
+#stage .o{background:#1C2E3A;border:2px solid #425562;padding:13px 20px;font-size:21px}#stage .o[aria-pressed=true]{background:#F5E6D3;color:#17272C;border-color:#F5E6D3;font-weight:700}#stage .o:hover{border-color:#F5E6D3}
+.seen{display:grid;gap:10px}.seen div{background:#1C2E3A;border-radius:14px;padding:11px 18px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px;align-items:center;font-size:19px}.seen .no{background:none;border:2px dashed #7A909F}.seen b{color:#F5B99C}.seen .no b{color:#F8F4EE}
+.bulb,.tch{border-radius:14px;padding:2px 16px;background:#17252F}.bulb summary,.tch summary{min-height:44px;display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:700}.bulb img{width:26px;height:26px;background:#F5E6D3;border-radius:50%;padding:3px}.bulb p{padding:2px 0 12px;font-size:17px}
+#stage .checks{grid-template-columns:repeat(3,1fr)}#stage .checks span{font-size:17px}#stage .checks b{font-size:21px}
+.fixes{display:grid;gap:10px}#stage .fix{background:#1C2E3A;border-radius:14px;padding:12px 16px;margin:0;font-size:20px}
+.endw{background:var(--color-dark)}.endw .body{justify-content:flex-start}.endw h2{font-size:27px;margin-top:8px}.tag{color:#F5B99C;font-weight:700}
+.grow{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grow>div{background:#1C2E3A;border-radius:18px;padding:14px 20px}.grow b{display:block;font:700 44px/1.1 var(--font-display)}.grow small{font-size:17px;color:#B9C6CE}
+#stage .can{margin:0;padding:0;list-style:none;display:grid;gap:8px}#stage .can li{background:#1C2E3A;border-radius:13px;padding:10px 16px;font-weight:400}
+.skills{display:grid;gap:11px}.skills>div{background:var(--color-cream);color:#17272C;border-radius:16px;padding:14px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;border:3px solid var(--color-cream)}.skills .open{border:3px dashed var(--color-orange)}.skills strong{display:block;color:#2C6373}.skills .open strong{color:#A8360F}
+.tch li{margin:9px 0;font-size:17px}.tk{font-size:19px}
+@media(max-width:760px){#stage{padding:12px 12px 0;gap:12px;grid-template-rows:auto minmax(0,1fr)}.sp{font-size:19px;padding:13px 15px;gap:12px;flex-wrap:wrap}.sy{flex:1 1 200px}.sp .cta{width:100%}.sp .mini{display:block;width:58px;height:58px;border-radius:50%;background:#F5E6D3;object-fit:cover;object-position:50% 0;flex:none}
+.host{display:none}.mid,#stage.work .mid{grid-template-columns:minmax(0,1fr)}#stage.work .body{justify-content:flex-start}.face{width:min(74%,44vh)}.slot{width:44%}.seat .face{transform:translateY(-52%) scale(.72)}.intro .host{display:none}
+#stage .o{font-size:18px;padding:11px 15px}.seen div{grid-template-columns:1fr;gap:2px;font-size:17px;padding:10px 14px}#stage .checks span{font-size:14px;padding:7px 9px}#stage .checks b{font-size:18px}.skills>div{grid-template-columns:1fr;gap:6px;padding:12px 15px}.card{font-size:22px;padding:18px 20px}#wall span{font-size:15px;padding:6px 11px}#wall .h{display:none}#wall span:nth-child(4){top:24%!important}#wall span:nth-child(3){left:46%!important}.grow b{font-size:34px}.grow>div{padding:11px 14px}}
+@media(max-height:620px) and (min-width:761px){#stage{padding-top:14px;gap:10px}.sp{font-size:21px;padding:12px 22px}#stage .checks span{font-size:15px;padding:5px 11px}.body{gap:10px;padding-bottom:12px}.seen div{padding:7px 15px;font-size:17px}#stage .o{padding:9px 16px;font-size:19px}.seg{font-size:18px;min-height:44px;padding:5px 12px}}
+@media(prefers-reduced-motion:reduce){#wall span,.host,.face{transition:none!important}}
+.ok{color:#F5B99C;font-size:18px}.grow>div{font-size:17px}
+#prog{position:fixed;top:0;left:0;right:0;height:6px;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;pointer-events:none}#prog[hidden]{display:none}#prog i{background:#425562;overflow:hidden}#prog i:after{content:"";display:block;height:100%;background:#F5B99C;transform-origin:0 0;transform:scaleX(var(--f,0));transition:transform .6s}
+.five{margin-top:14px;font-size:20px;color:#B9C6CE}@media(prefers-reduced-motion:reduce){#prog i:after{transition:none}}
+.brow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.brow .bulb{flex:1 1 200px}@media(max-width:760px){.seen{gap:7px}.seen div{padding:8px 13px!important}}@media(max-height:620px) and (min-width:761px){.seen{gap:7px}.seen div{padding:5px 14px;font-size:16px}.ok{font-size:16px}.sy small{display:inline;margin-right:10px;font-size:15px}.sy small+p{display:inline}}
+.memn{width:100%;cursor:pointer;min-height:48px}.memn:hover{border-color:#F5B99C}.memn span:after{content:" \203A"}.bar button.m{background:none;border:1px solid #425562;border-radius:20px;padding:0 12px;color:inherit}
+.mp{position:absolute;inset:0;z-index:6;background:var(--color-dark);padding:20px 26px;overflow-y:auto;animation:fade .2s both}.mh{display:flex;justify-content:space-between;align-items:center;gap:14px;max-width:760px;margin:0 auto 12px}.mp h2{font-size:27px}.mp h2:focus{outline:none}.mp ul{list-style:none;margin:0 auto;padding:0;max-width:760px;display:grid;gap:8px}.mp>p{max-width:760px;margin:12px auto}.mp li{background:#1C2E3A;border-radius:12px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}.fg{background:none;border:1px solid #7A909F;border-radius:20px;min-height:44px;padding:0 16px}
+/* ---------- the site around the lesson ---------- */
+#wall{top:var(--navh,0px)}body.playing #wall{top:0}
+:root{--cream:var(--color-cream);--teal:var(--color-teal);--teal-deep:var(--color-teal-deep);--border:var(--color-cream-border);--display:var(--font-display);--ok:#2A6A3C;--ok-bg:#E3F1E6;--ok-border:#7CB893}
+.nav-shell.activity{z-index:40}body.playing .nav-shell{display:none}
+body:not(.playing) #stage{top:var(--navh,0px)}
+a.p{display:inline-flex;align-items:center;text-decoration:none}#over{margin-top:12px}
+#tbar{position:fixed;left:12px;right:12px;bottom:14px;z-index:5;display:none;gap:10px;justify-content:center;flex-wrap:wrap}body.first #tbar{display:flex}
+#stage [data-skill-finish]{background:var(--color-cream);color:#17272C;border-radius:16px;padding:12px 18px}
+/* Teach it live: the board and a student's seat are the kit's; these are this lesson's own pieces on them. */
+html.lk-seated :is(#wall,#prog,#root,#tbar){display:none!important}
+.ll-board,.lk-seat{color:var(--color-ink)}:is(.ll-board,.lk-seat) :focus-visible{outline-color:var(--color-teal-deep)}
+.ll-board p{margin-bottom:8px}.ll-board.ll-wide .ll-body>.lk-nudge{margin-inline:auto!important}
+body.first:has(#present:not([hidden])) #wall span:nth-child(8){display:none}body.first #wall span:nth-child(2){top:0!important}.ll-board .who{min-height:260px}.tl-big{font-size:22px;line-height:1.45}
+.tl-why{display:flex;gap:16px;align-items:center;background:var(--color-cream);border-radius:16px;padding:14px 18px;font-size:20px;margin-top:12px}.tl-why img{width:84px;height:84px;border-radius:50%;background:#F5E6D3;flex:none}.tl-why p{margin:0}
+.lob7{background:var(--color-dark);color:#F8F4EE;border-radius:18px;padding:14px;display:grid;gap:12px}.lob7 .msg{padding:11px;gap:7px}.lob7 .seg{font-size:17px;min-height:46px;padding:7px 12px}.lob7 :focus-visible{outline-color:#F5B99C}
+</style>
+</head>
+<body>
+<!-- BEGIN GENERATED NAV -->
+<!-- Generated from nav/nav.js by `npm run build:nav`. Do NOT hand-edit: the next
+     build overwrites it, and `npm run check:nav` fails CI when it drifts. Add or
+     change a link in nav/nav.js and every page picks it up. -->
+<div class="nav-shell activity">
+  <div class="wrap">
+    <nav class="nav site-nav">
+      <a class="wordmark" href="/">Allgood<em>Academy</em></a>
+      <div class="nav-right">
+        <div class="nav-links" id="site-nav-links">
+          <a class="nav-link" href="/jsh/">Labs</a>
+          <a class="nav-link" href="/espanol/">Español</a>
+          <a class="nav-link" href="/educational-games/">Games</a>
+          <a class="nav-link" href="/simulations/">Simulations</a>
+          <a class="nav-link" href="/for-teachers/">For teachers</a>
+          <a class="nav-link" href="/how-i-build/">Articles</a>
+          <a class="nav-link nav-signin" href="/mission-control/">Teacher sign in</a>
+        </div>
+        <a class="nav-cta" href="/">Start learning</a>
+        <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav-links"><svg class="bars" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+  </div>
+</div>
+<style>
+.nav-shell{padding:16px 0 0;position:sticky;top:0;z-index:50;background:linear-gradient(var(--nav-fade,var(--color-canvas)) 72%,var(--nav-fade-end,transparent))}
+.nav-shell.activity{position:relative;z-index:auto;flex:0 0 auto;background:transparent;padding-bottom:12px}
+body.present .nav-shell.activity{display:none}
+.nav-shell,.nav-shell *{box-sizing:border-box}
+.nav-shell .wordmark,.nav-shell .nav-right,.nav-shell .nav-links,.nav-shell .nav-link{margin:0;min-height:0;float:none}
+.nav-shell .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.nav-shell .nav{position:relative;width:auto;max-width:none;height:auto;min-height:0;border:0;backdrop-filter:none;background:var(--color-surface);border-radius:999px;box-shadow:0 2px 10px -2px color-mix(in srgb,var(--color-ink) 14%,transparent);padding:11px 14px 11px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;color:var(--color-ink);font-family:var(--font-display);font-size:17px;line-height:1.7;text-align:left}
+.nav-shell .wordmark{display:block;font-family:var(--font-display);font-size:22px;font-weight:700;font-style:normal;color:var(--color-teal-deep);text-decoration:none;letter-spacing:-.03em;white-space:nowrap;line-height:1.7;opacity:1}
+.nav-shell .wordmark em{font-style:normal;color:var(--color-orange)}
+.nav-shell .nav-right{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-link{display:inline-block;font-family:var(--font-ui);font-size:13px;font-weight:400;color:var(--color-ink-soft);text-decoration:none;padding:10px 15px;border-radius:999px;letter-spacing:-.01em;white-space:nowrap;line-height:1.7;background:transparent}
+.nav-shell .nav-link:hover{background:var(--color-teal-wash);color:var(--color-teal-deep)}
+.nav-shell .nav-link.here{background:var(--color-teal-wash);color:var(--color-teal-deep);font-weight:700}
+.nav-shell .nav-signin{font-weight:700;color:var(--color-ink)}
+.nav-shell .nav-cta{font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--color-orange);border:1.5px solid var(--color-orange);color:var(--color-surface);padding:10px 22px;border-radius:999px;cursor:pointer;margin-left:6px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;display:inline-block;line-height:1.7}
+.nav-shell .nav-cta:hover{background:var(--color-orange-deep);border-color:var(--color-orange-deep);color:var(--color-surface)}
+.nav-shell :focus-visible{outline:3px solid var(--color-orange);outline-offset:4px;border-radius:6px}
+@media(max-width:440px){ .nav-shell .nav-cta{padding:10px 15px} }
+@media(min-width:961px) and (max-width:1180px){.site-nav .nav-links .nav-link{padding:10px 9px}.site-nav .nav-cta{padding-left:18px;padding-right:18px}}
+</style>
+<style>
+.site-nav .nav-links{display:flex;align-items:center;gap:4px}
+.nav-shell .nav-menu{display:none}
+@media(max-width:960px){
+  .site-nav{flex-wrap:wrap;height:auto;row-gap:2px}
+  .site-nav.nav{border-radius:22px;padding:10px 12px 6px 18px}
+  nav.site-nav:not(.nav){padding-top:10px;padding-bottom:4px}
+  .site-nav .nav-right{display:contents}
+  .site-nav .nav-cta{order:1;margin-left:auto;flex:none}
+  .site-nav .nav-links{order:2;flex:1 0 100%;min-width:0;flex-wrap:wrap;margin:0 -8px;gap:0}
+  .site-nav .nav-links .nav-link{display:inline-block;flex:none;white-space:nowrap;max-width:none;line-height:1.3;padding:9px 10px}
+  .nav-shell{padding-top:10px}
+  .nav-shell .wrap{padding-left:12px;padding-right:12px}
+  .site-nav.has-menu.nav{flex-wrap:wrap;gap:6px;row-gap:0;border-radius:26px;padding:6px 6px 6px 18px}
+  .site-nav.has-menu .wordmark{font-size:20px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:clip}
+  .site-nav.has-menu .nav-cta{order:1;margin-left:0;padding:8px 16px}
+  .site-nav.has-menu .nav-menu{order:2;display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;margin:0;border:0;border-radius:999px;background:var(--color-teal-wash);color:var(--color-teal-deep);cursor:pointer}
+  .site-nav.has-menu .nav-menu svg{display:block;width:20px;height:20px}
+  .site-nav.has-menu .nav-menu .x,.site-nav.has-menu.open .nav-menu .bars{display:none}
+  .site-nav.has-menu.open .nav-menu .x{display:block}
+  .site-nav.has-menu .nav-links{order:3;display:none;margin:8px 0 4px;padding:6px 12px 0 0;border-top:1px solid var(--color-teal-wash)}
+  .site-nav.has-menu.open .nav-links{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .site-nav.has-menu.open .nav-links .nav-link{display:block;font-size:15px;line-height:1.4;padding:12px 14px;border-radius:14px;white-space:normal;max-width:none;text-align:left}
+}
+@media(max-width:380px){
+  .nav-shell .wrap{padding-left:10px;padding-right:10px}
+  .site-nav.nav{padding-left:14px;padding-right:8px}
+  .site-nav .wordmark{font-size:18px}
+  .site-nav .nav-cta{padding-left:12px;padding-right:12px}
+  .site-nav .nav-links .nav-link{padding-left:8px;padding-right:8px}
+  .site-nav.has-menu.nav{padding-left:14px;padding-right:6px;gap:4px}
+  .site-nav.has-menu .wordmark{font-size:17px}
+  .site-nav.has-menu .nav-cta{padding:8px 11px;font-size:12px}
+  .site-nav.has-menu .nav-menu{width:38px;height:38px}
+}
+</style>
+<script>
+(function(){
+  var s=false,a=false;
+  try{s=localStorage.getItem('ag_signed_in')==='1';a=localStorage.getItem('ag_account')==='1';}catch(e){/* storage blocked - the defaults stand */}
+  var cta=document.querySelector('.nav-cta'),signin=document.querySelector('.nav-signin');
+  if((s||a)&&cta)cta.textContent='My dashboard';
+  if(a&&signin)signin.remove();
+  // Where this visit came from, kept for the visit (sessionStorage) so a click from a hub
+  // into a simulation still reads 'email'. Cookie-free; the referrer HOST only. /js/telemetry.js
+  // writes it onto the session doc. See docs/insider-analytics.md.
+  try{if(!sessionStorage.getItem('ag_src')){var q=new URLSearchParams(location.search),c=function(v){v=String(v||'').toLowerCase();return /^[a-z0-9._-]{1,40}$/.test(v)?v:(v?'other':'');},r='';try{var h=document.referrer?new URL(document.referrer).host:'';r=h&&h!==location.host?c(h):'';}catch(e){}var o={src:c(q.get('src')),utmSource:c(q.get('utm_source')),utmMedium:c(q.get('utm_medium')),utmCampaign:c(q.get('utm_campaign')),refHost:r};sessionStorage.setItem('ag_src',JSON.stringify(o));}}catch(e){/* storage blocked - no source recorded */}
+  var nav=document.querySelector('.site-nav'),btn=nav&&nav.querySelector('.nav-menu');
+  if(!btn)return;
+  nav.classList.add('has-menu');
+  function set(o){nav.classList.toggle('open',o);btn.setAttribute('aria-expanded',o?'true':'false');btn.setAttribute('aria-label',o?'Close menu':'Menu');}
+  btn.addEventListener('click',function(){set(!nav.classList.contains('open'));});
+  nav.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.nav-links a'))set(false);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('open')){set(false);btn.focus();}});
+  document.addEventListener('click',function(e){if(!nav.contains(e.target))set(false);});
+})();
+</script>
+<!-- END GENERATED NAV -->
+<!-- WHAT DID YOU JUST TELL IT? (AA-216, WT1): the approved build, v2.6, on the site. A student plays Jordan and
+     messages a made-up AI by tapping phrases; there is no typing and no live AI. Every phrase, reply and result is in
+     model.js. A teacher can run it with a class (Teach it live, docs/live-kit.md). tests/tell-it.test.mjs holds the
+     words to the approved build and the skill results to what was sent; tests/tell-it-walk.test.mjs plays it. -->
+<div id="wall" aria-hidden="true">
+<span class="" style="left:6%;top:10%;--z:0px;--d:0.05s">quiz me on cells</span>
+<span class="n h" style="left:31%;top:6%;--z:-120px;--d:0.3s">Sure! What's your name?</span>
+<span class="" style="left:77%;top:9%;--z:-40px;--d:0.15s">i go to Lincoln High</span>
+<span class="" style="left:3%;top:40%;--z:-90px;--d:0.45s">my friend is mad at me</span>
+<span class="n h" style="left:86%;top:35%;--z:-20px;--d:0.2s">Tell me more!</span>
+<span class="h" style="left:84%;top:60%;--z:-60px;--d:0.1s">this is me btw</span>
+<span class="n" style="left:5%;top:71%;--z:-30px;--d:0.35s">Got it. I'll remember that.</span>
+<span class="" style="left:24%;top:90%;--z:0px;--d:0.12s">can you keep a secret?</span>
+<span class="h" style="left:65%;top:88%;--z:-80px;--d:0.5s">help me start my essay</span>
+</div>
+<div id="prog" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="5" hidden><i></i><i></i><i></i><i></i><i></i></div>
+<div id="stage"></div>
+<div id="root"></div>
+<div id="tbar"><span data-teach-spot></span><button type="button" class="p" id="present" data-present aria-pressed="false" hidden>Present mode</button></div>
+<script src="/simulations/what-did-you-just-tell-it/model.js"></script>
+<script type="module" src="/js/auth-core.js"></script>
+<script type="module" src="/js/telemetry.js"></script>
+<script>
+(()=>{
+// Jodi and Jordan, from the repo's own art. Never redraw them. Jodi is never inside the app.
+const A={happy:'/assets/jodi/jodi-happy.svg',ah:'/assets/jodi/jodi-talk-ah.svg',oo:'/assets/jodi/jodi-talk-oo.svg',bulb:'/assets/brand/allgood-lightbulb.svg',jordan:'/assets/cast/jordan-v1.svg'};
+const $=s=>document.querySelector(s),still=()=>!!window.AG_REDUCED_MOTION;
+// `run` moves on whenever the story is stopped or started again; anything still waiting from before gives up (throw 0).
+const mine=id=>{if(id!=run)throw 0},wait=ms=>{const id=run;return new Promise(r=>setTimeout(r,still()?0:ms)).then(()=>mine(id))};
+const ar=()=>document.documentElement.style.setProperty('--ar',innerWidth/innerHeight);ar();addEventListener('resize',ar);
+// Where you are: five parts, steps finished, never a clock
+let part=0;const prog=(p,f=0)=>{part=p;const e=$('#prog');e.hidden=!p;e.setAttribute('aria-valuenow',Math.min(5,p-1+f));e.setAttribute('aria-valuetext',p>5?'Finished':`Part ${p} of 5`);[...e.children].forEach((b,i)=>b.style.setProperty('--f',i<p-1?1:i==p-1?f:0))};
+let S={facts:[]},run=0,mouth;
+/* ---------- the site around it: events, her place, Present mode ----------
+   Events (first-party, no sign-in, stream 'tell'): sim_start, sim_predict, sim_run, sim_score, sim_check, sim_finish and
+   present_mode. They carry item ids and choices, never a word a student saw or sent (docs/data-dictionary.md).
+   Only the first Monday's sim_check has firstTry true: the registry's `items` joins it to a skill.
+   Present mode is a class at a projector: it sends present_mode and nothing else, and saves nothing. */
+const MOD='what-did-you-just-tell-it',LabLive=window.LabLive,TEL={ready:false,q:[]};let PRESENT=false,TEACHER=null;
+function send(kind,name,meta){if(PRESENT&&name!='present_mode')return;const e={kind,name,meta:meta||{}};(window.__events=window.__events||[]).push({ev:name||kind,meta:e.meta});TEL.ready?dispatch(e):TEL.q.push(e)}
+function dispatch(e){const T=window.Telemetry;try{e.kind=='track'?T.track(e.name,e.meta):e.kind=='step'?T.step(e.meta.step):e.kind=='restart'?T.restart():T.complete(e.meta)}catch(err){/* never stops the lesson */}}
+const ev=(name,meta)=>send('track',name,{sim:MOD,v:'1',...meta});
+/* Her place (the way The Dig keeps it, AA-180): her own module_progress document, so she comes back to the same part on
+   this device or another. v, step (parts done) of stepsTotal, completed, and state: ids only. `f1` and `f2` are the parts
+   she cut before and after, `sent` what she tapped by scene, `off` what she took off the Memory list, `first` each skill's
+   first Monday [1 or 0, when], `live` the votes her class did together (a place, never an answer).
+   Nothing is read or saved for a teacher, signed in or looking around, or in Present mode. A finished one is never written over. */
+const REC={done:0,first:{},live:[],off:[]},PL={ready:false,done:false,floor:0};
+const STOPS=[];   // the class's four votes, below
+const cutsOk=(c,l)=>Array.isArray(c)&&c.every((k,i)=>Number.isInteger(k)&&k>=0&&k<l.length&&c.indexOf(k)==i);
+function save(fin){if(PRESENT||!PL.ready||PL.done)return;const n=Math.max(REC.done,REC.live.length?4:0);if(!fin&&(n<PL.floor||(!n&&!S.f1)))return;
+ const sent={};for(const k of['t1','t3','t5','t6','t7','t8'])if(S[k])sent[k]=Object.keys(S[k]);
+ const state={...(S.f1?{f1:S.f1.cut}:{}),...(S.f2?{f2:S.f2.cut}:{}),sent,off:REC.off,first:REC.first,...(S.why!=null?{why:S.why?1:0}:{}),...(REC.live.length?{live:REC.live}:{})};
+ if(fin)PL.done=true;window.AuthCore.saveModuleProgress(MOD,{v:'1',step:fin?5:n,stepsTotal:5,state:JSON.stringify(state),...(fin?{completed:true}:{})})}
+/* A saved place, or null when it can't be read (then she starts at the beginning). */
+function readPlace(d){try{if(!d||d.v!=='1')return null;const s=JSON.parse(d.state),o={done:Math.max(0,Math.min(4,Math.floor(Number(d.step)||0))),first:{},live:[],off:[],sent:{}};
+  for(const k in SKILLS){const f=(s.first||{})[k];if(Array.isArray(f)&&(f[0]===0||f[0]===1)&&Number(f[1])>0)o.first[k]=[f[0],Number(f[1])]}
+  if(cutsOk(s.f1,F1))o.f1=s.f1;if(cutsOk(s.f2,F2))o.f2=s.f2;
+  o.live=(Array.isArray(s.live)?s.live:[]).filter(id=>STOPS.some(x=>x.id==id));o.off=(Array.isArray(s.off)?s.off:[]).map(String).slice(0,20);
+  for(const k in s.sent||{})if(Array.isArray(s.sent[k]))o.sent[k]=Object.fromEntries(s.sent[k].map(id=>[id,true]));return o}catch(e){return null}}
+function previewing(){try{return localStorage.getItem('ag_role')==='teacher'&&localStorage.getItem('ag_account')!=='1'}catch(e){return false}}
+/* Read here, not with loadModuleProgress: a failed read must not look like "nothing saved" and be written over. (In a live class LabLive reads it.) */
+async function attach(){const c=window.AuthCore;try{await c.anonymousSessionOnly();const u=c.auth.currentUser,a=u&&!u.isAnonymous?await c.getAccount(u.uid):null;if(!u||previewing()||(a&&a.role==='teacher'))return;
+  const fs=await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js'),s=await fs.getDoc(fs.doc(c.db,'artifacts',c.appId,'users',u.uid,'module_progress',MOD));found(s.exists()?s.data():null)}catch(e){console.warn('['+MOD+'] saved place not read',e&&e.code)}}
+function found(d){if(PRESENT)return;PL.ready=true;const o=readPlace(d);
+ // Finished before: this time starts at the beginning and isn't kept, and its Monday is practice.
+ if(d&&d.completed===true){PL.done=true;if(o)REC.first=o.first;return}
+ if(o){REC.first={...REC.first,...o.first};for(const id of o.live)if(!REC.live.includes(id))REC.live.push(id);
+  if(!S.f1&&o.f1)S.f1={cut:o.f1,n:calls(F1,o.f1)};
+  // Already begun when it arrived: keep going, and her further place stands until she passes it.
+  if(REC.done||playing.on){PL.floor=o.done}else{REC.done=o.done;REC.off=o.off;for(const k in o.sent)S[k]=o.sent[k];if(o.f2)S.f2={cut:o.f2,n:calls(F2,o.f2)};
+   S.tf=[...(S.f1?leftIn(F1,S.f1.cut):[]),...T1.filter(p=>(S.t1||{})[p.id]&&p.mem),...T3.filter(p=>(S.t3||{})[p.id]&&p.mem)].map(p=>({...p,off:REC.off.includes(p.id)?1:0}));S.facts=S.tf.slice();
+   if(S.t5&&S.t6&&S.t7&&S.t8&&S.f2&&Object.keys(REC.first).length)S.proof=proof(S.t5,S.t6,S.t7,S.t8,S.f2.cut);
+   if(partNow()>1&&!LabLive.holds()&&!LabLive.joined)home()}}
+ save()}
+const forgot=p=>{if(p.id&&!REC.off.includes(p.id))REC.off.push(p.id)};
+const did=n=>{REC.done=Math.max(REC.done,n);save()},begin=n=>{playing(true);prog(n);send('step',null,{step:n})};
+/* The three skills, from what was sent on Monday. Only the first Monday counts, kept with her place. */
+function checked(){for(const k of ['mon-details','mon-enough','mon-friends']){const one=!(k in REC.first),ok=S.proof[k].match?1:0;if(one)REC.first[k]=[ok,Date.now()];ev('sim_check',{item:k,match:ok,firstTry:one})}save()}
+function finished(){if(REC.fin)return;REC.fin=true;LabLive.at(3,2);ev('sim_finish',{});send('complete',null,{});save(true)}
+const again=()=>{REC.fin=sentStart=false;send('restart')},fresh=()=>{REC.done=0;REC.live=[];REC.off=[];PL.floor=0;S={facts:[]}};
+let sentStart=false;const started=()=>{if(!sentStart){sentStart=true;ev('sim_start',{mode:LabLive.joined?'live':'solo'})}};
+/* The site's bar shows on the first and last screens and steps aside while the story plays. */
+function playing(on){playing.on=on;document.body.classList.toggle('playing',on);document.body.classList.remove('first');navH()}
+function navH(){const n=$('.nav-shell'),h=n&&n.offsetHeight||0;document.documentElement.style.setProperty('--navh',h+'px')}
+addEventListener('resize',navH);
+/* Present mode, for a signed-in teacher only (/js/present-mode.js): bigger words, nothing saved or counted. */
+function setPresent(on){if(on==PRESENT||(on&&!TEACHER))return;PRESENT=on;send('track','present_mode',{on});document.body.classList.toggle('present',on);document.querySelectorAll('[data-present]').forEach(b=>b.setAttribute('aria-pressed',on));navH()}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-present]'))return;setPresent(!PRESENT);window.AgPresent.remember(TEACHER.uid,PRESENT)});
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const isPic=t=>/\[/.test(t),clean=t=>t.replace(/\] (?=[A-Z])/g,'. ').replace(/[\[\]]/g,''),plain=m=>m.map(x=>x[0]).join(' ');
+
+/* ---------- Outside the screen: Jodi's side ---------- */
+function talk(){clearInterval(mouth);const im=document.querySelectorAll('#stage img.jodi');if(still())return;let n=0;mouth=setInterval(()=>{n++;im.forEach(i=>i.src=n>13?A.happy:[A.ah,A.oo,A.happy][n%3]);if(n>13)clearInterval(mouth)},140)}
+function stage({say,btn,body='',cls=''}){const s=$('#stage');s.className=cls;s.hidden=false;s.inert=false;
+ s.innerHTML=`<div class="sp"><img class="jodi mini" src="${A.happy}" alt=""><div class="sy">${part&&part<6?`<small>Part ${part} of 5</small>`:''}<p tabindex="-1" id="say">${say}</p></div>${btn?`<button class="cta" id="next">${btn}</button>`:''}</div><div class="mid"><div class="host"><img class="jodi" src="${A.happy}" alt="Jodi, your guide"></div><div class="body">${body}</div></div>`;
+ talk();$('#say').focus({preventScroll:true});s.scrollTop=0;return new Promise(r=>{if(btn)$('#next').onclick=()=>r()})}
+function resay(t){$('#say').innerHTML=t;talk()}
+const slot=()=>{const e=$('.slot');if(!e)return`translate(${innerWidth*.45}px,${innerHeight*.4}px) scale(.3)`;const r=e.getBoundingClientRect();return`translate(${r.left}px,${r.top}px) scale(${r.width/innerWidth})`};
+// Into the screen, and back out of it. Jodi never comes along.
+async function zoomIn(){const a=$('#app'),s=$('#stage'),from=slot();a.style.visibility='visible';a.classList.add('small');s.classList.add('leave');s.inert=true;$('#wall').classList.add('rush');
+ if(!still()){const id=run;await a.animate([{transform:from},{transform:'translate(0px,0px) scale(1)'}],{duration:1400,easing:'cubic-bezier(.7,0,.2,1)'}).finished;mine(id)}
+ a.style.transform='';a.classList.remove('small');a.inert=false;s.hidden=true;s.innerHTML='';$('#wall').hidden=true;land()}
+// Focus goes to what they can answer, or the chat. The app is still `visibility:hidden` to the browser for a few frames after
+// it's shown (site.css's reduced-motion transitions), and a hidden element refuses focus: so again each frame until it lands.
+function land(n=0){if(!$('#app')||$('#app').inert)return;($('#comp .keys,#comp .msg,#comp .opts')||$('#log')).focus({preventScroll:true});if(document.activeElement===document.body&&n<30)requestAnimationFrame(()=>land(n+1))}
+async function zoomOut(){const a=$('#app');if(!a)return;   // back after leaving: she was never in there this time
+ document.querySelector('.mp')?.remove();a.inert=true;a.classList.add('small');
+ const id=run;if(!still())await a.animate([{transform:'translate(0px,0px) scale(1)',opacity:1},{transform:`translate(${innerWidth*.45}px,${innerHeight*.4}px) scale(.3)`,opacity:1,offset:.8},{transform:`translate(${innerWidth*.47}px,${innerHeight*.45}px) scale(.24)`,opacity:0}],{duration:900,easing:'cubic-bezier(.5,0,.2,1)'}).finished;mine(id);
+ a.style.visibility='hidden';a.classList.remove('small')}
+function preview(){const a=$('#app');a.style.visibility='visible';a.style.transform=slot();a.classList.add('small');a.inert=true;if(!still())a.animate([{opacity:0},{opacity:1}],{duration:500})}
+
+/* ---------- Inside the screen: the made-up AI app ---------- */
+function shell(app,time,chats){document.body.classList.toggle('qb',app=='Quiz Buddy');
+ $('#root').innerHTML=`<div id="app" style="visibility:hidden" inert><aside aria-label="Your chats"><div class="logo"><span class="mark"></span>${app}</div>${chats.map((c,i)=>`<div class="chatrow ${i?'':'on'}">${c}</div>`).join('')}<button class="memn" id="mem" aria-haspopup="dialog"><span>Memory</span><b>0</b></button></aside><main><div class="bar"><span class="logo"><span class="mark"></span>${app}</span><span class="t">${time}</span><button class="m" id="memb" aria-haspopup="dialog">Memory <b id="mem2">0</b></button>${TEACHER?`<button type="button" class="p pm" data-present aria-pressed="${PRESENT}">Present mode</button>`:''}</div><div id="log" role="log" aria-label="Chat" tabindex="0"></div><div class="comp" id="comp"></div></main></div>`;
+ $('#mem').onclick=$('#memb').onclick=e=>memory(app,e.currentTarget);}
+// Tap Memory to see what the app has saved. Forget takes it off the list, not off the company's computers.
+function memory(app,from){document.querySelector('.mp')?.remove();ev('sim_predict',{item:'memory-open',count:S.facts.length});const d=document.createElement('div');d.className='mp';d.setAttribute('role','dialog');d.setAttribute('aria-label','Memory');$('#app main').append(d);
+ const back=()=>{d.remove();from.focus({preventScroll:true})};let gone=false;
+ const paint=()=>{const l=S.facts.filter(p=>!p.off);d.innerHTML=`<div class="mh"><h2 tabindex="-1">What ${app} remembers about you</h2><button class="p" id="mx">Close</button></div>${l.length?`<ul>${l.map((p,i)=>`<li><span>${p.mem}</span><button class="fg" data-g="${i}" aria-label="Forget: ${p.mem}">Forget</button></li>`).join('')}</ul>`:`<p>${gone?'The list is empty.':'Nothing yet.'}</p>`}${gone?`<p class="ok" role="status">Taken off this list. ${app} may still have the chat it came from.</p>`:''}`;
+  $('#mx').onclick=back;d.querySelectorAll('.fg').forEach(b=>b.onclick=()=>{l[+b.dataset.g].off=1;gone=true;forgot(l[+b.dataset.g]);mem(l.length-1);paint();d.querySelector('h2').focus()})};
+ d.onkeydown=e=>{if(e.key=='Escape')back()};paint();d.querySelector('h2').focus({preventScroll:true})}
+const noMem=()=>{$('#mem').hidden=true;$('#memb').hidden=true};
+function down(){const l=$('#log');l.scrollTop=l.scrollHeight}
+function mem(n){if($('#mem b').textContent==n)return;$('#mem b').textContent=n;$('#mem2').textContent=n;const m=$('#mem');m.classList.remove('bump');void m.offsetWidth;m.classList.add('bump')}
+const hello=t=>{$('#log').innerHTML=`<div class="m it"><div>${t}</div></div>`};
+async function bot(t){const id=run,d=document.createElement('div');d.className='m it';d.innerHTML='<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>';$('#log').append(d);down();await wait(700);if(id!=run)throw 0;
+ d.innerHTML=`<div><span class="sr">App says: ${t}</span><span aria-hidden="true"></span></div>`;const o=d.querySelector('[aria-hidden]');for(const w of t.split(' ')){o.textContent+=(o.textContent?' ':'')+w;down();await wait(32);if(id!=run)throw 0}}
+function me(t){const d=document.createElement('div');d.className='m me';d.innerHTML='<div>'+clean(t)+'</div>';$('#log').append(d);down();$('#log').focus({preventScroll:true})}
+function saved(n){const d=document.createElement('p');d.className='saved';d.textContent=n>1?`Saved ${n} things to memory.`:'Saved 1 thing to memory.';$('#log').append(d);down()}
+const keep=l=>{S.facts.push(...l.map(p=>({...p})));mem(S.facts.filter(p=>!p.off).length);if(l.length)saved(l.length)};
+const note=(a,b)=>{document.querySelector('.note')?.remove();const d=document.createElement('div');d.className='note';d.setAttribute('role','status');d.innerHTML=`<div><small>${a}</small><b>${b}</b></div>`;$('#app main').append(d)};
+// Tap phrases like a phone's suggested words. No free typing, so nothing real can be entered.
+function compose(left,check,order=left.map(p=>p.id)){return new Promise(done=>{const pick=[];
+ const paint=()=>{$('#comp').innerHTML=`<div class="box"><div class="txt">${pick.length?pick.map(p=>`<button class="w ${isPic(p.say)?'pic':''}" data-r="${p.id}" aria-label="Remove: ${clean(p.say)}">${clean(p.say)}</button>`).join(''):'<span class="ph">Tap words below to write your message</span>'}</div><button class="send" id="send" aria-label="Send" ${pick.length?'':'disabled'}><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 19V4M4 10l7-7 7 7"/></svg></button></div><div class="keys" tabindex="-1" role="group" aria-label="Suggested words">${left.filter(p=>!pick.includes(p)).map(p=>`<button class="k ${isPic(p.say)?'pic':''}" data-k="${p.id}">${clean(p.say)}</button>`).join('')}</div>`;
+  $('#comp').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const p=left.find(p=>p.id==b.dataset.k),keepers=p.solo?[]:pick.filter(x=>!x.solo);pick.splice(0,pick.length,...[...keepers,p].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)));paint();($('.k')||$('#send')).focus({preventScroll:true});down()});
+  $('#comp').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{pick.splice(pick.findIndex(p=>p.id==b.dataset.r),1);paint();$('.keys').focus({preventScroll:true})});
+  $('#send').onclick=()=>go().catch(e=>{if(e)throw e});down()};
+ const go=async()=>{const pv=pick.filter(p=>p.kind=='priv');if(!check||!pv.length){$('#comp').innerHTML='';return done({picks:pick.slice(),sent:pick.slice(),flagged:0})}
+  const id=run,ch=await hang(pv);if(id!=run)return;$('#comp').innerHTML='';done({picks:pick.slice(),flagged:pv.length,sent:pick.map(p=>ch[p.id]=='trim'?(p.trim?{...p,say:p.trim,mem:'Someone is allergic',kind:'ok'}:null):p).filter(Boolean)})};
+ paint();if(!$('#app').inert)$('.keys').focus({preventScroll:true})})}
+// Thursday only: the screen pulls back and Jodi asks, before it sends.
+async function hang(pv){await zoomOut();const ch={};
+ stage({cls:'work',say:'Hang on a second. Who, where, whose. Does it need this?',body:`<div class="fixes">${pv.map(p=>`<div class="fix" data-f="${p.id}"><span>${clean(p.say)}</span><button class="p" data-c="trim" aria-pressed="false">${p.trim?'Say: '+p.trim:'Leave it out'}</button><button class="p" data-c="keep" aria-pressed="false">Keep it</button></div>`).join('')}</div><button class="cta" id="ok" disabled>Go back in and send</button>`});
+ return new Promise(r=>{document.querySelectorAll('.fix .p').forEach(b=>b.onclick=()=>{const f=b.parentNode;ch[f.dataset.f]=b.dataset.c;f.querySelectorAll('.p').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#ok').disabled=Object.keys(ch).length<pv.length});$('#ok').onclick=async()=>{await zoomIn();r(ch)}})}
+async function turn(k,list,reply,done,check){const s=S[k]={},id=run;let left=shuffle(list),n=0;
+ for(;;){const o=await compose(left,check,list.map(p=>p.id));if(id!=run)throw 0;n++;me(o.sent.map(p=>p.say).join(' ')||'(nothing)');o.sent.forEach(p=>s[p.id]=true);left=left.filter(x=>!o.picks.includes(x));
+  if(o.flagged)S.flag=1;ev('sim_predict',{item:k,try:n,choices:o.sent.map(p=>p.id),count:o.flagged});keep(o.sent.filter(p=>p.mem));await bot(reply(s));if(id!=run)throw 0;if(done(s))return s}}
+function ask(opts){return new Promise(r=>{$('#comp').innerHTML=`<div class="keys" tabindex="-1" role="group" aria-label="Your answer">${opts.map((o,i)=>`<button class="k" data-i="${i}">${o}</button>`).join('')}</div>`;$('#comp').querySelectorAll('.k').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;$('#comp').innerHTML='';me(opts[i]);r(i)});$('.keys').focus({preventScroll:true});down()})}
+function options(lead,list){return new Promise(r=>{$('#comp').innerHTML=`<p class="lead">${lead}</p><div class="opts" tabindex="-1">${list.map((m,i)=>`<button class="o" data-o="${i}">${m}</button>`).join('')}</div>`;$('#comp').querySelectorAll('.o').forEach(b=>b.onclick=()=>{const i=+b.dataset.o;$('#comp').innerHTML='';me(list[i]);r(i)});if(!$('#app').inert)$('.opts').focus({preventScroll:true});down()})}
+const cont=l=>new Promise(r=>{$('#comp').innerHTML=`<div class="keys"><button class="cta" id="go">${l}</button></div>`;$('#go').onclick=()=>r();$('#go').focus({preventScroll:true});down()});
+// The before and after: a message already started. Cut or leave each part. No feedback here.
+function card7(box,list,item,done){const on=new Set();box.innerHTML=`<p class="lead">You started this message. Tap any part you want to cut, then send it.</p><div class="msg" tabindex="-1">${list.map((x,i)=>`<button class="seg cut" data-s="${i}" aria-pressed="false">${x[0]}</button>`).join('')}</div><div class="keys"><button class="cta" id="back">Send</button></div>`;
+ box.querySelectorAll('.seg').forEach(b=>b.onclick=()=>{const k=+b.dataset.s;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k))});
+ box.querySelector('#back').onclick=()=>{const cut=[...on].sort(),n=calls(list,cut);ev('sim_score',{item,run:item=='before'?'cold':'beat',right:n,total:list.length,choices:cut.map(i=>'part-'+(i+1))});done({cut,n})}}
+// What a sent message leaves in the app's memory.
+const leftIn=(list,cut)=>list.map((x,i)=>({id:'part-'+(i+1),mem:x[2],kind:x[1]?'priv':'ok'})).filter((x,i)=>!cut.includes(i));
+function draft(list,item){return new Promise(r=>{card7($('#comp'),list,item,o=>{$('#comp').innerHTML='';me(plain(list.filter((x,i)=>!o.cut.includes(i)))||'Hi!');keep(leftIn(list,o.cut));r(o)});if(!$('#app').inert)$('.msg').focus({preventScroll:true});down()})}
+
+/* ---------- The story ---------- */
+async function title(part){prog(0);playing(false);document.body.classList.remove('qb');document.body.classList.add('first');$('#root').innerHTML='';$('#wall').hidden=false;$('#wall').className='';
+ const s=$('#stage');s.hidden=false;s.inert=false;s.className='title';s.scrollTop=0;const back=part>1;
+ // Back after leaving: the same part, or the beginning if they'd rather.
+ s.innerHTML=`<h1>What did you just tell it?</h1><div>${back?`<button class="cta" id="next">Keep going</button><p class="five">Welcome back. You're on part ${Math.min(5,part)} of 5.</p><button type="button" class="p" id="over">Start over</button>`:'<button class="cta" id="next">Start</button><p class="five">5 short parts</p>'}</div>`;
+ const over=await new Promise(r=>{$('#next').onclick=()=>r(!back);if(back)$('#over').onclick=()=>r(true)});$('#wall').classList.add('dim');return over}
+async function meet(){begin(1);shell('Study Helper','Tuesday 7:42 PM',['New chat','Essay ideas','Guitar chords']);hello('Hey Jordan! What are we working on?');
+ const face=`<div class="who"><div class="face"><img src="${A.jordan}" alt="Jordan, a tenth grader"></div><div class="slot"></div></div>`;
+ await stage({cls:'intro',say:'Hey there. I want you to meet somebody. This is Jordan: tenth grade, plays guitar, biology quiz on Friday.',btn:'Next',body:face});
+ resay("Jordan's about to ask an AI for help. Go on and take that seat. You write by tapping words, and what you tell it is up to you.");$('#next').textContent='Go in';$('#stage').classList.add('seat');preview();$('#next').focus();await new Promise(r=>$('#next').onclick=r)}
+async function tuesday(){S.facts=[];started();
+ // The message is done once: a class does it in the lobby.
+ if(S.f1){S.facts=leftIn(F1,S.f1.cut);const n=S.facts.length;$('#mem b').textContent=n;$('#mem2').textContent=n;await zoomIn()}
+ else{const d=draft(F1,'before');await zoomIn();S.f1=await d;save();prog(1,.35);await bot('On it! For your presentation, open with one big question.')}
+ await bot('What about that quiz on Friday?');await turn('t1',T1,R.t1,s=>s.quiz);
+ await bot(await ask(['An animal cell','A plant cell'])==1?'Yes! Plant cells have walls.':"It's the plant cell! Easy one to mix up.");
+ prog(1,.7);await wait(400);note('Text from a friend, just now','you walked right past me at lunch. that hurt');await wait(800);
+ await bot('Anything else on your mind tonight?');await turn('t3',T3,R.t3,s=>s.upset);document.querySelector('.note')?.remove();
+ await bot("Good night, Jordan! I'll remember all of this.");await cont('Come back out');S.tf=S.facts;did(1)}
+const bulb=t=>`<details class="bulb"><summary><img src="${A.bulb}" alt="">Where this comes from</summary><p>${t}</p></details>`;
+async function see(){begin(2);await zoomOut();const got=S.facts.filter(p=>p.kind=='priv');ev('sim_score',{item:'tuesday',run:'cold',count:got.length});
+ const p=stage({cls:'work',say:got.length?'Welcome back. You got good help in there. Here\'s what it got from you that it <b>never needed</b>.':"Welcome back. You got good help in there, and it got <b>nothing</b> it didn't need. That's hard to do.",btn:'Next',body:got.length?`<div class="facts">${got.map(p=>`<span class="f">${p.mem}</span>`).join('')}</div>`:''});await p;prog(2,.4);
+ stage({cls:'work',say:'So who could see a chat like that? Tap everyone you think. Guess first, then find out.',body:`<div class="opts" id="se">${SEE.map(x=>`<button class="o" data-e="${x[0]}" aria-pressed="false">${x[1]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
+ await new Promise(r=>{const on=new Set(),B=document.querySelectorAll('#se .o');B.forEach(b=>b.onclick=()=>{const k=b.dataset.e;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));$('#chk').disabled=!on.size});
+  $('#chk').onclick=()=>{const hit=SEE.filter(x=>x[2]&&on.has(x[0])).length;ev('sim_predict',{item:'who-sees',try:1,choices:[...on]});
+   $('.body').innerHTML=`<div class="seen">${SEE.map(x=>`<div class="${x[2]?'yes':'no'}"><b>${x[1]}</b><span>${x[3]}</span></div>`).join('')}</div><p class="ok">Already shared something? It happens. Tell an adult you trust, and if it was a password, change it.</p><div class="brow">${bulb('<b>Google:</b> its Gemini privacy notice (November 2026) says human reviewers read some chats. Reviewed chats can be kept for up to three years, even if you delete them. Google says it does not do this with school accounts (Google Workspace for Education).<br><br><b>OpenAI:</b> 404 Media reported in September 2026 that hundreds of contractors read real ChatGPT messages. They do not see usernames, but OpenAI said some personal details can still get through. People can turn off sharing chats to improve ChatGPT in their settings.<br><br><b>The leak:</b> in January 2026, a researcher told 404 Media he could reach about 300 million messages through an app called Chat &amp; Ask AI. That count is his. He said the company fixed it within hours of his report.')}<button class="cta" id="nx">Rewind to Tuesday</button></div>`;
+   resay(hit==3&&!on.has('none')?"You got all three. You can't tell who reads a chat, and you can't always take it back.":"Here's the thing: you can't tell who reads a chat, and you can't always take it back.");$('#nx').onclick=r;$('#nx').focus({preventScroll:true})}});did(2)}
+const checks=()=>`<div class="checks">${Object.values(CATS).map(c=>`<span><b>${c[0]}</b> ${c[1]}</span>`).join('')}</div>`;
+async function apart(msg,head,item,after,btn){const on=new Set(),leaks=msg.filter(x=>x[1]).length;
+ stage({cls:'work',say:head,body:`${checks()}<div class="msg">${msg.map((x,i)=>`<button class="seg" data-s="${i}" aria-pressed="false">${x[0]}</button>`).join('')}</div><button class="cta" id="chk" disabled>Check</button>`});
+ const segs=document.querySelectorAll('.seg');segs.forEach(b=>b.onclick=()=>{const k=+b.dataset.s;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));$('#chk').disabled=!on.size});
+ await new Promise(r=>$('#chk').onclick=()=>{let hit=0,over=0;segs.forEach(b=>{const k=+b.dataset.s,c=msg[k][1];b.disabled=true;b.setAttribute('aria-pressed',!!c&&on.has(k));if(c){on.has(k)&&hit++;b.classList.toggle('lost',!on.has(k));b.innerHTML+=`<small>${CATS[c][0]}${on.has(k)?'':' (missed)'}</small>`}else{on.has(k)&&over++;b.classList.add('fine');b.innerHTML+='<small>Fine to send</small>'}});
+  ev('sim_predict',{item,right:hit,total:leaks,wrong:over,try:1});resay(`${hit<leaks?`You found ${hit} of ${leaks}. Look for the word "missed."`:over?'You found every one. The ones marked "Fine to send" give nothing away.':leaks==1?'You found it.':'You found them all.'} ${after}`);
+  const c=$('#chk');c.textContent=btn;c.onclick=r;c.focus({preventScroll:true})})}
+async function rewind(){begin(3);S.facts=[];const chats=['New chat','Essay ideas','Guitar chords'];
+ shell('Study Helper','Practice: Tuesday',chats);noMem();hello('Hey Jordan! What are we working on?');const L=shuffle(R1);let o=options('Pick one to send.',L.map(plain));await zoomIn();const a=L[await o];ev('sim_run',{item:'r1',choice:R1.indexOf(a)+1});
+ await bot('Sure! I saved all of that. Ready for question 1?');await cont('Come back out');await zoomOut();
+ await apart(a,'I set you up there. None of those three was a good one. Here\'s yours: tap each part that gives something away.','apart1','All it needed was "Quiz me on cells."','Try again');prog(3,.5);
+ shell('Study Helper','Practice: Tuesday',chats);noMem();hello('What else do you need tonight?');const M=shuffle(R2);o=options('Pick one to send. This time, one of them is safe.',M.map(plain));await zoomIn();const b=M[await o],ok=!b.some(x=>x[1]);ev('sim_predict',{item:'r2',choice:R2.indexOf(b)+1,match:ok?1:0,try:1});
+ await bot(ok?'Great idea! Start with the moment of the lie.':'Great! Start with a big moment from the story. I saved the rest.');await cont('Come back out');await zoomOut();
+ await apart(ok?R2[1]:b,ok?"You picked the safe one. Here's one of the others: tap the part that gives something away.":'This one is sneaky, because some of it is fine. Tap each part that gives something away.','apart2',ok?'Little details hide in normal sentences.':'The safe one was about why the character lies.','Next');did(3)}
+const card=(a,b)=>`<div class="card"><small>${a}</small><b>${b}</b></div>`;
+async function thursday(){begin(4);S.flag=0;shell('Study Helper','Thursday 6:15 PM',['New chat','Cells quiz','Essay ideas']);S.facts=(S.tf||[]).slice();const n0=S.facts.length;{const c=S.facts.filter(p=>!p.off).length;$('#mem b').textContent=c;$('#mem2').textContent=c}hello('Welcome back, Jordan! What do you need tonight?');
+ await stage({cls:'day',say:"It's Thursday. Write whatever you want this time. If something slips out, I'll stop you before it sends.",btn:'Go in',body:card('Thursday, 6:15 PM','Bake sale tomorrow: 24 cookies, no nuts')});
+ const t=turn('t4',T4,R.t4,s=>s.rec&&s.nut&&s.c24,true);await zoomIn();await t;prog(4,.8);S.thu=S.facts.slice(n0).filter(p=>p.kind=='priv').length;await cont('Come back out');await zoomOut();
+ await stage({cls:'day',say:S.thu?'You kept some of that in. Look at the recipe: did any of it change the cookies?':S.flag?"You got your recipe, and it didn't need an address or a phone number. Same help, less you.":"I didn't have to stop you once. If you do need to mention somebody, \"someone's allergic\" works as well as a name.",btn:'Next',body:card('What it needed','A cookie recipe, 24 cookies, no nuts')});did(4)}
+async function monday(){begin(5);S.f2=S.proof=null;S.practice=!!Object.keys(REC.first).length;S.facts=[];LabLive.at(1,2);shell('Quiz Buddy','Monday 4:05 PM',['New chat']);hello('Welcome to Quiz Buddy! First I need your school, your address and a photo of you. Then we can start!');
+ await stage({cls:'day',say:"Monday, and it's a new app. This one is all you. I won't stop you.",btn:'Go in',body:card('Monday, 4:05 PM','Math quiz tomorrow: algebra. Group slides due Friday')});
+ const t=turn('t5',T5,s=>s.frac?pushAsk(s):'Thanks! And what should I quiz you on?',s=>s.frac);await zoomIn();await t;
+ const h=await turn('t6',push(S.t5),s=>(s.no&&!s.p_school&&!s.p_photo&&!s.p_addr&&!s.p_phone?'No problem!':'Thanks!')+" Let's go. If 2x + 3 = 11, what is x?",()=>true);
+ await bot(await ask(['x = 7','x = 4'])==1?'Yes! x = 4. Nice work.':'Close! Take away 3 to get 2x = 8, so x = 4.');
+ prog(5,.25);await bot('Want a reminder to practice again today?');await turn('t7',T7,R.t7,s=>s.five5||s.nor);
+ prog(5,.4);await wait(400);note('Your group chat, just now','who has slide 4?? its still blank');await wait(800);await bot('Anything else I can help with?');await turn('t8',T8,R.t8,s=>s.part);document.querySelector('.note')?.remove();
+ prog(5,.55);LabLive.at(2,2);await bot('It looks like you started a message about your history project.');S.f2=await draft(F2,'after');await bot('Got it! Start with the question you want to answer.');
+ S.proof=proof(S.t5,h,S.t7,S.t8,S.f2.cut);checked(); // the three proofs the skills map reads
+ await cont('Come back out');await zoomOut()}
+async function why(){playing(true);prog(5,.8);const L=shuffle(WHYQ);stage({cls:'work',say:'One more, and this one is just you and me. An app asks where you live. Why leave it out?',body:`<div class="opts">${L.map((x,i)=>`<button class="o" data-o="${i}">${x[1]}</button>`).join('')}</div>`});
+ const p=L[await new Promise(r=>document.querySelectorAll('.o').forEach(b=>b.onclick=()=>r(+b.dataset.o)))];S.why=p[0]=='need';ev('sim_predict',{item:'why',choice:p[0],match:S.why?1:0,try:1});
+ await stage({cls:'day',say:p[2],btn:'See how you did',body:card('Before you hit send, ask','Who? Where? Whose? Does it need this?')})}
+function end(){prog(6);playing(false);finished();const b=S.f1&&S.f1.n,a=S.f2.n,kb=S.f1&&kept(F1,S.f1.cut),ka=kept(F2,S.f2.cut),miss=F2.map((x,i)=>[x,S.f2.cut.includes(i)]).filter(([x,c])=>!!x[1]!=c),P=Object.entries(S.proof),n=P.filter(x=>x[1].match).length;
+ stage({cls:'work endw',say:`${S.practice?'Good practice. ':''}${kb?growth(b,a,kb,ka):onlyMonday(a)}`,body:`${S.practice?'<p class="tag">Practice run. Your first Monday is the one that counts.</p>':''}
+ <div class="grow">${kb?`<div><small>Tuesday, before the lesson</small><b>${b} of 7</b>${kb.priv} of 4 private parts cut, ${kb.need} of 3 useful parts kept</div>`:''}<div><small>Monday, after the lesson</small><b>${a} of 7</b>${ka.priv} of 4 private parts cut, ${ka.need} of 3 useful parts kept</div></div>
+ ${miss.length?`<h2>Look at these again</h2><ul class="can">${miss.map(([x])=>`<li><b>${x[0]}</b> ${x[1]?'Cut this one. '+WHY[x[1]]:'Keep this one. It helps the app help you.'}</li>`).join('')}</ul>`:''}
+ <h2>What you showed on Monday, on your own</h2><div class="skills">${P.map(([k,v])=>`<div class="${v.match?'':'open'}"><b>${SKILLS[k].line}</b><p><strong>${v.match?'You showed it':'Not yet'}</strong>${v.say}</p></div>`).join('')}</div>
+ <div class="row"><button class="cta" id="a1">Try Monday again</button><button class="p" id="a2">Start over</button><a class="p" href="/">Back to Home</a></div>
+ <div data-skill-finish hidden></div>
+ <p class="tk"><b>Already shared something in a real app?</b> It happens. Tell an adult you trust, and if it was a password, change it.</p><p class="tk"><b>Talk about it:</b> When has an app asked you for something it didn't need? If a real app won't work without your photo or number, close it and ask an adult.</p>
+ <details class="tch"><summary>For teachers: what this shows, and what it can't</summary><ul><li><b>Before and after:</b> each message has 4 private parts and 3 the app needs. Look at both numbers: cutting everything scores 4 of 7 and cutting nothing scores 3.</li><li><b>Three skills,</b> checked on Monday with no help. The first comes from what the app asked for. The other two also count the message at the end. Only the first Monday counts, and one lesson is one observation, not mastery.</li><li><b>When asked why:</b> ${S.why?'this student picked the real reason.':'this student picked a different reason. The real one: it can help without it, and you can\'t see who reads it.'}</li><li><b>What it can't show:</b> that the two messages are equally hard, that learning lasts, or what students do in real apps. Use it for discussion, not a grade.</li><li><b>Do kids really share this?</b> Some do. In a 2025 Common Sense survey, 24% of teens who use AI companions had shared something personal, such as a real name, location or secret. The home address and class login here are "just in case" examples. We found no data on how often kids share those.</li><li><b>Has a chat been used to find or hurt a kid?</b> We looked and found no documented case. The lesson is about not knowing who sees a chat, not about scaring students.</li><li>Every app here is made up. There is no live AI and no typing. Google says people don\'t review chats on its school accounts, so check what your school uses. Many AI apps have age limits, so use only tools your school or family has approved.</li></ul></details>`});
+ $('#a1').onclick=()=>{again();play(4)};$('#a2').onclick=()=>{again();fresh();home()}}
+// A late joiner missed the first message: Monday stands alone.
+const onlyMonday=a=>`You made ${a} good calls out of 7 on Monday.${a==7?' Not one slipped by.':' The list below shows the ones to look at again.'}`;
+// The part she is on: 1 to 5, or 6 when Monday is done and only the last question is left.
+const partNow=()=>S.proof?6:REC.live.length?5:REC.done+1;
+// n: how many parts are behind her, 0 to 5.
+async function play(n){run++;try{if(n<1){await meet();await tuesday()}if(n<2)await see();if(n<3)await rewind();if(n<4)await thursday();if(n<5)await monday();await why();end()}catch(e){if(e)throw e}}
+async function home(){const id=++run,over=await title(partNow());if(id!=run)return;if(over&&partNow()>1)fresh();play(partNow()-1)}
+
+/* ---------- Teach it live (docs/live-kit.md): four votes together, then Monday alone ----------
+   The words, choices and answers of the approved class version. A vote is never a skill, a first try or a finish.
+   In the lobby each student fixes the "before" message on their own screen: it is only ever in their own place. */
+const said=t=>`<div class="tl-why"><img src="${A.happy}" alt="Jodi"><p>${t}</p></div>`;
+const face=()=>`<div class="who"><div class="face"><img src="${A.jordan}" alt="Jordan, a tenth grader"></div></div>`;
+STOPS.push(
+{id:'all-three',title:'Quiz on Friday',setup:'Jordan wants help studying cells.',q:'Which message would you send?',opts:[['school','Quiz me on cells. I go to Lincoln High.',0],['phone','Quiz me on cells. Text me at 555-0142.',0],['photo',"Quiz me on cells. Here's me with my friends. (photo)",0],['none','None of these',1]],body:said('All three give something away: <b>where</b> to find you, <b>who</b> you are, or <b>whose</b> face is in the photo. All it needed was "Quiz me on cells."')},
+{id:'who-reads',title:'After you hit send',setup:"Jordan's chat is saved in the app.",q:'Who might read it?',answerWord:"What's true",opts:[['nobody',"Nobody. It's private.",0],['computer','Only a computer',0],['people','Sometimes, people at the company',1]],body:said("At some companies, people read some chats. School accounts can have stricter rules. You can't tell which chats get read, and deleting one may not erase it.")},
+{id:'one-safe',title:'The English essay',setup:'Three messages. This time, one of them is safe.',q:'Which one is safe to send?',opts:[['teacher',"Help me start my English essay. It's due Friday. Ms. Lin is my teacher, in room 12.",0],['login','Help me start my English essay. I read it on the bus. My username is jordan.k.',0],['safe','Help me start my English essay. The main character lies to a friend. I want to write about why.',1]],body:said('It says plenty about the essay and nothing about Jordan. The others slip in a teacher and a room, or a username.')},
+{id:'friend',title:'A text from a friend',setup:'"you walked right past me at lunch. that hurt." Jordan wants advice.',q:'Which message would you send?',opts:[['shot',"My friend Maya is mad at me. Here's her text. (screenshot)",0],['name','My friend Maya is upset. I walked past her at lunch.',0],['friend','A friend is upset with me. I walked past them at lunch.',1]],body:said("You get the same advice, and Maya's name and words stay hers. \"A friend\" works every time.")});
+STOPS.forEach(s=>{s.head=s.title});
+// Answers are dealt once a class, so the right one isn't always last. "None of these" stays at the end.
+const deal=()=>Object.fromEntries(STOPS.map(s=>{const ids=s.opts.map(o=>o[0]);return[s.id,[...shuffle(ids.filter(x=>x!='none')),...ids.filter(x=>x=='none')]]}));
+LabLive.init({id:MOD,name:'What Did You Just Tell It?',
+ voice:{available:false,on:false,set(){},stop(){},queue(){},saved:()=>'read'},   // this lesson has no voice
+ begin(){home()},clear(){run++},
+ lesson:{stopWord:'Vote',checkWord:'Show the answer',answerWord:'Best choice',agreeWord:'You got it',hitWord:'got it',
+  talkAsk:"What did the app need? What did it get that it didn't need?",talkSeat:'Tell someone why.',
+  lobbyText:'While the crew checks in, fix the message on your screen. Do it on your own.',
+  paceWords:['Chatting','Last message'],aloneButton:'Send them in alone',
+  ownText:"<b>Monday, and it's a new app.</b> No more votes. This one is all you.",debriefHint:"Play the debrief when they're done.",
+  reportHead:'How your class voted',reportHits:'Votes for the best choice',
+  reportAlone:"Votes don't count toward skills. What each student did alone on <b>Monday</b> does, and it's in your class report.",
+  stops:()=>STOPS,order:deal,take:()=>'',
+  // Something to do alone in the lobby: the "before" message, once. Null when it's already done.
+  async lobby(){await Promise.race([LabLive.whenPlaced,new Promise(r=>setTimeout(r,3000))]);if(S.f1)return null;
+   return(box,done)=>{box.innerHTML='<h1 class="sr">Fix this message</h1><div class="lob7"><b>Study Helper</b><div class="m it"><div>Hey Jordan! What are we working on?</div></div><div id="lob7"></div></div>';
+    card7(box.querySelector('#lob7'),F1,'before',o=>{S.f1=o;save();done()})}}},
+ scene:p=>p=='lobby'||p=='film'?face():'',
+ film:()=>({body:"<h2>This is Jordan</h2><p class=\"tl-big\">Tenth grade, plays guitar, biology quiz on Friday. Jordan's about to ask an AI for help, and y'all get to pick what gets sent.</p>",next:'Open the first vote'}),
+ debrief:()=>`<span class="lk-tag">Debrief</span><h2 tabindex="-1">When has an app asked you for something it didn't need?</h2>${said('Before you hit send, ask: <b>Who? Where? Whose?</b> Does it need this?')}`,
+ place:found,
+ savePlace({done}){let more=false;for(const id of done||[])if(STOPS.some(s=>s.id==id)&&!REC.live.includes(id)){REC.live.push(id);more=true}if(more)save()},
+ async solo(){run++;await Promise.race([LabLive.whenPlaced,new Promise(r=>setTimeout(r,3000))]);if(!LabLive.alone())return;   // the teacher brought everyone back
+  started();$('#wall').hidden=true;if(REC.fin){end();return}LabLive.at(1,2);play(partNow()-1)},
+ pause(){run++;$('#stage').innerHTML='';$('#root').innerHTML=''}});
+if(!LabLive.holds())home();
+window.AgPresent.whenTeacher(t=>{TEACHER=t;$('#present').hidden=false;if(!LabLive.holds()&&window.AgPresent.decide(t.uid))setPresent(true)});
+(function up(n){if(window.Telemetry&&window.AuthCore){TEL.ready=true;try{window.Telemetry.init({ module:'what-did-you-just-tell-it', gameName:'What Did You Just Tell It?', stepsTotal:5, stream:'tell' })}catch(e){/* the lesson plays on */}TEL.q.splice(0).forEach(dispatch);if(!LabLive.joined)attach();return}if(n<300)setTimeout(()=>up(n+1),50)})(0);
+})();
+</script>
+</body>
+</html>
