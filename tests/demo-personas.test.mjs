@@ -88,6 +88,12 @@ const CHECKS = {
         // AA-206: her students' goals are in the sample data (Reports and the Students list draw them).
         const goals = await page.evaluate(() => JSON.parse(localStorage.getItem('aa_mockup_db_v1')).docs.filter(([path, d]) => /\/users\/[^/]+$/.test(path) && d.classroomCode === 'RVR4TH' && d.skillGoal).length);
         assert.equal(goals, 5);
+        // AA-208: a remade seed must not leave a sample skill at 0% with an empty bar.
+        await page.evaluate(() => { location.hash = '#reports'; });
+        await page.waitForSelector('.sk-list .sk-p', { timeout: WAIT });
+        const skills = await page.$$eval('.sk-list .sk-row', (els) => els.map((e) => `${e.querySelector('b').textContent}: ${((e.querySelector('.sk-p') || {}).textContent || 'not enough yet').replace(' right on the first try', '')}`));
+        if (process.env.DEMO_SHOTS) console.log(skills.join('\n'));
+        assert.deepEqual(skills.filter((x) => / 0%/.test(x)), [], 'no skill in 4th period is at 0%');
     },
     's-new': (page) => see(page, 'Welcome to Allgood Academy.'),
     's-code': async (page) => {
