@@ -477,7 +477,7 @@
         showPanel(
             '<p class="text-sm font-bold text-allgood-dark font-heading mb-1">Write to the team</p>' +
             '<p class="text-xs text-gray-500 mb-3 leading-relaxed">A real person reads every one of these. They can’t write back here, so you won’t get a reply in Comms.</p>' +
-            '<textarea id="message-input" rows="4" class="w-full border border-gray-300 rounded p-3 text-sm focus:ring-1 focus:ring-allgood-primary focus:border-allgood-primary outline-none resize-none bg-gray-50 font-body placeholder-gray-400" style="font-size:16px;" placeholder="Found a bug, disagree with something, or have a thought? Type it here."></textarea>',
+            '<textarea id="message-input" rows="4" maxlength="4000" class="w-full border border-gray-300 rounded p-3 text-sm focus:ring-1 focus:ring-allgood-primary focus:border-allgood-primary outline-none resize-none bg-gray-50 font-body placeholder-gray-400" style="font-size:16px;" placeholder="Found a bug, disagree with something, or have a thought? Type it here."></textarea>',
             '<button id="btn-send-message" onclick="window.submitHQMessage()" class="w-full bg-allgood-primary hover:bg-allgood-hover text-white font-bold py-3 rounded text-xs shadow-md transition-all active:scale-95 uppercase tracking-wide flex items-center justify-center gap-2">' +
                 '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>' +
                 'Send</button>'

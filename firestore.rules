@@ -856,8 +856,27 @@ service cloud.firestore {
         && !('kind' in d);
     }
     match /artifacts/{appId}/messages/{msgId} {
+      // SIZE AND FIELDS (AA-212): only the fields the four writers send (AuthCore.messageRow for
+      // Comms and the contact form, /allgoodos/message.js, a check-in's Inbox copy), each capped.
+      // The forms and Comms take 4,000 typed characters; the contact form then adds its two
+      // answers ("What I teach: …" and the pilot line) to the same text, hence 4,300.
+      function messageSizeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['senderUid', 'senderName', 'senderEmail', 'message', 'source', 'timestamp', 'isGuest',
+                                 'replyTo', 'teaches', 'pilot', 'page', 'referrer', 'kind', 'checkinId', 'moduleId', 'classCode'])
+          && d.message is string && d.message.size() <= 4300
+          && textOk('senderName', 300) && textOk('senderEmail', 320) && textOk('source', 200)
+          && textOk('page', 500) && textOk('referrer', 500)
+          && textOk('kind', 20) && textOk('checkinId', 145) && textOk('moduleId', 100) && textOk('classCode', 64)
+          && (!('isGuest' in d) || d.isGuest is bool)
+          && (d.timestamp is timestamp || d.timestamp is number);
+      }
+      function textOk(k, max) {
+        let v = request.resource.data.get(k, null);
+        return v == null || (v is string && v.size() <= max);
+      }
       allow create: if signedIn() && request.resource.data.senderUid == request.auth.uid
-        && messageExtrasOk() && messageKindOk(appId)
+        && messageSizeOk() && messageExtrasOk() && messageKindOk(appId)
         && ((hasTeacherSignIn() && isTeacherProfile(appId, request.auth.uid)) || isVisitorMessage(appId));
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
@@ -1023,8 +1042,22 @@ service cloud.firestore {
     //     Rows written before the 2026-11 identity reset carry ageTier; newer rows do not,
     //     because every student is now treated as a child and a deletion request is answered
     //     by uid. It is listed in scripts/prune-telemetry.js.
+    //
+    //     SIZE AND FIELDS (AA-212): the fields AuthCore.recordTopicSelection sends, each short.
+    //     That writer is retired (AA-79) and nothing calls it; its shape still saves.
     match /artifacts/{appId}/topic_selections/{selectionId} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      function topicOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'category', 'moduleId', 'moduleName', 'source', 'timestamp'])
+          && d.category is string && d.category.size() <= 100
+          && shortOk('moduleId') && shortOk('moduleName') && shortOk('source')
+          && (d.timestamp is timestamp || d.timestamp is number);
+      }
+      function shortOk(k) {
+        let v = request.resource.data.get(k, null);
+        return v == null || (v is string && v.size() <= 200);
+      }
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && topicOk();
       allow read: if isAllowlistedAdmin();
       allow delete: if isAllowlistedAdmin();
     }
@@ -1076,14 +1109,94 @@ service cloud.firestore {
     function isTestOk() {
       return !('isTest' in request.resource.data) || request.resource.data.isTest is bool;
     }
+    // SIZE AND FIELDS (AA-212). The one writer is /js/telemetry.js (sessionFields, flushSession); an
+    // update is checked as the whole document it leaves. `summary` is a module's own roll-up:
+    // numbers, booleans, null and short strings (1,000 characters in all, names included), with ANY
+    // names, so a new module's plain figures need no change here. A list or a map is only taken under
+    // the names below, in the shape its writer sends. ADDING ONE: a page that sends a new list or
+    // map must add its check here in the same PR, or its whole session write is refused;
+    // tests/firestore-rules.test.mjs ("SIZE LIMITS") lists every page that sends a summary and fails
+    // on one it has no sample for. The helpers sit in this block, like #6g's.
+    //
+    // HOW IT STAYS CHEAP: list.join() turns numbers, booleans, null and strings into one string and
+    // is an error (so, refused) on a list or a map. One join caps everything in a flat map at once,
+    // and the comma counts the entries too; a check per value ran past the engine's 1,000
+    // expressions on a ten-question game.
     match /artifacts/{appId}/sessions/{sessionId} {
+      function flat(l, chars) { return l.join(',').size() <= chars; }
+      // One plain value: a list or a map is an error here, so the check after it decides.
+      function one(v) { return flat([v], 1000); }
+      function flatMap(m) { return flat(m.keys().concat(m.values()), 1000); }
+      // Up to 10 flat maps (a game's rounds, or its categories), all joined at once; {} stands in
+      // for the missing ones.
+      function rowsOk(l) {
+        let p = l.concat([{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]);
+        return l.size() <= 10 && flat(p[0].keys().concat(p[0].values()).concat(p[1].keys()).concat(p[1].values()).concat(p[2].keys()).concat(p[2].values())
+               .concat(p[3].keys()).concat(p[3].values()).concat(p[4].keys()).concat(p[4].values()).concat(p[5].keys()).concat(p[5].values())
+               .concat(p[6].keys()).concat(p[6].values()).concat(p[7].keys()).concat(p[7].values()).concat(p[8].keys()).concat(p[8].values())
+               .concat(p[9].keys()).concat(p[9].values()), 4000);
+      }
+      function fieldsOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['schema', 'uid', 'role', 'isGuest', 'isTest', 'module', 'gameName', 'stream', 'sessionId',
+                                 'stepsTotal', 'startedAt', 'lastSeenAt', 'lastActionAt', 'activeMs', 'maxStep', 'completed',
+                                 'device', 'entry', 'source', 'summary'])
+          // Everything but the times and the two maps must join: plain values, 1,000 characters in all.
+          && flat(d.values().removeAll([d.get('startedAt', 0), d.get('lastSeenAt', 0), d.get('lastActionAt', 0),
+               d.get('source', 0), d.get('summary', 0)]), 1000)
+          && timeOk(d.get('startedAt', 0)) && timeOk(d.get('lastSeenAt', 0)) && timeOk(d.get('lastActionAt', 0));
+      }
+      function timeOk(v) { return v is timestamp || v is number; }
+      // Pattern Lab's summary: its three figures and up to 9 subtests of { served, correct }, each with
+      // the same again per level. Every name and figure in it goes into one list, joined once.
+      function subtest(s) { return levels(s, s.get('l11', {}), s.get('l12', {}), s.get('l13', {})); }
+      function levels(s, a, b, c) {
+        return s.keys().concat(s.values().removeAll([a, b, c])).concat(a.keys()).concat(a.values())
+          .concat(b.keys()).concat(b.values()).concat(c.keys()).concat(c.values());
+      }
+      function patternOk(s, m) {
+        let p = m.values().concat([{}, {}, {}, {}, {}, {}, {}, {}, {}]);
+        return s.keys().hasOnly(['stream', 'grade', 'itemsAnswered', 'bySubtest']) && m.size() <= 9
+          && flat([s.get('stream', ''), s.get('grade', 0), s.get('itemsAnswered', 0)].concat(m.keys())
+               .concat(subtest(p[0])).concat(subtest(p[1])).concat(subtest(p[2])).concat(subtest(p[3])).concat(subtest(p[4]))
+               .concat(subtest(p[5])).concat(subtest(p[6])).concat(subtest(p[7])).concat(subtest(p[8])), 2000);
+      }
+      // A map whose named entries are lists of plain values and whose others are plain.
+      function listsOk(m, a, b, c, d, e) {
+        return flat(a.concat(b).concat(c).concat(d).concat(e), 2000)
+          && flat(m.keys().concat(m.values().removeAll([a, b, c, d, e])), 600);
+      }
+      function summaryOk(s) {
+        // Everything but the named lists and maps must join: plain values, 1,000 characters with their names.
+        return flat(s.keys().concat(s.values().removeAll([s.get('gates', 0), s.get('path', 0), s.get('choices', 0),
+               s.get('routingReason', 0), s.get('checks', 0), s.get('categories', 0), s.get('scenarios', 0),
+               s.get('soe', 0), s.get('ttb', 0)])), 1000)
+          && (!('gates' in s) || one(s.gates) || flatMap(s.gates))
+          && (!('path' in s) || one(s.path) || flatMap(s.path))
+          && (!('choices' in s) || one(s.choices) || flatMap(s.choices))
+          && (!('routingReason' in s) || one(s.routingReason) || flatMap(s.routingReason))
+          && (!('checks' in s) || one(s.checks) || listsOk(s.checks, s.checks.get('emb', []), s.checks.get('adu', []), s.checks.get('tr', []), [], []))
+          && (!('categories' in s) || one(s.categories) || (flat(s.categories.keys(), 1000) && rowsOk(s.categories.values())))
+          && (!('scenarios' in s) || one(s.scenarios) || rowsOk(s.scenarios))
+          && (!('soe' in s) || one(s.soe) || listsOk(s.soe, s.soe.get('items', []), s.soe.get('picks', []), s.soe.get('matched', []),
+                                       s.soe.get('pairsShown', []), s.soe.get('pairsBoth', [])))
+          && (!('ttb' in s) || one(s.ttb) || listsOk(s.ttb, s.ttb.get('baitTechniques', []), [], [], [], []));
+      }
+      function sessionSizeOk() {
+        return fieldsOk() && (!('summary' in request.resource.data)
+          || (request.resource.data.summary.get('bySubtest', 0) is map
+                ? patternOk(request.resource.data.summary, request.resource.data.summary.bySubtest)
+                : summaryOk(request.resource.data.summary)));
+      }
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && sourceOk() && isTestOk()
+        && sessionSizeOk()
         && activityOn(appId, request.auth.uid);   // AA-192
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.get('source', null) == resource.data.get('source', null)
         && request.resource.data.get('isTest', null) == resource.data.get('isTest', null)
+        && sessionSizeOk()
         && activityOn(appId, request.auth.uid);   // AA-192
       allow read, delete: if isAllowlistedAdmin();
     }
