@@ -109,6 +109,23 @@
 .mk-line .s{min-width:92px;font-size:14.5px;color:#C3CED5;text-align:right}
 .mk-more{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 4px 12px;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px;color:#D5DDE2}
 .mk-more p{flex:1 1 100%;color:#fff}
+.mk-two{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}
+.mk-two .mk-more{grid-column:1/-1}
+/* Try it again (AA-208): one question, and what Jodi says */
+.mk-qh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 20px;min-height:44px;font-size:15px;color:#C3CED5}
+.mk .mk-sit{font:400 23px/1.35 Gelasio,Georgia,serif;max-width:46ch;margin:4px 0 14px}
+.mk-ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sc .mk .mk-op{padding:13px 16px;min-height:64px;border:1px solid rgba(255,255,255,.34);border-radius:14px;background:#1C2E42;color:#F4F1EA;font:inherit;font-size:16.5px;font-weight:700;line-height:1.3;text-align:left;overflow-wrap:anywhere}
+.sc .mk button.mk-op{cursor:pointer}
+.sc .mk button.mk-op:hover{background:#2A425B;border-color:#fff}
+.sc .mk button.mk-op[aria-disabled="true"]{cursor:default}
+.sc .mk .mk-op.pick{border:2px solid #F2C879}
+.sc .mk .mk-op.dim{color:#B4C0C8;border-color:rgba(255,255,255,.2)}
+.mk-op small{display:block;margin-top:3px;font-size:14.5px;font-weight:400;color:#C3CED5}
+.mk-jo{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;margin:16px 0 8px}
+.mk-jo img{width:72px;height:72px;border-radius:50%;background:#F5E6D3;object-fit:cover;object-position:top}
+.mk .mk-jo h3{font:400 24px/1.25 Gelasio,Georgia,serif}
+.mk .mk-jo p{max-width:62ch;margin:5px 0 8px;font-size:17px}
 .mk-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 24px;margin-top:8px}
 /* the pick view */
 .mk-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0!important}
@@ -131,7 +148,10 @@
   .mk-panel{padding:12px 14px 8px}
   .mk-grow{grid-template-columns:minmax(0,1fr);gap:8px}
   .mk-stats{grid-template-columns:auto auto;justify-content:start;gap:28px}
-  .mk-cards{grid-template-columns:minmax(0,1fr)}
+  .mk-cards,.mk-ops{grid-template-columns:minmax(0,1fr)}
+  .mk .mk-sit{font-size:20px}
+  .mk-jo{grid-template-columns:48px minmax(0,1fr);gap:12px}
+  .mk-jo img{width:48px;height:48px}
 }
 @container (max-width:620px){
   .mk-bar .mk-act>.mk-btn{flex:1 1 auto}

@@ -9,6 +9,9 @@
 //     replays, Present-mode and older-version answers included (a fixed seed, so it repeats), and
 //   - AA-154 (BD1): a student who finished everything, wrong on every first try and right only on
 //     a replay, who must have no skill badge (milestones and finishing never earn one).
+//   - AA-208 (TA1): second chances. Half the made-up students also have answers to the questions in
+//     public/data/second-questions.json, right and wrong, for lessons missed, passed and never
+//     played. One counts only when it is right, for a lesson they answered, and never twice for one lesson.
 // Prints one JSON line: { breaks: [text...], checked }.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,13 +22,17 @@ const { MODULE_DATA } = await import('../../public/mission-control/module-data.j
 const registry = JSON.parse(readFileSync(ROOT + 'public/data/modules-registry.json', 'utf8')).modules;
 const catalog = JSON.parse(readFileSync(ROOT + 'public/data/skills.json', 'utf8')).skills;
 
+const { questions } = JSON.parse(readFileSync(ROOT + 'public/data/second-questions.json', 'utf8'));
+
 const tagged = registry.filter((m) => m.items && !m.retired);
 const metas = tagged.map((m) => MODULE_DATA[m.id]).filter(Boolean);
 const items = core.itemSkills(registry);
 
 // states: badgeStates() for one student; firstTries: what they were made from.
-export function checkStudent(label, states, firstTries) {
+export function checkStudent(label, states, firstTries, secondTries = []) {
     const breaks = [];
+    const second = new Set(secondTries.filter((t) => t.right).map((t) => `${t.id}|${t.skill}|${t.lesson}`));
+    const answered = core.answeredSet(firstTries);
     const right = new Set(firstTries.filter((f) => f.right).map((f) => `${f.module}|${f.key}`));
     for (const b of states) {
         if (core.NO_BADGE.has(b.id) || (catalog[b.id] && catalog[b.id].classTotalsOnly)) breaks.push(`${label}: a badge for ${b.id}, which has none`);
@@ -37,7 +44,8 @@ export function checkStudent(label, states, firstTries) {
         if (mods.size < core.NEED) breaks.push(`${label}: ${b.id} is Earned from ${mods.size} module(s)`);
         for (const s of b.shownIn) {
             const k = `${s.module}|${s.key}`;
-            if (!right.has(k)) breaks.push(`${label}: ${b.id} counts ${k}, which was not right on the first try`);
+            if (s.second && !(second.has(`${s.second}|${b.id}|${s.module}`) && answered.has(k))) breaks.push(`${label}: ${b.id} counts ${s.second} for ${s.module}, which was not a right second chance there`);
+            if (!s.second && !right.has(k)) breaks.push(`${label}: ${b.id} counts ${k}, which was not right on the first try`);
             if (!(items.get(k) || []).includes(b.id)) breaks.push(`${label}: ${b.id} counts ${k}, which is not tagged with it`);
         }
     }
@@ -60,12 +68,13 @@ export function fromSeed(docs, now) {
 function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
 export function run() {
-    const breaks = []; let checked = 0, earned = 0;
-    const check = (label, firstTries) => {
-        const states = core.badgeStates({ firstTries, registry, catalog });
+    const breaks = []; let checked = 0, earned = 0, chances = 0;
+    const check = (label, firstTries, secondTries = []) => {
+        const states = core.badgeStates({ firstTries, secondTries, registry, catalog });
         checked += states.length;
         earned += states.filter((b) => b.state === 'earned').length;
-        breaks.push(...checkStudent(label, states, firstTries));
+        breaks.push(...checkStudent(label, states, firstTries, secondTries));
+        chances += states.filter((b) => b.state === 'earned' && b.shownIn.some((s) => s.second)).length;
     };
     // 1. The demo's sample students.
     const now = Date.now();
@@ -104,7 +113,7 @@ export function run() {
         }
         let ft = core.firstTriesFromEvents(events, now);
         for (const meta of metas) ft = ft.concat(core.firstTriesFromAttempts(meta, attempts, now));
-        check(`made-up student ${i}`, ft);
+        check(`made-up student ${i}`, ft, i % 2 ? questions.filter(() => r() < 0.6).map((q) => ({ id: q.id, skill: q.skill, lesson: q.lessons[Math.floor(r() * 2)], choice: 0, right: r() < 0.6, ms: now + Math.floor(r() * 1e8) })) : []);
     }
     // 3. AA-154 (BD1): finishing never earns a skill badge. A student who finished every tagged
     //    module (completed game_scores) but whose first try was never right earns none, however
@@ -124,6 +133,7 @@ export function run() {
         const src = readFileSync(ROOT + 'public/js/skill-badges-core.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
         if (/\bcompleted\b|finalScore|badgeThreshold|milestone/i.test(src)) breaks.push('public/js/skill-badges-core.js reads a finish or a milestone: skill badges come from first tries only');
     }
+    if (!chances) breaks.push('no made-up student earned a badge on a second chance: the check proves nothing');
     if (!earned) breaks.push('no student earned a single badge: the check proves nothing');
     return { breaks, checked };
 }

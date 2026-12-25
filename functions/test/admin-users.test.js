@@ -328,6 +328,20 @@ test('skill goals: gone with a deleted student, and with a deleted class for a s
     assert.equal(await prof(both.uid), undefined, 'a deleted student\'s goal is gone with the profile');
 });
 
+// AA-208: the answers to Try it again questions go with the student, however they are deleted.
+const SECOND_TRY = { skill: 'dc.security.sign-out', lesson: 'ddc', choice: 1, right: true, at: Timestamp.now() };
+test('second chances: gone with a deleted student, and with a class deleted with its students', async () => {
+    const CODE = 'TRYCLS', KEEP = 'TRYKEEP';
+    const { only, both } = await seedClass(CODE, KEEP);
+    const tries = (uid) => root.collection('users').doc(uid).collection('second_tries');
+    for (const s of [only, both]) for (const q of ['security-sign-out-1', 'money-fair-split-2']) await tries(s.uid).doc(q).set(SECOND_TRY);
+    await call('deleteClass', { code: CODE, includeStudents: true, dryRun: false, confirm: `DELETE ${CODE}` });
+    assert.equal((await tries(only.uid).get()).size, 0, 'the student only in that class');
+    assert.equal((await tries(both.uid).get()).size, 2, 'a student in another class is kept whole');
+    await call('deleteUsers', { uids: [both.uid] });
+    assert.equal((await tries(both.uid).get()).size, 0);
+});
+
 test('adminDeleteClass with includeStudents: no document names the code, only the single-class student is purged, both audit rows', async () => {
     const CODE = 'DELCLS2', KEEP = 'KEEPCLS2';
     const { t, keepT, only, both } = await seedClass(CODE, KEEP);
@@ -774,14 +788,15 @@ async function seedActivity(uid) {
     await U.collection('module_progress').doc('money-moves').set({ completed: true, finishedCount: 4 });
     await U.collection('module_progress').doc('privacy-security').set({ highestUnlocked: 7 });
     await U.collection('game_scores').doc('g1').set({ gameName: 'Privacy & Security', completed: true, finalScore: 9 });
+    await U.collection('second_tries').doc('security-sign-out-1').set(SECOND_TRY);
     for (let i = 0; i < 2; i++) await U.collection('game_scores').doc('g1').collection('scenario_attempts').doc(String(i)).set({ score: 1 });
 }
 async function everythingOf(uid) {
     const U = root.collection('users').doc(uid), n = async (q) => (await q.get()).size;
     const by = (c) => n(root.collection(c).where('uid', '==', uid));
-    return { sessions: await by('sessions'), events: await by('events'), ratings: await by('course_feedback'), topics: await by('topic_selections'), launches: await n(U.collection('launches')), oldNotes: await n(U.collection('continuity_bank')), answers: await n(U.collection('game_scores').doc('g1').collection('scenario_attempts')) };
+    return { sessions: await by('sessions'), events: await by('events'), ratings: await by('course_feedback'), topics: await by('topic_selections'), launches: await n(U.collection('launches')), oldNotes: await n(U.collection('continuity_bank')), answers: await n(U.collection('game_scores').doc('g1').collection('scenario_attempts')) + await n(U.collection('second_tries')) };
 }
-const COUNTS = { sessions: 4, events: 3, launches: 1, ratings: 1, answers: 2, topics: 1, oldNotes: 1 };
+const COUNTS = { sessions: 4, events: 3, launches: 1, ratings: 1, answers: 3, topics: 1, oldNotes: 1 };   // answers: two in a lab, one second chance (AA-208)
 
 test('setActivityOff: the preview changes nothing, and its counts are what the real run deletes', async () => {
     await seedActivity('act1'); await seedActivity('act2');
@@ -791,7 +806,7 @@ test('setActivityOff: the preview changes nothing, and its counts are what the r
     const preview = await call('setActivityOff', { uid: 'act1', off: true });   // no dryRun sent: a preview
     assert.equal(preview.dryRun, true);
     assert.deepEqual(preview.counts, COUNTS);
-    assert.equal(preview.documents, 13);
+    assert.equal(preview.documents, 14);
     assert.equal(preview.finishesKept, 1);
     assert.deepEqual(await everythingOf('act1'), COUNTS, 'nothing deleted');
     assert.equal((await U.get()).data().activityOff, undefined, 'nothing switched');

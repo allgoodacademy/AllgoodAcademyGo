@@ -732,7 +732,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:3f381842ff1c"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:2c78e50df4a8"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -805,7 +805,7 @@
     {
       "id": "digital-citizenship",
       "name": "Digital Citizenship",
-      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:30cae688f5c7"},
+      "shareCopy": {"what": "you'll check who is behind a post before you trust it or share it.", "lookFor": "who made it, and how you can tell.", "shareQuestion": "How do you know if a source is real?", "reviewedFor": "sha256:105371156a95"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -952,7 +952,7 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
-      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:0c6ce3f143e9"},
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:6569a6fb54ca"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1050,7 +1050,7 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
-      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:9d1c0ecc5273"},
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:6ccdc8935c56"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1432,7 +1432,7 @@
     {
       "id": "thinking-with-ai",
       "name": "Thinking with AI",
-      "shareCopy": {"what": "you'll decide when AI should help with homework and when it shouldn't.", "lookFor": "what the assignment is really asking you to learn.", "shareQuestion": "When does using AI take away the learning?", "reviewedFor": "sha256:78976b4bbd12"},
+      "shareCopy": {"what": "you'll decide when AI should help with homework and when it shouldn't.", "lookFor": "what the assignment is really asking you to learn.", "shareQuestion": "When does using AI take away the learning?", "reviewedFor": "sha256:6263e30973f1"},
       "stepsTotal": 6,
       "stepLabel": "cases reached",
       "type": "lab",

@@ -1593,7 +1593,7 @@ body.present .nav-shell.activity{display:none}
         if (highestUnlocked > 0 || Object.keys(S).length) {     // a mid-lab resume: no start card
             if (!$('#start').hidden) StartCard.close();
             setTimeout(() => {
-                if (highestUnlocked > 0) scrollToCase(highestUnlocked + 1, false);
+                if (highestUnlocked > 0) scrollToCase(window.LabEnd.caseAsked(highestUnlocked + 1), false);
                 if (Voice.on) Voice.playRows(Voice.current());
             }, 800);
         }

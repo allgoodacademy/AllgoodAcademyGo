@@ -20,7 +20,7 @@
 //   Teacher numbers    agTeacher.classSkills(id) (Reports → Skills' own count, skillSplits).
 import { areaOf, badgeable } from '/js/skill-badges-core.js';
 import { badgeHTML, statusLine } from '/js/skill-badge.js';
-import { loadStatic, loadBadges } from '/js/skill-badges.js';
+import { loadStatic, loadBadges, loadQuestions, withSecondTry } from '/js/skill-badges.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MEDAL_TYPES = new Set(['lab', 'challenge', 'game']);
@@ -48,6 +48,7 @@ export function load({ teacher, fresh = false }) {
                     CAT = st.catalog; REG = new Map(st.registry.map((m) => [m.id, m]));
                 } else {
                     const all = await loadBadges();
+                    all.questions = await loadQuestions(all);   // Try it again (AA-208)
                     ALL = all;
                     CAT = all.catalog; REG = new Map(all.registry.map((m) => [m.id, m]));
                     STATES = new Map(all.states.map((b) => [b.id, b]));
@@ -60,6 +61,11 @@ export function load({ teacher, fresh = false }) {
 }
 export const ready = () => !!CAT;
 export const badges = () => ALL;
+/* A second chance was just answered (AA-208): the same answer, with it counted. */
+export function addSecondTry(t) {
+    ALL = withSecondTry(ALL, t);
+    STATES = new Map(ALL.states.map((b) => [b.id, b]));
+}
 export const badgesFailed = () => failed;
 
 /* A student's badge for a skill. A skill with no entry has no counted item yet: Not yet. */

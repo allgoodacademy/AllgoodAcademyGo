@@ -136,6 +136,13 @@
     }
 
     window.LabEnd = {
+        // "Review it first" (AA-208): a returning student who came by a #case=N link lands on Case N
+        // when they have reached it, else where they left off (n, the furthest Case).
+        caseAsked: function (n) {
+            var m = /^#case=(\d{1,2})$/.exec(location.hash || '');
+            var asked = m ? Number(m[1]) : 0;
+            return asked >= 1 && asked <= n ? asked : n;
+        },
         init: init,
         // After restartModule(): the markup is back as it loaded; forget this run's stars.
         reset: function () { if (ctl) ctl.reset(); notAsked(); },
