@@ -166,7 +166,8 @@ for (const size of [LAPTOP, TABLET, PHONE]) {
         await t.click('#lk-next'); await vote(CODE, T, five, ['clever', 'clever', 'clever', 'words', 'same']); await seen('case 4 vote');
         await t.click('#lk-show'); await t.waitForSelector('#lk-check'); await t.click('#lk-check'); await t.waitForSelector('#lk-next');
         assert.match(await t.textContent('#ll-body'), /Instantly.*About 93 days/s); await seen('case 4 reveal'); await openAll(t); assert.match(await t.textContent('#ll-scene'), /About 5,000 years/); await seen('case 4 one more word');
-        await t.click('#lk-next'); await vote(CODE, T, five, ['block', 'block', 'block', 'block', 'who']); await seen('case 5 vote');
+        await t.click('#lk-next'); await t.waitForSelector('#ll-scene .jodi[data-line="live.tell"] .hear:not([hidden])');
+        await vote(CODE, T, five, ['block', 'block', 'block', 'block', 'who']); await seen('case 5 vote');
         assert.doesNotMatch(await t.textContent('#ll-board'), /fishing/, 'what it is fishing for waits for the reveal');
         await t.click('#lk-show'); await t.waitForSelector('#lk-check'); await t.click('#lk-check'); await t.waitForSelector('#lk-next');
         assert.equal(await t.locator('#ll-scene .hl').count(), 3); assert.equal(await t.locator('.ll-three li').count(), 3); await seen('case 5 reveal');
@@ -179,7 +180,8 @@ for (const size of [LAPTOP, TABLET, PHONE]) {
         await t.click('[data-lk="own"]'); await shown(s.page, 6); await caseSix(s.page, 'out');
         assert.match(await s.page.textContent('#c7-jodi'), /Here's your homework/); assert.doesNotMatch(await s.page.textContent('#c7-jodi'), /you told me|you figured|you bet/);
         await boardSays(t, '#lk-pace', 'Finished1'); await t.click('#lk-debrief'); await t.waitForFunction(() => /What you're walking out with/.test(document.querySelector('#ll-body').textContent)); await seen('debrief');
-        assert.equal(await t.getAttribute('#ll-body .jodi[data-line]', 'data-line'), 'c7.b.clever', 'Jodi calls back the class\'s own first vote');
+        assert.deepEqual(await t.locator('#ll-body .jodi .hear:visible').evaluateAll((b) => b.map((x) => x.closest('.jodi').dataset.line)), ['live.homework', 'c7.b.clever'], 'the homework, then the class\'s own first vote, both with her voice');
+        await t.click('#ll-voice'); await t.waitForFunction(() => document.querySelector('#ll-body .jodi.speaking[data-line="live.homework"]')); await t.click('#ll-voice');
         await t.click('#lk-back'); await t.waitForSelector('#lk-pace');
         await t.click('#lk-end'); await t.waitForSelector('.lk-rep'); await seen('report');
         const rows = await t.locator('.lk-sum tbody tr').allTextContents(); assert.equal(rows.length, 4);
