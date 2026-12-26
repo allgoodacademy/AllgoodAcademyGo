@@ -7,6 +7,17 @@
 <meta name="description" content="Why Allgood Academy exists, what we believe about teaching, and how to reach us. Free life-skills lessons for grades 6–12, free for learners forever.">
 <link rel="icon" type="image/png" href="/favicon.png">
 
+<!-- The retired AI page redirects to /about/#ai (firebase.json), and Firebase adds any tracking text
+     after the #: /about/#ai?src=x. Put it back in order (/about/?src=x#ai) before the visit is
+     counted, then go to the three sentences. -->
+<script>
+(function () {
+  var m = /^#ai\?(.+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + '?' + m[1] + '#ai');
+  document.addEventListener('DOMContentLoaded', function () { document.getElementById('ai').scrollIntoView({ behavior: 'instant' }); });
+})();
+</script>
 <!-- Google Analytics, through the one loader: off when a visitor turned visit counts off or sends
      Global Privacy Control (/privacy.html#cookies). -->
 <script src="/js/visit-counts.js" data-ga="public"></script>
