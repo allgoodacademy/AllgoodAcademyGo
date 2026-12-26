@@ -16,7 +16,7 @@ export const PICKS = 3;                      // goals offered at a time
 export const VIEWS = ['chart', 'growth', 'cards'];
 export const MARK = 5;                       // the next mark is always this many skills on, at most
 // The areas, in the design's order (AREAS is the badges' own order).
-export const AREA_ORDER = ['safe', 'people', 'ai', 'info', 'name', 'self', 'es', 'money'];
+export const AREA_ORDER = ['safe', 'people', 'ai', 'info', 'name', 'self', 'es', 'money', 'device'];
 
 /* What the dashboard (window.agDash) knows about this student: their teachers' assignments and
    focus skills, what they opened. nextFor() takes assigned and startedPacks. */
@@ -39,7 +39,8 @@ const RANK = { earned: 0, 'on-its-way': 1, 'not-yet': 2 };
 /* The whole chart: { skills, earned, near, areas }.
      skills   every skill that counts (badgeStates entries), earned first
      near     on its way, with a lesson or a second chance left that can finish it ("one lesson away")
-     areas    [{ area, skills (earned, then on its way, then not yet), done, near, total }], in AREA_ORDER */
+     areas    [{ area, skills (earned, then on its way, then not yet), done, near, total }], in AREA_ORDER.
+              An area with nothing to earn yet (one lesson so far, like Using a computer) has no row. */
 export function chart(all) {
     const skills = countable(all.states, earnableSkills(all.registry, all.catalog));
     const earned = skills.filter((b) => b.state === 'earned');
@@ -47,7 +48,7 @@ export function chart(all) {
     const areas = AREA_ORDER.map((id) => AREAS.find((a) => a.id === id)).concat(AREAS.filter((a) => !AREA_ORDER.includes(a.id))).map((area) => {
         const mine = skills.filter((b) => b.area === area.id).sort((a, b) => RANK[a.state] - RANK[b.state]);
         return { area, skills: mine, done: mine.filter((b) => b.state === 'earned').length, near: mine.filter((b) => near.includes(b)).length, total: mine.length };
-    });
+    }).filter((a) => a.total);
     return { skills, earned, near, areas };
 }
 

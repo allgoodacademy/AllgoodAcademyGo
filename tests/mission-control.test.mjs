@@ -1264,7 +1264,7 @@ test('skills catalog: every Digital Decisions Case 2-6 is tagged, Cases 1 and 7 
         assert.deepEqual(Object.keys(DD_ITEMS[id]), ['1', '2', '3', '4', '5'], id);
     }
     const dd = Object.keys(SKILL_CAT).filter((k) => !k.startsWith('es.'));
-    assert.equal(dd.length, 16 + 13 + 23 + 2 + 3 + 3 + 2, 'the 16 Digital Decisions skills, the 13 AI Decisions skills (AA-142), the 23 Real World Ready and Room to Think skills (AA-143) and the 2 from games (AA-144: dc.info.check-accuracy, sel.self.reach-out) and the 3 from Start It, Plan It, Finish It (AA-166) and the 3 from Make the Call (AA-168) and the 2 from What Did You Just Tell It? (AA-216)');
+    assert.equal(dd.length, 16 + 13 + 23 + 2 + 3 + 3 + 2 + 26, 'the 16 Digital Decisions skills, the 13 AI Decisions skills (AA-142), the 23 Real World Ready and Room to Think skills (AA-143) and the 2 from games (AA-144: dc.info.check-accuracy, sel.self.reach-out) and the 3 from Start It, Plan It, Finish It (AA-166) and the 3 from Make the Call (AA-168) and the 2 from What Did You Just Tell It? (AA-216) and the 26 from The Whole Computer (AA-220)');
     for (const k of Object.keys(SKILL_CAT)) assert.ok(SKILL_CAT[k].canDo && SKILL_CAT[k].name && SKILL_CAT[k].studentName, k);
 });
 

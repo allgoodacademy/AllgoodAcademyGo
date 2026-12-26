@@ -1906,7 +1906,7 @@
     {
       "id": "the-whole-computer",
       "name": "The Whole Computer",
-      "shareCopy": {"what": "you'll use a practice laptop to do real computer jobs.", "lookFor": "the yellow bar. It tells you the next step.", "shareQuestion": "Which computer job was new to you?"},
+      "shareCopy": {"what": "you'll use a practice laptop to do real computer jobs.", "lookFor": "the yellow bar. It tells you the next step.", "shareQuestion": "Which computer job was new to you?", "reviewedFor": "sha256:3ed75b643982"},
       "type": "sim",
       "classFormat": "solo",
       "levels": [
