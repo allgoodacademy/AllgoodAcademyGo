@@ -1426,7 +1426,7 @@ test('topicProgress: which topics a student finished, from any record that prove
 
     const student = (extra) => buildStudent({ row: { uid: 'a', displayName: 'Ava' }, assigned: ['ddc'], moduleData: MODULE_DATA, ...extra });
     const it = itemFromRegistry(REGISTRY.modules.find((m) => m.id === 'ddc'), 'ddc', MODULE_DATA);
-    assert.equal(it.minutesText, 'About 10 min a topic');
+    assert.equal(it.minutesText, 'About 8 min a topic (our estimate)');
     const one = itemStatus(student({ progress: { 'digital-decisions': saved } }), it);
     assert.deepEqual([one.done, one.started, one.label], [false, true, 'Finished Privacy & Security · 3 of 7 in Social Intelligence']);
     const all = itemStatus(student({ scores: [{ gameName: 'Digital Decisions Challenge', completed: true }] }), it);

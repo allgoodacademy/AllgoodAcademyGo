@@ -1642,7 +1642,7 @@ const TOPICS = {
     icon:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2a3.4 3.4 0 016.4 0M14.5 10h3.5M14.5 14h3.5"/>' }
 };
 const ORDER = Object.keys(TOPICS);
-const MINUTES_A_TOPIC = 10;   // the same time the tile and the registry's `minutes` give
+const MINUTES_A_TOPIC = 8;   // the same time the tile and the registry's `minutes` give
 // ?topic=<id> opens a topic's first situation, with nothing in between: privacy-security (the
 // Lab's id) or privacy_security. Anything else shows the start screen.
 const linkedTopic = () => { const k = (new URLSearchParams(location.search).get('topic') || '').trim().toLowerCase().replace(/-/g,'_'); return ORDER.includes(k) ? k : null; };
@@ -2045,7 +2045,7 @@ function renderStart(){
   const n = total(), k = pickUp();
   $('startbtn').hidden = !n; $('startmeta').hidden = !!n;
   $('startlabel').textContent = k ? 'Pick up where you left off' : 'See your results';
-  $('startlede').textContent = !n ? `Pick a topic. 7 real situations, about ${MINUTES_A_TOPIC} minutes.`
+  $('startlede').textContent = !n ? `Pick a topic. 7 real situations, about ${MINUTES_A_TOPIC} minutes (our estimate).`
     : !k ? 'All 28 situations done.'
     : `${answeredIn(k).length ? `${TOPICS[k].title}, ${statusOf(k)} done.` : `Next up: ${TOPICS[k].title}.`} Your place is saved.`;
   viewing = null; show('s-start'); updateBar();

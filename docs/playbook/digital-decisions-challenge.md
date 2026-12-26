@@ -11,7 +11,7 @@ public: false
 
 ## In plain English
 
-The Digital Decisions Challenge asks "What would you actually do?" It has four topics (Social Intelligence, Privacy & Security, Digital Citizenship, Professional Brand) with 7 situations each, about 10 minutes a topic. A student picks one, finishes it, and can stop there or go on. The full result and the badge need all 28 situations.
+The Digital Decisions Challenge asks "What would you actually do?" It has four topics (Social Intelligence, Privacy & Security, Digital Citizenship, Professional Brand) with 7 situations each, about 8 minutes a topic (our estimate). A student picks one, finishes it, and can stop there or go on. The full result and the badge need all 28 situations.
 
 The Real World Ready Challenge works the same way since AA-204: three topics (Money as a Skill, Conflict Has a Winner, Reading the Room) with 8 situations each, 24 in all.
 
@@ -25,7 +25,7 @@ The Real World Ready Challenge works the same way since AA-204: three topics (Mo
 
 ## Reply to a customer
 
-Your students can do the Digital Decisions Challenge one topic at a time, about 10 minutes each. Their place is saved, so stopping after one topic is fine. Your report shows which topics each student finished. The assignment is marked finished once they've done all four topics (28 situations).
+Your students can do the Digital Decisions Challenge one topic at a time, about 8 minutes a topic (our estimate). Their place is saved, so stopping after one topic is fine. Your report shows which topics each student finished. The assignment is marked finished once they've done all four topics (28 situations).
 
 ## What's actually happening
 
