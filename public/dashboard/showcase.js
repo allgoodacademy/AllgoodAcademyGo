@@ -69,7 +69,7 @@ import { pills as focusPills, suggest as focusSuggest } from '/dashboard/focus-c
 const html = document.documentElement;
 let TCH = null;                         // /dashboard/showcase-teacher.js, once loaded
 const isT = () => html.classList.contains('ag-sc-teacher');
-const CLASS_VIEWS = ['class', 'students', 'reports', 'guides'];
+const CLASS_VIEWS = ['class', 'students', 'reports', 'guides', 'live'];
 let classOnShow = null;                 // teacher.js's renderView, via teacherHooks().addViews
 const D = () => window.agDash;
 const $ = (id) => document.getElementById(id);
@@ -640,17 +640,22 @@ function keepGoing() {
     return ITEMS.map((i) => ({ i, p: progressOf(i) })).filter((x) => x.p && x.p.state === 'go').sort((a, b) => (b.p.at || 0) - (a.p.at || 0)).map((x) => x.i);
 }
 // YOUR CLASS IS LIVE (AA-188, TL1): above everything on a student's Home while their teacher is
-// teaching a lesson live. Drawn only when it changes, so it is read out once.
+// teaching a lesson live. Drawn only when it changes, so it is read out once. A teacher's own live class
+// (AA-217) links to her private view instead; window.agTeacher.live is empty while that switch is off.
 function renderLive() {
     const host = $('sc-live-now');
     if (!host) return;
+    const put = (out) => { if (host.dataset.now !== out) { host.dataset.now = out; host.innerHTML = out; } };
     const d = D();
-    const list = isT() ? [] : (d.live || []);
+    if (isT()) {
+        const mine = !previewing() && window.agTeacher ? window.agTeacher.live || [] : [];
+        put(mine.map((l) => `<div class="sc-livecard"><div><p class="k">You're live${l.className ? ` · ${esc(l.className)}` : ''}</p><h2>${esc(l.name)}</h2></div><a class="sc-btn go" href="#live" data-sc-view="live">See who has answered</a></div>`).slice(0, 1).join(''));
+        return;
+    }
+    const list = d.live || [];
     const teacher = (code) => ((d.classes || []).find((c) => c.code === code) || {}).teacher || '';
     const out = list.map((l) => `<div class="sc-livecard"><div><p class="k">Your class is live${teacher(l.code) ? ` · ${esc(teacher(l.code))}` : ''}</p><h2>${esc(l.name)}</h2></div><a class="sc-btn go" href="${esc(l.url)}" data-name="${esc(l.name)}">Join now<span class="sr">: ${esc(l.name)}, live with your class</span></a></div>`).join('');
-    if (host.dataset.now === out) return;
-    host.dataset.now = out;
-    host.innerHTML = out;
+    put(out);
 }
 function renderHome() {
     if (TCH && isT()) {
@@ -1377,6 +1382,7 @@ function wire() {
         const h = $(j.dataset.bdJump);
         if (h) { h.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }
     });
+    window.addEventListener('ag:live', renderLive);
     window.addEventListener('hashchange', () => { const v = viewFromHash(); if (VIEWS.includes(v) || CLASS_VIEWS.includes(v)) show(v, { focus: true }); });
     window.addEventListener('resize', () => wireRows());
     const onScroll = () => { const top = $('sc-top'); if (top) top.classList.toggle('solid', window.scrollY > 40); };

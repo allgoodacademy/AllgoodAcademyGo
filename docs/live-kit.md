@@ -8,12 +8,26 @@ The approved mockup and the words are on the Notion row for AA-188.
 
 `PRODUCTION_TEACH_LIVE` in `public/js/site-config.js`, one switch per lesson. **All five on since 2026-12-24: The Dig, Privacy & Security, Reading the Room, Conflict Has a Winner and Money as a Skill.** **What Did You Just Tell It? on since 2026-12-25** (AA-216). Off, or not listed: on the live site only a UAT-TEST teacher or an admin who opened a page with `?live=preview` sees the button. On: every signed-in teacher with a class. It hides the button only; what anyone may read or write is `firestore.rules` 6g.
 
+## Mission Control: the board's frame and the private view (WT2, AA-217)
+
+**On the board.** Every live lesson gets the same frame: the orbit photo the site already hosts, a strip that says **Mission Control** with the class's name, and a track from Join, through each vote, to Solo and Debrief. Questions stay on a plain light card, and each lesson keeps its own story and pictures. The end is for students: **Mission complete**, the lesson's one takeaway, and, if a vote went up after talking, the one that went up most. No report is on the board; one line tells the teacher where it is.
+
+**The private view** is **Live now**, a tab in the dashboard's Class section (`/#live`) that shows while one of the teacher's classes is live. She opens it on her phone or in a second window. It lists who has answered each vote, who the class is waiting on, who has finished alone, and then the report.
+
+- **Whether, never what.** A student's screen says "Only you can see what you picked." The view turns each ballot into yes or no as it arrives (`live-view.js`, `voted: !!b.pick`) and nothing after that line can see a letter.
+- **Nothing is stored, and there is no new rule.** It reads `live/now`, `live_ballots` and `classroom_members`, which 6g and 6b already let the class's own teacher read. A ballot is written over at the next vote, so who answered an earlier vote is only what this page has seen while it was open. Opened late, it says so and marks nobody as having missed a vote.
+- **A vote by raised hands has no names**, and the view says that.
+- It adds one listener on `live/now` per class the teacher has, and one on the ballots and one on the members of the class that is live: about 30 reads to open, and one more for each ballot written.
+
+**Its switch** is `PRODUCTION_MISSION_CONTROL` in `site-config.js`, one for all six lessons. **Off since 2026-12-26, until its live check passes.** Off, the board, its report and the Class tab are as they were; a UAT-TEST teacher or an admin sees it with `?live=preview`.
+
 ## The files
 
 | File | Job |
 |---|---|
 | `public/js/live-core.js` | The rules, with no page: the record's shape, every move of the board, counting, the report. `LIVE_LESSONS` is the list of lessons the kit knows. |
 | `public/js/live-board.js` | The teacher's board, from the lobby to the report. |
+| `public/mission-control/live-view.js` | The private view (AA-217). `teacher.js` mounts it as the Class section's Live now tab. |
 | `public/js/live-seat.js` | One student's screen. |
 | `public/js/live-watch.js` | "Is this class live now?" for the student's Home and `/join/`. |
 | `public/jsh/shared/lab-live.js`, `lab-live.css` | What a scrolling lab needs and The Dig already had: the board over the page, the buttons, a student's seat and their saved place. |
@@ -65,6 +79,8 @@ Nothing here grows with the size of the database: every read is one document in 
 | `order(group)` | The answer order for this class, `{ stop: [choice ids] }`. |
 | words | `stopWord`, `checkWord`, `answerWord`, `agreeWord`, `hitWord`, `deepWord`, `talkAsk`, `talkSeat`, `paceWords`, `aloneButton`, `ownText`, `reportHead`, `reportHits`, `reportAlone`. |
 | `debrief(counts)`, `debriefHint` | Optional. An ending for the board, as HTML with an `h2 tabindex="-1"`. It adds **Play the debrief** while students work alone, and it is the main button once everyone here is done. The hint says when to play it. |
+| `takeaway` | `{ head, line }`: the one thing to leave with. The board ends on it (AA-217). |
+| `sky`, `ownHead`, `ownLine` | Optional (AA-217). `sky`: more screens that sit on the photo instead of a light card (`['film', 'debrief']`), for a lesson with no picture side there. `ownHead`, `ownLine`: the title and line over the counts while students work alone. |
 | `host` | Where the board draws: `{ body, foot, bar }`. |
 | `enter(what)`, `leave()`, `resume(record)`, `remember(code)` | The page going in and out of live. |
 | `film(done)`, `scene(phase, stop, index)` | The intro, and what the lesson's own scene shows in each phase. |
@@ -98,10 +114,10 @@ What Did You Just Tell It? uses it for the "before" message, so its ending can c
 ## Rules that don't bend
 
 - No typed text, on either side. The one input is a hand count.
-- No name and no "who" on the board. Counts only.
+- No name and no "who" on the board. Counts only. Names are in the teacher's private view, and there only whether a student answered, never the choice.
 - No uid, name, class code or ballot in an analytics event. Students send nothing about a live class.
 - Everything a student sees is the lesson's own text, looked up by id. Nothing on the record is shown as it is.
 
 ## Tests
 
-`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`.
+`tests/live-core.test.mjs` (in `npm test`), the 6g block of `tests/firestore-rules.test.mjs`, `functions/test/live-sweep.test.js`, and `npm run test:teach-live`: 30 students at once, both screen sizes with axe on every screen, a class nobody ends, and who sees the button. `npm run test:privacy-live` does the same for Privacy & Security at three sizes, plus a student's saved place. `npm run test:rwr-live` does it for each Real World Ready lab, plus the things to tap and one class with raised hands only (`RWR_LAB=<id>` runs one lab, which is how CI splits it). `npm run test:tell-it-live` does it for What Did You Just Tell It?: 30 students at once, the lobby message, three sizes with axe, a whole class by raised hands. All share `tests/helpers/live-walk.mjs`, which also opens the private view beside the board: every name is there, none is on the board, no choice's words or letter is in the view, and axe passes. `teach-live` walks the board with Mission Control switched off too.

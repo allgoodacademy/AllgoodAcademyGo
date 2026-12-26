@@ -16,6 +16,8 @@ on:
       - 'public/js/site-config.js'
       - 'public/join/**'
       - 'public/mission-control/teacher.js'
+      - 'public/mission-control/teacher.css'
+      - 'public/mission-control/live-view.js'
       - 'public/js/auth-core.js'
       - 'public/js/telemetry.js'
       - 'public/js/present-mode.js'
