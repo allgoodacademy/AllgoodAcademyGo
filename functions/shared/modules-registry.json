@@ -1873,7 +1873,7 @@
     {
       "id": "what-did-you-just-tell-it",
       "name": "What Did You Just Tell It?",
-      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:fae5adc65a39"},
+      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:3332ed3549da"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [
