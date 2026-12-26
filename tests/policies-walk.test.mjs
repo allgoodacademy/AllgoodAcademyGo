@@ -28,9 +28,11 @@ before(async () => {
     if (skip) return;
     srv = createServer(async (req, res) => {
         try {
-            let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+            const { pathname, search } = new URL(req.url, 'http://x');
+            let p = decodeURIComponent(pathname);
             const r = redirect(p);
-            if (r) { res.writeHead(r.type, { location: r.destination }); res.end(); return; }
+            // Like Firebase, the visitor's query goes on the very end, even after a #.
+            if (r) { res.writeHead(r.type, { location: r.destination + (search && r.destination.includes('?') ? search.replace('?', '&') : search) }); res.end(); return; }
             if (p.endsWith('/')) p += 'index.html';
             const file = normalize(join(ROOT, p));
             if (!file.startsWith(ROOT)) throw new Error('outside');
@@ -145,8 +147,8 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
 for (const [w, h] of [[1366, 768], [390, 780]]) {
     test(`/how-i-build/ai/ lands on the three AI sentences on About at ${w}px, clear of the menu`, { skip, timeout: 60000 }, async () => {
         const { ctx, page, errors } = await open(w, h);
-        const landed = async (from) => {
-            assert.equal(page.url(), `${base}/about/#ai`, from);
+        const landed = async (from, query = '') => {
+            assert.equal(page.url(), `${base}/about/${query}#ai`, from);
             await page.evaluate(() => document.fonts.ready);
             const spot = await page.evaluate(() => ({ nav: document.querySelector('.nav-shell').getBoundingClientRect().bottom, top: document.getElementById('ai').getBoundingClientRect().top, bottom: document.getElementById('ai').getBoundingClientRect().bottom, view: innerHeight }));
             assert.ok(spot.top >= spot.nav && spot.bottom <= spot.view, `${from}: on screen, below the menu (${JSON.stringify(spot)})`);
@@ -155,6 +157,11 @@ for (const [w, h] of [[1366, 768], [390, 780]]) {
             await page.goto('about:blank');
             await page.goto(base + from);
             await landed(from);
+        }
+        for (const query of ['?src=test', '?utm_source=x&fbclid=a%20b']) for (const from of ['/how-i-build/ai', '/how-i-build/ai/']) {
+            await page.goto('about:blank');
+            await page.goto(base + from + query);
+            await landed(from + query, query);
         }
         assert.deepEqual(await axe(page), []);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'no sideways scroll');
