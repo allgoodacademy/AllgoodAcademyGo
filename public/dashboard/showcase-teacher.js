@@ -333,6 +333,9 @@ export function detailAfter(i) {
     if (t && t.readOnly) out += '<p class="sc-tnote">This class is read-only, so its assignments can\'t change until you renew Pro.</p>';
     // Share to Google Classroom (AA-136): a signed-in teacher with a class, never a preview.
     if (t && t.ready && t.code) out += `<div class="sc-tnote sc-gcline">${gcHTML(i, 'link')}</div>`;
+    // A lesson played by level (registry `levels`, AA-220): one link per level, each with its own Copy button.
+    const levels = i.levels || [];
+    if (levels.length) out += `<details class="sc-levels"><summary>Link to one level</summary><p>Paste a link wherever your class gets its work. It opens that level first.</p><ul>${levels.map((l) => `<li><span>${esc(l.name)}</span><button class="sc-mini" type="button" data-t="level-copy" data-url="${esc(`https://allgoodacademy.com${i.url}?level=${l.slug}`)}" data-name="${esc(l.name)}"><span>Copy link</span><span class="sr">: ${esc(l.name)}</span></button></li>`).join('')}</ul></details>`;
     // The guide line only when this item has a guide (AA-58).
     const g = guideOf(i);
     if (g) {
@@ -580,6 +583,16 @@ async function copyPlan(btn) {
     setTimeout(() => { if (lab) lab.textContent = 'Copy for lesson plan'; delete btn.dataset.copied; }, 1800);
 }
 
+// One level's link (AA-220). If the browser won't copy, the link itself takes the button's place so it can be copied by hand.
+async function copyLevel(btn) {
+    const lab = btn.querySelector('span'), url = btn.dataset.url;
+    let ok = true;
+    try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
+    if (lab) lab.textContent = ok ? 'Copied ✓' : url;
+    C.live(ok ? `Link to ${btn.dataset.name} copied.` : 'Could not copy. The link is on the button.');
+    if (ok) setTimeout(() => { if (lab) lab.textContent = 'Copy link'; }, 1800);
+}
+
 // ---------------------------------------------------------------- events --------------------
 // Called first by showcase.js for every click inside the Showcase; true = handled.
 export function onClick(e) {
@@ -600,6 +613,7 @@ export function onClick(e) {
     if (a === 'guides') { C.closeAcct(false); if (api) api.setTab('guides'); return true; }
     if (a === 'class') { if (api) api.setTab('overview'); return true; }
     if (a === 'plan-copy') { copyPlan(t); return true; }
+    if (a === 'level-copy') { copyLevel(t); return true; }
     if (!api) return true;
     if (['switch', 'newclass', 'rename', 'delete', 'restart', 'copy', 'wall', 'print'].includes(a)) closeClsMenu(a === 'copy');
     if (a === 'switch') { if (t.dataset.code !== api.code) api.switchClass(t.dataset.code); return true; }

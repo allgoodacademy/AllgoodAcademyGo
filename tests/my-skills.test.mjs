@@ -19,6 +19,8 @@ const tryAt = (module, skill, right, ms = T) => keysOf(module, skill).map((key) 
 // skill-badges.js nextFor(), without the browser.
 const nextFor = (b, all, f = {}) => (b.state === 'earned' ? null : nextForSkill(b.id, { registry: all.registry, skills: all.catalog, assigned: f.assigned || [], startedPacks: f.startedPacks || [],
     answered: all.answered, skipModules: new Set(b.shownIn.map((s) => s.module)), allow: (row) => !skipsBadges(row) }));
+// The areas a skill can be earned in today: Using a computer has one lesson (AA-220), so it waits for a second.
+const ROWS = AREA_ORDER.filter((id) => id !== 'device');
 const SCAM = 'dc.safety.spot-scam';
 
 test('only skills two different badge-counting lessons check are counted, worked out from the registry', () => {
@@ -30,7 +32,8 @@ test('only skills two different badge-counting lessons check are counted, worked
     const c = chart(world());
     assert.equal(c.skills.length, can.size, 'the chart draws those and no others');
     assert.equal(c.areas.reduce((n, a) => n + a.total, 0), can.size);
-    assert.deepEqual(c.areas.map((a) => a.area.id), AREA_ORDER, 'every area has a row, in the design\'s order');
+    assert.deepEqual(c.areas.map((a) => a.area.id), ROWS, 'every area with something to earn has a row, in the design\'s order');
+    assert.ok(c.areas.every((a) => a.total > 0), 'and never an empty one');
     assert.equal(countable(world().states, can).length, can.size, 'My badges counts the same');
 });
 
@@ -44,7 +47,7 @@ test('a class-totals-only or hard-feelings skill is never a goal, stored or offe
 });
 
 // ---- made-up students: the first n skills of the chart, each right in its first two lessons ----
-const EARNABLE = AREA_ORDER.flatMap((id) => chart(world()).areas.find((a) => a.area.id === id).skills.map((b) => b.id));
+const EARNABLE = ROWS.flatMap((id) => chart(world()).areas.find((a) => a.area.id === id).skills.map((b) => b.id));
 const badge = (id, state, earnedAt = null) => ({ ...world().states.find((b) => b.id === id), state, have: state === 'earned' ? NEED : state === 'on-its-way' ? 1 : 0, earnedAt, shownIn: [] });
 // A loadBadges() answer with these skills earned (on these dates) and these on their way.
 function student(dates, way = 0) {
@@ -161,7 +164,7 @@ test('the chart\'s answers are worked out: the lead area, the rows it names, tie
     for (const id of ['strongest', 'closest']) {
         const none = answer(chart(STUDENTS['nothing yet']), id);
         assert.equal(`${none.lead} ${none.rest}`, 'Nothing to compare yet. Earn your first skill and this chart starts answering.');
-        assert.deepEqual([none.hi, none.order.map((a) => a.area.id)], [[], AREA_ORDER]);
+        assert.deepEqual([none.hi, none.order.map((a) => a.area.id)], [[], ROWS]);
     }
     assert.equal(answer(chart(STUDENTS['every skill']), 'room').lead, 'You\'ve earned every skill.');
     // The Challenge is named only when it checks every one of them.

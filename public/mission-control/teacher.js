@@ -36,7 +36,7 @@ import {
     buildCatalog, assignmentSummary, GAME_MINUTES,
     attentionList, perStepTiming, ACTIVITY_OFF,
     unionAssigned, extrasFromDoc,
-    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
+    choiceTag, choicesFor, stepOf, drillLesson, drillChallenge, drillGame, levelsOf, drillSim, skillLabItem, simProgress, drillVideo, videoProgress,
     worthFiveMinutes, checkInReason, capRoster, choiceLevelRows, FLAG_WORDS, flagCounts,
     itemFromRegistry, itemStatus, finishedAt, assignmentForStudent, studentFromRaw, activeThisWeek as activeThisWeekOf,
     skillSplits, reteachFirst, skillTotalsOnly, SKILL_MIN_STUDENTS, skillItemsFor, ROUND_KEY,
@@ -2158,12 +2158,26 @@ function drillSimHtml(it, who) {
         : `<p class="empty">${d.eventsKnown ? 'No predictions recorded yet.' : 'Prediction detail appears once the teacher read grant for activity events is live.'}</p>`;
     // A Skills Lab (AA-166): the on-your-own answers stand where a simulation's guesses do. Its steps
     // count in any order, so a step is a number done, never a place.
-    const own = d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
+    // Played by level (AA-220): each skill sits under its level, and the levels have a table of their own.
+    const byLevel = it.levels ? it.levels.map((l) => ({ l, cs: d.checks.filter((c) => c.answered && c.key.startsWith(`${l.key}:`)) })).filter((x) => x.cs.length) : null;
+    const own = byLevel ? `<div class="box" data-level-skills><h3>On their own, first try</h3><p class="sub">The second job in each level, and the big job. Practice, hints and later tries don't count here.</p>${
+        byLevel.length ? byLevel.map(({ l, cs }) => `<h4 class="lvh">${esc(l.name)}</h4>${cs.map((c) => rateRow(`<b>${esc(c.label.replace(/ \(the big job\)$/, ''))}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')}`).join('') : '<p class="empty">No answers yet.</p>'}</div>`
+        : d.skillLab || d.checks.length ? `<div class="box"><h3>On their own, first try</h3><p class="sub">${d.skillLab ? 'After a practice story with help, students do the same three moves alone.' : 'After practice with help, each student handles a new app alone.'} Later tries don't count here.</p>${
         d.checks.some((c) => c.answered) ? d.checks.filter((c) => c.answered).map((c) => rateRow(`<b>${esc(c.label)}</b> <span class="muted">(${c.right} of ${c.answered} right)</span>`, c.rate)).join('')
             : '<p class="empty">No answers yet.</p>'}</div>` : '';
     return reteachHtml(it, worthFiveMinutes(d)) + liveClassHtml(it)
       + `<div class="box"><h3>How far they got</h3><p class="sub">${d.played} of ${d.n} opened it, ${d.finished} reached the last step.${present}</p><div class="fun">${steps}</div></div>
-      ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + studentsHtml(it, who);
+      ${own || `<div class="box"><h3>Predictions</h3><p class="sub">Each step asks for a guess before the model shows what happens.</p>${preds}</div>`}` + levelsHtml(it, who) + studentsHtml(it, who);
+}
+
+// Which levels each student has (AA-220). The quick check is its own column: it says what a student already knew,
+// and never that they finished a level.
+function levelsHtml(it, who) {
+    if (!it.levels || !who.length) return '';
+    const rows = who.map((s) => ({ s, l: levelsOf(s, it) })).sort((a, b) => a.s.name.localeCompare(b.s.name));
+    return `<div class="box" data-levels><h3>Which levels each student has</h3><p class="sub">A level shows how many of its skills the student did with no help. Finished means the big job is done.</p>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Which levels each student has"><table class="rtable"><thead><tr><th scope="col">Student</th>${rows[0].l.levels.map((x) => `<th scope="col">${esc(x.name)}</th>`).join('')}<th scope="col">Quick check</th></tr></thead><tbody>${
+    rows.map(({ s, l }) => `<tr><th scope="row"><button class="link" type="button" data-open="${esc(s.uid)}">${esc(s.name)}</button></th>${l.levels.map((x) => `<td>${x.result ? esc(x.result) : '—'}</td>`).join('')}<td>${l.quick ? `Knew ${l.quick.knew} of ${l.quick.of}` : '—'}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
 
 /* REPORTS, IN THE ORDER A TEACHER READS THEM (AA-58): what to reteach first (with a
@@ -2220,7 +2234,12 @@ function studentRowsFor(it, who, cfg = null) {
             result = v.started ? `${v.pct}% watched${nStops && v.mode !== 'watch' ? ` · ${ans} of ${nStops} stops answered` : ''}` : 'Not started';
         } else if (it.type === 'sim') {
             const p = simProgress(s, it);
-            result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
+            const lv = levelsOf(s, it);
+            // By level, in any order: their names, so the gradebook says which. The quick check is said apart.
+            if (lv) {
+                const has = lv.levels.filter((x) => x.result).map((x) => x.name);
+                result = [p.completed ? 'Finished' : st.label, has.length ? has.join(', ') : '', lv.quick ? `Quick check: knew ${lv.quick.knew} of ${lv.quick.of}` : ''].filter(Boolean).join(' · ');
+            } else result = p.completed ? 'Finished' : (p.maxStep ? `Got to: ${simStepName(it, p.maxStep)}` : 'Not started');
         }
         if (st.unknown) result = ACTIVITY_OFF.label;   // AA-192
         return { uid: s.uid, name: s.name, unknown: !!st.unknown, done: st.done, started: st.started, result, before, after, ms: timeOn(s, it) };

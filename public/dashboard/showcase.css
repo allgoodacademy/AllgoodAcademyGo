@@ -443,6 +443,12 @@ html.ag-sc-teacher .sc-sonly{display:none!important}
 .sc-tclass .sc-bar{display:block;margin-top:6px}
 .sc-d-head .sc-tnote{font-size:14px;color:var(--sc-soft);margin:12px 0 0}
 .sc-d-head .sc-tnote a{color:#fff;font-weight:700}
+.sc-levels{margin:12px 0 0;font-size:15px}
+.sc-levels summary{min-height:44px;display:inline-flex;align-items:center;cursor:pointer;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sc-levels p{margin:0 0 8px;color:var(--sc-soft)}
+.sc-levels ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:4px 22px}
+.sc-levels li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sc-levels .sc-mini{overflow-wrap:anywhere}
 .sc-d-head .sc-tmeta{font-size:14.5px;font-weight:700;color:var(--sc-soft);margin:-8px 0 14px}
 .sc-d-head .sc-tcnote{font-size:14.5px;color:var(--sc-soft);margin:0 0 18px;padding-left:12px;border-left:3px solid var(--color-orange-light)}
 

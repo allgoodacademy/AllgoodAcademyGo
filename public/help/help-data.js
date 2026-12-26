@@ -230,6 +230,18 @@ export const ARTICLES = [
         words: 'skills lab start it plan it finish it dominoes levels executive function getting things done organize make the call balloon decisions decide choices',
     },
     {
+        id: 'whole-computer', who: 'teacher', group: 'Your class', read: '30-second read',
+        title: 'Teach computer basics with The Whole Computer',
+        steps: [
+            'Open **The Whole Computer** and press **Assign…**. It has six levels, about 10 minutes each, then one big job that uses everything.',
+            'Students who already know some of it can take the **Quick check** first. It gives stickers for what they know. It never marks a level finished for you.',
+            'To send the class to one level, open **Link to one level** and press **Copy link**. Paste it wherever your class gets its work.',
+            'To see results, open **Class**, then **Reports**, then **Simulations**. You see which levels each student has and what they got right on the first try. Finished means the big job is done.',
+        ],
+        tip: 'it works by touch and by keyboard. On a shared laptop with no sign-in, the next student presses "Not you? Start over".',
+        words: 'computer basics chromebook laptop tabs files download copy paste email attach turn in google classroom slides technology skills beginner level link quick check',
+    },
+    {
         id: 'more-classes', who: 'teacher', group: 'Your class', read: '30-second read',
         title: 'Run more than one class (switch, rename or delete)',
         steps: [

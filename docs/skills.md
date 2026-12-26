@@ -43,6 +43,14 @@ A Skills Lab is a sim row with `shelf: "skills-labs"`. Its `items` use the page'
 
 What Did You Just Tell It? is the first simulation outside the Skills Labs whose `items` count: `mon-details` → `dc.privacy.chatbot-details`, `mon-enough` → `dc.privacy.enough-to-help`, `mon-friends` → `dc.privacy.friends-info`. The page sends one `sim_check` for each once Monday is over, and only the first Monday has `firstTry: true`. Tuesday, the practice and every live vote never count.
 
+## A lesson played by level (AA-220)
+
+The Whole Computer has 43 `items`, keyed `<level>:<skill>` (`"1:tabs"`), over 26 `dc.device.*` skills. The skill's `studentName` and `canDo` are the lesson's own words (`SK` in its `model.js`), held there by `tests/the-whole-computer.test.mjs`.
+
+- **What counts:** the first try in the second job of each level, and in the big job (level 4). A wrong step or a hint settles that skill's first try there and then, so leaving and starting again is not a second first try.
+- **What never counts:** the first job in each level (the tags are on), the scenes, and the quick check (`check:<level>`, which is not an item).
+- **A skill in a level and in the big job** is two items of one skill, so the card can show both.
+
 ## Historias (AA-145)
 
 The five Español stories answer in shapes no lab or game uses, so their `items` use four more key forms, the ones their answers already carry:

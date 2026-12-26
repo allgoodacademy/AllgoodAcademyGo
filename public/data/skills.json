@@ -15,7 +15,7 @@
     "STANDARDS (AA-159, C&LS, 2026-12-20): every skill has at least one code; scripts/check-modules.js fails a code that is not in one of the shapes ISTE 1.x.y, CSTA, CCSS W.6-8.8, CASEL or ACTFL."
   ],
   "_standardsSources": {
-    "ISTE": "ISTE Standards for Students (current, iste.org/standards/students; codes 1.x.y). Checked 2026-12-20.",
+    "ISTE": "ISTE Standards for Students (current, iste.org/standards/students; codes 1.x.y). Checked 2026-12-26.",
     "CSTA": "2026 CSTA PK-12 Computer Science Standards (csteachers.org/pk12standards). Checked 2026-12-20.",
     "CASEL": "CASEL 5 core competencies (casel.org). Checked 2026-12-20.",
     "CCSS": "Common Core ELA Writing W.6.8, W.7.8, W.8.8 (Research to Build and Present Knowledge). Checked 2026-12-20.",
@@ -557,6 +557,318 @@
       "reteach": {
         "module": "what-did-you-just-tell-it",
         "step": "mon-friends"
+      }
+    },
+    "dc.device.open-app": {
+      "name": "Open an app",
+      "studentName": "Open an app",
+      "canDo": "I can find and open the app I need.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "1:open"
+      }
+    },
+    "dc.device.tabs": {
+      "name": "Use tabs",
+      "studentName": "Use tabs",
+      "canDo": "I can open and close tabs and keep my other pages open.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "1:tabs"
+      }
+    },
+    "dc.device.search-bar": {
+      "name": "Search",
+      "studentName": "Search",
+      "canDo": "I can search from the address bar.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "1:search"
+      }
+    },
+    "dc.device.highlight": {
+      "name": "Highlight text",
+      "studentName": "Highlight text",
+      "canDo": "I can highlight exactly the words I need.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "2:hl"
+      }
+    },
+    "dc.device.copy": {
+      "name": "Copy",
+      "studentName": "Copy",
+      "canDo": "I can copy with Ctrl + C or the two-finger menu.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "2:copy"
+      }
+    },
+    "dc.device.paste": {
+      "name": "Paste in a text field",
+      "studentName": "Paste in a text field",
+      "canDo": "I can click in the right text field and paste.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "2:paste"
+      }
+    },
+    "dc.device.get-back": {
+      "name": "Get back",
+      "studentName": "Get back",
+      "canDo": "I can get back to the page or app I was using.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "1:back"
+      }
+    },
+    "dc.device.find-work": {
+      "name": "Find your work",
+      "studentName": "Find your work",
+      "canDo": "I can find my work online, even after I've closed it.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "3:page"
+      }
+    },
+    "dc.device.download": {
+      "name": "Download a copy",
+      "studentName": "Download a copy",
+      "canDo": "I can download a copy of my work in the type my teacher asked for.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "3:dl"
+      }
+    },
+    "dc.device.find-file": {
+      "name": "Find the file",
+      "studentName": "Find the file",
+      "canDo": "I can find a file I downloaded and tell it apart from an older copy.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "3:find"
+      }
+    },
+    "dc.device.turned-in": {
+      "name": "Check it's in",
+      "studentName": "Check it's in",
+      "canDo": "I can attach my file and check that it was really turned in.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "3:turn"
+      }
+    },
+    "dc.device.name-work": {
+      "name": "Name your work",
+      "studentName": "Name your work",
+      "canDo": "I can give my work a name I'll recognize later.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "5:name"
+      }
+    },
+    "dc.device.add-slide": {
+      "name": "Add a slide",
+      "studentName": "Add a slide",
+      "canDo": "I can add a slide and type in its text fields.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "5:sld"
+      }
+    },
+    "dc.device.text-look": {
+      "name": "Change how text looks",
+      "studentName": "Change how text looks",
+      "canDo": "I can highlight text first, then change how it looks.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "5:look"
+      }
+    },
+    "dc.device.add-picture": {
+      "name": "Add a picture",
+      "studentName": "Add a picture",
+      "canDo": "I can find a picture and add it to my work.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "5:pic"
+      }
+    },
+    "dc.device.resize": {
+      "name": "Move and resize",
+      "studentName": "Move and resize",
+      "canDo": "I can move a picture and make it bigger without stretching it.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "5:size"
+      }
+    },
+    "dc.device.right-person": {
+      "name": "Pick the right person",
+      "studentName": "Pick the right person",
+      "canDo": "I can send an email to the right person.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "6:to"
+      }
+    },
+    "dc.device.subject": {
+      "name": "Choose the subject",
+      "studentName": "Choose the subject",
+      "canDo": "I can choose a subject that says what my email is about.",
+      "standards": [
+        "ISTE 1.6.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "6:sj"
+      }
+    },
+    "dc.device.message": {
+      "name": "Choose the message",
+      "studentName": "Choose the message",
+      "canDo": "I can choose a message that someone can answer.",
+      "standards": [
+        "ISTE 1.6.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "6:bd"
+      }
+    },
+    "dc.device.attach": {
+      "name": "Attach before you send",
+      "studentName": "Attach before you send",
+      "canDo": "I can attach the right file before I send.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "6:mat"
+      }
+    },
+    "dc.device.reply": {
+      "name": "Reply or Reply all",
+      "studentName": "Reply or Reply all",
+      "canDo": "I can choose between Reply and Reply all.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "6:rep"
+      }
+    },
+    "dc.device.wifi": {
+      "name": "Check the Wi-Fi",
+      "studentName": "Check the Wi-Fi",
+      "canDo": "I can check the Wi-Fi when nothing will load.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "8:wifi"
+      }
+    },
+    "dc.device.reload": {
+      "name": "Reload a stuck page",
+      "studentName": "Reload a stuck page",
+      "canDo": "I can reload a page that's stuck.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "8:frz"
+      }
+    },
+    "dc.device.reopen-tab": {
+      "name": "Bring back a tab",
+      "studentName": "Bring back a tab",
+      "canDo": "I can bring back a tab I closed by accident.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "8:lost"
+      }
+    },
+    "dc.device.ask-access": {
+      "name": "Ask for access",
+      "studentName": "Ask for access",
+      "canDo": "I can ask for access to a file I can't open.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "8:acc"
+      }
+    },
+    "dc.device.share-file": {
+      "name": "Share a file",
+      "studentName": "Share a file",
+      "canDo": "I can share a file so my classmates can open it.",
+      "standards": [
+        "ISTE 1.1.d"
+      ],
+      "reteach": {
+        "module": "the-whole-computer",
+        "step": "8:shr"
       }
     },
     "sel.self.trusted-adult": {

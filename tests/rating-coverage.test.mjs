@@ -65,7 +65,9 @@ for (const m of modules) {
             assert.doesNotMatch(src, /rating-prompt\.js/, 'the corner card comes from story-tracking.js, not the page');
         } else {
             assert.match(src, /\/js\/telemetry\.js/, 'loads telemetry.js (which brings the corner card)');
-            assert.match(src, /\.complete\(/, 'reports its finish (the corner card waits for it)');
+            // A sim split into its own files reports from one of them.
+            const own = [...src.matchAll(new RegExp(`<script src="(${m.url}[^"?]+\\.js)`, 'g'))].map((x) => read(x[1])).join('\n');
+            assert.match(src + own, /\.complete\(/, 'reports its finish (the corner card waits for it)');
         }
         // The rating's name must be one the rollup and the Feedback page match.
         const names = m.gameNames || [m.name];

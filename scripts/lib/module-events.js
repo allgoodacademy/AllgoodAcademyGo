@@ -6,7 +6,7 @@
 // stories). telemetry.js itself is not a source: what it sends is described below.
 //
 // The events:
-//   - every literal custom event (scripts/lib/event-names.js extractEvents);
+//   - every literal custom event (scripts/lib/event-names.js extractEvents), with a simulation's own scripts also read as one;
 //   - the core ones telemetry.js sends for the calls the page makes:
 //       Telemetry.init(…)      → module_open (restart() sends it again, as a replay)
 //       Telemetry.step(…)      → step
@@ -75,6 +75,10 @@ function sentEvents(sources) {
   for (const { file, src } of sources) {
     for (const e of [...coreEvents(src), ...extractEvents(src).events]) if (!out.has(e)) out.set(e, file);
   }
+  // A lesson split into plain scripts that share one scope (The Whole Computer, AA-220): site.js defines track(), play.js calls
+  // it. Read together, the way the page runs them.
+  const own = sources.filter(({ file }) => /simulations\/[^/]+\/[^/]+\.js$/.test(file));
+  if (own.length > 1) for (const e of extractEvents(own.map((x) => x.src).join('\n')).events) if (!out.has(e)) out.set(e, (own.find((x) => new RegExp(`['"\`]${e}['"\`]`).test(x.src)) || own[0]).file);
   return new Map([...out.entries()].sort((a, b) => a[0].localeCompare(b[0])));
 }
 

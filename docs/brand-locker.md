@@ -421,6 +421,7 @@ Every sim is its own world. Before one is built, the Art Director writes its the
 | **Reasons for the Seasons** | A night desk with a copper orrery over a window on a city at noon | `night`, `sim-seasons-copper`, orange Sun, teal Earth | The copper orrery you drag Earth around |
 | **Wolves & Deer** | A topo map of a wild park | `sim-wolves-*`: topo blue-gray, lakes, pines, saplings, deer brown, wolf slate | The topo map with tracks |
 | **The Dig** | A badlands cliff at golden hour, seen straight on | Painted Desert rock on schoolhouse cream: `sim-dig-*` tan, shale, dusk, rust, slate, limestone, sand, dike, fern | The red-and-white surveyor's staff that counts the layers |
+| **The Whole Computer** | A sheet of flat color with one real-looking laptop on it | One strong flat color a level (yellow cover, violet, green, teal…), dark slate laptop, white pages inside; page-local in `lesson.css` | The laptop lid that fills with stickers |
 | *Next sim* | *Name it here first* | | |
 
 ## Marketing and social

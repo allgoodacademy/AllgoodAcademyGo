@@ -180,6 +180,7 @@ function buildItems() {
         // row and is in no Simulations row, tab or filter.
         return { id: r.id || s.id, statusId: r.id || s.id, type: r.shelf === 'skills-labs' ? 'skill-lab' : 'sim', name: s.name, url: s.url, blurb: s.blurb || '', icon: r.icon || 'lesson', thumb: r.thumb || '', learn: s.learn || [],
             subject: s.subject || '', topic: s.topic || '', grades: s.grades || '', standard: s.standard || '', minutes: s.minutes || '', added: s.added || '', src: s,
+            levels: r.levels || [],   // AA-220: a link to each, for a teacher
             classFormat: r.classFormat || 'solo' };   // AA-188: 'live' has Teach it live
     });
     const stories = d.stories.map((s) => ({
@@ -901,6 +902,7 @@ function openDetail(id, opener, keepFocus = false) {
     if (tt && tt.standards && tt.standards.length) facts.push([stStd ? 'Lesson standards' : 'Standards', standardsLine(i)]);
     const learn = simLike ? i.learn : (i.topic ? [i.topic] : []);
     const learnH = simLike ? "You'll figure out" : 'The topic';
+    const linksOpen = keepFocus && !!dlg.querySelector('.sc-levels[open]');   // a redraw underneath her keeps the level links open (AA-220)
     dlg.innerHTML = `<button class="sc-round sc-d-close" type="button" data-close aria-label="Close">${UI.close}</button>
         <div class="sc-d-head">
             <div class="sc-d-txt">
@@ -921,6 +923,7 @@ function openDetail(id, opener, keepFocus = false) {
         </div>
         ${stMedal ? `<div class="sc-d-skills">${isT() ? (TCH ? TCH.skillSection(i) : '') : ST.studentSection(i)}</div>` : ''}
         <div class="sc-d-more">${row(moreTitle, more, { lang: es ? 'es' : '' })}</div>`;
+    if (linksOpen && dlg.querySelector('.sc-levels')) dlg.querySelector('.sc-levels').open = true;
     dlg.dataset.id = id;
     if (!dlg.open) dlg.showModal();
     if (!keepFocus) dlg.scrollTop = 0;
@@ -1305,6 +1308,7 @@ function wire() {
         if (!root || !root.isConnected) return;
         if (e.target.closest('[data-skip]')) { e.preventDefault(); $('sc-main').focus(); return; }
         if (TCH && isT() && (root.contains(e.target) || $('sc-detail').contains(e.target)) && TCH.onClick(e)) { closeAcct(false); return; }
+        if (e.target.closest('.sc-levels')) return;   // opens and closes itself; the dialog's own data-id would redraw it shut
         // Mission Control's own markup (the Class tab) has its own clicks; only its section
         // links (data-sc-view) are ours.
         if (e.target.closest('#sc-class-host') && !e.target.closest('[data-sc-view]')) return;

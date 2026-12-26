@@ -73,6 +73,7 @@ Only **Proves** becomes evidence. A module can mix roles (a lab's warm-up Case i
 | 41 | The Dig | sim | ❌ | Practices | social studies / evidence skills to write | parked |
 | 42 | Jolene's Lemonade | challenge (picture book) | ❌ pages only | Introduces | early money ideas, to write | parked |
 | 43 | What Did You Just Tell It? | sim | ✅ first Monday, per skill | Proves | ✅ `dc.privacy.chatbot-details` (`mon-details`), ✅ `dc.privacy.enough-to-help` (`mon-enough`), ✅ `dc.privacy.friends-info` (`mon-friends`) | ✅ AA-216 |
+| 44 | The Whole Computer | sim | ✅ second job in each level + the big job, per skill | Proves | ✅ 26 `dc.device.*` skills (`<level>:<skill>`): 26 in the levels, 17 of them again in the big job | ✅ AA-220 |
 
 ---
 
@@ -392,3 +393,4 @@ There is no outside curriculum reviewer; the Curriculum & Learning Science seat 
 - 2026-12-20 · AA-145 · batch D live: the five historias are tagged (keys `puerta:` / `part:` / `emb:` / `adu:`): every Puerta and every graded El amanecer stop, and El Mundial's Embarque and Aduana slot by slot to the same skills; 9 `es.*` skills added, 6 reused. El Viaje's, La selva's and La Habana's own Embarque → Aduana are not tagged yet (follow-up).
 - 2026-12-24 · AA-204 · the three Real World Ready labs were rebuilt and record a graded answer in Cases 2–6, so they move from *Practices* to *Proves*, and each of the 16 skills is retaught in its lab Case instead of a Challenge scenario. The Real World Ready Challenge has 24 new situations on the same 16 skills. No skill was added, renamed or reworded.
 - 2026-12-25 · AA-216 · What Did You Just Tell It? added. `dc.privacy.chatbot-details` has a second lesson, so its badge can now be earned from two. `dc.privacy.enough-to-help` and `dc.privacy.friends-info` are new, each fed by this lesson alone, so they stop at "On its way" until a second lesson feeds them. Only the first Monday counts; Tuesday and the practice never do.
+- 2026-12-26 · AA-220 · The Whole Computer added, with a new group: 26 `dc.device.*` skills, one for each "I can" line in the lesson, word for word. This lesson alone feeds them, so their badges stop at "On its way" until a second lesson does. The first job in each level, the scenes and the quick check never count.
