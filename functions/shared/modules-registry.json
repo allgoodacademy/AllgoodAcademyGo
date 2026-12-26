@@ -732,7 +732,7 @@
     {
       "id": "privacy-security",
       "name": "Privacy & Security",
-      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:86414bff0e56"},
+      "shareCopy": {"what": "you'll find what you leave behind online and who can use it.", "lookFor": "what an app or a stranger is really asking for.", "shareQuestion": "What is one thing you will keep private from now on?", "reviewedFor": "sha256:38ea666040a2"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -952,7 +952,7 @@
     {
       "id": "money-as-a-skill",
       "name": "Money as a Skill",
-      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:6569a6fb54ca"},
+      "shareCopy": {"what": "you'll practice money choices about friends, sales and shared costs.", "lookFor": "what a choice really costs, not just the price.", "shareQuestion": "What is a fair way to split a cost with friends?", "reviewedFor": "sha256:169457b172c8"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1050,7 +1050,7 @@
     {
       "id": "conflict-has-a-winner",
       "name": "Conflict Has a Winner",
-      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:6ccdc8935c56"},
+      "shareCopy": {"what": "you'll watch arguments play out and see what winning costs.", "lookFor": "an answer that gives both sides what they need.", "shareQuestion": "When is being right not worth it?", "reviewedFor": "sha256:1d49108a7bb2"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1109,7 +1109,7 @@
     {
       "id": "reading-the-room",
       "name": "Reading the Room",
-      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:da6039818993"},
+      "shareCopy": {"what": "you'll check your first guess about people in everyday moments.", "lookFor": "what you know, and what you're only guessing.", "shareQuestion": "When was a first guess wrong, and what changed it?", "reviewedFor": "sha256:96fab56946e8"},
       "stepsTotal": 7,
       "stepLabel": "cases reached",
       "type": "lab",
@@ -1844,7 +1844,7 @@
     {
       "id": "the-dig",
       "name": "The Dig",
-      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:8462753f46e2"},
+      "shareCopy": {"what": "you'll read layers of rock like a scientist.", "lookFor": "which layers are older, and how you know.", "shareQuestion": "Could a T. rex have met a Stegosaurus? How do you know?", "reviewedFor": "sha256:10c817e8b06c"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [
@@ -1873,7 +1873,7 @@
     {
       "id": "what-did-you-just-tell-it",
       "name": "What Did You Just Tell It?",
-      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:3332ed3549da"},
+      "shareCopy": {"what": "you'll message a made-up chatbot, then see what it kept.", "lookFor": "what the app needs, and what it only asks for.", "shareQuestion": "When has an app asked you for something it didn't need?", "reviewedFor": "sha256:816172383e9e"},
       "type": "sim",
       "classFormat": "live",
       "liveStops": [

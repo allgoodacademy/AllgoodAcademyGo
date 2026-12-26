@@ -114,6 +114,29 @@
 .mcx .lk-votes tbody th{font-weight:400;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
 .mcx .lk-votes td{font-weight:700}
 .mcx .lk-again{margin-top:10px}
+/* The private view of a live lesson (AA-217, live-view.js): made for a phone first. */
+.sc-mcx .sc-ctabs .sc-chip[hidden]{display:none}
+.mcx .lv{--ink:var(--color-ink);--soft:#4F5F66;--line:var(--color-hairline);background:#fff;color:var(--color-ink);max-width:46rem;font-size:16px}
+.mcx .lv a{color:var(--color-teal-deep);font-weight:700}
+html.ag-showcase .mcx .lv .btn{background:var(--color-teal-deep);color:#fff;border:1px solid var(--color-teal-deep)}
+html.ag-showcase .mcx .lv .btn.ghost{background:#fff;color:var(--color-ink);border-color:#7B8A90}
+.mcx .lv p{margin:0}
+.mcx .lv .lv-only{font-size:15px;font-weight:700;color:var(--color-teal-deep)}
+.mcx .lv h3{font-size:25px;margin:2px 0 4px}
+.mcx .lv h4{margin:18px 0 0;font-size:16px}
+.mcx .lv-where{color:var(--soft)}
+.mcx .lv-line{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;margin-top:10px!important}
+.mcx .lv-wait{background:var(--color-cream);border:1px solid var(--color-cream-border);border-radius:12px;padding:10px 13px;margin:9px 0!important;overflow-wrap:anywhere}
+.mcx .lv-none,.mcx .lv-note{font-size:15px;color:var(--soft);margin:10px 0!important}
+.mcx .lv-pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.mcx .lv-pick .btn{min-height:44px}
+.mcx .lv-t{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.mcx .lv-t :is(th,td){padding:7px 4px;border-bottom:1px solid var(--line);text-align:center;font-size:15px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.mcx .lv-t :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}
+.mcx .lv-t :is(th,td):last-child{text-align:right}
+.mcx .lv-t .y{color:#1E6B46}
+.mcx .lv-t .off td{color:var(--soft);font-weight:400}
+@media(max-width:560px){.mcx .lv{padding:14px 12px}.mcx .lv-t:not(.lv-r) .w{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .mcx .fun{display:flex;flex-direction:column;gap:7px}
 .mcx .fr{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:13px}
 .mcx .fr .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

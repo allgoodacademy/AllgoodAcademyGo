@@ -49,7 +49,8 @@ for (const size of SIZES) {
             assert.deepEqual([rec.step, rec.stepsTotal], [5, 5]);
             for (const n of ['sim_start', 'sim_finish']) assert.equal(evs.filter((e) => e.ev === n).length, 1, n);
             assert.deepEqual(evs.filter((e) => e.ev === 'step').map((e) => e.meta.step), [1, 2, 3, 4, 5]);
-            assert.doesNotMatch(JSON.stringify(evs) + rec.state, /Lincoln|Maya|555|Oak|Strings|jordan\.k|Devon|Theo|algebra|cells/i, 'ids and choices, never a word seen or sent');
+            // A saved time (13 digits) can hold a 555 of its own, so times are taken out before looking for words.
+            assert.doesNotMatch((JSON.stringify(evs) + rec.state).replace(/\b1\d{12}\b/g, 'TIME'), /Lincoln|Maya|555|Oak|Strings|jordan\.k|Devon|Theo|algebra|cells/i, 'ids and choices, never a word seen or sent');
             assert.equal(await s.page.locator('#present:visible, [data-teach-live]').count(), 0, 'a student has no teacher buttons');
             assert.deepEqual(s.errors, []); await s.ctx.close();
         }));

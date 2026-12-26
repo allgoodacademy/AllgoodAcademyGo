@@ -25,6 +25,11 @@
 // ?live=preview (kept for the visit). The switch only hides the button: what anyone may read or
 // write is firestore.rules.
 //
+// MISSION CONTROL (AA-217, 2026-12-26): PRODUCTION_MISSION_CONTROL is the look of the live board (the orbit
+// frame, the track, "Mission complete" at the end) and the teacher's private view in Mission Control (#live),
+// for every live lesson at once. false: on the live site everyone keeps the earlier board, and only a
+// UAT-TEST account or an admin who opened a page with ?live=preview sees the new one.
+//
 // MY SKILLS VIEWS (AA-206, 2026-12-24): which views the My skills panel on student Home offers.
 // Take one out of SKILL_VIEWS and its tab is gone; with one left, the tabs hide. The same everywhere.
 //
@@ -36,6 +41,8 @@
     var SKILL_VIEWS = ['chart', 'growth', 'cards'];
     var PRODUCTION_ESPANOL_CHECKS = true;
     var PRODUCTION_TEACH_LIVE = { 'the-dig': true, 'privacy-security': true, 'reading-the-room': true, 'conflict-has-a-winner': true, 'money-as-a-skill': true, 'what-did-you-just-tell-it': true };
+
+    var PRODUCTION_MISSION_CONTROL = false;
 
     var host = '';
     try { host = String(window.location.hostname || '').toLowerCase(); } catch (e) { host = ''; }
@@ -72,6 +79,8 @@
     window.AG_CONFIG = Object.freeze({
         // Does THIS signed-in teacher see "Teach it live" on this lesson (its registry id)?
         teachLiveFor: function (user, lesson) { return PRODUCTION_TEACH_LIVE[lesson] === true || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
+        // The Mission Control board and the teacher's private view, for THIS signed-in teacher?
+        missionControlFor: function (user) { return PRODUCTION_MISSION_CONTROL || staging || local || (livePreview && (isAdmin(user) || isUatTeacher(user))); },
         staging: staging || local,
         SKILL_VIEWS: Object.freeze(SKILL_VIEWS),
         SECOND_TRIES: SECOND_TRIES,

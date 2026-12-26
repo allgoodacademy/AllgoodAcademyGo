@@ -112,3 +112,92 @@ html.lk-seated .nav-shell,html.lk-seated .simbar,html.lk-seated #stage{display:n
 @media(prefers-reduced-motion:reduce){.lk-big u,.lk-tally>span i,.lk-pbar i{transition:none}}
 /* The lesson's own Hear button, beside the stop's tag. */
 .lk-tag+.hear{margin-left:.6rem;vertical-align:middle}
+
+/* ---- MISSION CONTROL (AA-217, WT2): html.lk-mc is on while the new board is up (live-board.js, frame()).
+   The orbit photo is behind everything. .lk-sky: a kit screen with no question on it, dark glass over the
+   photo. Everything else, and every question, is a plain light card. ---- */
+:root{--mc-night:#0B1420;--mc-glass:rgba(10,18,25,.82);--mc-text:#F4F1EA;--mc-peach:#F5B99C;--mc-wash:#F5D9C6;--mc-sand:#F5E6D3;--mc-paper:#FBF7EF;--mc-line:#D8CDBB}
+html.lk-mc.lk-live body{background:var(--mc-night) url(/assets/dashboard/orbit.jpg) center/cover no-repeat}
+html.lk-mc .ll-board{background:var(--mc-night) url(/assets/dashboard/orbit.jpg) center/cover no-repeat}
+html.lk-mc :is(.simbar,.ll-bar){background:var(--mc-glass);color:var(--mc-text);border-bottom:0;gap:6px 12px;padding:7px 14px;flex-wrap:wrap}
+html.lk-mc .simbar>:is(h1,.sub),html.lk-mc .ll-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.lk-mc .prog>:is(.txt,.dots){display:none}
+.mc-strip{display:flex;align-items:center;gap:6px 14px;flex:1 1 auto;min-width:0}
+.mc-strip>b{font-family:var(--font-display);font-size:19px;white-space:nowrap}
+.mc-class{font-size:15px;min-width:0;max-width:15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-track{list-style:none;display:flex;align-items:center;gap:5px;margin:0 auto 0 0;padding:0;flex:none}
+.mc-track li{border:1px solid #8FA3AF;border-radius:20px;padding:2px 10px;font-size:14px;line-height:1.45;color:#D5DEE3;white-space:nowrap}
+.mc-track li.on{background:var(--mc-sand);border-color:var(--mc-sand);color:var(--color-ink);font-weight:700}
+.mc-track li.did{background:var(--color-teal-deep);border-color:var(--color-teal-deep);color:#fff}
+html.lk-mc :is(.simbar,.ll-bar) :is(.lk-ghost,.ll-voice,.ghost){background:transparent;border-color:#B9C6CE;color:var(--mc-text)}
+html.lk-mc :is(.simbar,.ll-bar) :is(.lk-ghost,.ll-voice,.ghost):hover{border-color:#fff;color:#fff}
+html.lk-mc :is(.simbar,.ll-bar) .ll-voice[aria-pressed="true"]{background:var(--color-teal-deep);border-color:var(--color-teal-deep)}
+html.lk-mc .lk-join{background:var(--mc-sand)}
+html.lk-mc .lk-net{color:var(--mc-peach)}
+html.lk-mc :is(.simbar,.ll-bar) :focus-visible{outline-color:#fff}
+
+/* the two cards */
+html.lk-mc #stage{padding-top:.75rem}
+html.lk-mc .ll-main{gap:12px;padding:12px 14px}
+html.lk-mc .ll-scene{background:var(--color-cream);border-radius:14px}
+html.lk-mc .ll-panel{background:none;border:0}
+html.lk-mc .panel{background:none;box-shadow:none;border:0;border-radius:14px}
+html.lk-mc .panel>:is(.ll-body,.pbody){background:var(--mc-paper);border-radius:14px 14px 0 0;color:var(--color-ink)}
+html.lk-mc .panel>.pfoot{background:var(--mc-paper);border-top:0;border-radius:0 0 14px 14px;color:var(--color-ink)}
+html.lk-mc .panel .lk-tag:not(.lk-chal){background:none;padding:0;color:var(--color-teal-deep);font-size:.92rem}
+html.lk-mc .panel .lk-ghost{background:transparent;border-color:#7B8A90}
+html.lk-mc .lk-big li{border-color:var(--mc-line)}
+html.lk-mc .lk-big i{background:var(--color-ink);color:#fff}
+html.lk-mc .lk-big u{background:var(--mc-wash)}
+html.lk-mc .mc-answers{margin:.3rem 0 .7rem}
+html.lk-mc .mc-answers li{padding-top:.28rem;padding-bottom:.28rem}
+html.lk-mc .mc-answers li.no{opacity:.74}
+html.lk-mc .mc-answers li.yes{border-color:var(--color-teal-deep);background:var(--color-teal-wash)}
+html.lk-mc .mc-answers li.yes i{background:var(--color-teal-deep)}
+html.lk-mc .mc-answers strong{font:700 .95rem var(--font-ui)}
+html.lk-mc .lk-pbar{background:var(--mc-line)}
+
+/* dark glass: Join, Talk it over, Solo, Mission complete */
+html.lk-sky .panel>:is(.ll-body,.pbody),html.lk-sky .panel>.pfoot{background:var(--mc-glass);color:var(--mc-text)}
+html.lk-sky .panel .lk-tag:not(.lk-chal){color:var(--mc-peach)}
+html.lk-sky .panel :is(h2,.lk-code,.lk-clock,.lk-hint,.lk-few,.lk-q){color:var(--mc-text)}
+html.lk-sky .panel .lk-ghost{border-color:#B9C6CE;color:var(--mc-text)}
+html.lk-sky .panel .lk-ghost:hover{border-color:#fff;color:#fff}
+html.lk-sky .panel :focus-visible{outline-color:#fff}
+html.lk-sky .lk-seats{max-width:28rem}
+html.lk-sky .lk-seats i,html.lk-sky .lk-pbar i{background:var(--mc-peach)}
+html.lk-sky .lk-pbar{background:#425562}
+html.lk-sky .lk-lob{display:grid;align-content:center;justify-items:center;min-height:100%}
+html.lk-sky .lk-lob>*{max-width:44rem}
+.mc-teacher,html.lk-mc #lk-pace+.lk-hint{margin-top:.8rem}
+html.lk-mc .lk-clock{margin-left:auto!important;margin-right:auto!important}
+.mc-end h2.mc-end-h,html.lk-sky .mc-end h2{font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.1;margin:.4rem 0 .7rem}
+.mc-end .mc-line{font-size:1.35rem;line-height:1.4;margin:0 0 1.1rem}
+.mc-end .mc-moved{font-size:1.05rem;margin:0 0 .6rem}
+@media(min-width:821px) and (max-height:720px){
+  html.lk-mc .ll-main{padding:8px 12px;gap:10px}
+  html.lk-mc .ll-body{padding:10px 18px 6px}
+  html.lk-mc .ll-foot{padding:6px 18px 8px}
+  html.lk-mc :is(.simbar,.ll-bar){padding:4px 12px}
+}
+@media(max-width:820px){
+  html.lk-mc :is(.simbar,.ll-bar){padding:6px 8px}
+  .mc-strip{flex:1 0 100%;flex-wrap:wrap}
+  .mc-class{display:none}
+  .mc-strip>b{font-size:16px}
+  .mc-track{gap:3px;margin:0}
+  .mc-track li{padding:1px 6px;font-size:12.5px}
+  html.lk-mc .ll-main{gap:0;padding:8px 8px 0}
+  html.lk-mc .ll-scene{border-radius:14px 14px 0 0}
+  html.lk-mc .ll-board .ll-body{border:0;border-radius:0}
+  html.lk-mc .ll-board:not(.ll-answer) .ll-body{flex:1 0 auto}
+  html.lk-mc .ll-board.ll-wide .ll-body{border-radius:14px 14px 0 0}
+  html.lk-mc :is(.simbar,.ll-bar) .lk-ctl{gap:4px;flex-wrap:wrap;margin:0}
+  html.lk-mc :is(.simbar,.ll-bar) :is(.lk-ghost,.lk-join){font-size:12px;padding-left:7px;padding-right:7px;margin:0;white-space:nowrap}
+  html.lk-mc :is(.simbar,.ll-bar){position:relative}
+  html.lk-mc :is(.simbar #voice,.ll-bar .ll-voice){position:absolute;right:6px;top:4px;min-height:30px;padding:2px 9px;font-size:12.5px}
+  html.lk-mc .scenecol{background:var(--mc-night)}
+  html.lk-mc[data-mode="film"] .scenebox{height:42vh}
+  html.lk-mc .panel>.pfoot{border-radius:0}
+  html.lk-sky .panel>.pfoot{background:var(--mc-night)}
+}

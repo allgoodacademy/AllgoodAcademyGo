@@ -34,6 +34,10 @@ one Save bar. Assigning to one student or a group from Students opens that same 
 scoped, exactly as before. Home leads with the class (the four numbers, Assigned work, Could
 use a check-in), then "Your own practice".
 
+While one of the teacher's classes is live, **Live now** (`#live`, AA-217) comes first among the
+Class tabs: who has answered, who the class is waiting on, then the report. It stores nothing
+and never shows a choice. See `docs/live-kit.md`.
+
 Analytics: `teacher.js` loads no GA; its `track()` events go to the dashboard's own
 `ag_account`-gated property. `/mission-control/` (sign-in) keeps the marketing property.
 `check-invariants.js` enforces both, and that the dashboard imports `teacher.js` only behind

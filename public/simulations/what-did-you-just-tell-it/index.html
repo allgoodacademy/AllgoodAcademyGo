@@ -110,8 +110,8 @@ a.p{display:inline-flex;align-items:center;text-decoration:none}#over{margin-top
 html.lk-seated :is(#wall,#prog,#root,#tbar){display:none!important}
 .ll-board,.lk-seat{color:var(--color-ink)}:is(.ll-board,.lk-seat) :focus-visible{outline-color:var(--color-teal-deep)}
 .ll-board p{margin-bottom:8px}.ll-board.ll-wide .ll-body>.lk-nudge{margin-inline:auto!important}
-body.first:has(#present:not([hidden])) #wall span:nth-child(8){display:none}body.first #wall span:nth-child(2){top:0!important}.ll-board .who{min-height:260px}.tl-big{font-size:22px;line-height:1.45}
-.tl-why{display:flex;gap:16px;align-items:center;background:var(--color-cream);border-radius:16px;padding:14px 18px;font-size:20px;margin-top:12px}.tl-why img{width:84px;height:84px;border-radius:50%;background:#F5E6D3;flex:none}.tl-why p{margin:0}
+body.first:has(#present:not([hidden])) #wall span:nth-child(8){display:none}body.first #wall span:nth-child(2){top:0!important}.ll-board .who{min-height:260px}html.lk-sky .ll-scene{background:var(--mc-glass)}.tl-big{font-size:22px;line-height:1.45}
+.tl-why{color:var(--color-ink);display:flex;gap:16px;align-items:center;background:var(--color-cream);border-radius:16px;padding:14px 18px;font-size:20px;margin-top:12px}.tl-why img{width:84px;height:84px;border-radius:50%;background:#F5E6D3;flex:none}.tl-why p{margin:0}
 .lob7{background:var(--color-dark);color:#F8F4EE;border-radius:18px;padding:14px;display:grid;gap:12px}.lob7 .msg{padding:11px;gap:7px}.lob7 .seg{font-size:17px;min-height:46px;padding:7px 12px}.lob7 :focus-visible{outline-color:#F5B99C}
 </style>
 </head>
@@ -471,7 +471,8 @@ const deal=()=>Object.fromEntries(STOPS.map(s=>{const ids=s.opts.map(o=>o[0]);re
 LabLive.init({id:MOD,name:'What Did You Just Tell It?',
  voice:{available:false,on:false,set(){},stop(){},queue(){},saved:()=>'read'},   // this lesson has no voice
  begin(){home()},clear(){run++},
- lesson:{stopWord:'Vote',checkWord:'Show the answer',answerWord:'Best choice',agreeWord:'You got it',hitWord:'got it',
+ lesson:{takeaway:{head:'Who? Where? Whose?',line:'Ask before you hit send.'},sky:['film','debrief'],ownHead:"Monday, and it's a new app",ownLine:'No more votes. This one is all you.',
+  stopWord:'Vote',checkWord:'Show the answer',answerWord:'Best choice',agreeWord:'You got it',hitWord:'got it',
   talkAsk:"What did the app need? What did it get that it didn't need?",talkSeat:'Tell someone why.',
   lobbyText:'While the crew checks in, fix the message on your screen. Do it on your own.',
   paceWords:['Chatting','Last message'],aloneButton:'Send them in alone',
@@ -483,7 +484,8 @@ LabLive.init({id:MOD,name:'What Did You Just Tell It?',
   async lobby(){await Promise.race([LabLive.whenPlaced,new Promise(r=>setTimeout(r,3000))]);if(S.f1)return null;
    return(box,done)=>{box.innerHTML='<h1 class="sr">Fix this message</h1><div class="lob7"><b>Study Helper</b><div class="m it"><div>Hey Jordan! What are we working on?</div></div><div id="lob7"></div></div>';
     card7(box.querySelector('#lob7'),F1,'before',o=>{S.f1=o;save();done()})}}},
- scene:p=>p=='lobby'||p=='film'?face():'',
+ // Mission Control's lobby is the class code alone; Jordan comes on at Launch.
+ scene:p=>p=='film'||(p=='lobby'&&!document.documentElement.classList.contains('lk-mc'))?face():'',
  film:()=>({body:"<h2>This is Jordan</h2><p class=\"tl-big\">Tenth grade, plays guitar, biology quiz on Friday. Jordan's about to ask an AI for help, and y'all get to pick what gets sent.</p>",next:'Open the first vote'}),
  debrief:()=>`<span class="lk-tag">Debrief</span><h2 tabindex="-1">When has an app asked you for something it didn't need?</h2>${said('Before you hit send, ask: <b>Who? Where? Whose?</b> Does it need this?')}`,
  place:found,
