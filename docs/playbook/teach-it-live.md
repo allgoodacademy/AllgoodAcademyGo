@@ -25,6 +25,7 @@ Present mode is the older, simpler way: the lesson gets big for the projector an
 - In a lab the class votes once in each of Cases 2 to 5. Case 1's warm-up question gets no vote and no hands, because it's personal. In Privacy & Security Cases 2 and 3, the other four calls are opened on the board one at a time.
 - In the Real World Ready labs, some cases have something to tap first: the new kid's five days, the teacher's desks, two messages. She does it on the board with the class, then presses **Open the vote**. Student screens never show it.
 - In What Did You Just Tell It?, students have a message to fix on their own screen while the class joins. Nobody else sees what they cut: it isn't on the board or in the report. A student who joins late skips it, and their ending shows Monday only. The class votes four times, then each student does Monday alone.
+- Every student screen has **Leave class** at the top right. It goes to their Home, where **Join now** brings them back to wherever the class is.
 - No devices? She can run a whole lesson with **Count hands**.
 - **Let them finish on their own** sends each student into the full lesson at the next case.
 - **Play the debrief** (labs and What Did You Just Tell It?) shows the ending on the board. In a lab it gives away Case 6, so she waits until they're done.
