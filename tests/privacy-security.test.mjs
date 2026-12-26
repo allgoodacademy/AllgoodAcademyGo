@@ -101,7 +101,7 @@ test('the deal: Case 2 never alternates or runs three; Case 5 splits columns; al
 
 test('every Jodi line is word for word from ps-jodi-lines.json, and every id the page shows exists', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(P.JODI_LINES)), LINES);
-    assert.equal(Object.keys(LINES).length, 38);
+    assert.equal(Object.keys(LINES).length, 40);
     const used = new Set([...src.matchAll(/data-jodi="([a-z0-9.]+)"/g)].map((m) => m[1]));
     for (const m of src.matchAll(/say\([^,]+, '([a-z0-9.]+)'/g)) used.add(m[1]);
     for (const v of offered.c1) used.add(`c1.${v}`);
@@ -110,8 +110,9 @@ test('every Jodi line is word for word from ps-jodi-lines.json, and every id the
     for (const v of offered.c6) used.add(`c6.${v}`);
     for (const id of ['c2.wrap', 'c3.right', 'c3.torch', 'c3.one', 'c3.few', 'c4.after', 'c4b.way', 'c4b.other', 'c4.tips', 'c5a.perfect', 'c5a.missed', 'c5a.extra', 'c5a.both', 'c5.three']) assert.ok(src.includes(`'${id}'`), `${id} is used`);
     for (const a of offered.c1) for (const b of offered.c4) { used.add(`c7.a.${a}`); used.add(`c7.b.${b}`); }
+    for (const m of src.matchAll(/autoJodi\(\d, '([a-z0-9.]+)'/g)) used.add(m[1]);      // the live board
     for (const id of used) assert.ok(LINES[id], `${id} has a line`);
-    assert.deepEqual([...used].concat(['c2.wrap', 'c3.right', 'c3.torch', 'c3.one', 'c3.few', 'c4.after', 'c4b.way', 'c4b.other', 'c4.tips', 'c5a.perfect', 'c5a.missed', 'c5a.extra', 'c5a.both', 'c5.three']).filter((v, i, a) => a.indexOf(v) === i).sort(), Object.keys(LINES).sort(), 'every one of the 38 lines can be shown');
+    assert.deepEqual([...used].concat(['c2.wrap', 'c3.right', 'c3.torch', 'c3.one', 'c3.few', 'c4.after', 'c4b.way', 'c4b.other', 'c4.tips', 'c5a.perfect', 'c5a.missed', 'c5a.extra', 'c5a.both', 'c5.three']).filter((v, i, a) => a.indexOf(v) === i).sort(), Object.keys(LINES).sort(), 'every one of the 40 lines can be shown');
     assert.doesNotMatch(src, /\$\{[^}]*\}[^`]*of 5[^`]*Now look at/, 'no score spliced into a voiced line');
 });
 
@@ -163,7 +164,7 @@ test('the audio manifest covers every Jodi line with a real, correctly named cli
     const { createHash } = await import('node:crypto');
     const dir = new URL('../public/assets/audio/privacy-security/', import.meta.url);
     const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', dir), 'utf8'));
-    assert.deepEqual(Object.keys(manifest).sort(), Object.keys(P.JODI_LINES).sort(), 'one clip per line id, all 38');
+    assert.deepEqual(Object.keys(manifest).sort(), Object.keys(P.JODI_LINES).sort(), 'one clip per line id, all 40');
     const files = new Set(fs.readdirSync(dir).filter((f) => f.endsWith('.mp3')));
     for (const [id, p] of Object.entries(manifest)) {
         const m = p.match(/^\/assets\/audio\/privacy-security\/([a-z0-9-]+)-([0-9a-f]{8})\.mp3$/);
@@ -175,6 +176,7 @@ test('the audio manifest covers every Jodi line with a real, correctly named cli
     }
     assert.deepEqual([...files], [], 'no mp3 in the folder that the manifest does not use');
     const ts = JSON.parse(fs.readFileSync(new URL('../scripts/ps-jodi-audio-timestamps.json', import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(LINES).filter((id) => !ts[id]), ['live.tell', 'live.homework'], 'only the live board\'s lines were rendered on their own');
     for (const [id, t] of Object.entries(ts)) assert.equal(t.text, LINES[id], `${id}: the recorded text is the line's text`);
 });
 
